@@ -2707,5 +2707,16 @@
             "computer": null,
             "agent": null
         }
+    },
+    {
+        "version": "31.3.0",
+        "date": "2026-11-28",
+        "targets": {
+            "server": "30.2.0",
+            "app": null,
+            "ios": null,
+            "computer": "27.0.2",
+            "agent": "18.2.0"
+        }
     }
 ]
