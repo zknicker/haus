@@ -4,9 +4,15 @@ import SwiftUI
 /// #name" in a Project).
 extension ChatScreenView {
     /// The composer floats over the transcript rather than capping it, so glass has live content
-    /// to refract. The inset still reserves the transcript's scroll clearance, so a resting or
-    /// dragged transcript never puts a sharp row below the composer.
+    /// to refract. The inset reserves the resting pill as the transcript's scroll clearance; a
+    /// draft growing the card rises over the rows instead of lifting them (`ComposerFloat`).
     var composer: some View {
+        ComposerFloat {
+            composerStack
+        }
+    }
+
+    private var composerStack: some View {
         VStack(spacing: 0) {
             WorkPillSlot(state: workPill, open: onOpenWork)
             ChatComposerStatus(peerAgentID: chat.kind.peerAgentID)

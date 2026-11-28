@@ -425,8 +425,13 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
       (checked on the Duo Simulator 2026-11-28). Haus accepts that system behavior. The Chat composer sat under the
       horizontal tab bar, because the keyboard reader's floor is the home indicator; it now clears whichever is
       higher, the keyboard or the screen's bottom inset (`ChatComposerInset`).
-  - Proof: `FoldClearanceTests`, `PoseCarryTests`, `TaskModeLayoutTests`, `HausRouterFoldTests`; Duo inner display
-    fully open in landscape unchanged.
+  - **First device pass (2026-11-28).** Return in a one-line draft grew the card and pushed the transcript up. Nothing
+    in that path differs by chrome: the composer's whole height was the transcript's clearance on every iPhone, so a
+    transcript resting on its newest message lifted with the card everywhere. The composer now floats on every
+    display: its inset reserves the resting pill, and the card's growth rises over the rows (`ComposerFloat`). The
+    keyboard, the tab bar in inner portrait and the rail keep their D1 and D5 behavior.
+  - Proof: `FoldClearanceTests`, `PoseCarryTests`, `TaskModeLayoutTests`, `HausRouterFoldTests`, `ComposerFloatTests`;
+    Duo inner display fully open in landscape unchanged.
 
 ## Later
 

@@ -139,20 +139,22 @@ public struct TaskChatView: View {
                         }
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
-                        VStack(spacing: 0) {
-                            WorkPillSlot(state: workPill, open: onOpenWork)
-                            if isReadOnly {
-                                ReadOnlyConversationNotice()
-                            } else {
-                                MessageComposerView(
-                                    text: $draft,
-                                    interaction: composerInteraction,
-                                    place: .task,
-                                    isTextFocused: $isComposerFocused,
-                                    mentionOptions: mentionOptions,
-                                    transitionNamespace: composerTransitionNamespace,
-                                    onSend: onSend
-                                )
+                        ComposerFloat {
+                            VStack(spacing: 0) {
+                                WorkPillSlot(state: workPill, open: onOpenWork)
+                                if isReadOnly {
+                                    ReadOnlyConversationNotice()
+                                } else {
+                                    MessageComposerView(
+                                        text: $draft,
+                                        interaction: composerInteraction,
+                                        place: .task,
+                                        isTextFocused: $isComposerFocused,
+                                        mentionOptions: mentionOptions,
+                                        transitionNamespace: composerTransitionNamespace,
+                                        onSend: onSend
+                                    )
+                                }
                             }
                         }
                     }

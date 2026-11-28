@@ -577,6 +577,15 @@ glass are already being refracted. `HausChrome.transcriptBottomRunway` is the br
 transcript holds above that clearance — a scroll bound too, not composer padding — and it runs wider
 than the inter-message rhythm because the composer's glass rim sits inside the region it reserves. The Task transcript wears the same mask under its header.
 
+The composer floats: its inset reserves the resting pill, not the card a draft grows into.
+`ComposerFloat` wraps the Chat and Task composers and reports their height less the card's growth
+past the pill, which the card marks with two alignment guides (`floatsCardGrowth`), so the
+reservation settles in the same layout pass as the card. A new line, a wrapped draft or the
+attachment strip rises over the rows without moving them; the keyboard, an inline reply, the
+mention card, the Work pill and the stopped notice still lift a resting transcript. Don't feed a
+measured card height back through state instead: the transcript would see the grown inset a layout
+pass before the correction.
+
 Every floating chrome control is one control. `GlassChromeButton` owns the 44-point circle, the
 22-point app icon, and the glass or material treatment, and `ChromeHeader` owns the 56-point
 chrome row that positions leading, centered, and trailing chrome. Its layout offers the center only
@@ -926,7 +935,7 @@ origin (`contentOffset == -contentInset.top`), so a stranded viewport is unrepre
 page lands settled with no assertion, measurement error is pushed to the far (visually top) end
 where it is invisible, history prepends grow the table beyond the viewport without moving it, and a
 transcript shorter than the screen sits on the composer because rows stack from the table's origin.
-A growing bottom inset — the composer expanding, the keyboard rising — lifts a resting viewport
+A growing bottom inset — the keyboard rising, an inline reply arriving — lifts a resting viewport
 with the newest message still visible, which is the keyboard behavior the product wants, for free.
 
 What remains above the substrate is intent, not position management. `TranscriptListUpdate`
@@ -1306,7 +1315,8 @@ dismisses it, so nothing behind the card resettles while a portal is open. The p
 changes the composer's shape: the plus button on a collapsed composer opens the source menu over the
 pill without expanding it. Focus alone keeps the one-line pill, as ChatGPT's does: the composer grows
 into the card only when a focused draft needs a second line at the pill's field width
-(`MessageComposerView.shouldExpand`), or when an attachment lands in its strip. What can still pull the keyboard out mid-portal is a system
+(`MessageComposerView.shouldExpand`), or when an attachment lands in its strip. The card grows up
+over the transcript rather than lifting it (`ComposerFloat`). What can still pull the keyboard out mid-portal is a system
 surface, such as a first-run Photos or Camera permission alert; for that case the Chat screen freezes
 the keyboard bottom inset it lays out against (`ComposerPortalFreeze`), so the transcript and composer
 stay pixel-static for the portal's whole lifecycle and the keyboard is restored on close only if it

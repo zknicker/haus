@@ -152,6 +152,7 @@ public struct MessageComposerView: View {
                         }
                 }
             }
+            .floatsCardGrowth(restingHeight: controlDiameter + ComposerSurfaceMetrics.controlInset * 2)
     }
 
     private var surfaceBody: some View {
