@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The detail beside a list with nothing selected: blank while the list
 /// loads, then a quiet 28 pt ghost over one line saying what goes here, on
-/// the detail's own canvas.
+/// the canvas the list and every conversation share, in both appearances.
 public struct EmptyDetail: View {
     private let hint: String?
 
@@ -15,7 +15,7 @@ public struct EmptyDetail: View {
 
     public var body: some View {
         ZStack {
-            HausPlatformColor.background.ignoresSafeArea()
+            HausPlatformColor.canvas.ignoresSafeArea()
             if let hint {
                 VStack(spacing: 10) {
                     HausGhost(fill: .solid, size: ghost)

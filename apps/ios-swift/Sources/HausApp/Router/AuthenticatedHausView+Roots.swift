@@ -13,12 +13,14 @@ extension AuthenticatedHausView {
             tiles: store.captainTiles,
             recent: store.homeRecentRows,
             activeTasks: store.homeActiveTaskRows,
+            sidebar: router.layout == .split ? store.homeSidebar : nil,
             selected: selectedHomeTarget,
             tileActions: captainTileActions,
             onOpen: openHomeRow,
             onMarkRead: { chatID in Task { await store.markInboxRowRead(id: chatID) } },
             onRefresh: refreshHome,
             onNewCaptain: store.canManageServer ? { router.present(.newCaptain) } : nil,
+            onNewProject: { router.present(.newProject) },
             onCompose: { router.composeTask() }
         )
         .toolbar {
@@ -33,6 +35,7 @@ extension AuthenticatedHausView {
             captains: store.agents.map(store.captainIdentity),
             archivedCount: store.projects.archivedCount,
             isLoaded: store.hasLoadedChats,
+            filter: $projectsFilter,
             selectedChatID: selectedProjectsChatID,
             actions: projectsTabActions
         )

@@ -84,19 +84,21 @@ private struct ColumnHeaderGlyph: View {
     }
 }
 
-/// The Captains label over Home's Captains in the list column, with New
-/// Captain at its end, as the desktop sidebar's Captains section carries it.
-struct CaptainsSectionLabel: View {
-    let onNewCaptain: (() -> Void)?
+/// A section label in Home's list column with its create button at its end,
+/// as the desktop sidebar's sections carry New Captain and New project.
+struct SidebarSectionLabel: View {
+    let title: String
+    let actionTitle: String
+    let action: (() -> Void)?
 
     @ScaledMetric(relativeTo: .caption) private var glyph: CGFloat = 14
 
     var body: some View {
         HStack(spacing: 8) {
-            SectionCountLabel("Captains")
+            SectionCountLabel(title)
             Spacer(minLength: 0)
-            if let onNewCaptain {
-                Button("New Captain", systemImage: "plus", action: onNewCaptain)
+            if let action {
+                Button(actionTitle, systemImage: "plus", action: action)
                     .labelStyle(.iconOnly)
                     .font(.system(size: glyph, weight: .medium))
                     .foregroundStyle(HausPlatformColor.mutedInk)

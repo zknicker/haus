@@ -38,6 +38,20 @@ public struct CaptainTilePresentation: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Home's list column at regular width, the desktop sidebar's sections after
+/// the Captains: Projects with `#all` first, Tasks, and People.
+public struct HomeSidebarPresentation: Hashable, Sendable {
+    public let projects: [ProjectRowPresentation]
+    public let tasks: [HomeRowPresentation]
+    public let people: [PersonRowPresentation]
+
+    public init(projects: [ProjectRowPresentation], tasks: [HomeRowPresentation], people: [PersonRowPresentation]) {
+        self.projects = projects
+        self.tasks = tasks
+        self.people = people
+    }
+}
+
 /// What leads a plain list row.
 public enum HomeRowLead: Hashable, Sendable {
     case captain(CaptainIdentity)

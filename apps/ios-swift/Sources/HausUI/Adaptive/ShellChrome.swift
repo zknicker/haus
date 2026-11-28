@@ -8,8 +8,13 @@ public enum ShellChrome: Hashable, Sendable {
     case custom
     case stock
 
-    public init(barsAreVertical: Bool, isRegularWidth: Bool) {
-        self = barsAreVertical || isRegularWidth ? .stock : .custom
+    /// A foldable iPhone (one with a hinge, or whose bars have stood
+    /// vertically) uses stock bars in every pose. Folding shrinks the width a
+    /// moment before the bars turn vertical, and custom chrome in that moment
+    /// left the outer display's Chat without Back or the tab bar and a bare
+    /// glass capsule where the bottom chrome had faded.
+    public init(barsAreVertical: Bool, isRegularWidth: Bool, isFoldable: Bool = false) {
+        self = barsAreVertical || isRegularWidth || isFoldable ? .stock : .custom
     }
 
     /// The safe-area edges a Chat or Task transcript runs past. Stock bars
@@ -97,11 +102,23 @@ private struct SizeClassScope<Content: View>: View {
 private struct VerticalBarsScope<Content: View>: View {
     @Environment(\.toolbarVerticalEdge) private var verticalEdge
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var isFoldable = false
     let content: (ShellChrome) -> Content
 
     var body: some View {
-        let chrome = ShellChrome(barsAreVertical: verticalEdge != nil, isRegularWidth: sizeClass == .regular)
-        content(chrome).environment(\.shellChrome, chrome)
+        let chrome = ShellChrome(
+            barsAreVertical: verticalEdge != nil,
+            isRegularWidth: sizeClass == .regular,
+            isFoldable: isFoldable
+        )
+        content(chrome)
+            .environment(\.shellChrome, chrome)
+            .onChange(of: verticalEdge != nil, initial: true) { _, isVertical in
+                if isVertical { isFoldable = true }
+            }
+            .onHingeChange { _, context in
+                if context.hinge != nil { isFoldable = true }
+            }
     }
 }
 #endif

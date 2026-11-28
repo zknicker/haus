@@ -10,6 +10,8 @@ struct AuthenticatedHausView: View {
     @State var agentCall: AgentCallRequest?
     @State var ask = AskAnythingDraft()
     @State var youTabIcon: Image?
+    /// The Projects list's filter, which its rail follows too.
+    @State var projectsFilter = ProjectsFilter()
     /// What screens hold across a fold or unfold, which remounts every tab.
     @State var poseCarry = PoseCarry()
     /// Which bars the shell draws, resolved before the first frame (`ShellChromeScope`).

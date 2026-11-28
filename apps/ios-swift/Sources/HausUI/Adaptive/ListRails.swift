@@ -5,13 +5,19 @@ import HausModels
 /// or Task is open; the groups after them follow the tab. Nothing archived
 /// reaches a rail.
 public enum ListRails {
-    /// Home and Projects: the Captains, then the Projects with `#all` last.
+    /// Home and Projects: the Captains, then the Projects the list shows.
+    /// Projects' rail follows its list's filter, `#all` last; Home's passes
+    /// no filter and keeps its list's order, `#all` first.
     public static func conversations(
         captains: [CaptainTilePresentation],
         projects: [ProjectRowPresentation],
+        filter: ProjectsFilter? = ProjectsFilter(),
         selected: ListRailTarget?
     ) -> [[ListRailItem]] {
-        [captainItems(captains, selected: selected), projectItems(projects, selected: selected)]
+        [
+            captainItems(captains, selected: selected),
+            projectItems(filter?.apply(projects) ?? projects, selected: selected),
+        ]
     }
 
     /// Tasks: the same Captains and Projects, with a dot on each that owns an
@@ -31,7 +37,9 @@ public enum ListRails {
         let projectActivity = activity(open) { $0.projectID }
         return [
             captainItems(captains, selected: selected) { captainActivity[$0.id] },
-            projectItems(projects, selected: selected) { $0.projectID.flatMap { projectActivity[$0] } },
+            projectItems(ProjectsFilter().apply(projects), selected: selected) {
+                $0.projectID.flatMap { projectActivity[$0] }
+            },
         ]
     }
 
@@ -79,7 +87,7 @@ public enum ListRails {
         selected: ListRailTarget?,
         activity: (ProjectRowPresentation) -> ListRailActivity? = { _ in nil }
     ) -> [ListRailItem] {
-        ProjectsFilter().apply(rows).map { row in
+        rows.map { row in
             ListRailItem(
                 target: .chat(row.chatID),
                 label: row.name,

@@ -25,7 +25,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
     @State private var drag: ListColumnDrag?
     @State private var splitMinX: CGFloat = 0
     @State private var listEdge: CGFloat?
-    @State private var refusedVisibility = 0
+    @State private var sync = SplitColumnSync()
     @State private var besideActiveFold = false
     @Environment(\.displayScale) private var displayScale
 
@@ -76,6 +76,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
         .onChange(of: besideTask) { _, isOpen in
             if !isOpen { taskMode.taskClosed() }
         }
+        .onChange(of: shown) { sync.shownChanged() }
     }
 
     /// Half open, the full list reaches the fold (`ListColumnLayout.foldedWidth`)
@@ -90,6 +91,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
             list
                 .padding(.trailing, folded == nil ? 0 : Fold.clearance)
                 .frame(maxWidth: .infinity)
+                .background(HausPlatformColor.canvas.ignoresSafeArea())
                 .overlay(alignment: .trailing) { columnHairline }
                 .environment(\.isListColumn, true)
                 .toolbar(removing: .sidebarToggle)
@@ -97,10 +99,12 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
                     let width = maxX - splitMinX
                     if width >= ListColumnLayout.railSnapWidth { listEdge = width }
                 }
+                .onAppear { if shown != .full, drag == nil { sync.drifted(from: shown) } }
                 .navigationSplitViewColumnWidth(folded ?? ListColumnLayout.fullWidth)
         } detail: {
             content
                 .frame(maxWidth: .infinity)
+                .background(HausPlatformColor.canvas.ignoresSafeArea())
                 .environment(\.revealListColumn, shown == .hidden ? { choose(.full) } : nil)
                 .environment(\.listColumnIsFull, shown == .full)
         }
@@ -111,7 +115,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
             transaction.animation = nil
             transaction.disablesAnimations = true
         }
-        .onChange(of: refusedVisibility) {}
+        .id(sync.epoch)
     }
 
     /// The 0.5 pt rule between the list column's tint and the detail's
@@ -186,13 +190,14 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
     }
 
     /// The system writes the column's visibility on its own, as when the Duo
-    /// turns to portrait and it hides the list. That write is refused and the
-    /// split redrawn, so the column stays where the reader put it and the
-    /// refusal never reaches the stored `ListColumn`.
+    /// turns to portrait and it hides the list. That write never reaches the
+    /// stored `ListColumn`; the split remounts from the column Haus shows
+    /// (`SplitColumnSync`), so the column stays where the reader put it. The
+    /// list appearing while Haus shows the rail or nothing is the same drift.
     private var visibility: Binding<NavigationSplitViewVisibility> {
         Binding(
             get: { shown.visibility },
-            set: { if $0 != shown.visibility { refusedVisibility += 1 } }
+            set: { if $0 != shown.visibility { sync.drifted(from: shown) } }
         )
     }
 }

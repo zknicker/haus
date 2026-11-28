@@ -39,23 +39,38 @@ extension HausStore {
     /// Nil until `task.listActive` has landed. A crew Task names its Captain;
     /// one a person started names them.
     var homeActiveTaskRows: [HomeRowPresentation]? {
-        tasks.activeTasks?.map { task in
-            let captain = task.captainID.flatMap { agentsByID[$0] }.map(captainIdentity)
-            let starter = captain?.name ?? task.createdBy.userID.map(personName)
-            let disc = TaskDiscState(task)
-            return HomeRowPresentation(
-                id: task.id,
-                lead: .task(disc),
-                title: task.title,
-                subtitle: [starter, disc.label].compactMap(\.self).joined(separator: " · "),
-                metaCaptain: captain,
-                time: task.createdAt,
-                timePlacement: .meta,
-                isUnread: task.chatID.map(isUnreadTaskChat) ?? false,
-                target: .task(task.id),
-                markReadChatID: task.chatID
-            )
-        }
+        tasks.activeTasks?.map(homeTaskRow)
+    }
+
+    /// Home's list column at regular width, by the desktop sidebar's rules
+    /// (`HomeSidebar`). Nil until the Chat list has landed.
+    var homeSidebar: HomeSidebarPresentation? {
+        guard hasLoadedChats else { return nil }
+        let projects = Dictionary(projectRows.map { ($0.chatID, $0) }, uniquingKeysWith: { first, _ in first })
+        let people = Dictionary(personRows.map { ($0.chatID, $0) }, uniquingKeysWith: { first, _ in first })
+        return HomeSidebarPresentation(
+            projects: HomeSidebar.projectChatIDs(chats).compactMap { projects[$0] },
+            tasks: HomeSidebar.openTasks(tasks.activeTasks ?? []).map(homeTaskRow),
+            people: HomeSidebar.personChatIDs(chats).compactMap { people[$0] }
+        )
+    }
+
+    private func homeTaskRow(_ task: TaskRecord) -> HomeRowPresentation {
+        let captain = task.captainID.flatMap { agentsByID[$0] }.map(captainIdentity)
+        let starter = captain?.name ?? task.createdBy.userID.map(personName)
+        let disc = TaskDiscState(task)
+        return HomeRowPresentation(
+            id: task.id,
+            lead: .task(disc),
+            title: task.title,
+            subtitle: [starter, disc.label].compactMap(\.self).joined(separator: " · "),
+            metaCaptain: captain,
+            time: task.createdAt,
+            timePlacement: .meta,
+            isUnread: task.chatID.map(isUnreadTaskChat) ?? false,
+            target: .task(task.id),
+            markReadChatID: task.chatID
+        )
     }
 
     var projectRows: [ProjectRowPresentation] {

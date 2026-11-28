@@ -1,14 +1,16 @@
 import HausModels
 import SwiftUI
 
-/// The Home tab's root: Captain tiles, then Recent and the active Tasks as
-/// plain sections. Unread Chats and followed Task chats surface in Recent; a
-/// fresh Server shows its next steps first.
+/// The Home tab's root. On a phone: Captain tiles, then Recent and the
+/// active Tasks as plain sections, where unread Chats and followed Task chats
+/// surface. In the list column beside the content pane: the desktop sidebar's
+/// sections (`HomeSidebarSections`). A fresh Server shows its next steps first.
 public struct HomeTabView: View {
     private let firstRun: FirstRunPresentation?
     private let tiles: [CaptainTilePresentation]
     private let recent: [HomeRowPresentation]?
     private let activeTasks: [HomeRowPresentation]?
+    private let sidebar: HomeSidebarPresentation?
     /// The row the content pane beside the list shows.
     private let selected: HomeRowTarget?
     private let tileActions: CaptainTileActions
@@ -16,6 +18,7 @@ public struct HomeTabView: View {
     private let onMarkRead: (String) -> Void
     private let onRefresh: () async -> Void
     private let onNewCaptain: (() -> Void)?
+    private let onNewProject: (() -> Void)?
     private let onCompose: (() -> Void)?
 
     @Environment(\.isListColumn) private var isListColumn
@@ -27,24 +30,28 @@ public struct HomeTabView: View {
         tiles: [CaptainTilePresentation],
         recent: [HomeRowPresentation]?,
         activeTasks: [HomeRowPresentation]?,
+        sidebar: HomeSidebarPresentation? = nil,
         selected: HomeRowTarget? = nil,
         tileActions: CaptainTileActions,
         onOpen: @escaping (HomeRowTarget) -> Void,
         onMarkRead: @escaping (String) -> Void,
         onRefresh: @escaping () async -> Void,
         onNewCaptain: (() -> Void)?,
+        onNewProject: (() -> Void)? = nil,
         onCompose: (() -> Void)? = nil
     ) {
         self.firstRun = firstRun
         self.tiles = tiles
         self.recent = recent
         self.activeTasks = activeTasks
+        self.sidebar = sidebar
         self.selected = selected
         self.tileActions = tileActions
         self.onOpen = onOpen
         self.onMarkRead = onMarkRead
         self.onRefresh = onRefresh
         self.onNewCaptain = onNewCaptain
+        self.onNewProject = onNewProject
         self.onCompose = onCompose
     }
 
@@ -69,20 +76,20 @@ public struct HomeTabView: View {
         }
     }
 
-    private var selectedCaptainID: String? {
-        if case .captain(let id)? = selected { id } else { nil }
-    }
-
     @ViewBuilder
     private var captains: some View {
         if shellChrome == .stock {
             CaptainAvatarGrid(tiles: tiles, selectedID: selectedCaptainID, actions: tileActions)
-                .hausPlainRow(margin: leadsColumn ? HausDensity.rowInset : 20 - (HausDensity.captainTile - HausDensity.captainTileAvatar) / 2)
+                .hausPlainRow(margin: 20 - (HausDensity.captainTile - HausDensity.captainTileAvatar) / 2)
         } else {
             CaptainTilesGrid(tiles: tiles, actions: tileActions)
                 .padding(.top, 8)
                 .hausPlainRow()
         }
+    }
+
+    private var selectedCaptainID: String? {
+        if case .captain(let id)? = selected { id } else { nil }
     }
 
     /// Beside the content pane under stock bars the header leads with the
@@ -101,19 +108,22 @@ public struct HomeTabView: View {
             if let firstRun {
                 FirstRunPanel(firstRun: firstRun).hausPlainRow()
             }
-            if shellChrome == .stock, !tiles.isEmpty || onNewCaptain != nil {
-                CaptainsSectionLabel(onNewCaptain: onNewCaptain).hausSectionLabelRow(isFirst: true)
-            }
-            if !tiles.isEmpty {
-                captains
-            }
-            if let recent, !recent.isEmpty {
-                SectionCountLabel("Recent").hausSectionLabelRow()
-                ForEach(recent) { row($0, now: now) }
-            }
-            if let activeTasks, !activeTasks.isEmpty {
-                SectionCountLabel("Tasks", count: leadsColumn ? nil : activeTasks.count).hausSectionLabelRow()
-                ForEach(activeTasks) { row($0, now: now) }
+            if leadsColumn {
+                if let sidebar {
+                    HomeSidebarSections(
+                        tiles: tiles,
+                        sidebar: sidebar,
+                        selected: selected,
+                        tileActions: tileActions,
+                        now: now,
+                        onOpen: onOpen,
+                        onMarkRead: onMarkRead,
+                        onNewCaptain: onNewCaptain,
+                        onNewProject: onNewProject
+                    )
+                }
+            } else {
+                phoneSections(now: now)
             }
         }
         .listStyle(.plain)
@@ -121,6 +131,26 @@ public struct HomeTabView: View {
         .environment(\.defaultMinListRowHeight, 0)
         .animation(.default, value: recent)
         .animation(.default, value: activeTasks)
+        .animation(.default, value: sidebar)
+    }
+
+    @ViewBuilder
+    private func phoneSections(now: Date) -> some View {
+        if shellChrome == .stock, !tiles.isEmpty || onNewCaptain != nil {
+            SidebarSectionLabel(title: "Captains", actionTitle: "New Captain", action: onNewCaptain)
+                .hausSectionLabelRow(isFirst: true)
+        }
+        if !tiles.isEmpty {
+            captains
+        }
+        if let recent, !recent.isEmpty {
+            SectionCountLabel("Recent").hausSectionLabelRow()
+            ForEach(recent) { row($0, now: now) }
+        }
+        if let activeTasks, !activeTasks.isEmpty {
+            SectionCountLabel("Tasks", count: activeTasks.count).hausSectionLabelRow()
+            ForEach(activeTasks) { row($0, now: now) }
+        }
     }
 
     private func row(_ row: HomeRowPresentation, now: Date) -> some View {

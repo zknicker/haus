@@ -43,19 +43,24 @@ public struct ProjectsTabView: View {
     private let actions: ProjectsTabActions
     private let selectedChatID: String?
 
-    @State private var filter = ProjectsFilter()
+    @Binding private var filter: ProjectsFilter
     @Environment(\.isDenseList) private var isDense
 
-    /// - Parameter selectedChatID: the Chat the content pane shows beside the list.
+    /// - Parameters:
+    ///   - filter: the list's filter, which the shell owns so the rail
+    ///     follows it too.
+    ///   - selectedChatID: the Chat the content pane shows beside the list.
     public init(
         projects: [ProjectRowPresentation],
         people: [PersonRowPresentation],
         captains: [CaptainIdentity],
         archivedCount: Int?,
         isLoaded: Bool,
+        filter: Binding<ProjectsFilter>,
         selectedChatID: String? = nil,
         actions: ProjectsTabActions
     ) {
+        _filter = filter
         self.projects = projects
         self.people = people
         self.captains = captains
@@ -73,7 +78,6 @@ public struct ProjectsTabView: View {
         .background(HausPlatformColor.canvas)
         .refreshable { await actions.refresh() }
         .task { await actions.refresh() }
-        .carriesAcrossPoses($filter, as: "projectsFilter")
         .hausScreenTitle("Projects")
         .toolbar {
             if isDense {

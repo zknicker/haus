@@ -30,6 +30,25 @@ struct ListRailsTests {
         #expect(groups.joined().filter(\.isSelected).map(\.target) == [.chat("chat_finance")])
     }
 
+    @Test func projectsRailFollowsTheListsFilterAndHomesKeepsItsListOrder() {
+        let projects = [
+            projectRow("chat_all", isAll: true),
+            projectRow("chat_finance", isUnread: true),
+            projectRow("chat_ops"),
+        ]
+
+        let unread = ListRails.conversations(
+            captains: [],
+            projects: projects,
+            filter: ProjectsFilter(scope: .unread),
+            selected: nil
+        )
+        let home = ListRails.conversations(captains: [], projects: projects, filter: nil, selected: nil)
+
+        #expect(unread[1].map(\.target) == [.chat("chat_finance")])
+        #expect(home[1].map(\.target) == [.chat("chat_all"), .chat("chat_finance"), .chat("chat_ops")])
+    }
+
     @Test func conversationsMarkTheCaptainWhoseDMTheDetailShows() {
         let captains = [CaptainTilePresentation(captain: piper, isWorking: false, isUnread: false, isResting: false)]
 

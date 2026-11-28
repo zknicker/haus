@@ -7,26 +7,47 @@ import SwiftUI
 /// its place (specs/ios-app.md, iPhone Duo). Every rail leads with the
 /// Captains; Search has no rail.
 extension AuthenticatedHausView {
-    var listColumn: Binding<ListColumn> {
+    /// Each tab's own column: one value per tab, so a tab with no rail never
+    /// inherits another's and hiding one list leaves the others.
+    func listColumn(_ tab: HausTab) -> Binding<ListColumn> {
         let columns = store.lifecycle.listColumns
         let serverID = store.activeServer?.id
         return Binding(
-            get: { columns.column(serverID: serverID) },
+            get: { columns.column(serverID: serverID, tab: tab) },
             set: { column in
                 guard let serverID else { return }
-                withAnimation(.smooth(duration: 0.3)) { columns.save(column, serverID: serverID) }
+                withAnimation(.smooth(duration: 0.3)) { columns.save(column, serverID: serverID, tab: tab) }
             }
         )
     }
 
-    @ViewBuilder
+    /// A Task's mark is its Project's, which needs `project.list`.
     func rail(_ tab: HausTab) -> some View {
+        railMarks(tab).task {
+            if store.projects.projects == nil { await store.projects.load() }
+        }
+    }
+
+    @ViewBuilder
+    private func railMarks(_ tab: HausTab) -> some View {
         switch tab {
-        case .home, .projects:
+        case .home:
+            ListRail(
+                groups: ListRails.conversations(
+                    captains: store.captainTiles,
+                    projects: store.homeSidebar?.projects ?? [],
+                    filter: nil,
+                    selected: railTarget(tab)
+                ),
+                onCompose: askAnything,
+                onSelect: openRailTarget
+            )
+        case .projects:
             ListRail(
                 groups: ListRails.conversations(
                     captains: store.captainTiles,
                     projects: store.projectRows,
+                    filter: projectsFilter,
                     selected: railTarget(tab)
                 ),
                 onCompose: askAnything,
@@ -76,12 +97,20 @@ extension AuthenticatedHausView {
         return selection
     }
 
+    /// The mark for what the detail shows. A Task has no mark of its own, so
+    /// its Project's mark holds the selection.
     private func railTarget(_ tab: HausTab) -> ListRailTarget? {
         switch railSelection(tab)?.conversation {
         case .captain(let agentID)?: .captain(agentID)
         case .chat(let chatID)?: .chat(chatID)
-        case .task?, nil: nil
+        case .task(let taskID)?: taskProjectChatID(taskID).map(ListRailTarget.chat)
+        case nil: nil
         }
+    }
+
+    private func taskProjectChatID(_ taskID: String) -> String? {
+        guard let projectID = store.tasks.record(taskID: taskID)?.projectID else { return nil }
+        return store.projectRows.first { $0.projectID == projectID }?.chatID
     }
 
     var selectedHomeTarget: HomeRowTarget? {

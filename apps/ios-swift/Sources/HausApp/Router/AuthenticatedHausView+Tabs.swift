@@ -51,7 +51,7 @@ extension AuthenticatedHausView {
                     .transition(.offset(y: 24).combined(with: .opacity))
                 }
             }
-            .animation(.smooth(duration: 0.3), value: showsBottomChrome)
+            .animation(.smooth(duration: 0.3), value: router.showsTabBar)
             .ignoresSafeArea(.keyboard)
         }
         .background {

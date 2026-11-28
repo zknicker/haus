@@ -12,6 +12,8 @@ public struct ListRail: View {
     private let onCompose: (() -> Void)?
     private let onSelect: (ListRailTarget) -> Void
 
+    /// The order the rail first drew its marks in, kept while it shows.
+    @State private var placed: [ListRailTarget] = []
     @Environment(\.revealListColumn) private var reveal
     @ScaledMetric(relativeTo: .body) private var glyph = HausDensity.railGlyph
     @ScaledMetric(relativeTo: .body) private var tile = HausDensity.railSelection
@@ -34,7 +36,7 @@ public struct ListRail: View {
                     .padding(.top, HausDensity.railBandTop)
                 ScrollView {
                     VStack(spacing: RailSize.pitchGap) {
-                        ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+                        ForEach(Array(shownGroups.enumerated()), id: \.offset) { index, group in
                             if index > 0 { RailDivider() }
                             ForEach(group) { item in
                                 ListRailMark(item: item) { onSelect(item.target) }
@@ -56,6 +58,19 @@ public struct ListRail: View {
         .frame(width: ListColumnLayout.railWidth)
         .frame(maxHeight: .infinity)
         .background(HausPlatformColor.canvas.ignoresSafeArea())
+        .onChange(of: groups.joined().map(\.target), initial: true) { _, targets in
+            placed = RailOrder.kept(targets, placed: placed)
+        }
+    }
+
+    /// Sending or new activity reorders the lists behind a rail; the rail
+    /// keeps each mark where it first drew it, so nothing moves under the
+    /// finger, and takes the new order the next time it shows.
+    private var shownGroups: [[ListRailItem]] {
+        groups.map { group in
+            let byTarget = Dictionary(group.map { ($0.target, $0) }, uniquingKeysWith: { first, _ in first })
+            return RailOrder.kept(group.map(\.target), placed: placed).compactMap { byTarget[$0] }
+        }
     }
 
     @ViewBuilder
@@ -83,6 +98,17 @@ enum ListRailFold {
         guard let fold, fold.isActive, fold.direction == .horizontal, fold.divides(height) else { return 0 }
         let marksEnd = height - bottomPadding - HausDensity.hitTarget
         return max(marksEnd - (fold.span.lowerBound - Fold.clearance), 0)
+    }
+}
+
+/// A rail's marks in the order it first drew them: marks it has not drawn
+/// yet follow in the list's order, and marks that left the list drop out.
+enum RailOrder {
+    static func kept<ID: Hashable>(_ current: [ID], placed: [ID]) -> [ID] {
+        let present = Set(current)
+        let kept = placed.filter(present.contains)
+        let keptSet = Set(kept)
+        return kept + current.filter { !keptSet.contains($0) }
     }
 }
 
