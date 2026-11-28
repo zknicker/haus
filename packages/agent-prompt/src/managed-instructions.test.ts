@@ -191,7 +191,9 @@ test('keeps the managed prompt within its reviewed size budget', () => {
     // capability selection shrank to three sentences. Raised by exactly 249 (→ 36,800) after
     // review and the first eval runs: what crew work is (code, builds and tests, files people asked
     // for), surface choice by authority and risk, and repo checkout as reading while crew builds.
-    expect(prompt.length).toBeLessThanOrEqual(36_800);
+    // Raised by exactly 43 (→ 36,843): the rules eval showed "a preference" read as covering a
+    // "from now on" rule, so the routing line now says a rule someone sets goes to AGENTS.md.
+    expect(prompt.length).toBeLessThanOrEqual(36_843);
     expect(prompt).toContain('You always hear #all, the team room.');
     expect(prompt).toContain('Cite a web source as a Markdown link to the page you read.');
     expect(prompt.toLowerCase()).not.toContain('thread');

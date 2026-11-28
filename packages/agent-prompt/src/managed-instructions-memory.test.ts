@@ -28,7 +28,7 @@ test('memory arrives in the turn input under a cap, with no re-read ritual (ADR 
 
 test('routes what people say to the file or record where it is true (ADR 0054 decisions 7 and 10)', () => {
     expect(prompt).toContain(
-        '- What people tell you goes where it is true: a standing rule for you in `AGENTS.md` beside MEMORY.md, a rule for every Task you start in `WORKER.md` there, a procedure in a skill (`haus skill create`), a preference or a lesson in MEMORY.md, and a change to the work on its Issue. Haus puts AGENTS.md in your turn input whenever it changed; the `rules` Manual topic covers both rule files.'
+        '- What people tell you goes where it is true: a rule someone sets for you ("from now on…") in `AGENTS.md` beside MEMORY.md, a rule for every Task you start in `WORKER.md` there, a procedure in a skill (`haus skill create`), a preference you notice in passing or a lesson in MEMORY.md, and a change to the work on its Issue. Haus puts AGENTS.md in your turn input whenever it changed; the `rules` Manual topic covers both rule files.'
     );
     expect(prompt).toContain(
         '## Standing Preferences\n<preferences people show in passing: terse imperative lines; the rules people set live in AGENTS.md and WORKER.md>'
