@@ -92,6 +92,16 @@ enum MentionPickerLayout {
         sections.first?.options.first?.id
     }
 
+    /// Return while the card is open picks the highlighted name, as Enter
+    /// does in the desktop composer's picker. Nil when no card is open, so
+    /// Return writes its newline.
+    static func committingReturn(text: String, options: [MentionOptionPresentation]) -> String? {
+        guard let query = ComposerMentionQuery.active(in: text),
+              let option = sections(text: text, options: options).first?.options.first
+        else { return nil }
+        return query.inserting(option, into: text)
+    }
+
     static func contentHeight(of sections: [MentionPickerSection]) -> CGFloat {
         sections.reduce(0) { total, section in
             total + headerHeight + (CGFloat(section.options.count) * rowHeight)

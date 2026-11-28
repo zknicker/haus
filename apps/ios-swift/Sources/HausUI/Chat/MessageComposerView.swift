@@ -10,7 +10,7 @@ public struct MessageComposerView: View {
     private let placeholder: String
     let allowsAttachments: Bool
     private let mentionOptions: [MentionOptionPresentation]
-    private let inlineReply: MessageReplyReferencePresentation?
+    let inlineReply: MessageReplyReferencePresentation?
     private let onCancelInlineReply: () -> Void
     /// The Task this composer sends to, drawn as a chip after the plus.
     let taskChip: ComposerTaskChip?
@@ -31,12 +31,14 @@ public struct MessageComposerView: View {
     @ScaledMetric(relativeTo: .subheadline) var denseControlWidth = HausDensity.composerHeight - 8
     @ScaledMetric(relativeTo: .subheadline) private var denseTextSize = HausTextRole.denseComposer.size
     @Environment(\.isDenseDetail) var isDense
+    @Environment(\.composerOverhang) private var overhang
     /// True while a surface tap re-issues a focus summons, so the focus drop never reaches layout.
     @State var isReissuingFocus = false
     /// Whether the draft fits the pill's one line, always measured at the pill's field width.
     @State var draftFitsOneLine = true
     @State var surfaceWidth: CGFloat = 0
     @State var leadingWidth: CGFloat = 36
+    @State var replyHeight: CGFloat = 0
 
     public init(
         text: Binding<String>,
@@ -71,8 +73,6 @@ public struct MessageComposerView: View {
         MessageComposerStack(
             text: $text,
             mentionOptions: mentionOptions,
-            inlineReply: inlineReply,
-            onCancelInlineReply: onCancelInlineReply,
             surface: { composerSurface }
         )
             .padding(.horizontal, metrics.sideMargin)
@@ -83,6 +83,7 @@ public struct MessageComposerView: View {
             .animation(ComposerSurfaceMetrics.morph, value: text) // a new line grows the card smoothly
             .animation(.easeOut(duration: 0.24), value: interaction.attachments.count)
             .animation(ComposerSurfaceMetrics.morph, value: taskChip)
+            .animation(ComposerSurfaceMetrics.morph, value: inlineReply)
             .sensoryFeedback(.success, trigger: attachmentReadyFeedback)
             .sensoryFeedback(.impact(weight: .light), trigger: sendFeedback)
             .sensoryFeedback(.error, trigger: sendFailureFeedback)
@@ -158,6 +159,9 @@ public struct MessageComposerView: View {
                 }
             }
             .floatsCardGrowth(restingHeight: restingHeight)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                overhang?.height = ComposerFloat.overhang(cardHeight: height, restingHeight: restingHeight)
+            }
     }
 
     private var surfaceBody: some View {
@@ -183,6 +187,11 @@ public struct MessageComposerView: View {
 
     private var composerContents: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if let inlineReply {
+                InlineReplyComposerReference(reference: inlineReply, onCancel: onCancelInlineReply)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { replyHeight = $0 }
+                    .transition(.opacity)
+            }
             if showsAttachmentStrip {
                 ComposerAttachmentStrip(
                     interaction: interaction,

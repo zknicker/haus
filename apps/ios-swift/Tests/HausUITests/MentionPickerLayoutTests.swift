@@ -84,6 +84,20 @@ struct MentionPickerLayoutTests {
         #expect(MentionPickerLayout.activeOptionID(in: sections) == "user://zoe")
     }
 
+    @Test("Return picks the highlighted name while the card is open, and writes a newline otherwise")
+    func returnCommitsTheHighlightedName() {
+        let roster = [
+            option(id: "agent://abe", kind: .agent, label: "Abe"),
+            option(id: "user://zoe", kind: .human, label: "Zoe"),
+        ]
+        let query = ComposerMentionQuery.active(in: "cc @zo")
+
+        #expect(query != nil)
+        #expect(MentionPickerLayout.committingReturn(text: "cc @zo", options: roster) == query?.inserting(roster[1], into: "cc @zo"))
+        #expect(MentionPickerLayout.committingReturn(text: "cc @nobody", options: roster) == nil)
+        #expect(MentionPickerLayout.committingReturn(text: "no query", options: roster) == nil)
+    }
+
     @Test("A short list shrinks to content and does not fade")
     func shortListsShrinkToContent() {
         let sections = MentionPickerLayout.sections(for: (0..<3).map {

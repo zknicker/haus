@@ -92,6 +92,15 @@ struct RichMessageMarkdownTests {
     /// A single newline is a line break on the App — it renders message
     /// Markdown with `remark-breaks` — so one paragraph keeps its own newline
     /// rather than collapsing to a space.
+    @Test func keepsEachBlankLinePastTheParagraphGapAsAnEmptyLine() {
+        #expect(blocks("one\n\ntwo") == [.paragraph([.text("one")]), .paragraph([.text("two")])])
+        #expect(blocks("Line one\n\n\n\nline four") == [
+            .paragraph([.text("Line one")]),
+            .paragraph([.text("\n\nline four")]),
+        ])
+        #expect(blocks("\n\n\nfirst") == [.paragraph([.text("first")])])
+    }
+
     @Test func keepsASingleNewlineInsideAParagraph() {
         #expect(blocks("first line\nsecond line") == [.paragraph([.text("first line\nsecond line")])])
     }

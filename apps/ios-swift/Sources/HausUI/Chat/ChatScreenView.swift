@@ -48,6 +48,7 @@ public struct ChatScreenView: View {
     @State var keyboardInset: CGFloat?
     /// Turn details asked for by a message's "View turn details"; the header presents it.
     @State private var turnDetailsFocus: TurnDetailsFocus?
+    @State private var composerOverhang = ComposerOverhang()
     @State var isModelSheetPresented = false
     @State var pendingModelChange: PendingModelChange?
     /// Set once the Server refuses a model change; the inner nil is a refusal with no reason.
@@ -169,6 +170,7 @@ public struct ChatScreenView: View {
             .task(id: chat.id) { await onLoadMentionOptions() }
             .onChange(of: composerTask != nil) { dropsReplyWhenAimed($1) }
             .carriesPose(of: self, composerKey: composerPoseKey)
+            .environment(\.composerOverhang, composerOverhang)
     }
 
     /// A caller's safe-area attachment lands on the timeline's transcript root, so the

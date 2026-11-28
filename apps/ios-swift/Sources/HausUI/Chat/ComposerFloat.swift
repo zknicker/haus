@@ -37,6 +37,22 @@ struct ComposerFloat: Layout {
     }
 }
 
+/// How far the composer's card stands above the pill its inset reserves.
+/// What floats on the transcript over the composer (the jumps) rides that
+/// much higher, so a growing draft never covers it. A conversation screen
+/// owns one and hands it to its composer and its transcript.
+@MainActor
+@Observable
+public final class ComposerOverhang {
+    public var height: CGFloat = 0
+
+    public init() {}
+}
+
+extension EnvironmentValues {
+    @Entry public var composerOverhang: ComposerOverhang? = nil
+}
+
 extension View {
     func floatsCardGrowth(restingHeight: CGFloat) -> some View {
         alignmentGuide(.composerCardTop) { _ in 0 }

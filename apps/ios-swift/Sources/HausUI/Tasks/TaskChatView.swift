@@ -30,6 +30,7 @@ public struct TaskChatView: View {
     @State var projection = TaskTranscriptProjection()
     @State var showsOutage = false
     @State private var holdExpired = false
+    @State var composerOverhang: ComposerOverhang? = ComposerOverhang()
     @State var isNearNewest = true
     @State var reveal: TranscriptReveal?
     @State var highlightedMessageID: String?
@@ -177,6 +178,7 @@ public struct TaskChatView: View {
             )
         }
         .background(HausPlatformColor.canvas)
+        .environment(\.composerOverhang, composerOverhang)
         .attachmentPreview(
             $attachmentPreview,
             images: projection.imagePages,

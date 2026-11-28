@@ -56,6 +56,7 @@ public struct MessageTimelineView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.shellChrome) private var shellChrome
     @Environment(\.isDenseDetail) private var isDenseDetail
+    @Environment(\.composerOverhang) var composerOverhang
     /// Rows are hosted in table cells, which do not inherit this environment,
     /// so the screen reads the board and hands it to each row.
     @Environment(\.reactionStickers) var reactionBoard

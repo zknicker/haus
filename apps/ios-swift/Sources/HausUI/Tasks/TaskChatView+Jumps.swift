@@ -30,7 +30,7 @@ extension TaskChatView {
             }
         }
         .padding(.trailing, 16)
-        .padding(.bottom, 10)
+        .padding(.bottom, 10 + (composerOverhang?.height ?? 0))
         .safeAreaPadding(.bottom)
     }
 

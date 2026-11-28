@@ -530,6 +530,30 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
     - Proof: `ListRailsTests`; Duo Simulator screenshots of Home, Projects, Tasks, You and Search open, the rails
       (Home, Tasks, You, Task mode, keyboard up), portrait, half open and the outer display.
 
+  - **Second usability pass (2026-11-28).** A second tester's Duo Simulator walk, each finding checked on the Duo
+    Simulator before fixing:
+    - Home's list column is the desktop sidebar (`HomeSidebarSections`, `HomeSidebar`): Captains, Projects with
+      `#all` first and New project, then Tasks and People. Recent stays on compact iPhones and the outer display.
+    - The list column is one value per tab (`ListColumnPreference` keyed by Server and tab). One shared value let
+      Search's hide reach Home and Home's rail reach Search, which has no rail, so the split and the stored state
+      disagreed (rail and full list at once, a full list offering Show list, Search with nothing). A drifted system
+      column remounts the split from Haus's state once (`SplitColumnSync`).
+    - A foldable iPhone keeps stock chrome in every pose (`ShellChrome(isFoldable:)`, from the hinge or vertical
+      bars). The moment of custom chrome during a fold faded `HausBottomChrome` in, the empty glass capsule left
+      bottom center, and the outer display's Chat lost Back.
+    - Half open, the list and the detail share the canvas, and the empty detail is the canvas in both appearances.
+    - The reply being composed sits inside the composer's card with a one-line quote, and the transcript reserves it.
+      Return with the @mention card open picks the highlighted name. The jumps ride above the card however tall a
+      draft grows it (`ComposerOverhang`). Blank lines past a paragraph gap stay, as the App's `pre-wrap` keeps them.
+    - Rails: Projects' rail follows the list's filter, a Task's Project mark holds the selection, and a shown rail
+      keeps its mark order (`RailOrder`). A Search hit in a Task's chat opens in its Task and names the Task.
+    - Server: a Task whose last turn failed reads Failed while a steer waits out the backoff; it had read Working
+      from the queued item (`taskActivitySql`).
+    - Not reproduced: the garbled and doubled steer draft (real key taps type cleanly and folding keeps one copy; it
+      came from Simulator text injection), and 17 pt body or 44 pt rows (measured 14.5 pt body and a 42 pt row pitch at
+      3×). The You → Server Projects count of 1 is right: `product` is the dev Server's only Project record, as the
+      web App's Projects page counts.
+
 ## Later
 
 - **Tabletop pose:** the conversation above the fold, the composer and keyboard below it. Not mocked yet.

@@ -73,10 +73,10 @@ extension HausStore {
             return chat.archivedAt == nil ? searchChatPresentation(chat) : nil
         }
         guard result.chatArchivedAt == nil,
-              let shortID = result.taskShortID,
-              taskID(forChatID: result.message.chatID) != nil
+              result.taskShortID != nil,
+              let taskID = taskID(forChatID: result.message.chatID)
         else { return nil }
-        return (shortID, .task)
+        return (tasks.record(taskID: taskID)?.title ?? "Task", .task)
     }
 
     private func searchChatPresentation(_ chat: ChatSummary) -> (String, MessageSearchChatKind) {

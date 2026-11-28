@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// The explicit jumps: up to the first unread message, and down to the latest.
-/// They sit at the trailing edge so the place's Work pill keeps the center.
+/// They sit at the trailing edge so the place's Work pill keeps the center,
+/// above the composer's card however tall a draft grows it
+/// (`ComposerOverhang`).
 extension MessageTimelineView {
     var jumps: TranscriptJumps {
         TranscriptJumps(isNearNewest: isNearNewest, hasNewer: history.hasNewer, unread: unreadJump)
@@ -25,7 +27,7 @@ extension MessageTimelineView {
             }
         }
         .padding(.trailing, 16)
-        .padding(.bottom, 10)
+        .padding(.bottom, 10 + (composerOverhang?.height ?? 0))
         .safeAreaPadding(.bottom)
     }
 }

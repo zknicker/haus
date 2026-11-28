@@ -11,15 +11,25 @@ extension MessageComposerView {
 
     var compactFieldHeightLimit: CGFloat { isDense ? denseFieldHeightLimit : regularFieldHeightLimit }
 
-    /// The height the transcript keeps clear: the pill, or beside a Task the
-    /// two-tier card with one line, so the chip never covers the newest row.
+    /// The height the transcript keeps clear: the pill, or beside a Task or
+    /// over a reply the two-tier card with one line, so neither the chip nor
+    /// the reply ever covers the newest row.
     var restingHeight: CGFloat {
-        guard isDense, taskChip != nil else { return controlHeight + metrics.verticalInset * 2 }
+        guard holdsCard else { return controlHeight + metrics.verticalInset * 2 }
+        let reply = inlineReply == nil ? 0 : replyHeight + 10
         return metrics.expandedTextTopInset
-            + ComposerControlLayout.expandedTopHeight(forFieldHeight: denseFieldHeightLimit)
+            + reply
+            + ComposerControlLayout.expandedTopHeight(forFieldHeight: compactFieldHeightLimit)
             + metrics.rowSpacing
             + controlHeight
             + metrics.verticalInset
+    }
+
+    /// The card holds its two tiers while a Task chip takes the bottom one at
+    /// regular width, or while a reply leads it, as the desktop composer
+    /// carries its reply inside the input.
+    private var holdsCard: Bool {
+        (isDense && taskChip != nil) || inlineReply != nil
     }
 
     var canAttach: Bool {
@@ -50,7 +60,7 @@ extension MessageComposerView {
             draftFitsOneLine: draftFitsOneLine,
             hasAttachments: !interaction.attachments.isEmpty,
             isPreparingAttachment: interaction.isPreparingAttachment
-        ) || (isDense && taskChip != nil)
+        ) || holdsCard
     }
 
     var collapsesDraft: Bool { !isExpanded && !draftFitsOneLine && !text.isEmpty }

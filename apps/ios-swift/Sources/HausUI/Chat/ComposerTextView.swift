@@ -190,6 +190,11 @@ final class ComposerTextCoordinator: NSObject, UITextViewDelegate {
         shouldChangeTextIn range: NSRange,
         replacementText replacement: String
     ) -> Bool {
+        if replacement == "\n", let parent,
+           let picked = MentionPickerLayout.committingReturn(text: parent.text, options: parent.options) {
+            parent.text = picked
+            return false
+        }
         let expanded = ComposerDraftText.expandingToChips(range, in: textView.textStorage)
         guard expanded != range, let font else { return true }
         textView.textStorage.replaceCharacters(

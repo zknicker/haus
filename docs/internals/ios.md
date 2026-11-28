@@ -833,10 +833,23 @@ gets `listSelection`'s fill. Under stock bars Home's Captains are the desktop si
 edge (`JustifiedColumnsLayout`), 2 pt between rows, unread and working as the avatar's badges, and the
 Captain the detail shows takes the selection fill. Custom chrome keeps the phone grid
 (`CenteredColumnsLayout`): as many 63 pt columns as fit with at least 12 pt between marks, up to four. The state is
-remembered per Server by `ListColumnPreference` (HausAppModel), owned by `ServerLifecycle` beside
-the launch snapshots: app-local presentation state in `UserDefaults` per signed-in user, cleared
-on membership loss and sign-out. Compact layouts never read it, so folding leaves it alone and
-unfolding restores it.
+remembered per Server and per tab by `ListColumnPreference` (HausAppModel), owned by `ServerLifecycle`
+beside the launch snapshots: app-local presentation state in `UserDefaults` per signed-in user, cleared
+on membership loss and sign-out. Each tab owns its column, so hiding Search's list leaves Home's rail
+alone and Search, which has no rail, never inherits one. Compact layouts never read it, so folding
+leaves it alone and unfolding restores it. When the system's split column drifts from the column Haus
+shows (its own visibility write, or the full list still on screen behind the rail), the split remounts
+from Haus's state once for that column (`SplitColumnSync`). A rail keeps each mark where it first drew
+it while it shows (`RailOrder`), so a send that reorders the list never moves a mark under the finger.
+The Projects rail follows the list's filter, which the shell owns (`projectsFilter`). A Task selected on
+a rail marks its Project.
+
+Home's list column at regular width is the desktop sidebar, section for section
+(`HomeSidebarSections`, `HomeSidebar` in HausAppModel, after `capy-shell/sidebar-layout.ts`): Captains
+(the avatar grid, `+` New Captain), Projects (`#all` first, then every other Channel in the Chat list's
+order, `+` New project), Tasks (active ones, those needing the reader first, then the newest), People
+(DMs with a person). Tasks and People show only when they hold anything. Home's rail lists the
+Captains, then the Projects in that order. Compact iPhones and the outer display keep Recent and Tasks.
 
 In the list column under stock bars (`\.isListColumn`, set by `AdaptiveSplitView`), each list's
 header is its title leading and exactly one button. `hausScreenTitle` puts a 20 pt semibold title
@@ -846,7 +859,7 @@ a plain 17 pt glyph in a 32 pt box with a 44 pt touch area and no glass. Project
 Tasks keeps New task, You has none, and Search keeps its own field with no bar. Home has no title:
 `homeHeader` leads with the Haus ghost (21 pt, iridescent, drifting `lively` while any Captain works),
 as the web sidebar's titlebar strip does, and its one button is compose. Under stock bars New Captain is
-a `+` on a Captains label over the grid (`CaptainsSectionLabel`), where the web sidebar's Captains section
+a `+` on a Captains label over the grid (`SidebarSectionLabel`), where the web sidebar's Captains section
 carries it. On the Duo's outer display (stock bars, stacked) titles keep the 17 pt phone title but lead
 the bar instead of centering. With custom chrome the title stays the centered 17 pt title and Home keeps
 its `+`. A Task chat's identity leads the column under stock bars, as a Chat's does, and stays centered
@@ -857,7 +870,7 @@ bars), with the desktop sidebar's anatomy (`apps/website/src/features/capy-shell
 (`HausDensity`, `DenseListRow`, `ListRowInsets.swift`):
 - Rows: a 24 pt mark, 12 pt to a 14 pt label (medium when unread or selected), a 6 pt unread dot in a
   16 pt slot; 40 pt one-line and 50 pt two-line, 2 pt apart, the fill 12 pt in from the column with the
-  mark 4 pt inside it. Home's Recent and Tasks and the Projects tab are one line, as the sidebar is: a
+  mark 4 pt inside it. Home's sections and the Projects tab are one line, as the sidebar is: a
   Project leads with its colored `ChannelIconBox`, a Task with its 18 pt disc. The Tasks tab and Search
   keep a 13 pt subtitle (a Task's Project and model, its age trailing).
 - Section labels: 14 pt medium in the muted ink, 28 pt tall, 24 pt below the section before and 4 pt
@@ -1109,8 +1122,10 @@ stay times of day.
 `TranscriptRowGrouping` owns the App's `markRepeatedReplyReferences` rule: a reply from the same
 author to the same parent as the row above skips the line and joins that row's block, so an
 acknowledgment and its follow-up read as one answer. A shown reference always opens a new identity
-block, and a plain message never joins a reply's block. The composer states the pending target as
-"Replying to **Name**" with a cancel control, and lets go of it the moment the reply is sent —
+block, and a plain message never joins a reply's block. The composer states the pending target inside
+its own opaque card, as the desktop composer does: "Replying to **Name**" over a one-line quote of the
+message, with a cancel control. The card holds its two tiers while a reply leads it and the transcript
+reserves that height, so the reply never sits over message text. It lets go of the reply the moment it is sent —
 the reply is already in the transcript — taking it back only when nothing left the composer.
 
 There are no Workers or cloud agent hand-off ([ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md)):
@@ -1209,7 +1224,8 @@ and the active Tasks (`task.listActive`). Each stays nil until its first load, s
 unread" is never confused with "not yet known". Captain tiles open each Captain's shared chat
 (`kind: captain`, read from `chat.list`; the tile's unread dot is that chat's). Recent (with Mark Read
 on a row's long press) and Tasks render from them; Recent fills with DMs and the Captain chats the
-person joined (`captainChat.member`); unread shows as row dots, never counts, and archived
+person joined (`captainChat.member`). At regular width Home's list column drops Recent for the desktop
+sidebar's Projects, Tasks and People sections (`HomeSidebarSections`). Unread shows as row dots, never counts, and archived
 Projects restore from Projects. The Inbox page, its sidebar row, and the **Active this week** card
 (with its `stats.live` read) are retired. The app icon badge is the Server's cross-Server
 `chat.unreadChatCount`, the number push puts on `aps.badge`.
