@@ -1,64 +1,78 @@
 import HausModels
 
-/// What each tab's rail lists, from the rows its full list already draws.
+/// What each tab's rail lists, in groups the rail separates with a hairline,
+/// from what its full list already draws. Nothing archived reaches a rail.
 public enum ListRails {
-    /// Home's recent conversations, in Recent's order.
+    /// Home: every Captain in the grid's order, then the Projects.
     public static func home(
-        _ rows: [HomeRowPresentation],
-        workingCaptainIDs: Set<String>,
+        captains: [CaptainTilePresentation],
+        projects: [ProjectRowPresentation],
         selected: HomeRowTarget?
-    ) -> [ListRailItem<HomeRowTarget>] {
-        rows.map { row in
+    ) -> [[ListRailItem<HomeRowTarget>]] {
+        let captainItems = captains.map { tile in
             ListRailItem(
-                target: row.target,
-                label: row.title,
-                mark: mark(row.lead),
-                badge: ListRailItem<HomeRowTarget>.badge(isUnread: row.isUnread, isWorking: isWorking(row.lead, workingCaptainIDs)),
-                isSelected: row.target == selected
+                target: HomeRowTarget.captain(tile.id),
+                label: tile.captain.name,
+                mark: .captain(tile.captain, isWorking: tile.isWorking),
+                isUnread: tile.isUnread,
+                isSelected: selected == .captain(tile.id)
             )
         }
+        return [captainItems, projectItems(projects, selected: selected) { .chat($0) }]
     }
 
     /// The Projects, in the list's order with `#all` last.
-    public static func projects(_ rows: [ProjectRowPresentation], selectedChatID: String?) -> [ListRailItem<String>] {
-        ProjectsFilter().apply(rows).map { row in
-            ListRailItem(
-                target: row.chatID,
-                label: row.name,
-                mark: .project(row.appearance),
-                badge: row.isUnread ? .unread : nil,
-                isSelected: row.chatID == selectedChatID
-            )
-        }
+    public static func projects(_ rows: [ProjectRowPresentation], selectedChatID: String?) -> [[ListRailItem<String>]] {
+        [projectItems(rows, selected: selectedChatID) { $0 }]
     }
 
-    /// The Tasks of the list's view, in its activity order, each as its disc.
-    public static func tasks(_ content: TaskListContent, view: TaskListView, selectedTaskID: String?) -> [ListRailItem<String>] {
+    /// The active Tasks of the list's view, in its activity order, each as
+    /// its disc.
+    public static func tasks(_ content: TaskListContent, view: TaskListView, selectedTaskID: String?) -> [[ListRailItem<String>]] {
         let sections = TaskListSections.sections(content.tasks ?? [], view: view, viewerUserID: content.viewerUserID)
-        return sections.flatMap { section in
+        let items = sections.filter { $0.disc != .archived }.flatMap { section in
             section.tasks.map { task in
                 ListRailItem(
                     target: task.id,
                     label: task.title,
                     mark: .task(section.disc),
-                    badge: content.unreadTaskIDs.contains(task.id) ? .unread : nil,
+                    isUnread: content.unreadTaskIDs.contains(task.id),
                     isSelected: task.id == selectedTaskID
                 )
             }
         }
+        return [items]
     }
 
-    /// You's settings rows that select a screen, as the hub lists them.
-    /// Appearance and the app icon change in place, so they stay in the list.
-    public static func you(_ data: SettingsData, selected: SettingsRoute?) -> [ListRailItem<SettingsRoute>] {
+    /// You: the viewer, then the settings rows that select a screen, as the
+    /// hub lists them. Appearance and the app icon change in place, so they
+    /// stay in the list.
+    public static func you(_ data: SettingsData, selected: SettingsRoute?) -> [[ListRailItem<SettingsRoute>]] {
         let profile = ListRailItem(
             target: SettingsRoute.profile,
             label: data.viewer.displayName,
             mark: .person(name: data.viewer.displayName, avatarURL: data.viewer.avatarURL),
             isSelected: selected == .profile
         )
-        return [profile] + settingsRows(canManageServer: data.canManageServer).map { route, label, icon in
+        let rows = settingsRows(canManageServer: data.canManageServer).map { route, label, icon in
             ListRailItem(target: route, label: label, mark: .icon(icon), isSelected: route == selected)
+        }
+        return [[profile], rows]
+    }
+
+    private static func projectItems<Target>(
+        _ rows: [ProjectRowPresentation],
+        selected: Target?,
+        target: (String) -> Target
+    ) -> [ListRailItem<Target>] {
+        ProjectsFilter().apply(rows).map { row in
+            ListRailItem(
+                target: target(row.chatID),
+                label: row.name,
+                mark: .project(row.appearance),
+                isUnread: row.isUnread,
+                isSelected: target(row.chatID) == selected
+            )
         }
     }
 
@@ -78,22 +92,5 @@ public enum ListRails {
             (.server, "Server", .server),
             (.appInfo, "About", .info),
         ]
-    }
-
-    private static func mark(_ lead: HomeRowLead) -> ListRailItem<HomeRowTarget>.Mark {
-        switch lead {
-        case .captain(let captain): .captain(captain)
-        case .person(let name, let avatarURL): .person(name: name, avatarURL: avatarURL)
-        case .project(let appearance): .project(appearance)
-        case .task(let state): .task(state)
-        }
-    }
-
-    private static func isWorking(_ lead: HomeRowLead, _ workingCaptainIDs: Set<String>) -> Bool {
-        switch lead {
-        case .captain(let captain): workingCaptainIDs.contains(captain.id)
-        case .task(let state): state == .active(.working)
-        case .person, .project: false
-        }
     }
 }

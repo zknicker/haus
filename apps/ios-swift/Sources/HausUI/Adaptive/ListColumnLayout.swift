@@ -1,27 +1,47 @@
 import HausModels
 import SwiftUI
 
-/// How wide a split tab's list column draws in each state, and how a drag
-/// on its edge handle and the system's sidebar button move it between them.
+/// How wide a split tab's list column draws in each state, and where a drag
+/// on its edge moves it between them.
 public enum ListColumnLayout {
     public static let railWidth: CGFloat = 76
-    /// The edge handle's width, on the column's trailing edge.
-    public static let handleWidth: CGFloat = 12
-    /// A drag released narrower than this leaves the full list for the rail.
-    public static let railSnapWidth: CGFloat = 160
-    /// A drag released narrower than this hides the column.
-    public static let hideSnapWidth: CGFloat = 40
+    /// The full list's one width. Haus fixes it, so the system never resizes
+    /// the column and its rows never reflow under a drag.
+    public static let fullWidth: CGFloat = 330
+    /// The narrowest full list a book fold may hold.
     public static let fullMinimumWidth: CGFloat = 270
-    public static let fullIdealWidth: CGFloat = 330
-    public static let fullMaximumWidth: CGFloat = 360
+    /// The invisible touch area centered on the column's trailing edge.
+    public static let handleWidth: CGFloat = 24
+    /// An edge dragged narrower than this leaves the full list for the rail.
+    public static let railSnapWidth: CGFloat = 200
+    /// An edge dragged narrower than this hides the column.
+    public static let hideSnapWidth: CGFloat = 40
+    /// How far past a snap width the edge travels before the column changes
+    /// back, so a finger resting on the line never flickers between states.
+    public static let snapHysteresis: CGFloat = 8
 
-    /// The column once a drag on its edge handle lets go at `width`: hidden
-    /// below 40 pt, the rail below 160 pt, else the full list. A tab without
-    /// a rail keeps its full list where another would take the rail.
+    /// The column for an edge at `width`: hidden below 40 pt, the rail below
+    /// 200 pt, else the full list. A tab without a rail hides below 200 pt.
     public static func released(at width: CGFloat, hasRail: Bool) -> ListColumn {
         if width < hideSnapWidth { return .hidden }
-        if width < railSnapWidth, hasRail { return .rail }
+        if width < railSnapWidth { return hasRail ? .rail : .hidden }
         return .full
+    }
+
+    /// Where a column's trailing edge sits in a state.
+    public static func edge(of column: ListColumn, fullWidth: CGFloat) -> CGFloat {
+        switch column {
+        case .full: fullWidth
+        case .rail: railWidth
+        case .hidden: 0
+        }
+    }
+
+    /// Where a dragged edge draws under a finger at `finger`: on the finger,
+    /// at a third of its travel past the full list, and inside the split.
+    public static func drawnEdge(finger: CGFloat, width: CGFloat) -> CGFloat {
+        let pulled = finger > fullWidth ? fullWidth + (finger - fullWidth) / 3 : finger
+        return min(max(pulled, 0), width)
     }
 
     /// Half open like a book with no Task beside the conversation, the full
@@ -41,8 +61,8 @@ public enum ListColumnLayout {
         return fold.isActive && fold.direction == .vertical && fold.divides(width)
     }
 
-    /// Where the edge handle's grip and touch area go: the whole edge, or the
-    /// larger side of an active fold running across it.
+    /// Where the edge's touch area goes: the whole edge, or the larger side of
+    /// an active fold running across it.
     public static func handleSpan(height: CGFloat, fold: Fold?) -> ClosedRange<CGFloat> {
         Fold.clearSide(of: height, avoiding: fold?.direction == .horizontal ? fold : nil)
     }

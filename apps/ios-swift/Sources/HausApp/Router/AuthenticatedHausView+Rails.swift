@@ -22,16 +22,20 @@ extension AuthenticatedHausView {
     func rail(_ tab: HausTab) -> some View {
         switch tab {
         case .home:
-            ListRail(items: homeRail, onCompose: askAnything, onSelect: openHomeRow)
+            ListRail(
+                groups: ListRails.home(captains: store.captainTiles, projects: store.projectRows, selected: selectedHomeTarget),
+                onCompose: askAnything,
+                onSelect: openHomeRow
+            )
         case .projects:
             ListRail(
-                items: ListRails.projects(store.projectRows, selectedChatID: selectedChatID(.projects)),
+                groups: ListRails.projects(store.projectRows, selectedChatID: selectedChatID(.projects)),
                 onCompose: askAnything,
                 onSelect: { router.open(route(forChatID: $0)) }
             )
         case .tasks:
             ListRail(
-                items: ListRails.tasks(
+                groups: ListRails.tasks(
                     store.taskListContent(for: router.tasksView),
                     view: router.tasksView,
                     selectedTaskID: selectedTaskRail
@@ -40,18 +44,13 @@ extension AuthenticatedHausView {
                 onSelect: { router.open(.task(taskID: $0, messageID: nil)) }
             )
         case .you:
-            ListRail(items: youRail, onCompose: nil, onSelect: { router.open(YouStack.route($0)) })
+            ListRail(groups: youRail, onCompose: nil, onSelect: { router.open(YouStack.route($0)) })
         case .search:
             EmptyView()
         }
     }
 
-    private var homeRail: [ListRailItem<HomeRowTarget>] {
-        let working = Set(store.captainTiles.filter(\.isWorking).map(\.id))
-        return ListRails.home(store.homeRecentRows ?? [], workingCaptainIDs: working, selected: selectedHomeTarget)
-    }
-
-    private var youRail: [ListRailItem<SettingsRoute>] {
+    private var youRail: [[ListRailItem<SettingsRoute>]] {
         guard let data = store.settingsData else { return [] }
         return ListRails.you(data, selected: YouStack.row(selection: railSelection(.you)))
     }

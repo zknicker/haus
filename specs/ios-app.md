@@ -226,7 +226,9 @@ Layout follows size classes and the system's bar placement, never orientation or
 - **Inner display, fully open** (regular × regular):
   - A list column leads and a detail column trails. The list column is flush with the screen edges, its controls
     sit at its top, and the detail column owns its composer.
-  - Dragging the list column's edge snaps it to full width, a 76 pt icon rail of recent conversations, or hidden.
+  - Dragging the list column's edge snaps it to full width, a 76 pt icon rail, or hidden. The edge shows no
+    grabber. Home's rail shows every Captain and then the Projects. The other tabs' rails show their own rows, and
+    the Tasks rail shows active Tasks only.
 - **Task mode:**
   - A Task opened from its card in a conversation opens beside that conversation. The two get equal panes meeting
     at the fold, and the list steps aside to the rail.

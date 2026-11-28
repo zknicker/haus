@@ -50,7 +50,7 @@ enum MentionPickerLayout {
     /// leading edge, standing right on the input the way the keyboard board
     /// draws it.
     static func maxCardWidth(isRegularWidth: Bool) -> CGFloat {
-        isRegularWidth ? ListColumnLayout.fullIdealWidth : .infinity
+        isRegularWidth ? ListColumnLayout.fullWidth : .infinity
     }
 
     /// The card's whole content for the draft as it currently reads. Empty means no card.

@@ -5,6 +5,12 @@ extension EnvironmentValues {
     /// makes, so beside a Task it moves only that Task's column. Set inside
     /// its detail while the column is hidden, and on its rail.
     @Entry public var revealListColumn: (() -> Void)? = nil
+    /// True inside a split tab's list column, whose screen titles lead the
+    /// column under stock bars.
+    @Entry public var isListColumn = false
+    /// True in a split's detail while the full list leads it, so Task mode's
+    /// panes split what is left instead of meeting at a fold they no longer span.
+    @Entry public var listColumnIsFull = false
 }
 
 extension View {

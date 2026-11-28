@@ -59,10 +59,10 @@ own composer, and their toolbar buttons in the trailing rail.
 - **List column.** It starts from today's `AdaptiveSplitView` widths (min 270, ideal 330, max 360) and is flush with
   the screen edges. It is never a floating card.
 - **Icon rail.** Dragging the list column's edge snaps it to full width, a 76 pt rail, or hidden.
-  - The rail shows compose at the top and expand at the bottom.
-  - Between them it lists recent conversations as Captain marks and Project `#` tiles. Unread is an accent dot, and
-    a Captain or Task at work gets a green dot.
-  - The selected item gets a tinted tile and a 4 pt leading indicator.
+  - The rail shows compose at the top and the Haus ghost at the bottom, which brings back the full list.
+  - On Home, every Captain appears as their avatar, then a hairline, then the Projects as their icons on their
+    tiles. Unread is an accent dot. Nothing archived and no Task appears on Home's rail.
+  - The selected item gets the list's soft selection tile.
 - **Task mode.** Tapping a Task's card in a conversation opens the Task beside that conversation.
   - The two take equal panes meeting at the fold: the conversation leads and the Task trails.
   - The list column steps aside to the rail.
@@ -207,9 +207,9 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
     sidebar button. If the settled width can't be observed reliably, use a 12 pt drag handle on the column's edge
     instead: releasing below 160 pt snaps to rail, and below 40 pt hides the column.
 - Each tab's root renders as a rail in that state:
-  - Home: recent conversations.
+  - Home: every Captain, then the Projects (recent conversations until the 2026-11-28 rework).
   - Projects: Project tiles.
-  - Tasks: Task activity glyphs.
+  - Tasks: active Tasks' activity glyphs.
   - You: settings symbols.
   - Search: no rail state, so its column is full or hidden.
 - The column state is remembered per Server, beside the launch snapshot.
@@ -258,6 +258,43 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
     (EXC_BAD_ACCESS copying its `AlertModifier`), so it isn't used. Compact iPhones keep both centered titles.
   - Proof: `ListColumnLayoutTests`, `ListRailsTests`, `ListColumnPreferenceTests` and the lifecycle
     tests; Duo inner-display screenshots of each state forced by a temporary launch argument.
+- **Reworked after Zach's device walk (2026-11-28).** On a real Duo the column and rail were unusable:
+  - The grabber pill showed, and the 12 pt handle took several tries to start: the system's own column
+    drag and the list's scrolling took the touch first.
+  - Mid-drag the system resized the list and the Captain grid squeezed until avatars overlapped. Letting
+    go animated the system column off its leading edge with its content clipped.
+  - The rail showed Recent: half the Captains were missing, archived Tasks drew as grey ✕ tiles, and
+    Project icons were hard to read in their 44 pt tiles.
+
+  What changed:
+  - **The edge.** Nothing draws at rest. `ListColumnHandle` is a 24 pt touch area centered on the column's
+    trailing edge, laid over the whole split. Its `DragGesture(minimumDistance: 0)` takes the finger on
+    touch-down, so the first drag starts. The list's scroll view and the system's column drag sit under it
+    and never see that touch. The system's drag is gone anyway, because the full list now has one fixed
+    width (`ListColumnLayout.fullWidth`, 330 pt) and the system has no range to resize it in.
+  - **The drag.** The column changes state the moment the edge crosses a snap width (`ListColumnDrag`: the
+    rail below 200 pt, hidden below 40 pt, 8 pt of hysteresis). Each state draws at its own width, so
+    nothing squeezes. Between states, a canvas panel runs from the column's edge to the finger, with a
+    hairline at the finger, covering or uncovering the list at its own layout. The rail fades in or out,
+    and each crossing plays a selection haptic. The split changes without animation during a drag, so the
+    system never slides the column away. Letting go keeps the state shown and springs the panel back to
+    the edge. A tab without a rail hides below 200 pt.
+  - **The Captain grid.** `CenteredColumnsLayout` fits as many 63 pt columns as the width holds with at
+    least 12 pt between marks, up to four (two at accessibility sizes). Phones keep four.
+  - **The rails.** `ListRail` draws groups split by a hairline, each mark 32 pt in a 44 pt slot 12 pt
+    apart. Selection is `listSelection`'s soft tile, with no leading indicator. Unread is an 8 pt accent
+    dot. Long press shows a menu with the name, and pointer hover shows a tooltip. The Haus ghost sits at
+    the bottom and is the Show list button. What each tab lists (`ListRails`):
+    - Home: every Captain as their avatar, with Home's working badge, then every Project.
+    - Projects: the Projects, `#all` last.
+    - Tasks: the view's active Tasks as their discs. The archived view's rail is empty.
+    - You: the viewer, then the settings symbols.
+
+    Project marks are `ChannelIconBox` at 32 pt with an 18 pt glyph: the icon and color the list row
+    uses, on its tile.
+  - `ListColumnWidth` is gone. Unfolding returns the fixed width with no restore step.
+  - Proof: `ListColumnDragTests`, `ListColumnLayoutTests`, `ListRailsTests` and `CaptainTilesGridTests`.
+    The app builds for the Duo and iPhone 17 Pro Simulators. The drag still needs a check on the device.
 
 ### D4. Task mode
 
@@ -395,7 +432,8 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
     mid-draft kept everything. Three bugs, fixed:
     - Unfolding left the list about 350 pt wide: the system keeps a column's width when its range changes, so the
       fold's fixed width leaked. `ListColumnWidth` now fixes the column back at the width it had before the fold
-      until the system draws it there, then hands the range back.
+      until the system draws it there, then hands the range back. (The D3 rework replaced it: the full list now
+      always has one fixed width.)
     - Selecting `#all` after a fold raised its keyboard: a screen registered its value under the key it had when it
       appeared, so a composer that gained a Task's chip stayed registered under its own draft and carried stale
       focus. `PoseCarry.register` now moves a screen's registration when its key changes, and anything carried

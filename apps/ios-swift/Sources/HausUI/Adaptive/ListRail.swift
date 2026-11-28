@@ -1,21 +1,23 @@
 import SwiftUI
 
 /// A list column at rail width (specs/ios-app.md, iPhone Duo): compose at
-/// the top, the tab's marks between, and the button that brings back the
-/// full list at the bottom, which the split chooses (`\.revealListColumn`).
+/// the top, the tab's marks in groups split by a hairline, and the Haus ghost
+/// at the bottom, which brings back the full list (`\.revealListColumn`).
+/// Every mark sits in the same 44 pt slot at the same spacing, so nothing
+/// overlaps however many there are; a long list scrolls.
 public struct ListRail<Target: Hashable & Sendable>: View {
-    private let items: [ListRailItem<Target>]
+    private let groups: [[ListRailItem<Target>]]
     private let onCompose: (() -> Void)?
     private let onSelect: (Target) -> Void
 
     @Environment(\.revealListColumn) private var reveal
 
     public init(
-        items: [ListRailItem<Target>],
+        groups: [[ListRailItem<Target>]],
         onCompose: (() -> Void)?,
         onSelect: @escaping (Target) -> Void
     ) {
-        self.items = items
+        self.groups = groups.filter { !$0.isEmpty }
         self.onCompose = onCompose
         self.onSelect = onSelect
     }
@@ -24,22 +26,33 @@ public struct ListRail<Target: Hashable & Sendable>: View {
         FoldReader { size, fold in
             VStack(spacing: RailSize.spacing) {
                 if let onCompose {
-                    ListRailButton(title: "Ask anything", systemImage: "square.and.pencil", tint: HausPlatformColor.accentInk, action: onCompose)
-                    Capsule()
-                        .fill(HausPlatformColor.hairline)
-                        .frame(width: 28, height: 1)
+                    ListRailButton(title: "Ask anything", action: onCompose) {
+                        Image(systemName: "square.and.pencil")
+                            .font(.system(size: 19))
+                            .foregroundStyle(HausPlatformColor.accentInk)
+                    }
                 }
                 ScrollView {
-                    LazyVStack(spacing: RailSize.spacing) {
-                        ForEach(items) { item in
-                            ListRailMark(item: item) { onSelect(item.target) }
+                    VStack(spacing: RailSize.spacing) {
+                        ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+                            if index > 0 {
+                                Capsule()
+                                    .fill(HausPlatformColor.hairline)
+                                    .frame(width: RailSize.mark, height: 1)
+                            }
+                            ForEach(group) { item in
+                                ListRailMark(item: item) { onSelect(item.target) }
+                            }
                         }
                     }
-                    .padding(.vertical, 2)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
                 .padding(.bottom, ListRailFold.gap(height: size.height, fold: fold))
-                ListRailButton(title: "Show list", systemImage: "sidebar.leading", tint: HausPlatformColor.mutedInk) { reveal?() }
+                ListRailButton(title: "Show list", action: { reveal?() }) {
+                    HausGhost(fill: .iridescent, size: 24)
+                }
             }
             .padding(.top, ListRailFold.topPadding)
             .padding(.bottom, ListRailFold.bottomPadding)
@@ -51,7 +64,7 @@ public struct ListRail<Target: Hashable & Sendable>: View {
 }
 
 /// Half open on a surface the fold runs across the rail: its marks scroll
-/// above the fold and Show list waits below it, each 28 pt clear.
+/// above the fold and the ghost waits below it, each 28 pt clear.
 enum ListRailFold {
     static let topPadding: CGFloat = 12
     static let bottomPadding: CGFloat = 16
@@ -66,101 +79,24 @@ enum ListRailFold {
 }
 
 enum RailSize {
-    static let spacing: CGFloat = 10
-    static let slot: CGFloat = 48
-    static let side: CGFloat = 44
+    static let spacing: CGFloat = 12
+    static let slot: CGFloat = 44
+    static let mark: CGFloat = 32
 }
 
-private struct ListRailButton: View {
+private struct ListRailButton<Glyph: View>: View {
     let title: String
-    let systemImage: String
-    let tint: Color
     let action: () -> Void
+    @ViewBuilder let glyph: Glyph
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .labelStyle(.iconOnly)
-                .font(.system(size: 20))
-                .foregroundStyle(tint)
+            glyph
                 .frame(width: RailSize.slot, height: RailSize.slot)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// One mark at 44 pt in a 48 pt slot. The selected slot takes the list's
-/// selection tint and a 4 pt indicator on the rail's leading edge.
-private struct ListRailMark<Target: Hashable & Sendable>: View {
-    let item: ListRailItem<Target>
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            mark
-                .frame(width: RailSize.side, height: RailSize.side)
-                .overlay(alignment: .topTrailing) { badge.offset(x: 3, y: -3) }
-                .frame(width: RailSize.slot, height: RailSize.slot)
-                .listSelection(item.isSelected)
-                .overlay(alignment: .leading) {
-                    if item.isSelected { indicator }
-                }
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(item.label)
-        .accessibilityValue(accessibilityValue)
-    }
-
-    @ViewBuilder
-    private var mark: some View {
-        switch item.mark {
-        case .captain(let captain):
-            CaptainFaceMark(captain: captain, side: RailSize.side)
-        case .person(let name, let avatarURL):
-            AvatarView(name: name, url: avatarURL, size: RailSize.side)
-        case .project(let appearance):
-            ChannelIconBox(appearance: appearance, size: RailSize.side)
-        case .task(let state):
-            tile { TaskActivityDisc(state: state, size: 20, surface: HausPlatformColor.fill) }
-        case .icon(let name):
-            tile {
-                HausIcon(name, size: 20, weight: 1.8)
-                    .foregroundStyle(item.isSelected ? HausPlatformColor.ink : HausPlatformColor.mutedInk)
-            }
-        }
-    }
-
-    private func tile(@ViewBuilder _ glyph: () -> some View) -> some View {
-        glyph()
-            .frame(width: RailSize.side, height: RailSize.side)
-            .background(HausPlatformColor.fill, in: .haus(HausRadius.mark(side: RailSize.side)))
-    }
-
-    @ViewBuilder
-    private var badge: some View {
-        if let badge = item.badge {
-            Circle()
-                .fill(badge == .unread ? HausPlatformColor.accent : HausPlatformColor.positive)
-                .frame(width: 11, height: 11)
-                .padding(2.5)
-                .background(HausPlatformColor.canvas, in: Circle())
-        }
-    }
-
-    private var indicator: some View {
-        UnevenRoundedRectangle(bottomTrailingRadius: 3, topTrailingRadius: 3, style: .continuous)
-            .fill(HausPlatformColor.ink)
-            .frame(width: 4, height: 24)
-            .offset(x: -(ListColumnLayout.railWidth - RailSize.slot) / 2)
-    }
-
-    private var accessibilityValue: String {
-        switch item.badge {
-        case .unread: "Unread"
-        case .working: "Working"
-        case nil: ""
-        }
+        .help(title)
+        .accessibilityLabel(title)
     }
 }

@@ -784,24 +784,42 @@ about 280 pt on the Duo's inner display, whatever `navigationSplitViewColumnWidt
 system column holds only the full list (`.all`); for the rail and hidden it is `.detailOnly`, and
 the rail is Haus content leading the whole split in an `HStack`. It stays outside the split
 because the detail column's bar spans the column, and a pushed screen's Back would land over a
-rail inside it. A 12 pt `ListColumnHandle` on
-the full list's or the rail's trailing edge drags between the states: its grabber follows the
-finger, and letting go snaps by where the edge lands (`ListColumnLayout.released`: under 40 pt
-hidden, under 160 pt the rail, else full), with VoiceOver actions for each state. The system's own
-drag still resizes the full list. The system sidebar button stands only over a hidden column, where
-it brings back the full list. The full list's header leaves it out, because in the 280 pt column it
-truncated the title beside compose and `+`, and the handle already collapses the list. On the rail
-it is removed too, because the rail's bottom button brings back the full list. Search has no rail: its column is full where another tab would draw the rail. Each tab's rail is `ListRail` over items
-built from the rows its list already draws (`ListRails`): Home's recent conversations (Captain
-marks, Project tiles, people and Task discs, with the accent unread dot or the green dot for a
-Captain or Task at work), the Projects' tiles, the Tasks view's discs, and You's settings symbols.
-Compose sits at the top (none on You) and the full-list button at the bottom; that button makes the
-same choice as the handle (`\.revealListColumn`, set on the rail by the split), so beside a Task it
+rail inside it. The full list has one fixed width (`ListColumnLayout.fullWidth`, 330 pt, or the fold's leading edge
+when half open), so the system never resizes it and its rows never reflow under a drag.
+
+`ListColumnHandle` moves between the states. It draws nothing at rest: a 24 pt touch area centered on the
+column's trailing edge, laid over the whole split, whose `DragGesture(minimumDistance: 0)` takes the
+finger on touch-down. The list's scroll view and the system's column drag sit under it and never see a
+touch that lands there. The column changes state the moment the edge crosses a snap width
+(`ListColumnDrag` over `ListColumnLayout.released`: under 200 pt the rail, under 40 pt hidden, 8 pt of
+hysteresis; a tab without a rail hides under 200 pt). Each state draws at its own width, so nothing
+squeezes. Between states, a canvas panel runs from the column's edge to the finger, with a hairline at
+the finger, and covers or uncovers the list at its own layout. The rail fades in or out, and each
+crossing plays a selection haptic. While a drag runs, the split changes with animations disabled, so
+the system never slides the column off its leading edge. Letting go keeps the state shown and springs
+the panel back to the edge. The touch area carries VoiceOver actions for each state. The system
+sidebar button is removed everywhere: Haus alone moves the column.
+
+Search has no rail: its column is full where another tab would draw the rail. Each tab's rail is `ListRail` over groups
+of `ListRailItem`s that `ListRails` builds from what its list already draws. A hairline separates the
+groups, and every mark is 32 pt in a 44 pt slot, 12 pt apart, so nothing overlaps and a long rail
+scrolls:
+- Home: every Captain as their avatar (no tile, Home's working badge), then every Project as
+  `ChannelIconBox`, which is the list row's icon and color on its tile.
+- Projects: the Projects, `#all` last.
+- Tasks: the view's active Tasks as their discs. The archived view's rail is empty.
+- You: the viewer, then the settings symbols.
+
+Unread is an 8 pt accent dot. Long press shows a menu with the name, and pointer hover shows a tooltip.
+Compose sits at the top (none on You). The Haus ghost at the bottom is the Show list button, and it makes
+the same choice as a drag (`\.revealListColumn`, set on the rail by the split), so beside a Task it
 moves only that Task's column. With the full list beside a Task, the split tells its detail
 (`\.listColumnIsFull`) and `TaskModePanes` splits the rest evenly instead of meeting at a book fold
 the column no longer spans; half open like a book the list stays aside beside a Task
 (`ListColumnLayout.pinsTaskModeAside`), so the panes keep the fold's clearance. The selected mark
-gets `listSelection`'s tint and a 4 pt indicator on the rail's leading edge. The state is
+gets `listSelection`'s soft tile. Home's Captain grid (`CenteredColumnsLayout`) fits as many 63 pt
+columns as the width holds with at least 12 pt between marks, up to four, so a narrower column drops a
+column instead of overlapping avatars; phones keep four. The state is
 remembered per Server by `ListColumnPreference` (HausAppModel), owned by `ServerLifecycle` beside
 the launch snapshots: app-local presentation state in `UserDefaults` per signed-in user, cleared
 on membership loss and sign-out. Compact layouts never read it, so folding leaves it alone and
@@ -853,15 +871,13 @@ shares (`\.taskPaneEdge`). A conversation alone keeps to the larger side of an a
   App; interrupting is a later delivery choice in the composer.
 
 Half open like a book with no Task, `AdaptiveSplitView` reads the fold over the whole split and
-gives the full list the width up to it (`ListColumnLayout.foldedWidth`: the column's min, ideal and
-max all set to the fold's leading edge), pads the list's rows 28 pt off it, hides the edge handle,
-and shows the full list whatever the stored `ListColumn` says, without writing it. The system keeps a
-column's width when its range changes, so opening again fixes the column at its pre-fold width until
-it is drawn there (`ListColumnWidth`). The system's own visibility writes never move a column Haus
-holds at the fold or beside a Task, except to bring back a hidden one
-(`ListColumnLayout.acceptsSystemVisibility`). Custom chrome
-keeps clear of a fold running across it: the rail's marks scroll above it with Show list below
-(`ListRailFold`), and the handle's grip and touch area keep to the larger side
+gives the full list the width up to it (`ListColumnLayout.foldedWidth`, the column's fixed width
+while folded), pads the list's rows 28 pt off it, removes the edge's touch area,
+and shows the full list whatever the stored `ListColumn` says, without writing it. Opening again
+returns the column to `ListColumnLayout.fullWidth`. The system's own visibility writes are refused
+and the split redrawn, so they never move the column. Custom chrome
+keeps clear of a fold running across it: the rail's marks scroll above it with the ghost below
+(`ListRailFold`), and the edge's touch area keeps to the larger side
 (`ListColumnLayout.handleSpan`). The composer, chip, jump pills and Task pane controls sit inside
 panes that already keep clear. Bars are the system's.
 
