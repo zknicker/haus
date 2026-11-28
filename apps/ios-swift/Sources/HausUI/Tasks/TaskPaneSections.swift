@@ -30,6 +30,7 @@ struct TaskPaneActivity: View {
                 onOpen: { route in opened = TurnDetailsFocus(agentIDs: [agentID], messageDate: Self.date(route, content)) }
             )
             .frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.denseTurnRows, true)
             .task(id: request) { await source.connect(request, content) }
             .sheet(item: $opened) { focus in
                 TurnDetailsSheet(focus: focus, source: source, typist: { _ in nil }, thought: { _ in nil })
@@ -72,8 +73,8 @@ private struct TaskPaneEmpty: View {
 
     var body: some View {
         Text(text)
-            .font(.subheadline)
-            .foregroundStyle(HausPlatformColor.mutedInk)
+            .hausFont(.denseListSubtitle)
+            .foregroundStyle(HausPlatformColor.faintInk)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

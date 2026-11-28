@@ -55,3 +55,101 @@ enum HausDensity {
     static let selectionFillLight: Double = 0.07
     static let selectionFillDark: Double = 0.12
 }
+
+/// The list column's dense geometry, after the desktop sidebar
+/// (`apps/website/src/features/capy-shell`): rows 12 pt in from the column
+/// with their mark 4 pt inside the selection fill, so marks and section labels
+/// start 16 pt in; a 24 pt mark 12 pt from its label; 24 pt between sections.
+extension HausDensity {
+    static let rowInset: CGFloat = 12
+    static let rowPadding: CGFloat = 4
+    static let rowVerticalPadding: CGFloat = 6
+    static let rowGap: CGFloat = 2
+    static let leadGap: CGFloat = 12
+    static let titleGap: CGFloat = 2
+    static let sectionTop: CGFloat = 24
+    static let firstSectionTop: CGFloat = 8
+    static let sectionLabelHeight: CGFloat = 28
+    static let sectionLabelGap: CGFloat = 4
+    static let selectionRadius: CGFloat = 12
+    static let unreadDot: CGFloat = 6
+    static let unreadSlot: CGFloat = 16
+    static let taskDisc: CGFloat = 18
+    static let metaAvatar: CGFloat = 16
+    static let chipPadding: CGFloat = 10
+    static let chipGap: CGFloat = 6
+    static let chipFade: CGFloat = 16
+    static let headerButton: CGFloat = 32
+    static let headerGlyph: CGFloat = 17
+    static let homeGhost: CGFloat = 21
+    static let emptyGhost: CGFloat = 28
+
+    /// Home's Captains: 38 pt avatars in 44 pt cells, as many to a row as fit,
+    /// spread edge to edge, 2 pt between rows.
+    static let captainTile: CGFloat = 44
+    static let captainTileAvatar: CGFloat = 38
+    static let captainTileRowGap: CGFloat = 2
+
+    static let railGroupGap: CGFloat = 8
+    static let railDivider: CGFloat = 20
+    static let railActivityDot: CGFloat = 7
+    /// How far the system's bar sits below the top of the Duo's inner display,
+    /// so the rail's compose centers on the same line as the bars' items.
+    static let railBandTop: CGFloat = 23
+}
+
+extension EnvironmentValues {
+    /// True in a split's list column under stock bars, the Duo's inner
+    /// display, where lists draw at the dense scale.
+    public var isDenseList: Bool {
+        isListColumn && shellChrome == .stock
+    }
+}
+
+extension HausTextRole {
+    /// The desktop sidebar's row label and section label: 14 pt, medium for an
+    /// unread or selected row and for a section's name.
+    static let denseRowLabel = HausTextRole(size: 14, weight: .regular, textStyle: .subheadline)
+    static let denseRowLabelEmphasized = HausTextRole(size: 14, weight: .medium, textStyle: .subheadline)
+    static let denseChipSelected = HausTextRole(size: 13, weight: .semibold, textStyle: .footnote)
+    static let denseSearchField = HausTextRole(size: 14, weight: .regular, textStyle: .subheadline)
+}
+
+extension HausTextRole {
+    static let denseQuoteAuthor = HausTextRole(size: 12.5, weight: .medium, textStyle: .caption)
+    static let denseStatus = HausTextRole(size: 13.5, weight: .medium, textStyle: .footnote)
+    static let densePrompt = HausTextRole(size: 15, weight: .regular, textStyle: .subheadline)
+    static let denseBadge = HausTextRole(size: 12, weight: .medium, textStyle: .caption)
+}
+
+/// The detail side's dense geometry: conversations, the composer, the Task
+/// pane and New Task.
+extension HausDensity {
+    static let messageAvatarGap: CGFloat = 10
+    static let messageContinuationGap: CGFloat = 4
+    static let continuationWindow: TimeInterval = 3 * 60
+    static let quoteAvatar: CGFloat = 14
+    static let quoteMaxWidth: CGFloat = 360
+    static let taskCardHeight: CGFloat = 44
+    static let attachmentCardHeight: CGFloat = 46
+    static let attachmentTile: CGFloat = 28
+    static let composerInset: CGFloat = 8
+    static let composerSideMargin: CGFloat = 12
+    static let composerMaxHeight: CGFloat = 136
+    static let pickerRow: CGFloat = 40
+    static let pickerMaxHeight: CGFloat = 180
+    static let pickerOpacity: Double = 1
+    static let headerOpacity: Double = 0.94
+    static let taskTabStrip: CGFloat = 32
+    static let taskActivityRow: CGFloat = 42
+    static let statusBadge: CGFloat = 24
+    static let promptMinHeight: CGFloat = 112
+}
+
+extension EnvironmentValues {
+    /// True at regular width, the Duo's inner display: conversations, the
+    /// composer, the Task pane and New Task draw at the dense scale.
+    public var isDenseDetail: Bool {
+        horizontalSizeClass == .regular
+    }
+}

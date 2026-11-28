@@ -26,10 +26,11 @@ enum TaskTranscriptItem: Identifiable, Equatable {
         startedFrom: TaskStartedFromPresentation?,
         messages: [MessagePresentation],
         hasOlder: Bool,
+        style: TranscriptStyle = .assistant,
         calendar: Calendar = .current
     ) -> [TaskTranscriptItem] {
         let lead: [TaskTranscriptItem] = startedFrom.flatMap { hasOlder ? nil : [.startedFrom($0)] } ?? []
-        let entries = MessageTimelineProjection.entries(for: messages, style: .assistant, calendar: calendar)
+        let entries = MessageTimelineProjection.entries(for: messages, style: style, calendar: calendar)
         return lead + entries.map(TaskTranscriptItem.message)
     }
 }
@@ -40,6 +41,7 @@ final class TaskTranscriptProjection {
         let startedFrom: TaskStartedFromPresentation?
         let messages: [MessagePresentation]
         let hasOlder: Bool
+        let style: TranscriptStyle
     }
 
     private var inputs: Inputs?
@@ -47,11 +49,16 @@ final class TaskTranscriptProjection {
     private(set) var messageIDs: [String] = []
     private(set) var imagePages: [MessageAttachmentPresentation] = []
 
-    func update(startedFrom: TaskStartedFromPresentation?, messages: [MessagePresentation], hasOlder: Bool) {
-        let next = Inputs(startedFrom: startedFrom, messages: messages, hasOlder: hasOlder)
+    func update(
+        startedFrom: TaskStartedFromPresentation?,
+        messages: [MessagePresentation],
+        hasOlder: Bool,
+        style: TranscriptStyle = .assistant
+    ) {
+        let next = Inputs(startedFrom: startedFrom, messages: messages, hasOlder: hasOlder, style: style)
         guard next != inputs else { return }
         inputs = next
-        items = TaskTranscriptItem.items(startedFrom: startedFrom, messages: messages, hasOlder: hasOlder)
+        items = TaskTranscriptItem.items(startedFrom: startedFrom, messages: messages, hasOlder: hasOlder, style: style)
         messageIDs = messages.map(\.id)
         imagePages = AttachmentImagePages.pages(in: messages)
     }

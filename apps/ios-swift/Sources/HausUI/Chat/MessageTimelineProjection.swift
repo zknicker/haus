@@ -21,6 +21,8 @@ struct MessageTimelineEntry: Identifiable, Equatable {
         switch style {
         case .roster: return grouping.isContinuation ? 4 : 16
         case .assistant: return grouping.isContinuation ? 12 : 18
+        case .stream:
+            return grouping.isContinuation ? HausDensity.messageContinuationGap : HausDensity.messageGroupGap
         }
     }
 }

@@ -55,6 +55,7 @@ public struct MessageTimelineView: View {
     @Environment(\.opensWithEntrance) private var opensWithEntrance
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.shellChrome) private var shellChrome
+    @Environment(\.isDenseDetail) private var isDenseDetail
     /// Rows are hosted in table cells, which do not inherit this environment,
     /// so the screen reads the board and hands it to each row.
     @Environment(\.reactionStickers) var reactionBoard
@@ -108,7 +109,7 @@ public struct MessageTimelineView: View {
     /// clearances, so the transcript runs to the screen edges and passes under
     /// the header's and the composer's glass.
     public var body: some View {
-        projection.update(messages, style: style)
+        projection.update(messages, style: style.atWidth(isDense: isDenseDetail))
         let entries = projection.entries
         // Read here, in the screen's own body, so each input subscribes this
         // body; see `rowRevision`.

@@ -1,6 +1,8 @@
 import SwiftUI
 
 /// One of the composer's 36pt controls: the bare plus, and the send circle.
+/// At regular width send is a 28 pt circle and the plus an 18 pt glyph, each
+/// in a 36 × 44 pt touch area.
 struct ComposerCircleButton: View {
     let icon: HausIconName
     let style: ComposerCircleStyle
@@ -9,6 +11,11 @@ struct ComposerCircleButton: View {
 
     @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 36
     @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 18
+    @ScaledMetric(relativeTo: .subheadline) private var denseDiameter = HausDensity.sendButton
+    @ScaledMetric(relativeTo: .subheadline) private var denseGlyphSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .subheadline) private var denseHitWidth = HausDensity.composerHeight - 8
+    @ScaledMetric(relativeTo: .subheadline) private var denseHitHeight = HausDensity.composerHeight
+    @Environment(\.isDenseDetail) private var isDense
 
     /// Explicit colors — not the hierarchical `.primary`/`.secondary` styles — so the glass
     /// vibrancy context cannot wash the circle out to grey.
@@ -16,13 +23,14 @@ struct ComposerCircleButton: View {
         Button(action: action) {
             Circle()
                 .fill(style.fill.color)
-                .frame(width: diameter, height: diameter)
+                .frame(width: isDense ? denseDiameter : diameter, height: isDense ? denseDiameter : diameter)
                 .overlay {
-                    HausIcon(icon, size: glyphSize * style.glyphScale, weight: 2.2)
+                    HausIcon(icon, size: (isDense ? denseGlyphSize : glyphSize) * style.glyphScale, weight: 2.2)
                         .foregroundStyle(style.ink.color)
                 }
                 .compositingGroup()
-                .contentShape(.circle)
+                .frame(width: isDense ? denseHitWidth : nil, height: isDense ? denseHitHeight : nil)
+                .contentShape(isDense ? AnyShape(.rect) : AnyShape(.circle))
         }
         .buttonStyle(.pressable)
         .animation(.easeOut(duration: 0.16), value: style)

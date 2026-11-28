@@ -43,15 +43,17 @@ private struct ComposerTaskChipView: View {
     let chip: ComposerTaskChip
     let onClear: () -> Void
 
+    @Environment(\.isDenseDetail) private var isDense
+    @ScaledMetric(relativeTo: .footnote) private var denseHeight = HausDensity.chipHeight
+
     var body: some View {
         HStack(spacing: 5) {
             TaskActivityDisc(state: chip.disc, size: 13, surface: HausPlatformColor.fill)
-            Text(chip.title)
-                .font(.subheadline.weight(.medium))
+            title
                 .foregroundStyle(HausPlatformColor.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(maxWidth: Self.titleMaxWidth, alignment: .leading)
+                .frame(maxWidth: isDense ? nil : Self.titleMaxWidth, alignment: .leading)
             Button(action: onClear) {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
@@ -64,9 +66,18 @@ private struct ComposerTaskChipView: View {
         }
         .padding(.leading, 9)
         .padding(.trailing, 3)
-        .frame(height: 30)
+        .frame(height: isDense ? denseHeight : 30)
         .background(HausPlatformColor.fill, in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sending to \(chip.title)")
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        if isDense {
+            Text(chip.title).hausFont(.denseChip)
+        } else {
+            Text(chip.title).font(.subheadline.weight(.medium))
+        }
     }
 }

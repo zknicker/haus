@@ -38,6 +38,7 @@ public struct TaskChatView: View {
     @State var visualHeights = VisualHeightRegistry()
     @Environment(\.reactionStickers) var reactionBoard
     @Environment(\.shellChrome) var shellChrome
+    @Environment(\.isDenseDetail) var isDenseDetail
     @State var actionMessage: MessagePresentation?
     @State var heldMessageID: String?
     @State var unreadJump = TranscriptUnreadJump(messageID: nil)
@@ -125,7 +126,12 @@ public struct TaskChatView: View {
 
     private var screen: some View {
         let messages = messageProvider()
-        projection.update(startedFrom: startedFrom, messages: messages, hasOlder: history.hasOlder)
+        projection.update(
+            startedFrom: startedFrom,
+            messages: messages,
+            hasOlder: history.hasOlder,
+            style: TranscriptStyle.assistant.atWidth(isDense: isDenseDetail)
+        )
         let items = projection.items
         let rowRevision = rowRevision
 
@@ -157,6 +163,7 @@ public struct TaskChatView: View {
                                 }
                             }
                         }
+                        .composerScrim(isDense: isDenseDetail)
                     }
             }
             .composerAttachmentPortal(

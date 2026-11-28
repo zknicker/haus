@@ -10,6 +10,7 @@ extension ChatScreenView {
         ComposerFloat {
             composerStack
         }
+        .composerScrim(isDense: isDenseDetail)
     }
 
     private var composerStack: some View {

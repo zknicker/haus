@@ -40,6 +40,12 @@ public struct TaskPreviewPresentation: Identifiable, Hashable, Sendable {
         "\(messageCount) \(messageCount == 1 ? "message" : "messages")"
     }
 
+    /// The stream card's count, as the desktop card says it: nothing until
+    /// the Task has a message.
+    public var cardMessagesLabel: String? {
+        messageCount == 0 ? nil : messagesLabel
+    }
+
     public var unreadLabel: String? {
         unreadCount > 0 ? "\(unreadCount) new" : nil
     }

@@ -88,18 +88,23 @@ struct TaskChatTitle: View {
     let subtitle: String?
     var alignment: HorizontalAlignment = .center
 
+    @Environment(\.isDenseDetail) private var isDense
+    @ScaledMetric(relativeTo: .subheadline) private var denseTitleSize = HausTextRole.denseDetailTitle.size
+
     var body: some View {
         VStack(alignment: alignment, spacing: 1) {
             HStack(spacing: 7) {
-                TaskActivityDisc(state: header.disc, size: 16, surface: HausPlatformColor.canvas)
+                TaskActivityDisc(state: header.disc, size: isDense ? 14 : 16, surface: HausPlatformColor.canvas)
                 Text(header.title)
-                    .font(HausFont.font(size: 17, weight: .medium))
+                    .font(isDense
+                        ? HausFont.font(size: denseTitleSize, weight: .semibold)
+                        : HausFont.font(size: 17, weight: .medium))
                     .foregroundStyle(HausPlatformColor.ink)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
             Text(subtitle ?? header.disc.label)
-                .font(.caption)
+                .font(isDense ? HausFont.font(size: 12) : .caption)
                 .foregroundStyle(HausPlatformColor.mutedInk)
         }
         .fixedSize(horizontal: alignment == .leading, vertical: false)

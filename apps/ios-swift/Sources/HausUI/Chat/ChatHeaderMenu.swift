@@ -42,10 +42,12 @@ struct ChatHeaderToolbar: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             if let onOpenFiles {
-                Button("Files", systemImage: "folder", action: onOpenFiles)
+                Button("Files", systemImage: "tray.full", action: onOpenFiles)
+                    .help("Files")
             }
             if let onCall {
-                Button("Call", systemImage: "phone", action: onCall)
+                Button("Voice call", systemImage: "waveform", action: onCall)
+                    .help("Voice call")
             }
             Menu {
                 ChatHeaderMenuItems(
@@ -57,6 +59,7 @@ struct ChatHeaderToolbar: ToolbarContent {
             } label: {
                 Label("More", systemImage: "ellipsis")
             }
+            .help("More")
         }
     }
 }
@@ -81,7 +84,7 @@ private struct ChatHeaderMenuItems: View {
         }
         Section {
             if let onCall {
-                Button(action: onCall) { Label("Call", systemImage: "phone") }
+                Button(action: onCall) { Label("Voice call", systemImage: "waveform") }
             }
             Button(action: onOpenSearch) { Label("Search in Chat", systemImage: "magnifyingglass") }
             Button(action: onOpenChatDetails) { Label("Details", systemImage: "info.circle") }

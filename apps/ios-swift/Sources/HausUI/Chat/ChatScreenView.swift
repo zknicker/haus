@@ -55,6 +55,8 @@ public struct ChatScreenView: View {
     @State var modelChangeError: String?
     @Environment(\.chatEngagementSource) var engagementSource
     @Environment(\.composerPoseKey) private var composerPoseKey
+    @Environment(\.isDenseDetail) var isDenseDetail
+    @Environment(\.shellChrome) private var shellChrome
 
     public init(
         chat: ChatDestination,
@@ -123,7 +125,7 @@ public struct ChatScreenView: View {
             // The header floats over the transcript rather than capping it, so glass has live
             // content to refract behind it. It is a `chromeBar` and not a plain inset because the
             // soft edge below only paints behind a declared bar.
-            .chromeBar(edge: .top, spacing: 0) {
+            .chatHeaderBar(isDense: isDenseDetail && shellChrome == .stock) {
                 ChatScreenHeader(
                     chat: chat,
                     isConnected: isConnected,

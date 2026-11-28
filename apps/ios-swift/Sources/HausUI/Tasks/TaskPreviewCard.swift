@@ -4,27 +4,37 @@ import SwiftUI
 struct TaskPreviewCard: View {
     let task: TaskPreviewPresentation
 
+    @Environment(\.denseTranscript) private var isDense
+
     var body: some View {
         Button {
             InAppReferenceRoutes.openTaskCard?(TaskReferenceTarget(taskID: task.taskID))
         } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                header
-                summary
-                ForEach(task.recentMessages) { message in
-                    TaskPreviewMessageRow(message: message)
-                }
+            if isDense {
+                TaskPreviewCompactLabel(task: task)
+            } else {
+                regularLabel
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.pressableRow(cornerRadius: HausRadius.medium))
+        .buttonStyle(.pressableRow(cornerRadius: isDense ? HausDensity.radiusSmall : HausRadius.medium))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(task.accessibilityLabel)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("task-preview-\(task.shortID)")
         .padding(.top, 6)
+    }
+
+    private var regularLabel: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            header
+            summary
+            ForEach(task.recentMessages) { message in
+                TaskPreviewMessageRow(message: message)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
     }
 
     private var header: some View {

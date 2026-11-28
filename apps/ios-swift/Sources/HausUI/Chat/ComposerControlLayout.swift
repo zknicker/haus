@@ -12,6 +12,8 @@ struct ComposerControlLayout: Layout {
     /// The collapsed pill's floor, the send circle's diameter at the default
     /// size; scaled by the caller too.
     var compactMinimumHeight: CGFloat = 36
+    /// The dense surface's geometry where it differs from the phone's.
+    var geometry = ComposerMetrics.regular
 
     /// Text zone floor when expanded, so a single line sits close to the controls row
     /// instead of leaving the reference's tall dead space beneath it.
@@ -26,16 +28,17 @@ struct ComposerControlLayout: Layout {
     /// Gap between the placeholder and the send button in the collapsed pill.
     static let compactSendGap: CGFloat = 8
 
-    static func expandedFieldWidth(inWidth width: CGFloat) -> CGFloat {
-        max(0, width - (expandedFieldInset * 2))
+    static func expandedFieldWidth(inWidth width: CGFloat, inset: CGFloat = expandedFieldInset) -> CGFloat {
+        max(0, width - (inset * 2))
     }
 
     static func compactFieldWidth(
         inWidth width: CGFloat,
         attachmentWidth: CGFloat,
-        sendWidth: CGFloat
+        sendWidth: CGFloat,
+        fieldGap: CGFloat = compactFieldGap
     ) -> CGFloat {
-        max(0, width - attachmentWidth - sendWidth - compactFieldGap - compactSendGap)
+        max(0, width - attachmentWidth - sendWidth - fieldGap - compactSendGap)
     }
 
     var animatableData: CGFloat {
@@ -72,10 +75,13 @@ struct ComposerControlLayout: Layout {
 
     private func metrics(width: CGFloat?, subviews: Subviews) -> Metrics {
         let progress = min(max(expansion, 0), 1)
-        let attachmentSize = subviews[0].sizeThatFits(.unspecified)
         let sendSize = subviews[2].sizeThatFits(.unspecified)
+        let leadingLimit = width.map { ProposedViewSize(width: max(0, $0 - sendSize.width - Self.compactSendGap), height: nil) }
+        let attachmentSize = subviews[0].sizeThatFits(leadingLimit ?? .unspecified)
         let proposedWidth = width ?? attachmentSize.width + sendSize.width + 180
-        let expandedFieldWidth = Self.expandedFieldWidth(inWidth: proposedWidth)
+        let fieldInset = geometry.fieldInset
+        let rowSpacing = geometry.rowSpacing
+        let expandedFieldWidth = Self.expandedFieldWidth(inWidth: proposedWidth, inset: fieldInset)
         let naturalFieldHeight = subviews[1].sizeThatFits(
             ProposedViewSize(width: expandedFieldWidth, height: nil)
         ).height
@@ -83,8 +89,8 @@ struct ComposerControlLayout: Layout {
         let controlsHeight = max(attachmentSize.height, sendSize.height)
         let compactHeight = max(compactMinimumHeight, controlsHeight, compactFieldHeight)
         let expandedHeight = Self.expandedTopHeight(forFieldHeight: naturalFieldHeight)
-            + Self.expandedRowSpacing + controlsHeight
-        let expandedFieldHeight = expandedHeight - Self.expandedRowSpacing - controlsHeight
+            + rowSpacing + controlsHeight
+        let expandedFieldHeight = expandedHeight - rowSpacing - controlsHeight
         let totalHeight = interpolate(compactHeight, expandedHeight, progress: progress)
 
         // The plus and send are bottom-anchored in both end states, so during the morph they stay
@@ -101,7 +107,7 @@ struct ComposerControlLayout: Layout {
         // only moves it: its text never rewraps, and a hosted view whose size never animates is
         // never clipped mid-flight. The caller masks it to the pill's one line.
         let fieldFrame = CGRect(
-            x: interpolate(attachmentSize.width + Self.compactFieldGap, Self.expandedFieldInset, progress: progress),
+            x: interpolate(attachmentSize.width + geometry.fieldGap, fieldInset, progress: progress),
             y: interpolate((compactHeight - compactFieldHeight) / 2, 0, progress: progress),
             width: expandedFieldWidth,
             height: expandedFieldHeight

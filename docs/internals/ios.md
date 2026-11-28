@@ -841,7 +841,11 @@ column under stock bars, as a Chat's does, and stays centered with custom chrome
 
 The New Task screen (`NewTaskScreen`, route `.newTask`) is the split's way to start a Task: an empty
 transcript with the Ask anything chips (Project, Machine, model) and the "Start a Task" composer in
-the bottom safe-area inset, so the system lifts them with the keyboard. It and the sheet draw the
+the bottom safe-area inset, so the system lifts them with the keyboard. At regular width it is the
+desktop App's Home composer instead (`AskAnythingComposer.brief()`), under a leading 20 pt "New Task"
+title: one column at most 576 pt wide set a little above the pane's middle, the Project as an inline
+select (mark, name, chevron, no capsule) over `NewTaskPromptCard`, a 16 pt card at least 112 pt tall
+whose toolbar holds the Machine and model inline selects and Start. It and the sheet draw the
 same `AskAnythingComposer` over one draft (`AskAnythingDraft`, owned by `AuthenticatedHausView`), so
 leaving either keeps the text and picks, and both start through `AskAnythingPlan` and `task.start`.
 A start from the screen replaces it with the Task chat in the tab that held it
@@ -879,9 +883,8 @@ shares (`\.taskPaneEdge`). A conversation alone keeps to the larger side of an a
   draft (`.task(id)`, `chat.send` to the Task's chat, steer by default) until the chip's × calls
   `release`. Opening the card again calls `aim` and brings the chip back. The chip and an inline
   reply never share the composer: Reply calls `release`, and the chip coming back drops the reply
-  (`ChatScreenView+Reply.swift`). The chip sits inside the
-  pill after the plus (`ComposerLeadingControls`), and the field's width is measured from that
-  leading group.
+  (`ChatScreenView+Reply.swift`). The chip follows the plus (`ComposerLeadingControls`); at regular
+  width that is always the card's bottom tier, so the field keeps the whole top row.
 - `taskModeChrome`: its bar shows only the Task's More menu (`TaskChatMenu`), and
   `\.chatHeaderYieldsToolbar` drops the conversation's own items. There is no Stop, as on the web
   App; interrupting is a later delivery choice in the composer.
@@ -941,10 +944,45 @@ Conversations ask for `.toolbarVerticalCompressionBehavior(.prefersToolbarItems)
 Task's More act on what is being typed while the tab bar can wait. `KeyboardInsetSample` measures
 from the reading view's own bottom and only the part of the home-indicator inset it reaches, so a
 conversation ending at a fold above the keyboard keeps its composer where it is. At regular width
-the mention card stays list-column wide (330 pt) at the composer's leading edge.
+the mention card stays list-column wide (330 pt) at the composer's leading edge, on the flat
+surface at the large radius, at most 180 pt tall.
 
-`TaskPaneView` has no composer. Its header shows the starter (the crew Captain, else the person),
-the activity pill and Close (`closeSidePane`), then the title and an Activity | Files segment.
+At regular width (`\.isDenseDetail`, the horizontal size class) the detail side draws at the dense
+scale in `HausDensity` (`HausUI/Kit/HausDensity.swift`); compact iPhones and the Duo's outer display
+keep the phone look. The structure and treatments follow the desktop App (`apps/website/src/features/chats`,
+`tasks/preview`, `capy-shell/home-composer.tsx`); the Duo visual spec sets the sizes. Every transcript, a
+Captain DM's and a Task's included, is `TranscriptStyle.stream` (`TranscriptStyle.atWidth(isDense:)`,
+decided by `MessageTimelineView` and `TaskChatView` because table cells don't inherit the environment):
+the desktop roster, one left-aligned stream with the reader's own messages in it and no bubbles. A row
+is a 24 pt avatar, the author (13.5 pt semibold) and time (12 pt, muted) 8 pt apart on one line, then
+the 14.5 pt body on 20.5 pt lines (`RichMessageTextAppearance.isDense`, `RichMessageLineHeight.denseBody`).
+Rows of one author within three minutes continue the block 4 pt apart; blocks are 14 pt apart. The
+avatar's presence dot shows only while that Captain works. An inline reply leads its row as one 20 pt
+`InlineReplyStrip` at the body column, with the desktop's elbow from the author's avatar to the
+parent's 14 pt mark. Mentions keep the desktop reference look: the mark, the label in its kind's ink
+(a Captain in accent, a person in ink), Medium, and the dotted rule. The row sets `\.denseTranscript`,
+which the cards under it read, all on the desktop's nested surface (`DenseCardSurface`: the card fill
+with a hairline): the Task card (`TaskPreviewCompactLabel`) is the desktop `TaskPreviewBlock`, the disc
+and title, then "N messages" (nothing at zero), unread in accent and a chevron, then the latest replies
+one line each, and one 44 pt row when there are none; a page card is 46 pt with a 28 pt tile and
+"Page" or "Page · name" under its title; a file card is 46 pt with a 28 pt tile. The Chat header is a
+48 pt band (`chatHeaderBar`): the 20 pt mark and the 15 pt semibold title leading, on the canvas at
+94% over the bar material with a hairline under it, and no dissolve runway. Its toolbar says what it
+does: Files is `tray.full`, a Captain's call is Voice call (`waveform`). The composer
+(`ComposerMetrics.dense`) rests at 44 pt with 16 pt corners, 12 pt in from the pane, on a flat card
+at 96% over the canvas with a hairline edge (`ComposerFlatSurface`) over a 28 pt fade into the canvas
+(`composerScrim`); its text is 14.5 pt up to five lines, and send is a 28 pt circle in a 36 × 44 pt
+touch area. Beside a Task the composer is always the two-tier card and keeps that card's height clear
+of the newest row, so the field has the top row and the Task chip takes the bottom tier at its full
+title, capped before send (`ComposerControlLayout` proposes the leading controls the width left of
+send).
+
+`TaskPaneView` has no composer. Its 48 pt header shows the starter (the crew Captain, else the person)
+at 20 pt, the desktop's soft activity chip (24 pt: accent while it works, caution when it needs you,
+critical after a failure, neutral otherwise) and a plain Close (`closeSidePane`), then the 16 pt title
+(two lines at most) and the desktop agent panel's tabs: Activity | Files on a transparent strip, the
+shown tab on the default fill in a 28 pt rounded rectangle (`TaskPaneTabStrip`). Settled turns are
+42 pt nested-surface rows (`TurnEarlierRows`, `\.denseTurnRows`).
 Activity is `TurnDetailsCaptainSection` for the Task's agent, read through the turn details source
 (`agent.turns`, live runs from `agent.onActivity`); a turn or step opens the turn details sheet.
 Files is `artifact.list` with `creator: {agent: task.agentId}` and `recursive`, the files the
