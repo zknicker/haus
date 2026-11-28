@@ -85,6 +85,28 @@ test('a Task that @mentions a person waits on them until a person posts', async 
     expect((await readTask(crew)).needsYou).toBe(false);
 });
 
+test('a Task whose last turn failed reads Failed while its steer waits out the backoff', async () => {
+    const crew = await startCrew('Sign off on the polish list.');
+    expect((await readTask(crew)).activity).toBe('working');
+    await fixture.harness.sql`
+        insert into agent_delivery (agent_id, server_id, consecutive_failures, last_failure_at)
+        values (${crew.agentId}, ${fixture.serverId}, 1, now())
+        on conflict (agent_id) do update set consecutive_failures = 1, last_failure_at = now()
+    `;
+    expect((await readTask(crew)).activity).toBe('failed');
+    const runId = await takeQueuedTurn(crew);
+    await fixture.harness.sql`
+        update agent_delivery set
+            active_run_id = ${runId},
+            active_run_computer_id = ${fixture.computerId},
+            active_run_runtime_id = 'codex',
+            active_run_model_id = 'gpt-5',
+            active_run_reasoning_effort = 'default'
+        where agent_id = ${crew.agentId}
+    `;
+    expect((await readTask(crew)).activity).toBe('working');
+});
+
 test('a later Task message with no mention ends the wait', async () => {
     const crew = await startCrew('Draft the release notes.');
     const runId = await takeQueuedTurn(crew);
