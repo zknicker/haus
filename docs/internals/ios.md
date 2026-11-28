@@ -584,7 +584,10 @@ reservation settles in the same layout pass as the card. A new line, a wrapped d
 attachment strip rises over the rows without moving them; the keyboard, an inline reply, the
 mention card, the Work pill and the stopped notice still lift a resting transcript. Don't feed a
 measured card height back through state instead: the transcript would see the grown inset a layout
-pass before the correction.
+pass before the correction. A composer taller than its room (a reply, a long draft and the mention
+card over the keyboard on the Duo in landscape) is offered the room, and the mention card, its one
+flexible part, shrinks. An overflowing composer kept layout from ever settling, the main thread
+spinning in the hosting view's layout.
 
 Every floating chrome control is one control. `GlassChromeButton` owns the 44-point circle, the
 22-point app icon, and the glass or material treatment, and `ChromeHeader` owns the 56-point
@@ -815,7 +818,8 @@ separates the groups, and a long rail scrolls with its ends fading out, so the k
 without slicing a mark and the ghost stays above the keyboard. Captains lead every rail, beside a Task
 too, so they keep one place:
 - Home and Projects: the Captains as their 28 pt avatars (Home's working badge), then the Projects as
-  17 pt monochrome glyphs (`ChannelMonochromeGlyph`), muted and ink when selected, `#all` last.
+  17 pt monochrome glyphs (`ChannelMonochromeGlyph`), muted and ink when selected, `#all` first and
+  the rest in the Server's order, as every Project list orders them (`projectRows`).
 - Tasks: the same Captains and Projects, with a 7 pt dot on each that owns an open Task in the list's
   view, in the accent while one works or needs you (`ListRailActivity`).
 - You: the Captains, the viewer, then the settings symbols in the hub's groups.
@@ -1161,7 +1165,8 @@ seams.
 The Tasks tab (`TaskListScreen`) shows the web Tasks page's chips: My tasks (active Tasks the reader
 started), All tasks, and Archived. `TaskListSections` groups an active list by activity, Needs you
 first, and lists Archived flat; rows run newest first with the Project, `Machine · model`, and age,
-and an unread Task chat wears a dot. Its `+` and Home's "Ask anything" accessory (a compose button
+and an unread Task chat wears a dot. In the dense list column a row is the title with its age on the
+title's line over the Project; the model is in the Task chat's header. Its `+` and Home's "Ask anything" accessory (a compose button
 with stock chrome, which beside a split list opens the New Task screen instead of the sheet) start a
 Task with
 `task.start` (`AskAnythingPlan`): a Project, a Machine (the Project's default first), a model from the
@@ -1175,7 +1180,7 @@ A Task opens as one push on the tab's navigation stack, from the Tasks tab, Home
 a chip, its Unread row, or a push. Until the Store holds a record that says whether the Task has a
 Chat, the screen is blank rather than guessing. A Task with a Chat opens as `TaskChatView`: the Chat
 timeline's own rows and the iPhone composer, under a centered header with the activity disc, the
-title, and the activity (or the connection state while the link is down). Its `…` menu (`TaskChatMenu`)
+title, and the activity and model (or the connection state while the link is down). Its `…` menu (`TaskChatMenu`)
 renames, copies the `[title](task://id)` reference, follows or stops following, archives or restores,
 and opens the origin. Its pull requests and files open from the Work pill. A message sent there reaches
 the Task's agent as steer, `chat.send`'s default delivery; the phone sends no delivery mode. A quiet
@@ -1194,9 +1199,11 @@ or DM at the message; `TaskMention.place` names that Channel or DM, so a row rea
 `DM`. A Reminder anchored on a Task's own Chat opens that Task.
 
 A Channel Message an Agent started Tasks from shows each one under it (`TaskPreviewStack`, one
-`TaskPreviewCard` per Task) at inline density: the disc (active or archived) and the title, which
+`TaskPreviewCard` per Task) at inline density: the disc and the title, which
 wraps rather than truncating, then `9 messages · 2 new` (led by `Archived` once archived), then up to
-three newest messages.
+three newest messages. The disc is the activity of the Task record this client holds
+(`LiveTaskDisc`, which the shell sets; `TasksModel.record` takes the newest version), the record its
+pane and the lists read; with none held it is the preview's active or archived.
 The whole card opens the Task through `InAppReferenceRoutes.openTask`, because hosted rows have no
 environment. Previews ride `chat.messages` pages as `tasks`; a preview this build cannot read drops
 itself, never the page. When an event says a previewed Task changed (a new message, a read, a state

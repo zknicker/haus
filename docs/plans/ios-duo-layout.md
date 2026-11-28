@@ -286,7 +286,7 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
     dot. Long press shows a menu with the name, and pointer hover shows a tooltip. The Haus ghost sits at
     the bottom and is the Show list button. What each tab lists (`ListRails`):
     - Home: every Captain as their avatar, with Home's working badge, then every Project.
-    - Projects: the Projects, `#all` last.
+    - Projects: the Projects, `#all` last (first since the third usability pass).
     - Tasks: the view's active Tasks as their discs. The archived view's rail is empty.
     - You: the viewer, then the settings symbols.
 
@@ -553,6 +553,32 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
       came from Simulator text injection), and 17 pt body or 44 pt rows (measured 14.5 pt body and a 42 pt row pitch at
       3×). The You → Server Projects count of 1 is right: `product` is the dev Server's only Project record, as the
       web App's Projects page counts.
+
+  - **Third usability pass (2026-11-28).** A tester's final Duo Simulator pass, each finding checked on the Duo
+    Simulator:
+    - Freeze: replying in `#product` with a two-paragraph draft and `@` hung the main thread in layout. The reply,
+      the draft and the mention card over the keyboard stood taller than the screen in landscape, and layout never
+      settled. `ComposerFloat` now offers a composer taller than its room the room, so the mention card shrinks;
+      the reply quote's excerpt is parsed once. The exact repro now idles at 0% CPU.
+    - New Task: not reproduced. Four starts from the New Task screen (full list and rail, keyboard up and down, typed
+      and on-screen keys) each made a Task. Start now keeps the words, dimmed, and spins until `task.start` answers;
+      a refusal shows the Server's message under the card, where the desktop Home composer shows it.
+    - Task status: the in-chat card drew from the origin page's preview, which carries no activity, so it read as a
+      plain ring beside a Failed pane. It reads the held Task record now (`LiveTaskDisc`), and `TasksModel.record`
+      takes the newest version. "Started from #all" beside a `#product` row is right: a Task's Project and the place
+      its origin message was posted are two facts.
+    - Steers: the Task pane leads Activity with the reader's messages no turn has taken up yet (`TaskPaneSteers`:
+      Sending, Steering or Queued); a turn that starts after a steer, even one that fails, answers it. The jumps hide
+      while the composer has focus.
+    - Order: `agent.list` breaks `createdAt` ties by id (the seeded Captains share one instant, so their order
+      drifted), and every Project list and rail takes the desktop sidebar's order, `#all` first.
+    - Task rows in the dense list column set their age on the title's line and drop the model, which the Task chat's
+      header now names.
+    - Not changed: mention labels in previews read as written (`@owner`, `@Tiny`), as the desktop App's
+      `messagePreviewLine` reads them; `@owner` is the seed's label for an owner with no handle at seed time. New
+      Task's layout already matches the desktop Home (centered, Project above the card). An anchored message menu at
+      regular width needs the press point plumbed through the transcript's UIKit bridge, so the drawer stays. The
+      Projects filter chips stay: the desktop App has no Projects page to match.
 
 ## Later
 

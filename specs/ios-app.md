@@ -70,9 +70,9 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
     archived, and has an activity: Needs you, Working, Waiting, Failed, or Idle, with the web App's words.
   - The tab's chips are the web Tasks page's: My tasks (active Tasks the person started), All tasks, and Archived
     (`task.list` with `archived`). Active lists group by activity, Needs you first; Archived lists flat. Rows are
-    newest first, with the Project, `Machine · model`, and age. The `+` opens "Ask anything" (the New Task screen
-    beside the detail column).
-  - The Task chat's header shows the activity disc, the title, and the activity. Its `…` menu renames
+    newest first, with the Project, `Machine · model`, and age (at regular width the Project, with the age on the
+    title's line). The `+` opens "Ask anything" (the New Task screen beside the detail column).
+  - The Task chat's header shows the activity disc, the title, and the activity and model. Its `…` menu renames
     (`task.update`), copies the `[title](task://id)` reference, follows or stops following, and archives or
     restores (`task.archive`, `task.unarchive`, which starts no turn). A message sent there reaches the Task as
     steer, `chat.send`'s default, and a message to an archived Task unarchives it.
