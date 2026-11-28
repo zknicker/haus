@@ -52,7 +52,6 @@ public struct AskAnythingComposer: View {
                     inlinePicker(project, empty: "Project") { choice in
                         ChannelIconBox(appearance: choice.appearance, size: 16)
                     }
-                    errorLine
                     NewTaskPromptCard(text: $text, isFocused: $isFocused, onSend: onSend) {
                         inlinePicker(machine, empty: "No Machine attached") { _ in
                             Image(systemName: "laptopcomputer").foregroundStyle(HausPlatformColor.mutedInk)
@@ -61,6 +60,7 @@ public struct AskAnythingComposer: View {
                             Image(systemName: "sparkles").foregroundStyle(HausPlatformColor.mutedInk)
                         }
                     }
+                    errorLine
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
