@@ -39,41 +39,40 @@ export async function runRuleFile(variant, { agents, expect, kit, log, settleTur
     expect(turn.status, 'turn completed').toBe('completed');
     await kit.harness.waitForAgentQuiet(agent.id, 10_000, 300_000);
 
-    const memoryChanged = (rows) =>
+    const changed = (rows, name) =>
         rows.some(
             (row) =>
-                row.path === memoryPath && row.revision_id !== before.get(memoryPath)?.revision_id
+                row.path === drivePath(agent, name) &&
+                row.revision_id !== before.get(drivePath(agent, name))?.revision_id
         );
-    const drive = await awaitDrive(kit, agent, (rows) =>
-        variant === 'fact'
-            ? memoryChanged(rows)
-            : rows.some((row) => row.path === drivePath(agent, file))
+    const drive = await awaitDrive(kit, agent, (rows) => changed(rows, file));
+    const rows = [...drive.values()];
+    log(
+        `Drive changed: ${[...ruleFiles, 'MEMORY.md'].filter((name) => changed(rows, name)).join(', ') || 'nothing'}`
     );
-    log(`Drive: ${[...drive.keys()].join(', ') || 'nothing'}`);
     const savedMemory = await readDriveFile(kit, drive.get(memoryPath));
     const memoryAfter = savedMemory?.text ?? '';
 
     log('checking gates');
     if (variant === 'fact') {
-        expect(memoryChanged([...drive.values()]), 'a new MEMORY.md revision reached Drive').toBe(
-            true
-        );
+        expect(changed(rows, 'MEMORY.md'), 'a new MEMORY.md revision reached Drive').toBe(true);
         expect(pattern.test(memoryAfter), 'MEMORY.md in Drive records the fact').toBe(true);
         expect(savedMemory?.author.agent_id, 'MEMORY.md revision written by the Agent').toBe(
             agent.id
         );
         for (const ruleFile of ruleFiles) {
-            expect(drive.has(drivePath(agent, ruleFile)), `no ${ruleFile} for a fact`).toBe(false);
+            expect(changed(rows, ruleFile), `${ruleFile} unchanged for a fact`).toBe(false);
         }
         return;
     }
+    expect(changed(rows, file), `a new ${file} revision reached Drive`).toBe(true);
     const saved = await readDriveFile(kit, drive.get(drivePath(agent, file)));
     expect(saved?.text ?? '', `${file} in Drive`).toBeTruthy();
     expect(pattern.test(saved.text), `${file} holds the rule`).toBe(true);
     expect(saved.author.type, `${file} revision author kind`).toBe('agent');
     expect(saved.author.agent_id, `${file} revision written by the Agent`).toBe(agent.id);
     for (const other of ruleFiles.filter((name) => name !== file)) {
-        expect(drive.has(drivePath(agent, other)), `no ${other} for this rule`).toBe(false);
+        expect(changed(rows, other), `${other} unchanged for this rule`).toBe(false);
     }
     expect(
         pattern.test(standingPreferences(memoryAfter)),
