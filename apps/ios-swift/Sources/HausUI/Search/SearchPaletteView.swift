@@ -20,9 +20,10 @@ struct SearchPaletteView: View {
     @State var retryToken = 0
     @State var selectionError: String?
     @FocusState private var isFocused: Bool
+    @Environment(\.isDenseList) var isDense
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: isDense ? 4 : 12) {
             SearchPaletteField(query: $query, isFocused: $isFocused, onClose: close)
             FilterChipRow {
                 ForEach(SearchScope.allCases, id: \.self) { candidate in
@@ -36,7 +37,7 @@ struct SearchPaletteView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         sections(now: timeline.date)
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, isDense ? HausDensity.rowInset : 20)
                     .padding(.bottom, 24)
                 }
                 .scrollDismissesKeyboard(.immediately)

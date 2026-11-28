@@ -1,24 +1,33 @@
 import SwiftUI
 
-/// One rail mark at 32 pt in a 44 pt slot: a Captain or person as their
-/// avatar, a Project as its icon on its tile, a Task as its monogram with its
-/// disc, a setting
-/// as its symbol. The selected slot takes the list's soft selection tile.
-/// Long press names it, and pointer hover shows the name.
-struct ListRailMark<Target: Hashable & Sendable>: View {
-    let item: ListRailItem<Target>
+/// One rail mark in a 36 pt tile, 42 pt apart: a Captain or person as their
+/// 28 pt avatar in full color, a Project or setting as a 17 pt monochrome
+/// glyph that turns to ink when selected. The selected tile takes the list's
+/// selection fill. Long press names it, and pointer hover shows the name.
+struct ListRailMark: View {
+    let item: ListRailItem
     let action: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var tile = HausDensity.railSelection
+    @ScaledMetric(relativeTo: .body) private var avatar = HausDensity.railAvatar
+    @ScaledMetric(relativeTo: .body) private var glyph = HausDensity.railGlyph
 
     var body: some View {
         Button(action: action) {
             mark
-                .frame(width: RailSize.mark, height: RailSize.mark)
                 .overlay(alignment: .topTrailing) {
-                    if item.isUnread { unreadDot }
+                    if item.isUnread { RailDot(color: HausPlatformColor.accent).offset(x: 3, y: -3) }
                 }
-                .frame(width: RailSize.slot, height: RailSize.slot)
+                .overlay(alignment: .bottomTrailing) {
+                    if let activity = item.activity {
+                        RailDot(color: activity == .working ? HausPlatformColor.accent : HausPlatformColor.faintInk)
+                            .offset(x: 3, y: 3)
+                    }
+                }
+                .frame(width: tile, height: tile)
                 .listSelection(item.isSelected)
-                .contentShape(.rect)
+                .frame(width: HausDensity.hitTarget, height: tile)
+                .contentShape(.rect.inset(by: (tile - HausDensity.hitTarget) / 2))
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -28,59 +37,50 @@ struct ListRailMark<Target: Hashable & Sendable>: View {
         }
         .help(item.label)
         .accessibilityLabel(item.label)
-        .accessibilityValue(item.isUnread ? "Unread" : "")
+        .accessibilityValue(accessibilityValue)
     }
 
     @ViewBuilder
     private var mark: some View {
         switch item.mark {
         case let .captain(captain, isWorking):
-            CaptainFaceMark(captain: captain, side: RailSize.mark, isWorking: isWorking)
+            CaptainFaceMark(captain: captain, side: avatar, isWorking: isWorking)
         case let .person(name, avatarURL):
-            AvatarView(name: name, url: avatarURL, size: RailSize.mark)
+            AvatarView(name: name, url: avatarURL, size: avatar)
         case .project(let appearance):
-            ChannelIconBox(appearance: appearance, size: RailSize.mark, glyphSize: 18)
-        case let .task(state, monogram):
-            TaskRailMark(state: state, monogram: monogram)
+            ChannelMonochromeGlyph(appearance: appearance, size: glyph)
+                .foregroundStyle(ink)
         case .icon(let name):
-            HausIcon(name, size: 22, weight: 1.6)
-                .foregroundStyle(item.isSelected ? HausPlatformColor.ink : HausPlatformColor.mutedInk)
+            HausIcon(name, size: glyph, weight: 1.6)
+                .foregroundStyle(ink)
         }
     }
 
-    private var unreadDot: some View {
-        Circle()
-            .fill(HausPlatformColor.accent)
-            .frame(width: 8, height: 8)
-            .padding(2)
-            .background(HausPlatformColor.canvas, in: Circle())
-            .offset(x: 4, y: -4)
-            .accessibilityHidden(true)
+    private var ink: Color {
+        item.isSelected ? HausPlatformColor.ink : HausPlatformColor.mutedInk
+    }
+
+    private var accessibilityValue: String {
+        [
+            item.isUnread ? "Unread" : nil,
+            item.activity == .working ? "Working Tasks" : item.activity == .open ? "Open Tasks" : nil,
+        ]
+        .compactMap(\.self)
+        .joined(separator: ", ")
     }
 }
 
-/// A Task in the rail: its monogram on the neutral mark tile, with its
-/// activity disc as a badge on the corner.
-private struct TaskRailMark: View {
-    let state: TaskDiscState
-    let monogram: String
-
-    @Environment(\.colorScheme) private var colorScheme
+/// A 7 pt dot on a rail mark's corner, ringed in the rail's canvas.
+private struct RailDot: View {
+    let color: Color
+    @ScaledMetric(relativeTo: .body) private var side = HausDensity.railActivityDot
 
     var body: some View {
-        Text(monogram)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(HausPlatformColor.ink)
-            .frame(width: RailSize.mark, height: RailSize.mark)
-            .background(
-                ChannelIconBox.mutedFill(colorScheme),
-                in: .rect(cornerRadius: ChannelIconBox.cornerRadius(for: RailSize.mark), style: .continuous)
-            )
-            .overlay(alignment: .bottomTrailing) {
-                TaskActivityDisc(state: state, size: 14)
-                    .padding(1.5)
-                    .background(HausPlatformColor.canvas, in: Circle())
-                    .offset(x: 5, y: 5)
-            }
+        Circle()
+            .fill(color)
+            .frame(width: side, height: side)
+            .padding(1.5)
+            .background(HausPlatformColor.canvas, in: Circle())
+            .accessibilityHidden(true)
     }
 }

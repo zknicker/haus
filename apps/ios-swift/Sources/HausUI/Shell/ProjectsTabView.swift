@@ -44,6 +44,7 @@ public struct ProjectsTabView: View {
     private let selectedChatID: String?
 
     @State private var filter = ProjectsFilter()
+    @Environment(\.isDenseList) private var isDense
 
     /// - Parameter selectedChatID: the Chat the content pane shows beside the list.
     public init(
@@ -75,9 +76,13 @@ public struct ProjectsTabView: View {
         .carriesAcrossPoses($filter, as: "projectsFilter")
         .hausScreenTitle("Projects")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("New project", systemImage: "plus", action: actions.newProject)
-                    .hausHeaderGlyph()
+            if isDense {
+                ColumnHeaderButton("New project", systemImage: "plus", action: actions.newProject)
+            } else {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("New project", systemImage: "plus", action: actions.newProject)
+                        .hausHeaderGlyph()
+                }
             }
         }
     }
@@ -86,35 +91,33 @@ public struct ProjectsTabView: View {
         let shown = filter.apply(projects)
         return List {
             ProjectsFilterChips(filter: $filter, captains: captains)
-                .padding(.vertical, 8)
+                .padding(.vertical, isDense ? 4 : 8)
                 .hausPlainRow(margin: 0)
             if isLoaded, shown.isEmpty {
                 emptyProjects.hausPlainRow()
             }
             ForEach(shown) { project in
-                Button { actions.open(project.chatID) } label: { ProjectRow(row: project, now: now) }
+                Button { actions.open(project.chatID) } label: { ProjectRow(row: project, now: now).hausRowPadding() }
                     .buttonStyle(.plain)
-                    .listSelection(project.chatID == selectedChatID)
-                    .hausPlainRow()
+                    .hausSelectableRow(project.chatID == selectedChatID)
                     .contextMenu { menu(for: project) }
                     .swipeActions(edge: .trailing) { markReadButton(project.isUnread ? project.chatID : nil) }
             }
             if !people.isEmpty, !filter.isNarrowed {
                 SectionCountLabel("People", count: people.count).hausSectionLabelRow()
                 ForEach(people) { person in
-                    Button { actions.open(person.chatID) } label: { PersonRow(row: person) }
+                    Button { actions.open(person.chatID) } label: { PersonRow(row: person).hausRowPadding() }
                         .buttonStyle(.plain)
-                        .listSelection(person.chatID == selectedChatID)
-                        .hausPlainRow()
+                        .hausSelectableRow(person.chatID == selectedChatID)
                         .contextMenu { markReadButton(person.isUnread ? person.chatID : nil) }
                         .swipeActions(edge: .trailing) { markReadButton(person.isUnread ? person.chatID : nil) }
                 }
             }
             if isLoaded, !filter.isNarrowed, archivedCount != 0 {
-                Button(action: actions.openArchived) { ArchivedProjectsRow(count: archivedCount) }
+                Button(action: actions.openArchived) { ArchivedProjectsRow(count: archivedCount).hausRowPadding() }
                     .buttonStyle(.plain)
-                    .padding(.top, 20)
-                    .hausPlainRow()
+                    .padding(.top, isDense ? HausDensity.sectionTop : 20)
+                    .hausSelectableRow(false)
             }
         }
         .listStyle(.plain)

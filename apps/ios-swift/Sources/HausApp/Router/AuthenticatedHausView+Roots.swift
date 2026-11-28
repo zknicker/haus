@@ -18,9 +18,12 @@ extension AuthenticatedHausView {
             onOpen: openHomeRow,
             onMarkRead: { chatID in Task { await store.markInboxRowRead(id: chatID) } },
             onRefresh: refreshHome,
-            onNewCaptain: store.canManageServer ? { router.present(.newCaptain) } : nil
+            onNewCaptain: store.canManageServer ? { router.present(.newCaptain) } : nil,
+            onCompose: { router.composeTask() }
         )
-        .toolbar { askAnythingCompose }
+        .toolbar {
+            if router.layout == .stack { askAnythingCompose }
+        }
     }
 
     var projectsRoot: some View {

@@ -4,7 +4,8 @@ import SwiftUI
 ///
 /// Selected chips invert against the canvas; unselected ones sit on the fill
 /// with a 1pt edge. A menu chip carries a trailing chevron, and an add chip a
-/// leading faint plus.
+/// leading faint plus. At the dense scale a chip is 30 pt and flat: a tonal
+/// label wash when selected, the tertiary fill when not.
 struct FilterChip: View {
     enum Accessory: Equatable, Sendable {
         case none
@@ -16,8 +17,6 @@ struct FilterChip: View {
     private let isSelected: Bool
     private let accessory: Accessory
     private let action: () -> Void
-
-    @ScaledMetric(relativeTo: .callout) private var height: CGFloat = 33
 
     init(
         _ title: String,
@@ -33,7 +32,7 @@ struct FilterChip: View {
 
     var body: some View {
         Button(action: action) {
-            FilterChipLabel(title: title, isSelected: isSelected, accessory: accessory, height: height)
+            FilterChipLabel(title: title, isSelected: isSelected, accessory: accessory)
         }
         .buttonStyle(.pressable)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -46,8 +45,6 @@ struct FilterChipMenu<Content: View>: View {
     private let isSelected: Bool
     private let accessory: FilterChip.Accessory
     @ViewBuilder private let content: () -> Content
-
-    @ScaledMetric(relativeTo: .callout) private var height: CGFloat = 33
 
     init(
         _ title: String,
@@ -63,7 +60,7 @@ struct FilterChipMenu<Content: View>: View {
 
     var body: some View {
         Menu(content: content) {
-            FilterChipLabel(title: title, isSelected: isSelected, accessory: accessory, height: height)
+            FilterChipLabel(title: title, isSelected: isSelected, accessory: accessory)
         }
         .buttonStyle(.pressable)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -74,11 +71,20 @@ private struct FilterChipLabel: View {
     let title: String
     let isSelected: Bool
     let accessory: FilterChip.Accessory
-    let height: CGFloat
+
+    @ScaledMetric(relativeTo: .callout) private var height: CGFloat = 33
+    @ScaledMetric(relativeTo: .footnote) private var denseHeight = HausDensity.chipHeight
+    @Environment(\.isDenseList) private var isDenseList
+    @Environment(\.isDenseDetail) private var isDenseDetail
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        if isDenseList || isDenseDetail { dense } else { regular }
+    }
+
+    private var regular: some View {
         let style = FilterChipStyle(isSelected: isSelected)
-        HStack(spacing: 6) {
+        return HStack(spacing: 6) {
             if accessory == .add {
                 glyph("plus").foregroundStyle(style.addGlyphInk.color)
             }
@@ -99,6 +105,35 @@ private struct FilterChipLabel: View {
             }
         }
         .contentShape(.capsule)
+    }
+
+    private var dense: some View {
+        HStack(spacing: HausDensity.chipGap) {
+            if accessory == .add {
+                glyph("plus")
+            }
+            Text(title)
+                .hausFont(isSelected ? .denseChipSelected : .denseChip)
+                .lineLimit(1)
+            if accessory == .menu {
+                glyph("chevron.down")
+            }
+        }
+        .padding(.horizontal, HausDensity.chipPadding)
+        .frame(height: denseHeight)
+        .foregroundStyle(isSelected ? HausPlatformColor.label : HausPlatformColor.secondaryLabel)
+        .background(denseFill, in: .capsule)
+        .overlay {
+            if isSelected {
+                Capsule().strokeBorder(HausPlatformColor.label.opacity(0.18), lineWidth: 0.5)
+            }
+        }
+        .frame(minHeight: HausDensity.hitTarget)
+        .contentShape(.rect)
+    }
+
+    private var denseFill: Color {
+        isSelected ? HausPlatformColor.label.opacity(0.1) : HausPlatformColor.inputSurface
     }
 
     private func glyph(_ systemName: String) -> some View {
@@ -127,33 +162,5 @@ struct FilterChipStyle: Equatable {
             addGlyphInk = .faintInk
             edgeWidth = 1
         }
-    }
-}
-
-/// A horizontally scrolling row of ``FilterChip``s, inset to the page margin.
-/// The row ends at the safe area: a scroll view draws its content past its
-/// own edges, and on the Duo's outer display that ran the chips under the
-/// status column and tab bar in the rail.
-struct FilterChipRow<Content: View>: View {
-    private let inset: CGFloat
-    @ViewBuilder private let content: () -> Content
-
-    init(inset: CGFloat = 20, @ViewBuilder content: @escaping () -> Content) {
-        self.inset = inset
-        self.content = content
-    }
-
-    var body: some View {
-        ZStack {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    content()
-                }
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .contentMargins(.horizontal, inset, for: .scrollContent)
-        }
-        .clipped()
     }
 }

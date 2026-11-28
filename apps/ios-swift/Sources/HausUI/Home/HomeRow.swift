@@ -7,8 +7,41 @@ struct HomeRow: View {
     let now: Date
 
     @ScaledMetric(relativeTo: .body) private var discSide: CGFloat = 15
+    @ScaledMetric(relativeTo: .subheadline) private var denseMark = HausDensity.listAvatar
+    @ScaledMetric(relativeTo: .subheadline) private var denseDisc = HausDensity.taskDisc
+    @Environment(\.isDenseList) private var isDense
 
     var body: some View {
+        if isDense { denseRow } else { regularRow }
+    }
+
+    /// The desktop sidebar's row: the mark, the name, and the unread dot, on
+    /// one line. What the row last said and when stay in the detail.
+    private var denseRow: some View {
+        DenseListRow(title: row.title, isUnread: row.isUnread) {
+            denseLead
+        } trailing: {
+            DenseListTrailing(isUnread: row.isUnread)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(row.isUnread ? "Unread, \(row.meta(now: now))" : row.meta(now: now))
+    }
+
+    @ViewBuilder
+    private var denseLead: some View {
+        switch row.lead {
+        case .captain(let captain):
+            CaptainFaceMark(captain: captain, side: denseMark)
+        case .person(let name, let avatarURL):
+            AvatarView(name: name, url: avatarURL, size: denseMark)
+        case .project(let appearance):
+            ChannelIconBox(appearance: appearance, size: denseMark, glyphSize: denseMark * 2 / 3)
+        case .task(let state):
+            TaskActivityDisc(state: state, size: denseDisc, surface: HausPlatformColor.canvas)
+        }
+    }
+
+    private var regularRow: some View {
         HStack(alignment: .top, spacing: 0) {
             lead.listLeadSlot()
             VStack(alignment: .leading, spacing: 3) {
@@ -63,21 +96,5 @@ struct ListUnreadDot: View {
             .fill(HausPlatformColor.accent)
             .frame(width: 9, height: 9)
             .accessibilityHidden(true)
-    }
-}
-
-extension View {
-    /// A row in a plain Haus list: 20pt margins by default, no separators, on the canvas.
-    func hausPlainRow(margin: CGFloat = 20) -> some View {
-        listRowInsets(EdgeInsets(top: 0, leading: margin, bottom: 0, trailing: margin))
-            .listRowSeparator(.hidden)
-            .listRowBackground(HausPlatformColor.canvas)
-    }
-
-    /// A section label row: 28pt above, 10pt below.
-    func hausSectionLabelRow(isFirst: Bool = false) -> some View {
-        padding(.top, isFirst ? 24 : 28)
-            .padding(.bottom, 10)
-            .hausPlainRow()
     }
 }

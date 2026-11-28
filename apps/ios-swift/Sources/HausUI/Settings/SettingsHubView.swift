@@ -14,10 +14,12 @@ struct SettingsHubView: View {
     var onSignOut: SettingsSignOut?
     var serverSwitcher: ServerSwitcher?
 
+    @Environment(\.isDenseList) private var isDense
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: isDense ? HausDensity.sectionTop : 24) {
+                VStack(spacing: isDense ? 0 : 12) {
                     SettingsListGroup {
                         SettingsProfileRow(viewer: data.viewer, serverName: data.server.name) {
                             onNavigate(.profile)
@@ -91,8 +93,8 @@ struct SettingsHubView: View {
                     SettingsSignOutSection(signOut: onSignOut)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
+            .padding(.horizontal, isDense ? HausDensity.rowInset : 16)
+            .padding(.top, isDense ? HausDensity.firstSectionTop : 10)
             .padding(.bottom, 28)
         }
         .reportsChromeScroll()

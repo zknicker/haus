@@ -36,7 +36,7 @@ struct ListColumnLayoutTests {
 
     @Test func theEdgeTakesAFingerUpTo16PointsEitherSide() {
         #expect(ListColumnLayout.handleRange(anchor: 330) == 314...346)
-        #expect(ListColumnLayout.handleRange(anchor: ListColumnLayout.railWidth) == 60...92)
+        #expect(ListColumnLayout.handleRange(anchor: ListColumnLayout.railWidth) == 36...68)
     }
 
     @Test func aHiddenColumnDragsBackFromTheStripInsideTheLeadingEdge() {

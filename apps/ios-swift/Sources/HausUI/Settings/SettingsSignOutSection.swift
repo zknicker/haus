@@ -12,6 +12,7 @@ struct SettingsSignOutSection: View {
     @State private var isConfirming = false
     @State private var isSigningOut = false
     @State private var failure: String?
+    @Environment(\.isDenseList) private var isDense
 
     var body: some View {
         SettingsSection(nil) {
@@ -19,16 +20,16 @@ struct SettingsSignOutSection: View {
                 Button { isConfirming = true } label: {
                     HStack(spacing: 8) {
                         Text("Sign Out")
-                            .font(.body)
+                            .denseAware(isDense, dense: .denseRowLabel, regular: .body)
                             .foregroundStyle(HausPlatformColor.critical)
                         Spacer(minLength: 8)
                         if isSigningOut {
                             ProgressView().controlSize(.small)
                         }
                     }
-                    .padding(.vertical, 10)
-                    .frame(minHeight: 52)
-                    .padding(.horizontal, SettingsCardMetrics.leadingInset)
+                    .padding(.vertical, isDense ? HausDensity.rowVerticalPadding : 10)
+                    .frame(minHeight: isDense ? HausDensity.rowOneLine : 52)
+                    .padding(.horizontal, isDense ? HausDensity.rowPadding : SettingsCardMetrics.leadingInset)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

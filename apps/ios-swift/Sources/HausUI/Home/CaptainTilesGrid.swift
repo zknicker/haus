@@ -111,8 +111,6 @@ private struct CaptainTile: View {
     let tile: CaptainTilePresentation
     let side: CGFloat
     let actions: CaptainTileActions
-    @Environment(\.captainStop) private var captainStop
-    @State private var stopTarget: CaptainStopTarget?
 
     var body: some View {
         Button { actions.open(tile.captain) } label: {
@@ -125,7 +123,7 @@ private struct CaptainTile: View {
                 )
                 Text(tile.captain.name)
                     .font(.subheadline)
-                    .foregroundStyle(isActive ? HausPlatformColor.ink : HausPlatformColor.mutedInk)
+                    .foregroundStyle(tile.isActive ? HausPlatformColor.ink : HausPlatformColor.mutedInk)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -133,41 +131,63 @@ private struct CaptainTile: View {
             .contentShape(.rect)
         }
         .buttonStyle(.pressable)
-        .contextMenu {
-            Button("Profile", systemImage: "person.crop.square") { actions.openProfile(tile.captain) }
-            Button("Automations", systemImage: "clock.arrow.circlepath") { actions.openAutomations(tile.captain) }
-            if let phase = captainStop?.phase(tile.captain.id) {
-                let isActionable = CaptainStopCopy.isActionable(phase)
-                Button(
-                    CaptainStopCopy.title(phase),
-                    systemImage: CaptainStopCopy.systemImage(phase),
-                    role: isActionable ? .destructive : nil
-                ) {
-                    stopTarget = CaptainStopTarget(id: tile.captain.id, name: tile.captain.name)
-                }
-                .disabled(!isActionable)
-            }
-        }
-        .captainStopConfirmation($stopTarget)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(tile.captain.name)
-        .accessibilityValue(accessibilityState)
-        .accessibilityHint("Opens the DM")
+        .captainTileMenu(tile, actions: actions)
     }
+}
 
+extension CaptainTilePresentation {
     /// A working Captain, or one with something unread, names itself in ink;
     /// an idle or resting one recedes.
-    private var isActive: Bool {
-        !tile.isResting && (tile.isWorking || tile.isUnread)
+    var isActive: Bool {
+        !isResting && (isWorking || isUnread)
     }
 
-    private var accessibilityState: String {
+    var accessibilityState: String {
         [
-            tile.isWorking ? "Working" : nil,
-            tile.isUnread ? "Unread" : nil,
-            tile.isResting ? "Away" : nil,
+            isWorking ? "Working" : nil,
+            isUnread ? "Unread" : nil,
+            isResting ? "Away" : nil,
         ]
         .compactMap(\.self)
         .joined(separator: ", ")
+    }
+}
+
+extension View {
+    /// A Captain tile's long-press menu and its accessibility, shared by the
+    /// grid and the dense strip.
+    func captainTileMenu(_ tile: CaptainTilePresentation, actions: CaptainTileActions) -> some View {
+        modifier(CaptainTileMenu(tile: tile, actions: actions))
+    }
+}
+
+private struct CaptainTileMenu: ViewModifier {
+    let tile: CaptainTilePresentation
+    let actions: CaptainTileActions
+    @Environment(\.captainStop) private var captainStop
+    @State private var stopTarget: CaptainStopTarget?
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                Button("Profile", systemImage: "person.crop.square") { actions.openProfile(tile.captain) }
+                Button("Automations", systemImage: "clock.arrow.circlepath") { actions.openAutomations(tile.captain) }
+                if let phase = captainStop?.phase(tile.captain.id) {
+                    let isActionable = CaptainStopCopy.isActionable(phase)
+                    Button(
+                        CaptainStopCopy.title(phase),
+                        systemImage: CaptainStopCopy.systemImage(phase),
+                        role: isActionable ? .destructive : nil
+                    ) {
+                        stopTarget = CaptainStopTarget(id: tile.captain.id, name: tile.captain.name)
+                    }
+                    .disabled(!isActionable)
+                }
+            }
+            .captainStopConfirmation($stopTarget)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(tile.captain.name)
+            .accessibilityValue(tile.accessibilityState)
+            .accessibilityHint("Opens the DM")
     }
 }

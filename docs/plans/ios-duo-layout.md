@@ -510,6 +510,25 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
       (`ComposerCollapsedDraft`); nothing was lost before, only lines past the first were hidden.
     - New Task's Project picker is right to list only `product` on the dev Server: `ui-gallery` and `automations` are
       seeded as bare Channels with no `project.list` record, so `task.start` can't take them.
+  - **Dense detail side (2026-11-28).** At regular width conversations, the composer, the Task pane and New Task draw
+    at the Duo visual spec's sizes (`HausDensity`, `\.isDenseDetail`) with the desktop App's structure and treatments:
+    one left-aligned stream for every author (`TranscriptStyle.stream`), the desktop reply elbow and reference look,
+    the desktop Task preview card, a 48 pt header band, a flat 44 pt composer that turns two-tier beside a Task, the
+    desktop agent-panel tabs and activity chip, and New Task as the desktop Home composer. Compact iPhones and the
+    outer display keep the phone look. See [iOS](../internals/ios.md) for the values.
+    - Proof: `TranscriptStreamTests`; Duo Simulator screenshots of Captain chat, Project chat with a Task card and a
+      reply, the multi-line composer with the mention card, Task mode, New Task, portrait and the outer display.
+  - **Dense list column (2026-11-28).** Under stock bars the list column (`\.isDenseList`) takes the desktop
+    sidebar's structure and treatments (`apps/website/src/features/capy-shell`) at the visual spec's touch sizes:
+    20 pt leading titles, Home's ghost and one plain compose button, Captains as an avatar grid under a Captains label
+    with its `+`, one-line 40 pt rows (24 pt mark, 14 pt label, unread dot), 14 pt medium section labels, one
+    selection fill (label 7%/12%, 12 pt corners), 30 pt flat filter chips with a trailing fade, a 36 pt flat search
+    field, and You as plain rows. The rail is 52 pt with a 42 pt pitch, Captains first on every tab and beside a
+    Task, monochrome Project glyphs, Task activity dots on the Tasks tab, and the ghost at its foot. An empty detail
+    stays blank while its list loads, then shows a quiet ghost and one line. The outer display keeps the phone rows
+    with leading titles and the Captain grid. Compact iPhones keep today's look.
+    - Proof: `ListRailsTests`; Duo Simulator screenshots of Home, Projects, Tasks, You and Search open, the rails
+      (Home, Tasks, You, Task mode, keyboard up), portrait, half open and the outer display.
 
 ## Later
 

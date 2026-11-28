@@ -777,10 +777,15 @@ pushes, so they share its saved-profile overlay and avatar sessions. Search hold
 settings: at regular width its hits open `.inside` and replace the selection, scrolled to the match
 and banded through the router's `reveal` (the same jump-and-flash path as a reference), while
 compact Search still opens hits `.outside` in their own tab, and an outside open never lands in
-Search. Each list, Home's included, marks the row the detail shows with `listSelection` (`HausUI/Adaptive`): a
-`systemFill`-tinted row with medium (12 pt) corners, never an accent fill.
+Search. Each list, Home's included, and every rail marks the row the detail shows with `listSelection`
+(`HausUI/Adaptive`), the desktop sidebar's current row: the label color at 7% (12% dark) on 12 pt continuous
+corners, never an accent fill. It sets `\.isListRowSelected`, so a dense row's label turns medium.
 
-The list column has three states (`ListColumn`, HausModels): full, a 76 pt rail, or hidden.
+The list column draws on the canvas tint and the detail on `systemBackground`, with a 0.5 pt `separator` rule
+between them (and on the rail's trailing edge). With nothing selected the detail is `EmptyDetail`: blank while the
+tab's list loads, then a 28 pt solid ghost over one 13 pt line saying what goes there.
+
+The list column has three states (`ListColumn`, HausModels): full, a 52 pt rail, or hidden.
 `AdaptiveSplitView` takes the state as a binding. The system never draws its column narrower than
 about 280 pt on the Duo's inner display, whatever `navigationSplitViewColumnWidth` asks, so the
 system column holds only the full list (`.all`); for the rail and hidden it is `.detailOnly`, and
@@ -803,41 +808,64 @@ the panel back to the edge. The touch area carries VoiceOver actions for each st
 sidebar button is removed everywhere: Haus alone moves the column.
 
 Search has no rail: its column is full where another tab would draw the rail. Each tab's rail is `ListRail` over groups
-of `ListRailItem`s that `ListRails` builds from what its list already draws. A hairline separates the
-groups, and every mark is 32 pt in a 44 pt slot, 12 pt apart, so nothing overlaps and a long rail
-scrolls:
-- Home: every Captain as their avatar (no tile, Home's working badge), then every Project as
-  `ChannelIconBox`, which is the list row's icon and color on its tile.
-- Projects: the Projects, `#all` last.
-- Tasks: the view's active Tasks as their discs. The archived view's rail is empty.
-- You: the viewer, then the settings symbols.
+of `ListRailItem`s that `ListRails` builds from what its list already draws, each opening a
+`ListRailTarget` (a Captain's DM, a Chat, or a You row). The rail is 52 pt, docked full height. Every mark
+sits in a 36 pt tile, 42 pt apart, with a 44 pt touch area; a 20 pt hairline with 8 pt clear either side
+separates the groups, and a long rail scrolls with its ends fading out, so the keyboard shortens it
+without slicing a mark and the ghost stays above the keyboard. Captains lead every rail, beside a Task
+too, so they keep one place:
+- Home and Projects: the Captains as their 28 pt avatars (Home's working badge), then the Projects as
+  17 pt monochrome glyphs (`ChannelMonochromeGlyph`), muted and ink when selected, `#all` last.
+- Tasks: the same Captains and Projects, with a 7 pt dot on each that owns an open Task in the list's
+  view, in the accent while one works or needs you (`ListRailActivity`).
+- You: the Captains, the viewer, then the settings symbols in the hub's groups.
 
-Unread is an 8 pt accent dot. Long press shows a menu with the name, and pointer hover shows a tooltip.
-Compose sits at the top (none on You) and opens the New Task screen. The Haus ghost at the bottom is the Show list button, and it makes
+Unread is a 7 pt accent dot. Long press shows a menu with the name, and pointer hover shows a tooltip.
+Compose (17 pt `square.and.pencil`) sits in the top 48 pt band, centered on the bars' line
+(`HausDensity.railBandTop`), none on You, and opens the New Task screen. The Haus ghost at the bottom is the Show list button, and it makes
 the same choice as a drag (`\.revealListColumn`, set on the rail by the split), so beside a Task it
 moves only that Task's column. With the full list beside a Task, the split tells its detail
 (`\.listColumnIsFull`) and `TaskModePanes` splits the rest evenly instead of meeting at a book fold
 the column no longer spans; half open like a book the list stays aside beside a Task
 (`ListColumnLayout.pinsTaskModeAside`), so the panes keep the fold's clearance. The selected mark
-gets `listSelection`'s soft tile. Home's Captain grid (`CenteredColumnsLayout`) fits as many 63 pt
-columns as the width holds with at least 12 pt between marks, up to four, so a narrower column drops a
-column instead of overlapping avatars; phones keep four. The state is
+gets `listSelection`'s fill. Under stock bars Home's Captains are the desktop sidebar's `CaptainTiles`
+(`CaptainAvatarGrid`): 38 pt avatars in 44 pt cells, no names, as many to a row as fit and spread edge to
+edge (`JustifiedColumnsLayout`), 2 pt between rows, unread and working as the avatar's badges, and the
+Captain the detail shows takes the selection fill. Custom chrome keeps the phone grid
+(`CenteredColumnsLayout`): as many 63 pt columns as fit with at least 12 pt between marks, up to four. The state is
 remembered per Server by `ListColumnPreference` (HausAppModel), owned by `ServerLifecycle` beside
 the launch snapshots: app-local presentation state in `UserDefaults` per signed-in user, cleared
 on membership loss and sign-out. Compact layouts never read it, so folding leaves it alone and
 unfolding restores it.
 
 In the list column under stock bars (`\.isListColumn`, set by `AdaptiveSplitView`), each list's
-header is its title leading and exactly one button. `hausScreenTitle` asks for the system's
-`.inlineLarge` title: bold and leading in the toolbar row, the same size and place scrolled or not.
-The `.large` title it replaced swapped to a small inline title once the list scrolled, so the header
-jumped between two places. Projects keeps New project, Tasks keeps New task, You has none, and Search
-keeps its own field with no bar. Home has no title: `homeHeader` leads with the Haus ghost (22 pt,
-iridescent, drifting `lively` while any Captain works), as the web sidebar's titlebar strip does, and
-its one button is compose. New Captain moves from Home's `+` to a `+` on a Captains label over the
-grid (`CaptainsSectionLabel`), where the web sidebar's Captains section carries it. Everywhere else
-the title stays the centered 17 pt title and Home keeps its `+`. A Task chat's identity leads the
-column under stock bars, as a Chat's does, and stays centered with custom chrome.
+header is its title leading and exactly one button. `hausScreenTitle` puts a 20 pt semibold title
+(`densePageTitle`) in the toolbar's leading slot with an empty principal, so it never centers and never
+jumps when the list scrolls, as the system's large title did. The header button is `ColumnHeaderButton`:
+a plain 17 pt glyph in a 32 pt box with a 44 pt touch area and no glass. Projects keeps New project,
+Tasks keeps New task, You has none, and Search keeps its own field with no bar. Home has no title:
+`homeHeader` leads with the Haus ghost (21 pt, iridescent, drifting `lively` while any Captain works),
+as the web sidebar's titlebar strip does, and its one button is compose. Under stock bars New Captain is
+a `+` on a Captains label over the grid (`CaptainsSectionLabel`), where the web sidebar's Captains section
+carries it. On the Duo's outer display (stock bars, stacked) titles keep the 17 pt phone title but lead
+the bar instead of centering. With custom chrome the title stays the centered 17 pt title and Home keeps
+its `+`. A Task chat's identity leads the column under stock bars, as a Chat's does, and stays centered
+with custom chrome.
+
+The list column draws at the dense scale wherever `\.isDenseList` holds (the list column under stock
+bars), with the desktop sidebar's anatomy (`apps/website/src/features/capy-shell`) at touch sizes
+(`HausDensity`, `DenseListRow`, `ListRowInsets.swift`):
+- Rows: a 24 pt mark, 12 pt to a 14 pt label (medium when unread or selected), a 6 pt unread dot in a
+  16 pt slot; 40 pt one-line and 50 pt two-line, 2 pt apart, the fill 12 pt in from the column with the
+  mark 4 pt inside it. Home's Recent and Tasks and the Projects tab are one line, as the sidebar is: a
+  Project leads with its colored `ChannelIconBox`, a Task with its 18 pt disc. The Tasks tab and Search
+  keep a 13 pt subtitle (a Task's Project and model, its age trailing).
+- Section labels: 14 pt medium in the muted ink, 28 pt tall, 24 pt below the section before and 4 pt
+  over their rows; Home drops the Tasks count, as the sidebar does.
+- Filter chips: 30 pt, flat (the label at 10% with a 0.5 pt edge when selected, the tertiary fill when
+  not), 13 pt, 6 pt apart, with a 16 pt trailing fade under any stock bars. Search's field is 36 pt, flat
+  on the secondary fill with 10 pt corners and a Cancel beside it while in use.
+- You: the hub's groups lose their cards, separators and chevrons and draw as plain rows (17 pt glyphs).
 
 The New Task screen (`NewTaskScreen`, route `.newTask`) is the split's way to start a Task: an empty
 transcript with the Ask anything chips (Project, Machine, model) and the "Start a Task" composer in

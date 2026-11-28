@@ -59,7 +59,7 @@ extension AuthenticatedHausView {
                         conversationScreen(selection, tab: tab)
                             .environment(\.chatHeaderShowsBack, false)
                     } else {
-                        Color.clear
+                        EmptyDetail(hint: emptyDetailHint(tab))
                     }
                 }
                 .showListButton()
@@ -82,6 +82,17 @@ extension AuthenticatedHausView {
         let besideTaskID = router.besideTask(of: route, in: tab)
         return routeDestination(route, besideTaskID: besideTaskID)
             .taskModeChrome(besideTaskID.map(taskModeChrome))
+    }
+
+    /// What an empty detail says once its list has loaded; nil keeps it blank.
+    private func emptyDetailHint(_ tab: HausTab) -> String? {
+        switch tab {
+        case .home: store.hasLoadedChats ? "Open a chat or a Task from the list" : nil
+        case .projects: store.hasLoadedChats ? "Open a project from the list" : nil
+        case .tasks: store.taskListContent(for: router.tasksView).tasks == nil ? nil : "Open a Task from the list"
+        case .search: "Search messages, Tasks, Captains and projects"
+        case .you: nil
+        }
     }
 
     private func splitStack(_ tab: HausTab) -> [HausRoute] {

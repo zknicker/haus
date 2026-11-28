@@ -40,11 +40,13 @@ public struct SettingsSection<Content: View>: View {
         self.content = content
     }
 
+    @Environment(\.isDenseList) private var isDense
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: isDense ? HausDensity.sectionLabelGap : 8) {
             if let title {
                 SectionCountLabel(title)
-                    .padding(.horizontal, SettingsCardMetrics.leadingInset)
+                    .padding(.horizontal, isDense ? HausDensity.rowPadding : SettingsCardMetrics.leadingInset)
             }
 
             content()
@@ -67,20 +69,36 @@ public struct SettingsListGroup<Content: View>: View {
         self.content = content
     }
 
+    @Environment(\.isDenseList) private var isDense
+
+    /// In the dense list column a group is plain rows on the column, as the
+    /// other lists draw, with no card behind them.
     public var body: some View {
-        VStack(spacing: 0) {
-            content()
+        if isDense {
+            VStack(spacing: 0) {
+                content()
+            }
+        } else {
+            VStack(spacing: 0) {
+                content()
+            }
+            .background(HausPlatformColor.card, in: .haus(HausRadius.settingsCard))
+            .clipShape(.haus(HausRadius.settingsCard))
         }
-        .background(HausPlatformColor.card, in: .haus(HausRadius.settingsCard))
-        .clipShape(.haus(HausRadius.settingsCard))
     }
 }
 
-/// The rule between card rows, inset to the titles.
+/// The rule between card rows, inset to the titles. The dense list column
+/// draws no rules between rows.
 struct SettingsSeparator: View {
     var leading: CGFloat = SettingsCardMetrics.titleInset
+    @Environment(\.isDenseList) private var isDense
 
     var body: some View {
+        if !isDense { rule }
+    }
+
+    private var rule: some View {
         Rectangle()
             .fill(HausPlatformColor.hairline)
             .frame(height: 1)
@@ -90,15 +108,19 @@ struct SettingsSeparator: View {
     }
 }
 
-/// The small trailing chevron of a row that pushes a screen.
+/// The small trailing chevron of a row that pushes a screen. The dense list
+/// column selects instead of pushing, so it draws none.
 struct SettingsChevron: View {
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 10
+    @Environment(\.isDenseList) private var isDense
 
     var body: some View {
-        Image(systemName: "chevron.right")
-            .font(.system(size: size, weight: .medium))
-            .foregroundStyle(HausPlatformColor.faintInk)
-            .accessibilityHidden(true)
+        if !isDense {
+            Image(systemName: "chevron.right")
+                .font(.system(size: size, weight: .medium))
+                .foregroundStyle(HausPlatformColor.faintInk)
+                .accessibilityHidden(true)
+        }
     }
 }
 

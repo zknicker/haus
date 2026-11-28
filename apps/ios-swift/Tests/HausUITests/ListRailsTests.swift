@@ -9,7 +9,7 @@ struct ListRailsTests {
     private let juniper = CaptainIdentity(id: "agent_juniper", name: "Juniper", avatarURL: nil)
     private let zero = CaptainIdentity(id: "agent_zero", name: "Zero", avatarURL: nil)
 
-    @Test func homeListsEveryCaptainThenTheProjectsWithUnreadDotsAndTheSelection() {
+    @Test func conversationsListEveryCaptainThenTheProjectsWithUnreadDotsAndTheSelection() {
         let captains = [
             CaptainTilePresentation(captain: piper, isWorking: true, isUnread: true, isResting: false),
             CaptainTilePresentation(captain: juniper, isWorking: false, isUnread: false, isResting: false),
@@ -17,7 +17,7 @@ struct ListRailsTests {
         ]
         let projects = [projectRow("chat_all", isAll: true), projectRow("chat_finance", isUnread: true)]
 
-        let groups = ListRails.home(captains: captains, projects: projects, selected: .chat("chat_finance"))
+        let groups = ListRails.conversations(captains: captains, projects: projects, selected: .chat("chat_finance"))
 
         #expect(groups.count == 2)
         #expect(groups[0].map(\.target) == [.captain(piper.id), .captain(juniper.id), .captain(zero.id)])
@@ -26,74 +26,74 @@ struct ListRailsTests {
         #expect(groups[0].map(\.isUnread) == [true, false, false])
         #expect(groups[1].map(\.target) == [.chat("chat_finance"), .chat("chat_all")])
         #expect(groups[1].map(\.isUnread) == [true, false])
+        #expect(groups[1].allSatisfy { if case .project = $0.mark { true } else { false } })
         #expect(groups.joined().filter(\.isSelected).map(\.target) == [.chat("chat_finance")])
     }
 
-    @Test func homeMarksTheCaptainWhoseDMTheDetailShows() {
+    @Test func conversationsMarkTheCaptainWhoseDMTheDetailShows() {
         let captains = [CaptainTilePresentation(captain: piper, isWorking: false, isUnread: false, isResting: false)]
 
-        let shown = ListRails.home(captains: captains, projects: [], selected: .captain(piper.id))
-        let elsewhere = ListRails.home(captains: captains, projects: [], selected: .task("task_1"))
+        let shown = ListRails.conversations(captains: captains, projects: [], selected: .captain(piper.id))
+        let elsewhere = ListRails.conversations(captains: captains, projects: [], selected: nil)
 
         #expect(shown[0].map(\.isSelected) == [true])
         #expect(elsewhere.joined().allSatisfy { !$0.isSelected })
     }
 
-    @Test func projectsListTheirIconsWithAllLastAndUnreadDots() {
-        let rows = [
-            projectRow("chat_all", isAll: true),
-            projectRow("chat_ops", isUnread: true),
-            projectRow("chat_security"),
+    @Test func tasksKeepTheCaptainsAndProjectsWithADotOnEachOwnerOfAnOpenTask() {
+        let captains = [
+            CaptainTilePresentation(captain: piper, isWorking: false, isUnread: false, isResting: false),
+            CaptainTilePresentation(captain: juniper, isWorking: false, isUnread: false, isResting: false),
+            CaptainTilePresentation(captain: zero, isWorking: false, isUnread: false, isResting: false),
         ]
-
-        let items = ListRails.projects(rows, selectedChatID: "chat_security").joined()
-
-        #expect(items.map(\.target) == ["chat_ops", "chat_security", "chat_all"])
-        #expect(items.map(\.isUnread) == [true, false, false])
-        #expect(items.map(\.isSelected) == [false, true, false])
-        #expect(items.allSatisfy { if case .project = $0.mark { true } else { false } })
-    }
-
-    @Test func tasksListOnlyTheViewsActiveTasksInActivityOrder() {
+        let projects = [
+            projectRow("chat_product", projectID: "prj_product"),
+            projectRow("chat_ops", projectID: "prj_ops"),
+            projectRow("chat_quiet", projectID: "prj_quiet"),
+        ]
         let content = TaskListContent(
             tasks: [
-                task("idle", activity: .idle),
-                task("working", activity: .working),
-                task("needs", needsYou: true),
-                task("done", archivedAt: now),
+                task("idle", captainID: piper.id, projectID: "prj_ops"),
+                task("working", activity: .working, captainID: juniper.id, projectID: "prj_product"),
+                task("also-idle", captainID: juniper.id, projectID: "prj_product"),
+                task("done", archivedAt: now, captainID: zero.id, projectID: "prj_quiet"),
             ],
-            viewerUserID: "user_me",
-            unreadTaskIDs: ["idle"]
+            viewerUserID: "user_me"
         )
 
-        let items = ListRails.tasks(content, view: .all, selectedTaskID: "working").joined()
+        let groups = ListRails.tasks(captains: captains, projects: projects, content: content, view: .all, selected: nil)
 
-        #expect(items.map(\.target) == ["needs", "working", "idle"])
-        #expect(items.map(\.mark) == [
-            .task(.active(.needsYou), monogram: "NE"),
-            .task(.active(.working), monogram: "WO"),
-            .task(.active(.idle), monogram: "ID"),
-        ])
-        #expect(items.map(\.isUnread) == [false, false, true])
-        #expect(items.map(\.isSelected) == [false, true, false])
+        #expect(groups[0].map(\.target) == [.captain(piper.id), .captain(juniper.id), .captain(zero.id)])
+        #expect(groups[0].map(\.activity) == [.open, .working, nil])
+        #expect(groups[1].map(\.target) == [.chat("chat_product"), .chat("chat_ops"), .chat("chat_quiet")])
+        #expect(groups[1].map(\.activity) == [.working, .open, nil])
     }
 
-    @Test func tasksRailIsEmptyUntilTheListLoads() {
+    @Test func tasksDrawNoActivityUntilTheListLoads() {
+        let captains = [CaptainTilePresentation(captain: piper, isWorking: false, isUnread: false, isResting: false)]
         let content = TaskListContent(tasks: nil, viewerUserID: "user_me")
 
-        #expect(ListRails.tasks(content, view: .mine, selectedTaskID: nil).joined().isEmpty)
+        let groups = ListRails.tasks(captains: captains, projects: [], content: content, view: .mine, selected: nil)
+
+        #expect(groups.joined().allSatisfy { $0.activity == nil })
     }
 
-    @Test func youListsTheViewerThenTheSettingsRowsThatSelectAScreen() {
-        let groups = ListRails.you(SettingsFixtures.data, selected: .drive(prefix: ""))
+    @Test func youLeadsWithTheCaptainsThenTheViewerThenTheHubsGroups() {
+        let captains = [CaptainTilePresentation(captain: piper, isWorking: false, isUnread: false, isResting: false)]
+
+        let groups = ListRails.you(SettingsFixtures.data, captains: captains, selected: .settings(.drive(prefix: "")))
 
         #expect(groups.map { $0.map(\.target) } == [
-            [.profile],
-            [.automations, .drive(prefix: ""), .general, .notifications, .captains, .models, .projects, .computers, .people, .server, .appInfo],
+            [.captain(piper.id)],
+            [.settings(.profile)],
+            [.settings(.automations), .settings(.drive(prefix: ""))],
+            [.settings(.general), .settings(.notifications)],
+            [.settings(.captains), .settings(.models), .settings(.projects), .settings(.computers), .settings(.people)],
+            [.settings(.server), .settings(.appInfo)],
         ])
-        #expect(groups.joined().filter(\.isSelected).map(\.target) == [.drive(prefix: "")])
-        #expect(groups[0][0].mark == .person(name: "Zach Knickerbocker", avatarURL: nil))
-        #expect(groups[1][2].mark == .icon(.settings))
+        #expect(groups.joined().filter(\.isSelected).map(\.target) == [.settings(.drive(prefix: ""))])
+        #expect(groups[1][0].mark == .person(name: "Zach Knickerbocker", avatarURL: nil))
+        #expect(groups[3][0].mark == .icon(.settings))
     }
 
     @Test func youLeavesAutomationsOutForSomeoneWhoCannotManageTheServer() {
@@ -103,10 +103,17 @@ struct ListRailsTests {
             agents: []
         )
 
-        #expect(!ListRails.you(member, selected: nil).joined().map(\.target).contains(.automations))
+        let targets = ListRails.you(member, captains: [], selected: nil).joined().map(\.target)
+
+        #expect(!targets.contains(.settings(.automations)))
     }
 
-    private func projectRow(_ chatID: String, isAll: Bool = false, isUnread: Bool = false) -> ProjectRowPresentation {
+    private func projectRow(
+        _ chatID: String,
+        isAll: Bool = false,
+        isUnread: Bool = false,
+        projectID: String? = nil
+    ) -> ProjectRowPresentation {
         ProjectRowPresentation(
             chatID: chatID,
             name: chatID,
@@ -116,21 +123,27 @@ struct ListRailsTests {
             openTaskCount: nil,
             lastActivityAt: now,
             isUnread: isUnread,
-            projectID: nil
+            projectID: projectID
         )
     }
 
-    private func task(_ id: String, activity: TaskActivity = .idle, needsYou: Bool = false, archivedAt: Date? = nil) -> TaskRecord {
+    private func task(
+        _ id: String,
+        activity: TaskActivity = .idle,
+        archivedAt: Date? = nil,
+        captainID: String,
+        projectID: String
+    ) -> TaskRecord {
         TaskRecord(
             id: id,
             shortID: "k3mq7xta",
             title: id,
             activity: activity,
-            needsYou: needsYou,
             archivedAt: archivedAt,
+            captainID: captainID,
             computerID: "cmp_1",
             model: "gpt-5",
-            projectID: "chat_product",
+            projectID: projectID,
             serverID: "srv",
             version: 1,
             createdAt: now,

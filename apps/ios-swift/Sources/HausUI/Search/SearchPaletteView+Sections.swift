@@ -116,16 +116,17 @@ extension SearchPaletteView {
         action: @escaping () -> Void,
         @ViewBuilder label: () -> some View
     ) -> some View {
-        Button(action: action, label: label)
-            .buttonStyle(.pressableRow)
+        Button(action: action) { label().hausRowPadding() }
+            .buttonStyle(isDense ? .pressableRow(cornerRadius: HausDensity.radiusSmall) : .pressableRow)
             .listSelection(result != nil && result == selection)
     }
 
     private func quietLine(_ text: String) -> some View {
         Text(text)
-            .hausFont(.sectionLabel)
+            .hausFont(isDense ? .denseListSubtitle : .sectionLabel)
             .foregroundStyle(HausPlatformColor.mutedInk)
-            .padding(.top, 28)
+            .padding(.top, isDense ? HausDensity.sectionTop : 28)
+            .hausRowPadding()
     }
 
     /// Nothing local matched and the message search, if it ran, found nothing.

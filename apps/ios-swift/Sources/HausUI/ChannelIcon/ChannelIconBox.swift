@@ -98,6 +98,24 @@ public struct ChannelGlyph: View {
     }
 }
 
+/// A channel's glyph in whatever ink the caller sets, for the rail, where
+/// Projects read as one monochrome set beside the Captains' color.
+public struct ChannelMonochromeGlyph: View {
+    private let appearance: ChannelAppearance
+    private let size: CGFloat
+
+    public init(appearance: ChannelAppearance, size: CGFloat) {
+        self.appearance = appearance
+        self.size = size
+    }
+
+    public var body: some View {
+        ChannelGlyphShape(appearance: appearance, size: size, weight: 1.6)
+            .accessibilityHidden(true)
+            .task { ChannelIconCatalog.shared.load() }
+    }
+}
+
 /// The catalog glyph for a channel, or the hash while the catalog loads or
 /// when the channel has none.
 private struct ChannelGlyphShape: View {

@@ -12,10 +12,7 @@ extension View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        HausGhost(fill: .iridescent, animated: true, tempo: tempo, size: 22)
-                            .accessibilityElement()
-                            .accessibilityLabel("Home")
-                            .accessibilityAddTraits(.isHeader)
+                        HomeGhostMark(tempo: tempo)
                     }
                     .sharedBackgroundVisibility(.hidden)
                 }
@@ -28,10 +25,71 @@ extension View {
     }
 }
 
-/// The Captains label over Home's grid in the list column, with New Captain
-/// at its end, as the desktop sidebar's Captains section carries it.
+/// The ghost that leads Home's 48 pt header band in the list column.
+private struct HomeGhostMark: View {
+    let tempo: HausGhostTempo
+    @ScaledMetric(relativeTo: .title3) private var side = HausDensity.homeGhost
+
+    var body: some View {
+        HausGhost(fill: .iridescent, animated: true, tempo: tempo, size: side)
+            .frame(minWidth: HausDensity.hitTarget, alignment: .leading)
+            .accessibilityElement()
+            .accessibilityLabel("Home")
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A list column header's one button: a plain 17 pt glyph in a 32 pt box,
+/// with the full 44 pt to tap, and none of the bar's glass behind it, as the
+/// rail's compose draws.
+public struct ColumnHeaderButton: ToolbarContent {
+    private let title: String
+    private let systemImage: String
+    private let action: () -> Void
+
+    public init(_ title: String, systemImage: String, action: @escaping () -> Void) {
+        self.title = title
+        self.systemImage = systemImage
+        self.action = action
+    }
+
+    public var body: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            ColumnHeaderGlyph(title: title, systemImage: systemImage, action: action)
+        }
+        .sharedBackgroundVisibility(.hidden)
+    }
+}
+
+private struct ColumnHeaderGlyph: View {
+    let title: String
+    let systemImage: String
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var glyph = HausDensity.headerGlyph
+    @ScaledMetric(relativeTo: .body) private var side = HausDensity.headerButton
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: glyph, weight: .medium))
+                .foregroundStyle(HausPlatformColor.ink)
+                .frame(width: side, height: side)
+                .frame(minWidth: HausDensity.hitTarget, minHeight: HausDensity.hitTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.pressable)
+        .help(title)
+        .accessibilityLabel(title)
+    }
+}
+
+/// The Captains label over Home's Captains in the list column, with New
+/// Captain at its end, as the desktop sidebar's Captains section carries it.
 struct CaptainsSectionLabel: View {
     let onNewCaptain: (() -> Void)?
+
+    @ScaledMetric(relativeTo: .caption) private var glyph: CGFloat = 14
 
     var body: some View {
         HStack(spacing: 8) {
@@ -40,8 +98,10 @@ struct CaptainsSectionLabel: View {
             if let onNewCaptain {
                 Button("New Captain", systemImage: "plus", action: onNewCaptain)
                     .labelStyle(.iconOnly)
-                    .font(.body.weight(.medium))
+                    .font(.system(size: glyph, weight: .medium))
                     .foregroundStyle(HausPlatformColor.mutedInk)
+                    .frame(width: HausDensity.headerButton, height: HausDensity.headerButton)
+                    .contentShape(.rect.inset(by: -6))
                     .buttonStyle(.borderless)
             }
         }

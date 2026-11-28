@@ -27,6 +27,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
     @State private var listEdge: CGFloat?
     @State private var refusedVisibility = 0
     @State private var besideActiveFold = false
+    @Environment(\.displayScale) private var displayScale
 
     public init(
         column: Binding<ListColumn>,
@@ -49,9 +50,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
                 if shown == .rail {
                     rail
                         .environment(\.revealListColumn) { choose(.full) }
-                        .overlay(alignment: .trailing) {
-                            Rectangle().fill(HausPlatformColor.hairline).frame(width: 1).ignoresSafeArea()
-                        }
+                        .overlay(alignment: .trailing) { columnHairline }
                         .transition(.opacity)
                 }
                 split
@@ -91,6 +90,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
             list
                 .padding(.trailing, folded == nil ? 0 : Fold.clearance)
                 .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) { columnHairline }
                 .environment(\.isListColumn, true)
                 .toolbar(removing: .sidebarToggle)
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxX }) { maxX in
@@ -112,6 +112,15 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
             transaction.disablesAnimations = true
         }
         .onChange(of: refusedVisibility) {}
+    }
+
+    /// The 0.5 pt rule between the list column's tint and the detail's
+    /// canvas, full height.
+    private var columnHairline: some View {
+        Rectangle()
+            .fill(HausPlatformColor.separator)
+            .frame(width: 1 / displayScale)
+            .ignoresSafeArea()
     }
 
     private func handle(size: CGSize, fold: Fold?) -> some View {

@@ -16,6 +16,10 @@ public enum SettingsRowContentLayout: Sendable {
 /// still does not fit. Long-form values preview as a one-line `subtitle`.
 public struct SettingsRow<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isDenseList) private var isDense
+    @Environment(\.isListRowSelected) private var isSelected
+    @ScaledMetric(relativeTo: .subheadline) private var denseHeight = HausDensity.rowOneLine
+    @ScaledMetric(relativeTo: .subheadline) private var denseIcon = HausDensity.railGlyph
     private let title: String
     private let subtitle: String?
     private let value: String?
@@ -46,16 +50,16 @@ public struct SettingsRow<Content: View>: View {
         VStack(spacing: 0) {
             HStack(spacing: SettingsCardMetrics.valueGap) {
                 if let icon {
-                    HausIcon(icon, size: SettingsCardMetrics.iconSide, weight: 1.6)
-                        .frame(width: SettingsCardMetrics.iconSide)
+                    HausIcon(icon, size: iconSide, weight: 1.6)
+                        .frame(width: iconSide)
                         .foregroundStyle(HausPlatformColor.mutedInk)
-                        .padding(.trailing, SettingsCardMetrics.iconGap - SettingsCardMetrics.valueGap)
+                        .padding(.trailing, (isDense ? HausDensity.leadGap : SettingsCardMetrics.iconGap) - SettingsCardMetrics.valueGap)
                 }
                 if let value {
                     SettingsValueLayout { labels } value: {
                         Text(value)
-                            .font(.body)
-                            .foregroundStyle(HausPlatformColor.mutedInk)
+                            .denseAware(isDense, dense: .denseMetadata, regular: .body)
+                            .foregroundStyle(isDense ? HausPlatformColor.faintInk : HausPlatformColor.mutedInk)
                             .settingsRowValueText()
                     }
                     content()
@@ -75,10 +79,10 @@ public struct SettingsRow<Content: View>: View {
                     content()
                 }
             }
-            .padding(.vertical, 10)
-            .frame(minHeight: SettingsCardMetrics.rowHeight)
-            .padding(.leading, SettingsCardMetrics.leadingInset)
-            .padding(.trailing, SettingsCardMetrics.trailingInset)
+            .padding(.vertical, isDense ? HausDensity.rowVerticalPadding : 10)
+            .frame(minHeight: isDense ? denseHeight : SettingsCardMetrics.rowHeight)
+            .padding(.leading, isDense ? HausDensity.rowPadding : SettingsCardMetrics.leadingInset)
+            .padding(.trailing, isDense ? HausDensity.rowPadding : SettingsCardMetrics.trailingInset)
             .contentShape(Rectangle())
 
             if showsDivider {
@@ -87,15 +91,19 @@ public struct SettingsRow<Content: View>: View {
         }
     }
 
+    private var iconSide: CGFloat {
+        isDense ? denseIcon : SettingsCardMetrics.iconSide
+    }
+
     private var labels: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.body)
+                .denseAware(isDense, dense: isSelected ? .denseRowLabelEmphasized : .denseRowLabel, regular: .body)
                 .foregroundStyle(HausPlatformColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let subtitle {
                 Text(subtitle)
-                    .font(.subheadline)
+                    .denseAware(isDense, dense: .denseListSubtitle, regular: .subheadline)
                     .foregroundStyle(HausPlatformColor.mutedInk)
                     .lineLimit(1)
             }

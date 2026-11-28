@@ -4,7 +4,7 @@ import SwiftUI
 /// How wide a split tab's list column draws in each state, and where a drag
 /// on its edge moves it between them.
 public enum ListColumnLayout {
-    public static let railWidth: CGFloat = 76
+    public static let railWidth = HausDensity.railWidth
     /// The full list's one width. Haus fixes it, so the system never resizes
     /// the column and its rows never reflow under a drag.
     public static let fullWidth: CGFloat = 330
