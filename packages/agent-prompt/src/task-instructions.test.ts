@@ -29,7 +29,7 @@ test('the Captain thinks and the crew builds, because its own turn blocks everyo
         tasks
             .trimStart()
             .startsWith(
-                'You think, and your crew builds: talking, planning, and answering from what you know are yours, and writing code, running builds and tests, and long reads are crew work.'
+                'You think, and your crew builds: talking, planning, answering from what you know, and work a reply finishes, such as a short write-up, are yours, and writing code, running builds and tests, and long reads are crew work.'
             )
     ).toBe(true);
     expect(tasks).toContain(

@@ -195,7 +195,9 @@ test('keeps the managed prompt within its reviewed size budget', () => {
     // "from now on" rule, so the routing line now says a rule someone sets goes to AGENTS.md.
     // Lowered by exactly 19 (→ 36,824): "making files people asked for" sent a short shared note
     // to crew in the tools eval, so crew work is code, builds and tests, and long reads.
-    expect(prompt.length).toBeLessThanOrEqual(36_824);
+    // Raised by exactly 50 (→ 36,874): a short shared note still went to crew 2/3, so work a reply
+    // finishes, such as a short write-up, is named as the Captain's own.
+    expect(prompt.length).toBeLessThanOrEqual(36_874);
     expect(prompt).toContain('You always hear #all, the team room.');
     expect(prompt).toContain('Cite a web source as a Markdown link to the page you read.');
     expect(prompt.toLowerCase()).not.toContain('thread');
