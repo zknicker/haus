@@ -13,6 +13,7 @@ public enum RouteScreen: Hashable, Sendable {
     case projectSettings(projectID: String)
     /// A settings screen as You's content pane shows it beside the list.
     case settings(SettingsRoute)
+    case newTask
 
     public init(_ route: HausRoute) {
         switch route {
@@ -23,6 +24,7 @@ public enum RouteScreen: Hashable, Sendable {
         case .driveFile(let path): self = DrivePath.isFolder(path) ? .driveFolder(prefix: path) : .driveFile(path: path)
         case .projectSettings(let projectID): self = .projectSettings(projectID: projectID)
         case .settings(let settings): self = .settings(settings)
+        case .newTask: self = .newTask
         }
     }
 }

@@ -56,7 +56,7 @@ extension AuthenticatedHausView {
     }
 
     private var askAnything: () -> Void {
-        { router.present(.askAnything) }
+        { router.composeTask() }
     }
 
     private func railSelection(_ tab: HausTab) -> HausRoute? {

@@ -114,12 +114,13 @@ extension HausRouter {
     }
 
     /// What replaces a split tab's selection instead of stacking over it: a
-    /// conversation, or on You a row of its list (a settings screen or
-    /// Drive's root).
+    /// conversation or the New Task screen, or on You a row of its list (a
+    /// settings screen or Drive's root).
     nonisolated static func selects(_ route: HausRoute, on tab: HausTab) -> Bool {
         switch (tab, route) {
         case (.you, .settings), (.you, .driveFile(path: "")): true
         case (.you, _): false
+        case (.home, .newTask), (.projects, .newTask), (.tasks, .newTask), (.search, .newTask): true
         case (.home, _), (.projects, _), (.tasks, _), (.search, _): route.conversation != nil
         }
     }
@@ -129,7 +130,7 @@ extension HausRouter {
         guard path.count >= 2, case .task = path[path.count - 1] else { return nil }
         switch path[path.count - 2] {
         case .captain, .dm, .channel: return path.last
-        case .task, .pullRequest, .work, .driveFile, .settings, .projectSettings: return nil
+        case .task, .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask: return nil
         }
     }
 }

@@ -751,9 +751,11 @@ viewer's photo, Search is `role: .search`), the `TabView` draws its own bar — 
 where bars are vertical — and there is no bottom chrome. The bar follows `HausRouter.showsTabBar`
 (`ShellChrome.tabBar(showsTabBar:)`): it shows at a tab's root and beside a split selection, and
 hides over a stacked push. The visibility is set on each tab's content, never on a pushed screen,
-because on vertical bars a pushed screen's own `toolbarVisibility` never reaches the rail. Home and
-Projects get a compose button that presents the same Ask anything sheet (the Tasks `+` already
-does). A Chat keeps the system navigation bar, with the system's Back; `ChatScreenHeader` keeps
+because on vertical bars a pushed screen's own `toolbarVisibility` never reaches the rail. Starting a
+Task goes through `HausRouter.composeTask`: beside a split list it selects the New Task screen, and
+stacked it presents the Ask anything sheet. With stock chrome Home gets a compose button for it, and
+so do Projects when stacked (the Duo's outer display); the Tasks `+`, the rails' compose and Search's
+New task action call it too. A Chat keeps the system navigation bar, with the system's Back; `ChatScreenHeader` keeps
 the identity and live work leading in the column, and `ChatHeaderToolbar` puts Files (a Project),
 Call (a Captain chat) and More in one system toolbar group, with Search in Chat inside More. The
 system's bars stand in the leading or trailing safe area, so the Chat route and both transcripts
@@ -765,8 +767,8 @@ rail and, in the split's detail column, past its leading edge.
 At regular width every tab is list | detail (`AdaptiveSplitView`, `HausRouter.panes`). The bottom of
 a tab's stack is the selection in the detail column and the rest stacks over it, so folding and
 unfolding never rewrite a stack: compact draws the same path as a push stack over the tab's root.
-`HausRouter.selects` decides what replaces the selection instead of stacking: a conversation in Home,
-Projects, Tasks and Search, and on You a row of the settings list (a `.settings` route, or Drive's
+`HausRouter.selects` decides what replaces the selection instead of stacking: a conversation or the
+New Task screen (`.newTask`) in Home, Projects, Tasks and Search, and on You a row of the settings list (a `.settings` route, or Drive's
 root `.driveFile(path: "")`). You with nothing selected shows General (`HausTab.emptySelection`).
 You's list is the same `SettingsSheet` hub, given a `SettingsListSelection` so a row selects
 instead of pushing; the detail column draws the selected row through `RouteScreen.settings` as a
@@ -811,7 +813,7 @@ scrolls:
 - You: the viewer, then the settings symbols.
 
 Unread is an 8 pt accent dot. Long press shows a menu with the name, and pointer hover shows a tooltip.
-Compose sits at the top (none on You). The Haus ghost at the bottom is the Show list button, and it makes
+Compose sits at the top (none on You) and opens the New Task screen. The Haus ghost at the bottom is the Show list button, and it makes
 the same choice as a drag (`\.revealListColumn`, set on the rail by the split), so beside a Task it
 moves only that Task's column. With the full list beside a Task, the split tells its detail
 (`\.listColumnIsFull`) and `TaskModePanes` splits the rest evenly instead of meeting at a book fold
@@ -825,12 +827,26 @@ the launch snapshots: app-local presentation state in `UserDefaults` per signed-
 on membership loss and sign-out. Compact layouts never read it, so folding leaves it alone and
 unfolding restores it.
 
-In the list column under stock bars, `hausScreenTitle` asks for the system's large title
-(`\.isListColumn`, set by `AdaptiveSplitView`), which the Duo draws bold and leading in the
-column's toolbar row beside the actions; everywhere else it stays the centered 17 pt title. A
-custom 26 pt title item does not fit: in the system's 280 pt column it pushes compose and `+`
-into an overflow menu. A Task chat's identity leads the column under stock bars, as a Chat's does,
-and stays centered with custom chrome.
+In the list column under stock bars (`\.isListColumn`, set by `AdaptiveSplitView`), each list's
+header is its title leading and exactly one button. `hausScreenTitle` asks for the system's
+`.inlineLarge` title: bold and leading in the toolbar row, the same size and place scrolled or not.
+The `.large` title it replaced swapped to a small inline title once the list scrolled, so the header
+jumped between two places. Projects keeps New project, Tasks keeps New task, You has none, and Search
+keeps its own field with no bar. Home has no title: `homeHeader` leads with the Haus ghost (22 pt,
+iridescent, drifting `lively` while any Captain works), as the web sidebar's titlebar strip does, and
+its one button is compose. New Captain moves from Home's `+` to a `+` on a Captains label over the
+grid (`CaptainsSectionLabel`), where the web sidebar's Captains section carries it. Everywhere else
+the title stays the centered 17 pt title and Home keeps its `+`. A Task chat's identity leads the
+column under stock bars, as a Chat's does, and stays centered with custom chrome.
+
+The New Task screen (`NewTaskScreen`, route `.newTask`) is the split's way to start a Task: an empty
+transcript with the Ask anything chips (Project, Machine, model) and the "Start a Task" composer in
+the bottom safe-area inset, so the system lifts them with the keyboard. It and the sheet draw the
+same `AskAnythingComposer` over one draft (`AskAnythingDraft`, owned by `AuthenticatedHausView`), so
+leaving either keeps the text and picks, and both start through `AskAnythingPlan` and `task.start`.
+A start from the screen replaces it with the Task chat in the tab that held it
+(`HausRouter.openStartedTask`); the sheet's start opens the Task as from outside. Selecting a row
+leaves the screen. Folded, it stays on the tab's stack and Back pops it.
 
 Task mode: a Task's preview card opens through `InAppReferenceRoutes.openTaskCard`, which calls
 `HausRouter.open(_:from: .taskCard)`. That pushes the `.task` route over the conversation on top
@@ -1065,7 +1081,8 @@ The Tasks tab (`TaskListScreen`) shows the web Tasks page's chips: My tasks (act
 started), All tasks, and Archived. `TaskListSections` groups an active list by activity, Needs you
 first, and lists Archived flat; rows run newest first with the Project, `Machine · model`, and age,
 and an unread Task chat wears a dot. Its `+` and Home's "Ask anything" accessory (a compose button
-with stock chrome) start a Task with
+with stock chrome, which beside a split list opens the New Task screen instead of the sheet) start a
+Task with
 `task.start` (`AskAnythingPlan`): a Project, a Machine (the Project's default first), a model from the
 runner catalog, and the text as the first message. The Project picker, like the web Home composer's
 and New Captain's home picker, offers only joined Channels other than `#all` that have a live

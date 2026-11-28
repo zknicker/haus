@@ -17,6 +17,9 @@ public struct HomeTabView: View {
     private let onRefresh: () async -> Void
     private let onNewCaptain: (() -> Void)?
 
+    @Environment(\.isListColumn) private var isListColumn
+    @Environment(\.shellChrome) private var shellChrome
+
     public init(
         firstRun: FirstRunPresentation?,
         tiles: [CaptainTilePresentation],
@@ -49,9 +52,9 @@ public struct HomeTabView: View {
         .background(HausPlatformColor.canvas)
         .refreshable { await onRefresh() }
         .task { await onRefresh() }
-        .hausScreenTitle("Home")
+        .homeHeader(leadsColumn: leadsColumn, tempo: ghostTempo)
         .toolbar {
-            if let onNewCaptain {
+            if !leadsColumn, let onNewCaptain {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Captain", systemImage: "plus", action: onNewCaptain)
                         .hausHeaderGlyph()
@@ -60,14 +63,28 @@ public struct HomeTabView: View {
         }
     }
 
+    /// Beside the content pane under stock bars the header leads with the
+    /// ghost and keeps one button, compose, so New Captain moves onto the
+    /// Captains label.
+    private var leadsColumn: Bool {
+        isListColumn && shellChrome == .stock
+    }
+
+    private var ghostTempo: HausGhostTempo {
+        .resolve(isSnapshotReady: !tiles.isEmpty, hasWorkingAgent: tiles.contains(where: \.isWorking))
+    }
+
     private func list(now: Date) -> some View {
         List {
             if let firstRun {
                 FirstRunPanel(firstRun: firstRun).hausPlainRow()
             }
+            if leadsColumn, !tiles.isEmpty || onNewCaptain != nil {
+                CaptainsSectionLabel(onNewCaptain: onNewCaptain).hausSectionLabelRow(isFirst: true)
+            }
             if !tiles.isEmpty {
                 CaptainTilesGrid(tiles: tiles, actions: tileActions)
-                    .padding(.top, 8)
+                    .padding(.top, leadsColumn ? 0 : 8)
                     .hausPlainRow()
             }
             if let recent, !recent.isEmpty {

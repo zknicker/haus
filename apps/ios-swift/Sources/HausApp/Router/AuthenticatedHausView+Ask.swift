@@ -4,9 +4,10 @@ import HausModels
 import HausUI
 import SwiftUI
 
-/// The "Ask anything" card's state: the draft and its picks outlive the
-/// sheet, so dismissing it or a refused start keeps what was typed. The
-/// request id stays with the draft, so a retried start answers the same Task.
+/// A new Task's draft and picks, shared by the Ask anything sheet and the New
+/// Task screen. They outlive both, so dismissing the sheet, leaving the
+/// screen or a refused start keeps what was typed. The request id stays with
+/// the draft, so a retried start answers the same Task.
 @MainActor
 struct AskAnythingDraft {
     var text = ""
@@ -19,16 +20,29 @@ struct AskAnythingDraft {
 }
 
 extension AuthenticatedHausView {
+    /// The list header's compose button under stock bars: the New Task
+    /// screen beside a split list, the Ask anything sheet when stacked.
     @ToolbarContentBuilder
     var askAnythingCompose: some ToolbarContent {
         if shellChrome == .stock {
             ToolbarItem(placement: .primaryAction) {
-                Button("Ask anything", systemImage: "square.and.pencil") { router.present(.askAnything) }
+                Button("New Task", systemImage: "square.and.pencil") { router.composeTask() }
             }
         }
     }
 
     var askAnythingCard: some View {
+        AskAnythingCard(composer: askAnythingComposer { router.open(.task(taskID: $0), from: .outside) })
+            .task { await loadAskChoices() }
+    }
+
+    var newTaskScreen: some View {
+        NewTaskScreen(composer: askAnythingComposer { router.openStartedTask($0) })
+            .task { await loadAskChoices() }
+    }
+
+    /// `onStarted` opens the Task `task.start` answered with.
+    private func askAnythingComposer(onStarted: @escaping (String) -> Void) -> AskAnythingComposer {
         let projects = askProjects
         let projectID = AskAnythingPlan.choice(projects.map(\.id), picked: ask.projectID)
         let machines = askMachines
@@ -36,16 +50,17 @@ extension AuthenticatedHausView {
         let computerID = AskAnythingPlan.choice(machines.map(\.id), picked: ask.computerID, preferred: preferredMachine)
         let models = askModels
         let model = AskAnythingPlan.choice(models.map(\.id), picked: ask.model)
-        return AskAnythingCard(
+        return AskAnythingComposer(
             text: $ask.text,
             interaction: ask.interaction,
             project: AskAnythingPicker(choices: projects, selection: Binding(get: { projectID }, set: { ask.projectID = $0 })),
             machine: AskAnythingPicker(choices: machines, selection: Binding(get: { computerID }, set: { ask.computerID = $0 })),
             model: AskAnythingPicker(choices: models, selection: Binding(get: { model }, set: { ask.model = $0 })),
             error: ask.error,
-            onSend: { text in await startAskedTask(text, projectID: projectID, computerID: computerID, model: model) }
+            onSend: { text in
+                await startAskedTask(text, projectID: projectID, computerID: computerID, model: model, onStarted: onStarted)
+            }
         )
-        .task { await loadAskChoices() }
     }
 
     var askProjects: [AskAnythingChoice] {
@@ -78,7 +93,13 @@ extension AuthenticatedHausView {
     }
 
     /// `task.start`, then the new Task. A refusal keeps the draft and says why.
-    private func startAskedTask(_ text: String, projectID: String?, computerID: String?, model: String?) async -> Bool {
+    private func startAskedTask(
+        _ text: String,
+        projectID: String?,
+        computerID: String?,
+        model: String?,
+        onStarted: (String) -> Void
+    ) async -> Bool {
         guard let serverID = store.activeServer?.id, let projectID, let model,
               let input = AskAnythingPlan.task(
                   text: text,
@@ -96,7 +117,7 @@ extension AuthenticatedHausView {
             let task = try await store.tasks.start(input)
             ask.error = nil
             ask.requestID = UUID().uuidString.lowercased()
-            router.open(.task(taskID: task.id), from: .outside)
+            onStarted(task.id)
             return true
         } catch {
             ask.error = AskAnythingPlan.refusal(error)

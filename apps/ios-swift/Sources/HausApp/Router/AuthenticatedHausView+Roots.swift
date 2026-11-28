@@ -33,7 +33,9 @@ extension AuthenticatedHausView {
             selectedChatID: selectedProjectsChatID,
             actions: projectsTabActions
         )
-        .toolbar { askAnythingCompose }
+        .toolbar {
+            if router.layout == .stack { askAnythingCompose }
+        }
     }
 
     var tasksRoot: some View {
@@ -42,7 +44,7 @@ extension AuthenticatedHausView {
             view: $router.tasksView,
             selectedTaskID: selectedTaskID,
             onOpenTask: { router.open(.task(taskID: $0, messageID: nil)) },
-            onNewTask: { router.present(.askAnything) }
+            onNewTask: { router.composeTask() }
         )
     }
 
@@ -116,7 +118,7 @@ extension AuthenticatedHausView {
                 onSelectCaptain: { router.open(.captain(agentID: $0), from: origin) },
                 onSelectTask: { router.open(.task(taskID: $0), from: origin) },
                 onOpenPeople: { router.open(.settings(.people), from: .outside) },
-                onNewTask: { router.present(.askAnything) },
+                onNewTask: { router.composeTask() },
                 onNewProject: { router.present(.newProject) },
                 onGoToTasks: { router.selectedTab = .tasks },
                 onGoToSettings: { router.selectedTab = .you },

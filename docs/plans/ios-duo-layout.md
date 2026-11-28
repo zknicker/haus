@@ -295,6 +295,22 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
   - `ListColumnWidth` is gone. Unfolding returns the fixed width with no restore step.
   - Proof: `ListColumnDragTests`, `ListColumnLayoutTests`, `ListRailsTests` and `CaptainTilesGridTests`.
     The app builds for the Duo and iPhone 17 Pro Simulators. The drag still needs a check on the device.
+- **Headers and compose after the second device walk (2026-11-28).** Zach couldn't tell what Home's two header
+  buttons did, the Home title moved between a small centered title and a large leading one as the list scrolled, and
+  the Ask anything sheet floated its chips and field mid-sheet over the keyboard and dismissed oddly.
+  - Home's `+` was New Captain (Owners and Admins); compose was the Ask anything sheet. Projects had compose and
+    New project; Tasks' `+` was the Ask anything sheet.
+  - One button per list column header: compose on Home, New project on Projects (compose dropped there at regular
+    width; the outer display keeps both), New task on Tasks, none on You. New Captain moved to a `+` on a Captains
+    label over Home's grid, where the web sidebar's Captains section carries it; the regular iPhone keeps it as
+    Home's `+`, since its compose is the Ask anything bar.
+  - Titles: `.inlineLarge` replaced `.large`, so a list column's title stays leading at one size. Home has no title:
+    the Haus ghost leads its bar at 22 pt, iridescent and drifting, as the web sidebar's titlebar strip draws it.
+  - Compose at regular width selects `.newTask` beside the list (`HausRouter.composeTask`): `NewTaskScreen` draws the
+    sheet's `AskAnythingComposer` in the bottom safe-area inset, over the same draft, and a start replaces it with the
+    Task chat in its tab (`openStartedTask`). Stacked layouts still present the sheet.
+  - Proof: `HausRouterNewTaskTests`; builds for the Duo and iPhone 17 Pro Simulators. The header and the New Task
+    screen still need a check on the device.
 
 ### D4. Task mode
 
