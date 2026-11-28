@@ -38,11 +38,10 @@ public struct TaskListContent: Sendable {
             .compactMap { $0 }
     }
 
-    /// The dense list column's subtitle: the Project and the model, so the
-    /// model never truncates. The age moves to the row's trailing edge.
+    /// The dense list column's subtitle: the Project. The model stays in the
+    /// Task's detail and the age sits on the title's line.
     func denseMetaPieces(_ task: TaskRecord) -> [String] {
-        let model = task.model.map { modelLabels[$0] ?? $0 }
-        return [projectNames[task.projectID], model].compactMap { $0 }
+        [projectNames[task.projectID]].compactMap { $0 }
     }
 }
 

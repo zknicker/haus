@@ -103,7 +103,7 @@ struct TaskChatTitle: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
-            Text(subtitle ?? header.disc.label)
+            Text(subtitle ?? header.statusLine)
                 .font(isDense ? HausFont.font(size: 12) : .caption)
                 .foregroundStyle(HausPlatformColor.mutedInk)
         }

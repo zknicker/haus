@@ -31,14 +31,21 @@ struct DenseListRow<Lead: View, Subtitle: View, Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    /// With a subtitle the trailing accessory sits on the title's baseline.
     var body: some View {
         HStack(spacing: HausDensity.leadGap) {
             lead.frame(width: leadSide, height: leadSide)
             VStack(alignment: .leading, spacing: HausDensity.titleGap) {
-                Text(title)
-                    .hausFont(isUnread || isSelected ? .denseRowLabelEmphasized : .denseRowLabel)
-                    .foregroundStyle(HausPlatformColor.ink)
-                    .lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(title)
+                        .hausFont(isUnread || isSelected ? .denseRowLabelEmphasized : .denseRowLabel)
+                        .foregroundStyle(HausPlatformColor.ink)
+                        .lineLimit(1)
+                    if hasSubtitle {
+                        Spacer(minLength: 0)
+                        trailing
+                    }
+                }
                 if hasSubtitle {
                     HStack(spacing: 4) { subtitle }
                         .hausFont(.denseListSubtitle)
@@ -46,8 +53,10 @@ struct DenseListRow<Lead: View, Subtitle: View, Trailing: View>: View {
                         .lineLimit(1)
                 }
             }
-            Spacer(minLength: 8)
-            trailing
+            if !hasSubtitle {
+                Spacer(minLength: 8)
+                trailing
+            }
         }
         .padding(.vertical, HausDensity.rowVerticalPadding)
         .frame(minHeight: hasSubtitle ? twoLine : oneLine)
