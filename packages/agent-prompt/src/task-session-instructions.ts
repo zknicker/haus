@@ -91,7 +91,7 @@ function cliSection(target: string) {
 
 - Messages: \`haus message send\`, \`haus message read\`, \`haus message search\`, \`haus message react\`
 - Attachments: \`haus attachment upload\`, \`haus attachment view\`
-- Task: \`haus task send\`, \`haus task show\`, \`haus task rename\`, \`haus task attach-pr\`, \`haus task archive\`
+- Task: \`haus task send\`, \`haus task show\`, \`haus task attach-pr\`, \`haus task archive\`
 - Issues: \`haus issue list\`, \`haus issue show\`, \`haus issue create\`, \`haus issue update\`, \`haus issue comment\`, \`haus issue link\`, \`haus issue unlink\`
 - Reminders: \`haus reminder schedule\`, \`haus reminder list\`, \`haus reminder snooze\`, \`haus reminder update\`, \`haus reminder cancel\` (one-time reminders in your own chat only; archiving cancels pending reminders)
 - Repos: \`haus repo list\`, \`haus repo checkout\`, \`haus repo co-author\`

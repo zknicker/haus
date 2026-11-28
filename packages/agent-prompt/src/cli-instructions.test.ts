@@ -18,7 +18,7 @@ test('text outside a haus command reaches no one', () => {
 
 test('the families name every verb, Computers and Repos just before Manual', () => {
     expect(prompt).toContain(
-        '5. Tasks: `haus task` (`start`, `send`, `rename`, `list`, `show`, `archive`, `unarchive`, `attach-pr`).'
+        '5. Tasks: `haus task` (`start`, `send`, `list`, `show`, `archive`, `unarchive`, `attach-pr`).'
     );
     expect(prompt).toContain(
         '6. Issues: `haus issue` (`list`, `show`, `create`, `update`, `comment`, `link`, `unlink`).'

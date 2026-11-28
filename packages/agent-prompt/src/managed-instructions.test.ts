@@ -122,7 +122,7 @@ test('keeps the managed prompt within its reviewed size budget', () => {
     // Review ratchet, not a runtime limit. Never trim other prompt text to fit this cap: an
     // addition raises it to the measured render with a one-line reason in the commit or PR, and a
     // shrink lowers it. Its history is in git (`git log -L` on this line).
-    expect(prompt.length).toBeLessThanOrEqual(26_502);
+    expect(prompt.length).toBeLessThanOrEqual(26_492);
     expect(prompt.toLowerCase()).not.toContain('thread');
     expect(prompt).not.toContain('dm:@');
     expect(prompt).not.toContain('**');
