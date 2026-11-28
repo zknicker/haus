@@ -24,8 +24,8 @@ struct ListRailsTests {
         #expect(groups[0].map(\.label) == ["Piper", "Juniper", "Zero"])
         #expect(groups[0][0].mark == .captain(piper, isWorking: true))
         #expect(groups[0].map(\.isUnread) == [true, false, false])
-        #expect(groups[1].map(\.target) == [.chat("chat_finance"), .chat("chat_all")])
-        #expect(groups[1].map(\.isUnread) == [true, false])
+        #expect(groups[1].map(\.target) == [.chat("chat_all"), .chat("chat_finance")])
+        #expect(groups[1].map(\.isUnread) == [false, true])
         #expect(groups[1].allSatisfy { if case .project = $0.mark { true } else { false } })
         #expect(groups.joined().filter(\.isSelected).map(\.target) == [.chat("chat_finance")])
     }

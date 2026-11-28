@@ -82,7 +82,7 @@ export async function queryAgents(
                 eq(agentsTable.kind, 'captain')
             )
         )
-        .orderBy(agentsTable.createdAt);
+        .orderBy(agentsTable.createdAt, agentsTable.id);
 
     return rows.map((row) =>
         toAgent({

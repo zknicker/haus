@@ -73,11 +73,14 @@ extension HausStore {
         )
     }
 
+    /// The desktop sidebar's order everywhere a Project is listed: `#all`
+    /// first, then the Server's order (`HomeSidebar.projectChatIDs`).
     var projectRows: [ProjectRowPresentation] {
         let counts = tasks.activeTasks.map(ProjectTaskCounts.active)
         let unreadIDs = Set((unreadChats ?? []).map(\.id))
-        return chats
-            .filter { $0.kind == .channel }
+        let channels = Dictionary(chats.filter { $0.kind == .channel }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return HomeSidebar.projectChatIDs(chats)
+            .compactMap { channels[$0] }
             .map { chat in
                 ProjectRowPresentation(
                     chatID: chat.id,
@@ -91,7 +94,6 @@ extension HausStore {
                     projectID: projects.project(chatID: chat.id)?.id
                 )
             }
-            .sorted { ($0.lastActivityAt ?? .distantPast) > ($1.lastActivityAt ?? .distantPast) }
     }
 
     var personRows: [PersonRowPresentation] {

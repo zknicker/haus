@@ -5,9 +5,9 @@ import HausModels
 /// or Task is open; the groups after them follow the tab. Nothing archived
 /// reaches a rail.
 public enum ListRails {
-    /// Home and Projects: the Captains, then the Projects the list shows.
-    /// Projects' rail follows its list's filter, `#all` last; Home's passes
-    /// no filter and keeps its list's order, `#all` first.
+    /// Home and Projects: the Captains, then the Projects the list shows, in
+    /// its order, `#all` first. Projects' rail follows its list's filter;
+    /// Home's passes none.
     public static func conversations(
         captains: [CaptainTilePresentation],
         projects: [ProjectRowPresentation],

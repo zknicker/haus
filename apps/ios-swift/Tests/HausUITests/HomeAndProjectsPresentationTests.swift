@@ -57,18 +57,18 @@ struct HomeAndProjectsPresentationTests {
         #expect(project("all", isAll: true, openTaskCount: 3).meta == "Everyone on this Server")
     }
 
-    @Test("Unread narrows to unread Projects, a Captain to its Projects, and #all stays last")
+    @Test("Unread narrows to unread Projects, a Captain to its Projects, and #all stays first")
     func projectsFilter() {
         let blippy = CaptainIdentity(id: "blippy", name: "Blippy", avatarURL: nil)
         let rows = [
-            project("all", isAll: true),
             project("haus", captains: [blippy], isUnread: true),
+            project("all", isAll: true),
             project("merch"),
         ]
 
-        #expect(ProjectsFilter().apply(rows).map(\.chatID) == ["haus", "merch", "all"])
+        #expect(ProjectsFilter().apply(rows).map(\.chatID) == ["all", "haus", "merch"])
         #expect(ProjectsFilter(scope: .unread).apply(rows).map(\.chatID) == ["haus"])
-        #expect(ProjectsFilter(captainID: "blippy").apply(rows).map(\.chatID) == ["haus", "all"])
+        #expect(ProjectsFilter(captainID: "blippy").apply(rows).map(\.chatID) == ["all", "haus"])
         #expect(!ProjectsFilter().isNarrowed)
         #expect(ProjectsFilter(captainID: "blippy").isNarrowed)
     }
