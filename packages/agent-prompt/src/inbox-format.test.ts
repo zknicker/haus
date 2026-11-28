@@ -133,7 +133,7 @@ test('names the trigger as the latest sender in a busy notice', () => {
         }),
     ]);
 
-    expect(notice).toContain('· latest sender @trigger');
+    expect(notice).toContain('· latest sender trigger');
     expect(notice).not.toContain('Sentry alerts');
 });
 
@@ -228,7 +228,7 @@ test('renders a claim assignment as a bodiless @haus item keyed to its claim mes
     );
     const notice = composeInboxNotice([assignment]);
     expect(notice).toContain('1 unread message total');
-    expect(notice).toContain('· first msg=1a2b3c4d · latest sender @haus · latest msg=1a2b3c4d');
+    expect(notice).toContain('· first msg=1a2b3c4d · latest sender haus · latest msg=1a2b3c4d');
     expect(notice).toContain('· you were mentioned');
 });
 

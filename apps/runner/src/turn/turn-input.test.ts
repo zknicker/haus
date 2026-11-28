@@ -82,7 +82,7 @@ test('a cold reset turn drains the addressed message and notices the rest', () =
             '',
             ...noticeLines(
                 'Inbox update: 1 unread message total; 1 changed target',
-                '#product  pending: 1 message · first msg=0196f0c4 · latest sender @theo · latest msg=0196f0c4'
+                '#product  pending: 1 message · first msg=0196f0c4 · latest sender theo · latest msg=0196f0c4'
             ),
             '',
             'You also have unread messages in other channels:',
@@ -107,7 +107,7 @@ test('a resumed notice-lane turn after a Stop carries the interruption line and 
     expect(input.notice).toBe(
         noticeLines(
             'Inbox update: 2 unread messages total; 1 changed target',
-            '#product  pending: 2 messages · first msg=0196f0c4 · latest sender @theo · latest msg=0196f0c4'
+            '#product  pending: 2 messages · first msg=0196f0c4 · latest sender theo · latest msg=0196f0c4'
         ).join('\n')
     );
     expect(input.turnContent).toBe(

@@ -49,7 +49,10 @@ export class HausToolBinding {
     }
 }
 
-export function createHausMcpServer(binding: HausToolBinding, descriptions: RunnerToolDescriptions) {
+export function createHausMcpServer(
+    binding: HausToolBinding,
+    descriptions: RunnerToolDescriptions
+) {
     return createSdkMcpServer({
         alwaysLoad: true,
         name: hausServerName,
@@ -83,12 +86,8 @@ export function createHausMcpServer(binding: HausToolBinding, descriptions: Runn
                 (input, extra) =>
                     binding.run(extra, (tools, id, signal) => tools.edit(id, input, signal))
             ),
-            tool(
-                'execute',
-                descriptions.execute,
-                { code: z.string().min(1) },
-                (input, extra) =>
-                    binding.run(extra, (tools, id, signal) => tools.execute(id, input, signal))
+            tool('execute', descriptions.execute, { code: z.string().min(1) }, (input, extra) =>
+                binding.run(extra, (tools, id, signal) => tools.execute(id, input, signal))
             ),
             tool(
                 'process_read',

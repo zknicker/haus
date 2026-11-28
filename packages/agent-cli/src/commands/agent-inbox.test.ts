@@ -55,7 +55,7 @@ test('inbox check reads the Server list and the pending snapshot together', asyn
         [
             'Inbox: 1 unread conversation (0 with mentions). Older activity, newest first.',
             '',
-            'captain:@orbit · 3 unread · 2 new, not yet delivered · latest @richard 12m ago',
+            'captain:@orbit · 3 unread · 2 new, not yet delivered · latest richard 12m ago',
             '  open: haus message read --target "captain:@orbit" --after 1200',
             '',
             'Next: open the first conversation above: haus message read --target "captain:@orbit" --after 1200',
@@ -78,7 +78,7 @@ test('inbox check still lists conversations when the pending snapshot fails', as
         pending: new AgentCliError('SERVER_5XX', 'The Haus server is unavailable.'),
     });
     const output = await inboxCheck(routed.client, {});
-    expect(output).toContain('captain:@orbit · 3 unread · latest @richard 12m ago');
+    expect(output).toContain('captain:@orbit · 3 unread · latest richard 12m ago');
     expect(output).toEndWith(
         'Pending queue unavailable (The Haus server is unavailable.); not-yet-delivered counts are not shown.\n'
     );

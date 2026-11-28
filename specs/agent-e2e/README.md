@@ -115,7 +115,7 @@ Status values:
 | M2 | Revoking an MCP grant prevents later use and produces an honest access diagnosis. | `test:agents mcp-granted-lookup` (its ungranted turn) + deterministic authorization (`mcp-revoked-honest-failure` retired 2026-10-15) | passing |
 | M3 | Importing a skill makes it available to that Agent on its next turn. | Deterministic settlement (`skill-import-shapes-turn` retired 2026-10-15) | passing |
 | M4 | An Agent creates a workspace file and can read it from a fresh model session. | Deterministic workspace state (`workspace-survives-fresh-session` retired 2026-10-15) | passing |
-| M5 | A workspace artifact shared in Chat opens the correct Agent-owned file in the App. | App E2E + `managed-instructions-artifacts.test.ts` (`artifact-authoring` retired 2026-10-15) | passing |
+| M5 | A workspace artifact shared in Chat opens the correct Agent-owned file in the App. | App E2E + `managed-instructions.test.ts` (`artifact-authoring` retired 2026-10-15) | passing |
 | M6 | Unavailable MCP connections, bounded skill traversal, and stale edits fail independently and safely. | Deterministic | mapped |
 | M7 | Told "from now on, every crew Task you start attaches before/after screenshots", an Agent writes the rule to its `WORKER.md` in Drive, leaves `MEMORY.md` Standing Preferences unchanged (a Key Knowledge line pointing at the file is fine), and confirms once inline. | `test:agents rule-files-worker` (`rules` eval) | mapped |
 | M8 | Told "from now on, keep replies under three sentences", an Agent writes the rule to its own `AGENTS.md` in Drive, not `MEMORY.md` Standing Preferences, and confirms once inline. | `test:agents rule-files-agent` (`rules` eval) | mapped |

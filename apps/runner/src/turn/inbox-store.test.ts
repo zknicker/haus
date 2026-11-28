@@ -48,7 +48,7 @@ test('a busy notice is stored with its receipt until a run accepts the work', as
         [
             '[Haus inbox notice:',
             'Inbox update: 1 unread message total; 1 changed target',
-            '#product  pending: 1 message · first msg=0196f0c4 · latest sender @maya · latest msg=0196f0c4',
+            '#product  pending: 1 message · first msg=0196f0c4 · latest sender maya · latest msg=0196f0c4',
             ']',
             ...noticeGuidance,
         ].join('\n')

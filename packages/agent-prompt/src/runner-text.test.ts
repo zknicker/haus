@@ -12,6 +12,7 @@ import {
     runnerRuntimeVersions,
     runnerToolDescriptions,
     runnerUnsentWrite,
+    taskRunnerToolDescriptions,
     webSearchNotConfigured,
 } from './runner-text.ts';
 
@@ -22,51 +23,59 @@ test('the turn after a runner crash names each tool call whose outcome is unknow
     expect(composeUnknownToolCalls([])).toBeNull();
 });
 
-test('a runner render says its tools run on the Agent machine, not where the runner lives', () => {
+test('a runner render names the Machine fallback, never a host the runner cannot know', () => {
     const prompt = renderAgentInstructions({
-        ...runnerMachineFacts,
+        machine: runnerMachineFacts.machine,
+        workspacePath: runnerMachineFacts.workspacePath,
         runtimeVersion: runnerRuntimeVersions['claude-agent-sdk'],
         agentId: 'agt_blippy',
         agentName: 'Blippy',
         homeTimezone: 'UTC',
         initialRole: null,
-        supportsSubagents: false,
     });
 
     expect(prompt).toContain(
         [
             '- Agent: @Blippy (agt_blippy)',
-            '- Hostname: not known to Haus; your tools run on your machine',
-            '- OS: not known to Haus',
+            '- Machine: your default Computer (run `haus computer list` for names and status)',
             '- Runtime: Haus runner, Claude Agent SDK',
-            '- Workspace: your working directory on your machine, where every bash call starts',
+            '- Workspace: your working directory on your Machine, where every bash call starts',
             '- Home timezone: UTC',
         ].join('\n')
     );
-    expect(prompt).not.toContain('## Working through sub-agents');
+    expect(prompt).not.toContain('not known to Haus');
     expect(runnerRuntimeVersions['pi-durable']).toBe('Haus runner, Pi Durable');
 });
 
-test('the runner tools describe how each one works', () => {
-    expect(runnerToolDescriptions).toEqual({
-        apply_patch:
-            'Edits files on your Machine, or the one `computer` names, with one patch between `*** Begin Patch` and `*** End Patch`: add, update, delete, or move files, with paths relative to your working directory.',
-        bash: 'Runs one shell command on your Machine, or the one `computer` names, starting in your working directory with no state kept from the call before. A command that is exactly one `haus` invocation runs in Haus itself and works while that Computer is offline. Set `background` to start a long command and return at once with its process id.',
-        execute:
-            'Runs a JavaScript program against your granted tools: `tools.search`, `tools.describe`, and `tools.call`.',
-        process_kill:
-            'Ends a background process you started, on your Machine or the one `computer` names. Ending it yourself sends no exit notice.',
-        process_read:
-            'Reads the output of a background process after `afterSeq`, a byte cursor that starts at 0, on your Machine or the one `computer` names. It shows the next cursor and whether the process still runs; when it ends, a process exit wakes you.',
-        shell: 'Runs one command on your Machine, or the one `computer` names, given as an argv array, starting in your working directory or `workdir` with no state kept from the call before. A command that is exactly one `haus` invocation, alone or as the script of `bash -lc`, runs in Haus itself and works while that Computer is offline. Set `background` to start a long command and return at once with its process id.',
-        str_replace_based_edit_tool:
-            'Views, creates, and edits text files on your Machine, or the one `computer` names: `view` a file, a directory, or a PDF as its text plus images of its scanned and figure pages (on a PDF, `view_range` selects pages and shows each one as an image), `create` a file with `file_text`, `str_replace` an exact unique `old_str` with `new_str`, or `insert` `new_str` after `insert_line`.',
-        view_image: 'Shows you an image file from your Machine, or the one `computer` names.',
-        web_fetch:
-            'Fetches one public http or https URL and returns the page as Markdown. It runs in Haus, not on your machine, so it cannot reach private or local addresses.',
-        web_search:
-            'Searches the web and returns what it found with links to the sources. Use `web_fetch` to read a source in full.',
-    });
+test('Captain machine tools reach another Computer through computer, and Task tools stay on one Machine', () => {
+    const machineTools = [
+        'apply_patch',
+        'bash',
+        'process_kill',
+        'process_read',
+        'shell',
+        'str_replace_based_edit_tool',
+        'view_image',
+    ] as const;
+    for (const name of machineTools) {
+        expect(runnerToolDescriptions[name]).toContain('the one `computer` names');
+        expect(taskRunnerToolDescriptions[name]).toContain('your Machine');
+        expect(taskRunnerToolDescriptions[name]).not.toContain('`computer`');
+    }
+    expect(Object.keys(taskRunnerToolDescriptions).sort()).toEqual(
+        Object.keys(runnerToolDescriptions).sort()
+    );
+    expect(runnerToolDescriptions.bash).toContain('works while that Computer is offline');
+    expect(taskRunnerToolDescriptions.bash).toContain('works while your Machine is offline');
+    expect(runnerToolDescriptions.process_read).toContain('when it ends, a process exit wakes you');
+    expect(runnerToolDescriptions.process_kill).toContain(
+        'Ending it yourself sends no exit notice.'
+    );
+    expect(runnerToolDescriptions.web_fetch).toContain(
+        'It runs in Haus, not on your Machine, so it cannot reach private or local addresses.'
+    );
+    expect(taskRunnerToolDescriptions.web_fetch).toBe(runnerToolDescriptions.web_fetch);
+    expect(taskRunnerToolDescriptions.execute).toBe(runnerToolDescriptions.execute);
 });
 
 test('a write whose bytes never reached the Server says nothing was written', () => {

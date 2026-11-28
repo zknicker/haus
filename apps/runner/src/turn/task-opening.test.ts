@@ -63,7 +63,7 @@ test('a fresh Task session opens with the checkout Haus ran for it, then its cha
         'Checked out haus/haus on haus/k3mq7xta-rotate.',
         '',
         '[Haus task history] This session is new, so you start from your chat so far, oldest first. The messages that woke you follow it.',
-        '[msg=msg_brief time=2026-11-26T10:00:00.000Z] @orbit: Rotate the signing key.',
+        '[msg=msg_brief time=2026-11-26 10:00:00 UTC] orbit: Rotate the signing key.',
     ]);
     expect(queries).toEqual(['?before=4']);
 });

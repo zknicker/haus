@@ -120,7 +120,12 @@ export function createPiHarness(options: {
                     context: piHarnessContext({
                         model,
                         policy: piCompactionPolicy(piSettings, ref, agent.compaction),
-                        tools: piTools(toolset.family, toolset.search, new PiToolBinding(), toolset.descriptions),
+                        tools: piTools(
+                            toolset.family,
+                            toolset.search,
+                            new PiToolBinding(),
+                            toolset.descriptions
+                        ),
                     }),
                     handle,
                     isResume: resumeFrom !== undefined,
@@ -162,13 +167,12 @@ export function createPiHarness(options: {
 
 export async function piBootstrapFingerprint(toolset: PiToolset) {
     packageVersion ??= readPiDurableVersion();
-    const tools = piTools(toolset.family, toolset.search, new PiToolBinding(), toolset.descriptions).map((tool) => [
-        tool.name,
-        tool.description,
-        tool.parameters,
-        tool.outputLimits,
-        tool.replay,
-    ]);
+    const tools = piTools(
+        toolset.family,
+        toolset.search,
+        new PiToolBinding(),
+        toolset.descriptions
+    ).map((tool) => [tool.name, tool.description, tool.parameters, tool.outputLimits, tool.replay]);
     return createHash('sha256')
         .update(
             JSON.stringify([

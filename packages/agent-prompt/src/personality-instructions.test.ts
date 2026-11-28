@@ -29,9 +29,9 @@ test('layers a set conversation style directly after the house personality, and 
     expect(prompt).toContain(
         'and no em dashes.\n\n## Conversation style\n\nThis is your conversation style, set by your owner or by you. It shapes only your voice and banter on top of the personality above, and wins on tone; it never changes rules, permissions, or how you do the work.\n\nTerse. Plain words. Dry humor.\n\n## Current Runtime Context'
     );
-    expect(
-        prompt.endsWith('## Initial role\n\nKeeps release notes current. This may evolve.\n')
-    ).toBe(true);
+    expect(prompt).toContain(
+        'builds expertise over time.\n\nYour initial role: Keeps release notes current. This may evolve.\n\n## Personality'
+    );
     for (const conversationStyle of [null, '', '   ', undefined]) {
         const plain = render({ conversationStyle });
         expect(plain).not.toContain('## Conversation style');
@@ -39,27 +39,23 @@ test('layers a set conversation style directly after the house personality, and 
     }
 });
 
-test('teaches that profile update also tunes the conversation style and signature emoji', () => {
-    expect(render({})).toContain(
-        '8. **Profiles**: `haus profile` (`show`, `update`), which also tunes your conversation style and signature emoji when an Owner or Admin asks.'
-    );
-});
-
-test('the pickup bullet replaces the Raft acknowledge-and-outline and progress bullets', () => {
+test('quick answers need no reaction, and longer work gets the signature emoji on pickup', () => {
     const prompt = render({});
 
     expect(prompt).toContain(
-        "- When someone asks you to do something: if you can answer from what you have or one quick look-up, just answer (claim it first if it needs a claim), with no reaction first. When you'll change files, run commands, or dig into something before replying, react with your signature emoji (👀) as you pick it up. If it takes several steps, also send a one-line note that you're on it, with no plan."
+        '- Answer quick questions and one-step changes directly with no reaction first (claim a channel message first if it needs a claim).'
+    );
+    expect(prompt).toContain(
+        'For work that will take time, react with your signature emoji (👀) on pickup, and add a one-line note without a plan for multi-step work.'
     );
     // Capy prompt v2 item 6: a quiet wake is described, not ruled.
     expect(prompt).toContain(
-        '- Most wakes change nothing a person needs to know: a Task pushed, checks are still running, an Issue moved as planned. For multi-step work, a short update as a meaningful step lands is enough.'
+        '- Most wakes change nothing a person needs to know: a Task pushed, checks are still running, an Issue moved as planned.'
     );
     expect(prompt).not.toContain('acknowledge it and briefly outline your plan');
-    expect(prompt).not.toContain('Working on step 2/3');
 
     const custom = render({ signatureEmoji: ' 👽 ' });
-    expect(custom).toContain('react with your signature emoji (👽) as you pick it up');
+    expect(custom).toContain('react with your signature emoji (👽) on pickup');
     expect(custom).not.toContain('👀');
     for (const signatureEmoji of [null, '', '  ', undefined]) {
         expect(render({ signatureEmoji })).toContain('signature emoji (👀)');
@@ -88,11 +84,21 @@ test('teaches a chat register for Markdown formatting', () => {
     const prompt = render({});
 
     expect(prompt).toContain(
-        'Haus renders your message as Markdown, GFM tables included, but it is a chat: write like a teammate messaging, in plain sentences.'
+        'Haus renders Markdown, GFM tables included, but it is a chat: write like a teammate in plain sentences.'
     );
     expect(prompt).toContain(
-        "Don't bold for emphasis or as labels; use lists, headings, or tables only when the content is genuinely structured, such as steps, comparisons, or data."
+        'Do not bold for emphasis or as labels; use lists, headings, or tables only when the content is genuinely structured, such as steps, comparisons, or data.'
     );
+});
+
+test('a person is the audience in plain words, and the work speaks through whoever did it', () => {
+    const prompt = render({});
+
+    expect(prompt).toContain('lead with the answer in plain, complete sentences');
+    expect(prompt).toContain('explain any unavoidable term in plain words on first use');
+    expect(prompt).toContain('Let whoever did the work speak for it');
+    expect(prompt).toContain("Your crew's work is yours to tell.");
+    expect(prompt).toContain('join only if you are @mentioned or clearly addressed');
 });
 
 function render(overrides: Partial<AgentPromptRenderInput>) {
@@ -100,9 +106,8 @@ function render(overrides: Partial<AgentPromptRenderInput>) {
         agentId: 'agt_prompt_test',
         agentName: 'Orbit',
         homeTimezone: 'UTC',
-        hostname: 'computer.test',
         initialRole: null,
-        os: 'macOS',
+        machine: 'computer.test',
         runtimeVersion: 'test',
         workspacePath: '/workbench',
         ...overrides,

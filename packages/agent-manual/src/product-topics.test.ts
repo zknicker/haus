@@ -94,7 +94,7 @@ test('publishes the Agent reference topic as the Agent-creation contract', () =>
     expect(agent?.body).toContain('**Give it a brief.**');
     expect(agent?.body).toContain('copy their ID-backed Markdown reference');
     expect(agent?.body).not.toContain('@zach-knickerbocker');
-    expect(agent?.body).toContain('you do not DM the new Agent');
+    expect(agent?.body).toContain('reach another Captain by @mention in a channel');
     expect(agent?.body).not.toMatch(/haus channel add|--channel/u);
     expect(agent?.body).not.toContain('haus message send --target dm:@handle');
     expect(agent?.body).toContain('haus agent update --agent @handle --description <text>');

@@ -120,10 +120,7 @@ function renderConversation(
     if (pending && pending.pendingCount > 0) {
         parts.push(`${pending.pendingCount} new, not yet delivered`);
     }
-    const latest = [
-        item.latestSenderHandle ?? null,
-        formatAgo(item.latestAt, nowMs),
-    ]
+    const latest = [item.latestSenderHandle ?? null, formatAgo(item.latestAt, nowMs)]
         .filter(Boolean)
         .join(' ');
     if (latest) {
