@@ -6,6 +6,7 @@ import SwiftUI
 /// one line each. With no replies it is one 44 pt row.
 struct TaskPreviewCompactLabel: View {
     let task: TaskPreviewPresentation
+    let disc: TaskDiscState
 
     @ScaledMetric(relativeTo: .subheadline) private var height = HausDensity.taskCardHeight
     @ScaledMetric(relativeTo: .subheadline) private var discSize: CGFloat = 14
@@ -27,7 +28,7 @@ struct TaskPreviewCompactLabel: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            TaskActivityDisc(state: task.disc, size: discSize, surface: HausPlatformColor.canvas)
+            TaskActivityDisc(state: disc, size: discSize, surface: HausPlatformColor.canvas)
             Text(task.title)
                 .hausFont(.denseListTitle)
                 .foregroundStyle(HausPlatformColor.label)

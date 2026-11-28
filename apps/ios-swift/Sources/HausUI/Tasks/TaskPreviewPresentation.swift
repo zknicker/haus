@@ -55,7 +55,7 @@ public struct TaskPreviewPresentation: Identifiable, Hashable, Sendable {
             .joined(separator: " · ")
     }
 
-    public var accessibilityLabel: String {
+    public func accessibilityLabel(_ disc: TaskDiscState) -> String {
         (["Open task", title, disc.label, messagesLabel] + [unreadLabel].compactMap { $0 })
             .joined(separator: ", ")
     }

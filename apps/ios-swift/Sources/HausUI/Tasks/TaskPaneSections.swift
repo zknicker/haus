@@ -3,9 +3,11 @@ import SwiftUI
 
 /// The Task's turn details in place: its live run and steps, then its settled
 /// turns, from the same reads as the turn details sheet. A turn or step opens
-/// that sheet. Blank while the Task and the reads load.
+/// that sheet. The steers no turn has taken up yet lead it once the turns
+/// have loaded. Blank while the Task and the reads load.
 struct TaskPaneActivity: View {
     let agent: TaskPaneAgent
+    let steers: [TaskPaneSteer]
 
     @Environment(\.chatEngagementSource) private var engagementSource
     @State private var content = TurnDetailsContent()
@@ -20,6 +22,10 @@ struct TaskPaneActivity: View {
                 agentIDs: [agentID],
                 liveRunIDs: liveRun.map { [agentID: $0.runID] } ?? [:]
             )
+            if let turns = content.turnsByAgentID[agentID] {
+                let lastStart = (turns.map(\.startedAt) + [liveRun?.startedAt].compactMap(\.self)).max()
+                TaskPaneSteerRows(steers: TaskPaneSteers.pending(steers, lastTurnStart: lastStart))
+            }
             TurnDetailsCaptainSection(
                 typist: nil,
                 showsName: false,

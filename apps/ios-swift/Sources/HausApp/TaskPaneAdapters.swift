@@ -13,7 +13,48 @@ extension HausStore {
             taskID: taskID,
             header: header,
             starter: task.flatMap { actorPresentation(agentID: $0.captainID, userID: $0.createdBy.userID) },
-            agent: TaskPaneAgent(isLoaded: task != nil, agentID: task?.agentID)
+            agent: TaskPaneAgent(isLoaded: task != nil, agentID: task?.agentID),
+            steers: TaskPaneSteers.unanswered(taskPaneMessages(taskID: taskID), status: task?.status)
+        )
+    }
+
+    /// The Task chat's recent messages: its page when this client holds it,
+    /// else the latest the origin card carries, then the sends in flight.
+    private func taskPaneMessages(taskID: String) -> [TaskPaneMessage] {
+        guard let chatID = tasks.chatID(taskID: taskID) ?? transcripts.taskPreview(taskID: taskID)?.chatID else { return [] }
+        let durable = messagesByChatID[chatID]?.messages.map { message in
+            switch message.author {
+            case let .agent(agentID, _): paneMessage(message.id, agentID: agentID, userID: nil, message.content, message.createdAt)
+            case let .human(_, userID): paneMessage(message.id, agentID: nil, userID: userID, message.content, message.createdAt)
+            case .system: paneMessage(message.id, agentID: "system", userID: nil, message.content, message.createdAt)
+            }
+        } ?? (transcripts.taskPreview(taskID: taskID)?.recentMessages ?? []).map {
+            paneMessage($0.id, agentID: $0.authorAgentID, userID: $0.authorUserID, $0.content, $0.createdAt)
+        }
+        let landed = Set(durable.map(\.id))
+        let sending = (pendingMessagesByChatID[chatID] ?? []).filter { row in
+            row.serverMessageID.map { !landed.contains($0) } ?? true
+        }
+        return durable + sending.map { row in
+            TaskPaneMessage(
+                id: row.nonce,
+                author: actorPresentation(agentID: nil, userID: viewer.id),
+                isAgent: false,
+                content: row.content,
+                createdAt: row.createdAt,
+                isSending: row.serverMessageID == nil
+            )
+        }
+    }
+
+    private func paneMessage(_ id: String, agentID: String?, userID: String?, _ content: String, _ createdAt: Date) -> TaskPaneMessage {
+        TaskPaneMessage(
+            id: id,
+            author: agentID == nil ? actorPresentation(agentID: nil, userID: userID) : nil,
+            isAgent: agentID != nil,
+            content: content,
+            createdAt: createdAt,
+            isSending: false
         )
     }
 

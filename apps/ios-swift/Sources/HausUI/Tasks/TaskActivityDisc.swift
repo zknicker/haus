@@ -25,6 +25,25 @@ public enum TaskDiscState: Hashable, Sendable {
     }
 }
 
+/// The disc the App's held Task record gives a Task, so a card quoting the
+/// Task says what its pane and the lists say. Nil while no record is held.
+public struct LiveTaskDisc: Sendable {
+    private let lookup: @MainActor @Sendable (String) -> TaskDiscState?
+
+    public init(_ lookup: @escaping @MainActor @Sendable (String) -> TaskDiscState?) {
+        self.lookup = lookup
+    }
+
+    @MainActor
+    public func disc(taskID: String) -> TaskDiscState? {
+        lookup(taskID)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry public var liveTaskDisc = LiveTaskDisc { _ in nil }
+}
+
 /// A Task's disc: a half-filled ring while it works, an accent ring with a dot
 /// while it needs you, a critical ring after a failed turn, a plain ring while
 /// it idles or waits, and a closed disc once archived.

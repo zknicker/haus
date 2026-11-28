@@ -63,6 +63,9 @@ struct AuthenticatedHausView: View {
                     .environment(\.chatEngagementSource, store.chatEngagementSource)
                     .environment(\.stoppedAgentSource, store.stoppedAgentSource)
                     .environment(\.captainStop, store.captainStopControl)
+                    .environment(\.liveTaskDisc, LiveTaskDisc { [tasks = store.tasks] id in
+                        tasks.record(taskID: id).map(TaskDiscState.init)
+                    })
                     .onChange(of: router.topRoute) { openingEntranceFinished = true }
             }
         }

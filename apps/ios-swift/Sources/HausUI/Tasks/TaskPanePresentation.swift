@@ -10,12 +10,21 @@ public struct TaskPanePresentation: Hashable, Sendable {
     /// The Captain for crew, else the person who started it.
     public let starter: MessageAuthorPresentation?
     public let agent: TaskPaneAgent
+    /// What the reader sent that the agent has not answered yet.
+    public let steers: [TaskPaneSteer]
 
-    public init(taskID: String, header: TaskChatHeaderPresentation, starter: MessageAuthorPresentation?, agent: TaskPaneAgent) {
+    public init(
+        taskID: String,
+        header: TaskChatHeaderPresentation,
+        starter: MessageAuthorPresentation?,
+        agent: TaskPaneAgent,
+        steers: [TaskPaneSteer] = []
+    ) {
         self.taskID = taskID
         self.header = header
         self.starter = starter
         self.agent = agent
+        self.steers = steers
     }
 }
 

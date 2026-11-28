@@ -99,6 +99,9 @@ public struct MessageComposerView: View {
                     isAttachmentButtonFocused = !isTextFocused
                 }
             }
+            .onChange(of: isTextFocused, initial: true) { _, focused in
+                overhang?.isTyping = focused
+            }
             .onChange(of: interaction.attachmentReadySequence) { _, _ in
                 let addedCount = interaction.lastReadyAttachmentCount
                 guard addedCount > 0 else { return }

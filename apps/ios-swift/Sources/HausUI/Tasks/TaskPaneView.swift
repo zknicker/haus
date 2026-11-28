@@ -26,7 +26,7 @@ public struct TaskPaneView: View {
             ScrollView {
                 Group {
                     switch section {
-                    case .activity: TaskPaneActivity(agent: pane.agent)
+                    case .activity: TaskPaneActivity(agent: pane.agent, steers: pane.steers)
                     case .files: TaskPaneFiles(files: pane.agent.files(files), open: actions.openFile)
                     }
                 }
