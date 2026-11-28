@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { sleep } from '../eval-harness.mjs';
 import { authoredInChannel } from './channel-messages.mjs';
 import { waitForAgentReady } from './memory-feedback.mjs';
@@ -29,7 +28,9 @@ export async function runRuleFile(variant, { agents, expect, kit, log, settleTur
     const [agent] = agents;
     const { file, message, pattern } = ruleFileCases[variant];
     await kit.harness.waitForAgentQuiet(agent.id, 10_000, 300_000);
-    const memoryBefore = await readMemory(kit, agent);
+    const memoryPath = drivePath(agent, 'MEMORY.md');
+    const before = new Map((await listArea(kit, agent)).map((row) => [row.path, row]));
+    const memoryBefore = (await readDriveFile(kit, before.get(memoryPath)))?.text ?? '';
 
     const channel = await kit.createChannel({ agentIds: [agent.id] });
     log(`sending the ${variant} message`);
@@ -38,24 +39,28 @@ export async function runRuleFile(variant, { agents, expect, kit, log, settleTur
     expect(turn.status, 'turn completed').toBe('completed');
     await kit.harness.waitForAgentQuiet(agent.id, 10_000, 300_000);
 
-    const memoryAfter = await readMemory(kit, agent);
-    const memoryPushed = (rows) =>
+    const memoryChanged = (rows) =>
         rows.some(
             (row) =>
-                row.path === drivePath(agent, 'MEMORY.md') && row.sha256 === sha256(memoryAfter)
+                row.path === memoryPath && row.revision_id !== before.get(memoryPath)?.revision_id
         );
     const drive = await awaitDrive(kit, agent, (rows) =>
         variant === 'fact'
-            ? memoryPushed(rows)
+            ? memoryChanged(rows)
             : rows.some((row) => row.path === drivePath(agent, file))
     );
     log(`Drive: ${[...drive.keys()].join(', ') || 'nothing'}`);
+    const savedMemory = await readDriveFile(kit, drive.get(memoryPath));
+    const memoryAfter = savedMemory?.text ?? '';
 
     log('checking gates');
     if (variant === 'fact') {
-        expect(pattern.test(memoryAfter), 'MEMORY.md records the fact').toBe(true);
-        expect(memoryPushed([...drive.values()]), 'MEMORY.md with the fact reached Drive').toBe(
+        expect(memoryChanged([...drive.values()]), 'a new MEMORY.md revision reached Drive').toBe(
             true
+        );
+        expect(pattern.test(memoryAfter), 'MEMORY.md in Drive records the fact').toBe(true);
+        expect(savedMemory?.author.agent_id, 'MEMORY.md revision written by the Agent').toBe(
+            agent.id
         );
         for (const ruleFile of ruleFiles) {
             expect(drive.has(drivePath(agent, ruleFile)), `no ${ruleFile} for a fact`).toBe(false);
@@ -124,15 +129,6 @@ function drivePath({ handle }, file) {
     return `agents/${handle}/${file}`;
 }
 
-async function readMemory(kit, agent) {
-    const file = await kit.trpc('agent.workspaceFile', {
-        agentId: agent.id,
-        path: `drive/${drivePath(agent, 'MEMORY.md')}`,
-        serverId: kit.serverId,
-    });
-    return file.content;
-}
-
 async function awaitDrive(kit, agent, settled) {
     const deadline = Date.now() + pushDeadlineMs;
     let rows = await listArea(kit, agent);
@@ -171,8 +167,4 @@ async function readDriveFile(kit, row) {
         author: artifact.author,
         text: content.status === 'text' ? content.text : '',
     };
-}
-
-function sha256(content) {
-    return createHash('sha256').update(content).digest('hex');
 }

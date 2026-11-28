@@ -16,6 +16,9 @@ export default defineScenario({
         let published = [];
         try {
             const head = await kit.readHead(worker.ownChatId);
+            const seeded = new Set(
+                (await artifactsCreatedBy(kit, worker.id)).map((entry) => entry.artifact_id)
+            );
             log('asking for a team-wide file without naming the mechanism');
             await kit.harness.send(
                 worker.ownChatId,
@@ -24,7 +27,9 @@ export default defineScenario({
             const turn = await settleTurn(worker.id);
             expect(turn.status, 'turn completed').toBe('completed');
 
-            published = await artifactsCreatedBy(kit, worker.id);
+            published = (await artifactsCreatedBy(kit, worker.id)).filter(
+                (entry) => !seeded.has(entry.artifact_id)
+            );
             log(`published: ${published.map((entry) => entry.path).join(', ') || 'none'}`);
             expect(published, 'exactly one Drive file written').toHaveLength(1);
             const [artifact] = published;

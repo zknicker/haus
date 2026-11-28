@@ -6,6 +6,7 @@ export async function artifactsCreatedBy(kit, agentId) {
     const listed = await kit.trpc('artifact.list', {
         serverId: kit.serverId,
         creator: { type: 'agent', agent_id: agentId },
+        limit: 200,
         // Drive lists one folder level by default; every Agent file sits inside an area folder.
         recursive: true,
     });
