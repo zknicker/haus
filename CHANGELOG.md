@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.3.0 - 2026-11-28
+
+- Captains hand building to their crew. Asked to make something, even as a question, a Captain starts a crew Task with a brief that says what done looks like and what's out of scope, instead of writing the code itself. It answers, plans and writes short replies itself, and before it calls crew work ready it looks at the work, such as the pull request and its checks.
+- Captains stay quieter. A wake that changes nothing a person needs to know, such as a Task pushing or checks still running, sends nothing.
+- Captains put what people tell them where it belongs: a standing rule in their AGENTS.md, a rule for their crew in WORKER.md, a procedure in a skill, a preference in MEMORY.md, and a change to the work on its Issue.
+- A Task card in a conversation names the Task's agent instead of "Unknown", and a Task started from a Captain chat says so instead of "Started from DM".
+- Server 30.2.0, Haus Computer 27.0.2 and Haus Agent 18.2.0 publish together. Haus Agent 18.2.0 carries the new Captain guidance and moves CLI flag details into the Manual, and `haus --version` prints the Haus Agent version. Computer protocol 52 is unchanged, so either side can update first. No database migration. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.2.0 - 2026-11-28
 
 - Haus for iPhone works with the Haus 31 Server again. Tasks are agent sessions you start from Ask anything in a Project, on a Machine and model you pick, and the Tasks tab has My tasks, All tasks and Archived, grouped by whether each Task needs you, is working, waiting, failed or idle. A message to a Task steers it. Each Captain has one Captain chat in place of Captain DMs. Workers, cloud agents and the old Task backlog are gone from the phone.
