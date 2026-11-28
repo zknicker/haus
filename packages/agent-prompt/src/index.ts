@@ -39,9 +39,11 @@ export {
     composeUnknownToolCalls,
     pdfViewNotes,
     runnerMachineFacts,
+    type RunnerToolDescriptions,
     runnerRuntimeVersions,
     runnerToolDescriptions,
     runnerUnsentWrite,
+    taskRunnerToolDescriptions,
     webSearchNotConfigured,
 } from './runner-text.ts';
 export { renderSkillListing, type SkillListingEntry } from './skill-listing.ts';

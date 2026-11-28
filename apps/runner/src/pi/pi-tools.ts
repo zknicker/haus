@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTool, type ToolRegistration } from '@earendil-works/pi-durable';
 import { arr, bool, int, obj, oneOf, opt, str, tuple } from '@earendil-works/pi-schema';
-import { runnerToolDescriptions } from '@haus/agent-prompt';
+import { type RunnerToolDescriptions, runnerToolDescriptions } from '@haus/agent-prompt';
 import type { InvocationOutcome } from '@haus/api';
 import type { RunTools, ToolOutcome } from '../run-context.ts';
 import { computerTargetBounds, computerTargetDescription } from '../tools/computer-target.ts';
@@ -72,10 +72,15 @@ export class PiToolBinding {
     }
 }
 
-export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: PiToolBinding) {
+export function piTools(
+    family: PiToolFamily,
+    search: WebSearchRoute,
+    binding: PiToolBinding,
+    descriptions: RunnerToolDescriptions
+) {
     const all = {
         apply_patch: defineTool({
-            ...shared('apply_patch'),
+            ...shared('apply_patch', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (tools, signal) =>
                     tools.applyPatch(api.callId, args, signal)
@@ -83,7 +88,7 @@ export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: P
             parameters: obj({ computer: computerField(), input: str({ minLength: 1 }) }),
         }),
         bash: defineTool({
-            ...shared('bash'),
+            ...shared('bash', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (tools, signal) =>
                     tools.bash(api.callId, args, signal)
@@ -97,7 +102,7 @@ export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: P
             }),
         }),
         execute: defineTool({
-            ...shared('execute'),
+            ...shared('execute', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (tools, signal) =>
                     tools.execute(api.callId, args, signal)
@@ -105,7 +110,7 @@ export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: P
             parameters: obj({ code: str({ minLength: 1 }) }),
         }),
         process_kill: defineTool({
-            ...shared('process_kill'),
+            ...shared('process_kill', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (tools, signal) =>
                     tools.processKill(api.callId, args, signal)
@@ -113,7 +118,7 @@ export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: P
             parameters: obj({ computer: computerField(), processId: str({ minLength: 1 }) }),
         }),
         process_read: defineTool({
-            ...shared('process_read'),
+            ...shared('process_read', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (tools, signal) =>
                     tools.processRead(api.callId, args, signal)
@@ -125,7 +130,7 @@ export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: P
             }),
         }),
         shell: defineTool({
-            ...shared('shell'),
+            ...shared('shell', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (tools, signal) =>
                     tools.shell(api.callId, args, signal)
@@ -139,7 +144,7 @@ export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: P
             }),
         }),
         str_replace_based_edit_tool: defineTool({
-            ...shared('str_replace_based_edit_tool'),
+            ...shared('str_replace_based_edit_tool', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (tools, signal) =>
                     tools.edit(api.callId, args, signal)
@@ -156,7 +161,7 @@ export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: P
             }),
         }),
         view_image: defineTool({
-            ...shared('view_image'),
+            ...shared('view_image', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (tools, signal) =>
                     tools.viewImage(api.callId, args, signal)
@@ -164,7 +169,7 @@ export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: P
             parameters: obj({ computer: computerField(), path: str({ minLength: 1 }) }),
         }),
         web_fetch: defineTool({
-            ...shared('web_fetch'),
+            ...shared('web_fetch', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (_tools, signal) =>
                     webFetch({ signal, url: args.url })
@@ -172,7 +177,7 @@ export function piTools(family: PiToolFamily, search: WebSearchRoute, binding: P
             parameters: obj({ url: str({ minLength: 1 }) }),
         }),
         web_search: defineTool({
-            ...shared('web_search'),
+            ...shared('web_search', descriptions),
             execute: (args, api, context) =>
                 binding.run(api.callId, context, (_tools, signal) =>
                     webSearch({
@@ -198,9 +203,9 @@ function computerField() {
     return opt(str({ ...computerTargetBounds, description: computerTargetDescription }));
 }
 
-function shared(name: RunnerToolName) {
+function shared(name: RunnerToolName, descriptions: RunnerToolDescriptions) {
     return {
-        description: runnerToolDescriptions[name],
+        description: descriptions[name],
         name,
         outputLimits: { maxBytes: 64 * 1024, maxLines: 2200, retain: 'tail' },
         replay: 'unsafe',

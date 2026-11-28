@@ -4,8 +4,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Api, Model } from '@earendil-works/pi-ai';
+import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import type { AgentReasoningEffort } from '@haus/api';
 import { defaultThinkingLevel } from '../model-catalog.ts';
+import { toolDescriptionsFor } from '../tools/tool-descriptions.ts';
 import type {
     OpenSessionOptions,
     RuntimeDriverFactory,
@@ -74,6 +76,7 @@ export function createPiHarness(options: {
         }
         return await openPiSessionHandle({
             agentDir: launch.agentDir,
+            descriptions: toolset.descriptions,
             family: toolset.family,
             launchKey,
             log: options.log,
@@ -88,6 +91,7 @@ export function createPiHarness(options: {
         const opened = options.models(launch);
         const toolset: PiToolset = {
             family: piToolFamily(launch.modelId),
+            descriptions: toolDescriptionsFor(launch.policy),
             search: webSearchRoute(webSearchOn(launch.connection, opened.providerId)),
         };
         return {
@@ -116,7 +120,7 @@ export function createPiHarness(options: {
                     context: piHarnessContext({
                         model,
                         policy: piCompactionPolicy(piSettings, ref, agent.compaction),
-                        tools: piTools(toolset.family, toolset.search, new PiToolBinding()),
+                        tools: piTools(toolset.family, toolset.search, new PiToolBinding(), toolset.descriptions),
                     }),
                     handle,
                     isResume: resumeFrom !== undefined,
@@ -158,7 +162,7 @@ export function createPiHarness(options: {
 
 export async function piBootstrapFingerprint(toolset: PiToolset) {
     packageVersion ??= readPiDurableVersion();
-    const tools = piTools(toolset.family, toolset.search, new PiToolBinding()).map((tool) => [
+    const tools = piTools(toolset.family, toolset.search, new PiToolBinding(), toolset.descriptions).map((tool) => [
         tool.name,
         tool.description,
         tool.parameters,
@@ -185,6 +189,7 @@ function piLaunchKey(bootstrapFingerprint: string, launch: RuntimeLaunch) {
 }
 
 interface PiToolset {
+    readonly descriptions: RunnerToolDescriptions;
     readonly family: PiToolFamily;
     readonly search: WebSearchRoute;
 }

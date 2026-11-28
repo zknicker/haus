@@ -9,6 +9,7 @@ import {
     ROOT_CONVERSATION_ID,
     type Report,
 } from '@earendil-works/pi-durable';
+import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import type { HarnessContext } from '../turn/context-snapshot.ts';
 import { RuntimeResumeRejectedError } from '../turn/resume-rejected.ts';
 import type { RuntimeSession, SteerResult } from '../turn/runtime-driver.ts';
@@ -30,6 +31,7 @@ export type PiSessionHandle = Awaited<ReturnType<typeof openPiSessionHandle>>;
 
 export async function openPiSessionHandle(input: {
     agentDir: string;
+    descriptions: RunnerToolDescriptions;
     family: PiToolFamily;
     launchKey: string;
     log: (line: string) => void;
@@ -50,7 +52,7 @@ export async function openPiSessionHandle(input: {
         defineExtension({
             name: 'haus',
             sections: [hausSection(() => prompt.instructions)],
-            tools: piTools(input.family, input.search, binding),
+            tools: piTools(input.family, input.search, binding, input.descriptions),
         })
     );
     const harness = await Harness.open(

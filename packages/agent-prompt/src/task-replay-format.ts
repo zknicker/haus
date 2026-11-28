@@ -1,4 +1,5 @@
 import { TASK_REPLAY_MAX_CHARS, type TaskReplay, type TaskReplayMessage } from '@haus/api';
+import { formatInboxTime, formatSenderLabel } from './inbox-header-format.ts';
 
 const opening =
     'This session is new, so you start from your chat so far, oldest first. The messages that woke you follow it.';
@@ -41,6 +42,6 @@ function newestWithin(messages: readonly TaskReplayMessage[], budget: number) {
 }
 
 function formatMessage(message: TaskReplayMessage, label: string | null) {
-    const head = `[msg=${message.id} time=${message.createdAt}${label ? ` ${label}` : ''}] @${message.author}:`;
+    const head = `[msg=${message.id} time=${formatInboxTime(message.createdAt)}${label ? ` ${label}` : ''}] ${formatSenderLabel(message.author)}:`;
     return `${head} ${message.body.trim().replaceAll('\n', '\n  ')}`;
 }

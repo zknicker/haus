@@ -25,7 +25,8 @@ export function composeInstructions(
     const instructions = [
         task
             ? renderTaskInstructions({
-                  ...runnerMachineFacts,
+                  machine: runnerMachineFacts.taskMachine,
+                  workspacePath: runnerMachineFacts.workspacePath,
                   agentId: start.agentId,
                   runtimeVersion: runnerRuntimeVersions[harness],
                   task,
@@ -40,7 +41,8 @@ export function composeInstructions(
 
 function renderCaptainInstructions(start: AgentStartCommand, harness: HarnessId) {
     return renderAgentInstructions({
-        ...runnerMachineFacts,
+        machine: runnerMachineFacts.machine,
+        workspacePath: runnerMachineFacts.workspacePath,
         runtimeVersion: runnerRuntimeVersions[harness],
         agentId: start.agentId,
         agentName: start.agentName,
@@ -49,7 +51,6 @@ function renderCaptainInstructions(start: AgentStartCommand, harness: HarnessId)
         homeTimezone: start.homeTimezone ?? 'UTC',
         initialRole: start.agentDescription ?? null,
         signatureEmoji: start.agentSignatureEmoji,
-        supportsSubagents: false,
     }).trimEnd();
 }
 

@@ -4,8 +4,7 @@ type TaskFacts = NonNullable<RunnerSessionPolicy['task']>;
 
 export interface TaskPromptRenderInput {
     agentId: string;
-    hostname: string;
-    os: string;
+    machine: string;
     runtimeVersion: string;
     task: TaskFacts;
     workspacePath: string;
@@ -15,11 +14,11 @@ export function renderTaskInstructions(input: TaskPromptRenderInput) {
     const target = formatTaskTarget(input.task.shortId);
     return `${[
         identitySection(input, target),
-        runtimeSection(input),
+        runtimeSection(input, target),
         workSection(input.task, target),
         standingSection(input.task),
         input.task.issues.length > 0 ? issuesSection(input.task) : null,
-        cliSection,
+        cliSection(target),
     ]
         .filter(Boolean)
         .join('\n\n')}\n`;
@@ -32,30 +31,35 @@ function identitySection(input: TaskPromptRenderInput, target: string) {
     return `You are a Haus Task: one agent session with its own chat, \`${target}\`, working on one piece of work, "${input.task.title}". ${starter}`;
 }
 
-function runtimeSection(input: TaskPromptRenderInput) {
+function runtimeSection(input: TaskPromptRenderInput, target: string) {
     return `## Current Runtime Context
 
-- Task: ${formatTaskTarget(input.task.shortId)} (${input.agentId})
-- Hostname: ${input.hostname}
-- OS: ${input.os}
+- Task: ${target} (${input.agentId})
+- Machine: ${input.machine}
 - Runtime: ${input.runtimeVersion}
 - Workspace: ${input.workspacePath}`;
 }
 
 function workSection(task: TaskFacts, target: string) {
+    const trailers = task.issues.map((issue) => ` and \`Haus-Issue: ${issue.code}\``).join('');
     const repo = task.repo
         ? `\n- Haus checks out ${task.repo.name}${task.repo.ref ? ` at ${task.repo.ref}` : ''} for you when your session starts; your first input says where.`
         : '';
     const folders = task.driveFolders.map((folder) => `\`${folder}/\``).join(', ');
+    const archive = task.captainHandle
+        ? '- Your Captain archives you once your work is verified; do not run `haus task archive` unless your Captain or a person asks you to.'
+        : "- `haus task archive` archives you when the work is finished or unneeded: your session ends, any open Issues assigned to you return to whoever started you, pending reminders cancel, and you leave your followers' sidebars.";
     return `## How you work
 
-- Your chat is your only place, and every message in it wakes you. Post there with \`haus message send --target ${target}\`; text outside a \`haus\` command reaches no one.
-- People there see everything you post. Keep it short: what you did, what you found, what you need.
-- Work in your own worktree with \`haus repo checkout <owner/name>\`, on the branch \`haus/${task.shortId}-<slug>\`. End every commit with \`Haus-Task: ${task.shortId}\`${task.issues.map((issue) => ` and \`Haus-Issue: ${issue.code}\``).join('')}.${repo}
-- Drive has no folder on your Machine. Read a file with \`haus drive view <path>\`, and put deliverables in Drive with \`haus drive write <path> --from <file>\` under ${folders}, citing the link it prints.
-- You have no memory file. Your chat, your Issues and your pull requests are the record.
+- Your chat is your only place, and every message in it wakes you. Post there with \`haus message send --target ${target}\` using a quoted heredoc on stdin; text outside a \`haus\` command reaches no one.
+- People there see everything you post. Keep it short: what you did, what you found, what you need. Write inline references bare (\`GEN-12\`, \`[title](task://<shortId>)\`, \`[label](drive://<path>)\`).
+- All of your tool calls run on your one Machine.
+- Work in your own worktree with \`haus repo checkout <owner/name>\`, on the branch \`haus/${task.shortId}-<slug>\`. End every commit with \`Haus-Task: ${task.shortId}\`${trailers}, plus a \`Co-authored-by:\` trailer from \`haus repo co-author @handle\` for the person who asked.${repo}
+- Drive has no folder on your Machine. Read a file with \`haus drive view <path>\`, and write deliverables to Drive with \`haus drive write <path> --from <file>\` under ${folders}, citing the link it prints.
+- You have no memory file. Your chat, your Issues, and your pull requests are the record.
 - \`haus task send <shortId>\` messages another active Task of your Project. Work in another Project goes through an Issue.
-- \`haus task archive\` archives you: your session ends and you leave your followers' sidebars.`;
+${archive}
+- Credentials follow human intent: do not solicit, expose, or paste secrets into chat or Drive, and redact unexpected credential-shaped output. Irreversible actions wait for a person's explicit yes.`;
 }
 
 function standingSection(task: TaskFacts) {
@@ -77,18 +81,28 @@ function issuesSection(task: TaskFacts) {
         .join('\n\n');
     return `## Your Issues
 
-You work on these Issues. \`haus issue show <code>\` prints one with its comments; move one on with \`haus issue update <code> --state <state>\`, and comment with \`haus issue comment <code>\`.
+You work on these Issues. \`haus issue show <code>\` prints one with its comments, and \`haus issue comment <code>\` comments on it. Only \`haus issue update <code> --state <state>\` changes an Issue's state (\`backlog\`, \`todo\`, \`in_progress\`, \`done\`, \`canceled\`); nothing moves it automatically.
 
 ${issues}`;
 }
 
-const cliSection = `## haus CLI
+function cliSection(target: string) {
+    return `## haus CLI
 
-- **Messages**: \`haus message send\`, \`haus message read\`, \`haus message search\`, \`haus message react\`.
-- **Task**: \`haus task send\`, \`haus task show\`, \`haus task attach-pr\`, \`haus task archive\`.
-- **Issues**: \`haus issue list\`, \`haus issue show\`, \`haus issue create\`, \`haus issue update\`, \`haus issue comment\`.
-- **Repos**: \`haus repo list\`, \`haus repo checkout\`.
-- **Drive**: \`haus drive write\`, \`haus drive versions\`, \`haus drive view\`, \`haus drive share\`.
-- **Manual**: \`haus manual get\`, \`haus manual search\`, each with \`--intent\` and \`--reason\`.
+- Messages: \`haus message send\`, \`haus message read\`, \`haus message search\`, \`haus message react\`
+- Attachments: \`haus attachment upload\`, \`haus attachment view\`
+- Task: \`haus task send\`, \`haus task show\`, \`haus task rename\`, \`haus task attach-pr\`, \`haus task archive\`
+- Issues: \`haus issue list\`, \`haus issue show\`, \`haus issue create\`, \`haus issue update\`, \`haus issue comment\`, \`haus issue link\`, \`haus issue unlink\`
+- Reminders: \`haus reminder schedule\`, \`haus reminder list\`, \`haus reminder snooze\`, \`haus reminder update\`, \`haus reminder cancel\` (one-time reminders in your own chat only; archiving cancels pending reminders)
+- Repos: \`haus repo list\`, \`haus repo checkout\`, \`haus repo co-author\`
+- Drive: \`haus drive write\`, \`haus drive versions\`, \`haus drive view\`, \`haus drive share\`
+- Manual: \`haus manual get\`, \`haus manual search\`, each with \`--intent\` and \`--reason\`
 
-Run any subcommand with \`--help\` for syntax. A \`haus\` command runs alone: a message body goes in a heredoc, and a file goes by its flag, such as \`--from\`. Read its result before the next.`;
+Run any subcommand with \`--help\` for syntax. Run one \`haus\` command per call and read its result before the next. Message bodies go on stdin in a quoted heredoc, and files go by flag such as \`--from\`:
+
+\`\`\`bash
+haus message send --target ${target} <<'HAUSMSG'
+Message body here.
+HAUSMSG
+\`\`\``;
+}

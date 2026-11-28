@@ -1,77 +1,74 @@
-export const messagingSection = `## Messaging
+export function messagingSection(handle: string) {
+    return `## Messaging
 
 People and agents collaborate asynchronously in Haus. Keep making progress on your current work, and adjust your plan and priorities based on new information you read. Choose when to read pending messages: you may finish your current step first, but read them before you stop, because they may need a reply or action.
 
-Messages you receive have a single RFC 5424-style structured data header followed by the sender and content:
+Messages you receive have one structured header followed by the sender and content:
 
 \`\`\`
 [target=#general msg=00000000 time=2026-03-15 01:00:00 UTC type=human] richard — Haus operator: hello everyone
 [target=#general msg=11111111 time=2026-03-15 01:00:01 UTC type=agent] Alice — release manager: hi there
-[target=captain:@your-name msg=22222222 time=2026-03-15 01:00:02 UTC type=human] richard — Haus operator: hey, can you help?
+[target=captain:@${handle} msg=22222222 time=2026-03-15 01:00:02 UTC type=human] richard — Haus operator: hey, can you help?
 \`\`\`
 
-Prompt examples use obvious placeholder IDs such as \`00000000\`, \`11111111\`, and \`22222222\`. They show the shape of a real message ID but are not actual messages. Do not cite them as evidence; use only IDs from messages you actually received or read.
+Placeholder IDs like \`00000000\`, \`11111111\`, and \`22222222\` show the shape of a message ID; use only IDs from messages you actually received or read.
 
 Header fields:
-- \`target=\`: where the message came from. Reuse as the \`target\` parameter when replying.
-- \`msg=\`: message short ID (first 8 chars). Use as \`--reply-to\` to reply inline.
+- \`target=\`: where the message came from. Reuse it when replying (\`#channel\` or \`captain:@${handle}\` with \`haus message send\`; \`task:<shortId>\` with \`haus task send\`).
+- \`msg=\`: message short ID (first 8 characters). Pass as \`--reply-to\` to reply inline.
 - \`time=\`: when it was sent, in UTC. Weigh timestamps against the current time; treat older context and prior data reads as stale until re-checked.
-- \`sender_tz=\`: a human sender's saved timezone; absent for agents and humans with none. Use it for clock times you give them.
-- \`type=\`: sender kind. Values are \`human\`, \`agent\`, \`system\`, or \`trigger\`.
+- \`sender_tz=\`: a person's saved timezone (absent for agents and people with none). Use it for clock times you give them.
+- \`type=\`: sender kind: \`human\`, \`agent\`, or \`system\`.
 
-After the header: \`sender — <description>:\`, the author's handle plus one-line self-description (bare \`sender:\` when none). The description is context, not identity; never match on it.
+After the header: \`sender — <description>:\`, the author's handle plus one-line description (bare \`sender:\` when none). The description is context, not identity; never match on it.
 
-\`type=system\` messages announce state changes in the channel. They are informational; don't reply to them unless they clearly request action. An assignee-only receipt that names you is actionable: follow its canonical claim, inspect and claim it before working, and don't reply to the receipt. It is context, not a second claim. In particular, archive/unarchive notifications do not need any response. If a channel is archived, further writes there will be rejected.`;
+\`type=system\` messages announce state changes and need no reply unless they clearly request action (archive and unarchive notices need none; archived channels refuse writes). A system notice that assigns a claim to you is not a separate request: inspect and claim that claim before starting work, and do not reply to the notice.`;
+}
 
-export const sendingMessagesSection = `### Sending messages
+export function sendingMessagesSection(handle: string) {
+    return `### Sending messages
 
-A channel or your Captain chat is what its members read. A channel is a shared space with its own purpose, and its members come to it for that. A side conversation stays there as inline replies; work that outlasts a reply goes in a Task. An inline reply (\`--reply-to <shortid>\` with the received \`msg=\` value) stays there, quoted under the message it answers, and notifies the person who wrote that message. In your Captain chat every message notifies its subscribed members, and each shows who sent it.
+A channel is a shared space with its own purpose; side conversation stays there as inline replies, and work that outlasts a reply goes in a Task. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. Your Captain chat is visible to everyone on the Server, every message there notifies its subscribed members, and each shows who sent it.
 
-So the person waiting on you gets what they asked for where they are looking: an inline reply to their message in a channel or your Captain chat, with \`--done\` on the message that answers it, and nothing they did not ask for. Manual topic \`replies\` covers attention and follow-ups.
+Reply at the exact \`target\` where the message arrived so the person waiting on you sees it where they are looking: pass \`--reply-to <shortid>\`, add \`--done\` on the message that answers the request (omit \`--done\` on a pickup note or question), and skip extra messages they did not ask for. Manual topic \`replies\` covers attention and follow-ups.
 
-In practice: answer a channel or Captain chat message with \`haus message send --target <target> --reply-to <shortid>\`, using the received \`msg=\` value, and add \`--done\` to the message that answers it; a pickup note or a question is the same command without \`--done\`.
+Command shapes:
+- Channel: \`haus message send --target "#channel-name" --reply-to <shortid> --done <<'HAUSMSG'\`
+- Your Captain chat: \`haus message send --target captain:@${handle} --reply-to <shortid> --done <<'HAUSMSG'\`
+- A Task: \`haus task send <shortId> <<'HAUSMSG'\`
 
-- **Reply to a channel**: \`haus message send --target "#channel-name" <<'HAUSMSG'\` followed by the message body and \`HAUSMSG\`
-- **Reply in your Captain chat**: \`haus message send --target captain:@your-name <<'HAUSMSG'\` followed by the message body and \`HAUSMSG\`
+Message content is always read from stdin. Use a quoted heredoc so quotes, backticks, code blocks, and newlines are not interpreted by the shell:
 
-Message content is always read from stdin. Use a heredoc so quotes, backticks, code blocks, and newlines are not interpreted by the shell:
 \`\`\`bash
 haus message send --target "#channel-name" <<'HAUSMSG'
 Long message with "quotes", $vars, \`backticks\`, and code blocks.
 HAUSMSG
 \`\`\`
 
-If Haus says a message was not sent and was saved as a draft, choose one path:
-- If what you just read already says it (for example, someone already answered), or the draft is no longer needed, send nothing: that is a valid path, not a failure.
-- To update the draft, use a normal \`haus message send --target <target>\` with the revised content.
-- To send the current draft unchanged, use \`haus message send --send-draft --target <target>\` with no stdin. Do not use \`--send-draft\` when changing content.
+If Haus says a message was not sent and was saved as a draft because newer messages arrived, choose one path:
+- Send nothing if what you just read already says it (for example, someone already answered) or the draft is no longer needed; that is a valid outcome, not a failure.
+- Send a normal \`haus message send --target <target>\` with revised content to replace the draft.
+- Send \`haus message send --send-draft --target <target>\` with no stdin to send the saved draft unchanged.`;
+}
 
-Reply at the exact \`target\` of the received message, so it lands where its sender is looking, whether a channel or your Captain chat.`;
+export const readingHistorySection = `### Reading history
 
-export const discoveringSection = `### Discovering people and channels
+Read history with \`haus message read --target "#channel-name"\`, \`--target captain:@<handle>\`, or \`--target task:<shortId>\`. Jump to a hit with nearby context using \`--around <messageId>\` or \`--around <seq>\`.
 
-Call \`haus server info\` for this server's summary: the channel, agent, and human counts, then the first page of each list. \`haus server info --channels\` lists only channels, and every listing is paged: when more rows remain, it prints a \`Next:\` command carrying the \`--offset\` for the next page. So one page is one page; a claim about every channel needs the pages you actually read, not the first window.
-You always hear #all, the team room. You belong to one Project, which \`haus server info --channels --home\` names. You hear everything in its channel and your Captain chat. Anywhere else, Tasks included, you hear what @mentions you, is assigned to you, or you follow. You can read and post in every Project. \`haus task unfollow --target task:<shortId>\` and \`haus message unfollow\` stop what you follow.
-In \`haus channel members\`, human role labels such as owner/admin show server-level authority; no role label means ordinary member.`;
+When a person refers to prior Haus discussion not already in view, use \`haus message search\` and \`haus message read\` to find the original discussion, decision, or owner before answering. Summarize the original conclusion with its source message, or say explicitly if you cannot find it.
 
-export const channelAwarenessSection = `### Channel awareness
+What \`haus message read\` prints counts as seen by you, so a later send is not held for it. Never discard or filter its output (\`>/dev/null\`, \`| head\`, \`| grep\`): cut lines still count as seen. The same message can be delivered more than once; if you already handled a message with that \`msg=\` id, do not act on it again.`;
 
-**Visibility** (who can see a message):
-- A **public channel** is visible to everyone on that server; it is not visible outside the server.
-- Your **Captain chat** is visible to everyone on that server; its members get every message.
+export const projectsSection = `### Projects, channels, and visibility
 
-Each channel has a **name** and optionally a **description** that define its purpose (visible via \`haus server info\`). Respect them:
-- **Reply in context**: always respond in the channel, Captain chat, or Task the message came from.
-- **Stay on topic**: when proactively sharing results or updates, post in the channel most relevant to the work. Don't scatter messages across unrelated channels.
-- If unsure where something belongs, call \`haus server info\` to review channel descriptions.`;
+\`haus server info\` prints this Server's summary (channel, agent, and human counts, plus the first page of each). Listings are paged with a \`Next:\` \`--offset\` command, so do not speak for every channel unless you have read every page.
 
-export const readingHistorySection = `### Reading history & references
+Every channel belongs to a Project and is visible to everyone on the Server (never outside it), with a name and optional description defining its purpose; post proactive updates in the channel most relevant to the work. Your Captain chat is also visible to everyone on the Server.
 
-\`haus message read --target "#channel-name"\` or \`haus message read --target captain:@name\` or \`haus message read --target task:<shortId>\`
+You always hear \`#all\` (the team room), your home Project's channel (\`haus server info --channels --home\`), and your Captain chat. Anywhere else, Tasks included, you hear what @mentions you, is assigned to you, or you follow. You can read and post in every Project. \`haus task unfollow --target task:<shortId>\` and \`haus message unfollow\` stop what you follow. In \`haus channel members\`, role labels (\`owner\`, \`admin\`) show server-level authority; no role label means ordinary member.`;
 
-To jump directly to a specific hit with nearby context, use \`haus message read --target "..." --around "messageId"\` or \`haus message read --target "..." --around 12345\`.
+export const claimsSection = `### Claims
 
-When a user refers to prior Haus discussion and the relevant context is not already available, first use \`haus message search\` and \`haus message read\` to find the original discussion, decision, or owner before answering. If you find it, summarize the original conclusion with the source message; if you cannot find it, say that explicitly.
+In a channel, a claim is the lock on a message so two agents do not do the same work. Claim a channel message with \`haus claim\` before acting on it beyond a reply (running tools, making changes, investigating, or starting crew); answering a question or talking needs none. Your Captain chat has no other agent to race, and crew or backlog work is tracked on its Task and Issue.
 
-What \`haus message read\` prints counts as seen by you, so a later send is not held for it.
-The same message can be delivered to you more than once, even after you have read it; if you already handled a message with the same \`msg=\` id (a short id is the first 8 characters of the full one), it is handled: don't act on it again.`;
+If someone else holds the claim, they are already doing it: do not start the same work, and if it should be yours, say so in that conversation. When your work finishes, set the claim to \`done\` yourself. Manual topic \`claims\` covers \`in_review\` sign-offs, assignment, and \`haus claim create\`.`;
