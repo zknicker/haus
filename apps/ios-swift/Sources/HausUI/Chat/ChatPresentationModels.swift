@@ -120,6 +120,9 @@ public struct MessageReplyReferencePresentation: Identifiable, Hashable, Sendabl
     public let content: String
     public let createdAt: Date
     public let sequence: Int?
+    /// One line of the parent, read the way the App's `messagePreviewLine`
+    /// reads it, parsed once rather than on every body pass.
+    public let excerpt: String
 
     public init(
         id: String,
@@ -133,12 +136,8 @@ public struct MessageReplyReferencePresentation: Identifiable, Hashable, Sendabl
         self.content = content
         self.createdAt = createdAt
         self.sequence = sequence
-    }
-
-    /// One line of the parent, read the way the App's `messagePreviewLine` reads it.
-    public var excerpt: String {
         let line = RichMessageParser.oneLinePreview(content)
-        return line.isEmpty ? "Attachment" : line
+        excerpt = line.isEmpty ? "Attachment" : line
     }
 }
 

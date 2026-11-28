@@ -38,6 +38,28 @@ struct ComposerFloatTests {
         #expect(renderer.cgImage?.height == 158)
     }
 
+    @Test func aComposerTallerThanItsRoomShrinksItsFlexiblePartToFit() {
+        let renderer = ImageRenderer(
+            content: Proposing(height: 200) {
+                ComposerFloat {
+                    VStack(spacing: 0) {
+                        Color.red.frame(minHeight: 0, idealHeight: 300, maxHeight: 300)
+                        Color.blue.frame(height: 100)
+                    }
+                }
+            }
+            .frame(width: 300)
+        )
+        #expect(renderer.cgImage?.height == 200)
+    }
+
+    @Test func aComposerThatFitsKeepsItsOwnHeight() {
+        #expect(ComposerFloat.fittedHeight(natural: 150, room: 200) == nil)
+        #expect(ComposerFloat.fittedHeight(natural: 260, room: 200) == 200)
+        #expect(ComposerFloat.fittedHeight(natural: 260, room: nil) == nil)
+        #expect(ComposerFloat.fittedHeight(natural: 260, room: .infinity) == nil)
+    }
+
     @Test func theComposerCardGrowingLeavesItsReservationAlone() throws {
         let resting = try #require(composerHeight(isPreparingAttachment: false, floats: true))
         let grown = try #require(composerHeight(isPreparingAttachment: true, floats: true))
@@ -77,6 +99,20 @@ struct ComposerFloatTests {
             .frame(width: 300)
         )
         return renderer.cgImage?.height
+    }
+}
+
+/// Offers its one subview a fixed height and takes the size it answers, as the
+/// chat's bottom safe-area inset offers the composer the screen.
+private struct Proposing: Layout {
+    let height: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: height)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: height))
     }
 }
 

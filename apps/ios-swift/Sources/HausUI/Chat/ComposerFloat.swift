@@ -5,12 +5,14 @@ import SwiftUI
 /// instead of lifting them. The card marks its top and its resting top with
 /// alignment guides (`floatsCardGrowth`), so the reservation is settled in
 /// the same layout pass as the card's height.
+/// A composer taller than its room is offered the room, and the mention card,
+/// its one flexible part, shrinks.
 struct ComposerFloat: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let composer = subviews.first else { return .zero }
-        let natural = ProposedViewSize(width: proposal.width, height: nil)
-        let size = composer.sizeThatFits(natural)
-        let dimensions = composer.dimensions(in: natural)
+        let fitted = Self.composerProposal(composer, width: proposal.width, room: proposal.height)
+        let size = composer.sizeThatFits(fitted)
+        let dimensions = composer.dimensions(in: fitted)
         let height = Self.reservedHeight(
             height: size.height,
             cardTop: dimensions[.composerCardTop],
@@ -24,8 +26,18 @@ struct ComposerFloat: Layout {
         composer.place(
             at: CGPoint(x: bounds.minX, y: bounds.maxY),
             anchor: .bottomLeading,
-            proposal: ProposedViewSize(width: bounds.width, height: nil)
+            proposal: Self.composerProposal(composer, width: bounds.width, room: proposal.height)
         )
+    }
+
+    private static func composerProposal(_ composer: LayoutSubview, width: CGFloat?, room: CGFloat?) -> ProposedViewSize {
+        let natural = composer.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        return ProposedViewSize(width: width, height: fittedHeight(natural: natural, room: room))
+    }
+
+    static func fittedHeight(natural: CGFloat, room: CGFloat?) -> CGFloat? {
+        guard let room, room.isFinite, natural > room else { return nil }
+        return max(0, room)
     }
 
     static func overhang(cardHeight: CGFloat, restingHeight: CGFloat) -> CGFloat {
@@ -39,12 +51,15 @@ struct ComposerFloat: Layout {
 
 /// How far the composer's card stands above the pill its inset reserves.
 /// What floats on the transcript over the composer (the jumps) rides that
-/// much higher, so a growing draft never covers it. A conversation screen
-/// owns one and hands it to its composer and its transcript.
+/// much higher, so a growing draft never covers it, and stays away while the
+/// reader types, so it never sits on the rows they are answering. A
+/// conversation screen owns one and hands it to its composer and its
+/// transcript.
 @MainActor
 @Observable
 public final class ComposerOverhang {
     public var height: CGFloat = 0
+    public var isTyping = false
 
     public init() {}
 }
