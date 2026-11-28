@@ -47,6 +47,23 @@ extension MessageComposerView {
     }
 }
 
+/// A resting pill's draft of several lines, on its one line and truncated
+/// with an ellipsis, as the regular iPhone and the Duo both show it. The
+/// field stays mounted under it with the whole draft for the next focus.
+struct ComposerCollapsedDraft: View {
+    let text: String
+    let options: [MentionOptionPresentation]
+
+    var body: some View {
+        Text(ComposerDraftText.collapsed(markdown: text, options: options))
+            .foregroundStyle(HausPlatformColor.ink)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 extension View {
     /// The send control shows only with something to send, as Capy's does. Its slot keeps its
     /// width, so the field does not reflow as the first character lands.

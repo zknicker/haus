@@ -14,6 +14,8 @@ struct AuthenticatedHausView: View {
     @State var poseCarry = PoseCarry()
     /// Which bars the shell draws, resolved before the first frame (`ShellChromeScope`).
     let shellChrome: ShellChrome
+    /// The chrome the tab stacks were built under; a change rebuilds them.
+    @State var mountedChrome: ShellChrome
     /// The bottom safe area without the keyboard, for the chrome's clearance.
     @State var deviceBottomInset: CGFloat = 0
     /// Whether scrolling the selected tab's root has folded the chrome.
@@ -30,6 +32,7 @@ struct AuthenticatedHausView: View {
     init(session: AppSession, authClient: NativeAuthClient, shellChrome: ShellChrome) {
         _store = State(initialValue: HausStore(session: session, authClient: authClient))
         self.shellChrome = shellChrome
+        _mountedChrome = State(initialValue: shellChrome)
     }
 
     var body: some View {

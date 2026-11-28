@@ -131,6 +131,9 @@ struct FilterChipStyle: Equatable {
 }
 
 /// A horizontally scrolling row of ``FilterChip``s, inset to the page margin.
+/// The row ends at the safe area: a scroll view draws its content past its
+/// own edges, and on the Duo's outer display that ran the chips under the
+/// status column and tab bar in the rail.
 struct FilterChipRow<Content: View>: View {
     private let inset: CGFloat
     @ViewBuilder private let content: () -> Content
@@ -141,13 +144,16 @@ struct FilterChipRow<Content: View>: View {
     }
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                content()
+        ZStack {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    content()
+                }
             }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .contentMargins(.horizontal, inset, for: .scrollContent)
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .contentMargins(.horizontal, inset, for: .scrollContent)
+        .clipped()
     }
 }

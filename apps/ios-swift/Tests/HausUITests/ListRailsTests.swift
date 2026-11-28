@@ -69,7 +69,11 @@ struct ListRailsTests {
         let items = ListRails.tasks(content, view: .all, selectedTaskID: "working").joined()
 
         #expect(items.map(\.target) == ["needs", "working", "idle"])
-        #expect(items.map(\.mark) == [.task(.active(.needsYou)), .task(.active(.working)), .task(.active(.idle))])
+        #expect(items.map(\.mark) == [
+            .task(.active(.needsYou), monogram: "NE"),
+            .task(.active(.working), monogram: "WO"),
+            .task(.active(.idle), monogram: "ID"),
+        ])
         #expect(items.map(\.isUnread) == [false, false, true])
         #expect(items.map(\.isSelected) == [false, true, false])
     }

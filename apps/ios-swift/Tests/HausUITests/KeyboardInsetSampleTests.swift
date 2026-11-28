@@ -47,6 +47,25 @@ struct KeyboardInsetSampleTests {
         #expect(inset == 335)
     }
 
+    @Test func aGuideThatStoppedTrackingYieldsToTheAnnouncedKeyboard() {
+        let top = KeyboardInsetSample.keyboardTop(guide: 635, previousGuide: 635, announced: 405, hidden: 635)
+        #expect(top == 405)
+    }
+
+    @Test func aGuideThatMissedTheFallYieldsToTheAnnouncedHiddenKeyboard() {
+        let top = KeyboardInsetSample.keyboardTop(guide: 405, previousGuide: 405, announced: 669, hidden: 635)
+        #expect(top == 669)
+    }
+
+    @Test func theGuideLeadsWhileAFingerDragsTheKeyboard() {
+        #expect(KeyboardInsetSample.keyboardTop(guide: 520, previousGuide: 480, announced: 405, hidden: 635) == 520)
+        #expect(KeyboardInsetSample.keyboardTop(guide: 635, previousGuide: 610, announced: 405, hidden: 635) == 635)
+    }
+
+    @Test func withNoAnnouncementTheGuideStands() {
+        #expect(KeyboardInsetSample.keyboardTop(guide: 539, previousGuide: nil, announced: nil, hidden: 840) == 539)
+    }
+
     @Test func changesInsideAnAnimationBlockOrAnnouncedWindowAreAnimated() {
         #expect(KeyboardInsetSample.isAnimated(inheritedAnimationDuration: 0.38, now: 10, announcedAnimationEnd: 0))
         #expect(KeyboardInsetSample.isAnimated(inheritedAnimationDuration: 0, now: 10, announcedAnimationEnd: 10.3))

@@ -234,6 +234,10 @@ public struct MessageComposerView: View {
                 fitsOneLine: $draftFitsOneLine
             )
             .focused($isTextFocused)
+            .opacity(collapsesDraft ? 0 : 1)
+            if collapsesDraft {
+                ComposerCollapsedDraft(text: text, options: mentionOptions).frame(width: compactFieldWidth, alignment: .leading)
+            }
         }
         // The field is card-wide in both shapes (`ComposerControlLayout`); the pill masks it.
         .mask(alignment: .topLeading) {
@@ -278,6 +282,8 @@ public struct MessageComposerView: View {
             isPreparingAttachment: interaction.isPreparingAttachment
         )
     }
+
+    private var collapsesDraft: Bool { !isExpanded && !draftFitsOneLine && !text.isEmpty }
 
     private var surfaceCornerRadius: CGFloat {
         isExpanded

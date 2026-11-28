@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// One rail mark at 32 pt in a 44 pt slot: a Captain or person as their
-/// avatar, a Project as its icon on its tile, a Task as its disc, a setting
+/// avatar, a Project as its icon on its tile, a Task as its monogram with its
+/// disc, a setting
 /// as its symbol. The selected slot takes the list's soft selection tile.
 /// Long press names it, and pointer hover shows the name.
 struct ListRailMark<Target: Hashable & Sendable>: View {
@@ -39,8 +40,8 @@ struct ListRailMark<Target: Hashable & Sendable>: View {
             AvatarView(name: name, url: avatarURL, size: RailSize.mark)
         case .project(let appearance):
             ChannelIconBox(appearance: appearance, size: RailSize.mark, glyphSize: 18)
-        case .task(let state):
-            TaskActivityDisc(state: state, size: 22)
+        case let .task(state, monogram):
+            TaskRailMark(state: state, monogram: monogram)
         case .icon(let name):
             HausIcon(name, size: 22, weight: 1.6)
                 .foregroundStyle(item.isSelected ? HausPlatformColor.ink : HausPlatformColor.mutedInk)
@@ -55,5 +56,31 @@ struct ListRailMark<Target: Hashable & Sendable>: View {
             .background(HausPlatformColor.canvas, in: Circle())
             .offset(x: 4, y: -4)
             .accessibilityHidden(true)
+    }
+}
+
+/// A Task in the rail: its monogram on the neutral mark tile, with its
+/// activity disc as a badge on the corner.
+private struct TaskRailMark: View {
+    let state: TaskDiscState
+    let monogram: String
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Text(monogram)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(HausPlatformColor.ink)
+            .frame(width: RailSize.mark, height: RailSize.mark)
+            .background(
+                ChannelIconBox.mutedFill(colorScheme),
+                in: .rect(cornerRadius: ChannelIconBox.cornerRadius(for: RailSize.mark), style: .continuous)
+            )
+            .overlay(alignment: .bottomTrailing) {
+                TaskActivityDisc(state: state, size: 14)
+                    .padding(1.5)
+                    .background(HausPlatformColor.canvas, in: Circle())
+                    .offset(x: 5, y: 5)
+            }
     }
 }

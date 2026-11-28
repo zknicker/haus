@@ -129,7 +129,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
     }
 
     private var showsHandle: Bool {
-        folded == nil && (drag != nil || shown != .hidden)
+        folded == nil
     }
 
     private var resting: ListColumn {

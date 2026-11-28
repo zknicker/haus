@@ -10,8 +10,9 @@ public enum ListColumnLayout {
     public static let fullWidth: CGFloat = 330
     /// The narrowest full list a book fold may hold.
     public static let fullMinimumWidth: CGFloat = 270
-    /// The invisible touch area centered on the column's trailing edge.
-    public static let handleWidth: CGFloat = 24
+    /// The invisible touch area centered on the column's trailing edge, so a
+    /// finger up to 16 pt either side of it takes the edge.
+    public static let handleWidth: CGFloat = 32
     /// An edge dragged narrower than this leaves the full list for the rail.
     public static let railSnapWidth: CGFloat = 200
     /// An edge dragged narrower than this hides the column.
@@ -35,6 +36,13 @@ public enum ListColumnLayout {
         case .rail: railWidth
         case .hidden: 0
         }
+    }
+
+    /// Where the touch area runs across the split for an edge at `anchor`. A
+    /// hidden column's edge is the screen's leading edge, so its touch area
+    /// is the strip just inside it.
+    public static func handleRange(anchor: CGFloat) -> ClosedRange<CGFloat> {
+        max(anchor - handleWidth / 2, 0)...(max(anchor, 0) + handleWidth / 2)
     }
 
     /// Where a dragged edge draws under a finger at `finger`: on the finger,

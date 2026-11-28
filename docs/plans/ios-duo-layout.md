@@ -486,6 +486,30 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
     keyboard, the tab bar in inner portrait and the rail keep their D1 and D5 behavior.
   - Proof: `FoldClearanceTests`, `PoseCarryTests`, `TaskModeLayoutTests`, `HausRouterFoldTests`, `ComposerFloatTests`;
     Duo inner display fully open in landscape unchanged.
+  - **Usability pass (2026-11-28).** A tester's Duo Simulator walk found functional bugs; each is fixed and checked on
+    the Duo Simulator.
+    - Keyboard: on the inner display UIKit's keyboard layout guide reads as no keyboard for good once the split's
+      columns change under it (rail ↔ full, the Task pane closing), and the composer fell under the keyboard; the
+      @mention picker only exposed it. The reader now also keeps the frame the last keyboard notification announced,
+      for every screen, and takes it whenever the guide and the announcement disagree, except at the bottom of a
+      finger's drag (`KeyboardInsetSample.keyboardTop`). `ComposerFloat` was not the cause.
+    - Edge drag: a hidden column keeps a touch strip just inside the screen's leading edge, and dragging out of it
+      reveals the rail, then the full list past 200 pt. The touch area is 32 pt wide, so a finger 16 pt off the edge
+      takes it (`ListColumnLayout.handleRange`).
+    - Fold: SwiftUI's pop during the scene's move to the outer display also emptied a lone conversation, which was
+      lost by the unfold. The rebuilt stack now refuses any shorter write before its top screen appears; the reader
+      can't press Back on a screen that hasn't appeared.
+    - Outer display: folding shrinks the width a moment before the bars turn vertical, so the fold built its stacks
+      under custom chrome, whose Chat hides the navigation bar, and the system never drew it back: no Back and no tab
+      bar. The tab stacks now rebuild, carrying what they hold, whenever the chrome changes (`mountedChrome`).
+      `FilterChipRow` clips at its safe area, so Search's chips stop at the clock column.
+    - Rails: the Tasks rail draws each Task as its title's two letters with its disc as a badge (`TaskMonogram`).
+      The rail beside a Task is the selected tab's: Home's keeps its Captains; the report's case was the Projects
+      tab, whose rail has none.
+    - Composer: a resting draft of several lines shows all of it on one line, truncated, over the field it keeps
+      (`ComposerCollapsedDraft`); nothing was lost before, only lines past the first were hidden.
+    - New Task's Project picker is right to list only `product` on the dev Server: `ui-gallery` and `automations` are
+      seeded as bare Channels with no `project.list` record, so `task.start` can't take them.
 
 ## Later
 

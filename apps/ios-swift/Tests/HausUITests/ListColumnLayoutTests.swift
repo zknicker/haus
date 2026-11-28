@@ -34,6 +34,17 @@ struct ListColumnLayoutTests {
         #expect(ListColumnLayout.drawnEdge(finger: 3000, width: 900) == 900)
     }
 
+    @Test func theEdgeTakesAFingerUpTo16PointsEitherSide() {
+        #expect(ListColumnLayout.handleRange(anchor: 330) == 314...346)
+        #expect(ListColumnLayout.handleRange(anchor: ListColumnLayout.railWidth) == 60...92)
+    }
+
+    @Test func aHiddenColumnDragsBackFromTheStripInsideTheLeadingEdge() {
+        #expect(ListColumnLayout.handleRange(anchor: 0) == 0...16)
+        #expect(ListColumnLayout.released(at: 120, hasRail: true) == .rail)
+        #expect(ListColumnLayout.released(at: 240, hasRail: true) == .full)
+    }
+
     @Test func theSystemColumnShowsOnlyTheFullList() {
         #expect(ListColumn.full.visibility == .all)
         #expect(ListColumn.rail.visibility == .detailOnly)

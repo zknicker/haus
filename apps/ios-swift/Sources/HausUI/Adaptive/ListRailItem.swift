@@ -9,7 +9,9 @@ public struct ListRailItem<Target: Hashable & Sendable>: Identifiable, Hashable,
         case person(name: String, avatarURL: URL?)
         /// A Project's icon in its color on its tile, as the list row draws it.
         case project(ChannelAppearance)
-        case task(TaskDiscState)
+        /// A Task as its title's two letters, with its activity disc as a
+        /// badge, since a rail of bare discs named no Task.
+        case task(TaskDiscState, monogram: String)
         case icon(HausIconName)
     }
 

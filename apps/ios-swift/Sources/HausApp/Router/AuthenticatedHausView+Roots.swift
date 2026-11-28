@@ -59,6 +59,7 @@ extension AuthenticatedHausView {
                     routeDestination(route).onAppear { stackRouteAppeared(route, tab: .you) }
                 }
         }
+        .id(mountedChrome)
     }
 
     /// You's root: the hub, which beside the content pane selects a row

@@ -62,6 +62,7 @@ extension AuthenticatedHausView {
         }
         .environment(\.poseCarry, poseCarry)
         .onRegularWidthChange { changeLayout(to: $0 ? .split : .stack) }
+        .onChange(of: shellChrome) { changeChrome(to: $1) }
         .onChange(of: router.paths) { poseCarry.settle() }
         .onChange(of: router.selectedTab) { poseCarry.settle() }
         .sheet(item: sheetBinding) { routerSheet($0) }
@@ -79,6 +80,18 @@ extension AuthenticatedHausView {
         guard router.layout != layout else { return }
         poseCarry.carry()
         router.layout = layout
+    }
+
+    /// Folding the Duo shrinks the width a moment before the system turns
+    /// its bars vertical, so the stacks the fold builds first mount under
+    /// custom chrome. A pushed Chat hides its navigation bar there, and the
+    /// system never draws it back when the chrome turns stock: the outer
+    /// display lost Back. Each chrome builds the stacks afresh, carrying
+    /// what their screens hold.
+    private func changeChrome(to chrome: ShellChrome) {
+        guard mountedChrome != chrome else { return }
+        poseCarry.carry()
+        mountedChrome = chrome
     }
 
     private var showsBottomChrome: Bool {
@@ -108,7 +121,8 @@ extension AuthenticatedHausView {
     }
 
     /// The stack redraws from the router's path whenever the router refuses
-    /// one of its writes (`stackRevision`).
+    /// one of its writes (`stackRevision`), and is built afresh for each
+    /// chrome (`mountedChrome`).
     func stack<Root: View>(_ tab: HausTab, @ViewBuilder root: () -> Root) -> some View {
         let _ = router.stackRevision
         return NavigationStack(path: pathBinding(tab)) {
@@ -118,6 +132,7 @@ extension AuthenticatedHausView {
                     routeDestination(route).onAppear { stackRouteAppeared(route, tab: tab) }
                 }
         }
+        .id(mountedChrome)
     }
 
     func stackRouteAppeared(_ route: HausRoute, tab: HausTab) {
@@ -146,7 +161,7 @@ extension AuthenticatedHausView {
             get: { router.path(tab) },
             set: { path in
                 if !router.setStackPath(path, for: tab), router.layout == .stack {
-                    Self.foldLogger.fault("\(tab.rawValue, privacy: .public) stack tried to drop several routes before its top appeared; kept")
+                    Self.foldLogger.fault("\(tab.rawValue, privacy: .public) stack tried to drop routes before its top appeared; kept")
                 }
             }
         )

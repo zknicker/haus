@@ -27,7 +27,7 @@ public enum ListRails {
     }
 
     /// The active Tasks of the list's view, in its activity order, each as
-    /// its disc.
+    /// its title's monogram with its disc.
     public static func tasks(_ content: TaskListContent, view: TaskListView, selectedTaskID: String?) -> [[ListRailItem<String>]] {
         let sections = TaskListSections.sections(content.tasks ?? [], view: view, viewerUserID: content.viewerUserID)
         let items = sections.filter { $0.disc != .archived }.flatMap { section in
@@ -35,7 +35,7 @@ public enum ListRails {
                 ListRailItem(
                     target: task.id,
                     label: task.title,
-                    mark: .task(section.disc),
+                    mark: .task(section.disc, monogram: TaskMonogram.letters(task.title)),
                     isUnread: content.unreadTaskIDs.contains(task.id),
                     isSelected: task.id == selectedTaskID
                 )

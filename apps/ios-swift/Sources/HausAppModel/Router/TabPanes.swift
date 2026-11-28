@@ -62,18 +62,19 @@ extension HausRouter {
     /// swap a tab's stack for its split and back, and a stack being torn down
     /// once the layout has moved on writes nothing: only the stack on screen
     /// speaks for the tab. SwiftUI pops the compact stack during the scene's
-    /// move to the outer display when a Task sat beside its conversation
-    /// (`NavigationColumnState.pop`, run in the window's rotation), before
-    /// the stack's top screen has appeared. This is the bounded workaround: a
-    /// write that drops several routes before then is refused, once per fold,
-    /// and the stack redraws from the router's path; Back pops one screen and
-    /// is always taken. Remove it once the `pose` fault stops firing on a
-    /// newer iOS.
+    /// move to the outer display (`NavigationColumnState.pop`, run in the
+    /// window's rotation), before the stack's top screen has appeared: a
+    /// Task beside its conversation lost both, and a lone conversation lost
+    /// itself. This is the bounded workaround: a write that drops any route
+    /// before then is refused, once per fold, and the stack redraws from the
+    /// router's path. The reader cannot press Back on a screen that has not
+    /// appeared, so every Back is still taken. Remove it once the `pose`
+    /// fault stops firing on a newer iOS.
     /// Returns whether the write was taken.
     @discardableResult
     public func setStackPath(_ path: [HausRoute], for tab: HausTab) -> Bool {
         guard layout == .stack else { return false }
-        if unseenStacks.contains(tab), self.path(tab).count - path.count > 1 {
+        if unseenStacks.contains(tab), path.count < self.path(tab).count {
             if restoredStacks.insert(tab).inserted { stackRevision += 1 }
             return false
         }

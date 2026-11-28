@@ -2,9 +2,11 @@ import HausModels
 import SwiftUI
 
 /// The list column's trailing edge as a drag target, drawn over the whole
-/// split. Nothing shows at rest: a 24 pt touch area centered on the edge
+/// split. Nothing shows at rest: a 32 pt touch area centered on the edge
 /// takes the finger on touch-down, ahead of the list's scrolling and the
-/// system's own column drag, which never see a touch that lands in it.
+/// system's own column drag, which never see a touch that lands in it. A
+/// hidden column's edge is the screen's leading edge, and its touch area the
+/// strip inside it, so the column drags back out from there.
 ///
 /// While the finger moves, the column's edge follows it as a canvas panel
 /// between the edge and the finger with a hairline at the finger, so the
@@ -29,11 +31,12 @@ struct ListColumnHandle: View {
     var body: some View {
         let span = ListColumnLayout.handleSpan(height: size.height, fold: fold)
         let drawn = finger.map { ListColumnLayout.drawnEdge(finger: $0, width: size.width) } ?? edge
+        let touch = ListColumnLayout.handleRange(anchor: anchor)
         ZStack(alignment: .topLeading) {
             panel(drawn: drawn)
             strip
-                .frame(width: ListColumnLayout.handleWidth, height: span.upperBound - span.lowerBound)
-                .offset(x: anchor - ListColumnLayout.handleWidth / 2, y: span.lowerBound)
+                .frame(width: touch.upperBound - touch.lowerBound, height: span.upperBound - span.lowerBound)
+                .offset(x: touch.lowerBound, y: span.lowerBound)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .onChange(of: finger == nil) { _, settled in
