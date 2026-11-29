@@ -24,7 +24,7 @@ export const COMPUTER_SUBCOMMANDS: SubCommand[] = [
         flags: [],
         name: 'list',
         notes: [
-            'Your tools run on a Computer only when its Agent access allows you. A desktop call also needs computer use on.',
+            'Your tools run on your Machine, and a Captain’s also run on any Shared Computer. A desktop call also needs computer use allowed there.',
         ],
         positionals: [],
         run: () => runComputerList(defaultDeps()),

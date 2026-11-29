@@ -12,7 +12,7 @@ type Computer = HausOutputs['computer']['list'][number];
 
 /**
  * The Computers a person may create an Agent on: the ones they attached, and
- * any that allow All Captains on this Server (ADR 0057 decision 7), each
+ * any that are Shared (ADR 0057 decision 7), each
  * offering the Server's runner models.
  */
 export function creatableComputers(
@@ -20,7 +20,9 @@ export function creatableComputers(
     runnerModels: readonly ComputerRuntime[]
 ) {
     return computers
-        .filter((computer) => computer.attachedByCurrentUser || computer.agentAccessScope === 'all')
+        .filter(
+            (computer) => computer.attachedByCurrentUser || computer.agentAccessScope === 'shared'
+        )
         .map(
             (computer) =>
                 ({

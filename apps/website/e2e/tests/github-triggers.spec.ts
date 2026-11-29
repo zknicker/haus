@@ -86,8 +86,9 @@ function seedGithubState(input: { agentId: string; databaseUrl: string; serverId
            '${connectionId}', '${input.serverId}', 'GitHub', 'https://api.githubcopilot.com/mcp/',
            'oauth', 'github', true, 'octocat', '{}', '{}'
          );
-         insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-         values ('${input.serverId}', '${input.agentId}', '${connectionId}');
+         insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+         select server_id, home_project_id, '${connectionId}' from agents
+         where server_id = '${input.serverId}' and id = '${input.agentId}';
          insert into github_installations (
            id, server_id, connection_id, installation_id, account_id, account_login, account_type,
            repository_selection, permissions, events, status, accessible_repository_ids,

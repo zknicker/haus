@@ -25,8 +25,10 @@ Haus Server uses the official MCP TypeScript client SDK and is the MCP client an
 - Server stores connection configuration and secrets.
 - Server owns OAuth, token refresh, authorization-server trust, discovery, sessions, and upstream
   invocation.
-- One `(Server, Agent, connection)` grant enables every current and future tool on that connection.
-  An Owner or Admin sets grants; so may an Agent they made a connection admin (amended
+- One `(Server, Project, connection)` grant enables every current and future tool on that
+  connection for every Captain and Task in the Project (amended 2026-11-29 by
+  [ADR 0062](0062-tasks-are-agent-sessions-issues-are-the-backlog.md); grants were per Agent
+  before). An Owner or Admin sets grants; so may an Agent they made a connection admin (amended
   2026-11-14, [specs/mcp.md](../../specs/mcp.md#agent-access)).
 - Server keeps the inventory current through notifications and background reconciliation,
   independently of Agent activity. The App reads it through React Query and connection events.

@@ -15,7 +15,7 @@ export function noAccessText(computer: ComputerFacts, appOrigin: string) {
         ? `@${computer.attacherHandle}`
         : `the person who attached ${computer.name}`;
     const page = `Settings → Devices → ${computer.name} (${computerSettingsLink(appOrigin, computer)})`;
-    return `You don't have access to ${computer.name}. Only ${person} can give you access, in ${page}. ${listHint}`;
+    return `${computer.name} is Private, so only agents whose Machine it is run tools there. Only ${person} can make it Shared, in ${page}. ${listHint}`;
 }
 
 export function movedText(machineName: string | null) {
@@ -43,7 +43,7 @@ export function ranOnLine(name: string) {
 
 const gonePhrases = {
     'desktop-busy': 'another session was using that Computer’s desktop',
-    'no-access': 'you didn’t have access to that Computer',
+    'no-access': 'that Computer was Private and wasn’t your Machine',
     'task-machine-only': 'a Task works only on its own Machine',
     moved: 'your Machine changed after this run started',
     'no-session': 'nobody was logged in to that Computer’s screen',

@@ -2,25 +2,19 @@ import * as z from 'zod';
 import { idSchema } from './chat-contract-primitives.ts';
 
 /**
- * A Device's **Agent access** (ADR 0057 decision 4, amended 2026-11-23), which
- * the App calls Captain access: which Agents may run any tool there. The Agent
- * whose Machine (`agents.computerId`) is the Device always may. `selected`, the
- * default, allows the named grants too; `all` allows every live Agent on the
- * Server, and keeps the named grants for a later return to `selected`.
+ * A Device's **Access** (ADR 0057 decision 4, amended 2026-11-29): which agents
+ * may run tools there. `private`, the default, allows only agents whose Machine
+ * it is: Captains homed there and Tasks whose Machine it is. `shared` allows
+ * every Captain on the Server too, through the per-call `computer` target. A
+ * Task runs only on its own Machine either way.
  */
-export const computerAgentAccessScopeSchema = z.enum(['selected', 'all']);
+export const computerAgentAccessScopeSchema = z.enum(['private', 'shared']);
 export type ComputerAgentAccessScope = z.infer<typeof computerAgentAccessScopeSchema>;
 
-/** `computer.grantAgentAccess` (attacher only) and `computer.revokeAgentAccess`. */
-export const computerAgentAccessInputSchema = z
-    .object({ agentId: idSchema, computerId: idSchema, serverId: idSchema })
-    .strict();
-export type ComputerAgentAccessInput = z.infer<typeof computerAgentAccessInputSchema>;
-
 /**
- * `computer.setAgentAccessScope`: only the attacher widens to `all`; the
- * attacher, an Owner, or an Admin narrows to `selected`, which fences the
- * Agents it bars as a revoke does. Publishes `computer.updated`.
+ * `computer.setAgentAccessScope`: only the attacher makes a Device `shared`;
+ * the attacher, an Owner, or an Admin makes it `private`, which fences the
+ * Captains it bars. Publishes `computer.updated`.
  */
 export const computerSetAgentAccessScopeInputSchema = z
     .object({ computerId: idSchema, scope: computerAgentAccessScopeSchema, serverId: idSchema })
@@ -29,29 +23,16 @@ export type ComputerSetAgentAccessScopeInput = z.infer<
     typeof computerSetAgentAccessScopeInputSchema
 >;
 
-/** One named grant, with the person who granted it. */
-export const computerAgentAccessGrantSchema = z
-    .object({
-        agentId: idSchema,
-        grantedAt: z.date(),
-        grantedByUserId: idSchema,
-    })
-    .strict();
-export type ComputerAgentAccessGrant = z.infer<typeof computerAgentAccessGrantSchema>;
-
 /**
- * Agent access as `computer.list` shows it. `canGrantAgentAccess` (a grant or
- * `all`) is the attacher only; `canRevokeAgentAccess` (a revoke or `selected`)
- * is the attacher, an Owner, or an Admin. `computer.grantAgentAccess` and
- * `computer.revokeAgentAccess` publish `computer.updated`. A revoke fences the
- * Agent's calls there unless `all` still allows it.
+ * Access as `computer.list` shows it. `canShareAgentAccess` (set `shared`) is
+ * the attacher only; `canChangeAgentAccess` (set `private`) is the attacher,
+ * an Owner, or an Admin.
  */
 export const computerAgentAccessSettingsSchema = z
     .object({
-        agentAccessGrants: z.array(computerAgentAccessGrantSchema).max(500),
         agentAccessScope: computerAgentAccessScopeSchema,
-        canGrantAgentAccess: z.boolean(),
-        canRevokeAgentAccess: z.boolean(),
+        canChangeAgentAccess: z.boolean(),
+        canShareAgentAccess: z.boolean(),
     })
     .strict();
 export type ComputerAgentAccessSettings = z.infer<typeof computerAgentAccessSettingsSchema>;
@@ -59,7 +40,7 @@ export type ComputerAgentAccessSettings = z.infer<typeof computerAgentAccessSett
 /**
  * One row of `haus computer list` (`GET /api/agent/computers`): every Computer
  * on the Agent's Server. `machine` is the Agent's Machine, `allowed` is whether
- * Agent access allows this Agent there, and `computerUse` is whether a
+ * the Computer's Access allows this Agent there, and `computerUse` is whether a
  * `desktop` call from this Agent would pass the switch.
  */
 export const agentComputerEntrySchema = z

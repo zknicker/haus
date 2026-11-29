@@ -1001,8 +1001,8 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   HeroUI Pro's anatomy: a group's `Header` carries its `Title` (and any group-wide
   `Description`); a row carries `Title`, an optional `Description`, and its control or
   `SettingsFact` in `Action`. Rows are title-only by default. A row may carry
-  one static description that says what the setting does ("Captains that can run tools on this
-  Mac.", "Lets those Captains see the screen and use apps."). It never changes with the value
+  one static description that says what the setting does ("Lets agents that run tools here see
+  the screen and use apps."). It never changes with the value
   (Zach, 2026-11-24, reversing the 2026-11-23 value-describing exception). State ("Not granted")
   and factual detail (an account email, a vault, a browser name) are not descriptions and may
   change. Explanations go in that description, not behind an info icon on the title. Besides

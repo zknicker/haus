@@ -9,14 +9,14 @@ options:
 
 settings:
   base:
-    # Project level so the app and its Notification Service extension always
+    # Project level so the app and its extensions (Notification Service, Widgets) always
     # share one version; App Store Connect rejects an extension that differs.
     # Local/dev default only. A real TestFlight upload always overrides both
     # via explicit xcodebuild args from `bun run ios:release`; see
     # docs/operations/ios-testflight.md. Both values mirror the latest
     # published iOS target in releases.json via release:sync-versions.
-    CURRENT_PROJECT_VERSION: "85"
-    MARKETING_VERSION: 14.2.0
+    CURRENT_PROJECT_VERSION: "86"
+    MARKETING_VERSION: 14.3.0
 
 packages:
   HausIOS:
@@ -52,6 +52,7 @@ targets:
       - package: HausIOS
         product: HausAppModel
       - target: HausNotificationService
+      - target: HausWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: chat.haus.ios
@@ -121,9 +122,18 @@ targets:
         # production. See docs/operations/ios-testflight.md.
         aps-environment: development
         com.apple.developer.usernotifications.communication: true
+        # Shared with the widget extension, which reads the snapshot the app
+        # writes there (specs/ios-widgets.md).
+        com.apple.security.application-groups:
+          - group.chat.haus.ios
     postBuildScripts:
       - name: Install precompiled iOS icon
         path: scripts/install-precompiled-icon.sh
+        basedOnDependencyAnalysis: false
+      # No declared outputs: Xcode would create their directory in Release
+      # builds too, which must carry nothing of the fixture.
+      - name: Install widget fixture avatars
+        path: scripts/install-widget-fixture-avatars.sh
         basedOnDependencyAnalysis: false
 
   HausNotificationService:
@@ -151,6 +161,64 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+
+  HausWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Sources/HausWidgets
+      # The widget draws with the app's own ghost, disc, monogram, palette,
+      # and type. Linking HausUI would carry the whole app UI into the
+      # extension, so it compiles just these self-contained files.
+      - path: Sources/HausUI/Kit/HausTone.swift
+      - path: Sources/HausUI/Kit/HausPalette.swift
+      - path: Sources/HausUI/Kit/HausTypeface.swift
+      - path: Sources/HausUI/Kit/HausFont.swift
+      - path: Sources/HausUI/Kit/CaptainMonogram.swift
+      - path: Sources/HausUI/Kit/CaptainMarkGeometry.swift
+      - path: Sources/HausUI/Platform/PlatformAppearance.swift
+      - path: Sources/HausUI/Platform/PlatformTypes.swift
+      - path: Sources/HausUI/Platform/HausRadius.swift
+      - path: Sources/HausUI/Platform/HausGhostPaths.swift
+      - path: Sources/HausUI/Platform/CompactRelativeTime.swift
+      - path: Sources/HausUI/ChannelIcon/SVGPathData.swift
+      - path: Sources/HausUI/ChannelIcon/SVGPathScanner.swift
+      - path: Sources/HausUI/Tasks/TaskActivityDisc.swift
+      - path: Sources/HausApp/Fonts/Inter-Regular.ttf
+        buildPhase: resources
+      - path: Sources/HausApp/Fonts/Inter-Medium.ttf
+        buildPhase: resources
+      - path: Sources/HausApp/Fonts/Inter-SemiBold.ttf
+        buildPhase: resources
+    dependencies:
+      - package: HausIOS
+        product: HausModels
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: chat.haus.ios.Widgets
+        SWIFT_VERSION: "6.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: false
+    info:
+      path: Config/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: Haus
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        UIAppFonts:
+          - Inter-Regular.ttf
+          - Inter-Medium.ttf
+          - Inter-SemiBold.ttf
+    entitlements:
+      path: Config/HausWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.chat.haus.ios
 
   HausRenderingTests:
     type: bundle.unit-test

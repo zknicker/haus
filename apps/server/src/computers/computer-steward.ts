@@ -19,19 +19,6 @@ export async function requireComputerSteward(
     return { ...computer, stewardUserId: member.id };
 }
 
-export async function requireComputerAttacher(
-    db: HausDatabase,
-    member: HausUser | null,
-    input: { computerId: string; serverId: string },
-    refusal: string
-) {
-    const { computer } = await readStewardedComputer(db, member, input);
-    if (!(member && computer.attachedByUserId === member.id)) {
-        throw new ComputerSetupDeniedError(refusal);
-    }
-    return { ...computer, attacherUserId: member.id };
-}
-
 export function isComputerSteward(
     role: string,
     attachedByUserId: string,

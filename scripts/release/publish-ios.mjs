@@ -24,6 +24,8 @@ import {
     appStoreConnectExportOptions,
     appStoreConnectUploadArgs,
     assertIOSReleaseTarget,
+    assertSignedEntitlements,
+    IOS_SIGNED_BUNDLES,
     parseIOSReleaseArgs,
 } from './ios-release-contract.mjs';
 import { assertReleaseLedger } from './release-ledger.mjs';
@@ -31,8 +33,6 @@ import { fail, readJson, repoRoot } from './release-utils.mjs';
 
 const iosRoot = path.join(repoRoot, 'apps', 'ios-swift');
 const projectPath = path.join(iosRoot, 'Haus.xcodeproj');
-const notificationServiceBundle = 'HausNotificationService.appex';
-const communicationEntitlement = 'com.apple.developer.usernotifications.communication';
 const args = parseArgs();
 
 if (args.help) {
@@ -125,7 +125,7 @@ async function main(input) {
     const ipaPath = findExportedIPA(exportPath);
     const exportedApp = extractExportedApp({ ipaPath, outputRoot });
     assertInstalledIOSIcon({ appDirectory: exportedApp, artifactDirectory: iconArtifactDirectory });
-    assertExportedCommunicationNotifications(exportedApp);
+    assertExportedBundles(exportedApp);
     run('xcrun', appStoreConnectUploadArgs(ipaPath));
 
     console.log(`Uploaded iOS ${input.version} (${input.buildNumber}) to App Store Connect`);
@@ -181,26 +181,29 @@ function extractExportedApp({ ipaPath, outputRoot }) {
 }
 
 /**
- * Avatar banners need both the embedded Notification Service extension and
- * the app's communication entitlement; a profile missing the capability
- * silently strips it at export.
+ * Every embedded extension is present and every bundle keeps the
+ * entitlements its features need (`IOS_SIGNED_BUNDLES`); a profile missing a
+ * capability silently strips it at export.
  */
-function assertExportedCommunicationNotifications(appDirectory) {
-    if (!existsSync(path.join(appDirectory, 'PlugIns', notificationServiceBundle))) {
-        fail(`exported IPA is missing PlugIns/${notificationServiceBundle}`);
-    }
-    const result = spawnSync('codesign', ['-d', '--entitlements', '-', '--xml', appDirectory], {
-        encoding: 'utf8',
-    });
-    if (result.status !== 0) {
-        fail('could not read the exported app entitlements');
-    }
-    const pattern = new RegExp(
-        `<key>${communicationEntitlement.replaceAll('.', '\\.')}</key>\\s*<true/>`,
-        'u'
-    );
-    if (!pattern.test(result.stdout)) {
-        fail(`exported app is not signed with ${communicationEntitlement}`);
+function assertExportedBundles(appDirectory) {
+    for (const bundle of IOS_SIGNED_BUNDLES) {
+        const bundleDirectory = path.join(appDirectory, bundle.path);
+        if (!existsSync(bundleDirectory)) {
+            fail(`exported IPA is missing ${bundle.path}`);
+        }
+        const result = spawnSync(
+            'codesign',
+            ['-d', '--entitlements', '-', '--xml', bundleDirectory],
+            { encoding: 'utf8' }
+        );
+        if (result.status !== 0) {
+            fail(`could not read the entitlements of ${bundle.path}`);
+        }
+        try {
+            assertSignedEntitlements(result.stdout, bundle);
+        } catch (error) {
+            fail(`exported ${error instanceof Error ? error.message : String(error)}`);
+        }
     }
 }
 
@@ -245,8 +248,10 @@ function buildArguments(input) {
 function verifyGeneratedProject() {
     const generatedPaths = [
         'apps/ios-swift/Config/Haus.entitlements',
+        'apps/ios-swift/Config/HausWidgets.entitlements',
         'apps/ios-swift/Config/Info.plist',
         'apps/ios-swift/Config/NotificationService-Info.plist',
+        'apps/ios-swift/Config/Widgets-Info.plist',
         'apps/ios-swift/Haus.xcodeproj',
     ];
     assertGeneratedPathsClean(generatedPaths);

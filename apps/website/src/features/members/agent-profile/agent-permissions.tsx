@@ -40,7 +40,7 @@ function ManageConnectionsRow({ agent, serverId }: { agent: Agent; serverId: str
             <ItemCard.Content>
                 <ItemCard.Title>Manage connections</ItemCard.Title>
                 <ItemCard.Description>
-                    Can turn connection access on and off for any Captain
+                    Can add connections to any Project and remove them
                 </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>

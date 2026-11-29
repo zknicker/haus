@@ -2,7 +2,6 @@ import type { AgentMachineChange, AgentMachineWait, ComputerAgentAccessScope } f
 import { type ComputerPresentation, computerLabel } from './presentation.ts';
 
 export interface MachineDevice extends ComputerPresentation {
-    agentAccessGrants: readonly { agentId: string }[];
     agentAccessScope: ComputerAgentAccessScope;
     attachedByCurrentUser: boolean;
     health: string;
@@ -27,9 +26,8 @@ export function machineOptions(input: {
         .filter(
             (device) =>
                 device.id === input.currentId ||
-                device.agentAccessScope === 'all' ||
-                device.attachedByCurrentUser ||
-                device.agentAccessGrants.some((grant) => grant.agentId === input.agentId)
+                device.agentAccessScope === 'shared' ||
+                device.attachedByCurrentUser
         )
         .map(
             (device) =>

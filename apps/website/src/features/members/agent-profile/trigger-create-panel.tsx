@@ -5,6 +5,8 @@ import * as React from 'react';
 import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { useServerGithubInstallations } from '../../../hooks/github/use-server-github-installations.ts';
 import { useTriggerCreate } from '../../../hooks/members/use-trigger-create.ts';
+import { useProjects } from '../../../hooks/projects/use-projects.ts';
+import { agentHomeProject } from '../../../lib/project-homes.ts';
 import {
     canCreateTrigger,
     refusalText,
@@ -44,10 +46,11 @@ export function TriggerCreatePanel({
 }) {
     const create = useTriggerCreate(serverId, agent.id);
     const installations = useServerGithubInstallations(serverId);
+    const projectId = agentHomeProject(useProjects(serverId).data ?? [], agent.id)?.chatId ?? null;
     // The access cache ages out over hours; a minute's resolution is plenty.
     const now = useRelativeNow(60_000);
     const options = installations.data
-        ? githubInstallationOptions(installations.data, { agentId: agent.id, now })
+        ? githubInstallationOptions(installations.data, { now, projectId })
         : [];
     const [draft, setDraft] = React.useState<TriggerDraft>({
         instruction: '',

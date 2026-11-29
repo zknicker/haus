@@ -55,7 +55,7 @@ export function useConnectionCredentials({
             : replaceHeaders.mutateAsync({ ...target, headers: credentials.headers }));
     };
     const replace = async (credentials: PendingCredentials) => {
-        if (connection && connection.affectedAgents.length > 0) {
+        if (connection && connection.projects.length > 0) {
             setPending(credentials);
             setEditor(null);
             requestConfirmation();

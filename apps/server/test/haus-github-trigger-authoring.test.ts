@@ -181,7 +181,7 @@ test('each authoring check refuses with a code that names the fix', async () => 
     });
 
     await harness.sql`
-        delete from agent_mcp_connection_grants where agent_id = ${world.agentId}
+        delete from project_mcp_connection_grants where connection_id = ${world.connectionId}
     `;
     await expect(
         create({ ...base, repositories: { scope: 'installation' } })
@@ -190,8 +190,9 @@ test('each authoring check refuses with a code that names the fix', async () => 
         message: expect.stringMatching(/^github_access_required: /u),
     });
     await harness.sql`
-        insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-        values (${world.serverId}, ${world.agentId}, ${world.connectionId})
+        insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        select server_id, home_project_id, ${world.connectionId} from agents
+        where server_id = ${world.serverId} and id = ${world.agentId}
     `;
 });
 

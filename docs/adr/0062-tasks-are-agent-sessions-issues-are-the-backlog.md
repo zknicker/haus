@@ -1,6 +1,6 @@
 ---
 status: accepted
-summary: A Task is one fresh agent session with its own chat, a Machine and a model, active or archived, with Capy's activity status (working, waiting, idle, failed, plus needs-you) and no state, priority, due date, labels, assignee or code; it has a title and a separate short id. An Issue is the backlog card, coded with its Project's key (GEN-12), with fixed states, one assignee (a person, a Captain or a Task) from which the woken agent is derived, compare-and-swap claiming, sub-issues, comments and activity. A Captain stays its own kind on the shared agent base, with one org-visible Captain chat (a human owner, per-person member and subscribed flags) that replaces per-person Captain DMs, and it never archives. Messages reach a Task as steer (the default), interrupt or queue, and a message from a person or a Captain to an archived Task unarchives and wakes it. A Task's Mac access is always its Captain's or starter's current grant. Workers and the Cursor and Claude cloud hand-off are deleted. Steps 2 to 6 land on main one by one and release together once they work end to end. No migration or compatibility code. Supersedes ADRs 0056, 0041 and 0044; amends 0053, 0055, 0057, 0058 and 0060. Accepted 2026-11-26. Amended 2026-11-28: crew turns end in a content-free crew finish for the Captain, and `haus task report` is deleted; a Task has no drive/ folder and reads and writes Drive through haus drive.
+summary: A Task is one fresh agent session with its own chat, a Machine and a model, active or archived, with Capy's activity status (working, waiting, idle, failed, plus needs-you) and no state, priority, due date, labels, assignee or code; it has a title and a separate short id. An Issue is the backlog card, coded with its Project's key (GEN-12), with fixed states, one assignee (a person, a Captain or a Task) from which the woken agent is derived, compare-and-swap claiming, sub-issues, comments and activity. A Captain stays its own kind on the shared agent base, with one org-visible Captain chat (a human owner, per-person member and subscribed flags) that replaces per-person Captain DMs, and it never archives. Messages reach a Task as steer (the default), interrupt or queue, and a message from a person or a Captain to an archived Task unarchives and wakes it. A Task's Mac access is always its Captain's or starter's current grant. Workers and the Cursor and Claude cloud hand-off are deleted. Steps 2 to 6 land on main one by one and release together once they work end to end. No migration or compatibility code. Supersedes ADRs 0056, 0041 and 0044; amends 0053, 0055, 0057, 0058 and 0060. Accepted 2026-11-26. Amended 2026-11-28: crew turns end in a content-free crew finish for the Captain, and `haus task report` is deleted; a Task has no drive/ folder and reads and writes Drive through haus drive. Amended 2026-11-29: connections are granted to a Project, not an agent, and every Captain and Task in the Project uses them.
 read_when:
   - changing what a Task is, how one starts, its chat, its Machine, its model, its activity status, archive or unarchive
   - adding or changing Issues, their states, assignee, claiming, sub-issues, comments, activity, or Issue codes
@@ -141,7 +141,11 @@ branches that outlived their reason.
     (person-started), checked at every dispatch and cut off on revoke. It never gets the "own
     Machine" pass Agent access gives a Captain, and a per-call target other than its Machine is
     refused. A Task whose Machine is offline parks at the turn boundary without holding a runner
-    slot.
+    slot. Amended 2026-11-29 ([ADR 0057](0057-agents-run-on-the-server-and-machines-run-their-tools.md#amendment-2026-11-29-access-is-a-device-setting)):
+    access is the Device's Private or Shared setting. A Task runs only on its own Machine, which
+    must allow it: Private allows the Tasks whose Machine it is, Shared allows any. The Captain's
+    or starter's access is checked when the Task starts, since that is when its Machine is
+    chosen, and any other target is still refused `task-machine-only`.
 
 13. **Archive frees, it does not retire.** It ends the process, deletes the session directory,
     kills background processes, releases the desktop lease, and removes clean worktrees, under a
@@ -241,6 +245,11 @@ Amended:
   disappears.
 - [ADR 0060](0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md): Task agents work in
   worktrees keyed by their agent id on the `haus/<shortId>-<slug>` branch; archive cleans them.
+- [ADR 0017](0017-integrations-are-mcp-servers.md) (*amended 2026-11-29*): connections are granted
+  to a Project, not an agent. Its Captains, by home Project, and every Task in it, crew and
+  person-started alike, use them, as Capy makes MCP servers a Project setting. Per-agent grants
+  are removed, because crew Tasks are their own agents and had none
+  ([specs/mcp.md](../../specs/mcp.md#agent-access)).
 
 Prompt: the Agent prompt's Tasks, Workers and DM text, the `task:KEY-n` and `dm:@human` targets,
 and the inbox formats change under the guarded prompt contract, with register rows and baseline

@@ -127,6 +127,41 @@ struct PushTapsTests {
         #expect(router.path(.projects).isEmpty)
     }
 
+    @Test("A widget row's link opens its Task in the Tasks tab, switching Servers first")
+    func taskLink() {
+        let taps = PushTaps()
+        let router = HausRouter()
+        taps.mount()
+        taps.receive(HausLink.task(serverID: "srv_b", taskID: "task_7"))
+
+        #expect(taps.route(into: router, activeServerID: "srv_a", memberServerIDs: ["srv_a", "srv_b"]) == .needsSwitch("srv_b"))
+        #expect(taps.route(into: router, activeServerID: "srv_b", memberServerIDs: ["srv_a", "srv_b"]) == .routed)
+        #expect(router.selectedTab == .tasks)
+        #expect(router.path(.tasks) == [.task(taskID: "task_7")])
+    }
+
+    @Test("The widget header's link opens the Tasks tab at its root")
+    func tasksLink() {
+        let taps = PushTaps()
+        let router = HausRouter()
+        taps.mount()
+        taps.receive(HausLink.tasks(serverID: "srv_a"))
+
+        #expect(taps.route(into: router, activeServerID: "srv_a", memberServerIDs: ["srv_a"]) == .routed)
+        #expect(router.selectedTab == .tasks)
+        #expect(router.path(.tasks).isEmpty)
+    }
+
+    @Test("A link for a Server the person left is dropped with a notice")
+    func lostServerLink() {
+        let taps = PushTaps()
+        taps.mount()
+        taps.receive(HausLink.tasks(serverID: "srv_gone"))
+
+        #expect(taps.route(into: HausRouter(), activeServerID: "srv_a", memberServerIDs: ["srv_a"]) == .dropped)
+        #expect(taps.notice == "That link is for a Server you're no longer in.")
+    }
+
     private func message(kind: String) -> [AnyHashable: Any] {
         [
             "chatId": "chat_product",

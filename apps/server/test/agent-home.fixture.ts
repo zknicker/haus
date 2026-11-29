@@ -1,3 +1,4 @@
+import type { SQL } from 'bun';
 import type { HausClient } from './haus-client.ts';
 
 type CreateAgentRequest = Parameters<HausClient['trpc']['agent']['create']['mutate']>[0];
@@ -11,6 +12,13 @@ export async function createHomedAgent(
     const homeProjectId =
         input.homeProjectId ?? (await ensureCaptainsProject(client, input.serverId));
     return await client.trpc.agent.create.mutate({ ...input, homeProjectId });
+}
+
+export async function readAgentHome(sql: SQL, agentId: string) {
+    const [row] = (await sql`
+        select home_project_id from agents where id = ${agentId}
+    `) as { home_project_id: string }[];
+    return row?.home_project_id ?? '';
 }
 
 export async function ensureCaptainsProject(client: HausClient, serverId: string) {

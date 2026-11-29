@@ -2,9 +2,11 @@ import { type McpConnection, type McpGrant, mcpSummarySchema } from '@haus/api';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
-    agentMcpConnectionGrantsTable,
     agentsTable,
+    chatsTable,
     mcpConnectionsTable,
+    projectMcpConnectionGrantsTable,
+    projectsTable,
 } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
@@ -14,6 +16,7 @@ import { McpDeniedError } from './errors.ts';
 import {
     ConnectionAdminRequiredError,
     McpGrantDisconnectedError,
+    McpGrantProjectArchivedError,
     McpGrantScopeError,
 } from './grant-errors.ts';
 
@@ -30,11 +33,11 @@ export async function listMcpConnections(
         .orderBy(asc(mcpConnectionsTable.name));
     const grants = await db
         .select({
-            agentId: agentMcpConnectionGrantsTable.agentId,
-            connectionId: agentMcpConnectionGrantsTable.connectionId,
+            connectionId: projectMcpConnectionGrantsTable.connectionId,
+            projectId: projectMcpConnectionGrantsTable.projectId,
         })
-        .from(agentMcpConnectionGrantsTable)
-        .where(eq(agentMcpConnectionGrantsTable.serverId, serverId));
+        .from(projectMcpConnectionGrantsTable)
+        .where(eq(projectMcpConnectionGrantsTable.serverId, serverId));
     // A pure read: icons resolve at write time and by startup repair, never here.
     return rows.map((row) =>
         shapeMcpConnection(
@@ -51,21 +54,21 @@ export type McpGrantAuthority =
     | { kind: 'agent'; agentId: string }
     | { kind: 'member'; member: HausUser | null };
 
-/** The human path (`mcp.setGrant`): only a Server Owner or Admin. */
-export async function setMcpGrant(
+/** The human path (`project.setConnection`): only a Server Owner or Admin. */
+export async function setProjectConnection(
     db: HausDatabase,
     member: HausUser | null,
     input: McpGrantChange
-): Promise<McpGrant> {
-    await writeMcpGrant(db, { kind: 'member', member }, input);
-    return { agentId: input.agentId, connectionId: input.connectionId };
+) {
+    await writeProjectConnection(db, { kind: 'member', member }, input);
+    return { connectionId: input.connectionId, projectId: input.projectId };
 }
 
 /**
  * The one grant write both paths share; they differ only in who is authorized. Returns whether
  * the grant changed, so a repeated grant or revoke reads as a no-op.
  */
-export async function writeMcpGrant(
+export async function writeProjectConnection(
     db: HausDatabase,
     authority: McpGrantAuthority,
     input: McpGrantChange
@@ -76,44 +79,63 @@ export async function writeMcpGrant(
         await lockServerRow(tx, input.serverId);
         await authorizeGrantChange(tx, authority, input.serverId);
         const [scope] = await tx
-            .select({ connected: mcpConnectionsTable.connected })
-            .from(agentsTable)
+            .select({
+                archivedAt: chatsTable.archivedAt,
+                connected: mcpConnectionsTable.connected,
+            })
+            .from(projectsTable)
+            .innerJoin(
+                chatsTable,
+                and(
+                    eq(chatsTable.serverId, projectsTable.serverId),
+                    eq(chatsTable.id, projectsTable.chatId),
+                    isNull(chatsTable.deletedAt)
+                )
+            )
             .innerJoin(
                 mcpConnectionsTable,
                 and(
-                    eq(mcpConnectionsTable.serverId, agentsTable.serverId),
+                    eq(mcpConnectionsTable.serverId, projectsTable.serverId),
                     eq(mcpConnectionsTable.id, input.connectionId)
                 )
             )
-            .where(and(eq(agentsTable.serverId, input.serverId), eq(agentsTable.id, input.agentId)))
+            .where(
+                and(
+                    eq(projectsTable.serverId, input.serverId),
+                    eq(projectsTable.chatId, input.projectId)
+                )
+            )
             .limit(1);
         if (!scope) {
             throw new McpGrantScopeError();
+        }
+        if (scope.archivedAt) {
+            throw new McpGrantProjectArchivedError();
         }
         if (input.enabled && !scope.connected) {
             throw new McpGrantDisconnectedError();
         }
         const key = {
-            agentId: input.agentId,
             connectionId: input.connectionId,
+            projectId: input.projectId,
             serverId: input.serverId,
         };
         const written = input.enabled
             ? await tx
-                  .insert(agentMcpConnectionGrantsTable)
+                  .insert(projectMcpConnectionGrantsTable)
                   .values(key)
                   .onConflictDoNothing()
-                  .returning({ agentId: agentMcpConnectionGrantsTable.agentId })
+                  .returning({ projectId: projectMcpConnectionGrantsTable.projectId })
             : await tx
-                  .delete(agentMcpConnectionGrantsTable)
+                  .delete(projectMcpConnectionGrantsTable)
                   .where(
                       and(
-                          eq(agentMcpConnectionGrantsTable.serverId, input.serverId),
-                          eq(agentMcpConnectionGrantsTable.agentId, input.agentId),
-                          eq(agentMcpConnectionGrantsTable.connectionId, input.connectionId)
+                          eq(projectMcpConnectionGrantsTable.serverId, input.serverId),
+                          eq(projectMcpConnectionGrantsTable.projectId, input.projectId),
+                          eq(projectMcpConnectionGrantsTable.connectionId, input.connectionId)
                       )
                   )
-                  .returning({ agentId: agentMcpConnectionGrantsTable.agentId });
+                  .returning({ projectId: projectMcpConnectionGrantsTable.projectId });
         return { changed: written.length > 0 };
     });
 }
@@ -132,7 +154,9 @@ async function authorizeGrantChange(
     }
     const access = await requireServerMembership(tx, authority.member, serverId);
     if (!authority.member || (access.role !== 'owner' && access.role !== 'admin')) {
-        throw new McpDeniedError('Only a Server Owner or Admin can change Agent access.');
+        throw new McpDeniedError(
+            'Only a Server Owner or Admin can change a Project’s connections.'
+        );
     }
 }
 

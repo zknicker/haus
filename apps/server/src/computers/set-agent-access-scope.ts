@@ -17,17 +17,16 @@ export async function setAgentAccessScope(
         if (computer.agentAccessScope === input.scope) {
             return { barred: [], computerId: computer.id };
         }
-        if (input.scope === 'all' && computer.attachedByUserId !== computer.stewardUserId) {
+        if (input.scope === 'shared' && computer.attachedByUserId !== computer.stewardUserId) {
             throw new ComputerSetupDeniedError(
-                'Only the person who attached this Device can let every Captain use it.'
+                'Only the person who attached this Device can make it Shared.'
             );
         }
         await tx
             .update(computersTable)
             .set({ agentAccessScope: input.scope })
             .where(eq(computersTable.id, computer.id));
-        const barred =
-            input.scope === 'selected' ? await readAgentsBarredFrom(tx, computer.id) : [];
+        const barred = input.scope === 'private' ? await readAgentsBarredFrom(tx, computer.id) : [];
         return { barred, computerId: computer.id };
     });
 }

@@ -1,7 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentsTable, computerAgentAccessTable, computersTable } from '../postgres/schema.ts';
-import { readTaskSession, taskMayUse } from './task-access.ts';
+import { agentsTable, computersTable } from '../postgres/schema.ts';
+import { readTaskSession } from './task-access.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
@@ -19,18 +19,13 @@ export async function readAgentAccess(
     input: { agentId: string; computerId: string; serverId: string }
 ) {
     const task = await readTaskSession(db, input);
-    if (task) {
-        if (task.computerId !== input.computerId) {
-            const access: AgentAccess = 'task-machine-only';
-            return access;
-        }
-        return (await taskMayUse(db, task, (captainId) =>
-            captainAllowedOn(db, { ...input, agentId: captainId })
-        ))
-            ? 'allowed'
-            : 'no-access';
+    if (task && task.computerId !== input.computerId) {
+        const access: AgentAccess = 'task-machine-only';
+        return access;
     }
-    return (await captainAllowedOn(db, input)) ? 'allowed' : 'no-access';
+    const allowed = task ? !task.archived : await captainAllowedOn(db, input);
+    const access: AgentAccess = allowed ? 'allowed' : 'no-access';
+    return access;
 }
 
 export async function readAccessibleComputerIds(
@@ -39,29 +34,26 @@ export async function readAccessibleComputerIds(
 ) {
     const task = await readTaskSession(db, input);
     if (task) {
-        const allowed = await isAgentAllowedOn(db, { ...input, computerId: task.computerId });
-        return new Set(allowed ? [task.computerId] : []);
+        return new Set(task.archived ? [] : [task.computerId]);
     }
     const rows = await db
         .select({
             computerId: computersTable.id,
-            granted: computerAgentAccessTable.agentId,
+            machineId: agentsTable.computerId,
             scope: computersTable.agentAccessScope,
         })
         .from(computersTable)
-        .leftJoin(
-            computerAgentAccessTable,
+        .innerJoin(
+            agentsTable,
             and(
-                eq(computerAgentAccessTable.computerId, computersTable.id),
-                eq(computerAgentAccessTable.agentId, input.agentId)
+                eq(agentsTable.serverId, computersTable.serverId),
+                eq(agentsTable.id, input.agentId),
+                eq(agentsTable.kind, 'captain'),
+                isNull(agentsTable.retiredAt)
             )
         )
         .where(eq(computersTable.serverId, input.serverId));
-    return new Set(
-        rows
-            .filter((row) => row.scope === 'all' || row.granted !== null)
-            .map(({ computerId }) => computerId)
-    );
+    return new Set(rows.filter(reaches).map(({ computerId }) => computerId));
 }
 
 export async function readAgentsBarredFrom(db: Reader, computerId: string) {
@@ -92,7 +84,7 @@ async function captainAllowedOn(
 ) {
     const [row] = await db
         .select({
-            granted: computerAgentAccessTable.agentId,
+            computerId: computersTable.id,
             machineId: agentsTable.computerId,
             scope: computersTable.agentAccessScope,
         })
@@ -104,13 +96,6 @@ async function captainAllowedOn(
                 eq(computersTable.id, input.computerId)
             )
         )
-        .leftJoin(
-            computerAgentAccessTable,
-            and(
-                eq(computerAgentAccessTable.computerId, computersTable.id),
-                eq(computerAgentAccessTable.agentId, agentsTable.id)
-            )
-        )
         .where(
             and(
                 eq(agentsTable.serverId, input.serverId),
@@ -120,8 +105,9 @@ async function captainAllowedOn(
             )
         )
         .limit(1);
-    if (!row) {
-        return false;
-    }
-    return row.machineId === input.computerId || row.scope === 'all' || row.granted !== null;
+    return row ? reaches(row) : false;
+}
+
+function reaches(row: { computerId: string; machineId: string | null; scope: string }) {
+    return row.machineId === row.computerId || row.scope === 'shared';
 }

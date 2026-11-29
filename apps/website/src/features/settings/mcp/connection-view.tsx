@@ -1,4 +1,4 @@
-import type { Agent, McpConnection as ServerMcpConnection } from '@haus/api';
+import type { Project, McpConnection as ServerMcpConnection } from '@haus/api';
 import { AlertDialog, Button } from '@heroui/react';
 import type { McpConnection } from './mcp-server-shared.ts';
 
@@ -42,14 +42,11 @@ export function ConnectionTrustDialog({
 
 export function toConnectionView(
     connection: ServerMcpConnection,
-    agents: Agent[] = []
+    projects: readonly Project[] = []
 ): McpConnection {
-    const grantedAgentIds = new Set(connection.grants.map((grant) => grant.agentId));
+    const grantedProjectIds = new Set(connection.grants.map((grant) => grant.projectId));
     return {
         accountLabel: connection.accountLabel,
-        affectedAgents: agents
-            .filter((agent) => grantedAgentIds.has(agent.id))
-            .map((agent) => ({ id: agent.id, name: agent.displayName })),
         auth: connection.auth,
         builtIn: connection.preset !== null,
         connected: connection.connected,
@@ -58,6 +55,9 @@ export function toConnectionView(
         id: connection.id,
         name: connection.name,
         preset: connection.preset,
+        projects: projects
+            .filter((project) => grantedProjectIds.has(project.chatId))
+            .map((project) => ({ id: project.chatId, name: project.name })),
         summary: connection.summary,
         url: connection.url,
     };

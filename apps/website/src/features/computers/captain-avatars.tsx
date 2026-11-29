@@ -1,8 +1,13 @@
 import { Avatar, AvatarGroup, Tooltip } from '@heroui/react';
 import { getEntityInitials } from '../../components/ui/entity-avatar.tsx';
-import type { AccessCaptain } from './agent-access-model.ts';
 
-export function CaptainAvatars({ captains }: { captains: readonly AccessCaptain[] }) {
+export interface AvatarCaptain {
+    avatarUrl: string | null;
+    displayName: string;
+    id: string;
+}
+
+export function CaptainAvatars({ captains }: { captains: readonly AvatarCaptain[] }) {
     return (
         <AvatarGroup
             aria-label={`Captains with access: ${captains.map((captain) => captain.displayName).join(', ')}`}

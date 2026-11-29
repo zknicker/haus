@@ -19,13 +19,13 @@ export interface GithubTriggerDraft {
 
 /** Why an active installation cannot take a Trigger for this Agent yet. */
 export type GithubInstallationBlocker =
-    | 'agent_access_required'
+    | 'project_access_required'
     | 'connect_github'
     | 'sign_in_required';
 
 /** The part of a GitHub connection that decides whether an Agent may author on it. */
 type GithubConnectionAccess = Pick<McpConnection, 'connected' | 'id'> & {
-    grants: readonly Pick<McpConnection['grants'][number], 'agentId'>[];
+    grants: readonly Pick<McpConnection['grants'][number], 'projectId'>[];
 };
 
 /** One active installation the form lists, with what stops this Agent using it. */
@@ -44,7 +44,7 @@ const githubAccessFreshForMs = 24 * 60 * 60 * 1000;
 /**
  * The active installations, each checked the way the Server checks authoring:
  * its GitHub connection is signed in, its access cache is fresh, and the
- * Agent holds a grant on that connection. Suspended and removed installations
+ * Agent's Project has that connection. Suspended and removed installations
  * are not offered at all.
  */
 export function githubInstallationOptions(
@@ -52,7 +52,7 @@ export function githubInstallationOptions(
         connections: readonly GithubConnectionAccess[];
         installations: readonly GithubInstallation[];
     },
-    context: { agentId: string; now: number }
+    context: { now: number; projectId: string | null }
 ): GithubInstallationOption[] {
     return data.installations
         .filter((installation) => installation.status === 'active')
@@ -85,8 +85,8 @@ export function githubInstallationRemedy(
             return 'Connect GitHub in Settings → Connections';
         case 'sign_in_required':
             return 'Sign in to GitHub again in Settings → Connections';
-        case 'agent_access_required':
-            return `Grant ${agentName} access under the GitHub connection’s Captain access`;
+        case 'project_access_required':
+            return `Add GitHub to ${agentName}’s Project in its Project settings → Connections`;
         default:
             return blocker satisfies never;
     }
@@ -132,7 +132,7 @@ export function githubScopeSummary(view: Pick<GithubTriggerView, 'repositories'>
 }
 
 const problemTitles: Record<GithubTriggerProblem, string> = {
-    agent_access_revoked: 'Captain access revoked',
+    agent_access_revoked: 'Project access removed',
     installation_removed: 'Installation removed',
     installation_suspended: 'Installation suspended',
     permissions_missing: 'Permissions missing',
@@ -160,7 +160,7 @@ export function githubProblemFix(
         case 'permissions_missing':
             return `The installation on ${context.login} has not accepted a permission these events need. An owner must accept the Haus App’s permission update on GitHub.`;
         case 'agent_access_revoked':
-            return `${context.agentName} no longer has access to the GitHub connection. Turn it back on under the connection’s Captain access.`;
+            return `${context.agentName}’s Project no longer has the GitHub connection. Add it back in Project settings → Connections.`;
         case 'sign_in_required':
             return 'GitHub needs a fresh sign-in. Sign in again from Settings → Connections → GitHub.';
         default:
@@ -171,7 +171,7 @@ export function githubProblemFix(
 function installationBlocker(
     installation: GithubInstallation,
     connections: readonly GithubConnectionAccess[],
-    context: { agentId: string; now: number }
+    context: { now: number; projectId: string | null }
 ): GithubInstallationBlocker | null {
     const connection = connections.find((candidate) => candidate.id === installation.connectionId);
     if (!connection?.connected) {
@@ -181,7 +181,7 @@ function installationBlocker(
     if (synced === null || context.now - synced > githubAccessFreshForMs) {
         return 'sign_in_required';
     }
-    return connection.grants.some((grant) => grant.agentId === context.agentId)
+    return connection.grants.some((grant) => grant.projectId === context.projectId)
         ? null
-        : 'agent_access_required';
+        : 'project_access_required';
 }

@@ -1,16 +1,10 @@
 import { ItemCardGroup } from '@heroui-pro/react';
 import { Separator } from '@heroui/react';
 import { useLocation } from 'react-router-dom';
-import { useAgents } from '../../hooks/members/use-agents.ts';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
-import { agentAccessView } from './agent-access-model.ts';
 import { supportsComputerUse } from './computer-use-model.ts';
 import { ComputerUseStop } from './computer-use-stop.tsx';
-import {
-    CaptainAccessRow,
-    CaptainAccessUnresolved,
-    ComputerUseRow,
-} from './device-access-rows.tsx';
+import { ComputerUseRow, SharedAccessRow } from './device-access-rows.tsx';
 import { computerLabel } from './presentation.ts';
 
 const accessSectionId = 'access';
@@ -24,13 +18,11 @@ export function ComputerAccessSection({
 }) {
     const computers = useComputers(serverId);
     const computer = computers.data?.find((candidate) => candidate.id === computerId);
-    const agents = useAgents(serverId);
     const location = useLocation();
     if (!computer) {
         return null;
     }
     const computerUse = supportsComputerUse(computer);
-    const deviceKind = computerUse ? 'Mac' : 'device';
 
     return (
         <section
@@ -49,22 +41,11 @@ export function ComputerAccessSection({
                     />
                 ) : null}
                 <ItemCardGroup>
-                    {agents.data ? (
-                        <CaptainAccessRow
-                            computer={computer}
-                            deviceKind={deviceKind}
-                            serverId={serverId}
-                            view={agentAccessView({
-                                agents: agents.data,
-                                computerId,
-                                grants: computer.agentAccessGrants,
-                            })}
-                        />
-                    ) : (
-                        <CaptainAccessUnresolved
-                            onRetry={agents.isError ? () => void agents.refetch() : null}
-                        />
-                    )}
+                    <SharedAccessRow
+                        computer={computer}
+                        deviceKind={computerUse ? 'Mac' : 'device'}
+                        serverId={serverId}
+                    />
                     {computerUse ? (
                         <>
                             <Separator />

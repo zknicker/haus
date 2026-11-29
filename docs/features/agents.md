@@ -29,9 +29,9 @@ new Machine for each Captain on it instead of refusing
 ([Drive folder](../../specs/drive-folder.md#when-the-machine-changes),
 [ADR 0057's amendment](../adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md#amendment-2026-11-23-the-machine-replaces-the-home-computer)).
 A Computer's attacher may create an Agent there, and so may any Owner or Admin
-when that Computer allows All Captains on this Server. A tool call may also
+when that Computer is Shared. A tool call may also
 name another Computer with its `computer` field, and it runs there when that
-Computer's Agent access allows the Agent ([Computer use](computer-use.md#access)). The App changes
+Computer is Shared ([Computer use](computer-use.md#access)). The App changes
 desired configuration through Server APIs; it never chooses workspace paths or
 writes Computer-local files.
 
@@ -116,8 +116,8 @@ factory-managed skill is `visuals`; see [Skills](skills.md).
   Computer's detail for remediation; it never substitutes another Computer.
 - Skills are independent Agent-owned copies. An Owner or Admin imports a host
   bundle into one Agent library from the Agent's Skills section.
-- MCP connections are Server-owned; Agent-level grants choose which
-  connections the Agent may use.
+- MCP connections are Server-owned; each Project chooses which of them
+  its Captains and Tasks may use.
 - Every active Agent is already present in the Direct messages sidebar; there
   is no Create DM action or Agent picker.
 

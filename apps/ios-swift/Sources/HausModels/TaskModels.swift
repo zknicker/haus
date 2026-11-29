@@ -66,6 +66,23 @@ public enum TaskActivityStatus: Hashable, Sendable, CaseIterable {
     case failed
     case idle
 
+    /// The order every Task list groups by: the Tasks that need the reader
+    /// first, then working, waiting, failed, and idle.
+    public static let listOrder: [TaskActivityStatus] = [.needsYou, .working, .waiting, .failed, .idle]
+
+    public init(activity: TaskActivity, needsYou: Bool) {
+        if needsYou {
+            self = .needsYou
+            return
+        }
+        self = switch activity {
+        case .working: .working
+        case .waiting: .waiting
+        case .idle: .idle
+        case .failed: .failed
+        }
+    }
+
     public var label: String {
         switch self {
         case .needsYou: "Needs you"
@@ -164,14 +181,18 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         )
     }
 
-    public var status: TaskActivityStatus {
-        if needsYou { return .needsYou }
-        return switch activity {
-        case .working: .working
-        case .waiting: .waiting
-        case .idle: .idle
-        case .failed: .failed
+    /// The web App's `orderTasksForPage`: newest first by when each started,
+    /// or for archived Tasks when each was archived.
+    public static func pageOrdered(_ tasks: [TaskRecord]) -> [TaskRecord] {
+        tasks.sorted { left, right in
+            let leftAt = left.archivedAt ?? left.createdAt
+            let rightAt = right.archivedAt ?? right.createdAt
+            return leftAt == rightAt ? left.shortID < right.shortID : leftAt > rightAt
         }
+    }
+
+    public var status: TaskActivityStatus {
+        TaskActivityStatus(activity: activity, needsYou: needsYou)
     }
 
     enum CodingKeys: String, CodingKey {

@@ -16,10 +16,11 @@ headers and performs typed tRPC HTTP operations and SSE subscriptions directly.
 
 | Target | Owns |
 | --- | --- |
-| `HausModels` | Wire models, procedure descriptors, the transcript cache (`TranscriptStore`), realtime reconciliation, and the per-Server launch snapshot (`LaunchSnapshotStore`). |
+| `HausModels` | Wire models, procedure descriptors, the transcript cache (`TranscriptStore`), realtime reconciliation, and the per-Server launch snapshot (`LaunchSnapshotStore`), and the widget snapshot (`WidgetSnapshotStore`). |
 | `HausTransport` | Native auth, the tRPC client, and SSE subscriptions. |
 | `HausAppModel` | App state by product noun: `ChatsModel`, `TasksModel`, `CaptainsModel`, `WorkersModel`, `DriveModel`, `SettingsModel`, plus the Server lifecycle (`ServerScope`, `ServerLifecycle`) and `ComposerDraftStore`. Tested in `HausAppModelTests`. |
 | `HausUI` | Screens and components. It knows nothing of the network. |
+| `Sources/HausWidgets` | The My Tasks widget extension. It reads the App Group snapshot the app writes ([`specs/ios-widgets.md`](../../specs/ios-widgets.md)); a Debug app launched with `HAUS_WIDGET_FIXTURE=1` writes a fixture for it. |
 | `Sources/HausApp` | The app target. `HausStore` is the composition root: it owns the models, the shared `TRPCClient` and transcripts, the realtime streams, and the memoized Chat projections, and adapts them to `HausUI`. |
 
 - **Models.** Each model owns its reads and applies the realtime effects of

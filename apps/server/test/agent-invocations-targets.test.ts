@@ -35,9 +35,9 @@ beforeAll(async () => {
     await runner.next(frameOfType('runner-hello-accepted'));
     studio = await connectComputer(setup.harness, setup.computerCredential);
     laptop = await connectComputer(setup.harness, laptopCredential);
-    await setup.owner.trpc.computer.grantAgentAccess.mutate({
-        agentId: setup.agentId,
+    await setup.owner.trpc.computer.setAgentAccessScope.mutate({
         computerId: laptopId,
+        scope: 'shared',
         serverId: setup.serverId,
     });
 });

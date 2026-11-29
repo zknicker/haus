@@ -8,8 +8,7 @@ import {
 
 const device = (id: string, name: string, overrides: Partial<MachineDevice> = {}) =>
     ({
-        agentAccessGrants: [],
-        agentAccessScope: 'selected',
+        agentAccessScope: 'private',
         architecture: 'arm64',
         attachedByCurrentUser: false,
         health: 'healthy',
@@ -19,28 +18,21 @@ const device = (id: string, name: string, overrides: Partial<MachineDevice> = {}
         ...overrides,
     }) satisfies MachineDevice;
 
-test('a Captain may move only to its Machine, a Device that allows it, or one the viewer attached', () => {
+test('a Captain may move only to its Machine, a Shared Device, or one the viewer attached', () => {
     const options = machineOptions({
         agentId: 'agt_cove',
         currentId: 'cmp_mini',
         devices: [
             device('cmp_mini', 'Mac mini'),
-            device('cmp_granted', 'Studio', {
-                agentAccessGrants: [{ agentId: 'agt_cove' }],
-                health: 'offline',
-            }),
-            device('cmp_everyone', 'Shared', { agentAccessScope: 'all' }),
+            device('cmp_everyone', 'Studio', { agentAccessScope: 'shared', health: 'offline' }),
             device('cmp_mine', 'Zach’s MacBook Pro', { attachedByCurrentUser: true }),
-            device('cmp_other', 'Ada’s MacBook', {
-                agentAccessGrants: [{ agentId: 'agt_peer' }],
-            }),
+            device('cmp_other', 'Ada’s MacBook'),
         ],
     });
 
     expect(options).toEqual([
         { id: 'cmp_mini', label: 'Mac mini', online: true },
-        { id: 'cmp_granted', label: 'Studio', online: false },
-        { id: 'cmp_everyone', label: 'Shared', online: true },
+        { id: 'cmp_everyone', label: 'Studio', online: false },
         { id: 'cmp_mine', label: 'Zach’s MacBook Pro', online: true },
     ]);
 });

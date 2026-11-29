@@ -120,11 +120,11 @@ test('twenty-five matching Triggers all fire from one delivery', async () => {
 test('a grant revoked while a delivery waits for the Server lock stops it firing', async () => {
     const triggerId = await insertGithubTrigger(harness, world, { events: failureEvents });
     const { promise: released, resolve: release } = Promise.withResolvers<void>();
-    // A grant mutation holds the Server lock, as `mcp.setGrant` now does.
+    // A grant mutation holds the Server lock, as `project.setConnection` does.
     const revoking = harness.sql.begin(async (tx) => {
         await tx`select id from servers where id = ${world.serverId} for update`;
         await released;
-        await tx`delete from agent_mcp_connection_grants where agent_id = ${world.agentId}`;
+        await tx`delete from project_mcp_connection_grants where project_id = ${world.projectId}`;
     });
     const guid = randomUUID();
     const ingesting = ingestGithubDelivery(
@@ -139,27 +139,27 @@ test('a grant revoked while a delivery waits for the Server lock stops it firing
     expect(await problemOf(triggerId)).toBe('agent_access_revoked');
 
     await harness.sql`
-        insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-        values (${world.serverId}, ${world.agentId}, ${world.connectionId})
+        insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        values (${world.serverId}, ${world.projectId}, ${world.connectionId})
     `;
     await deleteTriggers([triggerId]);
 });
 
-test('revoking Agent access commits only after the Server lock frees', async () => {
+test('removing a Project connection commits only after the Server lock frees', async () => {
     const { promise: released, resolve: release } = Promise.withResolvers<void>();
     const holding = harness.sql.begin(async (tx) => {
         await tx`select id from servers where id = ${world.serverId} for update`;
         await released;
     });
-    const granting = world.owner.trpc.mcp.setGrant.mutate({
-        agentId: world.agentId,
+    const granting = world.owner.trpc.project.setConnection.mutate({
         connectionId: world.connectionId,
         enabled: false,
+        projectId: world.projectId,
         serverId: world.serverId,
     });
     await waitForLockWaiter();
     const grantsWhileLocked = await harness.sql`
-        select agent_id from agent_mcp_connection_grants where agent_id = ${world.agentId}
+        select project_id from project_mcp_connection_grants where project_id = ${world.projectId}
     `;
     release();
     await holding;
@@ -167,13 +167,13 @@ test('revoking Agent access commits only after the Server lock frees', async () 
     expect(grantsWhileLocked).toHaveLength(1);
     expect(
         await harness.sql`
-            select agent_id from agent_mcp_connection_grants where agent_id = ${world.agentId}
+            select project_id from project_mcp_connection_grants where project_id = ${world.projectId}
         `
     ).toHaveLength(0);
-    await world.owner.trpc.mcp.setGrant.mutate({
-        agentId: world.agentId,
+    await world.owner.trpc.project.setConnection.mutate({
         connectionId: world.connectionId,
         enabled: true,
+        projectId: world.projectId,
         serverId: world.serverId,
     });
 });
@@ -210,7 +210,7 @@ test('a lost grant or a stale access cache puts matches into a problem instead o
         update github_trigger_configs set problem = null, problem_since = null where trigger_id = ${triggerId}
     `;
     await harness.sql`
-        delete from agent_mcp_connection_grants where agent_id = ${world.agentId}
+        delete from project_mcp_connection_grants where project_id = ${world.projectId}
     `;
     const revoked = randomUUID();
     await ingestGithubDelivery(dependencies(delivery), {

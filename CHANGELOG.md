@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.8.0 - 2026-11-29
+
+- Connections belong to a Project. Project settings → Connections chooses them, and the Project's Captains and every Task in it, crew or person-started, can use them. A crew Task now reaches the same connections as its Captain. Each Project starts with every connection its Captains had.
+- Each device has two switches under Access: Shared lets every agent on the Server run tools there (off keeps it to Captains and Tasks whose Machine it is), and Computer use lets those agents see the screen and use apps. The per-Captain list is gone.
+- Server 30.5.0, Haus Computer 27.1.0 and Haus Agent 18.4.0 publish together. Haus Agent 18.4.0 grants connections with `haus connection grant --project`. The deploy applies migrations 0167 and 0168, and production's grants and device settings are carried over by hand right after. Haus for Desktop and Haus for iPhone are unchanged.
+
+## v31.7.0 - 2026-11-29
+
+- Haus for iPhone has a My Tasks widget for the Home Screen in small, medium and large, and for the Lock Screen. It lists the Tasks you follow, with each one's Captain, its status and its age, and Tasks that need you come first. Tapping a Task opens it in Haus.
+- The widget shows what Haus last loaded, so it stays current while you use the app and refreshes the next time you open it.
+- Haus for iPhone 14.3.0 (build 86) publishes alone. The Server, Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.6.0 - 2026-11-29
 
 - My tasks lists the Tasks you follow, on desktop and iPhone: ones you started, posted in or were mentioned in, and any you followed by hand. A Captain's crew Task shows up there once you're part of it. Following or unfollowing a Task moves it in or out of the list right away.

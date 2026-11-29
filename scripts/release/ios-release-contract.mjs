@@ -1,6 +1,44 @@
 import path from 'node:path';
 import { isSemver } from './release-utils.mjs';
 
+export const IOS_APP_GROUP = 'group.chat.haus.ios';
+
+/**
+ * Every signed bundle the exported IPA must carry, by its path inside the
+ * app, with the entitlements it must be signed with. Avatar banners need the
+ * Notification Service and the app's communication entitlement; the widget
+ * reads the snapshot the app writes to the shared App Group. A profile
+ * regenerated without a capability strips it silently at export.
+ */
+export const IOS_SIGNED_BUNDLES = Object.freeze([
+    Object.freeze({
+        appGroups: [IOS_APP_GROUP],
+        booleans: ['com.apple.developer.usernotifications.communication'],
+        path: '.',
+    }),
+    Object.freeze({ appGroups: [], booleans: [], path: 'PlugIns/HausNotificationService.appex' }),
+    Object.freeze({ appGroups: [IOS_APP_GROUP], booleans: [], path: 'PlugIns/HausWidgets.appex' }),
+]);
+
+/**
+ * Throws unless `entitlementsXML`, the `codesign -d --entitlements - --xml`
+ * output for `bundle.path`, grants each boolean and lists each App Group.
+ */
+export function assertSignedEntitlements(entitlementsXML, bundle) {
+    for (const key of bundle.booleans) {
+        const granted = new RegExp(`<key>${escapeRegExp(key)}</key>\\s*<true/>`, 'u');
+        if (!granted.test(entitlementsXML)) {
+            throw new Error(`${bundle.path} is not signed with ${key}`);
+        }
+    }
+    const groups = signedAppGroups(entitlementsXML);
+    for (const group of bundle.appGroups) {
+        if (!groups.includes(group)) {
+            throw new Error(`${bundle.path} is not signed with App Group ${group}`);
+        }
+    }
+}
+
 export function assertIOSReleaseTarget(release, version, buildNumber) {
     const ios = release?.targets?.ios;
     if (!(ios && typeof ios === 'object' && !Array.isArray(ios))) {
@@ -145,6 +183,20 @@ function readBuildNumber(argv) {
 
     const value = Number.parseInt(raw, 10);
     return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+function signedAppGroups(entitlementsXML) {
+    const array =
+        /<key>com\.apple\.security\.application-groups<\/key>\s*<array>([\s\S]*?)<\/array>/u.exec(
+            entitlementsXML
+        );
+    return array
+        ? [...array[1].matchAll(/<string>([^<]*)<\/string>/gu)].map((match) => match[1])
+        : [];
+}
+
+function escapeRegExp(value) {
+    return value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 }
 
 function assertPlistToken(name, value) {

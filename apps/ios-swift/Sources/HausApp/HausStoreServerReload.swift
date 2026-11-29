@@ -138,6 +138,9 @@ extension HausStore {
     private func loadDeferredServerState(serverID: String) async {
         async let badge: Void = refreshIconBadge()
         await loadComputers(serverID: serverID)
+        // The widget snapshot stands on the active Tasks even when Home,
+        // which reads them, never mounts.
+        if tasks.activeTasks == nil { await tasks.refreshActiveTasks() }
         await badge
     }
 

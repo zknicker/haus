@@ -1,9 +1,9 @@
 ---
-summary: Server settings for remote MCP accounts, the built-in GitHub connection and its installations, and connection-level Agent access.
+summary: Server settings for remote MCP accounts, the built-in GitHub connection and its installations, and which Projects use each connection.
 read_when:
   - changing Settings -> Connections
   - adding an MCP preset
-  - changing connect, reconnect, disconnect, or Agent access behavior
+  - changing connect, reconnect, disconnect, or a Project's connections
   - changing GitHub sign-in, installations, or what removing a GitHub connection does
 ---
 
@@ -97,9 +97,9 @@ Vercel is not a built-in connection. Previously saved Vercel accounts remain cus
 connections, retaining their credentials and Agent grants. Its official MCP requires approval of
 Haus's hosted OAuth callback before web sign-in can work.
 
-**Disconnect account** warns which Agents lose access, then clears active credentials, discovered
+**Disconnect account** warns which Projects lose access, then clears active credentials, discovered
 tools, and grants while keeping the MCP entry; a GitHub connection keeps its installations, and
-its Triggers pause until an Agent is granted again. **Remove from Haus** deletes that entry and its
+its Triggers pause until the owning Agent's Project has it again. **Remove from Haus** deletes that entry and its
 saved credentials, including for preset accounts; for GitHub it first removes every installation
 from Haus, pausing their Triggers with one notice to each owning Agent. Only these two actions
 remove Agent access. Signing in again uses the same connection and can reuse its configured OAuth
@@ -115,23 +115,28 @@ drops the dead tokens and marks the connection **Sign in required**. Its Agent g
 but give no tools until someone signs in again, then apply as before. A momentary outage, where the
 saved sign-in is still intact, leaves the connection connected and retries.
 
-Each Agent profile shows one switch per connected MCP server. Turning it on grants that Agent all
-tools exposed by the connection. The tool names are read-only context, not individual permission
+Connections belong to a Project, as in Capy. Each Project's settings page has a **Connections**
+section with one switch per connected MCP server that offers tools; a connection's own page has
+the same switches the other way round, one per Project under **Project access**. Turning one on
+gives every agent in that Project all tools the connection exposes: its Captains and every Task
+in it, whether a Captain or a person started the Task. An Owner or Admin flips the switches; a
+Member sees them disabled. The tool names are read-only context, not individual permission
 controls. A connection grant also covers tools the service adds later. Haus Server keeps the list
-current in the background and listens for tool changes; no manual refresh is needed. Access changes take effect on the Agent's next MCP discovery or call without resetting
-its conversation.
+current in the background and listens for tool changes; no manual refresh is needed. Changes take
+effect on each agent's next MCP discovery or call without resetting its conversation, and moving a
+Captain to another Project gives it that Project's connections. The Captain panel shows no
+connections of its own.
 
 **Agent connection admins.** An Owner or Admin makes an Agent a connection admin by turning on
 **Manage connections** on the Agent profile's **Permissions** page, opened from the profile's
-`···` menu ("Can turn connection access on and off for any Captain"); Members do not see
-Permissions. A
-connection admin Agent manages the same switches from chat with `haus connection list`, `grant`,
-and `revoke`, for any Agent on the Server, itself included. It cannot add, sign in to, disconnect,
-or remove connections, and it cannot make another Agent a connection admin. Other Agents that run
-these commands are told to ask an Owner or Admin. Each Agent-made change is logged with the acting
-Agent, target Agent, and connection ids. See [Connections API](../api/connections.md#agent-connection-admins).
+`···` menu; Members do not see Permissions. A connection admin Agent manages the same switches
+from chat with `haus connection list`, `grant --project`, and `revoke --project`, for any Project
+on the Server. It cannot add, sign in to, disconnect, or remove connections, and it cannot make
+another Agent a connection admin. Other Agents that run these commands are told to ask an Owner
+or Admin. Each Agent-made change is logged with the acting Agent, Project, and connection ids. See
+[Connections API](../api/connections.md#agent-connection-admins).
 
-These grants are an Agent's only MCP access. Agents cannot add MCP servers themselves: MCP servers
+A Project's connections are its agents' only MCP access. Agents cannot add MCP servers themselves: MCP servers
 an Agent writes into its execution runtime's own config are ignored (see
 [MCP connections](../../specs/mcp.md#agent-execution) for the per-runtime contract).
 
@@ -156,9 +161,9 @@ account** for a built-in service; hidden for servers that take no credentials), 
 connection that adds chat chips (RankWrangler's product chips, named with one line and an inert
 sample drawn by the real chip; see [Rich References](rich-references.md#connection-chips)), for
 GitHub **Installations** (see [GitHub App connection](../../specs/github-app-connection.md#app-ui)),
-**Captain access** (one switch per Agent; a new grant waits for sign-in), then the reference material: **Tools** (name chips with a count, collapsed to the first few
+**Project access** (one switch per Project; a new grant waits for sign-in), then the reference material: **Tools** (name chips with a count, collapsed to the first few
 behind **Show all N**, expanding inline) and, for a custom connection only, **Information** (Server
 address and sign-in kind). The credentials form, the
 sign-in trust prompt, and the destructive confirmations stay dialogs over the page; Disconnect
-and Remove name the Agents that lose access, and replacing credentials names the Agents that keep
-access on the new ones.
+and Remove name the Projects that lose access, and replacing credentials names the Projects that
+keep access on the new ones.

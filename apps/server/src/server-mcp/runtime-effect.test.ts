@@ -127,7 +127,7 @@ test('preserves denial, invalid arguments, auth, and unavailable errors', async 
     expect(denial).toMatchObject({
         code: 'MCP_DENIED',
         message:
-            'This Agent has no access to the Fixture connection. Ask a Server Owner or Admin to grant this Agent access to Fixture.',
+            "This Project has no access to the Fixture connection. Ask a Server Owner or Admin to add Fixture to this Project's connections.",
     });
 
     const invalid = new McpRuntime(grantDb('invalid'), effectRuntime, {

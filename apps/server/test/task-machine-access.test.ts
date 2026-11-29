@@ -12,7 +12,6 @@ import { seedTaskAgent } from './task-agent.fixture.ts';
 const fixture = agentCreationFixture();
 const studioId = `cmp_${'s'.repeat(16)}`;
 let connection: HausConnection;
-let beaUserId: string;
 
 async function access(agentId: string, computerId: string) {
     return await readAgentAccess(connection.db, {
@@ -31,59 +30,55 @@ function seedOnStudio(input: { captainId?: string; starterUserId?: string }) {
     });
 }
 
-async function setGrant(agentId: string, granted: boolean) {
-    await (granted
-        ? fixture.harness.sql`
-              insert into computer_agent_access (server_id, computer_id, agent_id, granted_by_user_id)
-              values (${fixture.serverId}, ${studioId}, ${agentId}, ${fixture.ownerUserId})
-          `
-        : fixture.harness.sql`
-              delete from computer_agent_access where computer_id = ${studioId} and agent_id = ${agentId}
-          `);
+async function setScope(scope: 'private' | 'shared') {
+    await fixture.harness
+        .sql`update computers set agent_access_scope = ${scope} where id = ${studioId}`;
 }
 
 beforeAll(async () => {
     connection = await connectHausDatabase(fixture.harness.databaseUrl);
     await fixture.harness.sql`
-        insert into computers (id, server_id, attached_by_user_id, credential_hash, health, agent_access_scope)
-        values (${studioId}, ${fixture.serverId}, ${fixture.ownerUserId}, ${'5'.repeat(64)}, 'healthy', 'selected')
+        insert into computers (id, server_id, attached_by_user_id, credential_hash, health)
+        values (${studioId}, ${fixture.serverId}, ${fixture.ownerUserId}, ${'5'.repeat(64)}, 'healthy')
     `;
-    const { token } = await fixture.owner.trpc.invitation.create.mutate({
-        email: 'bea-access@haus.test',
-        serverId: fixture.serverId,
-    });
-    const bea = await fixture.signIn('user_task_access_bea', ['bea-access@haus.test']);
-    await bea.trpc.invitation.accept.mutate({ token });
-    beaUserId = await fixture.readUserId('user_task_access_bea');
 });
 
 afterAll(async () => {
     await connection?.close();
 });
 
-test('crew uses its Machine exactly while its Captain’s current grant allows the Captain', async () => {
+test('a Private Mac runs the Tasks whose Machine it is and bars Captains homed elsewhere', async () => {
     const crew = await seedOnStudio({ captainId: fixture.orbitAgentId });
-    expect(await access(crew.agentId, studioId)).toBe('no-access');
-    await setGrant(fixture.orbitAgentId, true);
+    const persons = await seedOnStudio({ starterUserId: fixture.ownerUserId });
     expect(await access(crew.agentId, studioId)).toBe('allowed');
+    expect(await access(persons.agentId, studioId)).toBe('allowed');
+    expect(await access(fixture.orbitAgentId, studioId)).toBe('no-access');
+    expect(await access(fixture.orbitAgentId, fixture.computerId)).toBe('allowed');
     expect([
         ...(await readAccessibleComputerIds(connection.db, {
             ...crew,
             serverId: fixture.serverId,
         })),
     ]).toEqual([studioId]);
-    await setGrant(fixture.orbitAgentId, false);
-    expect(await access(crew.agentId, studioId)).toBe('no-access');
     const barred = (await readAgentsBarredFrom(connection.db, studioId)).map(
         ({ agentId }) => agentId
     );
-    expect(barred).toContain(crew.agentId);
     expect(barred).toContain(fixture.orbitAgentId);
+    expect(barred).not.toContain(crew.agentId);
+    expect(barred).not.toContain(persons.agentId);
 });
 
-test('a Task agent never gets the own-Machine pass, and refuses any other target', async () => {
+test('a Shared Mac runs every Captain', async () => {
+    await setScope('shared');
+    expect(await access(fixture.orbitAgentId, studioId)).toBe('allowed');
+    expect(await access(fixture.peerAgentId, studioId)).toBe('allowed');
+    await setScope('private');
+});
+
+test('a Task never runs on a Mac other than its Machine, even a Shared one', async () => {
     const crew = await seedOnStudio({ captainId: fixture.peerAgentId });
-    expect(await access(crew.agentId, studioId)).toBe('no-access');
+    await fixture.harness
+        .sql`update computers set agent_access_scope = 'shared' where id = ${fixture.computerId}`;
     expect(await access(crew.agentId, fixture.computerId)).toBe('task-machine-only');
     const gate = await gateInvocation(connection.db, {
         agentId: crew.agentId,
@@ -93,18 +88,39 @@ test('a Task agent never gets the own-Machine pass, and refuses any other target
         serverId: fixture.serverId,
     });
     expect(gate).toMatchObject({ kind: 'refuse', refusal: 'task-machine-only' });
+    await fixture.harness
+        .sql`update computers set agent_access_scope = 'private' where id = ${fixture.computerId}`;
 });
 
-test('a person’s Task follows its starter: the attacher, or All Captains on the Computer', async () => {
-    const owners = await seedOnStudio({ starterUserId: fixture.ownerUserId });
-    const beas = await seedOnStudio({ starterUserId: beaUserId });
-    expect(await access(owners.agentId, studioId)).toBe('allowed');
-    expect(await access(beas.agentId, studioId)).toBe('no-access');
+test('computer use off refuses every agent’s desktop call on that Mac', async () => {
+    const crew = await seedOnStudio({ captainId: fixture.orbitAgentId });
+    await setScope('shared');
+    const desktop = (agentId: string) =>
+        gateInvocation(connection.db, {
+            agentId,
+            computerId: studioId,
+            online: true,
+            operation: { args: ['snapshot'], kind: 'desktop' },
+            serverId: fixture.serverId,
+        });
+    expect(await desktop(crew.agentId)).toMatchObject({ kind: 'refuse', refusal: 'off' });
+    expect(await desktop(fixture.orbitAgentId)).toMatchObject({ kind: 'refuse', refusal: 'off' });
+
     await fixture.harness
-        .sql`update computers set agent_access_scope = 'all' where id = ${studioId}`;
-    expect(await access(beas.agentId, studioId)).toBe('allowed');
-    await fixture.harness.sql`update tasks set archived_at = now() where id = ${beas.taskId}`;
-    expect(await access(beas.agentId, studioId)).toBe('no-access');
-    await fixture.harness
-        .sql`update computers set agent_access_scope = 'selected' where id = ${studioId}`;
+        .sql`update computers set computer_use_enabled = true where id = ${studioId}`;
+    expect(await desktop(crew.agentId)).toEqual({ kind: 'send' });
+    expect(await desktop(fixture.orbitAgentId)).toEqual({ kind: 'send' });
+    await setScope('private');
+});
+
+test('an archived Task runs nowhere', async () => {
+    const crew = await seedOnStudio({ captainId: fixture.orbitAgentId });
+    await fixture.harness.sql`update tasks set archived_at = now() where id = ${crew.taskId}`;
+    expect(await access(crew.agentId, studioId)).toBe('no-access');
+    expect([
+        ...(await readAccessibleComputerIds(connection.db, {
+            ...crew,
+            serverId: fixture.serverId,
+        })),
+    ]).toEqual([]);
 });

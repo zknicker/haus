@@ -5,6 +5,7 @@ import { mcpUpdatedTopic } from '../realtime/topics.ts';
 import {
     ConnectionAdminRequiredError,
     McpGrantDisconnectedError,
+    McpGrantProjectArchivedError,
     McpGrantScopeError,
 } from '../server-mcp/grant-errors.ts';
 import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
@@ -15,13 +16,13 @@ import {
 } from './connections.ts';
 
 const adminNextAction =
-    'Ask a Server Owner or Admin to turn on Connection admin for you on your Agent profile under Connections, or to change the access themselves.';
+    'Ask a Server Owner or Admin to turn on Manage connections for you, or to add the connection in Project settings → Connections themselves.';
 
 /**
- * The connection admin surface (`haus connection`): list connections and who may use them, and
- * turn one Agent's access to one connection on or off. Only an Agent a Server Owner or Admin
- * made a connection admin may call these; adding, signing in to, or removing connections stays
- * with humans in Settings.
+ * The connection admin surface (`haus connection`): list connections and the Projects that have
+ * them, and add one connection to one Project or remove it. Only an Agent a Server Owner or
+ * Admin made a connection admin may call these; adding, signing in to, or removing connections
+ * stays with humans in Settings.
  */
 export function registerAgentConnectionRoutes(app: FastifyInstance, db: HausDatabase) {
     app.get('/api/agent/connections', async (request, reply) => {
@@ -51,7 +52,7 @@ export function registerAgentConnectionRoutes(app: FastifyInstance, db: HausData
                     reply,
                     400,
                     'INVALID_ARG',
-                    'Name one Agent with --agent and one connection with --connection.'
+                    'Name one Project with --project and one connection with --connection.'
                 );
             }
             try {
@@ -66,8 +67,8 @@ export function registerAgentConnectionRoutes(app: FastifyInstance, db: HausData
                         changed: receipt.changed,
                         connectionId: receipt.connection.id,
                         enabled,
+                        projectId: receipt.project.id,
                         serverId: runner.serverId,
-                        targetAgentId: receipt.agent.id,
                     },
                     'agent connection grant'
                 );
@@ -103,8 +104,11 @@ function sendConnectionFailure(reply: FastifyReply, cause: unknown): unknown {
                 'Ask a Server Owner or Admin to reconnect it in Settings → Connections, then grant again.',
         });
     }
+    if (cause instanceof McpGrantProjectArchivedError) {
+        return sendAgentApiError(reply, 409, 'PROJECT_ARCHIVED', cause.message);
+    }
     if (cause instanceof McpGrantScopeError) {
-        return sendAgentApiError(reply, 404, 'AGENT_NOT_FOUND', cause.message);
+        return sendAgentApiError(reply, 404, 'PROJECT_NOT_FOUND', cause.message);
     }
     return sendAgentApiError(
         reply,
