@@ -165,12 +165,23 @@ async function pruneOutputFiles(path: string, now: number) {
     await Promise.all(
         outputNames.map(async (name) => {
             const file = join(path, name);
-            const info = await stat(file);
-            if (now - info.mtimeMs > logRetentionMs) {
+            const info = await statIfPresent(file);
+            if (info && now - info.mtimeMs > logRetentionMs) {
                 await unlinkIfPresent(file);
             }
         })
     );
+}
+
+async function statIfPresent(path: string) {
+    try {
+        return await stat(path);
+    } catch (error) {
+        if (isMissing(error)) {
+            return null;
+        }
+        throw error;
+    }
 }
 
 async function syncDirectory(path: string) {
