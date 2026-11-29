@@ -63,6 +63,7 @@ export const projectMcpConnectionGrantsTable = pgTable(
     (table) => [
         primaryKey({
             columns: [table.serverId, table.projectId, table.connectionId],
+            name: 'project_mcp_connection_grants_pk',
         }),
         foreignKey({
             columns: [table.serverId, table.projectId],

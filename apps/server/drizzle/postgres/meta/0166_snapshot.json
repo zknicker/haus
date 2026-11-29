@@ -11051,8 +11051,8 @@
         }
       },
       "compositePrimaryKeys": {
-        "project_mcp_connection_grants_server_id_project_id_connection_id_pk": {
-          "name": "project_mcp_connection_grants_server_id_project_id_connection_id_pk",
+        "project_mcp_connection_grants_pk": {
+          "name": "project_mcp_connection_grants_pk",
           "columns": [
             "server_id",
             "project_id",

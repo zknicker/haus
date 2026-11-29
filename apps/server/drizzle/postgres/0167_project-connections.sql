@@ -3,7 +3,7 @@ CREATE TABLE "project_mcp_connection_grants" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"project_id" text NOT NULL,
 	"server_id" text NOT NULL,
-	CONSTRAINT "project_mcp_connection_grants_server_id_project_id_connection_id_pk" PRIMARY KEY("server_id","project_id","connection_id")
+	CONSTRAINT "project_mcp_connection_grants_pk" PRIMARY KEY("server_id","project_id","connection_id")
 );
 --> statement-breakpoint
 DROP TABLE "agent_mcp_connection_grants" CASCADE;--> statement-breakpoint
