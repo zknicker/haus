@@ -35,7 +35,7 @@ Answer a channel or Captain chat message at the exact \`target\` where it arrive
 Command shapes:
 - Reply in a channel: \`haus message send --target "#channel-name" --reply-to <shortid> --done <<'HAUSMSG'\`
 - Reply in your Captain chat: \`haus message send --target captain:@${handle} --reply-to <shortid> --done <<'HAUSMSG'\`
-- Message a Task: \`haus task send <shortId> <<'HAUSMSG'\`
+- A Task: \`haus task send <shortId> <<'HAUSMSG'\`
 
 Message content is always read from stdin. Use a quoted heredoc so quotes, backticks, code blocks, and newlines are not interpreted by the shell:
 

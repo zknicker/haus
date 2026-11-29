@@ -64,7 +64,7 @@ test('a reply lands at the received target, inline, and the answer carries --don
     expect(prompt).toContain(
         '- Reply in your Captain chat: `haus message send --target captain:@Wren --reply-to <shortid> --done'
     );
-    expect(prompt).toContain('- Message a Task: `haus task send <shortId>');
+    expect(prompt).toContain('- A Task: `haus task send <shortId>');
 });
 
 test('instruction precedence: personal defaults yield to the person, Server policy to its authority', () => {
@@ -128,7 +128,7 @@ test('keeps the managed prompt within its reviewed size budget', () => {
     // Review ratchet, not a runtime limit. Never trim other prompt text to fit this cap: an
     // addition raises it to the measured render with a one-line reason in the commit or PR, and a
     // shrink lowers it. Its history is in git (`git log -L` on this line).
-    expect(prompt.length).toBeLessThanOrEqual(26_903);
+    expect(prompt.length).toBeLessThanOrEqual(26_895);
     expect(prompt.toLowerCase()).not.toContain('thread');
     expect(prompt).not.toContain('dm:@');
     expect(prompt).not.toContain('**');
