@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.5.1 - 2026-11-29
+
+- 31.5.1 publishes what 31.5.0 planned. 31.5.0's Haus Computer job failed on a flaky test before it published anything, so none of v31.5.0 reached anyone and its notes below describe this release.
+- Server 30.3.0, Haus Computer 27.0.3 and Haus Agent 18.3.1 publish together. Haus Agent 18.3.1 is the 18.3.0 that v31.5.0 describes, under a new number. No database migration. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.5.0 - 2026-11-29
 
 - Captains read a shorter, rewritten set of instructions that puts crew, Tasks and Issues first and states each rule once. In evals against 31.4.0's guidance they behave the same on crew work, memory, reminders and replies.
