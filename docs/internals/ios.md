@@ -5,6 +5,7 @@ read_when:
   - changing how iPhone shows or opens a Task, its origin preview, its Home row, its chip, or a Task push
   - deciding whether mobile behavior belongs in shared logic, native UI, or an artifact web canvas
   - adding a dependency to apps/ios-swift
+  - changing the iPhone app's extensions (Notification Service, My Tasks widget) or what they share
 ---
 
 # Haus for iPhone
@@ -29,6 +30,16 @@ The app is split into four focused layers:
   controls.
 - `HausApp` composes authentication, Server state, event streams, cache-like snapshots, navigation,
   and presentation adapters.
+
+Two extensions ship inside the app. `HausNotificationService` presents pushes as communication
+notifications. `HausWidgets` is the My Tasks widget ([iPhone widgets](../../specs/ios-widgets.md)):
+it reads the `WidgetSnapshot` that `HausStoreWidgetSnapshot.swift` writes through
+`WidgetSnapshotStore` (both in `HausModels`) to the App Group `group.chat.haus.ios`, and it never
+reaches the network. The extension links only `HausModels`. It compiles a handful of
+self-contained `HausUI` files (the palette, Inter, the ghost paths, the Task disc, the Captain
+monogram, the compact age), listed in `project.yml`, rather than linking all of `HausUI`. A widget
+row or header opens through a `haus://servers/<serverId>/…` `HausLink`, which `PushTaps` queues
+beside notification taps as an `OutsideOpen`.
 
 `TRPCClient` runs queries and mutations on one URL session and SSE subscriptions on another
 (`TRPCSessions`). Over HTTP/1.1, the local dev Server, each held stream occupies a connection, and
