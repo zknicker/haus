@@ -74,10 +74,16 @@ beforeAll(async () => {
     });
     expect(minted.status).toBe(200);
     ({ runnerToken } = await minted.json());
+    const otherProject = await owner.trpc.project.create.mutate({
+        key: 'OTH',
+        name: 'other',
+        serverId,
+    });
     const { agent: other } = await createHomedAgent(owner, {
         computerId,
         displayName: 'Other',
         handle: 'other',
+        homeProjectId: otherProject.chat.id,
         modelId: 'gpt-5.6-sol',
         runtimeId: 'codex',
         serverId,
@@ -96,8 +102,9 @@ beforeAll(async () => {
     ({ runnerToken: otherRunnerToken } = await otherMinted.json());
     await harness.sql`insert into mcp_connections (id, server_id, name, url, auth, connected, header_names, tools)
         values (${connectionId}, ${server.id}, 'Fixture', 'https://example.test/mcp', 'none', true, '{}'::text[], ARRAY['echo'])`;
-    await harness.sql`insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-        values (${server.id}, ${agent.id}, ${connectionId})`;
+    await harness.sql`insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        select server_id, home_project_id, ${connectionId} from agents
+        where server_id = ${server.id} and id = ${agent.id}`;
     connection = await connectHausDatabase(harness.databaseUrl);
     runtime = new McpRuntime(connection.db, effectRuntime, {
         clientFactory: async () =>
@@ -224,14 +231,16 @@ test('runner authority survives discovery, revoke, guessed invocation and regran
             })
         ).statusCode
     ).toBe(400);
-    await harness.sql`delete from agent_mcp_connection_grants where agent_id = ${agentId} and connection_id = ${connectionId}`;
+    await harness.sql`delete from project_mcp_connection_grants where connection_id = ${connectionId}`;
     expect((await app.inject({ url: '/api/agent/mcp/tools', headers })).json().tools).toEqual([]);
     expect(
         (
             await app.inject({ url: '/api/agent/mcp/invoke', method: 'POST', headers, payload })
         ).json().code
     ).toBe('MCP_DENIED');
-    await harness.sql`insert into agent_mcp_connection_grants (server_id, agent_id, connection_id) values (${serverId}, ${agentId}, ${connectionId})`;
+    await harness.sql`insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        select server_id, home_project_id, ${connectionId} from agents
+        where server_id = ${serverId} and id = ${agentId}`;
     expect(
         (await app.inject({ url: '/api/agent/mcp/invoke', method: 'POST', headers, payload }))
             .statusCode

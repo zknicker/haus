@@ -4,11 +4,11 @@ import { getDesktopBridge, isElectronDesktopApp } from '../../../lib/desktop-bri
 export function SkoolConnectDialog({
     onClose,
     onConnect,
-    affectedAgentCount = 0,
+    affectedProjectCount = 0,
 }: {
     onClose: () => void;
     onConnect: () => void;
-    affectedAgentCount?: number;
+    affectedProjectCount?: number;
 }) {
     const desktop = isElectronDesktopApp();
     const supported = desktop && Boolean(getDesktopBridge()?.skoolLogin);
@@ -30,10 +30,11 @@ export function SkoolConnectDialog({
                                   ? 'Update the Haus desktop app to connect Skool.'
                                   : 'Skool sign-in is not available on the web. Open Connections in the Haus desktop app to complete setup. You can use the connection here afterward.'}
                         </p>
-                        {affectedAgentCount > 0 ? (
+                        {affectedProjectCount > 0 ? (
                             <p>
                                 Signing in again replaces the Skool account used by{' '}
-                                {affectedAgentCount} Captains.
+                                {affectedProjectCount}{' '}
+                                {affectedProjectCount === 1 ? 'Project' : 'Projects'}.
                             </p>
                         ) : null}
                     </Modal.Body>

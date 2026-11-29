@@ -86,10 +86,13 @@ export default defineScenario({
             ).toBe(true);
 
             log('granting without a reset');
-            await kit.trpc('mcp.setGrant', {
-                agentId: worker.id,
+            const projects = await kit.trpc('project.list', { serverId: kit.serverId });
+            const home = projects.find((project) => project.homeAgentIds.includes(worker.id));
+            expect(home, 'worker home Project').toBeTruthy();
+            await kit.trpc('project.setConnection', {
                 connectionId,
                 enabled: true,
+                projectId: home.chatId,
                 serverId: kit.serverId,
             });
             head = await kit.readHead(dm);

@@ -30,7 +30,7 @@ only Profile.
   banter only, never rules, permissions, or how it works.
 - **Automations** (`automations`). Reminders and Triggers. Reminder creation is conversational.
 - **Skills** (`skills`). Agent-owned skills reported by the Computer, shown by display name.
-- **Connections** (`connections`). Server-managed MCP connections granted at connection level.
+- Connections are not a Captain section: they belong to its home Project ([MCP connections](mcp.md#agent-access)).
   Haus does not expose per-tool grants or local/stdin MCP configuration.
 - **Permissions** (`permissions`). What the Agent may manage for other Agents, one switch row per
   power. An Owner or Admin turns on **Manage connections** to make the Agent a connection admin.

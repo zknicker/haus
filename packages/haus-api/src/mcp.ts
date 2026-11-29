@@ -43,10 +43,11 @@ export const mcpBearerTokenSchema = z
     .max(4000)
     .regex(/^[\x21-\x7E]+$/u, 'Paste the token alone, without spaces or a "Bearer" prefix.');
 
+/** One connection granted to one Project; its Captains and every Task in it use it. */
 export const mcpGrantSchema = z
     .object({
-        agentId: idSchema,
         connectionId: mcpConnectionIdSchema,
+        projectId: idSchema,
     })
     .strict();
 
@@ -219,10 +220,13 @@ export const mcpBearerTokenUpdateSchema = mcpConnectionInputSchema
     .extend({ bearerToken: mcpBearerTokenSchema })
     .strict();
 
-export const mcpGrantInputSchema = mcpGrantSchema.extend({
-    enabled: z.boolean(),
-    serverId: idSchema,
-});
+/** `project.setConnection`: an Owner or Admin adds a connection to a Project or removes it. */
+export const projectConnectionInputSchema = mcpGrantSchema
+    .extend({
+        enabled: z.boolean(),
+        serverId: idSchema,
+    })
+    .strict();
 
 export type McpConnection = z.infer<typeof mcpConnectionSchema>;
 export type McpConnectionCreate = z.infer<typeof mcpConnectionCreateSchema>;

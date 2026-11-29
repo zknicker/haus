@@ -226,7 +226,7 @@ test('caller cancellation aborts one invocation without retiring its shared MCP 
     const db = {
         select: () =>
             fakeQuery([
-                { connected: true, grantedAgentId: 'agent-one', id: 'shared', name: 'Shared' },
+                { connected: true, grantedProjectId: 'project-one', id: 'shared', name: 'Shared' },
             ]),
         update: fakeUpdate([]),
     } as unknown as HausDatabase;

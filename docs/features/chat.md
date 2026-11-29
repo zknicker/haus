@@ -300,7 +300,9 @@ and [Agent Inbox](../../specs/inbox.md).
   and key inline (saved on blur or Enter through `project.update`; the key is
   editable until a Task carries it, and a taken or fixed key is refused on the
   field), the icon and color from the header mark, and the default Machine for
-  its Tasks (`project.setDefaultMachine`). Its Captains section lists the
+  its Tasks (`project.setDefaultMachine`). Its Connections section has one
+  switch per connection its Captains and Tasks can use, which an Owner or Admin
+  flips (`project.setConnection`). Its Captains section lists the
   Agents whose home it is: Add moves another Agent's home here (each choice
   shows its avatar and the Project it lives in now), and each row's ••• Move to
   moves one home to another Project, both through `agent.setHome`. The

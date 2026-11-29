@@ -74,7 +74,7 @@ test('authorizeToolConnection names who can grant access and ignores a stored to
             accessDb([
                 {
                     connected: true,
-                    grantedAgentId: null,
+                    grantedProjectId: null,
                     id: 'mcp_SkoolConnectio01',
                     name: 'Skool',
                 },
@@ -85,14 +85,14 @@ test('authorizeToolConnection names who can grant access and ignores a stored to
     ).rejects.toMatchObject({
         code: 'MCP_DENIED',
         message:
-            'This Agent has no access to the Skool connection. Ask a Server Owner or Admin to grant this Agent access to Skool.',
+            "This Project has no access to the Skool connection. Ask a Server Owner or Admin to add Skool to this Project's connections.",
     });
     await expect(
         authorizeToolConnection(
             accessDb([
                 {
                     connected: false,
-                    grantedAgentId: null,
+                    grantedProjectId: null,
                     id: 'mcp_OtherConnectio01',
                     name: 'Other',
                 },
@@ -103,7 +103,7 @@ test('authorizeToolConnection names who can grant access and ignores a stored to
     ).rejects.toMatchObject({
         code: 'MCP_DENIED',
         message:
-            'The Other connection is disconnected. Ask a Server Owner or Admin to reconnect Other and grant this Agent access to it.',
+            'The Other connection is disconnected. Ask a Server Owner or Admin to reconnect Other.',
     });
     await expect(
         authorizeToolConnection(accessDb([]), scope, 'mcp__mcp_notgranted0000__missing_a8252634')
@@ -117,7 +117,7 @@ test('authorizeToolConnection names who can grant access and ignores a stored to
             accessDb([
                 {
                     connected: true,
-                    grantedAgentId: 'agent-one',
+                    grantedProjectId: 'project-one',
                     id: 'mcp_GitHubConnectn01',
                     name: 'GitHub',
                     tools: [],

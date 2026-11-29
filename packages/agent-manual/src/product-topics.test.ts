@@ -10,7 +10,7 @@ test('Amazon product guidance is discoverable without granting MCP access', () =
     ).toContain('amazon-product-references');
     const topic = getManualTopic('amazon-product-references');
     expect(topic?.body).toContain('No special markup or lookup call is needed');
-    expect(topic?.body).toContain('explicit connection grant');
+    expect(topic?.body).toContain('Your Project needs the RankWrangler connection');
 });
 
 test('inline reply guidance is discoverable and separates attention from ownership', () => {

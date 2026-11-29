@@ -8,7 +8,7 @@ While this Server has RankWrangler connected, a standalone uppercase Amazon ASIN
 
 This prototype supports US Amazon product links and ten-character ASINs beginning with B and containing a digit. Code stays code. Other marketplaces, shortened URLs, and Etsy links retain ordinary link behavior. Missing product data leaves the original text readable.
 
-When you need product facts for analysis, use execute to search for RankWrangler and describe rankwrangler_product. Your Agent needs an explicit connection grant to call its tools. Preview rendering does not grant tool access or make the displayed price a live offer.`,
+When you need product facts for analysis, use execute to search for RankWrangler and describe rankwrangler_product. Your Project needs the RankWrangler connection for you to call its tools. Preview rendering does not grant tool access or make the displayed price a live offer.`,
         id: 'amazon-product-references',
         kind: 'overview',
         related: ['haus-cli-overview'],

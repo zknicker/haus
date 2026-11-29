@@ -4,7 +4,6 @@ import type { CaptainDrill } from '../../agent-panel/agent-panel-model.ts';
 import { AgentActivity, AgentWorkspace } from './agent-content.tsx';
 import { AgentProfileCard } from './agent-profile-card.tsx';
 import {
-    AgentConnectionsSection,
     AgentMachineSection,
     AgentModelSection,
     AgentPermissionsSection,
@@ -29,8 +28,6 @@ export function CaptainDrillBody({
             return <AgentProfileCard agent={agent} />;
         case 'skills':
             return <AgentSkillsSection agent={agent} server={server} />;
-        case 'connections':
-            return <AgentConnectionsSection agent={agent} server={server} />;
         case 'permissions':
             return <AgentPermissionsSection agent={agent} server={server} />;
         case 'activity':

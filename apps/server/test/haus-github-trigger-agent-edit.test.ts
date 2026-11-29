@@ -152,7 +152,7 @@ test('overlapping groups produce one durable fire and one delivery', async () =>
 });
 
 test('revoked GitHub access refuses edits instead of broadening scope', async () => {
-    await harness.sql`delete from agent_mcp_connection_grants where server_id = ${world.serverId} and agent_id = ${world.agentId} and connection_id = ${world.connectionId}`;
+    await harness.sql`delete from project_mcp_connection_grants where server_id = ${world.serverId} and connection_id = ${world.connectionId}`;
     const response = await request('PATCH', `/api/agent/triggers/${id}`, {
         github: {
             account: 'acme',
