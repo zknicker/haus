@@ -29,7 +29,7 @@ public enum ListRails {
         view: TaskListView,
         selected: ListRailTarget?
     ) -> [[ListRailItem]] {
-        let sections = TaskListSections.sections(content.tasks ?? [], view: view, viewerUserID: content.viewerUserID)
+        let sections = TaskListSections.sections(content.tasks ?? [], view: view)
         let open = sections.filter { $0.disc != .archived }.flatMap { section in
             section.tasks.map { (task: $0, isWorking: section.disc.isWorking) }
         }

@@ -10,7 +10,6 @@ extension HausStore {
         let list = tasks.list.flatMap { $0.archived == view.isArchived ? $0.tasks : nil }
         return TaskListContent(
             tasks: list,
-            viewerUserID: viewer.id,
             projectNames: Dictionary((tasks.projects ?? []).map { ($0.id, "#\($0.name)") }) { first, _ in first },
             machineNames: Dictionary((computers ?? []).map { ($0.id, $0.name ?? "Device") }) { first, _ in first },
             modelLabels: taskModelLabels,

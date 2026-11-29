@@ -76,8 +76,7 @@ struct ListRailsTests {
                 task("working", activity: .working, captainID: juniper.id, projectID: "prj_product"),
                 task("also-idle", captainID: juniper.id, projectID: "prj_product"),
                 task("done", archivedAt: now, captainID: zero.id, projectID: "prj_quiet"),
-            ],
-            viewerUserID: "user_me"
+            ]
         )
 
         let groups = ListRails.tasks(captains: captains, projects: projects, content: content, view: .all, selected: nil)
@@ -90,7 +89,7 @@ struct ListRailsTests {
 
     @Test func tasksDrawNoActivityUntilTheListLoads() {
         let captains = [CaptainTilePresentation(captain: piper, isWorking: false, isUnread: false, isResting: false)]
-        let content = TaskListContent(tasks: nil, viewerUserID: "user_me")
+        let content = TaskListContent(tasks: nil)
 
         let groups = ListRails.tasks(captains: captains, projects: [], content: content, view: .mine, selected: nil)
 

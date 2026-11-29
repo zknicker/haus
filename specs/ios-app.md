@@ -68,7 +68,7 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
 - **Tasks** ([ADR 0062](../docs/adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md)):
   - A Task is an agent session with its own chat. It has a title and an 8-character short id, is active or
     archived, and has an activity: Needs you, Working, Waiting, Failed, or Idle, with the web App's words.
-  - The tab's chips are the web Tasks page's: My tasks (active Tasks the person started), All tasks, and Archived
+  - The tab's chips are the web Tasks page's: My tasks (the Tasks the person follows), All tasks, and Archived
     (`task.list` with `archived`). Active lists group by activity, Needs you first; Archived lists flat. Rows are
     newest first, with the Project, `Machine · model`, and age (at regular width the Project, with the age on the
     title's line). The `+` opens "Ask anything" (the New Task screen beside the detail column).

@@ -19,8 +19,8 @@ public struct TaskListSection: Identifiable, Hashable, Sendable {
 public enum TaskListSections {
     public static let statusOrder: [TaskActivityStatus] = [.needsYou, .working, .waiting, .failed, .idle]
 
-    public static func sections(_ tasks: [TaskRecord], view: TaskListView, viewerUserID: String?) -> [TaskListSection] {
-        let shown = ordered(filter(tasks, view: view, viewerUserID: viewerUserID))
+    public static func sections(_ tasks: [TaskRecord], view: TaskListView) -> [TaskListSection] {
+        let shown = ordered(filter(tasks, view: view))
         guard !view.isArchived else {
             return shown.isEmpty ? [] : [TaskListSection(disc: .archived, tasks: shown)]
         }
@@ -30,10 +30,10 @@ public enum TaskListSections {
         }
     }
 
-    /// My tasks are the ones the reader started; every other view lists all.
-    static func filter(_ tasks: [TaskRecord], view: TaskListView, viewerUserID: String?) -> [TaskRecord] {
+    /// My tasks are the ones the reader follows; every other view lists all.
+    static func filter(_ tasks: [TaskRecord], view: TaskListView) -> [TaskRecord] {
         guard view == .mine else { return tasks }
-        return tasks.filter { $0.createdBy.userID != nil && $0.createdBy.userID == viewerUserID }
+        return tasks.filter(\.followed)
     }
 
     /// The web App's `orderTasksForPage`.

@@ -1150,7 +1150,7 @@ Channel or DM that numbers it (`claim.chatID`, revealing `claim.messageID`).
 
 A Task is an agent session with its own chat ([ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md)):
 a title, an 8-character short id, active or archived (`archivedAt`), and an activity (`working`,
-`waiting`, `idle`, `failed`, plus `needsYou`). `TaskRecord` decodes `taskSchema` strictly, and
+`waiting`, `idle`, `failed`, plus the reader's `needsYou` and `followed`). `TaskRecord` decodes `taskSchema` strictly, and
 `TaskActivityStatus` names the activity with the web App's words (Needs you, Working, Waiting,
 Failed, Idle); `TaskDiscState` adds Archived, and `TaskActivityDisc` draws it. A Task has no state,
 priority, labels, assignee, due day, or key; those are an Issue's, and the phone has no Issue screen.
@@ -1162,8 +1162,8 @@ refreshes only what is held. `HausUI/Tasks` and `HausUI/TasksTab` own the screen
 `TaskChatAdapters.swift`, `TaskListAdapters.swift`, and `TaskPresentationAdapters.swift` are the
 seams.
 
-The Tasks tab (`TaskListScreen`) shows the web Tasks page's chips: My tasks (active Tasks the reader
-started), All tasks, and Archived. `TaskListSections` groups an active list by activity, Needs you
+The Tasks tab (`TaskListScreen`) shows the web Tasks page's chips: My tasks (the Tasks the reader
+follows, `followed`), All tasks, and Archived. `TaskListSections` groups an active list by activity, Needs you
 first, and lists Archived flat; rows run newest first with the Project, `Machine · model`, and age,
 and an unread Task chat wears a dot. In the dense list column a row is the title with its age on the
 title's line over the Project; the model is in the Task chat's header. Its `+` and Home's "Ask anything" accessory (a compose button
