@@ -4551,7 +4551,7 @@
         gap: 0;
     }
 
-    .captain-tabs > .tabs__panel[data-orientation] {
+    .captain-tabs > .tabs__panel {
         display: flex;
         min-height: 0;
         flex: 1;
