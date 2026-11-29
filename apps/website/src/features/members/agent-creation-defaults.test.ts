@@ -24,16 +24,16 @@ test('offers only the Computers the person attached', () => {
     expect(resolveAgentCreationDefaults(offered, []).computerId).toBe('cmp_mine');
 });
 
-test('also offers a Computer someone else attached when it allows All Captains', () => {
+test('also offers a Computer someone else attached when it is Shared', () => {
     const computers = [
         {
-            agentAccessScope: 'selected',
+            agentAccessScope: 'private',
             attachedByCurrentUser: false,
             id: 'cmp_theirs',
             name: 'Their Laptop',
         },
         {
-            agentAccessScope: 'all',
+            agentAccessScope: 'shared',
             attachedByCurrentUser: false,
             id: 'cmp_shared',
             name: 'Shared Mini',

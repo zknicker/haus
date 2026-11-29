@@ -49,36 +49,15 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: 'Let a Captain from another device run tools on a device',
-        path: ['Settings', 'Devices', '(your device)', 'Access', 'Captains'],
-        who: 'attacher',
-        note: 'An Owner or Admin can take a Captain off there but not add one.',
-        anchors: [
-            settingsEntry(),
-            computers(),
-            label('features/computers/computer-access-section.tsx', 'Access'),
-            label('features/computers/device-access-rows.tsx', 'Captains'),
-        ],
-    },
-    {
-        area: 'connections-and-computers',
         task: 'Let every Captain on the Server run tools on a device',
-        path: [
-            'Settings',
-            'Devices',
-            '(your device)',
-            'Access',
-            'Captains',
-            'All Captains on this Server',
-        ],
+        path: ['Settings', 'Devices', '(your device)', 'Access', 'Shared'],
         who: 'attacher',
-        note: 'An Owner or Admin can turn it back off.',
+        note: 'Off, the default, only Captains and Tasks whose Machine it is run tools there. An Owner or Admin can turn it off.',
         anchors: [
             settingsEntry(),
             computers(),
             label('features/computers/computer-access-section.tsx', 'Access'),
-            label('features/computers/device-access-rows.tsx', 'Captains'),
-            label('features/computers/captain-chooser.tsx', 'All Captains on this Server'),
+            label('features/computers/device-access-rows.tsx', 'Shared'),
         ],
     },
     {
@@ -86,7 +65,7 @@ export const computerAppPlaces: readonly AppPlace[] = [
         task: 'Turn on computer use for a Mac',
         path: ['Settings', 'Devices', '(your device)', 'Access', 'Computer use'],
         who: 'attacher',
-        note: 'It covers every Captain with access. An Owner or Admin can turn it off.',
+        note: 'It covers every agent that runs tools there. An Owner or Admin can turn it off.',
         anchors: [
             settingsEntry(),
             computers(),

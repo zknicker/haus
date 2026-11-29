@@ -141,7 +141,11 @@ branches that outlived their reason.
     (person-started), checked at every dispatch and cut off on revoke. It never gets the "own
     Machine" pass Agent access gives a Captain, and a per-call target other than its Machine is
     refused. A Task whose Machine is offline parks at the turn boundary without holding a runner
-    slot.
+    slot. Amended 2026-11-29 ([ADR 0057](0057-agents-run-on-the-server-and-machines-run-their-tools.md#amendment-2026-11-29-access-is-a-device-setting)):
+    access is the Device's Private or Shared setting. A Task runs only on its own Machine, which
+    must allow it: Private allows the Tasks whose Machine it is, Shared allows any. The Captain's
+    or starter's access is checked when the Task starts, since that is when its Machine is
+    chosen, and any other target is still refused `task-machine-only`.
 
 13. **Archive frees, it does not retire.** It ends the process, deletes the session directory,
     kills background processes, releases the desktop lease, and removes clean worktrees, under a

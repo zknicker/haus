@@ -199,7 +199,7 @@ which returns `{ agentId, computerId, change }`. `change` is the pending request
 fromLastSynced, requestedAt, waitingFor }`, with `waitingFor` `turn`, `script` (a reminder script
 still running on the old Machine), `drive` (the old Machine's flush push) or `machine` (an offline
 old Machine), or null. The destination must already allow the
-Agent (Captain access, a grant, or All Captains on this Server), or the caller must be its attacher;
+Agent (it is Shared), or the caller must be its attacher;
 otherwise `FORBIDDEN`. `fromLastSynced` counts only while the old Machine is offline. Naming the
 current Machine cancels a pending change. Each step publishes `agent.updated`, and the switch also
 `computer.updated` for both Devices. `computer.remove` takes `machineMoves: [{ agentId, computerId

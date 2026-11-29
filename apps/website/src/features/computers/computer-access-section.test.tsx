@@ -1,92 +1,80 @@
 import { expect, test } from 'bun:test';
 import type { ComputerUseReadiness } from '@haus/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createTRPCQueryUtils, getQueryKey } from '@trpc/react-query';
+import { createTRPCQueryUtils } from '@trpc/react-query';
 import { observable } from '@trpc/server/observable';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { CaptainAvatars } from './captain-avatars.tsx';
-import { CaptainChooser } from './captain-chooser.tsx';
 import { ComputerAccessSection } from './computer-access-section.tsx';
 import { ComputerUsePermissions } from './computer-use-permissions.tsx';
 
 const serverId = 'srv_devices';
 const computerId = 'cmp_devicestudio0000';
-const agents = [
-    { avatarUrl: null, computerId, displayName: 'Cove', id: 'agt_cove' },
-    { avatarUrl: null, computerId: 'cmp_devicemini00000', displayName: 'Wren', id: 'agt_wren' },
-];
+const sharedSentence =
+    'Lets every Captain on this Server run tools on this Mac, not only those whose Machine it is.';
+const computerUseSentence = 'Lets agents that run tools here see the screen and use apps.';
 
-test('Access is the #access target, names who can run tools, and never says home', () => {
-    const html = render(<Access />, { agentAccessGrants: [grant('agt_wren')] });
+test('Access is the #access target with a Shared and a Computer use switch, and never says home', () => {
+    const html = render(<Access />, {});
 
     expect(html).toMatch(/<section id="access"/u);
-    expect(html).not.toContain('Who can use this');
-    expect(html).toContain('Captains that can run tools on this Mac.');
-    expect(html).toContain('Lets those Captains see the screen and use apps.');
+    expect(switchOf(html, 'Shared')).toContain('role="switch"');
+    expect(switchOf(html, 'Shared')).not.toContain('data-selected="true"');
+    expect(switchOf(html, 'Computer use')).toContain('role="switch"');
+    expect(switchOf(html, 'Computer use')).not.toContain('data-selected="true"');
+    expect(html).not.toContain('data-slot="select"');
     expect(html).not.toMatch(/home/iu);
 });
 
 test('the descriptions stay the same whatever the value', () => {
     const off = render(<Access />, {});
-    const on = render(<Access />, {
-        agentAccessGrants: [grant('agt_wren')],
-        agentAccessScope: 'all',
-        computerUseEnabled: true,
-    });
-    for (const sentence of [
-        'Captains that can run tools on this Mac.',
-        'Lets those Captains see the screen and use apps.',
-    ]) {
+    const on = render(<Access />, { agentAccessScope: 'shared', computerUseEnabled: true });
+    expect(switchOf(on, 'Shared')).toContain('data-selected="true"');
+    expect(switchOf(on, 'Computer use')).toContain('data-selected="true"');
+    for (const sentence of [sharedSentence, computerUseSentence]) {
         expect(off).toContain(sentence);
         expect(on).toContain(sentence);
     }
 });
 
-test('Captains shows who has access as avatars, then a Choose Captains button', () => {
-    const selected = render(<Access />, {
-        agentAccessGrants: [grant('agt_wren')],
-        canGrantAgentAccess: true,
-        canRevokeAgentAccess: true,
+test('only the attacher can turn Shared or computer use on; a steward can turn both off', () => {
+    const steward = render(<Access />, { canChangeAgentAccess: true });
+    expect(disabled(steward, 'Shared')).toBe(true);
+    expect(disabled(steward, 'Computer use')).toBe(true);
+
+    const widened = render(<Access />, {
+        agentAccessScope: 'shared',
+        canChangeAgentAccess: true,
+        computerUseEnabled: true,
     });
-    expect(selected).toMatch(/data-slot="avatar-group"[^>]*role="group"/u);
-    expect(selected).toContain('aria-label="Captains with access: Cove, Wren"');
-    expect(selected).toContain('aria-label="Cove"');
-    expect(selected).toContain('aria-label="Wren"');
-    expect(selected).toMatch(/<button[^>]*aria-label="Choose Captains"/u);
-    expect(selected).not.toMatch(/<button[^>]*aria-label="Choose Captains"[^>]*disabled=""/u);
+    expect(disabled(widened, 'Shared')).toBe(false);
+    expect(disabled(widened, 'Computer use')).toBe(false);
 
-    const all = render(<Access />, { agentAccessScope: 'all', canGrantAgentAccess: true });
-    expect(all).toContain('>All Captains<');
-    expect(all).not.toContain('data-slot="avatar-group"');
-    expect(all).toContain('aria-label="Choose Captains"');
+    const attacher = render(<Access />, {
+        canChangeAgentAccess: true,
+        canEnableComputerUse: true,
+        canShareAgentAccess: true,
+    });
+    expect(disabled(attacher, 'Shared')).toBe(false);
+    expect(disabled(attacher, 'Computer use')).toBe(false);
+
+    const member = render(<Access />, {
+        agentAccessScope: 'shared',
+        canChangeComputerUse: false,
+        computerUseEnabled: true,
+    });
+    expect(disabled(member, 'Shared')).toBe(true);
+    expect(disabled(member, 'Computer use')).toBe(true);
 });
 
-test('someone who is not a steward sees the avatars but cannot open the chooser', () => {
-    const html = render(<Access />, {});
-    expect(html).toContain('aria-label="Cove"');
-    expect(html).toMatch(
-        /<button[^>]*disabled=""[^>]*aria-label="Choose Captains"|<button[^>]*aria-label="Choose Captains"[^>]*disabled=""/u
+test('a device that is not a Mac has Shared but no computer use', () => {
+    const html = render(<Access />, { operatingSystem: 'linux' });
+    expect(html).toContain(
+        'Lets every Captain on this Server run tools on this device, not only those whose Machine it is.'
     );
-});
-
-test('with nobody allowed, Captains shows only the Choose Captains button', () => {
-    const html = renderToStaticMarkup(
-        <CaptainChooser
-            canGrant
-            canRevoke
-            deviceKind="Mac"
-            isPending={false}
-            onChange={() => undefined}
-            onScopeChange={() => undefined}
-            scope="selected"
-            view={{ granted: [], machine: [], others: [] }}
-        />
-    );
-    expect(html).not.toContain('data-slot="avatar-group"');
-    expect(html).not.toContain('All Captains');
-    expect(html).toContain('aria-label="Choose Captains"');
+    expect(html).not.toContain('Computer use');
 });
 
 test('the avatar stack shows four Captains and counts the rest', () => {
@@ -101,30 +89,6 @@ test('the avatar stack shows four Captains and counts the rest', () => {
     expect(html).not.toMatch(/tabindex="0"/u);
     expect(html.match(/tabindex="-1"/gu)).toHaveLength(4);
     expect(html).toContain('+2');
-});
-
-test('computer use is a switch, and only the attacher can turn it on', () => {
-    const on = render(<Access />, { computerUseEnabled: true });
-    expect(on).toMatch(/data-slot="switch"[^>]*data-selected="true"/u);
-    expect(on).not.toMatch(/data-slot="switch"[^>]*data-disabled="true"/u);
-
-    const off = render(<Access />, { canEnableComputerUse: false, computerUseEnabled: false });
-    expect(off).toMatch(/data-slot="switch"[^>]*data-disabled="true"/u);
-
-    const attacher = render(<Access />, { canEnableComputerUse: true, computerUseEnabled: false });
-    expect(attacher).not.toMatch(/data-slot="switch"[^>]*data-disabled="true"/u);
-});
-
-test('a device that is not a Mac has Captain access but no computer use', () => {
-    const html = render(<Access />, { operatingSystem: 'linux' });
-    expect(html).toContain('>Captains<');
-    expect(html).not.toContain('Computer use');
-});
-
-test('Captain access stays readable when the Captain roster fails to load', () => {
-    const html = render(<Access />, {}, 'error');
-    expect(html).toContain('Couldn’t load Captains.');
-    expect(html).toContain('Retry');
 });
 
 test('macOS permissions lists only the missing permission, with setup steps off the page', () => {
@@ -175,11 +139,20 @@ function Permissions({ readiness }: { readiness: ComputerUseReadiness }) {
     );
 }
 
-function readiness(screenRecording: 'denied' | 'granted') {
-    return readinessOf(screenRecording);
+function switchOf(html: string, label: string) {
+    return (
+        html
+            .split('data-slot="switch"')
+            .slice(1)
+            .find((chunk) => chunk.includes(`aria-label="${label}"`)) ?? ''
+    );
 }
 
-function readinessOf(screenRecording: 'denied' | 'granted') {
+function disabled(html: string, label: string) {
+    return switchOf(html, label).includes('data-disabled="true"');
+}
+
+function readiness(screenRecording: 'denied' | 'granted') {
     return {
         accessibility: 'granted',
         installed: true,
@@ -189,15 +162,7 @@ function readinessOf(screenRecording: 'denied' | 'granted') {
     } as const;
 }
 
-function grant(agentId: string) {
-    return { agentId, grantedAt: new Date('2026-11-22T10:00:00Z'), grantedByUserId: 'usr_ada' };
-}
-
-function render(
-    ui: React.ReactElement,
-    overrides: Record<string, unknown>,
-    roster: 'error' | 'ready' = 'ready'
-) {
+function render(ui: React.ReactElement, overrides: Record<string, unknown>) {
     const queryClient = new QueryClient({
         defaultOptions: {
             queries: { retry: false, retryOnMount: false, staleTime: Number.POSITIVE_INFINITY },
@@ -209,12 +174,11 @@ function render(
     const utils = createTRPCQueryUtils({ client, queryClient });
     utils.computer.list.setData({ serverId }, [
         {
-            agentAccessGrants: [],
-            agentAccessScope: 'selected',
+            agentAccessScope: 'private',
+            canChangeAgentAccess: false,
             canChangeComputerUse: true,
             canEnableComputerUse: false,
-            canGrantAgentAccess: false,
-            canRevokeAgentAccess: false,
+            canShareAgentAccess: false,
             computerUseChangedAt: null,
             computerUseEnabled: false,
             health: 'healthy',
@@ -225,16 +189,6 @@ function render(
             ...overrides,
         },
     ] as never);
-    if (roster === 'ready') {
-        utils.agent.list.setData({ serverId }, agents as never);
-    } else {
-        queryClient
-            .getQueryCache()
-            .build(queryClient, {
-                queryKey: getQueryKey(hausTrpc.agent.list, { serverId }, 'query'),
-            })
-            .setState({ error: new Error('roster down'), status: 'error' });
-    }
     utils.computer.desktopActivity.setData({ computerId, serverId }, { commands: [] });
     return renderToStaticMarkup(
         <QueryClientProvider client={queryClient}>

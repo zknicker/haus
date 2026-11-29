@@ -78,7 +78,7 @@ export async function startCrewTask(
         });
         if (!(await isAgentAllowedOn(tx, { ...session, agentId: captain.id, serverId }))) {
             throw new TaskInvariantError(
-                'You don’t have Agent access to that Machine, so no Task started. Its attacher can give you access in Settings → Devices.'
+                'That Machine is Private and is not your Machine, so no Task started. Its attacher can make it Shared in Settings → Devices.'
             );
         }
         const repo = input.repo ? await requireServerRepo(tx, serverId, input.repo) : null;

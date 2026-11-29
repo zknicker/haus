@@ -235,7 +235,7 @@ async function requireAgentCreationAuthority(
 
 /**
  * ADR 0057 decision 7: a new Agent's Machine needs its attacher's consent, given
- * by creating the Agent themselves or by allowing All Captains on this Server.
+ * by creating the Agent themselves or by making the Computer Shared.
  */
 async function requireMachineConsent(
     db: Pick<HausDatabase, 'select'>,
@@ -258,10 +258,10 @@ async function requireMachineConsent(
     if (
         computer &&
         computer.attachedByUserId !== creator.id &&
-        computer.agentAccessScope !== 'all'
+        computer.agentAccessScope !== 'shared'
     ) {
         throw new AgentConfigDeniedError(
-            'Only the person who attached that Computer can create an Agent on it, unless it allows All Captains on this Server.'
+            'Only the person who attached that Computer can create an Agent on it, unless it is Shared.'
         );
     }
 }

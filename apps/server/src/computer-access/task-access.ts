@@ -1,70 +1,34 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { computersTable, tasksTable } from '../postgres/schema.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-export interface TaskSessionGrant {
+export interface TaskSession {
     archived: boolean;
-    captainId: string | null;
     computerId: string;
-    serverId: string;
-    starterUserId: string | null;
 }
 
 export async function readTaskSession(db: Reader, input: { agentId: string; serverId: string }) {
     const [task] = await db
-        .select({
-            archivedAt: tasksTable.archivedAt,
-            captainId: tasksTable.captainId,
-            computerId: tasksTable.computerId,
-            starterUserId: tasksTable.createdByUserId,
-        })
+        .select({ archivedAt: tasksTable.archivedAt, computerId: tasksTable.computerId })
         .from(tasksTable)
         .where(and(eq(tasksTable.serverId, input.serverId), eq(tasksTable.agentId, input.agentId)))
         .limit(1);
     if (!task?.computerId) {
         return null;
     }
-    const grant: TaskSessionGrant = {
+    const session: TaskSession = {
         archived: task.archivedAt !== null,
-        captainId: task.captainId,
         computerId: task.computerId,
-        serverId: input.serverId,
-        starterUserId: task.starterUserId,
     };
-    return grant;
+    return session;
 }
 
-export async function readCrewOn(
+export async function personMayStartTaskOn(
     db: Reader,
-    input: { captainId: string; computerId: string; serverId: string }
+    input: { computerId: string; serverId: string; userId: string }
 ) {
-    const rows = await db
-        .select({ agentId: tasksTable.agentId })
-        .from(tasksTable)
-        .where(
-            and(
-                eq(tasksTable.serverId, input.serverId),
-                eq(tasksTable.captainId, input.captainId),
-                eq(tasksTable.computerId, input.computerId),
-                isNull(tasksTable.archivedAt)
-            )
-        );
-    return rows.flatMap(({ agentId }) => (agentId ? [agentId] : []));
-}
-
-export async function taskMayUse(
-    db: Reader,
-    task: TaskSessionGrant,
-    captainAllowed: (captainId: string) => Promise<boolean>
-) {
-    if (task.archived) {
-        return false;
-    }
-    if (task.captainId !== null) {
-        return await captainAllowed(task.captainId);
-    }
     const [computer] = await db
         .select({
             attachedByUserId: computersTable.attachedByUserId,
@@ -72,10 +36,13 @@ export async function taskMayUse(
         })
         .from(computersTable)
         .where(
-            and(eq(computersTable.serverId, task.serverId), eq(computersTable.id, task.computerId))
+            and(
+                eq(computersTable.serverId, input.serverId),
+                eq(computersTable.id, input.computerId)
+            )
         )
         .limit(1);
     return Boolean(
-        computer && (computer.scope === 'all' || computer.attachedByUserId === task.starterUserId)
+        computer && (computer.scope === 'shared' || computer.attachedByUserId === input.userId)
     );
 }

@@ -3,17 +3,13 @@ import { addableDevices, defaultDeviceId, deviceReachNotice } from './add-repo-d
 
 function computer(input: {
     attachedByCurrentUser?: boolean;
-    grants?: number;
     health?: string;
     id: string;
     name: string;
+    scope?: 'private' | 'shared';
 }) {
     return {
-        agentAccessGrants: Array.from({ length: input.grants ?? 0 }, (_, index) => ({
-            agentId: `agt_${index}`,
-            grantedAt: new Date(),
-            grantedByUserId: 'usr_ada',
-        })),
+        agentAccessScope: input.scope ?? 'private',
         attachedByCurrentUser: input.attachedByCurrentUser ?? true,
         health: input.health ?? 'healthy',
         id: input.id,
@@ -54,7 +50,7 @@ test('after an add, one line says when no Captain reaches the Device', () => {
 
     expect(deviceReachNotice(lonely, [])).toBe('No Captains can reach MacBook Pro yet.');
     expect(deviceReachNotice(lonely, [{ computerId: 'cmp_1' }] as never)).toBeNull();
-    expect(
-        deviceReachNotice(computer({ grants: 1, id: 'cmp_1', name: 'MacBook Pro' }), [])
-    ).toBeNull();
+    const shared = computer({ id: 'cmp_1', name: 'MacBook Pro', scope: 'shared' });
+    expect(deviceReachNotice(shared, [{ computerId: 'cmp_2' }] as never)).toBeNull();
+    expect(deviceReachNotice(shared, [])).toBe('No Captains can reach MacBook Pro yet.');
 });

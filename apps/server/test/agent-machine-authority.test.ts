@@ -26,7 +26,7 @@ test('only an Owner or Admin changes a Machine, and only onto a Device that allo
         );
     }
 
-    await board.attacher.trpc.computer.grantAgentAccess.mutate(accessInput(board));
+    await setScope('shared');
     expect(await board.admin.trpc.agent.setMachine.mutate(move)).toEqual({
         agentId: board.setup.agentId,
         change: null,
@@ -34,8 +34,9 @@ test('only an Owner or Admin changes a Machine, and only onto a Device that allo
     });
 });
 
-test('the attacher’s own change is the grant for a Captain with no access there', async () => {
+test('the attacher’s own change is consent for a Captain moving onto their Private Device', async () => {
     const { serverId } = board.setup;
+    await setScope('private');
     await board.setup.harness.sql`
         update server_memberships set role = 'admin'
         where server_id = ${serverId} and user_id = ${board.attacherUserId}
@@ -47,7 +48,7 @@ test('the attacher’s own change is the grant for a Captain with no access ther
             fromLastSynced: true,
         })
     ).toMatchObject({ change: null, computerId: board.laptopId });
-    expect(await accessRows()).toEqual([{ agent_id: board.setup.agentId }]);
+    expect(await scopeOf(board.laptopId)).toEqual([{ agent_access_scope: 'private' }]);
 });
 
 test('removing a Device moves its Captains to Machines they may use, or refuses', async () => {
@@ -82,8 +83,16 @@ test('removing a Device moves its Captains to Machines they may use, or refuses'
     ).toEqual([]);
 });
 
-async function accessRows() {
+async function setScope(scope: 'private' | 'shared') {
+    await board.attacher.trpc.computer.setAgentAccessScope.mutate({
+        computerId: board.laptopId,
+        scope,
+        serverId: board.setup.serverId,
+    });
+}
+
+async function scopeOf(computerId: string) {
     return await board.setup.harness.sql`
-        select agent_id from computer_agent_access where computer_id = ${board.laptopId}
+        select agent_access_scope from computers where id = ${computerId}
     `;
 }

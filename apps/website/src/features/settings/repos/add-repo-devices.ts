@@ -30,9 +30,9 @@ export function defaultDeviceId(devices: readonly AddableDevice[], localComputer
 }
 
 export function deviceReachNotice(computer: Computer, agents: readonly Agent[]) {
-    const captains =
-        agents.filter((agent) => agent.computerId === computer.id).length +
-        computer.agentAccessGrants.length;
-    const name = computerLabel(computer);
-    return captains === 0 ? `No Captains can reach ${name} yet.` : null;
+    const reached =
+        computer.agentAccessScope === 'shared'
+            ? agents.length > 0
+            : agents.some((agent) => agent.computerId === computer.id);
+    return reached ? null : `No Captains can reach ${computerLabel(computer)} yet.`;
 }

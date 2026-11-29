@@ -4,7 +4,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { computersTable } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
-import { readAgentAccessGrants } from './computer-agent-access.ts';
 import { presentComputer } from './computer-presence.ts';
 import { isComputerSteward } from './computer-steward.ts';
 import type { ComputerConnections } from './connections.ts';
@@ -50,10 +49,6 @@ export async function listServerComputers(
             )
         )
         .orderBy(desc(computersTable.createdAt));
-    const grants = await readAgentAccessGrants(
-        db,
-        computers.map(({ id }) => id)
-    );
     return computers.map(
         ({
             agentAccessScope,
@@ -65,10 +60,9 @@ export async function listServerComputers(
             const steward = isComputerSteward(server.role, attachedByUserId, member?.id);
             const attacher = attachedByUserId === member?.id;
             const agentAccess: ComputerAgentAccessSettings = {
-                agentAccessGrants: grants.get(computer.id) ?? [],
                 agentAccessScope,
-                canGrantAgentAccess: attacher,
-                canRevokeAgentAccess: steward,
+                canChangeAgentAccess: steward,
+                canShareAgentAccess: attacher,
             };
             const computerUse: ComputerUseSettings = {
                 canChangeComputerUse: steward,

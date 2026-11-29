@@ -31,8 +31,10 @@ machine tool call may target another Computer that allows it, and computer use h
 Amended 2026-11-23 in decisions 4, 5, 6, 10 and 11, accepted by Zach after a second council
 review: the home Computer becomes the Agent's changeable Machine, Agent access gains an All
 Captains setting that Workers honor, and computer use becomes one switch
-([the amendment](#amendment-2026-11-23-the-machine-replaces-the-home-computer)). Where the
-amendment and the earlier text disagree, the amendment wins.
+([the amendment](#amendment-2026-11-23-the-machine-replaces-the-home-computer)). Amended
+2026-11-29 by Zach in decision 4: Agent access becomes a Device setting, Private or Shared, and
+the per-Captain list is deleted ([the amendment](#amendment-2026-11-29-access-is-a-device-setting)).
+Where an amendment and the earlier text disagree, the later amendment wins.
 [ADR 0060](0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md) decides which repos
 those calls reach and where Workers and Agents work on disk. Part of the direction in
 [the Capy and Amp proposal](../proposals/capy-product-model.md), with
@@ -497,6 +499,27 @@ Follow-up:
   gate" and "App", and note the change in [docs/features/computer-use.md](../features/computer-use.md)
   and [docs/features/agents.md](../features/agents.md). The Manual's targeting topic calls the
   default the Machine.
+
+## Amendment 2026-11-29: Access is a Device setting
+
+Zach decided to match Capy's Device page: who may run on a Mac, and whether they may use computer
+use there, are two settings on the Device, not per-Captain grants.
+
+- **Access** is Private or Shared (`computers.agent_access_scope`). Private, the default, lets
+  only agents whose Machine it is run tools there: Captains homed there and Tasks whose Machine it
+  is. Shared lets every live Captain on the Server run tools there too, through the per-call
+  `computer` target. A Task runs only on its own Machine either way
+  ([ADR 0062](0062-tasks-are-agent-sessions-issues-are-the-backlog.md) decision 12). The Device
+  page shows it as a **Shared** switch.
+- **Computer use** is the existing switch, for every agent Access allows.
+- `computer_agent_access`, `computer.grantAgentAccess`, `computer.revokeAgentAccess` and the
+  Captains chooser are deleted (migration 0168, schema only; production's one cross-device grant
+  was restored by making its Device Shared by hand).
+- Who may change them stays: only the attacher turns either switch on, and the attacher, an
+  Owner, or an Admin turns them off, which fences the agents it bars. Two settings
+  keep the reason for the rule: widening lets other agents run as the attacher's machine user.
+- A Captain's new Machine still needs the destination's consent: it is Shared, or the person
+  changing it attached it.
 
 ## Considered and rejected
 
