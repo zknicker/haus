@@ -85,6 +85,7 @@ dialogs. There is no Overview pane.
 | Agents | `agents.home_project_id` | J3 |
 | `AGENTS.md` | A link that opens `projects/<key>/AGENTS.md` in Drive | J2 |
 | Default Machine | `projects.default_task_computer_id` | ADR 0062 step 7 |
+| Connections | `project_mcp_connection_grants` ([mcp.md](mcp.md#agent-access)) | ADR 0062 amendment, 2026-11-29 |
 
 - Any person who can open the Project edits its settings, as channel editing works today. Agents
   never edit Project settings.
@@ -162,6 +163,13 @@ renamed `default_worker_computer_id` to `default_task_computer_id` and cleared c
 - Removing the Computer clears every Project default that names it in the same transaction.
 - `project.setDefaultMachine { serverId, projectId, computerId | null }` sets it from Settings →
   Projects → the Project, publishing `project.updated`. There is no cloud value.
+
+### Connections
+
+A Project's connections are the MCP connections its Captains and every Task in it can call.
+Unlike the other settings, only an Owner or Admin changes them (`project.setConnection`), from the
+Project's **Connections** section or a connection's **Project access**; a Member sees the switches
+disabled. The contract is [mcp.md](mcp.md#agent-access).
 
 ## The Haus project
 

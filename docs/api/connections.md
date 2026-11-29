@@ -1,7 +1,7 @@
 ---
-summary: Server tRPC and runner contracts for remote MCP connections, GitHub installations and the setup route, and connection-level Agent access.
+summary: Server tRPC and runner contracts for remote MCP connections, GitHub installations and the setup route, and Project connection grants (`project.setConnection`).
 read_when:
-  - changing MCP Server tRPC procedures
+  - changing MCP Server tRPC procedures or `project.setConnection`
   - changing connection, secret, discovery, runner, or grant schemas
   - changing the `github` tRPC router or `/github/setup`
 ---
@@ -21,7 +21,8 @@ The App uses the Haus Server `mcp` tRPC router:
 - `mcp.replacePresetToken`
 - `mcp.disconnect`
 - `mcp.delete`
-- `mcp.setGrant`
+
+A Project's connections are set through the `project` router: `project.setConnection`.
 
 `mcp.add` accepts one HTTPS remote endpoint plus no auth, secret headers, or MCP OAuth
 configuration. The endpoint, every OAuth discovery and token fetch, and connection icon requests
@@ -94,8 +95,14 @@ stores an ordinary header-auth connection. Its stable logical URL is
 to private transport. The connector endpoint and control credential never enter the
 public API. No network route serves that logical URL.
 
-`mcp.setGrant` stores one `(Server, Agent, connection)` grant. Enabling it makes every current tool
-on the connection available to that Agent, including tools added later.
+`project.setConnection` (`{serverId, projectId, connectionId, enabled}` → `{projectId,
+connectionId}`, Owner or Admin) stores or removes one `(Server, Project, connection)` grant in
+`project_mcp_connection_grants`. Enabling it makes every current tool on the connection available
+to every agent in the Project, its Captains and all its Tasks, including tools added later. It
+refuses a disconnected connection (`FORBIDDEN`), an unknown Project or a connection on another
+Server (`NOT_FOUND`), and a Member (`FORBIDDEN`). `McpConnection.grants` lists
+`{projectId, connectionId}`. The Server resolves an agent's Project at every call: a Captain's
+`agents.home_project_id`, or the `tasks.project_id` of the Task a Task agent runs.
 
 ### Agent connection admins
 
@@ -104,19 +111,20 @@ on the connection available to that Agent, including tools added later.
 A connection admin's runner credential reaches three routes through the per-run loopback proxy:
 
 ```txt
-GET  /api/agent/connections          → {connections: [{id, name, connected, agents: [{id, handle, displayName}]}]}
-POST /api/agent/connections/grant    {agent, connection} → {agent, connection: {id, name}, enabled, changed}
-POST /api/agent/connections/revoke   {agent, connection} → same receipt
+GET  /api/agent/connections          → {connections: [{id, name, connected, projects: [{id, key, name}]}]}
+POST /api/agent/connections/grant    {project, connection} → {project: {id, key, name}, connection: {id, name}, enabled, changed}
+POST /api/agent/connections/revoke   {project, connection} → same receipt
 ```
 
-`agent` is an id, `@handle`, or exact display name; `connection` is an id or exact name. The list
-carries no URL, header names, account labels, or secrets. Grant and revoke run the same transaction
-as `mcp.setGrant` (Server row lock, same-Server check, connected-before-enable), differing only in
-authorization. Refusals: `CONNECTION_ADMIN_REQUIRED` (403, every route, when the caller lacks the
-flag), `AGENT_NOT_FOUND` and `CONNECTION_NOT_FOUND` (404, including another Server's records),
-`AMBIGUOUS_TARGET` (409), and `CONNECTION_NOT_CONNECTED` (409). Each grant or revoke logs one
-`agent connection grant` line with the acting and target Agent ids, connection id, `enabled`, and
-`changed`; a change publishes the connection event.
+`project` is an id, key, or exact name (with or without `#`); `connection` is an id or exact name.
+The list carries no URL, header names, account labels, or secrets. Grant and revoke run the same
+transaction as `project.setConnection` (Server row lock, same-Server check,
+connected-before-enable), differing only in authorization. Refusals: `CONNECTION_ADMIN_REQUIRED`
+(403, every route, when the caller lacks the flag), `PROJECT_NOT_FOUND` and `CONNECTION_NOT_FOUND`
+(404, including another Server's records), `AMBIGUOUS_TARGET` (409), and
+`CONNECTION_NOT_CONNECTED` (409). Each grant or revoke logs one `agent connection grant` line with
+the acting Agent id, Project id, connection id, `enabled`, and `changed`; a change publishes the
+connection event.
 
 Computer exposes a fixed `execute` tool. Its search, schema lookup, and invocation call scoped
 Server endpoints through the current per-run loopback proxy:

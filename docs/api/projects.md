@@ -30,7 +30,8 @@ same set, ordered by id. `agent.setHome` moves an Agent between Projects and pub
 `project.onUpdated` for both ([Agents API](agents.md)). A Project also carries `defaultMachine`,
 `{ computerId, computerName }` or null, the Machine its Tasks run on when their starter names none.
 `project.setDefaultMachine { serverId, projectId, computerId | null }` sets it, refuses a Computer
-that is not this Server's, and publishes `project.onUpdated`. A Project carries no repos
+that is not this Server's, and publishes `project.onUpdated`. `project.setConnection` adds an MCP
+connection to a Project or removes it ([Connections API](connections.md)). A Project carries no repos
 ([Repos and repo folders](#repos-and-repo-folders)).
 
 - `project.create` makes the channel, its creator's membership, its ledger entry, and its

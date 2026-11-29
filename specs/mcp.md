@@ -61,13 +61,21 @@ endpoint. It does not expose generic MCP invocation to humans or grant an Agent
 access. A connected account gates previews; each request rechecks membership and
 connection state before reading the account-scoped cache.
 
-- A grant is `(server_id, agent_id, connection_id)` and enables every tool currently exposed by
-  that connection, including tools added later.
-- An Owner or Admin changes grants in the App. An Agent changes them only when an Owner or Admin
-  made it a connection admin (`agents.connection_admin`, human-set only); it may then grant or
-  revoke any Agent's access, its own included, through `haus connection`, and nothing else about
-  connections. Both paths share one transactional grant write and differ only in authorization;
-  each Agent-made change is logged by id.
+- Connections are granted to a Project, never to an Agent. A grant is
+  `(server_id, project_id, connection_id)` in `project_mcp_connection_grants` and enables every
+  tool currently exposed by that connection, including tools added later, for every agent in the
+  Project: its Captains (by `agents.home_project_id`) and every Task in it (by `tasks.project_id`),
+  crew and person-started alike. This is Capy's model, where MCP servers are a Project setting.
+  A retired Captain has no connections.
+- An Owner or Admin changes a Project's connections in the App (`project.setConnection`), from
+  Project settings → Connections or a connection's **Project access** section. An Agent changes
+  them only when an Owner or Admin made it a connection admin (`agents.connection_admin`,
+  human-set only); it may then grant or revoke any Project's connection through
+  `haus connection --project`, and nothing else about connections. Both paths share one
+  transactional grant write and differ only in authorization; each Agent-made change is logged
+  by id.
+- Moving a Captain to another Project, or starting a Task in one, changes its connections at its
+  next call; nothing is copied.
 - Tool discovery changes the read-only tool list; it does not create a second grant layer.
 - Server rechecks the connection grant before every upstream call.
 - The runner receives only safe names, descriptions, and input schemas for granted tools.
@@ -138,7 +146,7 @@ the Server before upstream is called, and never sent upstream twice
 ([runtime-drivers.md](runtime-drivers.md#mcp-calls)). The harness schema and description never contain the changing connection inventory.
 
 Only humans add MCP servers. An Agent's MCP access is exactly the Server connections an Owner or
-Admin granted it, reached through `execute`. Neither harness reads MCP configuration the Agent can
+Admin granted its Project, reached through `execute`. Neither harness reads MCP configuration the Agent can
 edit:
 
 - The Claude Agent SDK runs with `strictMcpConfig` and the in-process `haus` server as its only
