@@ -39,7 +39,7 @@ export function AgentHoverCard({
 }) {
     return (
         <CursorHoverCard
-            className="haus-hover-card--sectioned w-max max-w-none"
+            className="haus-hover-card--sectioned w-max max-w-[min(42rem,calc(100vw-1.5rem))]"
             content={
                 <AgentHoverCardContent
                     agentId={agentId}
@@ -154,7 +154,7 @@ export function AgentHoverCardContent({
         <div className="flex min-w-0 flex-col">
             {banner}
             <div className="flex">
-                <div className="haus-hover-card__section flex w-72 shrink-0 flex-col gap-2">
+                <div className="haus-hover-card__section flex w-72 min-w-0 flex-auto flex-col gap-2">
                     {identity}
                     {body}
                 </div>
