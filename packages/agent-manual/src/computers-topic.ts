@@ -19,7 +19,7 @@ Your Machine is your default Computer. A Captain's \`drive/\` folder lives there
 
 **Finding one.** \`haus computer list\` prints one line per Computer on the Server, such as \`MacBook (cmp_123) · online · macOS · allowed · computer use\`: its name and id, \`online\` or \`offline\`, its OS, then \`machine\`, \`allowed\`, or \`no access\`, and \`computer use\` when a \`desktop\` call from you would pass there. Use the id when two Computers share a name. In replies, call a Computer by its name ("the MacBook").
 
-**Who allows you.** Each Computer has two settings on its Device page. Access is Private or Shared: a Private Computer runs tools only for Captains and Tasks whose Machine it is, and a Shared one also runs them for every Captain on the Server. Computer use is Allow or Don't allow, for every agent that runs tools there. Only the person who attached a Computer can make it Shared or allow computer use; Owners and Admins can only set them back. A Task runs only on its own Machine, whatever another Computer's Access.
+**Who allows you.** Each Computer has two switches on its Device page. With Shared off (Private, the default), a Computer runs tools only for Captains and Tasks whose Machine it is; with Shared on, it also runs them for every Captain on the Server. Computer use covers every agent that runs tools there. Only the person who attached a Computer can turn either on; Owners and Admins can only turn them off. A Task runs only on its own Machine, whatever another Computer's Access.
 
 **Refusals.** A refused call ran nothing, and its text names the Computer.
 - \`not-found\`: no Computer on the Server has that id or name. A name that several share refuses with their ids.

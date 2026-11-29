@@ -52,7 +52,7 @@ export const computerAppPlaces: readonly AppPlace[] = [
         task: 'Let every Captain on the Server run tools on a device',
         path: ['Settings', 'Devices', '(your device)', 'Access', 'Shared'],
         who: 'attacher',
-        note: 'Private, the default, lets only Captains and Tasks whose Machine it is run tools there. An Owner or Admin can set it back to Private.',
+        note: 'Off, the default, only Captains and Tasks whose Machine it is run tools there. An Owner or Admin can turn it off.',
         anchors: [
             settingsEntry(),
             computers(),
@@ -63,15 +63,14 @@ export const computerAppPlaces: readonly AppPlace[] = [
     {
         area: 'connections-and-computers',
         task: 'Turn on computer use for a Mac',
-        path: ['Settings', 'Devices', '(your device)', 'Access', 'Computer use', 'Allow'],
+        path: ['Settings', 'Devices', '(your device)', 'Access', 'Computer use'],
         who: 'attacher',
-        note: 'It covers every agent that runs tools there. An Owner or Admin can set it to Don’t allow.',
+        note: 'It covers every agent that runs tools there. An Owner or Admin can turn it off.',
         anchors: [
             settingsEntry(),
             computers(),
             label('features/computers/computer-access-section.tsx', 'Access'),
             label('features/computers/device-access-rows.tsx', 'Computer use'),
-            label('features/computers/device-access-rows.tsx', 'Allow'),
         ],
     },
     {

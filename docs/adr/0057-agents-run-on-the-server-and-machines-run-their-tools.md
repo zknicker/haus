@@ -509,14 +509,14 @@ use there, are two settings on the Device, not per-Captain grants.
   only agents whose Machine it is run tools there: Captains homed there and Tasks whose Machine it
   is. Shared lets every live Captain on the Server run tools there too, through the per-call
   `computer` target. A Task runs only on its own Machine either way
-  ([ADR 0062](0062-tasks-are-agent-sessions-issues-are-the-backlog.md) decision 12).
-- **Computer use** is Allow or Don't allow, for every agent Access allows. It is the existing
-  switch, shown as a select.
+  ([ADR 0062](0062-tasks-are-agent-sessions-issues-are-the-backlog.md) decision 12). The Device
+  page shows it as a **Shared** switch.
+- **Computer use** is the existing switch, for every agent Access allows.
 - `computer_agent_access`, `computer.grantAgentAccess`, `computer.revokeAgentAccess` and the
   Captains chooser are deleted (migration 0168, schema only; production's one cross-device grant
   was restored by making its Device Shared by hand).
-- Who may change them stays: only the attacher widens (Shared, Allow), and the attacher, an
-  Owner, or an Admin narrows (Private, Don't allow), which fences the agents it bars. Two settings
+- Who may change them stays: only the attacher turns either switch on, and the attacher, an
+  Owner, or an Admin turns them off, which fences the agents it bars. Two settings
   keep the reason for the rule: widening lets other agents run as the attacher's machine user.
 - A Captain's new Machine still needs the destination's consent: it is Shared, or the person
   changing it attached it.

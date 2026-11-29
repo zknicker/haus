@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
 import { supportsComputerUse } from './computer-use-model.ts';
 import { ComputerUseStop } from './computer-use-stop.tsx';
-import { AccessScopeRow, ComputerUseRow } from './device-access-rows.tsx';
+import { ComputerUseRow, SharedAccessRow } from './device-access-rows.tsx';
 import { computerLabel } from './presentation.ts';
 
 const accessSectionId = 'access';
@@ -41,7 +41,7 @@ export function ComputerAccessSection({
                     />
                 ) : null}
                 <ItemCardGroup>
-                    <AccessScopeRow
+                    <SharedAccessRow
                         computer={computer}
                         deviceKind={computerUse ? 'Mac' : 'device'}
                         serverId={serverId}

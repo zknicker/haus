@@ -1,22 +1,11 @@
 import type { ComputerAgentAccessScope } from '@haus/api';
 import { ItemCard } from '@heroui-pro/react';
-import { Label, ListBox, Select } from '@heroui/react';
-import type { Key } from '@heroui/react';
+import { Switch } from '@heroui/react';
 import { useSetAgentAccessScope } from '../../hooks/computer-access/use-agent-access-scope.ts';
 import { useSetComputerUseEnabled } from '../../hooks/computer-use/use-computer-use-enabled.ts';
 import { withSaveErrorToast } from '../../lib/saving-toast.ts';
 
-const scopeOptions = [
-    { id: 'private', label: 'Private' },
-    { id: 'shared', label: 'Shared' },
-] as const;
-
-const computerUseOptions = [
-    { id: 'allow', label: 'Allow' },
-    { id: 'deny', label: 'Don’t allow' },
-] as const;
-
-export function AccessScopeRow({
+export function SharedAccessRow({
     computer,
     deviceKind,
     serverId,
@@ -31,37 +20,34 @@ export function AccessScopeRow({
     serverId: string;
 }) {
     const setScope = useSetAgentAccessScope(serverId);
-    const scope = computer.agentAccessScope;
+    const shared = computer.agentAccessScope === 'shared';
     return (
         <ItemCard>
             <ItemCard.Content>
-                <ItemCard.Title>Access</ItemCard.Title>
+                <ItemCard.Title>Shared</ItemCard.Title>
                 <ItemCard.Description className="whitespace-normal">
-                    {scope === 'shared'
-                        ? `Every Captain on this Server can run tools on this ${deviceKind}.`
-                        : `Only Captains and Tasks whose Machine is this ${deviceKind} run tools on it.`}
+                    Lets every Captain on this Server run tools on this {deviceKind}, not only those
+                    whose Machine it is.
                 </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>
-                <SettingSelect
-                    disabledKeys={computer.canShareAgentAccess ? [] : ['shared']}
+                <SettingSwitch
                     isDisabled={
                         !computer.canChangeAgentAccess ||
                         setScope.isPending ||
-                        (scope === 'private' && !computer.canShareAgentAccess)
+                        (!shared && !computer.canShareAgentAccess)
                     }
-                    label="Access"
-                    onChange={(key) => {
+                    isSelected={shared}
+                    label="Shared"
+                    onChange={(next) => {
                         withSaveErrorToast(() =>
                             setScope.mutateAsync({
                                 computerId: computer.id,
-                                scope: key === 'shared' ? 'shared' : 'private',
+                                scope: next ? 'shared' : 'private',
                                 serverId,
                             })
                         ).catch(() => undefined);
                     }}
-                    options={scopeOptions}
-                    value={scope}
                 />
             </ItemCard.Action>
         </ItemCard>
@@ -87,79 +73,56 @@ export function ComputerUseRow({
             <ItemCard.Content>
                 <ItemCard.Title>Computer use</ItemCard.Title>
                 <ItemCard.Description className="whitespace-normal">
-                    {enabled
-                        ? 'Agents that run tools here can see the screen and use apps.'
-                        : 'No agent can see the screen or use apps here.'}
+                    Lets agents that run tools here see the screen and use apps.
                 </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>
-                <SettingSelect
-                    disabledKeys={computer.canEnableComputerUse ? [] : ['allow']}
+                <SettingSwitch
                     isDisabled={
                         !computer.canChangeComputerUse ||
                         setEnabled.isPending ||
                         (!enabled && !computer.canEnableComputerUse)
                     }
+                    isSelected={enabled}
                     label="Computer use"
-                    onChange={(key) => {
+                    onChange={(next) => {
                         withSaveErrorToast(() =>
                             setEnabled.mutateAsync({
                                 computerId: computer.id,
-                                enabled: key === 'allow',
+                                enabled: next,
                                 serverId,
                             })
                         ).catch(() => undefined);
                     }}
-                    options={computerUseOptions}
-                    value={enabled ? 'allow' : 'deny'}
                 />
             </ItemCard.Action>
         </ItemCard>
     );
 }
 
-function SettingSelect({
-    disabledKeys,
+function SettingSwitch({
     isDisabled,
+    isSelected,
     label,
     onChange,
-    options,
-    value,
 }: {
-    disabledKeys: readonly string[];
     isDisabled: boolean;
+    isSelected: boolean;
     label: string;
-    onChange: (key: string) => void;
-    options: ReadonlyArray<{ id: string; label: string }>;
-    value: string;
+    onChange: (next: boolean) => void;
 }) {
     return (
-        <Select
+        <Switch
             aria-label={label}
-            disabledKeys={disabledKeys}
             isDisabled={isDisabled}
-            onChange={(key: Key | null) => {
-                if (key !== null && String(key) !== value) {
-                    onChange(String(key));
-                }
-            }}
-            value={value}
-            variant="secondary"
+            isSelected={isSelected}
+            onChange={onChange}
         >
-            <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover placement="bottom end">
-                <ListBox>
-                    {options.map((option) => (
-                        <ListBox.Item id={option.id} key={option.id} textValue={option.label}>
-                            <Label>{option.label}</Label>
-                            <ListBox.ItemIndicator />
-                        </ListBox.Item>
-                    ))}
-                </ListBox>
-            </Select.Popover>
-        </Select>
+            <Switch.Content>
+                <Switch.Control>
+                    <Switch.Thumb />
+                </Switch.Control>
+            </Switch.Content>
+        </Switch>
     );
 }

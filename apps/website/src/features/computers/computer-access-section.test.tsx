@@ -12,66 +12,68 @@ import { ComputerUsePermissions } from './computer-use-permissions.tsx';
 
 const serverId = 'srv_devices';
 const computerId = 'cmp_devicestudio0000';
-const accessSelect = /<button[^>]*aria-label="Access"[^>]*>/u;
-const computerUseSelect = /<button[^>]*aria-label="Computer use"[^>]*>/u;
+const sharedSentence =
+    'Lets every Captain on this Server run tools on this Mac, not only those whose Machine it is.';
+const computerUseSentence = 'Lets agents that run tools here see the screen and use apps.';
 
-test('Access is the #access target with an Access and a Computer use select, and never says home', () => {
+test('Access is the #access target with a Shared and a Computer use switch, and never says home', () => {
     const html = render(<Access />, {});
 
     expect(html).toMatch(/<section id="access"/u);
-    expect(html).toMatch(accessSelect);
-    expect(html).toMatch(computerUseSelect);
-    expect(html).toContain('>Private<');
-    expect(html).toContain('>Don’t allow<');
-    expect(html).not.toContain('Captains that can run tools');
+    expect(switchOf(html, 'Shared')).toContain('role="switch"');
+    expect(switchOf(html, 'Shared')).not.toContain('data-selected="true"');
+    expect(switchOf(html, 'Computer use')).toContain('role="switch"');
+    expect(switchOf(html, 'Computer use')).not.toContain('data-selected="true"');
+    expect(html).not.toContain('data-slot="select"');
     expect(html).not.toMatch(/home/iu);
 });
 
-test('each row says what its value means', () => {
+test('the descriptions stay the same whatever the value', () => {
     const off = render(<Access />, {});
-    expect(off).toContain('Only Captains and Tasks whose Machine is this Mac run tools on it.');
-    expect(off).toContain('No agent can see the screen or use apps here.');
-
     const on = render(<Access />, { agentAccessScope: 'shared', computerUseEnabled: true });
-    expect(on).toContain('>Shared<');
-    expect(on).toContain('>Allow<');
-    expect(on).toContain('Every Captain on this Server can run tools on this Mac.');
-    expect(on).toContain('Agents that run tools here can see the screen and use apps.');
+    expect(switchOf(on, 'Shared')).toContain('data-selected="true"');
+    expect(switchOf(on, 'Computer use')).toContain('data-selected="true"');
+    for (const sentence of [sharedSentence, computerUseSentence]) {
+        expect(off).toContain(sentence);
+        expect(on).toContain(sentence);
+    }
 });
 
-test('only the attacher can widen Access or allow computer use; a steward can narrow both', () => {
+test('only the attacher can turn Shared or computer use on; a steward can turn both off', () => {
     const steward = render(<Access />, { canChangeAgentAccess: true });
-    expect(disabled(steward, accessSelect)).toBe(true);
-    expect(disabled(steward, computerUseSelect)).toBe(true);
+    expect(disabled(steward, 'Shared')).toBe(true);
+    expect(disabled(steward, 'Computer use')).toBe(true);
 
     const widened = render(<Access />, {
         agentAccessScope: 'shared',
         canChangeAgentAccess: true,
         computerUseEnabled: true,
     });
-    expect(disabled(widened, accessSelect)).toBe(false);
-    expect(disabled(widened, computerUseSelect)).toBe(false);
+    expect(disabled(widened, 'Shared')).toBe(false);
+    expect(disabled(widened, 'Computer use')).toBe(false);
 
     const attacher = render(<Access />, {
         canChangeAgentAccess: true,
         canEnableComputerUse: true,
         canShareAgentAccess: true,
     });
-    expect(disabled(attacher, accessSelect)).toBe(false);
-    expect(disabled(attacher, computerUseSelect)).toBe(false);
+    expect(disabled(attacher, 'Shared')).toBe(false);
+    expect(disabled(attacher, 'Computer use')).toBe(false);
 
     const member = render(<Access />, {
         agentAccessScope: 'shared',
         canChangeComputerUse: false,
         computerUseEnabled: true,
     });
-    expect(disabled(member, accessSelect)).toBe(true);
-    expect(disabled(member, computerUseSelect)).toBe(true);
+    expect(disabled(member, 'Shared')).toBe(true);
+    expect(disabled(member, 'Computer use')).toBe(true);
 });
 
-test('a device that is not a Mac has Access but no computer use', () => {
+test('a device that is not a Mac has Shared but no computer use', () => {
     const html = render(<Access />, { operatingSystem: 'linux' });
-    expect(html).toContain('Only Captains and Tasks whose Machine is this device run tools on it.');
+    expect(html).toContain(
+        'Lets every Captain on this Server run tools on this device, not only those whose Machine it is.'
+    );
     expect(html).not.toContain('Computer use');
 });
 
@@ -137,8 +139,17 @@ function Permissions({ readiness }: { readiness: ComputerUseReadiness }) {
     );
 }
 
-function disabled(html: string, trigger: RegExp) {
-    return /\sdisabled=""/u.test(html.match(trigger)?.[0] ?? '');
+function switchOf(html: string, label: string) {
+    return (
+        html
+            .split('data-slot="switch"')
+            .slice(1)
+            .find((chunk) => chunk.includes(`aria-label="${label}"`)) ?? ''
+    );
+}
+
+function disabled(html: string, label: string) {
+    return switchOf(html, label).includes('data-disabled="true"');
 }
 
 function readiness(screenRecording: 'denied' | 'granted') {

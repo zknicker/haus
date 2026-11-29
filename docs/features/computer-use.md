@@ -1,9 +1,9 @@
 ---
-summary: The Device page's layout — a warning with one Fix button and a macOS permissions section only while computer use is on and a permission is missing, with its setup steps in a Modal, Access (Access, Private or Shared; Computer use, Allow or Don't allow, for every agent Access allows), then Folders, Tools, Captains using this device by default, and Diagnostics — plus Stop Agent Input and what a refused Captain is told. Rows stay quiet when healthy; a row that needs a look states it in plain text beside its button, or with a status chip when it has no button.
+summary: The Device page's layout — a warning with one Fix button and a macOS permissions section only while computer use is on and a permission is missing, with its setup steps in a Modal, Access (a Shared switch, off meaning Private; a Computer use switch for every agent Access allows), then Folders, Tools, Captains using this device by default, and Diagnostics — plus Stop Agent Input and what a refused Captain is told. Rows stay quiet when healthy; a row that needs a look states it in plain text beside its button, or with a status chip when it has no button.
 read_when:
   - changing the Device page's sections, its ⋯ menu, or when its Software update row shows
   - changing Settings → Devices → (Device) → Access (Private or Shared), or what a Captain sees when a Device is Private
-  - changing the Computer use setting (Allow or Don't allow)
+  - changing the Computer use switch
   - changing the macOS permissions section, its deep links, or its setup Modal
   - changing Stop Agent Input or what a person sees when a Captain is refused computer use
 ---
@@ -44,22 +44,22 @@ the Modal or popover a row's button opens, never on the page
 
 ## Access
 
-Two settings of the Device, as in Capy. Each row has a title, a one-line description of what the
-current value means, and a select. Refusals link here (`#access`).
+Two settings of the Device, as in Capy. Both are on or off, so each row has a title, one static
+description of what the setting does, and a switch. Descriptions never change with the value.
+Refusals link here (`#access`).
 
-- **Access**: **Private** or **Shared**.
-  - Private, the default: "Only Captains and Tasks whose Machine is this Mac run tools on it."
-  - Shared: "Every Captain on this Server can run tools on this Mac." Other Captains reach it by
-    naming it on a tool call.
+- **Shared**: "Lets every Captain on this Server run tools on this Mac, not only those whose
+  Machine it is."
+  - Off (Private) is the default: only Captains and Tasks whose Machine is this Mac run tools on
+    it. On, other Captains reach it by naming it on a tool call.
   - A Task runs only on its own Machine either way.
-  - Only the attacher makes it Shared. The attacher, Owners and Admins set it back to Private,
-    which cancels what a Captain it bars is running here. Anyone else sees the select disabled.
+  - Only the attacher turns it on. The attacher, Owners and Admins turn it off, which cancels
+    what a Captain it bars is running here. Anyone else sees the switch disabled.
   - A Captain running here runs commands as this Mac's user, and anyone who can message the
     Captain can ask it to.
-- **Computer use** (Mac only): **Allow** ("Agents that run tools here can see the screen and use
-  apps.") or **Don't allow** ("No agent can see the screen or use apps here."). It covers every
-  agent that Access allows; there is no per-Captain list. Only the attacher allows it; the
-  attacher, Owners and Admins set it back.
+- **Computer use** (Mac only): "Lets agents that run tools here see the screen and use apps." It
+  covers every agent that Access allows; there is no per-Captain list. Only the attacher turns it
+  on; the attacher, Owners and Admins turn it off.
 - **Stop Agent Input**: while a Captain is driving the Device, Access says "Cove is using Studio"
   with a Stop button. Stop cancels the running command at once, and the Captain is told a person
   stopped it.
@@ -118,6 +118,6 @@ the Claude Code and Codex plan usage rows, and the Cursor Cloud and Claude Cloud
 
 ## Changed 2026-11-29
 
-Access became a Device setting, Private or Shared, and Computer use a select, Allow or Don't
-allow. The Captains row and its chooser are gone, with every per-Captain grant. On upgrade every
+Access became a Device setting, the Shared switch (off is Private), beside the Computer use
+switch. The Captains row and its chooser are gone, with every per-Captain grant. On upgrade every
 Device became Private; a Device that had let another Captain in became Shared by hand.

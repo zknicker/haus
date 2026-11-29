@@ -16,12 +16,10 @@ test('the computers topic teaches a per-call target with no sticky switch', () =
 test('it explains haus computer list, the two device settings, and every refusal cause', () => {
     expect(body).toContain('`haus computer list`');
     expect(body).toContain(
-        'a Private Computer runs tools only for Captains and Tasks whose Machine it is, and a Shared one also runs them for every Captain on the Server'
+        'With Shared off (Private, the default), a Computer runs tools only for Captains and Tasks whose Machine it is; with Shared on, it also runs them for every Captain on the Server.'
     );
-    expect(body).toContain(
-        "Computer use is Allow or Don't allow, for every agent that runs tools there."
-    );
-    expect(body).toContain('Owners and Admins can only set them back');
+    expect(body).toContain('Computer use covers every agent that runs tools there.');
+    expect(body).toContain('Owners and Admins can only turn them off');
     for (const cause of ['not-found', 'no-access', 'task-machine-only', 'off', 'offline']) {
         expect(body).toContain(`\`${cause}\``);
     }

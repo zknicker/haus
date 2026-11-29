@@ -224,16 +224,16 @@ Settings → Devices → [Device]
 ([docs/features/computer-use.md](../docs/features/computer-use.md)) runs a macOS permissions
 section only while one is missing, then **Access**.
 
-- **Access** holds two rows, each a title, a one-line description of what the current value
-  means, and a stock HeroUI `Select`
-  (`apps/website/src/features/computers/device-access-rows.tsx`), matching Capy's Device panel:
-  - **Access**: **Private** ("Only Captains and Tasks whose Machine is this Mac run tools on it.")
-    or **Shared** ("Every Captain on this Server can run tools on this Mac."). Shared is disabled
-    for a viewer who is not the attacher.
-  - **Computer use** (macOS only): **Allow** ("Agents that run tools here can see the screen and
-    use apps.") or **Don't allow** ("No agent can see the screen or use apps here."). Allow is
-    disabled for a viewer who is not the attacher.
-  - A viewer who is not a steward sees both disabled.
+- **Access** holds two rows, each a title, one static description of what the setting does, and
+  a stock HeroUI `Switch` (`apps/website/src/features/computers/device-access-rows.tsx`), the
+  two settings of Capy's Device panel. Both are booleans, so both are switches
+  ([guidelines](../.design/guidelines.md), "Settings copy rules").
+  - **Shared** ("Lets every Captain on this Server run tools on this Mac, not only those whose
+    Machine it is."): on stores `shared`, off stores `private`.
+  - **Computer use** (macOS only, "Lets agents that run tools here see the screen and use
+    apps."): stores `computer_use_enabled`.
+  - Turning either on is disabled for a viewer who is not the attacher, and a viewer who is not
+    a steward sees both disabled.
   - While a Captain is driving the Device, "Cove is using Studio" with **Stop Agent Input**.
 - A change shows at once and rolls back with a toast if the Server refuses it.
 - **Not your Device.** A member who opens a Device page they cannot see (a refusal link) reads who
