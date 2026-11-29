@@ -46,6 +46,27 @@ export function writeTaskResult(queryClient: QueryClient, task: Task) {
     }
 }
 
+/** The reader followed or unfollowed a Task: every cached read of it, so My tasks moves at once. */
+export function writeTaskFollow(
+    queryClient: QueryClient,
+    { followed, serverId, taskId }: { followed: boolean; serverId: string; taskId: string }
+) {
+    for (const query of listQueries(queryClient, serverId)) {
+        const list = query.state.data as Task[] | undefined;
+        if (list?.some((item) => item.id === taskId)) {
+            queryClient.setQueryData<Task[]>(
+                query.queryKey,
+                list.map((item) => (item.id === taskId ? { ...item, followed } : item))
+            );
+        }
+    }
+    for (const queryKey of taskDetailKeys(queryClient, serverId, (task) => task.id === taskId)) {
+        queryClient.setQueryData<TaskDetail>(queryKey, (detail) =>
+            detail ? { ...detail, followed } : detail
+        );
+    }
+}
+
 /**
  * A detail with the acked Task's fields. Its resolved description was read for
  * the old text, so an edited one renders its own source until `task.onUpdated`

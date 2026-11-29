@@ -3,7 +3,7 @@ import type { Task, TaskDetail } from '@haus/api';
 import { QueryClient } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { writeTaskResult } from './task-cache.ts';
+import { writeTaskFollow, writeTaskResult } from './task-cache.ts';
 
 const serverId = 'srv_1';
 const now = '2026-11-04T12:00:00.000Z';
@@ -52,6 +52,19 @@ describe('writeTaskResult', () => {
     });
 });
 
+test('a follow moves the Task in every cached list and its detail, and nothing else', () => {
+    const queryClient = seed();
+    writeTaskFollow(queryClient, { followed: true, serverId, taskId: 'tsk_12' });
+
+    for (const key of [allList, openList]) {
+        expect(queryClient.getQueryData<Task[]>(key)?.map((item) => item.followed)).toEqual([
+            true,
+            false,
+        ]);
+    }
+    expect(queryClient.getQueryData<TaskDetail>(detailByKey)?.followed).toBe(true);
+});
+
 function seed() {
     const queryClient = new QueryClient();
     const tasks = [task('tsk_12'), task('tsk_13', { shortId: 'k3mq7xtb' })];
@@ -61,7 +74,6 @@ function seed() {
         ...task('tsk_12', { description: 'Seen in #ops' }),
         descriptionContent: 'Seen in [#ops](chat://cht_ops)',
         descriptionTaskLinks: [],
-        followed: false,
         mentions: [],
         pullRequests: [],
         reminders: [],
@@ -82,6 +94,7 @@ function task(id: string, overrides: Partial<Task> = {}): Task {
         createdAt: now,
         createdBy: { kind: 'user', userId: 'usr_1' },
         description: '',
+        followed: false,
         id,
         model: null,
         needsYou: false,

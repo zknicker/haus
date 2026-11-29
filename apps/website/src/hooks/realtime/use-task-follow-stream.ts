@@ -15,7 +15,7 @@ export function useTaskFollowStream(serverId: string | undefined) {
     const stream = useSubscriptionRestart('task.onFollowUpdated', serverId, () => {
         if (serverId) {
             coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.task.get, { serverId }) });
-            invalidateUnreadPreviews(coalescer, serverId);
+            invalidateReaderReads(coalescer, serverId);
         }
     });
 
@@ -37,9 +37,11 @@ export function applyTaskFollow(
     { serverId, taskId }: TaskFollowUpdatedEvent
 ) {
     refreshTaskReads(coalescer, queryClient, { serverId, taskId });
-    invalidateUnreadPreviews(coalescer, serverId);
+    invalidateReaderReads(coalescer, serverId);
 }
 
-function invalidateUnreadPreviews(coalescer: TargetedReadCoalescer, serverId: string) {
+function invalidateReaderReads(coalescer: TargetedReadCoalescer, serverId: string) {
+    coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.task.list, { serverId }) });
+    coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.task.listActive, { serverId }) });
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.chat.unreadPreviews, { serverId }) });
 }

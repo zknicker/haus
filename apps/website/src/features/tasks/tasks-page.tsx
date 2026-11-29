@@ -4,7 +4,6 @@ import { Alert02Icon, Task01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
-import { useMembers } from '../../hooks/servers/use-members.ts';
 import { useTaskList } from '../../hooks/tasks/use-task-list.ts';
 import { useSetSearchParam } from '../issues/issue-filter-select.tsx';
 import { useServerContext } from '../servers/server-context.ts';
@@ -22,11 +21,10 @@ export function TasksPage() {
     const { server } = useServerContext();
     const [params] = useSearchParams();
     const view = readTaskView(params);
-    const viewerUserId = useMembers(server.id).data?.viewerUserId ?? null;
     const tasks = useTaskList(server.id, taskListFilters(view));
     const shown = React.useMemo(
-        () => (tasks.data ? tasksForView(tasks.data, view, viewerUserId) : null),
-        [tasks.data, view, viewerUserId]
+        () => (tasks.data ? tasksForView(tasks.data, view) : null),
+        [tasks.data, view]
     );
     const label = taskViews.find((entry) => entry.id === view)?.label ?? 'Tasks';
 
