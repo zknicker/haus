@@ -9,7 +9,6 @@ import {
     ComputerIcon,
     FilterHorizontalIcon,
     Folder01Icon,
-    Plug01Icon,
     ShieldUserIcon,
     SparklesIcon,
     UserCircleIcon,
@@ -19,7 +18,6 @@ import { Icon } from '../../../components/ui/icon.tsx';
 import { useAgentReminders } from '../../../hooks/members/use-agent-reminders.ts';
 import { useAgentTriggers } from '../../../hooks/members/use-agent-triggers.ts';
 import { useComputers } from '../../../hooks/servers/use-computers.ts';
-import { useConnections } from '../../../hooks/servers/use-connections.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import {
     computerHealthColor,
@@ -39,7 +37,6 @@ import {
     formatAllSettingsFact,
     formatAutomationsFact,
     formatNameList,
-    grantedAgentConnections,
     isUnsetFact,
 } from './captain-facts-model.ts';
 
@@ -115,7 +112,6 @@ export function CaptainFactRows({
 export function useCaptainFacts(agent: Agent, server: ServerDetail) {
     const canView = server.role !== 'member';
     const computers = useComputers(server.id);
-    const connections = useConnections(server.id);
     const reminders = useAgentReminders(server.id, agent.id, canView);
     const triggers = useAgentTriggers(server.id, agent.id, canView);
     const computer = computers.data?.find((candidate) => candidate.id === agent.computerId);
@@ -133,14 +129,6 @@ export function useCaptainFacts(agent: Agent, server: ServerDetail) {
         automations: {
             drill: 'automations',
             value: automations ? formatAutomationsFact(automations) : undefined,
-        },
-        connections: {
-            drill: 'connections',
-            value: connections.data
-                ? formatNameList(
-                      grantedAgentConnections(connections.data, agent.id).map(({ name }) => name)
-                  )
-                : undefined,
         },
         model: {
             drill: 'model',
@@ -183,7 +171,6 @@ export function useCaptainFacts(agent: Agent, server: ServerDetail) {
 const drillIcons = {
     activity: Activity01Icon,
     automations: AlarmClockIcon,
-    connections: Plug01Icon,
     model: Asterisk02Icon,
     permissions: ShieldUserIcon,
     profile: UserCircleIcon,

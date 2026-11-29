@@ -7,6 +7,7 @@ import { PageTopbar } from '../../shell/shell-topbar.tsx';
 import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
 import { ProjectBandMenu } from './project-band-menu.tsx';
 import { ProjectCaptainsSection } from './project-captains-section.tsx';
+import { ProjectConnectionsSection } from './project-connections-section.tsx';
 import { ProjectContextSection } from './project-context-section.tsx';
 import { ProjectGeneralSection } from './project-general-section.tsx';
 import { ProjectHeader } from './project-header.tsx';
@@ -49,6 +50,7 @@ export function ProjectPage({ projectId, serverId }: { projectId: string; server
                     projectId={project.chatId}
                     serverId={serverId}
                 />
+                <ProjectConnectionsSection isDisabled={isArchived} project={project} />
                 <ProjectContextSection project={project} slug={server.slug} />
             </SettingsPageColumn>
         </>

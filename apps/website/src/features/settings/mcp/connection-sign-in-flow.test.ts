@@ -4,7 +4,7 @@ import type { McpConnection } from './mcp-server-shared.ts';
 
 const created: McpConnection = {
     accountLabel: null,
-    affectedAgents: [],
+    projects: [],
     auth: 'oauth',
     builtIn: true,
     connected: false,

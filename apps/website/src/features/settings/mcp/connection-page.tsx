@@ -1,7 +1,7 @@
 import { Alert } from '@heroui/react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAgents } from '../../../hooks/members/use-agents.ts';
+import { useProjects } from '../../../hooks/projects/use-projects.ts';
 import { useConnectionDelete } from '../../../hooks/servers/use-connection-delete.ts';
 import { useConnectionDisconnect } from '../../../hooks/servers/use-connection-disconnect.ts';
 import { useConnection } from '../../../hooks/servers/use-connection.ts';
@@ -19,8 +19,8 @@ import {
     ConnectionDestructiveDialog,
     type McpDestructiveAction,
 } from './mcp-connection-actions.tsx';
-import { McpAgentAccessSection } from './mcp-connection-agents.tsx';
 import { McpConnectionFacts } from './mcp-connection-facts.tsx';
+import { McpProjectAccessSection } from './mcp-connection-projects.tsx';
 import { McpToolsSection } from './mcp-connection-tools.tsx';
 import { McpHeaderCredentialsDialog } from './mcp-header-credentials-dialog.tsx';
 import { SkoolConnectDialog } from './skool-connect-dialog.tsx';
@@ -50,14 +50,14 @@ export function ConnectionPage({
     signIn: ConnectionSignIn;
 }) {
     const record = useConnection(serverId, connectionId).data;
-    const agents = useAgents(serverId);
+    const projects = useProjects(serverId);
     const deleteConnection = useConnectionDelete(serverId);
     const disconnect = useConnectionDisconnect(serverId);
     const skool = useSkoolConnect(serverId);
     const navigate = useNavigate();
     const { slug } = useServerContext().server;
     const [destructiveAction, setDestructiveAction] = useState<McpDestructiveAction | null>(null);
-    const view = record ? toConnectionView(record, agents.data ?? []) : null;
+    const view = record ? toConnectionView(record, projects.data ?? []) : null;
     const credentials = useConnectionCredentials({
         connection: view,
         onAccountCreated: (created) => navigate(settingsConnectionRoute(slug, created.id)),
@@ -107,7 +107,7 @@ export function ConnectionPage({
                 />
                 <ConnectionChipsSection preset={connection.preset} />
                 <BuiltInConnectionSections connection={connection} serverId={serverId} />
-                <McpAgentAccessSection connection={connection} serverId={serverId} />
+                <McpProjectAccessSection connection={connection} serverId={serverId} />
                 <McpToolsSection
                     connection={connection}
                     pending={signIn.connecting}
@@ -144,9 +144,7 @@ export function ConnectionPage({
             />
             {skoolEditor ? (
                 <SkoolConnectDialog
-                    affectedAgentCount={
-                        skoolEditor === 'skool' ? connection.affectedAgents.length : 0
-                    }
+                    affectedProjectCount={skoolEditor === 'skool' ? connection.projects.length : 0}
                     onClose={credentials.closeEditor}
                     onConnect={() => {
                         const target = skoolEditor === 'account-skool' ? undefined : connectionId;

@@ -2,9 +2,7 @@ import type { Agent } from '@haus/api';
 import { ItemCardGroup } from '@heroui-pro/react';
 import type * as React from 'react';
 import { useComputers } from '../../../hooks/servers/use-computers.ts';
-import { useConnections } from '../../../hooks/servers/use-connections.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
-import { AgentTools as AgentConnections } from '../../../routes/app/agent-tools.tsx';
 import { canOpenCaptainDrill } from '../../agent-panel/agent-panel-model.ts';
 import { AgentMachineRow } from './agent-machine-row.tsx';
 import { AgentPermissions } from './agent-permissions.tsx';
@@ -40,25 +38,6 @@ export function AgentModelSection({ agent, server }: { agent: Agent; server: Ser
             computerHealth={computer?.health}
             serverId={server.id}
         />
-    );
-}
-
-export function AgentConnectionsSection({ agent, server }: { agent: Agent; server: ServerDetail }) {
-    const connections = useConnections(server.id);
-
-    if (connections.data) {
-        return (
-            <AgentConnections agent={agent} connections={connections.data} serverId={server.id} />
-        );
-    }
-    return (
-        <SectionShell title="Connections">
-            {connections.error ? (
-                <SectionError message={connections.error.message} />
-            ) : (
-                <SectionPending label="Loading MCP connections" />
-            )}
-        </SectionShell>
     );
 }
 

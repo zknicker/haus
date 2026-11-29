@@ -36,11 +36,11 @@ export function ConnectionDestructiveDialog({
                             {action === 'delete'
                                 ? 'Removes this connection and its saved credentials from this Haus Server. '
                                 : null}
-                            {connection.affectedAgents.length === 0
-                                ? 'No Captains currently use this connection.'
+                            {connection.projects.length === 0
+                                ? 'No Projects use this connection.'
                                 : action === 'replace-credentials'
-                                  ? `${connection.affectedAgents.map((agent) => agent.name).join(', ')} keep access and will use the new credentials.`
-                                  : `${connection.affectedAgents.map((agent) => agent.name).join(', ')} will lose access to this connection.`}
+                                  ? `${projectNames(connection)} keep access and will use the new credentials.`
+                                  : `${projectNames(connection)} will lose access to this connection.`}
                         </AlertDialog.Body>
                         <AlertDialog.Footer>
                             <Button slot="close" variant="secondary">
@@ -55,4 +55,8 @@ export function ConnectionDestructiveDialog({
             </AlertDialog.Backdrop>
         </AlertDialog>
     );
+}
+
+function projectNames(connection: McpConnection) {
+    return connection.projects.map((project) => `#${project.name}`).join(', ');
 }

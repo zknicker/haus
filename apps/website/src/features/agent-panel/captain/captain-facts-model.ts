@@ -42,21 +42,6 @@ export function formatAllSettingsFact(counts: AgentAutomationCounts, skills: num
     return parts.length > 0 ? parts.join(' · ') : nothingScheduled;
 }
 
-export function grantedAgentConnections<
-    Connection extends {
-        connected: boolean;
-        grants: readonly { agentId: string }[];
-        tools: readonly unknown[];
-    },
->(connections: readonly Connection[], agentId: string) {
-    return connections.filter(
-        (connection) =>
-            connection.connected &&
-            connection.tools.length > 0 &&
-            connection.grants.some((grant) => grant.agentId === agentId)
-    );
-}
-
 export function agentSkillNames(
     agentSkills: readonly { agentId: string; skills: readonly { name: string }[] }[] | undefined,
     agentId: string

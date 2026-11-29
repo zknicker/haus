@@ -55,13 +55,13 @@ function installation(
 }
 
 const now = Date.parse('2026-10-11T06:00:00.000Z');
-const signedIn = { connected: true, grants: [{ agentId: 'agt_1' }], id: 'mcp_1' };
+const signedIn = { connected: true, grants: [{ projectId: 'cht_1' }], id: 'mcp_1' };
 
 function options(
     installations: GithubInstallation[],
     connections: Parameters<typeof githubInstallationOptions>[0]['connections'] = [signedIn]
 ) {
-    return githubInstallationOptions({ connections, installations }, { agentId: 'agt_1', now });
+    return githubInstallationOptions({ connections, installations }, { now, projectId: 'cht_1' });
 }
 
 test('a lone usable installation is preselected; suspended ones are not offered', () => {
@@ -86,15 +86,15 @@ test('an installation the Agent cannot author on is listed with what blocks it',
     expect(blocker([signedIn], { accessSyncedAt: '2026-10-10T05:00:00.000Z' })).toBe(
         'sign_in_required'
     );
-    expect(blocker([{ ...signedIn, grants: [{ agentId: 'agt_other' }] }])).toBe(
-        'agent_access_required'
+    expect(blocker([{ ...signedIn, grants: [{ projectId: 'cht_other' }] }])).toBe(
+        'project_access_required'
     );
     // A blocked installation is never the preselected one.
     expect(
         createGithubTriggerDraft(options([installation('ghi_a')], [{ ...signedIn, grants: [] }]))
             .installationId
     ).toBeNull();
-    expect(githubInstallationRemedy('agent_access_required', 'Blippy')).toContain('Blippy');
+    expect(githubInstallationRemedy('project_access_required', 'Blippy')).toContain('Blippy');
 });
 
 test('a new event entry starts on its default actions', () => {

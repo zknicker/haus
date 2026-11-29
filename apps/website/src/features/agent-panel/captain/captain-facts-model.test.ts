@@ -5,7 +5,6 @@ import {
     formatAllSettingsFact,
     formatAutomationsFact,
     formatNameList,
-    grantedAgentConnections,
     isUnsetFact,
 } from './captain-facts-model.ts';
 
@@ -37,26 +36,6 @@ test('an Agent with no standing automations counts zero', () => {
     expect(formatAutomationsFact({ armedTriggers: 0, scheduledReminders: 1, total: 1 })).toBe(
         '1 reminder'
     );
-});
-
-test('Connections is only what this Agent can use right now', () => {
-    const grants = [{ agentId: 'agt_1' }];
-    const usable = { connected: true, grants, name: 'search', tools: [{ name: 'search' }] };
-    const granted = grantedAgentConnections(
-        [
-            usable,
-            { connected: false, grants, name: 'offline', tools: [{ name: 'search' }] },
-            { connected: true, grants, name: 'toolless', tools: [] },
-            {
-                connected: true,
-                grants: [{ agentId: 'agt_2' }],
-                name: 'theirs',
-                tools: [{ name: 'search' }],
-            },
-        ],
-        'agt_1'
-    );
-    expect(granted).toEqual([usable]);
 });
 
 test('Skills are named from the reporting Agent library, and empty without a report', () => {
