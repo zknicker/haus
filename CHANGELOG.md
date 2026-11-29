@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.5.0 - 2026-11-29
+
+- Captains read a shorter, rewritten set of instructions that puts crew, Tasks and Issues first and states each rule once. In evals against 31.4.0's guidance they behave the same on crew work, memory, reminders and replies.
+- A reminder a Captain sets on a Task wakes that Task, and Captains message a Task with `haus task send`. A Captain now posts a new webhook Trigger's URL for the person who asked, and keeps its secret out of chat.
+- Tasks get a line on credentials and irreversible actions, run every tool call on their own Machine, and leave archiving to their Captain once it has checked the work. A person-started Task still archives itself.
+- The Manual no longer describes Captain DMs.
+- Server 30.3.0, Haus Computer 27.0.3 and Haus Agent 18.3.0 publish together. Computer protocol 52 is unchanged, so either side can update first. No database migration. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.4.0 - 2026-11-28
 
 - On iPhone Duo, the list beside your chats works the way the desktop sidebar does. Home lists Captains as an avatar grid, then Projects with #all first, Tasks and People, in rows the height of desktop's. You drag the list's edge from the first touch to shrink it to a rail of Captains and Project glyphs or hide it, and each tab remembers its own state.
