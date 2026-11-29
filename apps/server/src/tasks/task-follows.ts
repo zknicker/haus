@@ -49,24 +49,6 @@ export async function setUserTaskFollow(
         });
 }
 
-export async function isTaskFollowed(
-    db: Pick<HausDatabase, 'select'>,
-    input: { chatId: string; serverId: string; userId: string }
-): Promise<boolean> {
-    const [row] = await db
-        .select({ followed: taskFollowsTable.followed })
-        .from(taskFollowsTable)
-        .where(
-            and(
-                eq(taskFollowsTable.serverId, input.serverId),
-                eq(taskFollowsTable.taskChatId, input.chatId),
-                eq(taskFollowsTable.userId, input.userId)
-            )
-        )
-        .limit(1);
-    return row?.followed === true;
-}
-
 export async function seedTaskFollowers(
     tx: Writer,
     input: {

@@ -3,23 +3,30 @@ import { and, asc, eq, inArray, not, type SQL } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, tasksTable } from '../postgres/schema.ts';
 import { actorVisibleChats } from './actor-visible-chats.ts';
-import { taskActivitySql, taskNeedsYouSql } from './task-activity.ts';
+import { taskActivitySql, taskNeedsReaderSql } from './task-activity.ts';
 import { actorFromColumns, type TaskActor } from './task-actor.ts';
 import { TaskNotFoundError } from './task-errors.ts';
+import { taskFollowedSql } from './task-followed.ts';
 
 type TaskReader = Pick<HausDatabase, 'select'>;
 
 /**
  * Tasks on one Server matching `where`, oldest first, as the contract shapes
  * them. With a `viewer`, a DM origin shows only to a reader of that DM
- * (specs/tasks.md, "The Task target").
+ * (specs/tasks.md, "The Task target"), and `followed` and `needsYou` are that
+ * reader's; without one both are false.
  */
 export async function readTasks(
     db: TaskReader,
     input: { serverId: string; viewer?: TaskActor; where?: SQL }
 ): Promise<Task[]> {
     const rows = await db
-        .select({ activity: taskActivitySql, needsYou: taskNeedsYouSql, task: tasksTable })
+        .select({
+            activity: taskActivitySql,
+            followed: taskFollowedSql(input.viewer),
+            needsYou: taskNeedsReaderSql(input.viewer),
+            task: tasksTable,
+        })
         .from(tasksTable)
         .leftJoin(
             chatsTable,
@@ -27,12 +34,21 @@ export async function readTasks(
         )
         .where(and(eq(tasksTable.serverId, input.serverId), input.where))
         .orderBy(asc(tasksTable.createdAt), asc(tasksTable.id));
-    const tasks = rows.map(({ activity, needsYou, task }) => toTask(task, activity, needsYou));
+    const tasks = rows.map(({ task, ...reading }) => toTask(task, reading));
     return input.viewer ? await withVisibleOrigins(db, input.viewer, tasks) : tasks;
 }
 
-export async function readTask(db: TaskReader, serverId: string, taskId: string): Promise<Task> {
-    const [task] = await readTasks(db, { serverId, where: eq(tasksTable.id, taskId) });
+export async function readTask(
+    db: TaskReader,
+    serverId: string,
+    taskId: string,
+    viewer?: TaskActor
+): Promise<Task> {
+    const [task] = await readTasks(db, {
+        serverId,
+        where: eq(tasksTable.id, taskId),
+        ...(viewer ? { viewer } : {}),
+    });
     if (!task) {
         throw new TaskNotFoundError();
     }
@@ -56,7 +72,7 @@ export async function lockTask(tx: TaskReader, serverId: string, taskId: string)
 export type LockedTask = Awaited<ReturnType<typeof lockTask>>;
 
 /** Clears each DM origin `viewer` cannot read; a Channel origin shows to everyone. */
-export async function withVisibleOrigins(
+async function withVisibleOrigins(
     db: TaskReader,
     viewer: TaskActor,
     tasks: Task[]
@@ -85,9 +101,12 @@ export async function withVisibleOrigins(
     );
 }
 
-function toTask(task: typeof tasksTable.$inferSelect, activity: TaskActivity, needsYou: boolean) {
+function toTask(
+    task: typeof tasksTable.$inferSelect,
+    reading: { activity: TaskActivity; followed: boolean; needsYou: boolean }
+) {
     return {
-        activity,
+        ...reading,
         agentId: task.agentId,
         archivedAt: task.archivedAt?.toISOString() ?? null,
         captainId: task.captainId,
@@ -98,7 +117,6 @@ function toTask(task: typeof tasksTable.$inferSelect, activity: TaskActivity, ne
         description: task.description,
         id: task.id,
         model: task.model,
-        needsYou,
         origin:
             task.originChatId && task.originMessageId
                 ? { chatId: task.originChatId, messageId: task.originMessageId }

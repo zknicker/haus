@@ -8,7 +8,7 @@ import {
     TaskNotFoundError,
     TaskProjectArchivedError,
 } from '../../tasks/task-errors.ts';
-import { withVisibleOrigins } from '../../tasks/task-read.ts';
+import { readTask } from '../../tasks/task-read.ts';
 import { announceTaskSessions } from '../../tasks/task-session.ts';
 import type { TaskWriteResult } from '../../tasks/task-write-result.ts';
 import type { HausUser } from '../../users/haus-user.ts';
@@ -25,7 +25,8 @@ export const taskProcedure = memberProcedure.use(async ({ next }) => {
 
 /**
  * After a Task write commits: publish its events and wake
- * the Agents it enqueued, then answer with the Task as the writer sees it.
+ * the Agents it enqueued, then answer with the Task as the writer sees it,
+ * read again for its origin and the writer's `followed` and `needsYou`.
  * The response never waits on the wake.
  */
 export async function commitTaskWrite(
@@ -48,11 +49,8 @@ export async function commitTaskWrite(
         result.sessions ?? []
     );
     void ctx.postCommitWork.wakeAgents(ctx.agentDelivery, result.wakes);
-    const [task] = await withVisibleOrigins(ctx.hausDb, memberTaskActor(ctx.member), [result.task]);
-    if (!task) {
-        throw new Error(`Task ${result.task.id} vanished from its own write result.`);
-    }
-    return { task };
+    const { id, serverId } = result.task;
+    return { task: await readTask(ctx.hausDb, serverId, id, memberTaskActor(ctx.member)) };
 }
 
 function toTaskError(cause: unknown): TRPCError | null {

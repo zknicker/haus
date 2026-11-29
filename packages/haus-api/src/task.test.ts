@@ -14,6 +14,7 @@ const task: Task = {
     createdAt: '2026-11-04T12:00:00.000Z',
     createdBy: { kind: 'user', userId: 'usr_zach' },
     description: 'Rotate the leaked key.',
+    followed: true,
     id: 'tsk_12',
     model: 'claude-opus-4-7',
     needsYou: false,
@@ -66,7 +67,6 @@ test('a Task detail carries its Mentioned in and Reminders', () => {
             ...task,
             descriptionContent: task.description,
             descriptionTaskLinks: [],
-            followed: true,
             mentions: [
                 {
                     authorLabel: 'Zero',

@@ -2,8 +2,7 @@ import type { Task, TaskActor, TaskDetail } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import { pullRequestKey, readPullRequestReadings } from '../github/pull-request-readings.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentTaskFollowsTable, chatsTable, taskPullRequestsTable } from '../postgres/schema.ts';
-import { isTaskFollowed } from './task-follows.ts';
+import { chatsTable, taskPullRequestsTable } from '../postgres/schema.ts';
 import { taskUnreadCount } from './task-unread.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
@@ -12,10 +11,10 @@ export async function readTaskPlaceDetail(
     db: Reader,
     actor: TaskActor,
     task: Task
-): Promise<Pick<TaskDetail, 'followed' | 'pullRequests' | 'unreadCount'>> {
+): Promise<Pick<TaskDetail, 'pullRequests' | 'unreadCount'>> {
     return {
-        ...(await readViewerState(db, actor, task)),
         pullRequests: await readAttachedPullRequests(db, task),
+        unreadCount: await readUnreadCount(db, actor, task),
     };
 }
 
@@ -40,34 +39,15 @@ async function readAttachedPullRequests(db: Reader, task: Task) {
     });
 }
 
-async function readViewerState(db: Reader, actor: TaskActor, task: Task) {
+async function readUnreadCount(db: Reader, actor: TaskActor, task: Task) {
     const { chatId } = task;
-    if (!chatId) {
-        return { followed: false, unreadCount: 0 };
+    if (!(chatId && task.followed) || actor.kind === 'agent') {
+        return 0;
     }
-    if (actor.kind === 'agent') {
-        const [follow] = await db
-            .select({ followed: agentTaskFollowsTable.followed })
-            .from(agentTaskFollowsTable)
-            .where(
-                and(
-                    eq(agentTaskFollowsTable.serverId, task.serverId),
-                    eq(agentTaskFollowsTable.agentId, actor.agentId),
-                    eq(agentTaskFollowsTable.taskChatId, chatId)
-                )
-            )
-            .limit(1);
-        return { followed: follow?.followed === true, unreadCount: 0 };
-    }
-    const followed = await isTaskFollowed(db, {
-        chatId,
-        serverId: task.serverId,
-        userId: actor.userId,
-    });
     const [chat] = await db
         .select({ unreadCount: taskUnreadCount(actor.userId) })
         .from(chatsTable)
         .where(and(eq(chatsTable.serverId, task.serverId), eq(chatsTable.id, chatId)))
         .limit(1);
-    return { followed, unreadCount: followed ? (chat?.unreadCount ?? 0) : 0 };
+    return chat?.unreadCount ?? 0;
 }

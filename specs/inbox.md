@@ -525,7 +525,7 @@ nothing, because its successor settles instead. Identity `crew-finish:<taskId>:<
 Task turn. Like every other inbox item it is a notice, not the content: its typed attention
 (`crewFinishSchema` in `packages/haus-api/src/crew-finish.ts`) carries the Task's short id, title
 and linked Issue codes, and how the turn ended, read from the Task's activity when it settled:
-`finished`, `failed`, or `waiting` (`needsYou`: the Task asked a person in its chat). The Captain
+`finished`, `failed`, or `waiting` (the Task asked any person in its chat). The Captain
 reads what the Task did with `haus message read --target task:<shortId> --unread`
 ([tasks.md](tasks.md#crew-finishes)). Built in `apps/server/src/tasks/crew-finish.ts`.
 
