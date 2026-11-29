@@ -84,7 +84,7 @@ refreshes of one connection in a Server process share one exchange, and the new 
 under the secret-row lock only while the stored refresh token is still the one exchanged;
 otherwise the pair another path stored first wins.
 
-Signing in again keeps the connection's Agent grants and leaves its identity and tokens in place
+Signing in again keeps the connection's Project grants and leaves its identity and tokens in place
 until the callback completes ([MCP connections](mcp.md#product-model)); disconnect deletes grants.
 A GitHub connection whose stored tokens were discarded after a rejected refresh becomes
 `connected: false`, so its Triggers report `sign_in_required` until someone signs in again.
@@ -92,7 +92,7 @@ A GitHub connection whose stored tokens were discarded after a rejected refresh 
 ## Installations
 
 A **GitHub installation** is one App installation (an org or user account) bound to one Haus
-Server through one GitHub connection. Agents reach it only through the connection grant.
+Server through one GitHub connection. Agents reach it only through their Project's grant of the connection.
 
 `github_installations`: `id` (`ghi_` + 16), `server_id`, unique `(server_id, id)`, `connection_id`
 nullable with composite FK `(server_id, connection_id)` → `mcp_connections(server_id, id)` (no
@@ -238,7 +238,7 @@ An Agent commits, pushes and opens pull requests itself, as the bot
   at most one.
 - **Refusals.** The helper prints the refusal on stderr after `haus: ` and answers `quit=1`, so git
   stops there. The Server refuses when the App is not installed on the owner or its token cannot
-  reach the repo ("The Haus GitHub App needs access to owner/name."), when the Agent has no grant on
+  reach the repo ("The Haus GitHub App needs access to owner/name."), when the Agent's Project has no grant on
   the installation's GitHub connection (write only), when the Computer has no folder for the repo,
   when the Agent is not allowed on the Computer, and when the invocation is no longer open. The App
   holds no Workflows permission, so GitHub refuses a push that changes `.github/workflows/`.

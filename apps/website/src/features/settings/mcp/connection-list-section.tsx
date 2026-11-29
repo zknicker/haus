@@ -1,7 +1,6 @@
 import { ItemCard } from '@heroui-pro/react';
 import { Button } from '@heroui/react';
 import { PlugSocketIcon } from '@hugeicons-pro/core-stroke-rounded';
-import { useAgents } from '../../../hooks/members/use-agents.ts';
 import { useConnections } from '../../../hooks/servers/use-connections.ts';
 import { SettingsCardGrid, SettingsGridCard } from '../layout/settings-card-grid.tsx';
 import { SettingsEmptyState } from '../layout/settings-empty.tsx';
@@ -26,10 +25,7 @@ export function ConnectionListSection({
     serverId: string;
 }) {
     const connections = useConnections(serverId);
-    const agents = useAgents(serverId);
-    const items = (connections.data ?? []).map((connection) =>
-        toConnectionView(connection, agents.data ?? [])
-    );
+    const items = (connections.data ?? []).map((connection) => toConnectionView(connection));
 
     return (
         <SettingsCardGrid

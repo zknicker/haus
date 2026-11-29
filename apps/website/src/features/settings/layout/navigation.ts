@@ -112,7 +112,7 @@ export const settingsNavItems = [
         icon: PlugSocketIcon,
         id: 'connections',
         label: 'Connections',
-        rows: ['MCP', 'GitHub', 'Captain access'],
+        rows: ['MCP', 'GitHub', 'Project access'],
     },
     {
         access: 'operator',

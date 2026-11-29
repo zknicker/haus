@@ -32,7 +32,7 @@ test('creates and deletes a custom Server MCP connection', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     await removeConnectionFromPage(page, name);
     const confirmation = page.getByRole('alertdialog', { name: `Remove ${name} from Haus?` });
-    await expect(confirmation).toContainText('No Captains currently use this connection.');
+    await expect(confirmation).toContainText('No Projects use this connection.');
     await confirmation.getByRole('button', { name: 'Remove' }).click();
     await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/connections$`, 'u'));
     await expect(connection).toHaveCount(0);

@@ -1,5 +1,5 @@
 {
-  "id": "3d91f2db-8db7-405a-925a-1b9febbf169b",
+  "id": "0918526a-7823-4f65-82ef-898d5ae064e1",
   "prevId": "c6bb9f0a-7865-451b-85c0-67fa2b28b771",
   "version": "7",
   "dialect": "postgresql",
@@ -7241,6 +7241,104 @@
       },
       "isRLSEnabled": false
     },
+    "public.computer_agent_access": {
+      "name": "computer_agent_access",
+      "schema": "",
+      "columns": {
+        "agent_id": {
+          "name": "agent_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "computer_id": {
+          "name": "computer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted_at": {
+          "name": "granted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "granted_by_user_id": {
+          "name": "granted_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "server_id": {
+          "name": "server_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "computer_agent_access_computer_fk": {
+          "name": "computer_agent_access_computer_fk",
+          "tableFrom": "computer_agent_access",
+          "tableTo": "computers",
+          "columnsFrom": [
+            "server_id",
+            "computer_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "computer_agent_access_agent_fk": {
+          "name": "computer_agent_access_agent_fk",
+          "tableFrom": "computer_agent_access",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "server_id",
+            "agent_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "computer_agent_access_granter_fk": {
+          "name": "computer_agent_access_granter_fk",
+          "tableFrom": "computer_agent_access",
+          "tableTo": "server_memberships",
+          "columnsFrom": [
+            "server_id",
+            "granted_by_user_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "computer_agent_access_computer_id_agent_id_pk": {
+          "name": "computer_agent_access_computer_id_agent_id_pk",
+          "columns": [
+            "computer_id",
+            "agent_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.computers": {
       "name": "computers",
       "schema": "",
@@ -7250,7 +7348,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'private'"
+          "default": "'selected'"
         },
         "architecture": {
           "name": "architecture",
@@ -7543,7 +7641,7 @@
         },
         "computers_agent_access_scope": {
           "name": "computers_agent_access_scope",
-          "value": "\"computers\".\"agent_access_scope\" in ('private', 'shared')"
+          "value": "\"computers\".\"agent_access_scope\" in ('selected', 'all')"
         },
         "computers_update_phase": {
           "name": "computers_update_phase",
@@ -10715,84 +10813,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.agent_mcp_connection_grants": {
-      "name": "agent_mcp_connection_grants",
-      "schema": "",
-      "columns": {
-        "agent_id": {
-          "name": "agent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "connection_id": {
-          "name": "connection_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "server_id": {
-          "name": "server_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "agent_mcp_connection_grants_agent_fk": {
-          "name": "agent_mcp_connection_grants_agent_fk",
-          "tableFrom": "agent_mcp_connection_grants",
-          "tableTo": "agents",
-          "columnsFrom": [
-            "server_id",
-            "agent_id"
-          ],
-          "columnsTo": [
-            "server_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "agent_mcp_connection_grants_connection_fk": {
-          "name": "agent_mcp_connection_grants_connection_fk",
-          "tableFrom": "agent_mcp_connection_grants",
-          "tableTo": "mcp_connections",
-          "columnsFrom": [
-            "server_id",
-            "connection_id"
-          ],
-          "columnsTo": [
-            "server_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "agent_mcp_connection_grants_server_id_agent_id_connection_id_pk": {
-          "name": "agent_mcp_connection_grants_server_id_agent_id_connection_id_pk",
-          "columns": [
-            "server_id",
-            "agent_id",
-            "connection_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.mcp_connections": {
       "name": "mcp_connections",
       "schema": "",
@@ -10962,6 +10982,84 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.project_mcp_connection_grants": {
+      "name": "project_mcp_connection_grants",
+      "schema": "",
+      "columns": {
+        "connection_id": {
+          "name": "connection_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "server_id": {
+          "name": "server_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "project_mcp_connection_grants_project_fk": {
+          "name": "project_mcp_connection_grants_project_fk",
+          "tableFrom": "project_mcp_connection_grants",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "server_id",
+            "project_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "chat_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_mcp_connection_grants_connection_fk": {
+          "name": "project_mcp_connection_grants_connection_fk",
+          "tableFrom": "project_mcp_connection_grants",
+          "tableTo": "mcp_connections",
+          "columnsFrom": [
+            "server_id",
+            "connection_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "project_mcp_connection_grants_pk": {
+          "name": "project_mcp_connection_grants_pk",
+          "columns": [
+            "server_id",
+            "project_id",
+            "connection_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

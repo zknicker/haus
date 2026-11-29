@@ -5,7 +5,7 @@ import { queryPolicy } from '../../lib/query-policy.ts';
 import { useConnections } from '../servers/use-connections.ts';
 
 export interface ServerGithubInstallations {
-    /** The Server's GitHub connections, for each installation's sign-in and Agent grants. */
+    /** The Server's GitHub connections, for each installation's sign-in and Project grants. */
     connections: McpConnection[];
     installations: GithubInstallation[];
 }

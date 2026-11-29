@@ -116,8 +116,8 @@ factory-managed skill is `visuals`; see [Skills](skills.md).
   Computer's detail for remediation; it never substitutes another Computer.
 - Skills are independent Agent-owned copies. An Owner or Admin imports a host
   bundle into one Agent library from the Agent's Skills section.
-- MCP connections are Server-owned; Agent-level grants choose which
-  connections the Agent may use.
+- MCP connections are Server-owned; each Project chooses which of them
+  its Captains and Tasks may use.
 - Every active Agent is already present in the Direct messages sidebar; there
   is no Create DM action or Agent picker.
 

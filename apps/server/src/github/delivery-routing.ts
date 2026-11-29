@@ -1,13 +1,13 @@
 import { type GithubTriggerEventName, githubTriggerEventsSchema } from '@haus/api';
-import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
-    agentMcpConnectionGrantsTable,
     githubInstallationsTable,
     githubTriggerConfigsTable,
     mcpConnectionsTable,
     triggersTable,
 } from '../postgres/schema.ts';
+import { readAgentsWithConnection } from '../server-mcp/project-grants.ts';
 import { count, field, type Payload } from './event-projection/payload.ts';
 import { matchesGithubEvents, repositoryInScope } from './trigger-matching.ts';
 
@@ -182,18 +182,9 @@ async function grantedAgents(
     if (!installation.connectionId) {
         return new Set();
     }
-    const rows = await db
-        .select({ agentId: agentMcpConnectionGrantsTable.agentId })
-        .from(agentMcpConnectionGrantsTable)
-        .where(
-            and(
-                eq(agentMcpConnectionGrantsTable.serverId, installation.serverId),
-                eq(agentMcpConnectionGrantsTable.connectionId, installation.connectionId),
-                inArray(
-                    agentMcpConnectionGrantsTable.agentId,
-                    matches.map((match) => match.ownerAgentId)
-                )
-            )
-        );
-    return new Set(rows.map((row) => row.agentId));
+    return await readAgentsWithConnection(db, {
+        agentIds: matches.map((match) => match.ownerAgentId),
+        connectionId: installation.connectionId,
+        serverId: installation.serverId,
+    });
 }

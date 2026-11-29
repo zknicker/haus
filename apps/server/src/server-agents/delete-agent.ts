@@ -6,7 +6,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentDeliveryTable,
     agentInboxTable,
-    agentMcpConnectionGrantsTable,
     agentRunnerCredentialsTable,
     agentsTable,
     reminderAgentAttentionTable,
@@ -116,14 +115,6 @@ export async function deleteAgent(
                 serverId: input.serverId,
             }),
         });
-        await tx
-            .delete(agentMcpConnectionGrantsTable)
-            .where(
-                and(
-                    eq(agentMcpConnectionGrantsTable.serverId, input.serverId),
-                    eq(agentMcpConnectionGrantsTable.agentId, agent.id)
-                )
-            );
         await tx.delete(agentDeliveryTable).where(owner);
         const claimEvents = await clearClaimAssignments(tx, input.serverId, agent.id);
         await tx

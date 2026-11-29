@@ -5,8 +5,6 @@ import {
     mcpConnectionListInputSchema,
     mcpConnectionListSchema,
     mcpConnectionSchema,
-    mcpGrantInputSchema,
-    mcpGrantSchema,
     mcpHeadersUpdateSchema,
     mcpOAuthStartResultSchema,
     mcpOAuthStartSchema,
@@ -31,7 +29,7 @@ import {
     startMcpOAuth,
 } from '../../server-mcp/service.ts';
 import { connectSkool } from '../../server-mcp/skool.ts';
-import { listMcpConnections, setMcpGrant } from '../../server-mcp/state.ts';
+import { listMcpConnections } from '../../server-mcp/state.ts';
 import { requireServerMembership } from '../../servers/server-access.ts';
 import { memberProcedure } from '../server/procedure.ts';
 import { createRouter } from '../trpc.ts';
@@ -160,12 +158,6 @@ export const mcpRouter = createRouter({
                     input
                 )
             )
-        ),
-    setGrant: guarded
-        .input(mcpGrantInputSchema)
-        .output(mcpGrantSchema)
-        .mutation(({ ctx, input }) =>
-            withMcpUpdate(input.serverId, () => setMcpGrant(ctx.hausDb, ctx.member, input))
         ),
     startOAuth: guarded
         .input(mcpOAuthStartSchema)

@@ -42,15 +42,10 @@ test('the old profile sections land on their drill-in, and anything else on Over
     for (const drill of ['runs-on', 'model', 'settings', 'skills'] as const) {
         expect(drillOf(captainSectionForDrill(drill))).toBe(drill);
     }
-    for (const section of [
-        'automations',
-        'skills',
-        'connections',
-        'workspace',
-        'activity',
-    ] as const) {
+    for (const section of ['automations', 'skills', 'workspace', 'activity'] as const) {
         expect(drillOf(section, 'member')).toBe(section);
     }
+    expect(drillOf('connections')).toBeNull();
     expect(drillOf('permissions', 'admin')).toBe('permissions');
     expect(drillOf('permissions', 'member')).toBeNull();
     expect(captainViewForSection('skills', 'owner').tab).toBe('overview');

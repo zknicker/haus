@@ -8,6 +8,8 @@ const offlineId = `mcp_${'o'.repeat(16)}`;
 const offsiteId = `mcp_${'x'.repeat(16)}`;
 
 let member: HausClient;
+let captains: { id: string; key: string; name: string };
+let product: { id: string; key: string; name: string };
 
 beforeAll(async () => {
     member = await fixture.signIn('user_connection_admin_member', ['erin@haus.test']);
@@ -19,6 +21,16 @@ beforeAll(async () => {
     await seedConnection(linearId, fixture.serverId, 'Linear', true);
     await seedConnection(offlineId, fixture.serverId, 'Notion', false);
     await seedConnection(offsiteId, fixture.otherServerId, 'Offsite Linear', true);
+    const projects = await fixture.owner.trpc.project.list.query({ serverId: fixture.serverId });
+    const pick = (name: string) => {
+        const project = projects.find((candidate) => candidate.name === name);
+        if (!project) {
+            throw new Error(`missing Project ${name}`);
+        }
+        return { id: project.chatId, key: project.key, name: project.name };
+    };
+    captains = pick('captains');
+    product = pick('product');
 });
 
 async function seedConnection(id: string, serverId: string, name: string, connected: boolean) {
@@ -29,10 +41,10 @@ async function seedConnection(id: string, serverId: string, name: string, connec
     `;
 }
 
-async function readGrants(agentId: string) {
+async function readGrants(projectId: string) {
     const rows = (await fixture.harness.sql`
-        select connection_id from agent_mcp_connection_grants
-        where server_id = ${fixture.serverId} and agent_id = ${agentId}
+        select connection_id from project_mcp_connection_grants
+        where server_id = ${fixture.serverId} and project_id = ${projectId}
         order by connection_id
     `) as { connection_id: string }[];
     return rows.map((row) => row.connection_id);
@@ -55,7 +67,7 @@ function setAdmin(agentId: string, connectionAdmin: boolean, client = fixture.ow
 
 test('an Agent that is not a connection admin is refused on list, grant, and revoke', async () => {
     const runner = await fixture.mintRunner('run_connection_unflagged', fixture.peerAgentId);
-    const body = { agent: '@orbit', connection: 'Linear' };
+    const body = { connection: 'Linear', project: captains.key };
 
     for (const response of [
         await list(runner),
@@ -66,10 +78,10 @@ test('an Agent that is not a connection admin is refused on list, grant, and rev
         expect(response.body.code).toBe('CONNECTION_ADMIN_REQUIRED');
         expect(String(response.body.message)).toContain('Server Owner or Admin');
     }
-    expect(await readGrants(fixture.orbitAgentId)).toEqual([]);
+    expect(await readGrants(captains.id)).toEqual([]);
 });
 
-test('a connection admin lists, grants, and revokes for another Agent and itself', async () => {
+test('a connection admin lists, grants, and revokes for another Project and its own', async () => {
     expect(await setAdmin(fixture.orbitAgentId, true)).toEqual({
         agentId: fixture.orbitAgentId,
         connectionAdmin: true,
@@ -80,86 +92,77 @@ test('a connection admin lists, grants, and revokes for another Agent and itself
     const runner = await fixture.mintRunner('run_connection_admin');
 
     const granted = await fixture.post('/api/agent/connections/grant', runner, {
-        agent: 'Peer',
         connection: 'linear',
+        project: `#${captains.name}`,
     });
     expect(granted.status).toBe(200);
     expect(granted.body).toEqual({
-        agent: { displayName: 'Peer', handle: 'peer', id: fixture.peerAgentId },
         changed: true,
         connection: { id: linearId, name: 'Linear' },
         enabled: true,
+        project: captains,
     });
-    expect(await readGrants(fixture.peerAgentId)).toEqual([linearId]);
+    expect(await readGrants(captains.id)).toEqual([linearId]);
 
     const again = await fixture.post('/api/agent/connections/grant', runner, {
-        agent: fixture.peerAgentId,
         connection: linearId,
+        project: captains.id,
     });
     expect(again.body).toMatchObject({ changed: false, enabled: true });
 
-    const self = await fixture.post('/api/agent/connections/grant', runner, {
-        agent: '@orbit',
+    const own = await fixture.post('/api/agent/connections/grant', runner, {
         connection: 'Linear',
+        project: product.key.toLowerCase(),
     });
-    expect(self.body).toMatchObject({ changed: true, enabled: true });
+    expect(own.body).toMatchObject({ changed: true, enabled: true });
 
     const listed = await list(runner);
     expect(listed.status).toBe(200);
     expect(listed.body).toEqual({
         connections: [
-            {
-                agents: [
-                    { displayName: 'Orbit', handle: 'orbit', id: fixture.orbitAgentId },
-                    { displayName: 'Peer', handle: 'peer', id: fixture.peerAgentId },
-                ],
-                connected: true,
-                id: linearId,
-                name: 'Linear',
-            },
-            { agents: [], connected: false, id: offlineId, name: 'Notion' },
+            { connected: true, id: linearId, name: 'Linear', projects: [captains, product] },
+            { connected: false, id: offlineId, name: 'Notion', projects: [] },
         ],
     });
     // Agents see no URL, header names, or account labels.
     expect(JSON.stringify(listed.body)).not.toContain('mcp.example.test');
 
-    for (const agent of ['@peer', '@orbit']) {
+    for (const project of [captains.key, product.key]) {
         const revoked = await fixture.post('/api/agent/connections/revoke', runner, {
-            agent,
             connection: 'Linear',
+            project,
         });
         expect(revoked.body).toMatchObject({ changed: true, enabled: false });
     }
-    expect(await readGrants(fixture.peerAgentId)).toEqual([]);
-    expect(await readGrants(fixture.orbitAgentId)).toEqual([]);
+    expect(await readGrants(captains.id)).toEqual([]);
+    expect(await readGrants(product.id)).toEqual([]);
 });
 
-test('a connection admin cannot enable a disconnected or offsite connection or name an unknown Agent', async () => {
+test('a connection admin cannot enable a disconnected or offsite connection or name an unknown Project', async () => {
     await setAdmin(fixture.orbitAgentId, true);
     const runner = await fixture.mintRunner('run_connection_admin_refusals');
 
     const disconnected = await fixture.post('/api/agent/connections/grant', runner, {
-        agent: '@peer',
         connection: 'Notion',
+        project: captains.key,
     });
     expect(disconnected.status).toBe(409);
     expect(disconnected.body.code).toBe('CONNECTION_NOT_CONNECTED');
 
     const offsiteConnection = await fixture.post('/api/agent/connections/grant', runner, {
-        agent: '@peer',
         connection: offsiteId,
+        project: captains.key,
     });
     expect(offsiteConnection.status).toBe(404);
     expect(offsiteConnection.body.code).toBe('CONNECTION_NOT_FOUND');
 
-    const offsiteAgentId = await fixture.seedOffsiteAgent('faraway');
-    const offsiteAgent = await fixture.post('/api/agent/connections/grant', runner, {
-        agent: offsiteAgentId,
+    const unknownProject = await fixture.post('/api/agent/connections/grant', runner, {
         connection: 'Linear',
+        project: '#nowhere',
     });
-    expect(offsiteAgent.status).toBe(404);
-    expect(offsiteAgent.body.code).toBe('AGENT_NOT_FOUND');
-    expect(await readGrants(fixture.peerAgentId)).toEqual([]);
+    expect(unknownProject.status).toBe(404);
+    expect(unknownProject.body.code).toBe('PROJECT_NOT_FOUND');
+    expect(await readGrants(captains.id)).toEqual([]);
 });
 
 test('a duplicate connection name is ambiguous and names nothing', async () => {
@@ -170,20 +173,20 @@ test('a duplicate connection name is ambiguous and names nothing', async () => {
     const runner = await fixture.mintRunner('run_connection_admin_ambiguous');
 
     const ambiguous = await fixture.post('/api/agent/connections/grant', runner, {
-        agent: '@peer',
         connection: 'Twin',
+        project: captains.key,
     });
     expect(ambiguous.status).toBe(409);
     expect(ambiguous.body.code).toBe('AMBIGUOUS_TARGET');
 
     const byId = await fixture.post('/api/agent/connections/grant', runner, {
-        agent: '@peer',
         connection: duplicateId,
+        project: captains.key,
     });
     expect(byId.body).toMatchObject({ changed: true });
     await fixture.post('/api/agent/connections/revoke', runner, {
-        agent: '@peer',
         connection: duplicateId,
+        project: captains.key,
     });
 });
 
@@ -193,8 +196,8 @@ test('turning the flag off revokes the Agent route at once', async () => {
     await setAdmin(fixture.orbitAgentId, false);
 
     const refused = await fixture.post('/api/agent/connections/grant', runner, {
-        agent: '@peer',
         connection: 'Linear',
+        project: captains.key,
     });
     expect(refused.status).toBe(403);
     expect(refused.body.code).toBe('CONNECTION_ADMIN_REQUIRED');
@@ -220,40 +223,41 @@ test('only a human Owner or Admin sets the flag; a Member and an Agent credentia
     expect(agents.find((agent) => agent.id === fixture.peerAgentId)?.connectionAdmin).toBe(false);
 });
 
-test('the human grant path is unchanged', async () => {
-    const { owner, peerAgentId: agentId, serverId } = fixture;
+test('only a human Owner or Admin adds a connection to a Project in the App', async () => {
+    const { owner, serverId } = fixture;
+    const projectId = captains.id;
     expect(
-        await owner.trpc.mcp.setGrant.mutate({
-            agentId,
+        await owner.trpc.project.setConnection.mutate({
             connectionId: linearId,
             enabled: true,
+            projectId,
             serverId,
         })
-    ).toEqual({ agentId, connectionId: linearId });
-    expect(await readGrants(agentId)).toEqual([linearId]);
+    ).toEqual({ connectionId: linearId, projectId });
+    expect(await readGrants(projectId)).toEqual([linearId]);
 
     await expect(
-        member.trpc.mcp.setGrant.mutate({
-            agentId,
+        member.trpc.project.setConnection.mutate({
             connectionId: linearId,
             enabled: false,
+            projectId,
             serverId,
         })
-    ).rejects.toThrow(/Only a Server Owner or Admin can change Agent access/u);
+    ).rejects.toThrow(/Only a Server Owner or Admin can change a Project’s connections/u);
     await expect(
-        owner.trpc.mcp.setGrant.mutate({
-            agentId,
+        owner.trpc.project.setConnection.mutate({
             connectionId: offlineId,
             enabled: true,
+            projectId,
             serverId,
         })
-    ).rejects.toThrow(/Connect this MCP server before enabling Agent access/u);
+    ).rejects.toThrow(/Connect this MCP server before adding it to a Project/u);
 
-    await owner.trpc.mcp.setGrant.mutate({
-        agentId,
+    await owner.trpc.project.setConnection.mutate({
         connectionId: linearId,
         enabled: false,
+        projectId,
         serverId,
     });
-    expect(await readGrants(agentId)).toEqual([]);
+    expect(await readGrants(projectId)).toEqual([]);
 });

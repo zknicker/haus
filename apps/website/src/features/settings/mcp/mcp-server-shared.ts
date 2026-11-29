@@ -1,7 +1,7 @@
 import { isMcpBearerTokenPreset, type McpIcon, type McpPreset } from '@haus/api';
 export interface McpConnection {
     accountLabel: string | null;
-    affectedAgents: Array<{ id: string; name: string }>;
+    projects: Array<{ id: string; name: string }>;
     auth: 'headers' | 'none' | 'oauth';
     builtIn: boolean;
     connected: boolean;

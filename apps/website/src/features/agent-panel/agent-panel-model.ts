@@ -15,7 +15,6 @@ export const captainDrills = [
     'settings',
     'automations',
     'skills',
-    'connections',
     'permissions',
     'workspace',
     'profile',
@@ -26,7 +25,6 @@ export type CaptainDrill = (typeof captainDrills)[number];
 export const captainDrillLabels: Record<CaptainDrill, string> = {
     activity: 'Activity',
     automations: 'Automations',
-    connections: 'Connections',
     model: 'Model',
     permissions: 'Permissions',
     profile: 'Profile',
@@ -39,7 +37,6 @@ export const captainDrillLabels: Record<CaptainDrill, string> = {
 export const captainSettingDrills = [
     'automations',
     'skills',
-    'connections',
     'permissions',
     'workspace',
     'profile',
@@ -94,7 +91,6 @@ export function captainViewForSection(section: string | undefined, role: ServerD
 const sectionDrills: ReadonlyMap<string, CaptainDrill> = new Map([
     ['activity', 'activity'],
     ['automations', 'automations'],
-    ['connections', 'connections'],
     ['instructions', 'profile'],
     ['model', 'model'],
     ['permissions', 'permissions'],

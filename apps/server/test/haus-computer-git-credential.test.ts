@@ -71,7 +71,7 @@ test('an open Agent command gets a token scoped to one repo with contents write'
 
 test('a cleanup fetch gets a read token, even for an Agent without the GitHub connection', async () => {
     await fixture.harness.sql`
-        delete from agent_mcp_connection_grants where agent_id = ${fixture.agentId}
+        delete from project_mcp_connection_grants where connection_id = ${fixture.connectionId}
     `;
     const write = await requestCredential({
         access: 'write',
@@ -84,8 +84,9 @@ test('a cleanup fetch gets a read token, even for an Agent without the GitHub co
         repository: 'acme/widgets',
     });
     await fixture.harness.sql`
-        insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-        values (${fixture.serverId}, ${fixture.agentId}, ${fixture.connectionId})
+        insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        select server_id, home_project_id, ${fixture.connectionId} from agents
+        where server_id = ${fixture.serverId} and id = ${fixture.agentId}
     `;
 
     expect(write.status).toBe(403);

@@ -11,9 +11,9 @@ import { McpDeniedError, type McpUpstreamError } from '../src/server-mcp/errors.
 import { makeMcpIconResolver } from '../src/server-mcp/icons.ts';
 import { McpRuntime } from '../src/server-mcp/runtime.ts';
 import { createMcpConnection, disconnectMcpConnection } from '../src/server-mcp/service.ts';
-import { listMcpConnections, setMcpGrant } from '../src/server-mcp/state.ts';
+import { listMcpConnections, setProjectConnection } from '../src/server-mcp/state.ts';
 import { modelToolName } from '../src/server-mcp/tool-catalog.ts';
-import { createHomedAgent } from './agent-home.fixture.ts';
+import { createHomedAgent, readAgentHome } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
@@ -1724,6 +1724,7 @@ test('a human DM send enqueues durable pending work atomically with the message'
     expect(after[0]?.content).toBe('Durable delivery, please.');
 });
 test('keeps MCP credentials on Server and grants one whole connection', async () => {
+    const projectId = await readAgentHome(harness.sql, agentId);
     const member = { subject: 'user_run_owner', id: ownerUserId };
     const runtime = new McpRuntime(connection.db, serverEffectRuntime);
     const created = await createMcpConnection(connection.db, runtime, mcpIconResolver, member, {
@@ -1755,22 +1756,21 @@ test('keeps MCP credentials on Server and grants one whole connection', async ()
         set account_label = 'Fixture account', connected = true, tools = ARRAY['echo']
         where id = ${created.id}
     `;
-    await setMcpGrant(connection.db, member, {
-        agentId,
+    await setProjectConnection(connection.db, member, {
         connectionId: created.id,
         enabled: true,
+        projectId,
         serverId,
     });
-
     const grants = (await harness.sql`
-        select agent_id, connection_id from agent_mcp_connection_grants
-        where server_id = ${serverId} and agent_id = ${agentId}
-    `) as { agent_id: string; connection_id: string }[];
-    expect(grants).toEqual([{ agent_id: agentId, connection_id: created.id }]);
+        select project_id, connection_id from project_mcp_connection_grants
+        where server_id = ${serverId} and project_id = ${projectId}
+    `) as { connection_id: string; project_id: string }[];
+    expect(grants).toEqual([{ connection_id: created.id, project_id: projectId }]);
 
     const listed = await listMcpConnections(connection.db, member, serverId);
     expect(listed.find((item) => item.id === created.id)).toMatchObject({
-        grants: [{ agentId, connectionId: created.id }],
+        grants: [{ connectionId: created.id, projectId }],
         status: 'online',
         tools: ['echo'],
     });
@@ -1790,7 +1790,7 @@ test('keeps MCP credentials on Server and grants one whole connection', async ()
     expect(
         (
             await harness.sql`
-            select count(*)::int as n from agent_mcp_connection_grants
+            select count(*)::int as n from project_mcp_connection_grants
             where server_id = ${serverId} and connection_id = ${created.id}
         `
         )[0]?.n
@@ -1874,10 +1874,10 @@ test('Server discovers and invokes a granted remote MCP without Computer custody
             serverId,
             url: `http://127.0.0.1:${mcp.port}/mcp`,
         });
-        await setMcpGrant(connection.db, member, {
-            agentId,
+        await setProjectConnection(connection.db, member, {
             connectionId: created.id,
             enabled: true,
+            projectId: await readAgentHome(harness.sql, agentId),
             serverId,
         });
 
@@ -1936,8 +1936,8 @@ test('a slow MCP discovery is bounded without hiding healthy granted tools', asy
                 )
             `;
             await harness.sql`
-                insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-                values (${serverId}, ${agentId}, ${fixture.id})
+                insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+                select server_id, home_project_id, ${fixture.id} from agents where id = ${agentId}
             `;
         }
 
@@ -1990,14 +1990,14 @@ test('MCP invocation distinguishes revoked access, timeout, and upstream auth', 
                 )
             `;
             await harness.sql`
-                insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-                values (${serverId}, ${agentId}, ${fixture.id})
+                insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+                select server_id, home_project_id, ${fixture.id} from agents where id = ${agentId}
             `;
         }
 
         await harness.sql`
-            delete from agent_mcp_connection_grants
-            where server_id = ${serverId} and agent_id = ${agentId} and connection_id = ${timeoutId}
+            delete from project_mcp_connection_grants
+            where server_id = ${serverId} and connection_id = ${timeoutId}
         `;
         await expect(
             runtime.invoke({
@@ -2009,8 +2009,8 @@ test('MCP invocation distinguishes revoked access, timeout, and upstream auth', 
         ).rejects.toBeInstanceOf(McpDeniedError);
 
         await harness.sql`
-            insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-            values (${serverId}, ${agentId}, ${timeoutId})
+            insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+            select server_id, home_project_id, ${timeoutId} from agents where id = ${agentId}
         `;
         await expect(
             runtime.invoke({

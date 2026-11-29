@@ -6,9 +6,10 @@ import path from 'node:path';
 export const IOS_BUNDLE_ID = 'chat.haus.ios';
 
 /**
- * Every signed bundle in the IPA needs its own App Store profile: the app and
- * its Notification Service extension. `cleanupVariable` names the GITHUB_ENV
- * key cleanup-apple-material.sh deletes after the job.
+ * Every signed bundle in the IPA needs its own App Store profile: the app,
+ * its Notification Service extension, and its Widgets extension.
+ * `cleanupVariable` names the GITHUB_ENV key cleanup-apple-material.sh
+ * deletes after the job.
  */
 export const IOS_RELEASE_PROFILES = Object.freeze([
     Object.freeze({
@@ -20,6 +21,11 @@ export const IOS_RELEASE_PROFILES = Object.freeze([
         bundleId: `${IOS_BUNDLE_ID}.NotificationService`,
         cleanupVariable: 'HAUS_RELEASE_NOTIFICATION_SERVICE_PROVISIONING_PROFILE_PATH',
         name: 'Haus CI App Store NotificationService',
+    }),
+    Object.freeze({
+        bundleId: `${IOS_BUNDLE_ID}.Widgets`,
+        cleanupVariable: 'HAUS_RELEASE_WIDGETS_PROVISIONING_PROFILE_PATH',
+        name: 'Haus CI App Store Widgets',
     }),
 ]);
 

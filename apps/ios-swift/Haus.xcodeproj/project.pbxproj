@@ -15,8 +15,11 @@
 		0B354A8B657EE023A9EE4E61 /* VoiceAudioStartup.swift in Sources */ = {isa = PBXBuildFile; fileRef = E268A7933042825548C9FB2F /* VoiceAudioStartup.swift */; };
 		0B67D21B536544ECD8D683BA /* HausAppModel in Frameworks */ = {isa = PBXBuildFile; productRef = DBDD511F0CAE06A137A7E3ED /* HausAppModel */; };
 		0B98EA28D4EB397868C03D7F /* PresentationAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6479EFBFB200B67B041489C1 /* PresentationAdapters.swift */; };
+		0BD892B52B2E552AC6E32B3A /* MyTasksRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210D66EB5B1F785B758C6752 /* MyTasksRows.swift */; };
+		0C242A07E06F3397C7EA671C /* CompactRelativeTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C96422C65C8835286D21FCF /* CompactRelativeTime.swift */; };
 		0DE10FD705D86DDDD6DC2CBC /* HausStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 289CE0DDE04F299E41767304 /* HausStore.swift */; };
 		0EBEF9279F74F6CF33558406 /* AuthenticatedHausView+Destinations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A63235F2CA8A88E1D21D49 /* AuthenticatedHausView+Destinations.swift */; };
+		11919FF9FC41720BC15E7246 /* HausStoreWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C165B259C244A68CA6B281 /* HausStoreWidgetSnapshot.swift */; };
 		122F254A49A4BF494962CD60 /* HausStoreProfiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE16B456BE9D7C8D1129D79A /* HausStoreProfiles.swift */; };
 		1248FDA3AFA26F36E6FE6AE4 /* HausStoreServerReload.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AEB3552D7356CDC1E3B8C4 /* HausStoreServerReload.swift */; };
 		138049282F2BEB1910661FB4 /* HausStoreTaskPlaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF50F82C855B4F2221B129A1 /* HausStoreTaskPlaces.swift */; };
@@ -37,6 +40,7 @@
 		36E11B61F6B7923EF0774757 /* ActivityPresentationAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 876CEDBE5B2CC4CDF301EFF6 /* ActivityPresentationAdapters.swift */; };
 		383663B381B01EBF3FE843BD /* HausStoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65CA6A2037D1673EE578190 /* HausStoreModels.swift */; };
 		39EEB584383C49126A3A58A9 /* DrawerPanDelegateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B1E79D62CDCC8E8BC2268C /* DrawerPanDelegateTests.swift */; };
+		3BC766A4C49E73C27F1E2212 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 91B8EBA60987022D44F40702 /* Inter-Regular.ttf */; };
 		3C7596C63D050A5AD2F99480 /* HausStoreMessageBodies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98180CA66F0FB2C45C041767 /* HausStoreMessageBodies.swift */; };
 		3DF2040138423821D77FC199 /* HausStoreArtifacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C52F0B1DA203DF7B2F7F315D /* HausStoreArtifacts.swift */; };
 		3EC31C6D2A9BC16BEBB57141 /* ChatPresentationAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EA4A3F1787540E29C3BE266 /* ChatPresentationAdapters.swift */; };
@@ -58,6 +62,7 @@
 		55CBE7147ECA55D0D9A195CA /* TaskChatAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3442CFF7F141228FFA4C88 /* TaskChatAdapters.swift */; };
 		5702A14908CDE0E53C84C0C7 /* AgentCallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A36840BDE2C8BF0E48A3D72E /* AgentCallView.swift */; };
 		5EF0958A96B24C8375100293 /* MessageRenderingPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C0F44CF7F9F5FCFA3C846AD /* MessageRenderingPerformanceTests.swift */; };
+		61320991F220CCBD62563BEE /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6E933B09B79EE067E23807E6 /* Inter-Medium.ttf */; };
 		64C971A18A233433443BD688 /* NativeWebAuthenticationSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD02DB1BCB72207C5CF8E670 /* NativeWebAuthenticationSession.swift */; };
 		65765C213F4A36403206C9FD /* HausStoreSharedArtifacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE06C82504A2B87E2B11572D /* HausStoreSharedArtifacts.swift */; };
 		66C6FC017131D025A6887AD1 /* HausStoreAgentStart.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD1EA8725447134726BD4E03 /* HausStoreAgentStart.swift */; };
@@ -66,7 +71,14 @@
 		6AE65D0A2CDE609CE0252838 /* mac-icon.icon in Resources */ = {isa = PBXBuildFile; fileRef = AA24DB188EBB52388C52CF86 /* mac-icon.icon */; };
 		6B43803A86BC7E9519218903 /* HausStoreEventStreams.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73709D1E08C0F2545F2E0E2D /* HausStoreEventStreams.swift */; };
 		6BC577C46EBBEEC48369B741 /* AuthenticatedHausSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B834451B996028D83D752D26 /* AuthenticatedHausSupport.swift */; };
+		6E6203C93D9CA43E23F4AAE6 /* HausPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24F7731870C88959F834C82D /* HausPalette.swift */; };
+		6F6C203CC53C748270463202 /* PlatformAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED4D5FE545282FCD7FB27EA /* PlatformAppearance.swift */; };
+		7149E11D3C912E9C390AEE23 /* HausFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 725EC63B26FFC783561A4A05 /* HausFont.swift */; };
 		72468F6096B648799300F613 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8A8F1BAA49F991D4C2E86B11 /* PrivacyInfo.xcprivacy */; };
+		751E40A59F9D95AE52EBD3FA /* HausRadius.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67D15E0DADC357F2678AB20F /* HausRadius.swift */; };
+		77ADA2E89BDE139CC25296C4 /* HausWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8B1519D7BB1BDEC70496EB9F /* HausWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		798498D7D8C744BA0DDFB747 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DB0B4EE978E4CCC99396CBF3 /* WidgetKit.framework */; };
+		79A132CB44EBDE268C6655EE /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FA351053E35DF6CC5494D19D /* Inter-SemiBold.ttf */; };
 		7A017FC0D37C603A6F60C0F2 /* HausStoreTurnDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3F07C8DB8E089AD7166B591 /* HausStoreTurnDetails.swift */; };
 		7A34EAA64D7180268387609E /* AuthenticatedHausView+Roots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E08E5DEFD1A05E1C54F7701 /* AuthenticatedHausView+Roots.swift */; };
 		7C9046426418FE8EC9E82F4C /* VoiceCallAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0892F4FABCDEEA08CCCF6BB /* VoiceCallAudio.swift */; };
@@ -74,23 +86,34 @@
 		81557844D44B791D6174731E /* HausStoreSignOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 960626C05BC402D32C2B6895 /* HausStoreSignOut.swift */; };
 		816A3D99028641C226608DAF /* HausModels in Frameworks */ = {isa = PBXBuildFile; productRef = 1397DB42B0E113FE68BA5BA5 /* HausModels */; };
 		81B10C418BE6A351E5268ED1 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = FD8585BB9B23C3D5D3B6958E /* OFL.txt */; };
+		828D560CF072A5A82FC4D761 /* HausTypeface.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA476199F2D9768CDA1B156E /* HausTypeface.swift */; };
 		841294F8BCF8D400843DFF93 /* HausRuntimeConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 599DA44C9DA817DC367BE98B /* HausRuntimeConfiguration.swift */; };
 		8662552B34B80F2D4BC66AB8 /* TasksTabScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F43ECD00552A5930DFF5375 /* TasksTabScreen.swift */; };
 		89D8EF10B9318198A0BDB33E /* SenderAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 707CB06A0A216FDE227C67B8 /* SenderAvatar.swift */; };
+		8A30ADDEDDDF77082A5332D2 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 235A602E7F3086A981C16C4B /* SwiftUI.framework */; };
+		8B01B73449A012E45FCB1DC4 /* HausWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5B8D97B88BC96C904EC707B /* HausWidgetsBundle.swift */; };
 		8EAEDF93D0FA4AE035B57605 /* VoiceAudioStartupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33D6A4874EFA3EF4859BCD4F /* VoiceAudioStartupTests.swift */; };
 		8FE296002F3C29657170772A /* HausStoreMessaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = A36E0B52EFEAC490DDCC5888 /* HausStoreMessaging.swift */; };
+		9082DE4868FCC47D43A6F3CF /* PlatformTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F281F16B949A6E918DDFCB6 /* PlatformTypes.swift */; };
 		91CD1375E99A47E7F7363F09 /* HausTransport in Frameworks */ = {isa = PBXBuildFile; productRef = 1DB905D686A4CE7B1959646B /* HausTransport */; };
 		9478CA0B56335FE8DE0B45B6 /* HausOpeningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020A718A9A0014626B19C74B /* HausOpeningView.swift */; };
 		95C6D2A6A86F56F6EEC3B20E /* AuthenticatedHausView+HomeProjects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AC70382444212BF105D14D /* AuthenticatedHausView+HomeProjects.swift */; };
 		96550EF01529DFA5F7B037B9 /* VoiceAudioStartup.swift in Sources */ = {isa = PBXBuildFile; fileRef = E268A7933042825548C9FB2F /* VoiceAudioStartup.swift */; };
+		9F069CDC2B78197AFCAB7650 /* CaptainMonogram.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46A386393CBA41632F969E05 /* CaptainMonogram.swift */; };
+		A105614402006DE4A764A2AA /* TaskActivityDisc.swift in Sources */ = {isa = PBXBuildFile; fileRef = 450930FA8A14ACD8A49B1C42 /* TaskActivityDisc.swift */; };
+		A2544FBAF869158C4A7784AF /* SVGPathData.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2F9626F881BF84955EE3096 /* SVGPathData.swift */; };
+		A3EC1E44FBEACFEB32EAE0D8 /* SVGPathScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 885B82C12E0A20182EF11EFA /* SVGPathScanner.swift */; };
+		A3FE1C3A59C69FA2FDD9517B /* MyTasksWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81F1A53236E3FE000241924 /* MyTasksWidgetView.swift */; };
 		A406D3697FB81609EE18BD38 /* HausStoreChatListRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB6091A95BBA5FC3DEA3CBCB /* HausStoreChatListRefresh.swift */; };
 		A57173988EB2AAA7F998517A /* AuthenticatedHausView+Reads.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA7862918F19A262989712BD /* AuthenticatedHausView+Reads.swift */; };
 		AF15E7CEEDD94078E44902A6 /* TranscriptRenderingPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0771A40C5602C904730B80CD /* TranscriptRenderingPerformanceTests.swift */; };
 		B7EBCFDD218F89C868E6FE75 /* SettingsPresentationAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5423D9ED47D5C0EED5A8433E /* SettingsPresentationAdapters.swift */; };
+		B866D1F6FE081DB75EA3F348 /* CaptainMarkGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79C8710C0A386F16C0B0BBEF /* CaptainMarkGeometry.swift */; };
 		B8D82894CDA748B68BB5E770 /* AuthenticatedHausView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EA9AD3B9155443B2AE9B5B4 /* AuthenticatedHausView.swift */; };
 		BBE5B0A9231320FB55EFE1A0 /* HausStoreWorkRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42510FEBC4025734A845C5EA /* HausStoreWorkRoutes.swift */; };
 		BC06046AA4A782C42B2B80B3 /* VoicePCMEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3245FFB40F82AA7C35827964 /* VoicePCMEncoder.swift */; };
 		BC71D440B3184DAAB77E3C0C /* HausApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863A796FD5EC6B10A14B9623 /* HausApp.swift */; };
+		C0713B0446C3C1D1688C0CF2 /* WidgetFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E0A9DCD996441F974B66066 /* WidgetFixture.swift */; };
 		C08D92351A823289742D18F3 /* AuthenticatedHausView+Tasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A78D1EF0B10B20E7B2D1CB /* AuthenticatedHausView+Tasks.swift */; };
 		C09BAE5239370B2E63CDFF73 /* christmas-icon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 937950507521A90521FCDD85 /* christmas-icon.icon */; };
 		C17ACBD581A41085B44710D1 /* HausStoreRealtime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 752D9C819F8C3513DCBD350E /* HausStoreRealtime.swift */; };
@@ -99,16 +122,21 @@
 		C323DE156E64DD8A5301B545 /* AuthenticatedHausView+Routes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25A9247649992AD4B411E84D /* AuthenticatedHausView+Routes.swift */; };
 		C540FBF117E5602A92C592A8 /* HausUI in Frameworks */ = {isa = PBXBuildFile; productRef = 6E627B7AF11A724FBA288003 /* HausUI */; };
 		CB0D1D183EE53083A38C94F1 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6E933B09B79EE067E23807E6 /* Inter-Medium.ttf */; };
+		CC6B603D6FC425949411A3A7 /* HausTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB836097F1F471C1ED808297 /* HausTone.swift */; };
 		CCCAED6A9405E8E3A27F7ECB /* HomeProjectsPresentationAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 460A2D1AB0624C661235C1F7 /* HomeProjectsPresentationAdapters.swift */; };
 		CE5F5B90A8942EA8E8DA665E /* AuthBoundaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B09206EC655FA6C9134513FB /* AuthBoundaryView.swift */; };
 		D092E7CCC6F51D02BCB62DC1 /* HausStoreChatEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230C77C9132A14378B26E67F /* HausStoreChatEvents.swift */; };
+		D0D4C1BB93593DFF18E37963 /* WidgetTaskFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7108F83275E736F69D3B914 /* WidgetTaskFace.swift */; };
 		D6291CE345361C1F2F6234DC /* HausStoreSendDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E99BCD80EEC7975869319D /* HausStoreSendDelivery.swift */; };
 		D64E21F3C9B2593262584CBC /* TaskPresentationAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 147265512B955B90F06F98BE /* TaskPresentationAdapters.swift */; };
+		D67D469391CB013D6EE5573F /* MyTasksAccessoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 387088EA6E1E95C7AFA39C33 /* MyTasksAccessoryView.swift */; };
 		D897ED9B37A1F590C5420847 /* HausStoreInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5CD0E9C85581C948DF53EC2 /* HausStoreInbox.swift */; };
 		D92AC251F2154BD32EA1CFD6 /* HausStoreAutomations.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF6D9A0CC0F2B5FB1CD0F782 /* HausStoreAutomations.swift */; };
+		DC2839525A457B9E4262260E /* MyTasksTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 551EE813C0F011DEC1DA2398 /* MyTasksTimeline.swift */; };
 		DC65B9DA2EBFE374F9FCA953 /* LongTranscriptPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25C9CB2C17FDE37245B3CE1 /* LongTranscriptPerformanceTests.swift */; };
 		E4D4833D8895FFD21141E3DA /* HausStoreClaims.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63342E1AAABDD7D434433BC6 /* HausStoreClaims.swift */; };
 		E6A30E8C50CB2576ECAB96CF /* HausStoreIconBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 418FFEC09EE99BB4ADABBF7D /* HausStoreIconBadge.swift */; };
+		E7376BCDF21165B4835ECB3A /* HausGhostPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA73409B3770C2557509198 /* HausGhostPaths.swift */; };
 		E7697FD376A099392761AD80 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FA351053E35DF6CC5494D19D /* Inter-SemiBold.ttf */; };
 		E7AED1D7D7B0AA1AE73102EE /* TranscriptWindowScrollingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B53C2D0C19204903D3EE0F3 /* TranscriptWindowScrollingTests.swift */; };
 		EB70BCAAD81EB5E6CE2296A3 /* AuthenticatedHausView+Rails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FFCF8DB9BDC09B440D9B230 /* AuthenticatedHausView+Rails.swift */; };
@@ -120,6 +148,7 @@
 		F44D29509DCB18FC6F3FAF8F /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72AD2C0C53BC211A604E6276 /* NotificationService.swift */; };
 		F54865A4738553181ADADA05 /* IdentityPresentationAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B9855BFA098D23FD4E9EBD /* IdentityPresentationAdapters.swift */; };
 		F5AFE88E2DA7359D6F6E5CA1 /* HausModels in Frameworks */ = {isa = PBXBuildFile; productRef = 5EC6967227E68FD69E891391 /* HausModels */; };
+		F5E5428D373F1A88DFE8EABE /* HausModels in Frameworks */ = {isa = PBXBuildFile; productRef = 4A6323EF36798B34EF50539E /* HausModels */; };
 		F67377AD066715CF4B5900FC /* PushNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = C33E22F3873B8A832FCD4467 /* PushNotifications.swift */; };
 		F6A04385187D5B5E3482132B /* HausStoreMessageLoading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 861156C1A6033F868DB6FA7E /* HausStoreMessageLoading.swift */; };
 		FBA812BFF6948CDE7B63A9CB /* MessageHistoryNavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CCA5EAECEFF7A9AE34DFB26 /* MessageHistoryNavigationTests.swift */; };
@@ -135,6 +164,13 @@
 			remoteGlobalIDString = A502AA1A2ED44FF54C65BDD1;
 			remoteInfo = HausNotificationService;
 		};
+		E65023D34B54172C8CB2090B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FEB139AA758915657E4A5D8E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2EEA6E63F834E7DEA7CA84A1;
+			remoteInfo = HausWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -145,6 +181,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				2504F0CD7C8B54F1D41065A0 /* HausNotificationService.appex in Embed Foundation Extensions */,
+				77ADA2E89BDE139CC25296C4 /* HausWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -156,6 +193,7 @@
 		020A718A9A0014626B19C74B /* HausOpeningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausOpeningView.swift; sourceTree = "<group>"; };
 		0329C162166D08C65D149B64 /* HausStoreTasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreTasks.swift; sourceTree = "<group>"; };
 		0398C0C36E82B7CCFB1D1A19 /* TranscriptListBehaviorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptListBehaviorTests.swift; sourceTree = "<group>"; };
+		05C165B259C244A68CA6B281 /* HausStoreWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreWidgetSnapshot.swift; sourceTree = "<group>"; };
 		0771A40C5602C904730B80CD /* TranscriptRenderingPerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptRenderingPerformanceTests.swift; sourceTree = "<group>"; };
 		0A9452EF0C34538A8523C32B /* CodeBlockRowLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeBlockRowLayoutTests.swift; sourceTree = "<group>"; };
 		0C0F44CF7F9F5FCFA3C846AD /* MessageRenderingPerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageRenderingPerformanceTests.swift; sourceTree = "<group>"; };
@@ -168,8 +206,11 @@
 		19D2775FC5AB696722A326FE /* Haus.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Haus.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A65F91E2B21B774C3DBC0A3 /* HausStoreSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreSupport.swift; sourceTree = "<group>"; };
 		1F43ECD00552A5930DFF5375 /* TasksTabScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksTabScreen.swift; sourceTree = "<group>"; };
+		210D66EB5B1F785B758C6752 /* MyTasksRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTasksRows.swift; sourceTree = "<group>"; };
 		230C77C9132A14378B26E67F /* HausStoreChatEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreChatEvents.swift; sourceTree = "<group>"; };
+		235A602E7F3086A981C16C4B /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		23B21F3BBD09D71AD7C4DFFB /* HausRenderingTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HausRenderingTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		24F7731870C88959F834C82D /* HausPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausPalette.swift; sourceTree = "<group>"; };
 		25A9247649992AD4B411E84D /* AuthenticatedHausView+Routes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Routes.swift"; sourceTree = "<group>"; };
 		289CE0DDE04F299E41767304 /* HausStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStore.swift; sourceTree = "<group>"; };
 		2CCA5EAECEFF7A9AE34DFB26 /* MessageHistoryNavigationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageHistoryNavigationTests.swift; sourceTree = "<group>"; };
@@ -178,22 +219,29 @@
 		2EA9AD3B9155443B2AE9B5B4 /* AuthenticatedHausView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticatedHausView.swift; sourceTree = "<group>"; };
 		3245FFB40F82AA7C35827964 /* VoicePCMEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicePCMEncoder.swift; sourceTree = "<group>"; };
 		33D6A4874EFA3EF4859BCD4F /* VoiceAudioStartupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAudioStartupTests.swift; sourceTree = "<group>"; };
+		387088EA6E1E95C7AFA39C33 /* MyTasksAccessoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTasksAccessoryView.swift; sourceTree = "<group>"; };
 		38A63235F2CA8A88E1D21D49 /* AuthenticatedHausView+Destinations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Destinations.swift"; sourceTree = "<group>"; };
 		418FFEC09EE99BB4ADABBF7D /* HausStoreIconBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreIconBadge.swift; sourceTree = "<group>"; };
 		4222A8D6ABAB76C4A695D610 /* AuthenticatedHausView+Ask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Ask.swift"; sourceTree = "<group>"; };
 		42510FEBC4025734A845C5EA /* HausStoreWorkRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreWorkRoutes.swift; sourceTree = "<group>"; };
 		440C5A5A0C9E02BF363FC625 /* UtilityPresentationAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UtilityPresentationAdapters.swift; sourceTree = "<group>"; };
+		450930FA8A14ACD8A49B1C42 /* TaskActivityDisc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskActivityDisc.swift; sourceTree = "<group>"; };
 		459A88E8ECAFA371E4300FF9 /* HausStoreLaunchSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreLaunchSnapshot.swift; sourceTree = "<group>"; };
 		460A2D1AB0624C661235C1F7 /* HomeProjectsPresentationAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeProjectsPresentationAdapters.swift; sourceTree = "<group>"; };
+		46A386393CBA41632F969E05 /* CaptainMonogram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptainMonogram.swift; sourceTree = "<group>"; };
 		48C78DBB9691AD8E16A14C9E /* HausNotificationService.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = HausNotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4F281F16B949A6E918DDFCB6 /* PlatformTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformTypes.swift; sourceTree = "<group>"; };
 		4F3442CFF7F141228FFA4C88 /* TaskChatAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskChatAdapters.swift; sourceTree = "<group>"; };
 		53B9855BFA098D23FD4E9EBD /* IdentityPresentationAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityPresentationAdapters.swift; sourceTree = "<group>"; };
 		5423D9ED47D5C0EED5A8433E /* SettingsPresentationAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPresentationAdapters.swift; sourceTree = "<group>"; };
+		551EE813C0F011DEC1DA2398 /* MyTasksTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTasksTimeline.swift; sourceTree = "<group>"; };
 		599DA44C9DA817DC367BE98B /* HausRuntimeConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausRuntimeConfiguration.swift; sourceTree = "<group>"; };
+		5ED4D5FE545282FCD7FB27EA /* PlatformAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformAppearance.swift; sourceTree = "<group>"; };
 		60637EC440962728355A2196 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Bold.ttf"; sourceTree = "<group>"; };
 		6284B0B314221136BA25F2BC /* AuthenticatedHausView+Split.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Split.swift"; sourceTree = "<group>"; };
 		63342E1AAABDD7D434433BC6 /* HausStoreClaims.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreClaims.swift; sourceTree = "<group>"; };
 		6479EFBFB200B67B041489C1 /* PresentationAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresentationAdapters.swift; sourceTree = "<group>"; };
+		67D15E0DADC357F2678AB20F /* HausRadius.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausRadius.swift; sourceTree = "<group>"; };
 		6A505BEC3D0CB539BE1085D6 /* HausStoreEngagement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreEngagement.swift; sourceTree = "<group>"; };
 		6B53C2D0C19204903D3EE0F3 /* TranscriptWindowScrollingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptWindowScrollingTests.swift; sourceTree = "<group>"; };
 		6D29006F0E77B5BBD69D81CA /* VoiceCallSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCallSession.swift; sourceTree = "<group>"; };
@@ -201,15 +249,19 @@
 		6E933B09B79EE067E23807E6 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Medium.ttf"; sourceTree = "<group>"; };
 		6EA4A3F1787540E29C3BE266 /* ChatPresentationAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatPresentationAdapters.swift; sourceTree = "<group>"; };
 		707CB06A0A216FDE227C67B8 /* SenderAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SenderAvatar.swift; sourceTree = "<group>"; };
+		725EC63B26FFC783561A4A05 /* HausFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausFont.swift; sourceTree = "<group>"; };
 		72AD2C0C53BC211A604E6276 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		73709D1E08C0F2545F2E0E2D /* HausStoreEventStreams.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreEventStreams.swift; sourceTree = "<group>"; };
 		73D804D45D075913F4A3A028 /* HausStorePush.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStorePush.swift; sourceTree = "<group>"; };
 		752D9C819F8C3513DCBD350E /* HausStoreRealtime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreRealtime.swift; sourceTree = "<group>"; };
 		7880F55DF81599F9343DEEE6 /* HausStoreTranscripts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreTranscripts.swift; sourceTree = "<group>"; };
 		789E7748649B73A8DADD1383 /* HausStoreInlineReplies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreInlineReplies.swift; sourceTree = "<group>"; };
+		79C8710C0A386F16C0B0BBEF /* CaptainMarkGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptainMarkGeometry.swift; sourceTree = "<group>"; };
 		79E99BCD80EEC7975869319D /* HausStoreSendDelivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreSendDelivery.swift; sourceTree = "<group>"; };
 		7BBD370B92F008F8FD120B80 /* TaskListAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskListAdapters.swift; sourceTree = "<group>"; };
+		7C96422C65C8835286D21FCF /* CompactRelativeTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactRelativeTime.swift; sourceTree = "<group>"; };
 		7E08E5DEFD1A05E1C54F7701 /* AuthenticatedHausView+Roots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Roots.swift"; sourceTree = "<group>"; };
+		7E0A9DCD996441F974B66066 /* WidgetFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetFixture.swift; sourceTree = "<group>"; };
 		7FFCF8DB9BDC09B440D9B230 /* AuthenticatedHausView+Rails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Rails.swift"; sourceTree = "<group>"; };
 		8096FDD8A785B21FBB90BD6D /* HausStoreServerSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreServerSwitch.swift; sourceTree = "<group>"; };
 		8397321F27C0C2610051B5AE /* AuthenticatedHausView+References.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+References.swift"; sourceTree = "<group>"; };
@@ -217,7 +269,9 @@
 		861156C1A6033F868DB6FA7E /* HausStoreMessageLoading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreMessageLoading.swift; sourceTree = "<group>"; };
 		863A796FD5EC6B10A14B9623 /* HausApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausApp.swift; sourceTree = "<group>"; };
 		876CEDBE5B2CC4CDF301EFF6 /* ActivityPresentationAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityPresentationAdapters.swift; sourceTree = "<group>"; };
+		885B82C12E0A20182EF11EFA /* SVGPathScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGPathScanner.swift; sourceTree = "<group>"; };
 		8A8F1BAA49F991D4C2E86B11 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		8B1519D7BB1BDEC70496EB9F /* HausWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = HausWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8F320C65051725B25AFAB257 /* HausStoreHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreHistory.swift; sourceTree = "<group>"; };
 		91B8EBA60987022D44F40702 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Regular.ttf"; sourceTree = "<group>"; };
 		934132B2BEA791BD55DCB3E9 /* HausAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausAppDelegate.swift; sourceTree = "<group>"; };
@@ -238,7 +292,9 @@
 		AA24DB188EBB52388C52CF86 /* mac-icon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = "mac-icon.icon"; sourceTree = "<group>"; };
 		ABAF10A501B5BDA65EEB865D /* AuthenticatedHausView+Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Sheets.swift"; sourceTree = "<group>"; };
 		B09206EC655FA6C9134513FB /* AuthBoundaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthBoundaryView.swift; sourceTree = "<group>"; };
+		B81F1A53236E3FE000241924 /* MyTasksWidgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTasksWidgetView.swift; sourceTree = "<group>"; };
 		B834451B996028D83D752D26 /* AuthenticatedHausSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticatedHausSupport.swift; sourceTree = "<group>"; };
+		BA476199F2D9768CDA1B156E /* HausTypeface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausTypeface.swift; sourceTree = "<group>"; };
 		BD1EA8725447134726BD4E03 /* HausStoreAgentStart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreAgentStart.swift; sourceTree = "<group>"; };
 		BD7DD3289E5DE1E339DE168A /* TaskPaneAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskPaneAdapters.swift; sourceTree = "<group>"; };
 		C33E22F3873B8A832FCD4467 /* PushNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotifications.swift; sourceTree = "<group>"; };
@@ -248,19 +304,25 @@
 		CACE5B858776957137DD4839 /* AuthenticatedHausView+Calls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Calls.swift"; sourceTree = "<group>"; };
 		CE16B456BE9D7C8D1129D79A /* HausStoreProfiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreProfiles.swift; sourceTree = "<group>"; };
 		D35DA6444ABC5778EF2D9128 /* AuthenticatedHausView+TaskPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+TaskPane.swift"; sourceTree = "<group>"; };
+		D5B8D97B88BC96C904EC707B /* HausWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausWidgetsBundle.swift; sourceTree = "<group>"; };
 		D9D58A2E06B71FDA6ABF4D58 /* HausStoreMentions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreMentions.swift; sourceTree = "<group>"; };
+		DB0B4EE978E4CCC99396CBF3 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		DB87577C6DF7147FA7C8E74D /* HausStoreReactions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreReactions.swift; sourceTree = "<group>"; };
 		DC799CB8FAC41CB382B7ACC9 /* Intents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Intents.framework; path = System/Library/Frameworks/Intents.framework; sourceTree = SDKROOT; };
 		E0892F4FABCDEEA08CCCF6BB /* VoiceCallAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCallAudio.swift; sourceTree = "<group>"; };
 		E268A7933042825548C9FB2F /* VoiceAudioStartup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAudioStartup.swift; sourceTree = "<group>"; };
+		E2F9626F881BF84955EE3096 /* SVGPathData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGPathData.swift; sourceTree = "<group>"; };
 		E3F07C8DB8E089AD7166B591 /* HausStoreTurnDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreTurnDetails.swift; sourceTree = "<group>"; };
 		E5CD0E9C85581C948DF53EC2 /* HausStoreInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreInbox.swift; sourceTree = "<group>"; };
 		E65CA6A2037D1673EE578190 /* HausStoreModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreModels.swift; sourceTree = "<group>"; };
+		E7108F83275E736F69D3B914 /* WidgetTaskFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetTaskFace.swift; sourceTree = "<group>"; };
 		EA7862918F19A262989712BD /* AuthenticatedHausView+Reads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Reads.swift"; sourceTree = "<group>"; };
 		EB6091A95BBA5FC3DEA3CBCB /* HausStoreChatListRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreChatListRefresh.swift; sourceTree = "<group>"; };
 		EE6D4F94243A206BB010F00B /* ios-swift */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "ios-swift"; path = .; sourceTree = SOURCE_ROOT; };
 		FA351053E35DF6CC5494D19D /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-SemiBold.ttf"; sourceTree = "<group>"; };
+		FAA73409B3770C2557509198 /* HausGhostPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausGhostPaths.swift; sourceTree = "<group>"; };
 		FADDB535852D1B8243876A21 /* HausStoreAgentStop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreAgentStop.swift; sourceTree = "<group>"; };
+		FB836097F1F471C1ED808297 /* HausTone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausTone.swift; sourceTree = "<group>"; };
 		FD02DB1BCB72207C5CF8E670 /* NativeWebAuthenticationSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeWebAuthenticationSession.swift; sourceTree = "<group>"; };
 		FD8585BB9B23C3D5D3B6958E /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		FE06C82504A2B87E2B11572D /* HausStoreSharedArtifacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreSharedArtifacts.swift; sourceTree = "<group>"; };
@@ -275,6 +337,16 @@
 			files = (
 				816A3D99028641C226608DAF /* HausModels in Frameworks */,
 				C2F90B8B72E9969E770A8C2A /* Intents.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		87AD0D6744F5711DDDA9BD51 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F5E5428D373F1A88DFE8EABE /* HausModels in Frameworks */,
+				798498D7D8C744BA0DDFB747 /* WidgetKit.framework in Frameworks */,
+				8A30ADDEDDDF77082A5332D2 /* SwiftUI.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -300,6 +372,39 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		097226DA1D6955C1A89D8A22 /* Kit */ = {
+			isa = PBXGroup;
+			children = (
+				79C8710C0A386F16C0B0BBEF /* CaptainMarkGeometry.swift */,
+				46A386393CBA41632F969E05 /* CaptainMonogram.swift */,
+				725EC63B26FFC783561A4A05 /* HausFont.swift */,
+				24F7731870C88959F834C82D /* HausPalette.swift */,
+				FB836097F1F471C1ED808297 /* HausTone.swift */,
+				BA476199F2D9768CDA1B156E /* HausTypeface.swift */,
+			);
+			path = Kit;
+			sourceTree = "<group>";
+		};
+		10D14510B6E98F31DD1C3564 /* Tasks */ = {
+			isa = PBXGroup;
+			children = (
+				450930FA8A14ACD8A49B1C42 /* TaskActivityDisc.swift */,
+			);
+			path = Tasks;
+			sourceTree = "<group>";
+		};
+		32685DBD84D257B7640CBBFC /* Platform */ = {
+			isa = PBXGroup;
+			children = (
+				7C96422C65C8835286D21FCF /* CompactRelativeTime.swift */,
+				FAA73409B3770C2557509198 /* HausGhostPaths.swift */,
+				67D15E0DADC357F2678AB20F /* HausRadius.swift */,
+				5ED4D5FE545282FCD7FB27EA /* PlatformAppearance.swift */,
+				4F281F16B949A6E918DDFCB6 /* PlatformTypes.swift */,
+			);
+			path = Platform;
+			sourceTree = "<group>";
+		};
 		33F3121261C3A50761185022 /* assets */ = {
 			isa = PBXGroup;
 			children = (
@@ -337,8 +442,19 @@
 			isa = PBXGroup;
 			children = (
 				DC799CB8FAC41CB382B7ACC9 /* Intents.framework */,
+				235A602E7F3086A981C16C4B /* SwiftUI.framework */,
+				DB0B4EE978E4CCC99396CBF3 /* WidgetKit.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		887D5868806086FD68E698D1 /* ChannelIcon */ = {
+			isa = PBXGroup;
+			children = (
+				E2F9626F881BF84955EE3096 /* SVGPathData.swift */,
+				885B82C12E0A20182EF11EFA /* SVGPathScanner.swift */,
+			);
+			path = ChannelIcon;
 			sourceTree = "<group>";
 		};
 		91DBD131CB7681F2617294AE /* Packages */ = {
@@ -388,8 +504,33 @@
 				19D2775FC5AB696722A326FE /* Haus.app */,
 				48C78DBB9691AD8E16A14C9E /* HausNotificationService.appex */,
 				23B21F3BBD09D71AD7C4DFFB /* HausRenderingTests.xctest */,
+				8B1519D7BB1BDEC70496EB9F /* HausWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		B52FFB1A1C928EEC970437E3 /* HausUI */ = {
+			isa = PBXGroup;
+			children = (
+				887D5868806086FD68E698D1 /* ChannelIcon */,
+				097226DA1D6955C1A89D8A22 /* Kit */,
+				32685DBD84D257B7640CBBFC /* Platform */,
+				10D14510B6E98F31DD1C3564 /* Tasks */,
+			);
+			path = HausUI;
+			sourceTree = "<group>";
+		};
+		B56FF298F46C1942617492BF /* HausWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				D5B8D97B88BC96C904EC707B /* HausWidgetsBundle.swift */,
+				387088EA6E1E95C7AFA39C33 /* MyTasksAccessoryView.swift */,
+				210D66EB5B1F785B758C6752 /* MyTasksRows.swift */,
+				551EE813C0F011DEC1DA2398 /* MyTasksTimeline.swift */,
+				B81F1A53236E3FE000241924 /* MyTasksWidgetView.swift */,
+				E7108F83275E736F69D3B914 /* WidgetTaskFace.swift */,
+			);
+			path = HausWidgets;
 			sourceTree = "<group>";
 		};
 		B5C8F0078DBFF0F52E5AFDDA /* HausApp */ = {
@@ -450,6 +591,7 @@
 				7880F55DF81599F9343DEEE6 /* HausStoreTranscripts.swift */,
 				E3F07C8DB8E089AD7166B591 /* HausStoreTurnDetails.swift */,
 				C799DCE0C12DFA6D65C82F1E /* HausStoreUtilities.swift */,
+				05C165B259C244A68CA6B281 /* HausStoreWidgetSnapshot.swift */,
 				847ADA1DF62C8F14D097543B /* HausStoreWork.swift */,
 				42510FEBC4025734A845C5EA /* HausStoreWorkRoutes.swift */,
 				460A2D1AB0624C661235C1F7 /* HomeProjectsPresentationAdapters.swift */,
@@ -468,6 +610,7 @@
 				147265512B955B90F06F98BE /* TaskPresentationAdapters.swift */,
 				1F43ECD00552A5930DFF5375 /* TasksTabScreen.swift */,
 				440C5A5A0C9E02BF363FC625 /* UtilityPresentationAdapters.swift */,
+				7E0A9DCD996441F974B66066 /* WidgetFixture.swift */,
 				EBFFBF8507DECD0BA12049E6 /* Fonts */,
 				AAA9A65BE16F125279CC098C /* Router */,
 				C96F439D98FECEC5E0DDB0C1 /* Voice */,
@@ -480,6 +623,8 @@
 			children = (
 				B5C8F0078DBFF0F52E5AFDDA /* HausApp */,
 				3E1EDCE1C5FA37ED8CFD31C1 /* HausNotificationService */,
+				B52FFB1A1C928EEC970437E3 /* HausUI */,
+				B56FF298F46C1942617492BF /* HausWidgets */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -521,11 +666,13 @@
 				EEDE74F1D24706EC9A0DEFE3 /* Frameworks */,
 				5D952E37C76B87903130AC95 /* Embed Foundation Extensions */,
 				10572526E8486B7A96A0982D /* Install precompiled iOS icon */,
+				78EAD6D041A17461FE286D70 /* Install widget fixture avatars */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				F60CADA04E1702D55C275A45 /* PBXTargetDependency */,
+				1C14124937DBDA635A3B9C74 /* PBXTargetDependency */,
 			);
 			name = Haus;
 			packageProductDependencies = (
@@ -537,6 +684,26 @@
 			productName = Haus;
 			productReference = 19D2775FC5AB696722A326FE /* Haus.app */;
 			productType = "com.apple.product-type.application";
+		};
+		2EEA6E63F834E7DEA7CA84A1 /* HausWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DFF7451D96A1B2D2C33FFD83 /* Build configuration list for PBXNativeTarget "HausWidgets" */;
+			buildPhases = (
+				C60E375708BD97AD39D708B1 /* Sources */,
+				D3117BCB77E0EC0E6EC84B4F /* Resources */,
+				87AD0D6744F5711DDDA9BD51 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HausWidgets;
+			packageProductDependencies = (
+				4A6323EF36798B34EF50539E /* HausModels */,
+			);
+			productName = HausWidgets;
+			productReference = 8B1519D7BB1BDEC70496EB9F /* HausWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		7C0EFC4887BE4FD3AF3D21E9 /* HausRenderingTests */ = {
 			isa = PBXNativeTarget;
@@ -606,6 +773,7 @@
 			targets = (
 				21A6BEAFC23E488BBF251C65 /* Haus */,
 				A502AA1A2ED44FF54C65BDD1 /* HausNotificationService */,
+				2EEA6E63F834E7DEA7CA84A1 /* HausWidgets */,
 				7C0EFC4887BE4FD3AF3D21E9 /* HausRenderingTests */,
 			);
 		};
@@ -626,6 +794,16 @@
 				C09BAE5239370B2E63CDFF73 /* christmas-icon.icon in Resources */,
 				41B04BD7EABE5C585B663283 /* halloween-icon.icon in Resources */,
 				6AE65D0A2CDE609CE0252838 /* mac-icon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D3117BCB77E0EC0E6EC84B4F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				61320991F220CCBD62563BEE /* Inter-Medium.ttf in Resources */,
+				3BC766A4C49E73C27F1E2212 /* Inter-Regular.ttf in Resources */,
+				79A132CB44EBDE268C6655EE /* Inter-SemiBold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -650,6 +828,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "#!/bin/bash\n\nset -euo pipefail\n\nicon_dir=\"${HAUS_PRECOMPILED_IOS_ICON_DIR:-}\"\nif [[ -z \"${icon_dir}\" ]]; then\n    exit 0\nfi\n\nfor file in Assets.car assetcatalog_generated_info.plist mac-icon60x60@2x.png mac-icon76x76@2x~ipad.png; do\n    if [[ ! -f \"${icon_dir}/${file}\" ]]; then\n        echo \"error: compiled iOS icon artifact is missing ${file}\" >&2\n        exit 1\n    fi\ndone\n\nresources_dir=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${resources_dir}\"\ncp \"${icon_dir}/Assets.car\" \"${resources_dir}/Assets.car\"\ncp \"${icon_dir}/mac-icon60x60@2x.png\" \"${resources_dir}/mac-icon60x60@2x.png\"\ncp \"${icon_dir}/mac-icon76x76@2x~ipad.png\" \"${resources_dir}/mac-icon76x76@2x~ipad.png\"\n";
+		};
+		78EAD6D041A17461FE286D70 /* Install widget fixture avatars */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Install widget fixture avatars";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "#!/bin/bash\n\n# Debug builds only: the demo Server's seeded avatars, for the widget fixture\n# (`HAUS_WIDGET_FIXTURE=1`, see specs/ios-widgets.md). Release bundles carry none.\n\nset -euo pipefail\n\nif [[ \"${CONFIGURATION}\" != \"Debug\" ]]; then\n    exit 0\nfi\n\nsource_dir=\"${SRCROOT}/../server/src/development/seed-avatars\"\ndestination=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/WidgetFixtureAvatars\"\nmkdir -p \"${destination}\"\nfor file in blippy.png tiny.png owner.jpg; do\n    cp \"${source_dir}/${file}\" \"${destination}/${file}\"\ndone\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -751,6 +948,7 @@
 				3690B636684E98D6E84A99B6 /* HausStoreTranscripts.swift in Sources */,
 				7A017FC0D37C603A6F60C0F2 /* HausStoreTurnDetails.swift in Sources */,
 				FDA688D0A2B9DBBE1B9F0776 /* HausStoreUtilities.swift in Sources */,
+				11919FF9FC41720BC15E7246 /* HausStoreWidgetSnapshot.swift in Sources */,
 				0636279944A1C9352B82B1EC /* HausStoreWork.swift in Sources */,
 				BBE5B0A9231320FB55EFE1A0 /* HausStoreWorkRoutes.swift in Sources */,
 				CCCAED6A9405E8E3A27F7ECB /* HomeProjectsPresentationAdapters.swift in Sources */,
@@ -772,12 +970,45 @@
 				7C9046426418FE8EC9E82F4C /* VoiceCallAudio.swift in Sources */,
 				675687D5715FBD4EED8CA425 /* VoiceCallSession.swift in Sources */,
 				BC06046AA4A782C42B2B80B3 /* VoicePCMEncoder.swift in Sources */,
+				C0713B0446C3C1D1688C0CF2 /* WidgetFixture.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C60E375708BD97AD39D708B1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B866D1F6FE081DB75EA3F348 /* CaptainMarkGeometry.swift in Sources */,
+				9F069CDC2B78197AFCAB7650 /* CaptainMonogram.swift in Sources */,
+				0C242A07E06F3397C7EA671C /* CompactRelativeTime.swift in Sources */,
+				7149E11D3C912E9C390AEE23 /* HausFont.swift in Sources */,
+				E7376BCDF21165B4835ECB3A /* HausGhostPaths.swift in Sources */,
+				6E6203C93D9CA43E23F4AAE6 /* HausPalette.swift in Sources */,
+				751E40A59F9D95AE52EBD3FA /* HausRadius.swift in Sources */,
+				CC6B603D6FC425949411A3A7 /* HausTone.swift in Sources */,
+				828D560CF072A5A82FC4D761 /* HausTypeface.swift in Sources */,
+				8B01B73449A012E45FCB1DC4 /* HausWidgetsBundle.swift in Sources */,
+				D67D469391CB013D6EE5573F /* MyTasksAccessoryView.swift in Sources */,
+				0BD892B52B2E552AC6E32B3A /* MyTasksRows.swift in Sources */,
+				DC2839525A457B9E4262260E /* MyTasksTimeline.swift in Sources */,
+				A3FE1C3A59C69FA2FDD9517B /* MyTasksWidgetView.swift in Sources */,
+				6F6C203CC53C748270463202 /* PlatformAppearance.swift in Sources */,
+				9082DE4868FCC47D43A6F3CF /* PlatformTypes.swift in Sources */,
+				A2544FBAF869158C4A7784AF /* SVGPathData.swift in Sources */,
+				A3EC1E44FBEACFEB32EAE0D8 /* SVGPathScanner.swift in Sources */,
+				A105614402006DE4A764A2AA /* TaskActivityDisc.swift in Sources */,
+				D0D4C1BB93593DFF18E37963 /* WidgetTaskFace.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1C14124937DBDA635A3B9C74 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2EEA6E63F834E7DEA7CA84A1 /* HausWidgets */;
+			targetProxy = E65023D34B54172C8CB2090B /* PBXContainerItemProxy */;
+		};
 		F60CADA04E1702D55C275A45 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A502AA1A2ED44FF54C65BDD1 /* HausNotificationService */;
@@ -803,6 +1034,25 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
+		};
+		1C95856E8ABBA41AC582D2B3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/HausWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = chat.haus.ios.Widgets;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
 		};
 		41A499DF3F473EE770CF1E36 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -855,7 +1105,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 85;
+				CURRENT_PROJECT_VERSION = 86;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -874,7 +1124,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 14.2.0;
+				MARKETING_VERSION = 14.3.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -997,7 +1247,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 85;
+				CURRENT_PROJECT_VERSION = 86;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1010,7 +1260,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 14.2.0;
+				MARKETING_VERSION = 14.3.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1020,6 +1270,25 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
+		};
+		E06DFB80509463DA7C66011B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/HausWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = chat.haus.ios.Widgets;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
 		};
 /* End XCBuildConfiguration section */
 
@@ -1047,6 +1316,15 @@
 			buildConfigurations = (
 				4E0A0861806461E1E847800D /* Debug */,
 				90AB9F3239836FB344B3D5D4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DFF7451D96A1B2D2C33FFD83 /* Build configuration list for PBXNativeTarget "HausWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E06DFB80509463DA7C66011B /* Debug */,
+				1C95856E8ABBA41AC582D2B3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -1081,6 +1359,10 @@
 		1DB905D686A4CE7B1959646B /* HausTransport */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = HausTransport;
+		};
+		4A6323EF36798B34EF50539E /* HausModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HausModels;
 		};
 		5EC6967227E68FD69E891391 /* HausModels */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -9,9 +9,12 @@ read_when:
 # iOS TestFlight
 
 Haus iOS uses bundle identifier `chat.haus.ios`, independent SemVer, and a positive integer
-build number that increases for every upload. The app embeds one extension,
+build number that increases for every upload. The app embeds two extensions:
 `HausNotificationService` (`chat.haus.ios.NotificationService`), which presents pushes as
-communication notifications with the sender's avatar. Both bundles share one version and build:
+communication notifications with the sender's avatar, and `HausWidgets`
+(`chat.haus.ios.Widgets`), the My Tasks widget ([iPhone widgets](../../specs/ios-widgets.md)),
+which reads a snapshot the app writes to the App Group `group.chat.haus.ios`. All three bundles
+share one version and build:
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` are project-level settings. The checked-in XcodeGen project is canonical. The
 shared `assets/mac-icon.icon` Icon Composer source supplies the iPhone and App Store icon, and
 `assets/halloween-icon.icon` and `assets/christmas-icon.icon` supply the `halloween-icon` and
@@ -28,19 +31,25 @@ Before the first upload, an Account Holder, Admin, or App Manager must:
    regenerate **Haus CI App Store** afterwards.
 3. Register the explicit App ID `chat.haus.ios.NotificationService` (description "Haus
    NotificationService") with no capabilities.
-4. Create or verify the **Haus Chat** app record (Apple ID `6810799017`) with that bundle ID and
+4. Register the App Group `group.chat.haus.ios` (description "Haus"). Enable App Groups on
+   `chat.haus.ios` and assign that group. Then register the explicit App ID
+   `chat.haus.ios.Widgets` (description "Haus Widgets") with App Groups enabled and the same group
+   assigned. The App Groups change invalidates the app's profiles, so regenerate
+   **Haus CI App Store** afterwards.
+5. Create or verify the **Haus Chat** app record (Apple ID `6810799017`) with that bundle ID and
    SKU `haus-ios`. The installed display name is Haus; Apple has already allocated the bare
    Haus store name to another application. Existing Haus installations require a fresh install.
-5. Create the active App Store provisioning profiles **Haus CI App Store** for `chat.haus.ios`
-   and **Haus CI App Store NotificationService** for `chat.haus.ios.NotificationService`, both
-   with the Apple Distribution certificate. CI looks each up by exact name and bundle ID and fails
-   the release when either is missing, expired, or ambiguous.
-6. Configure a team App Store Connect API key with Developer access and Certificates, Identifiers &
+6. Create the active App Store provisioning profiles **Haus CI App Store** for `chat.haus.ios`,
+   **Haus CI App Store NotificationService** for `chat.haus.ios.NotificationService`, and
+   **Haus CI App Store Widgets** for `chat.haus.ios.Widgets`, all with the Apple Distribution
+   certificate. CI looks each up by exact name and bundle ID and fails the release when any is
+   missing, expired, or ambiguous.
+7. Configure a team App Store Connect API key with Developer access and Certificates, Identifiers &
    Profiles access. CI uses it to read the existing profiles and upload builds, never to create or
    mutate signing resources.
-7. Add TestFlight beta details, including feedback contact, sign-in/review instructions, and what
+8. Add TestFlight beta details, including feedback contact, sign-in/review instructions, and what
    testers should exercise.
-8. Create or verify the **Haus Internal** TestFlight group and its automatic distribution.
+9. Create or verify the **Haus Internal** TestFlight group and its automatic distribution.
 
 The App Store product page also needs a privacy policy URL and age rating before public App Review.
 Internal TestFlight does not require screenshots; a public submission does.
@@ -85,12 +94,16 @@ failed upload does not block Server. See
 records and how to restore the gate.
 
 The stable job signs, archives, and uploads the exact version/build pair. Automatic signing uses
-Apple Development for the archive. CI then downloads the one active **Haus CI App Store** and
-**Haus CI App Store NotificationService** profiles, exports the archive with both and Apple
-Distribution, and uploads the resulting IPA with Apple's `altool`. Before upload it asserts the IPA
-embeds `PlugIns/HausNotificationService.appex` and that the app is signed with
-`com.apple.developer.usernotifications.communication`; a profile regenerated without the
-capability would otherwise strip it silently and banners would fall back to the plain app icon. This avoids cloud-signing mutation permissions and requires no local Mac or
+Apple Development for the archive. CI then downloads the one active **Haus CI App Store**,
+**Haus CI App Store NotificationService**, and **Haus CI App Store Widgets** profiles, exports the
+archive with all three and Apple Distribution, and uploads the resulting IPA with Apple's
+`altool`. Before upload it asserts the IPA embeds `PlugIns/HausNotificationService.appex` and
+`PlugIns/HausWidgets.appex`, that the app is signed with
+`com.apple.developer.usernotifications.communication`, and that the app and the widget extension
+are signed with the App Group `group.chat.haus.ios` (`IOS_SIGNED_BUNDLES` in
+`scripts/release/ios-release-contract.mjs`). A profile regenerated without a capability would
+otherwise strip it silently: banners would fall back to the plain app icon, or the widget would
+read no snapshot and ask the reader to sign in. This avoids cloud-signing mutation permissions and requires no local Mac or
 TestFlight browser login. After upload, the job polls Apple's read-only build API for up to five
 minutes and writes the exact observed processing state to its summary. The job does not invite
 testers, change TestFlight groups, or submit the app for public App Review.
@@ -119,8 +132,9 @@ tracking and the required-reason APIs the app binary uses, including statically 
 `UserDefaults` (CA92.1), file timestamps of the attachment cache inside the app container (C617.1),
 and system uptime for in-app timers (35F9.1). Its collected data types cover what the Haus Server
 stores for app functionality: messages, photos, other attachments, name, email address, and user
-ID. Keep the App Store Connect privacy answers consistent with it. The Notification Service
-extension references no required-reason API and carries no manifest; re-check its binary with
+ID. Keep the App Store Connect privacy answers consistent with it. The Notification Service and
+Widgets extensions reference no required-reason API and carry no manifest: the widget snapshot
+is plain files in the App Group, not `UserDefaults`. Re-check each extension's binary with
 `nm -u` when it gains code. Native OAuth uses Apple's AuthenticationServices and does not add an
 external authentication SDK or its telemetry.
 

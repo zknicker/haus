@@ -8,11 +8,11 @@ import { isAgentAllowedOn } from '../computer-access/agent-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentInvocationsTable,
-    agentMcpConnectionGrantsTable,
     agentsTable,
     githubInstallationsTable,
     repoFoldersTable,
 } from '../postgres/schema.ts';
+import { agentHasConnection } from '../server-mcp/project-grants.ts';
 import { GithubApiError } from './github-api.ts';
 import type { createScopedInstallationTokens } from './installation-tokens.ts';
 
@@ -62,7 +62,7 @@ export async function issueComputerGitCredential(
     ) {
         return refused(
             'github_connection_not_granted',
-            `This Agent has no access to the GitHub connection, so it cannot reach ${repository} as the Haus GitHub App. Ask an Owner or Admin to give it access in Settings → Connections → GitHub.`
+            `This Project has no access to the GitHub connection, so this Agent cannot reach ${repository} as the Haus GitHub App. Ask an Owner or Admin to add GitHub to the Project's connections.`
         );
     }
     try {
@@ -170,18 +170,7 @@ async function hasConnectionGrant(
     if (connectionId === null) {
         return false;
     }
-    const [grant] = await db
-        .select({ agentId: agentMcpConnectionGrantsTable.agentId })
-        .from(agentMcpConnectionGrantsTable)
-        .where(
-            and(
-                eq(agentMcpConnectionGrantsTable.serverId, serverId),
-                eq(agentMcpConnectionGrantsTable.agentId, agentId),
-                eq(agentMcpConnectionGrantsTable.connectionId, connectionId)
-            )
-        )
-        .limit(1);
-    return grant !== undefined;
+    return await agentHasConnection(db, { agentId, serverId }, connectionId);
 }
 
 export type ComputerGitCredentialAnswer = Awaited<ReturnType<typeof issueComputerGitCredential>>;
