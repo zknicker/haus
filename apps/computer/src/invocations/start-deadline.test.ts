@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, rm, watch, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { InvokeResult } from '@haus/api';
@@ -116,20 +116,14 @@ test('the expiry cancel drops a call that waits on worktree cleanup', async () =
 
 async function callWaitingOnCleanup() {
     const counter = join(root, 'counter');
-    const agentRoot = join(agentsRoot, agentId);
-    await mkdir(agentRoot, { recursive: true });
+    const attachment = makeFifo(join('servers', 'srv_1', 'attachment.json'));
     const frames: unknown[] = [];
     const handler = await createInvocationHandler(handlerInput(agentsRoot, frames));
     const cleanup = Promise.withResolvers<void>();
     const cleaning = withAgentCleanup(agentId, () => cleanup.promise);
-    const preparing = watch(agentRoot);
 
     handler.receive(invoke('inv-1', `printf ran >> ${counter}`));
-    for await (const change of preparing) {
-        if (change.filename === 'home') {
-            break;
-        }
-    }
+    await writeFile(attachment, '{}');
     return {
         counter,
         frames,
