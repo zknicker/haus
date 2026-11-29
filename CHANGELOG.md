@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.5.2 - 2026-11-29
+
+- 31.5.2 publishes what 31.5.0 planned. 31.5.0 and its 31.5.1 retry failed in Haus Computer's tests before publishing anything, so their notes below describe this release.
+- Haus Computer no longer fails an output cleanup when a file it was about to check has just been renamed by a write in progress.
+- Server 30.3.0, Haus Computer 27.0.4 and Haus Agent 18.3.2 publish together. Haus Agent 18.3.2 is the 18.3.0 that v31.5.0 describes, under a new number. No database migration. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.5.1 - 2026-11-29
 
 - 31.5.1 publishes what 31.5.0 planned. 31.5.0's Haus Computer job failed on a flaky test before it published anything, so none of v31.5.0 reached anyone and its notes below describe this release.
