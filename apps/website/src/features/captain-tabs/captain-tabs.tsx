@@ -60,6 +60,7 @@ function CaptainTabStrip({
     return (
         <Tabs
             className="captain-tabs"
+            key={tabs.tasks.join(' ')}
             onSelectionChange={(key) => selectCaptainChatTab(captainId, String(key))}
             selectedKey={tabs.selected ?? captainTabKey}
         >

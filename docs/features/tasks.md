@@ -2,6 +2,7 @@
 summary: Tasks in the App — a Task as a place an Agent starts from a message, named by a short id, active or archived; its page with its chat and the Task panel, the Channel preview under its origin message, the sidebar's active Tasks, the flat Tasks page, and following.
 read_when:
   - changing the Task page, its started-from element, its header, its composer's delivery modes, or its panel
+  - changing how a Task opens as a tab beside its Captain chat
   - changing the Channel's Task previews under an origin message
   - changing the sidebar's Task rows or the Tasks page and its filter
   - changing how a person follows, unfollows, or sees a Task as unread
@@ -51,6 +52,16 @@ the first time, toggles from its header or with ⌘., and remembers its state pe
 
 A Task from before Tasks were places has no conversation and reads as history. An address that no
 longer resolves says **Task not found**.
+
+## Beside its Captain
+
+Inside a Captain chat, pressing a Task (its preview, a Task chip, or a row in the Captain panel's
+Overview → Crew) opens it as a tab in the chat column, beside a tab named for the Captain, as Capy
+opens crew threads. The tab row shows only while a Task tab is open, and the right panel stays the
+Captain's. Hovering a Task tab shows its status, Machine and model; the selected Task tab's ••• menu
+and close button sit at the row's end. Closing the last Task tab returns to the plain Captain chat.
+The open tabs are remembered per Captain on this device. Command-, Shift- or middle-click, and
+every other surface, still open the Task page.
 
 ## Sidebar
 

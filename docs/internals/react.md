@@ -251,7 +251,10 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   `useTabId()`, and a large view puts its presence read in a leaf (`ChatReadState`). Desktop-only
   openers (`useDesktopPageOpeners` for chat Attachments and artifacts) are null on the web, where
   the chat's side panel (`useChatFilesPane`) hosts them. A Task opens its own page
-  (`features/tasks/task-page.tsx`, route `tasks/:taskKey`) on both. A page that can be a
+  (`features/tasks/task-page.tsx`, route `tasks/:taskKey`) on both, except a plain open inside
+  a Captain chat: `CaptainTaskOpenerContext` routes it to a Task tab in the chat column
+  (`features/captain-tabs/`, open tabs in a per-Captain external store), which renders the same
+  `TaskPlace` without the Task panel. A page that can be a
   tab renders host-agnostically (no outlet context from outside its tab router) and works at
   420px. Native web views and their placement belong to `BrowserViewsProvider`
   (`hooks/browser/`); a divider drag covers them (`beginDesktopPointerDrag`), and so does a tab
