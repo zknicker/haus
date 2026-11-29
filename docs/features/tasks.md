@@ -60,10 +60,11 @@ archived.
 ## The Tasks page
 
 One flat page lists Tasks under three tabs, as Capy's Threads: **My tasks** (the Tasks you
-started), **All tasks**, and **Archived**, newest first. The tab lives in the URL (`?view=`), and
+follow: ones you started, wrote in, or were mentioned in), **All tasks**, and **Archived**, newest first. The tab lives in the URL (`?view=`), and
 the tabs stay up on an empty tab, so Archived is always one click away. A row shows the title, the
 code of each Issue linked to it, its Machine and model, its activity (Working, Waiting, Idle,
-Failed, or Needs you), and its age. A person can archive or unarchive a Task from a row's menu;
+Failed, or Needs you), and its age. Needs you is yours alone: a Task waiting on someone else's
+answer reads Waiting. A person can archive or unarchive a Task from a row's menu;
 Tasks start from Home. "Copy reference" escapes brackets in the title, so `[Bug] Crash` still
 pastes as one `task://` link. Nothing paints until the list answers.
 
@@ -71,7 +72,7 @@ pastes as one `task://` link. Nothing paints until the list answers.
 
 A Task is unread only for its followers: whoever started it, the author of the origin message,
 anyone mentioned in it, and anyone who has posted in the Task. Anyone can follow or unfollow a
-Task by hand. An unread Task shows its unread state on a follower's sidebar row the way an unread
+Task by hand; following puts a Task in My tasks, and unfollowing takes it out. An unread Task shows its unread state on a follower's sidebar row the way an unread
 Channel does, and counts toward the desktop dock badge. For everyone else a Task is a quiet
 sidebar row.
 

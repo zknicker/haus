@@ -4,7 +4,6 @@ import Testing
 @testable import HausUI
 
 struct TaskListTests {
-    private let viewer = "user_me"
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     @Test func activeListsGroupByActivityWithTheTasksThatNeedYouFirst() {
@@ -16,7 +15,7 @@ struct TaskListTests {
             task("waiting", activity: .waiting),
         ]
 
-        let sections = TaskListSections.sections(tasks, view: .all, viewerUserID: viewer)
+        let sections = TaskListSections.sections(tasks, view: .all)
 
         #expect(sections.map(\.title) == ["Needs you", "Working", "Waiting", "Failed", "Idle"])
         #expect(sections.map { $0.tasks.map(\.id) } == [["needs"], ["working"], ["waiting"], ["failed"], ["idle"]])
@@ -25,21 +24,20 @@ struct TaskListTests {
     @Test func rowsRunNewestFirstLikeTheWebTasksPage() {
         let tasks = [task("old", hoursAgo: 5), task("new", hoursAgo: 1), task("mid", hoursAgo: 3)]
 
-        let sections = TaskListSections.sections(tasks, view: .all, viewerUserID: viewer)
+        let sections = TaskListSections.sections(tasks, view: .all)
 
         #expect(sections.first?.tasks.map(\.id) == ["new", "mid", "old"])
     }
 
-    @Test func myTasksAreTheOnesTheReaderStarted() {
+    @Test func myTasksAreTheOnesTheReaderFollows() {
         let tasks = [
-            task("mine"),
+            task("followed", followed: true),
             task("theirs", createdBy: .user(userID: "user_other")),
             task("crew", createdBy: .agent(agentID: "agent_1")),
         ]
 
-        #expect(TaskListSections.sections(tasks, view: .mine, viewerUserID: viewer).flatMap(\.tasks).map(\.id) == ["mine"])
-        #expect(TaskListSections.sections(tasks, view: .all, viewerUserID: viewer).flatMap(\.tasks).count == 3)
-        #expect(TaskListSections.sections(tasks, view: .mine, viewerUserID: nil).isEmpty)
+        #expect(TaskListSections.sections(tasks, view: .mine).flatMap(\.tasks).map(\.id) == ["followed"])
+        #expect(TaskListSections.sections(tasks, view: .all).flatMap(\.tasks).count == 3)
     }
 
     @Test func archivedTasksListFlatByWhenEachWasArchived() {
@@ -48,14 +46,14 @@ struct TaskListTests {
             task("last", archivedHoursAgo: 1, activity: .working),
         ]
 
-        let sections = TaskListSections.sections(tasks, view: .archived, viewerUserID: viewer)
+        let sections = TaskListSections.sections(tasks, view: .archived)
 
         #expect(sections.map(\.title) == ["Archived"])
         #expect(sections.first?.tasks.map(\.id) == ["last", "first"])
     }
 
     @Test func anEmptyListHasNoSectionsAndSaysWhereTasksComeFrom() {
-        #expect(TaskListSections.sections([], view: .mine, viewerUserID: viewer).isEmpty)
+        #expect(TaskListSections.sections([], view: .mine).isEmpty)
         #expect(TaskListSections.emptyTitle(.mine) == "No tasks yet")
         #expect(TaskListSections.emptyMessage(.all) == "Start one from Home, or ask a Captain to.")
         #expect(TaskListSections.emptyTitle(.archived) == "No archived tasks")
@@ -71,7 +69,6 @@ struct TaskListTests {
     @Test func theMetaLineReadsProjectMachineModelAndAge() {
         let content = TaskListContent(
             tasks: [],
-            viewerUserID: viewer,
             projectNames: ["chat_product": "#product"],
             machineNames: ["cmp_1": "Studio"],
             modelLabels: ["gpt-5": "GPT-5"]
@@ -93,6 +90,7 @@ struct TaskListTests {
         archivedHoursAgo: Double? = nil,
         activity: TaskActivity = .idle,
         needsYou: Bool = false,
+        followed: Bool = false,
         createdBy: TaskActor = .user(userID: "user_me")
     ) -> TaskRecord {
         let createdAt = now.addingTimeInterval(-hoursAgo * 3_600)
@@ -102,6 +100,7 @@ struct TaskListTests {
             title: id,
             activity: activity,
             needsYou: needsYou,
+            followed: followed,
             archivedAt: archivedHoursAgo.map { now.addingTimeInterval(-$0 * 3_600) },
             computerID: "cmp_1",
             model: "gpt-5",

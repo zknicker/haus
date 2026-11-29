@@ -14,6 +14,7 @@ final class TaskModelsTests: XCTestCase {
         XCTAssertEqual(task.projectID, "chat_product")
         XCTAssertNil(task.archivedAt)
         XCTAssertFalse(task.isArchived)
+        XCTAssertFalse(task.followed)
     }
 
     func testNeedsYouOutranksTheActivity() throws {
@@ -34,8 +35,8 @@ final class TaskModelsTests: XCTestCase {
             TaskDetail.self,
             from: Data(
                 """
-                {\(Self.taskFields),
-                 "descriptionContent":"","descriptionTaskLinks":[],"followed":true,"pullRequests":[],"unreadCount":2,
+                {\(Self.taskFields.replacing(#""followed":false"#, with: #""followed":true"#)),
+                 "descriptionContent":"","descriptionTaskLinks":[],"pullRequests":[],"unreadCount":2,
                  "mentions":[{"authorLabel":"Forge","chatId":"chat_1","createdAt":"2026-11-03T00:00:00Z",
                    "excerpt":"Should the limit apply?","messageId":"message_1",
                    "place":{"chatId":"chat_1","chatKind":"channel","chatName":"security"}}],
@@ -96,7 +97,7 @@ final class TaskModelsTests: XCTestCase {
     private static let taskFields = """
     "activity":"idle","agentId":"agt_task_12","archivedAt":null,"captainId":null,"chatId":"chat_task_12",
     "computerId":"cmp_1","createdAt":"2026-11-03T00:00:00.000Z","createdBy":{"kind":"user","userId":"user_1"},
-    "description":"","id":"task_12","model":"gpt-5.5","needsYou":false,"origin":null,"projectId":"chat_product",
+    "description":"","followed":false,"id":"task_12","model":"gpt-5.5","needsYou":false,"origin":null,"projectId":"chat_product",
     "serverId":"server_1","shortId":"k3mq7xta","title":"Rotate tokens","titleCustom":false,
     "updatedAt":"2026-11-03T00:00:00Z","version":3
     """

@@ -86,7 +86,22 @@ extension TasksModel {
         if let detail = detailsByID[taskID], detail.followed != followed {
             detailsByID[taskID] = detail.replacing(followed: followed)
         }
+        if let active = activeTasks, let next = Self.following(followed, taskID: taskID, in: active) {
+            activeTasks = next
+        }
+        if let list, let next = Self.following(followed, taskID: taskID, in: list.tasks) {
+            self.list = TaskListSnapshot(archived: list.archived, tasks: next)
+        }
         return true
+    }
+
+    private static func following(_ followed: Bool, taskID: String, in tasks: [TaskRecord]) -> [TaskRecord]? {
+        guard let index = tasks.firstIndex(where: { $0.id == taskID }), tasks[index].followed != followed else {
+            return nil
+        }
+        var next = tasks
+        next[index] = tasks[index].replacing(followed: followed)
+        return next
     }
 
     private static func replacing(_ task: TaskRecord, in tasks: [TaskRecord]) -> [TaskRecord]? {

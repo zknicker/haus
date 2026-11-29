@@ -166,7 +166,7 @@ struct HomeAndProjectsTests {
             """
             {"activity":"idle","agentId":null,"archivedAt":\(archivedAt),"captainId":null,"chatId":"chat_\(id)",
              "computerId":null,"createdAt":"2026-11-03T00:00:00Z","createdBy":{"kind":"user","userId":"user_1"},
-             "description":"","id":"\(id)","model":null,"needsYou":false,"origin":null,"projectId":"\(projectID)",
+             "description":"","followed":false,"id":"\(id)","model":null,"needsYou":false,"origin":null,"projectId":"\(projectID)",
              "serverId":"srv_a","shortId":"k3mq7xta","title":"Rotate tokens","titleCustom":false,
              "updatedAt":"2026-11-03T00:00:00Z","version":1}
             """

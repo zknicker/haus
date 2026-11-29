@@ -9,7 +9,7 @@ export const crewFinishBatchLimit = 50;
 
 /**
  * How a crew Task's turn ended, read from its activity when the turn settled: `waiting` is
- * `needsYou`, a Task that asked a person in its chat (specs/tasks.md#activity-status).
+ * a Task that asked any person in its chat (specs/tasks.md#activity-status).
  */
 export const crewFinishEndings = ['finished', 'failed', 'waiting'] as const;
 export const crewFinishEndingSchema = z.enum(crewFinishEndings);

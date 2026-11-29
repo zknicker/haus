@@ -18,14 +18,8 @@ export function taskListFilters(view: TaskView): TaskListFilters {
     return view === 'archived' ? { archived: true } : {};
 }
 
-export function tasksForView(tasks: readonly Task[], view: TaskView, viewerUserId: null | string) {
-    const shown =
-        view === 'mine'
-            ? tasks.filter(
-                  (task) => task.createdBy.kind === 'user' && task.createdBy.userId === viewerUserId
-              )
-            : tasks;
-    return orderTasksForPage(shown);
+export function tasksForView(tasks: readonly Task[], view: TaskView) {
+    return orderTasksForPage(view === 'mine' ? tasks.filter((task) => task.followed) : tasks);
 }
 
 export function orderTasksForPage(tasks: readonly Task[]) {

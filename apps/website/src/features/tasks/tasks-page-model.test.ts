@@ -13,8 +13,8 @@ const task = (
     shortId: string,
     createdAt: string,
     archivedAt: null | string = null,
-    createdBy: Task['createdBy'] = { kind: 'user', userId: 'usr_ada' }
-) => ({ archivedAt, createdAt, createdBy, shortId }) as unknown as Task;
+    followed = true
+) => ({ archivedAt, createdAt, followed, shortId }) as unknown as Task;
 
 test('a Task is active or archived, and nothing else passes for a state', () => {
     expect(taskStateOrder.map((state) => taskStateLabels[state])).toEqual(['Active', 'Archived']);
@@ -34,16 +34,14 @@ test('the view tab reads back from the URL into the task.list input', () => {
     expect(taskListFilters('all')).toEqual({});
 });
 
-test('My tasks keeps the Tasks the reader started; All keeps every one', () => {
+test('My tasks keeps the Tasks the reader follows; All keeps every one', () => {
     const tasks = [
         task('aaaa0001', '2026-11-01T00:00:00Z'),
-        task('aaaa0002', '2026-11-02T00:00:00Z', null, { agentId: 'agt_orbit', kind: 'agent' }),
-        task('aaaa0003', '2026-11-03T00:00:00Z', null, { kind: 'user', userId: 'usr_kit' }),
+        task('aaaa0002', '2026-11-02T00:00:00Z', null, false),
+        task('aaaa0003', '2026-11-03T00:00:00Z', null, false),
     ];
-    expect(tasksForView(tasks, 'mine', 'usr_ada').map((entry) => entry.shortId)).toEqual([
-        'aaaa0001',
-    ]);
-    expect(tasksForView(tasks, 'all', 'usr_ada').map((entry) => entry.shortId)).toEqual([
+    expect(tasksForView(tasks, 'mine').map((entry) => entry.shortId)).toEqual(['aaaa0001']);
+    expect(tasksForView(tasks, 'all').map((entry) => entry.shortId)).toEqual([
         'aaaa0003',
         'aaaa0002',
         'aaaa0001',

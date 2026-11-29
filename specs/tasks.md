@@ -60,7 +60,8 @@ type Task = {
     computerId: string; // its Machine, fixed at start
     model: string; // fixed at start; the harness follows the model
     activity: TaskActivity;
-    needsYou: boolean;
+    needsYou: boolean; // per reader
+    followed: boolean; // per reader
     archivedAt: string | null; // the only archive state
     issueIds: string[]; // linked Issues
     lastActivityAt: string | null;
@@ -110,11 +111,13 @@ Capy's thread status, derived by the Server from the Task's session and never wr
 | Activity | When |
 | --- | --- |
 | `working` | A turn is running, or admitted and waiting for a runner slot ("starting") |
-| `waiting` | The Task is blocked on a person's answer (its newest message @mentions a person and no person has posted since), or a turn is due and its Machine is offline ("waiting for MacBook") |
+| `waiting` | The Task is blocked on any person's answer (its newest message @mentions a person and no person has posted since), or a turn is due and its Machine is offline ("waiting for MacBook") |
 | `idle` | The last turn settled and nothing blocks it. Its last message holds the result |
 | `failed` | The last turn ended in an error. The chat shows how far it got |
 
-`needsYou` is true exactly while the Task waits on a person's answer. Passive waits (a pull
+Activity is a fact about the Task and reads the same for everyone. `needsYou` is the reader's:
+true exactly while the Task waits on the reader's answer, so a Task asking Ada reads Waiting for
+everyone and Needs you only for Ada. An Agent reader is never asked. Passive waits (a pull
 request's checks, a background process, a reminder) are `idle`: their wake starts a turn when it
 comes. Archive is separate from activity: an archived Task shows its last activity, greyed.
 
@@ -122,9 +125,10 @@ The Server reads activity from the Task agent's delivery state
 (`apps/server/src/tasks/task-activity.ts`): an active run is `working`; a failed turn still
 holding delivery back (its backoff or a wake pause) is `failed`, ahead of the queued work it
 holds; queued work is `working` while the Machine is online and `waiting` while it is offline; a
-last turn that failed is `failed` once nothing is queued; anything else is `idle`. `needsYou` is
-true while the Task's newest message @mentions a person and no person has posted in its chat
-since; it then reads `waiting`, even under a failure hold.
+last turn that failed is `failed` once nothing is queued; anything else is `idle`. While the
+Task's newest message @mentions a person and no person has posted in its chat since, it reads
+`waiting`, even under a failure hold (`taskAwaitsPersonSql`). `needsYou` is true while that
+message @mentions the reader (`taskNeedsReaderSql`).
 
 ## Captains and the Captain chat
 
@@ -296,14 +300,14 @@ Capy's model: a crew Task works and talks in its own chat, and its Captain hears
 
 - Every crew Task turn that settles `completed` or `failed` sends its Captain one `crew_finish`
   inbox item naming the Task (short id, title, linked Issue codes) and how the turn ended:
-  `finished`, `failed`, or `waiting` when it settled with `needsYou`
+  `finished`, `failed`, or `waiting` when it settled waiting on a person's answer
   ([inbox.md](inbox.md#crew-finishes)). An interrupted turn sends nothing; its successor does.
 - It fires whoever drove the turn: the brief, a Captain's `task send`, a person's message, a pull
   request or a reminder. The item carries no content, so a turn that needs nothing from the
   Captain costs it one short read.
 - The Captain reads what the Task did with `haus message read --target task:<shortId> --unread`.
-- A Task asks a person by @mentioning them in its chat, an ordinary message. That sets `needsYou`
-  until a person posts there ([Activity status](#activity-status)), and their answer wakes the
+- A Task asks a person by @mentioning them in its chat, an ordinary message. That sets their
+  `needsYou` until a person posts there ([Activity status](#activity-status)), and their answer wakes the
   Task. A question for its Captain is an ordinary message too; the Captain reads it after the
   turn ends.
 - A Task attaches its pull requests with `haus task attach-pr <shortId> <url>`
@@ -398,7 +402,8 @@ Unchanged except where noted (`apps/server/src/tasks/task-follows.ts`). Follower
 `subscribed` for Task chats:
 
 - A Task is unread only for its followers: its starter, the author of and anyone mentioned in its
-  origin message, and anyone who posts in it. A crew Task's Captain does not follow it; it hears
+  origin message, anyone who posts in it, and anyone mentioned in it. Each Task carries the
+  reader's `followed`. A crew Task's Captain does not follow it; it hears
   its crew when their turns end. Anyone can follow or unfollow by hand.
 - An unread Task appears in a follower's lists as an unread Channel does. There is no attention
   tier ([ADR 0038](../docs/adr/0038-inbox-is-unread-not-attention.md)).
@@ -409,8 +414,10 @@ Unchanged except where noted (`apps/server/src/tasks/task-follows.ts`). Follower
 
 Step 6 builds these:
 
-- **Tasks list:** My (started by me, or crew of Captains I own), All, Archived. Rows show title,
-  Project, model, Machine, activity, needs-you, age and pull request count.
+- **Tasks list:** My (the Tasks I follow: ones I started, wrote in, or was mentioned in, as
+  Capy's Threads), All, Archived. A Captain's crew shows in My only once I post or am mentioned
+  there; unfollowing takes a Task out of My. Rows show title, Project, model, Machine, activity,
+  needs-you, age and pull request count.
 - **Task page:** the chat, and a side panel with the linked Issues, pull requests, and the newest
   change summary. No subagents section in v1.
 - **Sidebar:** active Tasks the reader follows, then Captains (each opens its Captain chat), then

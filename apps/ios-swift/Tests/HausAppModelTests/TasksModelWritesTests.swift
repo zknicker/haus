@@ -46,16 +46,22 @@ struct TasksModelWritesTests {
         #expect(!tasks.landFollow(true, taskID: "task_1", ticket: ticket))
     }
 
-    @Test("Following lands on the held detail")
+    @Test("Following lands on the held detail and moves the Task into My tasks")
     func followLands() throws {
         let tasks = model()
         let ticket = try scope.requireTicket()
         let read = try tasks.beginDetailRead(taskID: "task_1")
         tasks.landDetail(AppModelFixtures.detail("task_1"), for: read)
+        let activeRead = try tasks.beginActiveTasksRead()
+        tasks.landActiveTasks([AppModelFixtures.task("task_1"), AppModelFixtures.task("task_2")], for: activeRead)
+        let listRead = try tasks.beginListRead(archived: false)
+        tasks.landList([AppModelFixtures.task("task_1")], for: listRead, archived: false)
 
         tasks.landFollow(true, taskID: "task_1", ticket: ticket)
 
         #expect(tasks.detailsByID["task_1"]?.followed == true)
+        #expect(tasks.activeTasks?.map(\.followed) == [true, false])
+        #expect(tasks.list?.tasks.map(\.followed) == [true])
     }
 
     @Test("Projects stay unknown until read, and reset forgets them")

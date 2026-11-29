@@ -30,7 +30,7 @@ enum AppModelFixtures {
             """
             {"activity":"idle","agentId":"agt_task_\(id)","archivedAt":\(archivedAt),"captainId":null,
              "chatId":"chat_\(id)","computerId":"cmp_1","createdAt":"2026-11-03T00:00:00.000Z",
-             "createdBy":{"kind":"user","userId":"user_1"},"description":"","id":"\(id)","model":"gpt-5",
+             "createdBy":{"kind":"user","userId":"user_1"},"description":"","followed":false,"id":"\(id)","model":"gpt-5",
              "needsYou":false,"origin":null,"projectId":"chat_product","serverId":"\(serverID)",
              "shortId":"k3mq7xta","title":"\(title)","titleCustom":false,
              "updatedAt":"2026-11-03T00:00:00Z","version":\(version)}

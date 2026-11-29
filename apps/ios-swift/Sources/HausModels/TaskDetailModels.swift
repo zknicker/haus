@@ -64,7 +64,7 @@ public struct TaskReminderSetter: Codable, Hashable, Sendable {
 }
 
 /// `task.get`: the Task plus what its page shows around it, and the reader's
-/// follow and unread.
+/// unread. The reader's follow rides on the Task.
 public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
     public let task: TaskRecord
     /// The description as it renders, resolved by the Server when read.
@@ -74,10 +74,10 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
     public let mentions: [TaskMention]
     public let reminders: [TaskReminderRef]
     public let pullRequests: [PullRequestReading]
-    public let followed: Bool
     public let unreadCount: Int
 
     public var id: String { task.id }
+    public var followed: Bool { task.followed }
 
     public init(
         task: TaskRecord,
@@ -86,7 +86,6 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
         mentions: [TaskMention] = [],
         reminders: [TaskReminderRef] = [],
         pullRequests: [PullRequestReading] = [],
-        followed: Bool = false,
         unreadCount: Int = 0
     ) {
         self.task = task
@@ -95,7 +94,6 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
         self.mentions = mentions
         self.reminders = reminders
         self.pullRequests = pullRequests
-        self.followed = followed
         self.unreadCount = unreadCount
     }
 
@@ -105,7 +103,6 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
         case mentions
         case reminders
         case pullRequests
-        case followed
         case unreadCount
     }
 
@@ -117,12 +114,12 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
         mentions = try container.decodeLossyArray(TaskMention.self, forKey: .mentions)
         reminders = try container.decodeLossyArray(TaskReminderRef.self, forKey: .reminders)
         pullRequests = try container.decodeLossyArray(PullRequestReading.self, forKey: .pullRequests)
-        followed = try container.decode(Bool.self, forKey: .followed)
         unreadCount = try container.decode(Int.self, forKey: .unreadCount)
     }
 
     public func replacing(task: TaskRecord? = nil, followed: Bool? = nil) -> TaskDetail {
-        let task = task ?? self.task
+        let base = task ?? self.task
+        let task = followed.map(base.replacing(followed:)) ?? base
         let sameDescription = task.description == self.task.description
         return TaskDetail(
             task: task,
@@ -131,7 +128,6 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
             mentions: mentions,
             reminders: reminders,
             pullRequests: pullRequests,
-            followed: followed ?? self.followed,
             unreadCount: unreadCount
         )
     }

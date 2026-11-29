@@ -5,7 +5,6 @@ import SwiftUI
 /// in force has loaded, so the tab stays blank rather than empty.
 public struct TaskListContent: Sendable {
     public let tasks: [TaskRecord]?
-    public let viewerUserID: String?
     /// Project names, by Project id.
     public let projectNames: [String: String]
     /// Machine names, by Computer id.
@@ -16,14 +15,12 @@ public struct TaskListContent: Sendable {
 
     public init(
         tasks: [TaskRecord]?,
-        viewerUserID: String?,
         projectNames: [String: String] = [:],
         machineNames: [String: String] = [:],
         modelLabels: [String: String] = [:],
         unreadTaskIDs: Set<String> = []
     ) {
         self.tasks = tasks
-        self.viewerUserID = viewerUserID
         self.projectNames = projectNames
         self.machineNames = machineNames
         self.modelLabels = modelLabels
@@ -113,7 +110,7 @@ public struct TaskListScreen: View {
     @ViewBuilder
     private func list(now: Date) -> some View {
         if let tasks = content.tasks {
-            let sections = TaskListSections.sections(tasks, view: view, viewerUserID: content.viewerUserID)
+            let sections = TaskListSections.sections(tasks, view: view)
             if sections.isEmpty {
                 ContentUnavailableView(
                     TaskListSections.emptyTitle(view),

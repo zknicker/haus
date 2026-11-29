@@ -48,6 +48,7 @@ const taskFields = {
     createdAt: timestampSchema,
     createdBy: taskActorSchema,
     description: taskDescriptionSchema,
+    followed: z.boolean(),
     id: idSchema,
     model: z.string().min(1).max(128).nullable(),
     needsYou: z.boolean(),
@@ -61,6 +62,11 @@ const taskFields = {
     version: z.number().int().positive(),
 };
 
+/**
+ * A Task as one reader sees it. `activity` is the Task's own; `followed` (the reader follows it,
+ * which is My tasks) and `needsYou` (its newest message @mentions the reader and no person has
+ * posted since; false for an Agent) are the reader's (specs/tasks.md#activity-status).
+ */
 export const taskSchema = z.object(taskFields).strict();
 
 export type Task = z.infer<typeof taskSchema>;
@@ -128,7 +134,6 @@ export const taskDetailSchema = z
         descriptionContent: z.string(),
         /** The Task references in `descriptionContent`, like a Message's `taskLinks`. */
         descriptionTaskLinks: z.array(taskLinkSchema),
-        followed: z.boolean(),
         mentions: z.array(taskMentionSchema),
         pullRequests: z.array(pullRequestReadingSchema),
         reminders: z.array(taskReminderRefSchema),

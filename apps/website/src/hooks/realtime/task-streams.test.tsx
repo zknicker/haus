@@ -139,7 +139,7 @@ describe('Task stream hooks', () => {
         ]);
     });
 
-    test('task.onFollowUpdated refreshes that Task and the unread rows', async () => {
+    test('task.onFollowUpdated refreshes that Task, the Task lists and the unread rows', async () => {
         const { onEvent, onRecovery } = await drive(
             'task.onFollowUpdated',
             () => useTaskFollowStream(serverId),
@@ -148,10 +148,14 @@ describe('Task stream hooks', () => {
         expect(onEvent).toEqual([
             read('task.get', { key: 'SEC-12', serverId }),
             read('task.get', { serverId, taskId: 'tsk_12' }),
+            read('task.list', { serverId }),
+            read('task.listActive', { serverId }),
             read('chat.unreadPreviews', { serverId }),
         ]);
         expect(onRecovery).toEqual([
             read('task.get', { serverId }),
+            read('task.list', { serverId }),
+            read('task.listActive', { serverId }),
             read('chat.unreadPreviews', { serverId }),
         ]);
     });

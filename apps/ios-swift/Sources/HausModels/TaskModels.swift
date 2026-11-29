@@ -87,7 +87,10 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
     public let title: String
     public let titleCustom: Bool
     public let activity: TaskActivity
+    /// The Task waits on the reader's answer; `activity` stays the Task's own.
     public let needsYou: Bool
+    /// The reader follows the Task, which puts it in My tasks.
+    public let followed: Bool
     public let archivedAt: Date?
     public let agentID: String?
     public let captainID: String?
@@ -110,6 +113,7 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         titleCustom: Bool = false,
         activity: TaskActivity = .idle,
         needsYou: Bool = false,
+        followed: Bool = false,
         archivedAt: Date? = nil,
         agentID: String? = nil,
         captainID: String? = nil,
@@ -131,6 +135,7 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         self.titleCustom = titleCustom
         self.activity = activity
         self.needsYou = needsYou
+        self.followed = followed
         self.archivedAt = archivedAt
         self.agentID = agentID
         self.captainID = captainID
@@ -149,6 +154,16 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
 
     public var isArchived: Bool { archivedAt != nil }
 
+    public func replacing(followed: Bool) -> TaskRecord {
+        TaskRecord(
+            id: id, shortID: shortID, title: title, titleCustom: titleCustom, activity: activity,
+            needsYou: needsYou, followed: followed, archivedAt: archivedAt, agentID: agentID,
+            captainID: captainID, chatID: chatID, computerID: computerID, model: model, origin: origin,
+            projectID: projectID, serverID: serverID, version: version, createdAt: createdAt,
+            updatedAt: updatedAt, createdBy: createdBy, description: description
+        )
+    }
+
     public var status: TaskActivityStatus {
         if needsYou { return .needsYou }
         return switch activity {
@@ -166,6 +181,7 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         case titleCustom
         case activity
         case needsYou
+        case followed
         case archivedAt
         case agentID = "agentId"
         case captainID = "captainId"
