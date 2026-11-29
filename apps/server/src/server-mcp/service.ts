@@ -10,7 +10,7 @@ import { eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import {
-    agentMcpConnectionGrantsTable,
+    projectMcpConnectionGrantsTable,
     mcpConnectionsTable,
     mcpSecretsTable,
 } from '../postgres/schema.ts';
@@ -132,8 +132,8 @@ export async function disconnectMcpConnection(
         // Grants and `connected` gate GitHub Trigger fires, which commit behind this lock.
         await lockServerRow(tx, input.serverId);
         await tx
-            .delete(agentMcpConnectionGrantsTable)
-            .where(eq(agentMcpConnectionGrantsTable.connectionId, input.connectionId));
+            .delete(projectMcpConnectionGrantsTable)
+            .where(eq(projectMcpConnectionGrantsTable.connectionId, input.connectionId));
         await tx
             .update(mcpSecretsTable)
             .set({

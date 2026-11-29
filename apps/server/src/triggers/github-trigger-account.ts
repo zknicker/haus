@@ -2,10 +2,11 @@ import type { AgentGithubTriggerConfigInput, GithubTriggerConfigInput } from '@h
 import { and, eq, ne } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
-    agentMcpConnectionGrantsTable,
     githubInstallationsTable,
     mcpConnectionsTable,
+    projectMcpConnectionGrantsTable,
 } from '../postgres/schema.ts';
+import { agentProjectId } from '../server-mcp/project-grants.ts';
 import { TriggerRequestRefusedError } from './trigger-model.ts';
 
 // An Agent names the GitHub account it watches; the Server picks the
@@ -28,7 +29,7 @@ export async function resolveAgentGithubConfig(
             .map((candidate) => candidate.accountLogin);
         throw new TriggerRequestRefusedError(
             'github_installation_unavailable',
-            `No Haus GitHub installation covers ${account}. ${usable.length > 0 ? `You can use: ${usable.join(', ')}. ` : ''}A GitHub owner of ${account} must install the Haus GitHub App, then a Haus Owner or Admin adds it to the GitHub connection and grants you access.`
+            `No Haus GitHub installation covers ${account}. ${usable.length > 0 ? `You can use: ${usable.join(', ')}. ` : ''}A GitHub owner of ${account} must install the Haus GitHub App, then a Haus Owner or Admin adds it to the GitHub connection and adds GitHub to your Project's connections.`
         );
     }
     return { ...config, installationId: installation.id };
@@ -40,7 +41,7 @@ async function liveInstallations(db: HausDatabase, input: { agentId: string; ser
         .select({
             accountLogin: githubInstallationsTable.accountLogin,
             connected: mcpConnectionsTable.connected,
-            grantee: agentMcpConnectionGrantsTable.agentId,
+            grantee: projectMcpConnectionGrantsTable.projectId,
             id: githubInstallationsTable.id,
             status: githubInstallationsTable.status,
         })
@@ -53,11 +54,11 @@ async function liveInstallations(db: HausDatabase, input: { agentId: string; ser
             )
         )
         .leftJoin(
-            agentMcpConnectionGrantsTable,
+            projectMcpConnectionGrantsTable,
             and(
-                eq(agentMcpConnectionGrantsTable.serverId, mcpConnectionsTable.serverId),
-                eq(agentMcpConnectionGrantsTable.connectionId, mcpConnectionsTable.id),
-                eq(agentMcpConnectionGrantsTable.agentId, input.agentId)
+                eq(projectMcpConnectionGrantsTable.serverId, mcpConnectionsTable.serverId),
+                eq(projectMcpConnectionGrantsTable.connectionId, mcpConnectionsTable.id),
+                eq(projectMcpConnectionGrantsTable.projectId, agentProjectId(input))
             )
         )
         .where(

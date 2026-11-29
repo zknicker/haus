@@ -40,8 +40,9 @@ export async function startGithubFixture(name: string): Promise<GithubFixture> {
     const connectionId = await insertGithubConnection(harness, server.id, 'ghu_owner', 'ghr_owner');
     const agentId = await createAgent(harness, owner, server.id, channelId, ownerUserId, name);
     await harness.sql`
-        insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-        values (${server.id}, ${agentId}, ${connectionId})
+        insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        select server_id, home_project_id, ${connectionId} from agents
+        where server_id = ${server.id} and id = ${agentId}
     `;
     const sent = await owner.trpc.chat.send.mutate({
         chatId: channelId,

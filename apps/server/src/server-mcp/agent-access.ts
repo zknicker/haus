@@ -1,13 +1,9 @@
 import { and, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentMcpConnectionGrantsTable, mcpConnectionsTable } from '../postgres/schema.ts';
+import { mcpConnectionsTable, projectMcpConnectionGrantsTable } from '../postgres/schema.ts';
 import { McpDeniedError } from './errors.ts';
+import { type AgentScope, agentProjectId } from './project-grants.ts';
 import { isModelToolNameOf } from './tool-catalog.ts';
-
-export interface AgentScope {
-    readonly agentId: string;
-    readonly serverId: string;
-}
 
 export interface ConnectionRef {
     readonly id: string;
@@ -44,40 +40,21 @@ export async function readGrantedConnections(
             preset: mcpConnectionsTable.preset,
             url: mcpConnectionsTable.url,
         })
-        .from(agentMcpConnectionGrantsTable)
+        .from(projectMcpConnectionGrantsTable)
         .innerJoin(
             mcpConnectionsTable,
             and(
-                eq(mcpConnectionsTable.serverId, agentMcpConnectionGrantsTable.serverId),
-                eq(mcpConnectionsTable.id, agentMcpConnectionGrantsTable.connectionId)
+                eq(mcpConnectionsTable.serverId, projectMcpConnectionGrantsTable.serverId),
+                eq(mcpConnectionsTable.id, projectMcpConnectionGrantsTable.connectionId)
             )
         )
         .where(
             and(
-                eq(agentMcpConnectionGrantsTable.serverId, scope.serverId),
-                eq(agentMcpConnectionGrantsTable.agentId, scope.agentId),
+                eq(projectMcpConnectionGrantsTable.serverId, scope.serverId),
+                eq(projectMcpConnectionGrantsTable.projectId, agentProjectId(scope)),
                 eq(mcpConnectionsTable.connected, true)
             )
         );
-}
-
-export async function hasConnectionGrant(
-    db: HausDatabase,
-    scope: AgentScope,
-    connectionId: string
-): Promise<boolean> {
-    const [grant] = await db
-        .select({ connectionId: agentMcpConnectionGrantsTable.connectionId })
-        .from(agentMcpConnectionGrantsTable)
-        .where(
-            and(
-                eq(agentMcpConnectionGrantsTable.serverId, scope.serverId),
-                eq(agentMcpConnectionGrantsTable.agentId, scope.agentId),
-                eq(agentMcpConnectionGrantsTable.connectionId, connectionId)
-            )
-        )
-        .limit(1);
-    return grant !== undefined;
 }
 
 export async function authorizeToolConnection(
@@ -88,24 +65,24 @@ export async function authorizeToolConnection(
     const rows = await db
         .select({
             connected: mcpConnectionsTable.connected,
-            grantedAgentId: agentMcpConnectionGrantsTable.agentId,
+            grantedProjectId: projectMcpConnectionGrantsTable.projectId,
             id: mcpConnectionsTable.id,
             name: mcpConnectionsTable.name,
         })
         .from(mcpConnectionsTable)
         .leftJoin(
-            agentMcpConnectionGrantsTable,
+            projectMcpConnectionGrantsTable,
             and(
-                eq(agentMcpConnectionGrantsTable.serverId, mcpConnectionsTable.serverId),
-                eq(agentMcpConnectionGrantsTable.connectionId, mcpConnectionsTable.id),
-                eq(agentMcpConnectionGrantsTable.agentId, scope.agentId)
+                eq(projectMcpConnectionGrantsTable.serverId, mcpConnectionsTable.serverId),
+                eq(projectMcpConnectionGrantsTable.connectionId, mcpConnectionsTable.id),
+                eq(projectMcpConnectionGrantsTable.projectId, agentProjectId(scope))
             )
         )
         .where(eq(mcpConnectionsTable.serverId, scope.serverId));
     const access = decideToolAccess(
         rows.map((row) => ({
             connected: row.connected,
-            granted: row.grantedAgentId !== null,
+            granted: row.grantedProjectId !== null,
             id: row.id,
             name: row.name,
         })),
@@ -137,7 +114,7 @@ export function decideToolAccess(
 }
 
 export function missingGrantMessage(connectionName: string): string {
-    return `This Agent has no access to the ${connectionName} connection. Ask a Server Owner or Admin to grant this Agent access to ${connectionName}.`;
+    return `This Project has no access to the ${connectionName} connection. Ask a Server Owner or Admin to add ${connectionName} to this Project's connections.`;
 }
 
 export function toolNotOffered(connection: ConnectionRef, visibleName: string): McpDeniedError {
@@ -154,7 +131,7 @@ function deniedAccessMessage(
         case 'ungranted':
             return missingGrantMessage(access.connection.name);
         case 'disconnected':
-            return `The ${access.connection.name} connection is disconnected. Ask a Server Owner or Admin to reconnect ${access.connection.name} and grant this Agent access to it.`;
+            return `The ${access.connection.name} connection is disconnected. Ask a Server Owner or Admin to reconnect ${access.connection.name}.`;
         case 'unknown':
             return `No connection on this Haus Server offers ${visibleName}. Run tools.search to find the tools this Agent can use.`;
         default: {

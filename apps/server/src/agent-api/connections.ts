@@ -1,24 +1,26 @@
 import type {
-    AgentConnectionAgent,
     AgentConnectionGrantInput,
     AgentConnectionGrantReceipt,
     AgentConnectionList,
+    AgentConnectionProject,
 } from '@haus/api';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
-    agentMcpConnectionGrantsTable,
-    agentsTable,
+    chatsTable,
     mcpConnectionsTable,
+    projectMcpConnectionGrantsTable,
+    projectsTable,
+    taskKeysTable,
 } from '../postgres/schema.ts';
 import { ConnectionAdminRequiredError } from '../server-mcp/grant-errors.ts';
-import { isConnectionAdmin, writeMcpGrant } from '../server-mcp/state.ts';
+import { isConnectionAdmin, writeProjectConnection } from '../server-mcp/state.ts';
 
 /** A name matched nothing, or more than one record, on the runner's Server. */
 export class ConnectionTargetError extends Error {
     constructor(
-        readonly code: 'AGENT_NOT_FOUND' | 'AMBIGUOUS_TARGET' | 'CONNECTION_NOT_FOUND',
+        readonly code: 'AMBIGUOUS_TARGET' | 'CONNECTION_NOT_FOUND' | 'PROJECT_NOT_FOUND',
         message: string
     ) {
         super(message);
@@ -27,7 +29,7 @@ export class ConnectionTargetError extends Error {
 }
 
 /**
- * `haus connection list`: every connection on the runner's Server with the Agents that may use
+ * `haus connection list`: every connection on the runner's Server with the Projects that have
  * it. Only a connection admin may read it; it carries no URL, header names, or secrets.
  */
 export async function listAgentConnections(
@@ -47,39 +49,31 @@ export async function listAgentConnections(
         .where(eq(mcpConnectionsTable.serverId, runner.serverId))
         .orderBy(asc(mcpConnectionsTable.name), asc(mcpConnectionsTable.id));
     const grants = await db
-        .select({
-            connectionId: agentMcpConnectionGrantsTable.connectionId,
-            displayName: agentsTable.displayName,
-            handle: agentsTable.handle,
-            id: agentsTable.id,
-        })
-        .from(agentMcpConnectionGrantsTable)
+        .select({ ...projectColumns, connectionId: projectMcpConnectionGrantsTable.connectionId })
+        .from(projectMcpConnectionGrantsTable)
         .innerJoin(
-            agentsTable,
+            projectsTable,
             and(
-                eq(agentsTable.serverId, agentMcpConnectionGrantsTable.serverId),
-                eq(agentsTable.id, agentMcpConnectionGrantsTable.agentId)
+                eq(projectsTable.serverId, projectMcpConnectionGrantsTable.serverId),
+                eq(projectsTable.chatId, projectMcpConnectionGrantsTable.projectId)
             )
         )
-        .where(
-            and(
-                eq(agentMcpConnectionGrantsTable.serverId, runner.serverId),
-                isNull(agentsTable.retiredAt)
-            )
-        )
-        .orderBy(asc(agentsTable.handle));
+        .innerJoin(chatsTable, projectChatJoin)
+        .innerJoin(taskKeysTable, projectKeyJoin)
+        .where(eq(projectMcpConnectionGrantsTable.serverId, runner.serverId))
+        .orderBy(asc(chatsTable.name));
     return {
         connections: connections.map((connection) => ({
             ...connection,
-            agents: grants
+            projects: grants
                 .filter((grant) => grant.connectionId === connection.id)
-                .map(({ displayName, handle, id }) => ({ displayName, handle, id })),
+                .map(({ id, key, name }) => ({ id, key, name })),
         })),
     };
 }
 
 /**
- * `haus connection grant` / `revoke`: one Agent, one connection, through the same grant write
+ * `haus connection grant` / `revoke`: one Project, one connection, through the same grant write
  * the human path uses. The authorization step (connection admin) runs inside that write.
  */
 export async function changeAgentConnectionGrant(
@@ -91,52 +85,62 @@ export async function changeAgentConnectionGrant(
     if (!(await isConnectionAdmin(db, runner.serverId, runner.agentId))) {
         throw new ConnectionAdminRequiredError();
     }
-    const agent = await resolveAgent(db, runner.serverId, input.agent);
+    const project = await resolveProject(db, runner.serverId, input.project);
     const connection = await resolveConnection(db, runner.serverId, input.connection);
-    const { changed } = await writeMcpGrant(
+    const { changed } = await writeProjectConnection(
         db,
         { agentId: runner.agentId, kind: 'agent' },
         {
-            agentId: agent.id,
             connectionId: connection.id,
             enabled: input.enabled,
+            projectId: project.id,
             serverId: runner.serverId,
         }
     );
-    return { agent, changed, connection, enabled: input.enabled };
+    return { changed, connection, enabled: input.enabled, project };
 }
 
-/** An active Agent of this Server by id, `@handle`, bare handle, or exact display name. */
-async function resolveAgent(
+const projectColumns = {
+    id: projectsTable.chatId,
+    key: taskKeysTable.key,
+    name: sql<string>`coalesce(${chatsTable.name}, '')`,
+};
+const projectChatJoin = and(
+    eq(chatsTable.serverId, projectsTable.serverId),
+    eq(chatsTable.id, projectsTable.chatId)
+);
+const projectKeyJoin = and(
+    eq(taskKeysTable.serverId, projectsTable.serverId),
+    eq(taskKeysTable.id, projectsTable.taskKeyId)
+);
+
+/** A Project of this Server by id, key, or exact name, with or without its leading `#`. */
+async function resolveProject(
     db: HausDatabase,
     serverId: string,
     reference: string
-): Promise<AgentConnectionAgent> {
-    const handle = reference.startsWith('@') ? reference.slice(1) : reference;
+): Promise<AgentConnectionProject> {
+    const name = reference.startsWith('#') ? reference.slice(1) : reference;
     const matches = await db
-        .select({
-            displayName: agentsTable.displayName,
-            handle: agentsTable.handle,
-            id: agentsTable.id,
-        })
-        .from(agentsTable)
+        .select(projectColumns)
+        .from(projectsTable)
+        .innerJoin(chatsTable, projectChatJoin)
+        .innerJoin(taskKeysTable, projectKeyJoin)
         .where(
             and(
-                eq(agentsTable.serverId, serverId),
-                isNull(agentsTable.retiredAt),
-                reference.startsWith('@')
-                    ? sql`lower(${agentsTable.handle}) = lower(${handle})`
-                    : sql`(${agentsTable.id} = ${reference}
-                        or lower(${agentsTable.handle}) = lower(${handle})
-                        or lower(${agentsTable.displayName}) = lower(${reference}))`
+                eq(projectsTable.serverId, serverId),
+                sql`(${projectsTable.chatId} = ${reference}
+                    or lower(${taskKeysTable.key}) = lower(${reference})
+                    or lower(${chatsTable.name}) = lower(${name}))`
             )
         )
         .limit(5);
-    // An id or handle is unique on the Server, so it wins over a display-name collision.
+    // An id or key is unique on the Server, so it wins over a name collision.
     const exact = matches.find(
-        (agent) => agent.id === reference || agent.handle.toLowerCase() === handle.toLowerCase()
+        (project) =>
+            project.id === reference || project.key.toLowerCase() === reference.toLowerCase()
     );
-    return pickOne(exact ? [exact] : matches, reference, 'Agent', 'AGENT_NOT_FOUND');
+    return pickOne(exact ? [exact] : matches, reference, 'Project', 'PROJECT_NOT_FOUND');
 }
 
 /** A connection of this Server by id or exact (case-insensitive) name. */
@@ -163,8 +167,8 @@ async function resolveConnection(
 function pickOne<Match extends { id: string }>(
     matches: Match[],
     reference: string,
-    noun: 'Agent' | 'connection',
-    notFound: 'AGENT_NOT_FOUND' | 'CONNECTION_NOT_FOUND'
+    noun: 'Project' | 'connection',
+    notFound: 'CONNECTION_NOT_FOUND' | 'PROJECT_NOT_FOUND'
 ): Match {
     const [only, ...others] = matches;
     if (!only) {

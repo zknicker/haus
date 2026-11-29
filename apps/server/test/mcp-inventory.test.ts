@@ -2,9 +2,9 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import {
-    agentMcpConnectionGrantsTable,
     agentsTable,
     mcpConnectionsTable,
+    projectMcpConnectionGrantsTable,
     serversTable,
 } from '../src/postgres/schema.ts';
 import { emptySecret } from '../src/server-mcp/connection-secret.ts';
@@ -111,8 +111,8 @@ test('revocation during discovery prevents dispatch, and denial names the connec
         .catch((cause) => cause);
     await until(async () => upstream.lists() > 0);
     await connection.db
-        .delete(agentMcpConnectionGrantsTable)
-        .where(eq(agentMcpConnectionGrantsTable.connectionId, id));
+        .delete(projectMcpConnectionGrantsTable)
+        .where(eq(projectMcpConnectionGrantsTable.connectionId, id));
     waiting.resolve();
     expect(await result).toMatchObject({
         code: 'MCP_DENIED',
@@ -142,9 +142,11 @@ async function setup(modern: boolean, inventoryIntervalMs?: number, notification
     return { id, runtime, upstream };
 }
 async function grant(connectionId: string) {
-    await connection.db
-        .insert(agentMcpConnectionGrantsTable)
-        .values({ agentId, serverId, connectionId });
+    await connection.db.insert(projectMcpConnectionGrantsTable).values({
+        connectionId,
+        projectId: await testAgentHome(connection.db, serverId),
+        serverId,
+    });
 }
 async function names(id: string): Promise<string[]> {
     const [row] = await connection.db

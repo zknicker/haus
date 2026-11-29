@@ -273,14 +273,17 @@ test('failed Skool provisioning revokes the temporary account and hides response
 
 async function grant(connectionId: string) {
     await harness.sql`
-        insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-        values (${serverId}, ${agentId}, ${connectionId})
+        insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        select server_id, home_project_id, ${connectionId} from agents
+        where server_id = ${serverId} and id = ${agentId}
     `;
 }
 
 async function grantedAgents(connectionId: string): Promise<string[]> {
     const rows = (await harness.sql`
-        select agent_id from agent_mcp_connection_grants where connection_id = ${connectionId}
+        select a.id as agent_id from project_mcp_connection_grants g
+        join agents a on a.server_id = g.server_id and a.home_project_id = g.project_id
+        where g.connection_id = ${connectionId}
     `) as { agent_id: string }[];
     return rows.map((row) => row.agent_id);
 }

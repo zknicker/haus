@@ -113,8 +113,9 @@ beforeAll(async () => {
         )
     `;
     await harness.sql`
-        insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-        values (${server.id}, ${agent.id}, ${connectionId})
+        insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        select server_id, home_project_id, ${connectionId} from agents
+        where server_id = ${server.id} and id = ${agent.id}
     `;
 });
 

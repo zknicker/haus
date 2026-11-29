@@ -52,7 +52,6 @@ export const mcpSecretsTable = pgTable('mcp_secrets', {
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** A Project's connections: its Captains and every Task in it use them. */
 export const projectMcpConnectionGrantsTable = pgTable(
     'project_mcp_connection_grants',
     {

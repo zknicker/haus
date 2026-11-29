@@ -12,7 +12,6 @@ import { mcpConnectionsTable } from '../postgres/schema.ts';
 import { resolveAccountLabel } from './account-label.ts';
 import {
     authorizeToolConnection,
-    hasConnectionGrant,
     missingGrantMessage,
     readGrantedConnections,
     toolNotOffered,
@@ -23,6 +22,7 @@ import { createConnectionClient } from './connection-client.ts';
 import { type McpSecret, readMcpSecret, writeMcpSecret } from './connection-secret.ts';
 import { asMcpArguments, McpDeniedError } from './errors.ts';
 import { McpInventory } from './inventory.ts';
+import { agentHasConnection } from './project-grants.ts';
 import { markMcpSignInRequired } from './sign-in-required.ts';
 import { callMcpTool, findModelTool, listAllTools, modelToolName } from './tool-catalog.ts';
 import { narrowMcpToolResult } from './tool-result.ts';
@@ -115,7 +115,7 @@ export class McpRuntime {
         const connections = await readGrantedConnections(this.db, scope);
         const definitions = await Promise.all(
             connections.map(async (connection) => {
-                if (!(await hasConnectionGrant(this.db, scope, connection.id))) {
+                if (!(await agentHasConnection(this.db, scope, connection.id))) {
                     return [];
                 }
                 const searchText = connectionSearchText(connection);
@@ -150,7 +150,7 @@ export class McpRuntime {
                 if (!tool) {
                     return { kind: 'absent' } as const;
                 }
-                if (!(await hasConnectionGrant(this.db, scope, connection.id))) {
+                if (!(await agentHasConnection(this.db, scope, connection.id))) {
                     return { kind: 'revoked' } as const;
                 }
                 signal.throwIfAborted();

@@ -1,5 +1,5 @@
 import { signGithubPayload } from '../src/github/webhook-signature.ts';
-import { createHomedAgent } from './agent-home.fixture.ts';
+import { createHomedAgent, ensureCaptainsProject } from './agent-home.fixture.ts';
 import { fixtureInstallationId, fixtureRepository } from './github-delivery-fixtures.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import type { HausServerHarness } from './haus-server-harness.ts';
@@ -15,6 +15,7 @@ export interface GithubTriggerWorld {
     connectionId: string;
     installationRowId: string;
     owner: HausClient;
+    projectId: string;
     serverId: string;
     userId: string;
 }
@@ -49,6 +50,7 @@ export async function seedGithubTriggerWorld(
         serverId,
     });
     const agentId = created.agent.id;
+    const projectId = await ensureCaptainsProject(owner, serverId);
     const sent = await owner.trpc.chat.send.mutate({
         chatId: channelId,
         content: 'Tell me when CI fails',
@@ -63,8 +65,8 @@ export async function seedGithubTriggerWorld(
                 'oauth', true, '{}', '{}', 'github')
     `;
     await harness.sql`
-        insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-        values (${serverId}, ${agentId}, ${connectionId})
+        insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        values (${serverId}, ${projectId}, ${connectionId})
     `;
     const now = new Date();
     await harness.sql`
@@ -86,6 +88,7 @@ export async function seedGithubTriggerWorld(
         connectionId,
         installationRowId,
         owner,
+        projectId,
         serverId,
         userId,
     };

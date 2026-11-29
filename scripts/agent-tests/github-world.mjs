@@ -64,8 +64,9 @@ export async function seedGithubWorld(
                 'oauth', true, '{}', '{}', 'github')
     `;
     await sql`
-        insert into agent_mcp_connection_grants (server_id, agent_id, connection_id)
-        values (${kit.serverId}, ${worker.id}, ${connectionId})
+        insert into project_mcp_connection_grants (server_id, project_id, connection_id)
+        select server_id, home_project_id, ${connectionId} from agents
+        where server_id = ${kit.serverId} and id = ${worker.id}
     `;
     await sql`
         insert into github_installations
@@ -85,7 +86,7 @@ export async function seedGithubWorld(
                 set status = 'removed', removed_at = now(), connection_id = null, updated_at = now()
                 where id = ${installationRowId}
             `;
-            await sql`delete from agent_mcp_connection_grants where connection_id = ${connectionId}`;
+            await sql`delete from project_mcp_connection_grants where connection_id = ${connectionId}`;
             await sql`delete from mcp_connections where id = ${connectionId}`;
         } finally {
             await sql.close();

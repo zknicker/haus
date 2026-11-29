@@ -5,10 +5,10 @@ import { McpDeniedError } from './errors.ts';
  * message; the subclasses let the Agent API give each refusal its own stable code.
  */
 
-/** The Agent and the connection are not on the same Server. */
+/** The Project and the connection are not on the same Server. */
 export class McpGrantScopeError extends McpDeniedError {
     constructor() {
-        super('The Agent and MCP connection must share a Server.');
+        super('The Project and MCP connection must share a Server.');
         this.name = 'McpGrantScopeError';
     }
 }
@@ -16,7 +16,7 @@ export class McpGrantScopeError extends McpDeniedError {
 /** Access can only be turned on for a connection that is connected. */
 export class McpGrantDisconnectedError extends McpDeniedError {
     constructor() {
-        super('Connect this MCP server before enabling Agent access.');
+        super('Connect this MCP server before adding it to a Project.');
         this.name = 'McpGrantDisconnectedError';
     }
 }

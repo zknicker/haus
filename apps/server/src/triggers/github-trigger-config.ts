@@ -12,12 +12,12 @@ import { fetchGithubInstallationRepositories } from '../github/repository-access
 import { withGithubUserToken } from '../github/user-token.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
-    agentMcpConnectionGrantsTable,
     githubInstallationsTable,
     githubTriggerConfigsTable,
     mcpConnectionsTable,
     triggersTable,
 } from '../postgres/schema.ts';
+import { agentHasConnection } from '../server-mcp/project-grants.ts';
 import { TriggerRequestRefusedError } from './trigger-model.ts';
 
 // Authoring checks for a `github` Trigger (specs/github-triggers.md#authoring).
@@ -205,21 +205,11 @@ async function requireAccess(
     ) {
         throw signInRequired();
     }
-    const [grant] = await tx
-        .select({ agentId: agentMcpConnectionGrantsTable.agentId })
-        .from(agentMcpConnectionGrantsTable)
-        .where(
-            and(
-                eq(agentMcpConnectionGrantsTable.serverId, input.serverId),
-                eq(agentMcpConnectionGrantsTable.connectionId, connectionId),
-                eq(agentMcpConnectionGrantsTable.agentId, input.ownerAgentId)
-            )
-        )
-        .limit(1);
-    if (!grant) {
+    const scope = { agentId: input.ownerAgentId, serverId: input.serverId };
+    if (!(await agentHasConnection(tx, scope, connectionId))) {
         throw new TriggerRequestRefusedError(
             'github_access_required',
-            'The Agent has no access to the GitHub connection. A Server Owner or Admin can grant it under the GitHub connection’s Agent Access.'
+            'The Agent’s Project has no access to the GitHub connection. A Server Owner or Admin can add GitHub to the Project’s connections.'
         );
     }
 }

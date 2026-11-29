@@ -6,12 +6,12 @@ import {
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
-    agentMcpConnectionGrantsTable,
     githubInstallationsTable,
     githubTriggerConfigsTable,
     mcpConnectionsTable,
     triggersTable,
 } from '../postgres/schema.ts';
+import { readAgentsWithConnection } from '../server-mcp/project-grants.ts';
 import {
     clearGithubTriggersProblem,
     type GithubTriggerProblemEntered,
@@ -194,17 +194,11 @@ async function connectionFacts(
             )
         )
         .limit(1);
-    const grants = await tx
-        .select({ agentId: agentMcpConnectionGrantsTable.agentId })
-        .from(agentMcpConnectionGrantsTable)
-        .where(
-            and(
-                eq(agentMcpConnectionGrantsTable.serverId, installation.serverId),
-                eq(agentMcpConnectionGrantsTable.connectionId, installation.connectionId)
-            )
-        );
     return {
         connected: connection?.connected ?? false,
-        grantedAgentIds: new Set(grants.map((grant) => grant.agentId)),
+        grantedAgentIds: await readAgentsWithConnection(tx, {
+            connectionId: installation.connectionId,
+            serverId: installation.serverId,
+        }),
     };
 }

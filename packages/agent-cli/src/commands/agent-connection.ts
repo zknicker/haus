@@ -6,26 +6,26 @@ import type { SubCommand } from '../subcommand.ts';
 
 // Tolerant copies of the `@haus/api` shapes: a key a newer Server adds is dropped, never
 // refused, so an older Computer keeps working (specs/haus-cli.md §8).
-const connectionAgentSchema = z.object({
-    displayName: z.string(),
-    handle: z.string(),
+const connectionProjectSchema = z.object({
     id: z.string(),
+    key: z.string(),
+    name: z.string(),
 });
 const connectionListSchema = z.object({
     connections: z.array(
         z.object({
-            agents: z.array(connectionAgentSchema),
             connected: z.boolean(),
             id: z.string(),
             name: z.string(),
+            projects: z.array(connectionProjectSchema),
         })
     ),
 });
 const grantReceiptSchema = z.object({
-    agent: connectionAgentSchema,
     changed: z.boolean(),
     connection: z.object({ id: z.string(), name: z.string() }),
     enabled: z.boolean(),
+    project: connectionProjectSchema,
 });
 
 type ConnectionList = z.infer<typeof connectionListSchema>;
@@ -41,9 +41,9 @@ const adminNote =
 
 const targetFlags = [
     {
-        name: '--agent',
-        valueName: '<agent>',
-        description: 'Agent id, @handle, or exact display name (yourself included)',
+        name: '--project',
+        valueName: '<project>',
+        description: 'Project key, #name, or id',
     },
     {
         name: '--connection',
@@ -60,34 +60,34 @@ export const CONNECTION_SUBCOMMANDS: SubCommand[] = [
         notes: [adminNote],
         positionals: [],
         run: () => runConnectionList(defaultDeps()),
-        summary: "List this Server's connections and which Agents can use each",
+        summary: "List this Server's connections and which Projects have each",
         usage: 'haus connection list',
     },
     {
         examples: [
-            'haus connection grant --agent @wren --connection Linear',
-            'haus connection grant --agent @forge --connection mcp_AbCdEfGh12345678',
+            'haus connection grant --project GEN --connection Linear',
+            'haus connection grant --project #design --connection mcp_AbCdEfGh12345678',
         ],
         flags: targetFlags,
         name: 'grant',
         notes: [
             adminNote,
-            'The connection must be connected. Granting access an Agent already has changes nothing.',
+            'Every Captain and Task in the Project can then use the connection. The connection must be connected. Granting a connection the Project already has changes nothing.',
         ],
         positionals: [],
         run: (args) => runConnectionGrant(args, true, defaultDeps()),
-        summary: 'Let one Agent use one connection',
-        usage: 'haus connection grant --agent <agent> --connection <connection>',
+        summary: 'Add one connection to one Project',
+        usage: 'haus connection grant --project <project> --connection <connection>',
     },
     {
-        examples: ['haus connection revoke --agent @wren --connection Linear'],
+        examples: ['haus connection revoke --project GEN --connection Linear'],
         flags: targetFlags,
         name: 'revoke',
-        notes: [adminNote, 'Revoking access an Agent does not have changes nothing.'],
+        notes: [adminNote, 'Revoking a connection the Project does not have changes nothing.'],
         positionals: [],
         run: (args) => runConnectionGrant(args, false, defaultDeps()),
-        summary: "Turn off one Agent's access to one connection",
-        usage: 'haus connection revoke --agent <agent> --connection <connection>',
+        summary: 'Remove one connection from one Project',
+        usage: 'haus connection revoke --project <project> --connection <connection>',
     },
 ];
 
@@ -102,18 +102,18 @@ export async function runConnectionGrant(
     enabled: boolean,
     deps: ConnectionDeps
 ): Promise<number> {
-    const agent = args.values['--agent']?.trim();
+    const project = args.values['--project']?.trim();
     const connection = args.values['--connection']?.trim();
-    if (!(agent && connection)) {
+    if (!(project && connection)) {
         const verb = enabled ? 'grant' : 'revoke';
-        throw new AgentCliError('INVALID_ARG', 'Provide both --agent and --connection.', {
-            nextAction: `haus connection ${verb} --agent @handle --connection <name>`,
+        throw new AgentCliError('INVALID_ARG', 'Provide both --project and --connection.', {
+            nextAction: `haus connection ${verb} --project <KEY> --connection <name>`,
         });
     }
     const receipt = await deps.client.request(
         `/api/agent/connections/${enabled ? 'grant' : 'revoke'}`,
         grantReceiptSchema,
-        { body: { agent, connection }, method: 'POST' }
+        { body: { connection, project }, method: 'POST' }
     );
     deps.write(renderGrantReceipt(receipt));
     return 0;
@@ -125,26 +125,26 @@ export function renderConnectionList(list: ConnectionList): string {
     }
     const lines = list.connections.map((connection) => {
         const state = connection.connected ? 'connected' : 'not connected';
-        const agents =
-            connection.agents.length === 0
-                ? 'no Agents'
-                : connection.agents.map((agent) => `@${agent.handle}`).join(', ');
-        return `${connection.name} (${connection.id}) · ${state} · ${agents}`;
+        const projects =
+            connection.projects.length === 0
+                ? 'no Projects'
+                : connection.projects.map((project) => `#${project.name}`).join(', ');
+        return `${connection.name} (${connection.id}) · ${state} · ${projects}`;
     });
     return `${lines.join('\n')}\n`;
 }
 
 export function renderGrantReceipt(receipt: GrantReceipt): string {
-    const who = `@${receipt.agent.handle}`;
+    const where = `#${receipt.project.name}`;
     const what = receipt.connection.name;
     if (!receipt.changed) {
         return receipt.enabled
-            ? `${who} already had access to ${what}. Nothing changed.\n`
-            : `${who} already had no access to ${what}. Nothing changed.\n`;
+            ? `${where} already has ${what}. Nothing changed.\n`
+            : `${where} did not have ${what}. Nothing changed.\n`;
     }
     return receipt.enabled
-        ? `${who} can now use ${what}.\n`
-        : `${who} can no longer use ${what}.\n`;
+        ? `Everyone in ${where} can now use ${what}.\n`
+        : `${where} can no longer use ${what}.\n`;
 }
 
 function defaultDeps(): ConnectionDeps {

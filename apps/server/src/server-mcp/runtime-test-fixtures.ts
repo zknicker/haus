@@ -68,7 +68,7 @@ export function grantDb(connectionId: string, grant = true, updates: unknown[] =
             fakeQuery([
                 {
                     connected: true,
-                    grantedAgentId: grant ? 'agent-one' : null,
+                    grantedProjectId: grant ? 'project-one' : null,
                     id: connectionId,
                     name: 'Fixture',
                 },
