@@ -1,7 +1,7 @@
 import type { TaskStartInput } from '@haus/api';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { sendChatMessage } from '../chats/send-message.ts';
-import { readTaskSession, taskMayUse } from '../computer-access/task-access.ts';
+import { personMayStartTaskOn } from '../computer-access/task-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import type { AgentModelCatalog } from '../server-agents/agent-model-catalog.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
@@ -44,6 +44,11 @@ export async function startPersonTask(
             projectId: project.projectId,
             serverId,
         });
+        await requireStarterMachine(tx, {
+            computerId: session.computerId,
+            serverId,
+            userId: starter.kind === 'user' ? starter.userId : '',
+        });
         const record = await insertStartedTask(tx, {
             captainId: null,
             origin,
@@ -55,7 +60,6 @@ export async function startPersonTask(
             title: input.title ?? autoTaskTitle(input.prompt),
             titleCustom: input.title !== undefined,
         });
-        await requireStarterMachine(tx, { agentId: record.agentId, serverId });
         const prompt = await sendChatMessage(
             tx,
             member,
@@ -81,12 +85,11 @@ export async function startPersonTask(
 
 async function requireStarterMachine(
     tx: HausDatabase,
-    input: { agentId: string; serverId: string }
+    input: { computerId: string; serverId: string; userId: string }
 ) {
-    const task = await readTaskSession(tx, input);
-    if (!(task && (await taskMayUse(tx, task, () => Promise.resolve(false))))) {
+    if (!(await personMayStartTaskOn(tx, input))) {
         throw new TaskInvariantError(
-            'You can start a Task only on a Machine you attached, or one that allows All Captains on this Server.'
+            'You can start a Task only on a Device you attached, or one that is Shared.'
         );
     }
 }

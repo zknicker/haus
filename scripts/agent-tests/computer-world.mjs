@@ -45,13 +45,6 @@ export function openComputerLedger() {
     }
 
     async function seedMacbook(agentId) {
-        const [{ access }] =
-            await sql`select to_regclass('public.computer_agent_access') as access`;
-        if (!access) {
-            throw new Error(
-                'This build predates per-call Computer targets (no computer_agent_access table): run computer-target-screenshot-macbook on the change only.'
-            );
-        }
         const home = await readHome(agentId);
         if (!home) {
             throw new Error(`Agent ${agentId} has no home Computer row on the stack.`);
@@ -62,21 +55,16 @@ export function openComputerLedger() {
             );
         }
         const computerId = newComputerId();
-        await sql.begin(async (tx) => {
-            await tx`
-                insert into computers
-                    (id, server_id, attached_by_user_id, credential_hash, reported_inventory,
-                     operating_system, health, computer_use_enabled, computer_use_changed_at)
-                values (${computerId}, ${home.serverId}, ${home.attachedBy},
-                        ${randomBytes(32).toString('hex')},
-                        ${{ name: macbookName, runtimes: [] }}::jsonb,
-                        'darwin', 'offline', true, now())
-            `;
-            await tx`
-                insert into computer_agent_access (server_id, computer_id, agent_id, granted_by_user_id)
-                values (${home.serverId}, ${computerId}, ${agentId}, ${home.attachedBy})
-            `;
-        });
+        await sql`
+            insert into computers
+                (id, server_id, attached_by_user_id, credential_hash, reported_inventory,
+                 operating_system, health, computer_use_enabled, computer_use_changed_at,
+                 agent_access_scope)
+            values (${computerId}, ${home.serverId}, ${home.attachedBy},
+                    ${randomBytes(32).toString('hex')},
+                    ${{ name: macbookName, runtimes: [] }}::jsonb,
+                    'darwin', 'offline', true, now(), 'shared')
+        `;
         return {
             cleanup: async () => {
                 await sql`delete from computers where id = ${computerId}`;

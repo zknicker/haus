@@ -55,12 +55,11 @@ function renderDevice(input: {
     const utils = createTRPCQueryUtils({ client, queryClient });
     utils.computer.list.setData({ serverId }, [
         {
-            agentAccessGrants: [],
-            agentAccessScope: 'selected',
+            agentAccessScope: 'private',
             canChangeComputerUse: true,
             canEnableComputerUse: true,
-            canGrantAgentAccess: false,
-            canRevokeAgentAccess: false,
+            canChangeAgentAccess: false,
+            canShareAgentAccess: false,
             computerUseChangedAt: null,
             computerUseEnabled: input.computerUseEnabled,
             createdAt: '2026-11-20T10:00:00Z',

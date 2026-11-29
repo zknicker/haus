@@ -27,7 +27,7 @@ beforeAll(async () => {
     setup = await startInvocationHarness({ slug: 'invocation-fence' });
     laptopCredential = await attachComputer(setup, { id: laptopId, name: 'Laptop' });
     const link = `${harnessAppOrigin}/s/invocation-fence/settings/computers/${laptopId}#access`;
-    noAccess = `You don't have access to Laptop. Only @ada can give you access, in Settings → Devices → Laptop (${link}). Run \`haus computer list\` to see the Computers you can use.`;
+    noAccess = `Laptop is Private, so only agents whose Machine it is run tools there. Only @ada can make it Shared, in Settings → Devices → Laptop (${link}). Run \`haus computer list\` to see the Computers you can use.`;
     runner = connectRunner(setup.harness, testRunnerToken);
     await runner.next(frameOfType('runner-hello-accepted'));
     studio = await connectComputer(setup.harness, setup.computerCredential);
@@ -56,13 +56,13 @@ test('no access refuses no-access before any computer use cause and sends nothin
 });
 
 test('a resend after reconnect checks access again and fences instead of sending', async () => {
-    await grant();
+    await share();
     call('run_resend');
     await laptop.next(frameOfType('invoke', { runId: 'run_resend' }));
     laptop.close();
     await laptop.closed;
     await setup.harness.sql`
-        delete from computer_agent_access where computer_id = ${laptopId} and agent_id = ${setup.agentId}
+        update computers set agent_access_scope = 'private' where id = ${laptopId}
     `;
 
     laptop = await connectComputer(setup.harness, laptopCredential);
@@ -79,15 +79,15 @@ test('a resend after reconnect checks access again and fences instead of sending
     expect(laptop.frames.filter((frame) => frame.type === 'invoke')).toEqual([]);
 });
 
-test('revoking access fences open calls on an online Computer, which cancels them', async () => {
-    await grant();
+test('making the Computer Private fences open calls on an online Computer, which cancels them', async () => {
+    await share();
     call('run_fence_accepted');
     const accepted = await laptop.next(frameOfType('invoke', { runId: 'run_fence_accepted' }));
     laptop.send({ invocationId: accepted.invocationId, type: 'invoke-accepted' });
     call('run_fence_waiting');
     const waiting = await laptop.next(frameOfType('invoke', { runId: 'run_fence_waiting' }));
 
-    await revoke();
+    await makePrivate();
     await laptop.next(frameOfType('agent-fence', { agentId: setup.agentId }));
     const outputs = [
         { invoke: accepted, text: 'building 3/10' },
@@ -123,14 +123,14 @@ test('revoking access fences open calls on an online Computer, which cancels the
     expect(textOf(await replay('run_fence_accepted'))).toBe(noAccess);
 });
 
-test('a revoke while the Computer is offline settles the call and fences it on reconnect', async () => {
-    await grant();
+test('making the Computer Private while it is offline settles the call and fences it on reconnect', async () => {
+    await share();
     call('run_fence_offline');
     await laptop.next(frameOfType('invoke', { runId: 'run_fence_offline' }));
     laptop.close();
     await laptop.closed;
 
-    await revoke();
+    await makePrivate();
     const answer = await answerFor('run_fence_offline');
 
     expect(answer).toMatchObject({ outcome: 'failed' });
@@ -167,16 +167,20 @@ async function replay(runId: string) {
     );
 }
 
-async function grant() {
-    await setup.owner.trpc.computer.grantAgentAccess.mutate(accessInput());
+async function share() {
+    await setScope('shared');
 }
 
-async function revoke() {
-    await setup.owner.trpc.computer.revokeAgentAccess.mutate(accessInput());
+async function makePrivate() {
+    await setScope('private');
 }
 
-function accessInput() {
-    return { agentId: setup.agentId, computerId: laptopId, serverId: setup.serverId };
+async function setScope(scope: 'private' | 'shared') {
+    await setup.owner.trpc.computer.setAgentAccessScope.mutate({
+        computerId: laptopId,
+        scope,
+        serverId: setup.serverId,
+    });
 }
 
 async function answerFor(toolCallId: string) {

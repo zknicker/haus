@@ -1,5 +1,5 @@
 ---
-summary: The Tasks contract (ADR 0062). A Task is one fresh agent session with its own chat, a Machine and a model, started by a person or by a Captain as crew, active or archived (`tasks.archived_at`), with Capy's activity status (working, waiting, idle, failed, plus needs-you) and no backlog fields or code; it has an auto title and a separate 8-character short id. Covers the hidden Task agent, the shared agent base with Captains, the org-visible Captain chat and its owner, starting a Task, what it reads and writes in Drive, delivery modes (steer, interrupt, queue), archive, restore and unarchive on message, Tasks messaging each other, crew finishes, Computer access (always the Captain's or starter's grant), background processes, the desktop lease, worktrees, trailers and pull requests, followers, and the side panel. Folds in what survived from the deleted Workers contract.
+summary: The Tasks contract (ADR 0062). A Task is one fresh agent session with its own chat, a Machine and a model, started by a person or by a Captain as crew, active or archived (`tasks.archived_at`), with Capy's activity status (working, waiting, idle, failed, plus needs-you) and no backlog fields or code; it has an auto title and a separate 8-character short id. Covers the hidden Task agent, the shared agent base with Captains, the org-visible Captain chat and its owner, starting a Task, what it reads and writes in Drive, delivery modes (steer, interrupt, queue), archive, restore and unarchive on message, Tasks messaging each other, crew finishes, Computer access (its own Machine only, checked at start against the Device's Private or Shared setting), background processes, the desktop lease, worktrees, trailers and pull requests, followers, and the side panel. Folds in what survived from the deleted Workers contract.
 read_when:
   - changing what a Task is, its record, its title, its short id, its activity status, or archive, restore and unarchive
   - changing how a person or a Captain starts a Task, its Machine, its model, or `haus task start`
@@ -322,20 +322,20 @@ Capy's model: a crew Task works and talks in its own chat, and its Captain hears
 - Its model is any model the Server's model logins can run
   ([model-connections.md](model-connections.md)), fixed for the Task's life. The harness follows
   the model, as for Captains.
-- **Access** (step 5). A Task never has access of its own:
-  - A crew Task may use its Machine exactly while its Captain's **current** Agent access there
-    allows the Captain.
-  - A person-started Task may use its Machine exactly while its starter is that Computer's
-    attacher, or the Computer allows All Captains on this Server.
-  - The Task agent never gets the "own Machine" pass that Agent access gives a Captain whose
-    `computer_id` is that Computer (`apps/server/src/computer-access/agent-access.ts`). Its
-    Machine lives on the `tasks` row; the agent row repeats it as `computer_id` only because
-    delivery dispatches a run to the agent's `computer_id`, and the access check keys on
-    `kind = 'task'`, so the column grants nothing.
+- **Access** (amended 2026-11-29). Access is a setting of the Device, Private or Shared
+  ([computer-use.md](computer-use.md#the-device-settings)). A Task runs only on its own Machine,
+  which must allow it: Private allows the Tasks whose Machine it is, and Shared allows any. So an
+  active Task always runs on its Machine and nowhere else
+  (`apps/server/src/computer-access/agent-access.ts`).
+  - The Machine is chosen at start, so the start is the check: a crew Task needs a Machine its
+    Captain may use (the Captain's own Machine, or a Shared one), and a person's Task a Device
+    the starter attached or a Shared one. Otherwise nothing starts.
+  - Its Machine lives on the `tasks` row, keyed by the Task agent; the agent row repeats it as
+    `computer_id` only because delivery dispatches a run to the agent's `computer_id`.
   - The invocation gate (`apps/server/src/agent-invocations/invocation-gate.ts`) checks this at
-    every dispatch, on request and on resend. A revoke of the Captain's or starter's grant fences
-    the Task's queued calls and stops its running one, as a revoke does for a Captain.
-  - A per-call `computer` target other than the Task's Machine is refused `TASK_MACHINE_ONLY`.
+    every dispatch, on request and on resend. An archived Task is refused `no-access`.
+  - A per-call `computer` target other than the Task's Machine is refused `TASK_MACHINE_ONLY`,
+    Shared or not.
 - **Removed.** Removing a Machine archives its active Tasks and clears every Task's
   `computer_id` there; such a Task stays archived, since a Task's Machine never changes.
 - **Offline.** A tool call to an offline Machine fails fast, as today. A Task whose Machine is
@@ -508,7 +508,7 @@ credentials, as deleting a Captain retires it
 | A reminder on a Task belongs to the Task agent; a Task sets none outside its chat | `apps/server/test/haus-task-reminder-origin.test.ts` |
 | Archive then unarchive runs a fresh generation, and a stale-generation dispatch is refused | `apps/server/test/task-archive.test.ts`, `apps/runner/src/turn/agent-sessions.test.ts` |
 | Every settled crew turn, whoever drove it, sends its Captain one crew finish; a Task's @mention of a person makes it wait on them | `apps/server/test/crew-finish-delivery.test.ts` |
-| A Task's access follows its Captain's or starter's current grant, never its own Machine, and refuses other targets | `apps/server/test/task-machine-access.test.ts` |
+| A Task runs on its own Machine on a Private or Shared Device, never on another, and not once archived; computer use off refuses every agent's desktop call | `apps/server/test/task-machine-access.test.ts` |
 | Archive deletes the session, kills processes, removes clean worktrees and keeps unpushed ones | `apps/server/test/task-archive.test.ts`, `apps/computer/src/repos/agent-worktrees.test.ts`; the generation fence and process kill, `apps/computer/src/invocations/session.test.ts`, `apps/computer/src/invocations/processes/processes.test.ts` |
 | A Task is one start: its Chat, its agent, the brief as its first message and first turn, `--issue` without a state change | `apps/server/test/task-agent-start.test.ts` |
 | A Task session parks for 5 minutes, reads the Haus and Project rules and its Captain's `WORKER.md`, and has no memory | `apps/runner/src/turn/warm-pool.test.ts`, `apps/runner/src/turn/rules-delivery.test.ts` |

@@ -1,11 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { agentComputerListResponseSchema } from '@haus/api';
 import { digest } from './agent-invocations.fixture.ts';
-import {
-    type AgentAccessBoard,
-    accessInput,
-    startAgentAccessBoard,
-} from './computer-agent-access.fixture.ts';
+import { type AgentAccessBoard, startAgentAccessBoard } from './computer-agent-access.fixture.ts';
 import { frameOfType } from './runner.fixture.ts';
 
 let board: AgentAccessBoard;
@@ -19,13 +15,23 @@ afterAll(async () => {
 });
 
 test('haus computer list shows every Computer with its Machine, access, computer use and presence', async () => {
-    await board.attacher.trpc.computer.grantAgentAccess.mutate(accessInput(board));
     await board.attacher.trpc.computer.setComputerUse.mutate({
         computerId: board.laptopId,
         enabled: true,
         serverId: board.setup.serverId,
     });
+    expect(
+        agentComputerListResponseSchema.parse(await listComputers(board.peerAgentId)).computers
+    ).toMatchObject([
+        { allowed: false, computerId: board.laptopId, computerUse: false, machine: false },
+        { allowed: true, computerId: board.setup.computerId, machine: true },
+    ]);
 
+    await board.attacher.trpc.computer.setAgentAccessScope.mutate({
+        computerId: board.laptopId,
+        scope: 'shared',
+        serverId: board.setup.serverId,
+    });
     const listed = agentComputerListResponseSchema.parse(await listComputers(board.setup.agentId));
 
     expect(listed.computers).toEqual([
@@ -49,25 +55,8 @@ test('haus computer list shows every Computer with its Machine, access, computer
         },
     ]);
     expect(
-        agentComputerListResponseSchema.parse(await listComputers(board.peerAgentId)).computers
-    ).toMatchObject([
-        { allowed: false, computerId: board.laptopId, computerUse: false, machine: false },
-        { allowed: true, computerId: board.setup.computerId, machine: true },
-    ]);
-
-    await board.attacher.trpc.computer.setAgentAccessScope.mutate({
-        computerId: board.laptopId,
-        scope: 'all',
-        serverId: board.setup.serverId,
-    });
-    expect(
         agentComputerListResponseSchema.parse(await listComputers(board.peerAgentId)).computers[0]
-    ).toMatchObject({
-        allowed: true,
-        computerId: board.laptopId,
-        computerUse: true,
-        machine: false,
-    });
+    ).toMatchObject({ allowed: true, computerId: board.laptopId, computerUse: true });
 });
 
 test('retiring an Agent fences it, then sends agent-retire, to an online Computer that is not its Machine', async () => {

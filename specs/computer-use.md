@@ -1,9 +1,9 @@
 ---
-summary: Normative computer-use contract (C1 and S2, ADR 0057 decision 11). A Captain sees and drives its Device's macOS desktop through the `desktop` built-in behind `execute`, relayed to agent-desktop on the Computer as a `desktop` invocation. A per-Device Computer use switch (off by default) gates every `desktop` command for every Captain Agent access allows there. Refusals are cause-specific (off, not a Mac, offline, macOS not ready, locked, nobody logged in, another user), name the attacher, and read the invocation ledger so a Captain asks once. A Device's Agent access (its Machine's Agents, plus Selected Captains or All Captains on this Server, ADR 0057 decision 4 as amended 2026-11-23) gates every invocation kind with `not-found` and `no-access` first. Covers the command classes, the settings, the gate and refusal text, the one-at-a-time machine lock, the screen preflight, Stop Agent Input, the App surface, and the macOS permission list.
+summary: Normative computer-use contract (C1 and S2, ADR 0057 decision 11). A Captain sees and drives its Device's macOS desktop through the `desktop` built-in behind `execute`, relayed to agent-desktop on the Computer as a `desktop` invocation. A per-Device Computer use switch (off by default) gates every `desktop` command for every agent the Device's Access allows there. Refusals are cause-specific (off, not a Mac, offline, macOS not ready, locked, nobody logged in, another user), name the attacher, and read the invocation ledger so a Captain asks once. A Device's Access (Private: only agents whose Machine it is; Shared: every Captain too, ADR 0057 decision 4 as amended 2026-11-29) gates every invocation kind with `not-found` and `no-access` first. Covers the command classes, the settings, the gate and refusal text, the one-at-a-time machine lock, the screen preflight, Stop Agent Input, the App surface, and the macOS permission list.
 read_when:
   - changing computer use, agent-desktop, the `desktop` built-in, or the `desktop` invocation
   - changing the Device's Computer use switch or its gate
-  - changing a Device's Agent access, `computer.grantAgentAccess`, `computer.revokeAgentAccess` or `computer.setAgentAccessScope`, or the invocation gate's `not-found` and `no-access`
+  - changing a Device's Access (Private or Shared), `computer.setAgentAccessScope`, or the invocation gate's `not-found` and `no-access`
   - changing refusal text, the refusal ledger, Stop Agent Input, or `computer.desktopActivity`
   - changing the machine-wide desktop lock, the screen preflight, or the display hold
   - changing which agent-desktop commands look, act, or are refused
@@ -58,31 +58,33 @@ Computer runs look and act commands and answers `failed` for a refused one.
 
 The Server holds two settings on each Device
 ([ADR 0057](../docs/adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md)
-decision 4, as [amended 2026-11-23](../docs/adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md#amendment-2026-11-23-the-machine-replaces-the-home-computer)).
-**Agent access** decides which Agents may run any tool there.
-**Computer use** says whether that access includes the desktop.
+decision 4, as [amended 2026-11-29](../docs/adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md#amendment-2026-11-29-access-is-a-device-setting)).
+**Access** decides which agents may run any tool there.
+**Computer use** says whether that includes the desktop. Both are settings of the Device, as in
+Capy; there is no per-Captain list.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| Agent access scope (`computers.agent_access_scope`) | `selected` | `selected`: the Agent whose Machine (`agents.computer_id`) is this Device, and each Agent named by a `computer_agent_access` row, with who granted it (`granted_by_user_id`) and when (`granted_at`). `all`: every live Agent on the Server; the rows stay for a return to `selected` |
-| Computer use (`computers.computer_use_enabled`) | Off | On: every Agent that Agent access allows can use every `desktop` command, looking and acting, on this Device. Off: every `desktop` call is refused |
+| Access (`computers.agent_access_scope`) | `private` | `private`: only agents whose Machine is this Device run tools here: live Captains whose `agents.computer_id` it is, and active Tasks whose `tasks.computer_id` it is. `shared`: every live Captain on the Server too, through the per-call `computer` target |
+| Computer use (`computers.computer_use_enabled`) | Off | On (Allow): every agent that Access allows can use every `desktop` command, looking and acting, on this Device. Off (Don't allow): every `desktop` call is refused |
 
-**Agent access.**
+A Task runs only on its own Machine, whichever Device is Shared: any other target is refused
+`task-machine-only` ([tasks.md](tasks.md#machine-and-model)). Starting a Task is where a Machine is
+chosen, so the start checks it: a Captain's crew Task needs a Machine the Captain may use (its own,
+or a Shared one), and a person's Task a Device they attached or a Shared one.
 
-- `computer.grantAgentAccess({ serverId, computerId, agentId })` adds a named row. Only the
-  person who attached the Device may grant (`FORBIDDEN` for anyone else, Owners and Admins
-  included), because the Agent then runs commands as that person's machine user. The Agent must be
-  a live Agent on the Server whose Machine is another Device (`BAD_REQUEST`). Granting an Agent
-  already on the list does nothing.
-- `computer.revokeAgentAccess({ serverId, computerId, agentId })` deletes the named row. The
-  attacher, an Owner, or an Admin may revoke (`FORBIDDEN` otherwise). When the Agent no longer has
-  access afterwards, the Server fences it on the Device: it sends `agent-fence`, which cancels the
-  Agent's running commands there, and their answers read `no-access`; an invocation the Computer
-  had not accepted settles `no-access` without running.
-- `computer.setAgentAccessScope({ serverId, computerId, scope })`. Only the attacher sets `all`;
-  the attacher, an Owner, or an Admin sets `selected`, which fences every Agent it bars.
-- A Computer that reconnects fences every held Agent that access no longer allows. All three
-  publish `computer.updated`.
+**Access.**
+
+- `computer.setAgentAccessScope({ serverId, computerId, scope })`. Only the attacher sets
+  `shared` (`FORBIDDEN` for anyone else, Owners and Admins included), because other Captains then
+  run commands as that person's machine user. The attacher, an Owner, or an Admin sets `private`,
+  which fences every agent it bars: the Server sends `agent-fence`, which cancels the agent's
+  running commands there, and their answers read `no-access`; an invocation the Computer had not
+  accepted settles `no-access` without running. It publishes `computer.updated`.
+- A Computer that reconnects fences every held agent that Access no longer allows.
+- Migration 0168 dropped `computer_agent_access` and recreated the column as `private | shared`,
+  so every Device came out Private; production's one cross-device grant was restored by setting
+  its Device Shared by hand.
 
 **Computer use.**
 
@@ -98,13 +100,12 @@ decision 4, as [amended 2026-11-23](../docs/adr/0057-agents-run-on-the-server-an
 
 **Reading them.**
 
-- `computer.list` returns `agentAccessScope`, `agentAccessGrants` (`{ agentId, grantedAt,
-  grantedByUserId }`, oldest first), `canGrantAgentAccess` (the attacher), `canRevokeAgentAccess`
-  (the attacher, an Owner, or an Admin), `computerUseEnabled`, `computerUseChangedAt`,
-  `canEnableComputerUse` (the attacher), and `canChangeComputerUse` (the attacher, an Owner, or an
-  Admin).
+- `computer.list` returns `agentAccessScope`, `canShareAgentAccess` (the attacher),
+  `canChangeAgentAccess` (the attacher, an Owner, or an Admin), `computerUseEnabled`,
+  `computerUseChangedAt`, `canEnableComputerUse` (the attacher), and `canChangeComputerUse` (the
+  attacher, an Owner, or an Admin).
 - `GET /api/agent/computers` (`haus computer list`) gives an Agent every Computer on its Server
-  with `home` (its Machine), `allowed` (Agent access), `computerUse` (whether a `desktop` call
+  with `machine` (its Machine), `allowed` (Access), `computerUse` (whether a `desktop` call
   would pass the switch), `online`, `name`, and `operatingSystem`.
 - `computer.stewards({ serverId, computerId })` tells any member who attached the Device
   (`{ attacher: { displayName, handle }, name }`), so a refusal's link lands on a page that says who
@@ -124,7 +125,7 @@ unaccepted invoke on a Computer's reconnect. The first cause that applies wins:
 | Cause (`refusal`) | Applies to | When |
 | --- | --- | --- |
 | `not-found` | Every kind | No Computer on the Agent's Server has that id or name, or several share the name (the text lists their ids) |
-| `no-access` | Every kind | Agent access does not allow this Agent |
+| `no-access` | Every kind | The Device is Private and is not this agent's Machine, or the Task is archived |
 | `off` | `desktop` | Computer use is off |
 | `not-mac` | `desktop` | The Device reports an operating system other than macOS |
 | `offline` | Every kind | The Device is not connected |
@@ -223,17 +224,16 @@ Settings → Devices → [Device]
 ([docs/features/computer-use.md](../docs/features/computer-use.md)) runs a macOS permissions
 section only while one is missing, then **Access**.
 
-- **Access** holds two rows, each a title, a static description of what the setting does, and
-  one control (`apps/website/src/features/computers/device-access-rows.tsx`):
-  - **Captains** ("Captains that can run tools on this Mac."): an `AvatarGroup` of the allowed
-    Captains (up to four, then a count), or the text "All Captains", then a `+` button (**Choose
-    Captains**). The `+` opens a popover whose top is an **All Captains on this Server** switch,
-    with a searchable multi-select of every Captain below it while that is off. One whose Machine
-    is this Device is checked and locked with "Uses this Mac by default". Turning All on is
-    disabled for a viewer who is not the attacher, and so is checking a Captain; a viewer who is
-    not a steward sees the avatars with the `+` disabled.
-  - **Computer use** (macOS only, "Lets those Captains see the screen and use apps."): a switch.
-    Turning it on is disabled for a viewer who is not the attacher.
+- **Access** holds two rows, each a title, a one-line description of what the current value
+  means, and a stock HeroUI `Select`
+  (`apps/website/src/features/computers/device-access-rows.tsx`), matching Capy's Device panel:
+  - **Access**: **Private** ("Only Captains and Tasks whose Machine is this Mac run tools on it.")
+    or **Shared** ("Every Captain on this Server can run tools on this Mac."). Shared is disabled
+    for a viewer who is not the attacher.
+  - **Computer use** (macOS only): **Allow** ("Agents that run tools here can see the screen and
+    use apps.") or **Don't allow** ("No agent can see the screen or use apps here."). Allow is
+    disabled for a viewer who is not the attacher.
+  - A viewer who is not a steward sees both disabled.
   - While a Captain is driving the Device, "Cove is using Studio" with **Stop Agent Input**.
 - A change shows at once and rolls back with a toast if the Server refuses it.
 - **Not your Device.** A member who opens a Device page they cannot see (a refusal link) reads who

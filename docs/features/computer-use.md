@@ -1,17 +1,17 @@
 ---
-summary: The Device page's layout — a warning with one Fix button and a macOS permissions section only while computer use is on and a permission is missing, with its setup steps in a Modal, Access (Captains, an avatar stack of who has access and a + chooser with All Captains on this Server at its top; Computer use, one switch for every Captain with access), then Folders, Tools, Captains using this device by default, and Diagnostics — plus Stop Agent Input and what a refused Captain is told. Rows stay quiet when healthy; a row that needs a look states it in plain text beside its button, or with a status chip when it has no button.
+summary: The Device page's layout — a warning with one Fix button and a macOS permissions section only while computer use is on and a permission is missing, with its setup steps in a Modal, Access (Access, Private or Shared; Computer use, Allow or Don't allow, for every agent Access allows), then Folders, Tools, Captains using this device by default, and Diagnostics — plus Stop Agent Input and what a refused Captain is told. Rows stay quiet when healthy; a row that needs a look states it in plain text beside its button, or with a status chip when it has no button.
 read_when:
   - changing the Device page's sections, its ⋯ menu, or when its Software update row shows
-  - changing Settings → Devices → (Device) → Access, the Captains chooser, or what a Captain sees when it lacks access
-  - changing the Computer use switch
+  - changing Settings → Devices → (Device) → Access (Private or Shared), or what a Captain sees when a Device is Private
+  - changing the Computer use setting (Allow or Don't allow)
   - changing the macOS permissions section, its deep links, or its setup Modal
   - changing Stop Agent Input or what a person sees when a Captain is refused computer use
 ---
 
 # Computer use
 
-A Captain runs tools on its Machine, its default Device, and on another Device once that
-Device's attacher allows it. It can look at and operate the desktop of a macOS Device when the
+A Captain runs tools on its Machine, its default Device, and on any other Device its attacher
+made Shared. It can look at and operate the desktop of a macOS Device when the
 attacher turns computer use on there. [specs/computer-use.md](../../specs/computer-use.md) is the
 contract and [Computer use API](../api/computer-use.md) lists the procedures.
 
@@ -44,27 +44,22 @@ the Modal or popover a row's button opens, never on the page
 
 ## Access
 
-Each row has a title, one static description that says what the setting does, and one control.
-Descriptions never change with the value. Refusals link here (`#access`).
+Two settings of the Device, as in Capy. Each row has a title, a one-line description of what the
+current value means, and a select. Refusals link here (`#access`).
 
-- **Captains**: "Captains that can run tools on this Mac."
-  - The control shows who has access: a stack of up to four Captain avatars, each with its name
-    on hover, and a count for the rest, then a `+` button (**Choose Captains**). With All on, the
-    text "All Captains" replaces the avatars; with nobody allowed, only the `+` shows. A Captain
-    whose Machine is this Device always counts.
-  - The `+` opens a popover. Its top is a switch, **All Captains on this Server**. Below it,
-    while the switch is off, is a searchable list of every Captain on the Server. Checking one
-    gives it access and unchecking one takes it away. A Captain whose Machine is this Device is
-    checked and locked, with "Uses this Mac by default".
-  - Only the attacher widens access: checking a Captain or turning All on. The attacher, Owners
-    and Admins narrow it: unchecking a Captain or turning All off, which keeps the checked list.
-    Narrowing cancels what a Captain it bars is running here. Anyone else sees the avatars with
-    the `+` disabled.
-  - An allowed Captain runs commands on this Device as its user, and anyone who can message the
+- **Access**: **Private** or **Shared**.
+  - Private, the default: "Only Captains and Tasks whose Machine is this Mac run tools on it."
+  - Shared: "Every Captain on this Server can run tools on this Mac." Other Captains reach it by
+    naming it on a tool call.
+  - A Task runs only on its own Machine either way.
+  - Only the attacher makes it Shared. The attacher, Owners and Admins set it back to Private,
+    which cancels what a Captain it bars is running here. Anyone else sees the select disabled.
+  - A Captain running here runs commands as this Mac's user, and anyone who can message the
     Captain can ask it to.
-- **Computer use** (Mac only): "Lets those Captains see the screen and use apps." A switch. On
-  covers every Captain with access; there is no separate list. Only the attacher turns it on; the attacher, Owners and
-  Admins turn it off.
+- **Computer use** (Mac only): **Allow** ("Agents that run tools here can see the screen and use
+  apps.") or **Don't allow** ("No agent can see the screen or use apps here."). It covers every
+  agent that Access allows; there is no per-Captain list. Only the attacher allows it; the
+  attacher, Owners and Admins set it back.
 - **Stop Agent Input**: while a Captain is driving the Device, Access says "Cove is using Studio"
   with a Stop button. Stop cancels the running command at once, and the Captain is told a person
   stopped it.
@@ -103,7 +98,7 @@ Computer on this Mac."
 ## When a Captain is refused
 
 The Captain gets a reason it can act on, and asks once in the chat with a link to this page's
-Access section: it has no access to the Device, computer use is off, the Device is offline or isn't a Mac, a macOS permission is missing, or the Mac is locked, at the
+Access section: the Device is Private, computer use is off, the Device is offline or isn't a Mac, a macOS permission is missing, or the Mac is locked, at the
 login window, or switched to another user. The text names the attacher by @handle and never names
 other Captains. A Captain refused again for the same reason is told it already asked and to wait
 for a reply, and a second refusal in one turn tells it to stop.
@@ -120,3 +115,9 @@ use is on there.
 
 ADR 0062 step 7 deleted Workers, so the Device page lost its Workers section: Run Workers here,
 the Claude Code and Codex plan usage rows, and the Cursor Cloud and Claude Cloud rows.
+
+## Changed 2026-11-29
+
+Access became a Device setting, Private or Shared, and Computer use a select, Allow or Don't
+allow. The Captains row and its chooser are gone, with every per-Captain grant. On upgrade every
+Device became Private; a Device that had let another Captain in became Shared by hand.

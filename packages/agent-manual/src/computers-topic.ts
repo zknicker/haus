@@ -19,12 +19,13 @@ Your Machine is your default Computer. A Captain's \`drive/\` folder lives there
 
 **Finding one.** \`haus computer list\` prints one line per Computer on the Server, such as \`MacBook (cmp_123) · online · macOS · allowed · computer use\`: its name and id, \`online\` or \`offline\`, its OS, then \`machine\`, \`allowed\`, or \`no access\`, and \`computer use\` when a \`desktop\` call from you would pass there. Use the id when two Computers share a name. In replies, call a Computer by its name ("the MacBook").
 
-**Who allows you.** Your Machine always does. Another Computer allows you when the person who attached it adds you on its Device page, or sets it to allow every Captain on the Server; nobody else can, and Owners and Admins can only narrow it. A \`desktop\` call there also needs its computer use switch on, which covers everyone it allows.
+**Who allows you.** Each Computer has two settings on its Device page. Access is Private or Shared: a Private Computer runs tools only for Captains and Tasks whose Machine it is, and a Shared one also runs them for every Captain on the Server. Computer use is Allow or Don't allow, for every agent that runs tools there. Only the person who attached a Computer can make it Shared or allow computer use; Owners and Admins can only set them back. A Task runs only on its own Machine, whatever another Computer's Access.
 
 **Refusals.** A refused call ran nothing, and its text names the Computer.
 - \`not-found\`: no Computer on the Server has that id or name. A name that several share refuses with their ids.
 - \`moved\`: your Machine changed after this run started, so a call that names no Computer ran nothing. Name the Computer, or wait for your next turn.
-- \`no-access\`: that Computer has not allowed you. Ask the person who attached it, whom the refusal names, once, where you are working.
+- \`no-access\`: that Computer is Private and is not your Machine. Ask the person who attached it, whom the refusal names, once, where you are working.
+- \`task-machine-only\`: you are a Task and named a Computer other than your Machine.
 - \`off\`, \`not-mac\`, \`not-ready\`, \`locked\`, \`no-session\`, \`switched-out\`: computer use refused a \`desktop\` call, as it does on your Machine.
 - \`offline\`: the Computer is not connected. It answers at once, and you can keep working on others.
 

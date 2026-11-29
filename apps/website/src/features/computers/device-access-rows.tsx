@@ -1,87 +1,69 @@
 import type { ComputerAgentAccessScope } from '@haus/api';
 import { ItemCard } from '@heroui-pro/react';
-import { Button, Label, ListBox, Select, Switch } from '@heroui/react';
+import { Label, ListBox, Select } from '@heroui/react';
 import type { Key } from '@heroui/react';
 import { useSetAgentAccessScope } from '../../hooks/computer-access/use-agent-access-scope.ts';
-import {
-    useGrantAgentAccess,
-    useRevokeAgentAccess,
-} from '../../hooks/computer-access/use-agent-access.ts';
 import { useSetComputerUseEnabled } from '../../hooks/computer-use/use-computer-use-enabled.ts';
 import { withSaveErrorToast } from '../../lib/saving-toast.ts';
-import { SettingsRowError } from '../settings/layout/settings-text.tsx';
-import type { AgentAccessView } from './agent-access-model.ts';
-import { CaptainChooser } from './captain-chooser.tsx';
 
-interface AccessDevice {
-    agentAccessScope: ComputerAgentAccessScope;
-    canGrantAgentAccess: boolean;
-    canRevokeAgentAccess: boolean;
-    id: string;
-}
+const scopeOptions = [
+    { id: 'private', label: 'Private' },
+    { id: 'shared', label: 'Shared' },
+] as const;
 
-export function CaptainAccessRow({
+const computerUseOptions = [
+    { id: 'allow', label: 'Allow' },
+    { id: 'deny', label: 'Don’t allow' },
+] as const;
+
+export function AccessScopeRow({
     computer,
     deviceKind,
     serverId,
-    view,
 }: {
-    computer: AccessDevice;
+    computer: {
+        agentAccessScope: ComputerAgentAccessScope;
+        canChangeAgentAccess: boolean;
+        canShareAgentAccess: boolean;
+        id: string;
+    };
     deviceKind: string;
     serverId: string;
-    view: AgentAccessView;
 }) {
-    const grant = useGrantAgentAccess(serverId);
-    const revoke = useRevokeAgentAccess(serverId);
     const setScope = useSetAgentAccessScope(serverId);
-    const target = { computerId: computer.id, serverId };
+    const scope = computer.agentAccessScope;
     return (
         <ItemCard>
             <ItemCard.Content>
-                <ItemCard.Title>Captains</ItemCard.Title>
+                <ItemCard.Title>Access</ItemCard.Title>
                 <ItemCard.Description className="whitespace-normal">
-                    Captains that can run tools on this {deviceKind}.
+                    {scope === 'shared'
+                        ? `Every Captain on this Server can run tools on this ${deviceKind}.`
+                        : `Only Captains and Tasks whose Machine is this ${deviceKind} run tools on it.`}
                 </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>
-                <CaptainChooser
-                    canGrant={computer.canGrantAgentAccess}
-                    canRevoke={computer.canRevokeAgentAccess}
-                    deviceKind={deviceKind}
-                    isPending={grant.isPending || revoke.isPending || setScope.isPending}
-                    onChange={(change) => {
-                        const mutation = change.kind === 'grant' ? grant : revoke;
+                <SettingSelect
+                    disabledKeys={computer.canShareAgentAccess ? [] : ['shared']}
+                    isDisabled={
+                        !computer.canChangeAgentAccess ||
+                        setScope.isPending ||
+                        (scope === 'private' && !computer.canShareAgentAccess)
+                    }
+                    label="Access"
+                    onChange={(key) => {
                         withSaveErrorToast(() =>
-                            mutation.mutateAsync({ ...target, agentId: change.agentId })
+                            setScope.mutateAsync({
+                                computerId: computer.id,
+                                scope: key === 'shared' ? 'shared' : 'private',
+                                serverId,
+                            })
                         ).catch(() => undefined);
                     }}
-                    onScopeChange={(scope) => {
-                        withSaveErrorToast(() => setScope.mutateAsync({ ...target, scope })).catch(
-                            () => undefined
-                        );
-                    }}
-                    scope={computer.agentAccessScope}
-                    view={view}
+                    options={scopeOptions}
+                    value={scope}
                 />
             </ItemCard.Action>
-        </ItemCard>
-    );
-}
-
-export function CaptainAccessUnresolved({ onRetry }: { onRetry: (() => void) | null }) {
-    return (
-        <ItemCard>
-            <ItemCard.Content>
-                <ItemCard.Title>Captains</ItemCard.Title>
-                {onRetry ? <SettingsRowError>Couldn’t load Captains.</SettingsRowError> : null}
-            </ItemCard.Content>
-            {onRetry ? (
-                <ItemCard.Action>
-                    <Button onPress={onRetry} size="sm" variant="secondary">
-                        Retry
-                    </Button>
-                </ItemCard.Action>
-            ) : null}
         </ItemCard>
     );
 }
@@ -105,40 +87,38 @@ export function ComputerUseRow({
             <ItemCard.Content>
                 <ItemCard.Title>Computer use</ItemCard.Title>
                 <ItemCard.Description className="whitespace-normal">
-                    Lets those Captains see the screen and use apps.
+                    {enabled
+                        ? 'Agents that run tools here can see the screen and use apps.'
+                        : 'No agent can see the screen or use apps here.'}
                 </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>
-                <Switch
-                    aria-label="Computer use"
+                <SettingSelect
+                    disabledKeys={computer.canEnableComputerUse ? [] : ['allow']}
                     isDisabled={
                         !computer.canChangeComputerUse ||
                         setEnabled.isPending ||
                         (!enabled && !computer.canEnableComputerUse)
                     }
-                    isSelected={enabled}
-                    onChange={(next) => {
+                    label="Computer use"
+                    onChange={(key) => {
                         withSaveErrorToast(() =>
                             setEnabled.mutateAsync({
                                 computerId: computer.id,
-                                enabled: next,
+                                enabled: key === 'allow',
                                 serverId,
                             })
                         ).catch(() => undefined);
                     }}
-                >
-                    <Switch.Content>
-                        <Switch.Control>
-                            <Switch.Thumb />
-                        </Switch.Control>
-                    </Switch.Content>
-                </Switch>
+                    options={computerUseOptions}
+                    value={enabled ? 'allow' : 'deny'}
+                />
             </ItemCard.Action>
         </ItemCard>
     );
 }
 
-export function SettingSelect({
+function SettingSelect({
     disabledKeys,
     isDisabled,
     label,

@@ -82,7 +82,7 @@ test('a member who is not a steward cannot change computer use, but can see who 
         member.trpc.computer.setComputerUse.mutate({ ...device, enabled: true })
     ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
     await expect(
-        member.trpc.computer.setAgentAccessScope.mutate({ ...device, scope: 'all' })
+        member.trpc.computer.setAgentAccessScope.mutate({ ...device, scope: 'shared' })
     ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
     expect(await member.trpc.computer.stewards.query(device)).toEqual({
         attacher: { displayName: 'Ada', handle: 'ada' },
@@ -118,7 +118,7 @@ test('a Device whose macOS permissions are missing names the pane for its macOS 
     });
 });
 
-test('a Captain whose Machine is elsewhere is refused no-access until Studio allows All Captains', async () => {
+test('a Captain whose Machine is elsewhere is refused no-access until Studio is Shared', async () => {
     const elsewhere = 'cmp_computerusegateb';
     await setup.harness.sql`
         insert into computers (id, server_id, attached_by_user_id, credential_hash, health)
@@ -129,17 +129,17 @@ test('a Captain whose Machine is elsewhere is refused no-access until Studio all
         .sql`update agents set computer_id = ${elsewhere} where id = ${setup.agentId}`;
     desktop('run_moved', 'toolu_moved', ['snapshot'], setup.computerId);
     expect(textOf(await answerFor('toolu_moved'))).toStartWith(
-        `You don't have access to Studio. Only @ada can give you access, in Settings → Devices → Studio (${link}).`
+        `Studio is Private, so only agents whose Machine it is run tools there. Only @ada can make it Shared, in Settings → Devices → Studio (${link}).`
     );
 
-    await setScope('all');
+    await setScope('shared');
     desktop('run_everyone', 'toolu_everyone', ['snapshot'], setup.computerId);
     await finish(
         await computer.next(frameOfType('invoke', { runId: 'run_everyone' })),
         'toolu_everyone'
     );
 
-    await setScope('selected');
+    await setScope('private');
     await setup.harness
         .sql`update agents set computer_id = ${setup.computerId} where id = ${setup.agentId}`;
 });
@@ -234,7 +234,7 @@ async function setEnabled(enabled: boolean) {
     });
 }
 
-async function setScope(scope: 'all' | 'selected') {
+async function setScope(scope: 'private' | 'shared') {
     await setup.owner.trpc.computer.setAgentAccessScope.mutate({
         computerId: setup.computerId,
         scope,

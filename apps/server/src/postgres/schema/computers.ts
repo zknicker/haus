@@ -23,8 +23,8 @@ export const computersTable = pgTable(
     {
         agentAccessScope: text('agent_access_scope')
             .notNull()
-            .default('selected')
-            .$type<'all' | 'selected'>(),
+            .default('private')
+            .$type<'private' | 'shared'>(),
         architecture: text('architecture'),
         attachedByUserId: text('attached_by_user_id').notNull(),
         attachmentIdempotencyKey: text('attachment_idempotency_key'),
@@ -83,7 +83,7 @@ export const computersTable = pgTable(
         ),
         check(
             'computers_agent_access_scope',
-            sql`${table.agentAccessScope} in ('selected', 'all')`
+            sql`${table.agentAccessScope} in ('private', 'shared')`
         ),
         check(
             'computers_update_phase',

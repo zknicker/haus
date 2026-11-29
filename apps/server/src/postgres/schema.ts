@@ -29,7 +29,6 @@ export * from './schema/chats.ts';
 export * from './schema/pull-request-readings.ts';
 export * from './schema/computer-login.ts';
 export * from './schema/computer-system-events.ts';
-export * from './schema/computer-agent-access.ts';
 export * from './schema/computers.ts';
 export * from './schema/drive.ts';
 export * from './schema/github.ts';
