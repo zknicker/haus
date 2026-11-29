@@ -75,7 +75,7 @@ final class HausStore {
     @ObservationIgnored var launchSnapshotWrite: Task<Void, Never>?
     // The My Tasks widget's snapshot (`HausStoreWidgetSnapshot.swift`). Nil
     // when this build carries no App Group.
-    @ObservationIgnored let widgetSnapshots = WidgetSnapshotStore.appGroup()
+    @ObservationIgnored let widgetSnapshots = WidgetSnapshotStore.appGroup
     @ObservationIgnored var widgetSnapshotWrite: Task<Void, Never>?
     @ObservationIgnored var chatListRefreshAgain = false
     /// The Chats on screen, the only ones that acknowledge reads: the

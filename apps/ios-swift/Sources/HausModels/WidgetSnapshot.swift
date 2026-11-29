@@ -58,7 +58,9 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     }
 }
 
-/// One Task row: its title, what it is doing, and whose work it is.
+/// One Task row: its title, what it is doing, and whose work it is. It holds
+/// only what the widget draws, so an edit the widget cannot show leaves the
+/// snapshot equal and costs no write.
 public struct WidgetTaskRow: Codable, Equatable, Identifiable, Sendable {
     /// The Task id.
     public let id: String
@@ -67,7 +69,6 @@ public struct WidgetTaskRow: Codable, Equatable, Identifiable, Sendable {
     public let activity: TaskActivity
     public let needsYou: Bool
     public let createdAt: Date
-    public let updatedAt: Date
     public let lead: WidgetTaskLead
 
     public init(
@@ -77,7 +78,6 @@ public struct WidgetTaskRow: Codable, Equatable, Identifiable, Sendable {
         activity: TaskActivity,
         needsYou: Bool,
         createdAt: Date,
-        updatedAt: Date,
         lead: WidgetTaskLead
     ) {
         self.id = id
@@ -86,7 +86,6 @@ public struct WidgetTaskRow: Codable, Equatable, Identifiable, Sendable {
         self.activity = activity
         self.needsYou = needsYou
         self.createdAt = createdAt
-        self.updatedAt = updatedAt
         self.lead = lead
     }
 
@@ -98,7 +97,6 @@ public struct WidgetTaskRow: Codable, Equatable, Identifiable, Sendable {
             activity: task.activity,
             needsYou: task.needsYou,
             createdAt: task.createdAt,
-            updatedAt: task.updatedAt,
             lead: lead
         )
     }

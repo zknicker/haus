@@ -25,4 +25,27 @@ enum HausCompactRelativeTime {
         }
         return date.addingTimeInterval((floor(seconds / step) + 1) * step)
     }
+
+    /// When a view with no clock of its own, such as a widget, redraws the
+    /// ages of `dates`, starting at `now`: every five minutes while the
+    /// youngest reads in minutes, then at each label change, at most `limit`
+    /// instants. `isSettled` says no label changes after the last one.
+    static func redraws(for dates: [Date], from now: Date, limit: Int) -> (instants: [Date], isSettled: Bool) {
+        var instants = [now]
+        var next = nextRedraw(for: dates, after: now)
+        while let instant = next, instants.count < limit {
+            instants.append(instant)
+            next = nextRedraw(for: dates, after: instant)
+        }
+        return (instants, next == nil)
+    }
+
+    private static let minuteRedrawSpacing: TimeInterval = 300
+
+    private static func nextRedraw(for dates: [Date], after now: Date) -> Date? {
+        if let youngest = dates.max(), now.timeIntervalSince(youngest) < 3_600 {
+            return min(now.addingTimeInterval(minuteRedrawSpacing), youngest.addingTimeInterval(3_600))
+        }
+        return dates.compactMap { nextChange(for: $0, after: now) }.min()
+    }
 }

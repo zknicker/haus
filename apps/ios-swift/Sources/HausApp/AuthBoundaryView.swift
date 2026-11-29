@@ -25,12 +25,16 @@ struct AuthBoundaryView: View {
             case let .authenticated(session):
                 mountedSession = session
             case .signedOut:
-                guard let outgoingSession = mountedSession else { return }
+                guard let outgoingSession = mountedSession else {
+                    Task { await HausStore.removeWidgetSnapshot() }
+                    return
+                }
                 dismissPresentedScreens {
                     guard model.phase == .signedOut,
                           mountedSession?.sessionId == outgoingSession.sessionId
                     else { return }
                     mountedSession = nil
+                    Task { await HausStore.removeWidgetSnapshot() }
                 }
             case .loading, .failed:
                 break

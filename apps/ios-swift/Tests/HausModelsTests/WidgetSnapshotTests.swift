@@ -44,6 +44,17 @@ struct WidgetSnapshotTests {
         #expect(snapshot.isQuiet)
     }
 
+    @Test("An edit the widget does not draw leaves the snapshot equal")
+    func undrawnEditsCompareEqual() {
+        let before = task("a", activity: .working, minutes: 1)
+        let after = task("a", activity: .working, minutes: 1, version: 7, updatedMinutes: 40)
+
+        #expect(
+            WidgetSnapshot.myTasks([before], serverID: "srv_a", lead: captain)
+                == WidgetSnapshot.myTasks([after], serverID: "srv_a", lead: captain)
+        )
+    }
+
     @Test("A snapshot survives the trip through JSON unchanged")
     func codableRoundTrip() throws {
         let snapshot = WidgetSnapshot.myTasks(
@@ -90,7 +101,9 @@ struct WidgetSnapshotTests {
         needsYou: Bool = false,
         followed: Bool = true,
         archived: Bool = false,
-        minutes: Int
+        minutes: Int,
+        version: Int = 1,
+        updatedMinutes: Int? = nil
     ) -> TaskRecord {
         let createdAt = start.addingTimeInterval(TimeInterval(minutes * 60))
         return TaskRecord(
@@ -104,9 +117,9 @@ struct WidgetSnapshotTests {
             captainID: "agent_blippy",
             projectID: "project_a",
             serverID: "srv_a",
-            version: 1,
+            version: version,
             createdAt: createdAt,
-            updatedAt: createdAt,
+            updatedAt: start.addingTimeInterval(TimeInterval((updatedMinutes ?? minutes) * 60)),
             createdBy: .agent(agentID: "agent_blippy")
         )
     }

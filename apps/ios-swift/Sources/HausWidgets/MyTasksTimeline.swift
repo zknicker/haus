@@ -16,12 +16,12 @@ struct MyTasksEntry: TimelineEntry {
 }
 
 /// Reads the snapshot the app wrote to the App Group; never the network.
-/// The app reloads the timeline when it writes. Between writes, entries
-/// fall on the instants a row's age label changes, so "3m" becomes "4m"
-/// without a reload.
+/// The app reloads the timeline when it writes. Only medium and large draw
+/// ages, so only they get entries between writes: every five minutes while a
+/// row is under an hour old, then at each hour or day the labels change.
 struct MyTasksTimeline: TimelineProvider {
     /// Entries one timeline carries; ages past the last one ask for a reload.
-    static let entryLimit = 60
+    static let entryLimit = 24
 
     func placeholder(in context: Context) -> MyTasksEntry {
         MyTasksEntry(date: .now, state: .tasks(MyTasksSample.snapshot(now: .now), faces: [:]))
@@ -40,31 +40,31 @@ struct MyTasksTimeline: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<MyTasksEntry>) -> Void) {
         let now = Date.now
         let state = Self.loadState()
-        guard case let .tasks(snapshot, _) = state else {
+        guard case let .tasks(snapshot, _) = state, Self.drawsAges(context.family) else {
             completion(Timeline(entries: [MyTasksEntry(date: now, state: state)], policy: .never))
             return
         }
-        var dates = [now]
-        while dates.count < Self.entryLimit, let next = Self.nextAgeChange(snapshot, after: dates[dates.count - 1]) {
-            dates.append(next)
-        }
-        let settled = Self.nextAgeChange(snapshot, after: dates[dates.count - 1]) == nil
+        let redraws = HausCompactRelativeTime.redraws(
+            for: snapshot.rows.map(\.createdAt),
+            from: now,
+            limit: Self.entryLimit
+        )
         completion(Timeline(
-            entries: dates.map { MyTasksEntry(date: $0, state: state) },
-            policy: settled ? .never : .atEnd
+            entries: redraws.instants.map { MyTasksEntry(date: $0, state: state) },
+            policy: redraws.isSettled ? .never : .atEnd
         ))
     }
 
+    private static func drawsAges(_ family: WidgetFamily) -> Bool {
+        family == .systemMedium || family == .systemLarge
+    }
+
     private static func loadState() -> MyTasksEntry.State {
-        guard let store = WidgetSnapshotStore.appGroup(), let snapshot = store.load() else { return .signedOut }
+        guard let store = WidgetSnapshotStore.appGroup, let snapshot = store.load() else { return .signedOut }
         let faces = snapshot.avatarFiles.reduce(into: [String: UIImage]()) { faces, file in
             faces[file] = UIImage(contentsOfFile: store.avatarURL(file).path)
         }
         return .tasks(snapshot, faces: faces)
-    }
-
-    private static func nextAgeChange(_ snapshot: WidgetSnapshot, after date: Date) -> Date? {
-        snapshot.rows.compactMap { HausCompactRelativeTime.nextChange(for: $0.createdAt, after: date) }.min()
     }
 }
 
@@ -91,7 +91,6 @@ enum MyTasksSample {
                     activity: row.1,
                     needsYou: row.2,
                     createdAt: createdAt,
-                    updatedAt: createdAt,
                     lead: WidgetTaskLead(kind: .captain, id: "sample_\(row.4)", name: row.4, avatarFile: nil)
                 )
             }

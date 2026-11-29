@@ -23,7 +23,7 @@ enum WidgetFixture {
     /// Captains (their avatars ship in Debug builds only), a monogram Captain,
     /// and a person.
     static func writeIfRequested(now: Date = .now) async {
-        guard isRequested, let store = WidgetSnapshotStore.appGroup() else { return }
+        guard isRequested, let store = WidgetSnapshotStore.appGroup else { return }
         let blippy = captain("agent_blippy", "Blippy", avatar: "blippy.png")
         let tiny = captain("agent_tiny", "Tiny", avatar: "tiny.png")
         let cove = captain("agent_cove", "Cove", avatar: nil)
@@ -46,7 +46,7 @@ enum WidgetFixture {
         }
         let snapshot = WidgetSnapshot.myTasks(tasks, serverID: "srv_widget_fixture") { leads[$0.id] ?? owner }
         do {
-            try await store.save(snapshot, avatars: avatars(), writtenAt: now)
+            try await store.save(snapshot, avatars: avatars(), write: store.startWrite(), writtenAt: now)
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.myTasksKind)
         } catch {
             logger.error("Writing the widget fixture failed: \(error.localizedDescription, privacy: .public)")
