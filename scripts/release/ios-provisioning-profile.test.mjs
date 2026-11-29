@@ -9,7 +9,7 @@ import {
     installIOSProvisioningProfile,
 } from './ios-provisioning-profile.mjs';
 
-const [appProfile, notificationServiceProfile] = IOS_RELEASE_PROFILES;
+const [appProfile, notificationServiceProfile, widgetsProfile] = IOS_RELEASE_PROFILES;
 
 const temporaryDirectories = [];
 const now = Date.parse('2026-08-28T00:00:00Z');
@@ -89,6 +89,48 @@ test('installs the Notification Service extension profile under its own cleanup 
             now,
         })
     ).rejects.toThrow('found 0');
+});
+
+test('installs the Widgets extension profile under its own cleanup key', async () => {
+    expect(IOS_RELEASE_PROFILES.map((profile) => profile.bundleId)).toEqual([
+        'chat.haus.ios',
+        'chat.haus.ios.NotificationService',
+        'chat.haus.ios.Widgets',
+    ]);
+    const fixture = createFixture();
+    let requestURL;
+    const result = await installIOSProvisioningProfile(widgetsProfile, {
+        environment: fixture.environment,
+        fetchImpl: async (url) => {
+            requestURL = new URL(String(url));
+            return Response.json(
+                profileDocument(
+                    {
+                        name: 'Haus CI App Store Widgets',
+                        uuid: '66666666-7777-8888-9999-AAAAAAAAAAAA',
+                    },
+                    'chat.haus.ios.Widgets'
+                )
+            );
+        },
+        home: fixture.home,
+        now,
+    });
+
+    expect(requestURL.searchParams.get('filter[name]')).toBe('Haus CI App Store Widgets');
+    expect(result.bundleId).toBe('chat.haus.ios.Widgets');
+    expect(readFileSync(fixture.environment.GITHUB_ENV, 'utf8')).toBe(
+        `HAUS_RELEASE_WIDGETS_PROVISIONING_PROFILE_PATH=${result.path}\n`
+    );
+    await expect(
+        installIOSProvisioningProfile(widgetsProfile, {
+            environment: fixture.environment,
+            fetchImpl: async () =>
+                Response.json(profileDocument({ name: 'Haus CI App Store Widgets' })),
+            home: fixture.home,
+            now,
+        })
+    ).rejects.toThrow('does not belong to chat.haus.ios.Widgets');
 });
 
 test('selects the exact profile when Apple returns a substring match', async () => {

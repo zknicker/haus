@@ -4,6 +4,8 @@ import {
     appStoreConnectExportOptions,
     appStoreConnectUploadArgs,
     assertIOSReleaseTarget,
+    assertSignedEntitlements,
+    IOS_SIGNED_BUNDLES,
     parseIOSReleaseArgs,
 } from './ios-release-contract.mjs';
 
@@ -24,7 +26,11 @@ test('preserves the coordinated version and build during App Store export', () =
     const options = appStoreConnectExportOptions('TEAM123', {
         'chat.haus.ios': 'PROFILE-UUID',
         'chat.haus.ios.NotificationService': 'EXTENSION-UUID',
+        'chat.haus.ios.Widgets': 'WIDGETS-UUID',
     });
+    expect(options).toContain(
+        '<key>chat.haus.ios.Widgets</key>\n        <string>WIDGETS-UUID</string>'
+    );
     expect(options).toContain('<key>manageAppVersionAndBuildNumber</key>\n    <false/>');
     expect(options).toContain('<key>teamID</key>\n    <string>TEAM123</string>');
     expect(options).toContain('<key>signingStyle</key>\n    <string>manual</string>');
@@ -43,6 +49,38 @@ test('preserves the coordinated version and build during App Store export', () =
         'provisioning profile specifier contains unsupported characters'
     );
     expect(() => appStoreConnectExportOptions('TEAM123', {})).toThrow('at least one');
+});
+
+test('requires both extensions, and the App Group on the app and the widget', () => {
+    expect(IOS_SIGNED_BUNDLES.map((bundle) => bundle.path)).toEqual([
+        '.',
+        'PlugIns/HausNotificationService.appex',
+        'PlugIns/HausWidgets.appex',
+    ]);
+    const [app, notificationService, widgets] = IOS_SIGNED_BUNDLES;
+    const appGroup =
+        '<key>com.apple.security.application-groups</key><array><string>group.chat.haus.ios</string></array>';
+    const communication = '<key>com.apple.developer.usernotifications.communication</key><true/>';
+    const plist = (body) =>
+        `<?xml version="1.0"?><plist version="1.0"><dict>${body}</dict></plist>`;
+
+    expect(() => assertSignedEntitlements(plist(communication + appGroup), app)).not.toThrow();
+    expect(() => assertSignedEntitlements(plist(appGroup), app)).toThrow(
+        '. is not signed with com.apple.developer.usernotifications.communication'
+    );
+    expect(() => assertSignedEntitlements(plist(communication), app)).toThrow(
+        'App Group group.chat.haus.ios'
+    );
+    expect(() => assertSignedEntitlements(plist(''), notificationService)).not.toThrow();
+    expect(() => assertSignedEntitlements(plist(appGroup), widgets)).not.toThrow();
+    expect(() =>
+        assertSignedEntitlements(
+            plist(
+                '<key>com.apple.security.application-groups</key><array><string>group.other</string></array>'
+            ),
+            widgets
+        )
+    ).toThrow('PlugIns/HausWidgets.appex is not signed with App Group group.chat.haus.ios');
 });
 
 test('requires the exact declared iOS release', () => {
