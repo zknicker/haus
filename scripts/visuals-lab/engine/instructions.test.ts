@@ -1,19 +1,19 @@
 import { expect, test } from 'bun:test';
 import { renderAgentInstructions } from '../../../packages/agent-prompt/src/index.ts';
-import { visualsPointer } from './instructions.mjs';
+import { visualsSentences } from './instructions.mjs';
 
-test('the eval carries the product prompt visuals pointer verbatim', () => {
+test('the eval carries the product prompt visuals sentences verbatim', () => {
     const productPrompt = renderAgentInstructions({
         agentId: 'agt_visuals_eval',
         agentName: 'Juniper',
         homeTimezone: 'America/Los_Angeles',
-        hostname: 'computer.test',
         initialRole: null,
-        midTurnNotices: true,
-        os: 'macOS',
+        machine: 'computer.test',
         runtimeVersion: 'test',
         workspacePath: '/workbench',
     });
 
-    expect(productPrompt).toContain(visualsPointer);
+    for (const sentence of visualsSentences) {
+        expect(productPrompt).toContain(sentence);
+    }
 });

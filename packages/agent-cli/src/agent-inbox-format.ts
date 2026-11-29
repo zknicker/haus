@@ -120,10 +120,7 @@ function renderConversation(
     if (pending && pending.pendingCount > 0) {
         parts.push(`${pending.pendingCount} new, not yet delivered`);
     }
-    const latest = [
-        item.latestSenderHandle ? `@${item.latestSenderHandle}` : null,
-        formatAgo(item.latestAt, nowMs),
-    ]
+    const latest = [item.latestSenderHandle ?? null, formatAgo(item.latestAt, nowMs)]
         .filter(Boolean)
         .join(' ');
     if (latest) {
@@ -139,7 +136,7 @@ function renderPendingOnly(rows: readonly AgentInboxPendingRow[]): RenderedRow[]
         if (row.mentioned) {
             parts.push('mentions you');
         }
-        parts.push(`latest @${row.latestSender}`);
+        parts.push(`latest ${row.latestSender}`);
         const afterSeq = typeof row.firstSequence === 'number' ? row.firstSequence - 1 : undefined;
         return openableRow(parts, openCommand(row.target, afterSeq));
     });

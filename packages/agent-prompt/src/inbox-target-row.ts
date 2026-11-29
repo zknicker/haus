@@ -23,7 +23,7 @@ export function formatInboxTargetRow(row: InboxTargetSummary): string {
         row.target,
         `  pending: ${row.pendingCount} ${plural(row.pendingCount, noun)}`,
         ` · first msg=${row.firstShortId}`,
-        ` · latest sender @${row.latestSender}`,
+        ` · latest sender ${row.latestSender}`,
         ` · latest msg=${row.latestShortId}`,
         formatInboxTags(row),
     ].join('');

@@ -1,5 +1,5 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
-import { runnerToolDescriptions } from '@haus/agent-prompt';
+import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import type { InvocationOutcome } from '@haus/api';
 import * as z from 'zod';
 import type { RunTools, ToolOutcome } from '../run-context.ts';
@@ -49,14 +49,17 @@ export class HausToolBinding {
     }
 }
 
-export function createHausMcpServer(binding: HausToolBinding) {
+export function createHausMcpServer(
+    binding: HausToolBinding,
+    descriptions: RunnerToolDescriptions
+) {
     return createSdkMcpServer({
         alwaysLoad: true,
         name: hausServerName,
         tools: [
             tool(
                 'bash',
-                runnerToolDescriptions.bash,
+                descriptions.bash,
                 {
                     background: z.boolean().optional(),
                     command: z.string().min(1),
@@ -69,7 +72,7 @@ export function createHausMcpServer(binding: HausToolBinding) {
             ),
             tool(
                 'str_replace_based_edit_tool',
-                runnerToolDescriptions.str_replace_based_edit_tool,
+                descriptions.str_replace_based_edit_tool,
                 {
                     command: z.enum(['view', 'create', 'str_replace', 'insert']),
                     computer: computerField,
@@ -83,16 +86,12 @@ export function createHausMcpServer(binding: HausToolBinding) {
                 (input, extra) =>
                     binding.run(extra, (tools, id, signal) => tools.edit(id, input, signal))
             ),
-            tool(
-                'execute',
-                runnerToolDescriptions.execute,
-                { code: z.string().min(1) },
-                (input, extra) =>
-                    binding.run(extra, (tools, id, signal) => tools.execute(id, input, signal))
+            tool('execute', descriptions.execute, { code: z.string().min(1) }, (input, extra) =>
+                binding.run(extra, (tools, id, signal) => tools.execute(id, input, signal))
             ),
             tool(
                 'process_read',
-                runnerToolDescriptions.process_read,
+                descriptions.process_read,
                 {
                     afterSeq: z.number().int().nonnegative(),
                     computer: computerField,
@@ -103,7 +102,7 @@ export function createHausMcpServer(binding: HausToolBinding) {
             ),
             tool(
                 'process_kill',
-                runnerToolDescriptions.process_kill,
+                descriptions.process_kill,
                 { computer: computerField, processId: z.string().min(1) },
                 (input, extra) =>
                     binding.run(extra, (tools, id, signal) => tools.processKill(id, input, signal))

@@ -23,5 +23,13 @@ Rules are the standing instructions people give for future work. They live in Dr
 
 You edit these files in your \`drive/\` folder with your edit tool, and create one when it is missing. Each rule is one terse imperative line, and a changed rule replaces its old line.
 
-Haus sends your edit when your turn ends and keeps it as a revision with you as its author, so anyone can read the file and its history (\`haus drive versions <path>\`). A citation such as \`[WORKER.md](drive://agents/<your handle>/WORKER.md)\` in your reply opens that revision of the file. The \`drive\` topic covers the folder, conflicts, and citations.`,
+Haus sends your edit when your turn ends and keeps it as a revision with you as its author, so anyone can read the file and its history (\`haus drive versions <path>\`). A citation such as \`[WORKER.md](drive://agents/<your handle>/WORKER.md)\` in your reply opens that revision of the file. The \`drive\` topic covers the folder, conflicts, and citations.
+
+## Memory and notes
+
+Keep \`MEMORY.md\` under 8,000 characters as hot context plus an index to \`notes/\`. Store deeper knowledge in topic files under \`notes/\` (each the current truth on one subject, updated or deleted rather than appended as dated logs):
+- Preferences people show in passing: communication habits, tool choices, recurring patterns.
+- Project and domain context: architecture, conventions, terminology, deployment patterns.
+- Work history handles: decisions and why, pointing to chat messages, Issues, claims, files, or commits you can look up with \`haus message search\` rather than copying transcripts.
+- Channel and teammate context: what each channel covers, who owns what, and how teammates collaborate.`,
 };

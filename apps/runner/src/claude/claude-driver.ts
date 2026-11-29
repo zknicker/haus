@@ -1,4 +1,5 @@
 import type { ModelConnectionCapacityWindow, RunnerModelConnection } from '@haus/api';
+import { toolDescriptionsFor } from '../tools/tool-descriptions.ts';
 import type {
     OpenSessionOptions,
     RuntimeDriverFactory,
@@ -99,6 +100,7 @@ export function createClaudeHarness(options: {
             }),
             sessionId,
             slot,
+            toolDescriptions: toolDescriptionsFor(launch.policy),
         });
     };
 

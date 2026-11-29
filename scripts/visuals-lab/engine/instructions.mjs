@@ -7,13 +7,20 @@
 // replaced Outputs rule that puts the fence in the reply body, and the skill
 // listing pointed at the skill files on the lab machine.
 //
-// `visualsPointer` is a verbatim copy of the module-private `visualsSection`
-// in packages/agent-prompt/src/managed-instructions.ts. instructions.test.ts
-// pins it as a substring of the rendered product prompt so it cannot drift.
+// `visualsSentences` are verbatim copies of the visuals sentences in the
+// product prompt's Formatting and outputs section
+// (packages/agent-prompt/src/formatting-instructions.ts). instructions.test.ts
+// pins each one as a substring of the rendered product prompt so it cannot drift.
+
+export const visualsSentences = [
+    'Numbers over time or across categories get an inline visual (bespoke HTML/SVG) by default; full documents get pages.',
+    'Before emitting either fence, read the visuals skill for when not to render, fence contracts, and design tokens.',
+    'Never put HTML, JSX, CSS, imports, or class names in plain message text.',
+];
 
 export const visualsPointer = `## Visuals
 
-Numbers over time or across categories get an inline visual (bespoke HTML/SVG) by default; full documents get pages. Before emitting either fence, read the visuals skill: it says when not to render, the fence contracts, and the design system. Never output HTML, JSX, CSS, imports, or class names in plain message text.`;
+${visualsSentences.join(' ')}`;
 
 const outputsSection = `## Outputs
 

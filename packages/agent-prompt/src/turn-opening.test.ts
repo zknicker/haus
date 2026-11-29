@@ -26,7 +26,7 @@ test('an interrupted later-generation greeting turn carries every line in order'
             'Fresh session: your previous conversation context is gone. Your workspace and MEMORY.md are intact; MEMORY.md is your recovery point.',
             [
                 'Post one short, natural self-introduction to #all so the team knows who you are and what you can help with.',
-                'Write it in your own voice, one or two sentences. Do NOT paste a fixed template. If a conversation is already going there, read the room and keep it brief.',
+                'Write it in your own voice, one or two sentences, without pasting a fixed template. If a conversation is already going there, read the room and keep it brief.',
                 'This is a one-time greeting; after you post it, go back to normal work.',
             ].join('\n'),
             'BODY',

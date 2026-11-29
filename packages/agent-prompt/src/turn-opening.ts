@@ -24,7 +24,7 @@ const resetContextLine =
 
 const firstTurnGreetingLine = [
     'Post one short, natural self-introduction to #all so the team knows who you are and what you can help with.',
-    'Write it in your own voice, one or two sentences. Do NOT paste a fixed template. If a conversation is already going there, read the room and keep it brief.',
+    'Write it in your own voice, one or two sentences, without pasting a fixed template. If a conversation is already going there, read the room and keep it brief.',
     'This is a one-time greeting; after you post it, go back to normal work.',
 ].join('\n');
 
@@ -34,7 +34,7 @@ const firstTurnGreetingLine = [
  * restarted and the work was lost). The runtime's own notice is already in the conversation.
  */
 export const subagentWakeTurnLine =
-    '[Haus sub-agent turn] Haus started this turn because background work you started (a sub-agent or a background command) finished or stopped; its notice is above in your conversation. If you have not reported it yet, report the result where it was asked for, or say it stopped before finishing. Otherwise stop. If new messages arrive meanwhile, handle them normally.';
+    '[Haus sub-agent turn] Haus started this turn because a sub-agent you started finished or stopped; its notice is above in your conversation. If you have not reported it yet, report the result where it was asked for, or say it stopped before finishing. Otherwise stop. If new messages arrive meanwhile, handle them normally.';
 
 /**
  * One turn's whole input around its body. The interruption line exists because Claude Code

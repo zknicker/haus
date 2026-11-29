@@ -48,9 +48,9 @@ test('a page with more renders open commands, the More trailer, and exactly one 
         [
             'Inbox: 43 unread conversations (5 with mentions). Newest activity first.',
             '',
-            'captain:@orbit · 3 unread · latest @richard 12m ago',
+            'captain:@orbit · 3 unread · latest richard 12m ago',
             '  open: haus message read --target "captain:@orbit" --after 1200',
-            'task:k3mq7xta · 1 unread · mentions you · latest @alice 1h ago',
+            'task:k3mq7xta · 1 unread · mentions you · latest alice 1h ago',
             '  open: haus message read --target "task:k3mq7xta" --after 1180',
             '',
             'More: haus inbox check --before MTE5MA',
@@ -70,7 +70,7 @@ test('a singular count, repeat mentions, and old activity read naturally', () =>
     expect(output.split('\n').slice(0, 3)).toEqual([
         'Inbox: 1 unread conversation (0 with mentions). Newest activity first.',
         '',
-        'task:k3mq7xta · 1 unread · mentions you 3x · latest @alice 4d ago',
+        'task:k3mq7xta · 1 unread · mentions you 3x · latest alice 4d ago',
     ]);
 });
 
@@ -164,9 +164,9 @@ test('pending rows annotate listed targets and lead the first page when the list
         [
             'Inbox: 1 unread conversation (0 with mentions). Newest activity first.',
             '',
-            '#ops · 1 new, not yet delivered · mentions you · latest @bob',
+            '#ops · 1 new, not yet delivered · mentions you · latest bob',
             '  open: haus message read --target "#ops" --after 1299',
-            'captain:@orbit · 3 unread · 2 new, not yet delivered · latest @richard 12m ago',
+            'captain:@orbit · 3 unread · 2 new, not yet delivered · latest richard 12m ago',
             '  open: haus message read --target "captain:@orbit" --after 1200',
             '',
             'Next: open the first conversation above: haus message read --target "#ops" --after 1299',
@@ -196,7 +196,7 @@ test('the mentions view leads only with mentioned pending rows', () => {
         ],
         view: 'mentions',
     });
-    expect(output).toContain('#ops · 1 new, not yet delivered · mentions you · latest @zach');
+    expect(output).toContain('#ops · 1 new, not yet delivered · mentions you · latest zach');
     expect(output).not.toContain('#quiet');
 });
 
@@ -208,7 +208,7 @@ test('a failed pending snapshot still lists conversations and says what is missi
     expect(output).toEndWith(
         '\n\nPending queue unavailable (The Haus server is unavailable.); not-yet-delivered counts are not shown.'
     );
-    expect(output).toContain('captain:@orbit · 3 unread · latest @richard 12m ago');
+    expect(output).toContain('captain:@orbit · 3 unread · latest richard 12m ago');
 });
 
 function render(input: Partial<InboxCheckInput> & Pick<InboxCheckInput, 'list'>): string {

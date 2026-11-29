@@ -5,6 +5,7 @@ import {
     query,
     type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
+import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import type { ModelConnectionCapacityWindow } from '@haus/api';
 import { EventQueue } from '../turn/event-queue.ts';
 import { ClaudeBackgroundTasks } from './claude-background-tasks.ts';
@@ -56,7 +57,8 @@ export class ClaudeConnection implements IdleCompactable {
         readonly launchKey: string,
         sessionId: string,
         minTokens: number,
-        private readonly onCapacity: CapacitySink | undefined
+        private readonly onCapacity: CapacitySink | undefined,
+        toolDescriptions: RunnerToolDescriptions
     ) {
         this.sessionId = sessionId;
         this.modelId = options.model ?? '';
@@ -69,7 +71,7 @@ export class ClaudeConnection implements IdleCompactable {
         this.query = query({
             options: {
                 ...options,
-                mcpServers: { haus: createHausMcpServer(this.binding) },
+                mcpServers: { haus: createHausMcpServer(this.binding, toolDescriptions) },
                 stderr: (data) => this.recordStderr(data),
             },
             prompt: this.input,
@@ -84,6 +86,7 @@ export class ClaudeConnection implements IdleCompactable {
         options: Options;
         sessionId: string;
         slot: ClaudeSlot;
+        toolDescriptions: RunnerToolDescriptions;
     }) {
         let connection: ClaudeConnection;
         try {
@@ -95,7 +98,8 @@ export class ClaudeConnection implements IdleCompactable {
                 input.launchKey,
                 input.sessionId,
                 input.minTokens,
-                input.onCapacity
+                input.onCapacity,
+                input.toolDescriptions
             );
         } catch (error) {
             input.slot.release();

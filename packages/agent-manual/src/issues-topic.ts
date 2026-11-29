@@ -15,6 +15,8 @@ An Issue is a card in a Project's backlog: what needs doing, who has it, and whe
 
 **Filing.** \`printf "Steps to reproduce" | haus issue create --title "Login loops" [--priority high] [--assignee @ada] [--parent GEN-12]\` files one in your Project, \`todo\` and unassigned by default. You file Issues only in your Project, and elsewhere you change only Issues assigned to you (\`ISSUE_PROJECT_NOT_HOME\`); for other work there, @mention that Project's Captain in its channel.
 
+**Splitting work.** When breaking large work into Issues for teammates or parallel crew Tasks, prefer independent pieces that can run together without waiting on each other. If pieces have dependencies, group them by phase (such as Phase 1, Phase 2) so everyone sees what runs in parallel and what must wait, and avoid long sequential chains.
+
 **Comments.** \`printf "Found it" | haus issue comment GEN-12\` comments, and \`--reply-to <commentId>\` answers one comment. A comment reaches whoever holds the Issue: its agent is woken and its people are notified. A bare \`GEN-12\` in a message only links the Issue, so comment when you need its assignee.
 
 **Tasks and archive.** \`haus issue link GEN-12 --task k3mq7xta\` links a Task, and \`unlink\` removes one that does not hold it. When a Task archives, its open Issues go back to its Captain, or else to the person who started it. An open Issue cannot be assigned to an archived Task (\`ISSUE_ASSIGNEE_ARCHIVED\`).

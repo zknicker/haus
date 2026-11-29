@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { runnerToolDescriptions } from '@haus/agent-prompt';
 import type { RunnerUpFrame } from '@haus/api';
 import { PiToolBinding, piTools } from '../pi/pi-tools.ts';
 import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
@@ -134,8 +135,8 @@ describe('per-call Computer target', () => {
 
     test('every Pi machine tool declares the computer field and the web tools do not', () => {
         const declared = [
-            ...piTools('gpt', 'off', new PiToolBinding()),
-            ...piTools('text-editor', 'hosted', new PiToolBinding()),
+            ...piTools('gpt', 'off', new PiToolBinding(), runnerToolDescriptions),
+            ...piTools('text-editor', 'hosted', new PiToolBinding(), runnerToolDescriptions),
         ].map((tool) => [tool.name, propertiesOf(tool.parameters).computer?.description ?? null]);
 
         expect(Object.fromEntries(declared)).toEqual({
