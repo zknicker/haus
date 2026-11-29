@@ -10,8 +10,8 @@ import {
     timestamp,
     unique,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
 import { bunJsonb } from './bun-jsonb.ts';
+import { projectsTable } from './projects.ts';
 import { serversTable } from './servers.ts';
 
 export const mcpConnectionsTable = pgTable(
@@ -52,27 +52,28 @@ export const mcpSecretsTable = pgTable('mcp_secrets', {
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const agentMcpConnectionGrantsTable = pgTable(
-    'agent_mcp_connection_grants',
+/** A Project's connections: its Captains and every Task in it use them. */
+export const projectMcpConnectionGrantsTable = pgTable(
+    'project_mcp_connection_grants',
     {
-        agentId: text('agent_id').notNull(),
         connectionId: text('connection_id').notNull(),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+        projectId: text('project_id').notNull(),
         serverId: text('server_id').notNull(),
     },
     (table) => [
         primaryKey({
-            columns: [table.serverId, table.agentId, table.connectionId],
+            columns: [table.serverId, table.projectId, table.connectionId],
         }),
         foreignKey({
-            columns: [table.serverId, table.agentId],
-            foreignColumns: [agentsTable.serverId, agentsTable.id],
-            name: 'agent_mcp_connection_grants_agent_fk',
+            columns: [table.serverId, table.projectId],
+            foreignColumns: [projectsTable.serverId, projectsTable.chatId],
+            name: 'project_mcp_connection_grants_project_fk',
         }).onDelete('cascade'),
         foreignKey({
             columns: [table.serverId, table.connectionId],
             foreignColumns: [mcpConnectionsTable.serverId, mcpConnectionsTable.id],
-            name: 'agent_mcp_connection_grants_connection_fk',
+            name: 'project_mcp_connection_grants_connection_fk',
         }).onDelete('cascade'),
     ]
 );
