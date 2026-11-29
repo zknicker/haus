@@ -73,31 +73,32 @@ test('summary and Apple lifecycle helpers expose outcomes and clean temporary fi
             /Missing release material HAUS_RELEASE_APPLE_CERTIFICATES_P12_BASE64/
         );
 
-        const certificatePath = path.join(directory, 'certificate.p12');
-        const apiKeyPath = path.join(directory, 'AuthKey_TEST.p8');
-        const provisioningProfilePath = path.join(directory, 'profile.mobileprovision');
-        const extensionProfilePath = path.join(directory, 'extension.mobileprovision');
-        writeFileSync(certificatePath, 'temporary certificate');
-        writeFileSync(apiKeyPath, 'temporary key');
-        writeFileSync(provisioningProfilePath, 'temporary profile');
-        writeFileSync(extensionProfilePath, 'temporary extension profile');
+        const material = Object.fromEntries(
+            Object.entries({
+                APPLE_API_KEY_PATH: 'AuthKey_TEST.p8',
+                HAUS_RELEASE_CERTIFICATE_PATH: 'certificate.p12',
+                HAUS_RELEASE_NOTIFICATION_SERVICE_PROVISIONING_PROFILE_PATH:
+                    'extension.mobileprovision',
+                HAUS_RELEASE_PROVISIONING_PROFILE_PATH: 'profile.mobileprovision',
+                HAUS_RELEASE_WIDGETS_PROVISIONING_PROFILE_PATH: 'widgets.mobileprovision',
+            }).map(([variable, file]) => [variable, path.join(directory, file)])
+        );
+        for (const materialPath of Object.values(material)) {
+            writeFileSync(materialPath, 'temporary release material');
+        }
         const cleanup = spawnSync('bash', [cleanupApple], {
             cwd: repositoryRoot,
             encoding: 'utf8',
             env: {
                 ...process.env,
+                ...material,
                 HAUS_RELEASE_KEYCHAIN_PATH: path.join(directory, 'missing.keychain-db'),
-                HAUS_RELEASE_CERTIFICATE_PATH: certificatePath,
-                APPLE_API_KEY_PATH: apiKeyPath,
-                HAUS_RELEASE_PROVISIONING_PROFILE_PATH: provisioningProfilePath,
-                HAUS_RELEASE_NOTIFICATION_SERVICE_PROVISIONING_PROFILE_PATH: extensionProfilePath,
             },
         });
         assert.equal(cleanup.status, 0, cleanup.stderr);
-        assert.equal(existsSync(certificatePath), false);
-        assert.equal(existsSync(apiKeyPath), false);
-        assert.equal(existsSync(provisioningProfilePath), false);
-        assert.equal(existsSync(extensionProfilePath), false);
+        for (const materialPath of Object.values(material)) {
+            assert.equal(existsSync(materialPath), false);
+        }
     } finally {
         rmSync(directory, { force: true, recursive: true });
     }
@@ -181,7 +182,7 @@ test('Release workflow stays under the cap and preserves the operator graph', ()
     assert.match(publishIOSSource, /EXCLUDED_SOURCE_FILE_NAMES=\$\{iosCatalogSourceFileNames\./);
     assert.match(
         publishIOSSource,
-        /const ipaPath = findExportedIPA\(exportPath\);[\s\S]*?assertInstalledIOSIcon\([\s\S]*?assertExportedCommunicationNotifications\(exportedApp\);[\s\S]*?run\('xcrun', appStoreConnectUploadArgs\(ipaPath\)\)/
+        /const ipaPath = findExportedIPA\(exportPath\);[\s\S]*?assertInstalledIOSIcon\([\s\S]*?assertExportedBundles\(exportedApp\);[\s\S]*?run\('xcrun', appStoreConnectUploadArgs\(ipaPath\)\)/
     );
     assert.match(publishIOSSource, /HAUS_PRECOMPILED_IOS_ICON_DIR/);
     assert.match(publishIOSSource, /inspectIOSIconArtifact\(iconArtifactDirectory\)/);

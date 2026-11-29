@@ -14,7 +14,17 @@ public final class TasksModel {
     public internal(set) var detailsByID: [String: TaskDetail] = [:]
     public internal(set) var unreadTasks: [ChatUnreadPreview]?
     /// `task.listActive`, the Home tab's active Tasks.
-    public internal(set) var activeTasks: [TaskRecord]?
+    public internal(set) var activeTasks: [TaskRecord]? {
+        get { storedActiveTasks }
+        set {
+            guard storedActiveTasks != newValue else { return }
+            storedActiveTasks = newValue
+            onActiveTasksChange()
+        }
+    }
+    private var storedActiveTasks: [TaskRecord]?
+    /// Called after each write that changes the active Tasks.
+    @ObservationIgnored public var onActiveTasksChange: @MainActor () -> Void = {}
     /// The Tasks tab's `task.list`: the active Tasks or the archived ones.
     public internal(set) var list: TaskListSnapshot?
     /// `project.list`: the Projects a new Task can start in, and the names

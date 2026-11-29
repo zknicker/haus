@@ -109,7 +109,7 @@ struct AuthenticatedHausView: View {
             }
             .onDisappear { push.taps.unmount() }
             .onChange(of: push.taps.pending) { Task { await routePendingPush() } }
-            .alert("Notification unavailable", isPresented: pushNoticeBinding) {
+            .alert("Can't open that", isPresented: pushNoticeBinding) {
                 Button("OK") { push.taps.clearNotice() }
             } message: {
                 Text(push.taps.notice ?? "")

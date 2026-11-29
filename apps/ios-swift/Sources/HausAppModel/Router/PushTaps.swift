@@ -32,14 +32,14 @@ public enum PushRouteTable {
     }
 }
 
-/// A tapped notification on its way to the router. A cold-launch tap waits
-/// until the router mounts; a tap for another Server waits for the switch;
-/// the tap is consumed only once it routes, or dropped when the person no
-/// longer belongs to its Server.
+/// A tapped notification or an opened `haus://` link on its way to the
+/// router. A cold-launch tap waits until the router mounts; a tap for another
+/// Server waits for the switch; the tap is consumed only once it routes, or
+/// dropped when the person no longer belongs to its Server.
 @MainActor
 @Observable
 public final class PushTaps {
-    public private(set) var pending: HausPush?
+    public private(set) var pending: OutsideOpen?
     public private(set) var isMounted = false
     /// Why the last tap went nowhere.
     public private(set) var notice: String?
@@ -47,7 +47,11 @@ public final class PushTaps {
     public init() {}
 
     public func receive(_ push: HausPush) {
-        pending = push
+        pending = .push(push)
+    }
+
+    public func receive(_ link: HausLink) {
+        pending = .link(link)
     }
 
     public func mount() {
@@ -75,18 +79,18 @@ public final class PushTaps {
         memberServerIDs: [String],
         captainOf: (String) -> String? = { _ in nil }
     ) -> PushTapOutcome {
-        guard isMounted, let push = pending else { return .idle }
-        if push.serverID == activeServerID {
-            router.apply(PushRouteTable.request(for: push, captainOf: captainOf), from: .outside)
+        guard isMounted, let open = pending else { return .idle }
+        if open.serverID == activeServerID {
+            router.apply(open.request(captainOf: captainOf), from: .outside)
             pending = nil
             return .routed
         }
-        guard memberServerIDs.contains(push.serverID) else {
+        guard memberServerIDs.contains(open.serverID) else {
             pending = nil
-            notice = "That notification is from a Server you're no longer in."
+            notice = open.lostServerNotice
             return .dropped
         }
-        return .needsSwitch(push.serverID)
+        return .needsSwitch(open.serverID)
     }
 }
 

@@ -105,6 +105,18 @@ struct TaskActivityDisc: View {
     }
 }
 
+struct TaskClosedCross: Shape {
+    func path(in rect: CGRect) -> Path {
+        let unit = rect.width / 16
+        var path = Path()
+        path.move(to: CGPoint(x: 5.9 * unit, y: 5.9 * unit))
+        path.addLine(to: CGPoint(x: 10.1 * unit, y: 10.1 * unit))
+        path.move(to: CGPoint(x: 10.1 * unit, y: 5.9 * unit))
+        path.addLine(to: CGPoint(x: 5.9 * unit, y: 10.1 * unit))
+        return path
+    }
+}
+
 #Preview("Task discs") {
     HStack(spacing: 16) {
         ForEach(TaskActivityStatus.allCases, id: \.self) { status in

@@ -79,4 +79,9 @@ sidebar row.
 ## iPhone
 
 iPhone opens a Task as a chat with a small attached-work header, and Channels show the Task
-previews. iPhone has no Tasks page.
+previews. Its Tasks tab lists My tasks, All tasks, and Archived, grouped by activity.
+
+The **My Tasks** widget puts My tasks on the iPhone Home Screen and Lock Screen: one line per
+Task with its Captain's face, the ones that need you first, and a tap opens the Task. It shows
+what the app last saw, so it catches up when Haus next runs
+([iPhone widgets](../../specs/ios-widgets.md)).

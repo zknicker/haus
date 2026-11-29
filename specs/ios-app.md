@@ -132,6 +132,17 @@ its tab and replaces that tab's stack with the route on top of the tab's root.
 - **Foreground pushes:** suppressed only for the chats on screen: the selected tab's top route, and
   in Task mode the conversation beside the Task.
 
+## Link route table
+
+`haus://servers/<serverId>/…` links (`HausLink`) come from outside the app, such as the My Tasks
+widget (specs/ios-widgets.md). They share the push queue and its rules: they wait for the router,
+switch Servers first, and a link for a Server the person left is dropped with a notice.
+
+| Link | Opens |
+| --- | --- |
+| `haus://servers/<serverId>/tasks/<taskId>` | `task(taskId)` |
+| `haus://servers/<serverId>/tasks` | Tasks at its root |
+
 ## Server lifecycle
 
 - **Active Server:** the app persists `activeServerID`. It never derives the active Server from list order.
@@ -140,7 +151,7 @@ its tab and replaces that tab's stack with the route on top of the tab's root.
   load the new Server's snapshot and streams. Each tab's stack resets to its root.
 - **Membership loss:** clear the Server's snapshot and drafts, switch to another Server or the empty state, and say
   why.
-- **Sign-out:** clear every Server's snapshot, drafts, and staged attachments.
+- **Sign-out:** clear every Server's snapshot, drafts, and staged attachments, and the widget snapshot.
 - **Drafts and staged attachments:** keyed by Server and destination: a Chat id, or a Task id before its chat is
   known.
 - **Read marks and push suppression:** only the chats on screen may mark read or suppress their pushes: the

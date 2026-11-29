@@ -70,30 +70,6 @@ extension CaptainMark where Face == CaptainMonogram {
     }
 }
 
-/// A Captain's initial in white on a top-to-bottom gradient of its tint.
-struct CaptainMonogram: View {
-    let initial: String
-    let tint: Color
-    let fontSize: CGFloat
-
-    var body: some View {
-        LinearGradient(
-            colors: [tint, tint.mix(with: .black, by: 0.25)],
-            startPoint: UnitPoint(x: 0.33, y: 0),
-            endPoint: UnitPoint(x: 0.67, y: 1)
-        )
-        .overlay {
-            Text(initial)
-                .font(HausFont.font(size: fontSize, weight: .semibold))
-                .foregroundStyle(.white)
-        }
-    }
-
-    nonisolated static func initial(of name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines).first.map { String($0).uppercased() } ?? ""
-    }
-}
-
 private struct CaptainWorkingBadge: View {
     let geometry: CaptainMarkGeometry
 

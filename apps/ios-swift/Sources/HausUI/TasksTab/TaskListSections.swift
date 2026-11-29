@@ -17,7 +17,7 @@ public struct TaskListSection: Identifiable, Hashable, Sendable {
 /// started, or for archived Tasks when each was archived. Active lists group
 /// by activity, the Tasks that need the reader first.
 public enum TaskListSections {
-    public static let statusOrder: [TaskActivityStatus] = [.needsYou, .working, .waiting, .failed, .idle]
+    public static let statusOrder = TaskActivityStatus.listOrder
 
     public static func sections(_ tasks: [TaskRecord], view: TaskListView) -> [TaskListSection] {
         let shown = ordered(filter(tasks, view: view))
@@ -36,13 +36,8 @@ public enum TaskListSections {
         return tasks.filter(\.followed)
     }
 
-    /// The web App's `orderTasksForPage`.
     static func ordered(_ tasks: [TaskRecord]) -> [TaskRecord] {
-        tasks.sorted { left, right in
-            let leftAt = left.archivedAt ?? left.createdAt
-            let rightAt = right.archivedAt ?? right.createdAt
-            return leftAt == rightAt ? left.shortID < right.shortID : leftAt > rightAt
-        }
+        TaskRecord.pageOrdered(tasks)
     }
 
     public static func emptyTitle(_ view: TaskListView) -> String {
