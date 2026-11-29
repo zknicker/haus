@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.7.0 - 2026-11-29
+
+- Haus for iPhone has a My Tasks widget for the Home Screen in small, medium and large, and for the Lock Screen. It lists the Tasks you follow, with each one's Captain, its status and its age, and Tasks that need you come first. Tapping a Task opens it in Haus.
+- The widget shows what Haus last loaded, so it stays current while you use the app and refreshes the next time you open it.
+- Haus for iPhone 14.3.0 (build 86) publishes alone. The Server, Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.6.0 - 2026-11-29
 
 - My tasks lists the Tasks you follow, on desktop and iPhone: ones you started, posted in or were mentioned in, and any you followed by hand. A Captain's crew Task shows up there once you're part of it. Following or unfollowing a Task moves it in or out of the list right away.
