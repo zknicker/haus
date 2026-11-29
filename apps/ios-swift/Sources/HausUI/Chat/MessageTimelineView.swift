@@ -58,8 +58,9 @@ public struct MessageTimelineView: View {
     @Environment(\.isDenseDetail) private var isDenseDetail
     @Environment(\.composerOverhang) var composerOverhang
     /// Rows are hosted in table cells, which do not inherit this environment,
-    /// so the screen reads the board and hands it to each row.
+    /// so the screen reads the board and the Task discs and hands them to each row.
     @Environment(\.reactionStickers) var reactionBoard
+    @Environment(\.liveTaskDisc) var liveTaskDisc
     /// The message whose long-press drawer is open.
     @State var actionMessage: MessagePresentation?
     /// The message a resting finger is holding, before and through its long

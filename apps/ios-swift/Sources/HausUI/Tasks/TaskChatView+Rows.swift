@@ -51,6 +51,7 @@ extension TaskChatView {
             style: entry.style
         )
         .padding(.top, entry.topSpacing)
+        .environment(\.liveTaskDisc, liveTaskDisc)
     }
 
     func revealInlineReply(_ reference: MessageReplyReferencePresentation) {

@@ -21,6 +21,13 @@ public final class PoseCarry {
         carried = live.compactMapValues { $0.read() }
     }
 
+    /// Snapshots every mounted screen's value over what is still carried, for
+    /// a remount that can land before the screens of the last pose change
+    /// have taken theirs.
+    public func carryMounted() {
+        carried.merge(live.compactMapValues { $0.read() }) { _, mounted in mounted }
+    }
+
     /// The reader moved on after a pose change: what no screen took is
     /// stale, and a screen opened later starts fresh.
     public func settle() {

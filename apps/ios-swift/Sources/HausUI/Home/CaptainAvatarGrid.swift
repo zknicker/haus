@@ -31,8 +31,10 @@ struct JustifiedColumnsLayout: Layout {
     let cell: CGFloat
     let rowGap: CGFloat
 
+    /// An unbounded width takes the one that holds every cell in a row.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? cell
+        let oneRow = CGFloat(max(subviews.count, 1)) * cell
+        let width = proposal.width.map { $0.isFinite ? $0 : oneRow } ?? cell
         let rows = (subviews.count + columns(in: width) - 1) / columns(in: width)
         return CGSize(width: width, height: CGFloat(rows) * cell + CGFloat(max(rows - 1, 0)) * rowGap)
     }
@@ -48,7 +50,8 @@ struct JustifiedColumnsLayout: Layout {
     }
 
     func columns(in width: CGFloat) -> Int {
-        max(Int((width / cell).rounded(.down)), 1)
+        guard width.isFinite else { return 1 }
+        return max(Int((width / cell).rounded(.down)), 1)
     }
 }
 

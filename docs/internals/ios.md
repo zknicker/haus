@@ -873,11 +873,11 @@ The list column draws at the dense scale wherever `\.isDenseList` holds (the lis
 bars), with the desktop sidebar's anatomy (`apps/website/src/features/capy-shell`) at touch sizes
 (`HausDensity`, `DenseListRow`, `ListRowInsets.swift`):
 - Rows: a 24 pt mark, 12 pt to a 14 pt label (medium when unread or selected), a 6 pt unread dot in a
-  16 pt slot; 40 pt one-line and 50 pt two-line, 2 pt apart, the fill 12 pt in from the column with the
-  mark 4 pt inside it. Home's sections and the Projects tab are one line, as the sidebar is: a
+  16 pt slot; 32 pt one-line and 50 pt two-line, touching, the fill 12 pt in from the column with the
+  mark 4 pt inside it. A tap anywhere across the row, out to the column's edges, opens it. Home's sections and the Projects tab are one line, as the sidebar is: a
   Project leads with its colored `ChannelIconBox`, a Task with its 18 pt disc. The Tasks tab and Search
   keep a 13 pt subtitle (a Task's Project and model, its age trailing).
-- Section labels: 14 pt medium in the muted ink, 28 pt tall, 24 pt below the section before and 4 pt
+- Section labels: 14 pt medium in the muted ink, 28 pt tall, 18 pt below the section before and 4 pt
   over their rows; Home drops the Tasks count, as the sidebar does.
 - Filter chips: 30 pt, flat (the label at 10% with a 0.5 pt edge when selected, the tertiary fill when
   not), 13 pt, 6 pt apart, with a 16 pt trailing fade under any stock bars. Search's field is 36 pt, flat

@@ -3,8 +3,8 @@ import SwiftUI
 /// A list column row at the Duo's dense scale, with the desktop sidebar's
 /// anatomy: a 24 pt mark, 12 pt to a 14 pt label that turns medium when the
 /// row is unread or selected, an optional 13 pt subtitle, and a trailing
-/// accessory. One line rests at 40 pt, the touch height the desktop's 30 px
-/// row grows to, and two at 50 pt; both grow with Dynamic Type.
+/// accessory. One line rests at 32 pt, near the desktop's 30 px row, and two
+/// at 50 pt; both grow with Dynamic Type.
 struct DenseListRow<Lead: View, Subtitle: View, Trailing: View>: View {
     private let title: String
     private let isUnread: Bool

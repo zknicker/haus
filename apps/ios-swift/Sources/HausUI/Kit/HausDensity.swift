@@ -24,7 +24,7 @@ extension HausTextRole {
 enum HausDensity {
     static let headerBand: CGFloat = 48
     static let listInset: CGFloat = 16
-    static let rowOneLine: CGFloat = 40
+    static let rowOneLine: CGFloat = 32
     static let rowTwoLine: CGFloat = 50
     static let hitTarget: CGFloat = 44
 
@@ -57,17 +57,18 @@ enum HausDensity {
 }
 
 /// The list column's dense geometry, after the desktop sidebar
-/// (`apps/website/src/features/capy-shell`): rows 12 pt in from the column
-/// with their mark 4 pt inside the selection fill, so marks and section labels
-/// start 16 pt in; a 24 pt mark 12 pt from its label; 24 pt between sections.
+/// (`apps/website/src/features/capy-shell`): 32 pt one-line rows touching one
+/// another, 12 pt in from the column with their mark 4 pt inside the
+/// selection fill, so marks and section labels start 16 pt in; a 24 pt mark
+/// 12 pt from its label; 18 pt between sections.
 extension HausDensity {
     static let rowInset: CGFloat = 12
     static let rowPadding: CGFloat = 4
-    static let rowVerticalPadding: CGFloat = 6
-    static let rowGap: CGFloat = 2
+    static let rowVerticalPadding: CGFloat = 4
+    static let rowGap: CGFloat = 0
     static let leadGap: CGFloat = 12
     static let titleGap: CGFloat = 2
-    static let sectionTop: CGFloat = 24
+    static let sectionTop: CGFloat = 18
     static let firstSectionTop: CGFloat = 8
     static let sectionLabelHeight: CGFloat = 28
     static let sectionLabelGap: CGFloat = 4

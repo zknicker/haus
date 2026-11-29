@@ -28,6 +28,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
     @State private var sync = SplitColumnSync()
     @State private var besideActiveFold = false
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.poseCarry) private var poseCarry
 
     public init(
         column: Binding<ListColumn>,
@@ -99,7 +100,7 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
                     let width = maxX - splitMinX
                     if width >= ListColumnLayout.railSnapWidth { listEdge = width }
                 }
-                .onAppear { if shown != .full, drag == nil { sync.drifted(from: shown) } }
+                .onAppear { if shown != .full, drag == nil { resync(from: shown) } }
                 .navigationSplitViewColumnWidth(folded ?? ListColumnLayout.fullWidth)
         } detail: {
             content
@@ -197,8 +198,18 @@ public struct AdaptiveSplitView<ListPane: View, RailPane: View, ContentPane: Vie
     private var visibility: Binding<NavigationSplitViewVisibility> {
         Binding(
             get: { shown.visibility },
-            set: { if $0 != shown.visibility { sync.drifted(from: shown) } }
+            set: { if $0 != shown.visibility { resync(from: shown) } }
         )
+    }
+
+    /// A remount mounts the detail's screens afresh, so what they hold is
+    /// carried first, as across a fold (`PoseCarry`).
+    private func resync(from shown: ListColumn) {
+        var next = sync
+        next.drifted(from: shown)
+        guard next != sync else { return }
+        poseCarry?.carryMounted()
+        sync = next
     }
 }
 

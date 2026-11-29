@@ -36,6 +36,7 @@ extension MessageTimelineView {
             )
             .padding(.top, entry.topSpacing)
         }
+        .environment(\.liveTaskDisc, liveTaskDisc)
     }
 
     @ViewBuilder

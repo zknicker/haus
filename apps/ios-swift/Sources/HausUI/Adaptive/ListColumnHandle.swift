@@ -2,9 +2,10 @@ import HausModels
 import SwiftUI
 
 /// The list column's trailing edge as a drag target, drawn over the whole
-/// split. Nothing shows at rest: a 32 pt touch area centered on the edge
-/// takes the finger on touch-down, ahead of the list's scrolling and the
-/// system's own column drag, which never see a touch that lands in it. A
+/// split. Nothing shows at rest: a touch area from 4 pt inside the edge to
+/// 16 pt past it takes the finger on touch-down, ahead of the list's
+/// scrolling and the system's own column drag, which never see a touch that
+/// lands in it. It stays clear of the column's own buttons (`ListColumnLayout`). A
 /// hidden column's edge is the screen's leading edge, and its touch area the
 /// strip inside it, so the column drags back out from there.
 ///

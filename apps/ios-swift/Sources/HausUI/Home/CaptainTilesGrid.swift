@@ -57,12 +57,14 @@ struct CenteredColumnsLayout: Layout {
     let rowSpacing: CGFloat
 
     static func columns(in width: CGFloat, itemWidth: CGFloat, maxColumns: Int) -> Int {
+        guard width.isFinite else { return maxColumns }
         let fitting = Int(((width + minimumGap) / (itemWidth + minimumGap)).rounded(.down))
         return min(max(fitting, 1), maxColumns)
     }
 
+    /// An unbounded width takes the one that holds every item in a row, up to `maxColumns`.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 0
+        let width = proposal.width.map { $0.isFinite ? $0 : idealWidth(count: subviews.count) } ?? 0
         let columns = columns(in: width)
         let heights = rowHeights(subviews: subviews, columns: columns, columnWidth: columnWidth(in: width, columns: columns))
         let totalHeight = heights.reduce(0, +) + rowSpacing * CGFloat(max(heights.count - 1, 0))
@@ -92,6 +94,11 @@ struct CenteredColumnsLayout: Layout {
 
     private func columns(in width: CGFloat) -> Int {
         Self.columns(in: width, itemWidth: itemWidth, maxColumns: maxColumns)
+    }
+
+    private func idealWidth(count: Int) -> CGFloat {
+        let columns = min(max(count, 1), maxColumns)
+        return CGFloat(columns) * itemWidth + CGFloat(columns - 1) * Self.minimumGap
     }
 
     private func columnWidth(in width: CGFloat, columns: Int) -> CGFloat {

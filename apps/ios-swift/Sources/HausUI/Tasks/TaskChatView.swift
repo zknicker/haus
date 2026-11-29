@@ -38,6 +38,7 @@ public struct TaskChatView: View {
     @State var attachmentTiles = AttachmentImageTileRegistry()
     @State var visualHeights = VisualHeightRegistry()
     @Environment(\.reactionStickers) var reactionBoard
+    @Environment(\.liveTaskDisc) var liveTaskDisc
     @Environment(\.shellChrome) var shellChrome
     @Environment(\.isDenseDetail) var isDenseDetail
     @State var actionMessage: MessagePresentation?

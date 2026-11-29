@@ -25,8 +25,8 @@ extension View {
 
     /// A row's content inside its selection fill: 4 pt in the dense list
     /// column, where a scrolling stack pads the fill `HausDensity.rowInset`
-    /// from the column. Set it inside a row button's label so the whole fill
-    /// takes the tap.
+    /// from the column. Set it inside a row button's label so the whole row,
+    /// out to the column's edges, takes the tap.
     func hausRowPadding() -> some View {
         modifier(RowPadding())
     }
@@ -74,7 +74,19 @@ private struct RowPadding: ViewModifier {
     @Environment(\.isDenseList) private var isDense
 
     func body(content: Content) -> some View {
-        content.padding(.horizontal, isDense ? HausDensity.rowPadding : 0)
+        content
+            .padding(.horizontal, isDense ? HausDensity.rowPadding : 0)
+            .contentShape(RowTapArea(outset: isDense ? HausDensity.rowInset : 0))
+    }
+}
+
+/// A row's frame widened across the inset between its selection fill and the
+/// column's edges, so a tap beside the fill still opens the row.
+private struct RowTapArea: Shape {
+    let outset: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: -outset, dy: 0))
     }
 }
 

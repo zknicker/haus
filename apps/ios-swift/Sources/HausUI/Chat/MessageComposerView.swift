@@ -192,6 +192,7 @@ public struct MessageComposerView: View {
         VStack(alignment: .leading, spacing: 10) {
             if let inlineReply {
                 InlineReplyComposerReference(reference: inlineReply, onCancel: onCancelInlineReply)
+                    .padding(.horizontal, metrics.fieldInset)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { replyHeight = $0 }
                     .transition(.opacity)
             }
@@ -253,7 +254,9 @@ public struct MessageComposerView: View {
             .focused($isTextFocused)
             .opacity(collapsesDraft ? 0 : 1)
             if collapsesDraft {
-                ComposerCollapsedDraft(text: text, options: mentionOptions).frame(width: compactFieldWidth, alignment: .leading)
+                ComposerCollapsedDraft(text: text, options: mentionOptions)
+                    .font(isDense ? HausFont.font(size: denseTextSize) : nil)
+                    .frame(width: compactFieldWidth, alignment: .leading)
             }
         }
         // The field is card-wide in both shapes (`ComposerControlLayout`); the pill masks it.

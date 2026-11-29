@@ -3,7 +3,8 @@ import SwiftUI
 /// One rail mark in a 36 pt tile, 42 pt apart: a Captain or person as their
 /// 28 pt avatar in full color, a Project or setting as a 17 pt monochrome
 /// glyph that turns to ink when selected. The selected tile takes the list's
-/// selection fill. Long press names it, and pointer hover shows the name.
+/// selection fill. A Tasks activity dot takes the corner a Captain's working
+/// badge would. Long press names it, and pointer hover shows the name.
 struct ListRailMark: View {
     let item: ListRailItem
     let action: () -> Void
@@ -27,7 +28,7 @@ struct ListRailMark: View {
                 .frame(width: tile, height: tile)
                 .listSelection(item.isSelected)
                 .frame(width: HausDensity.hitTarget, height: tile)
-                .contentShape(.rect.inset(by: (tile - HausDensity.hitTarget) / 2))
+                .contentShape(.rect.inset(by: min(tile - HausDensity.hitTarget, 0) / 2))
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -44,7 +45,7 @@ struct ListRailMark: View {
     private var mark: some View {
         switch item.mark {
         case let .captain(captain, isWorking):
-            CaptainFaceMark(captain: captain, side: avatar, isWorking: isWorking)
+            CaptainFaceMark(captain: captain, side: avatar, isWorking: isWorking && item.activity == nil)
         case let .person(name, avatarURL):
             AvatarView(name: name, url: avatarURL, size: avatar)
         case .project(let appearance):

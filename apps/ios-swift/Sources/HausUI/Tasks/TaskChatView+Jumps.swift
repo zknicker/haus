@@ -1,15 +1,26 @@
 import SwiftUI
 
 /// The Task chat's explicit jumps, as every chat has them: up to the first
-/// unread message, and down to the latest, at the trailing edge.
+/// unread message, and down to the latest, at the trailing edge, and away
+/// while the reader types (`ComposerOverhang`).
 extension TaskChatView {
     var jumps: TranscriptJumps {
         TranscriptJumps(isNearNewest: isNearNewest, hasNewer: history.hasNewer, unread: unreadJump)
     }
 
     var jumpStack: some View {
-        let jumps = jumps
-        return VStack(spacing: 10) {
+        VStack(spacing: 10) {
+            if composerOverhang?.isTyping != true {
+                jumpButtons(jumps)
+            }
+        }
+        .padding(.trailing, 16)
+        .padding(.bottom, 10 + (composerOverhang?.height ?? 0))
+        .safeAreaPadding(.bottom)
+    }
+
+    @ViewBuilder
+    private func jumpButtons(_ jumps: TranscriptJumps) -> some View {
             if jumps.showsUnread, let id = unreadJump.messageID {
                 TranscriptJumpButton(label: "Jump to first unread message", direction: .up) {
                     unreadJump = unreadJump.spent()
@@ -28,10 +39,6 @@ extension TaskChatView {
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-        }
-        .padding(.trailing, 16)
-        .padding(.bottom, 10 + (composerOverhang?.height ?? 0))
-        .safeAreaPadding(.bottom)
     }
 
     /// Reveals a message and lights it; one outside the loaded page is read

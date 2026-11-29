@@ -492,10 +492,10 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
       columns change under it (rail ↔ full, the Task pane closing), and the composer fell under the keyboard; the
       @mention picker only exposed it. The reader now also keeps the frame the last keyboard notification announced,
       for every screen, and takes it whenever the guide and the announcement disagree, except at the bottom of a
-      finger's drag (`KeyboardInsetSample.keyboardTop`). `ComposerFloat` was not the cause.
+      finger's drag (`KeyboardGuideTracking`). `ComposerFloat` was not the cause.
     - Edge drag: a hidden column keeps a touch strip just inside the screen's leading edge, and dragging out of it
-      reveals the rail, then the full list past 200 pt. The touch area is 32 pt wide, so a finger 16 pt off the edge
-      takes it (`ListColumnLayout.handleRange`).
+      reveals the rail, then the full list past 200 pt. The touch area runs from 4 pt inside the edge to 16 pt past
+      it (`ListColumnLayout.handleRange`), clear of the rail's marks and the list header's buttons.
     - Fold: SwiftUI's pop during the scene's move to the outer display also emptied a lone conversation, which was
       lost by the unfold. The rebuilt stack now refuses any shorter write before its top screen appears; the reader
       can't press Back on a screen that hasn't appeared.
@@ -521,7 +521,7 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
   - **Dense list column (2026-11-28).** Under stock bars the list column (`\.isDenseList`) takes the desktop
     sidebar's structure and treatments (`apps/website/src/features/capy-shell`) at the visual spec's touch sizes:
     20 pt leading titles, Home's ghost and one plain compose button, Captains as an avatar grid under a Captains label
-    with its `+`, one-line 40 pt rows (24 pt mark, 14 pt label, unread dot), 14 pt medium section labels, one
+    with its `+`, one-line 32 pt rows (24 pt mark, 14 pt label, unread dot), 14 pt medium section labels, one
     selection fill (label 7%/12%, 12 pt corners), 30 pt flat filter chips with a trailing fade, a 36 pt flat search
     field, and You as plain rows. The rail is 52 pt with a 42 pt pitch, Captains first on every tab and beside a
     Task, monochrome Project glyphs, Task activity dots on the Tasks tab, and the ghost at its foot. An empty detail
@@ -579,6 +579,16 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
       Task's layout already matches the desktop Home (centered, Project above the card). An anchored message menu at
       regular width needs the press point plumbed through the transcript's UIKit bridge, so the drawer stays. The
       Projects filter chips stay: the desktop App has no Projects page to match.
+  - **Review fixes (2026-11-28).**
+    - Task cards in a transcript read `LiveTaskDisc`: table cells do not inherit the environment, so each row sets it.
+    - Keyboard: a finger holding the keyboard at the screen bottom keeps the composer down until the release
+      announces the fall; an announced frame counts only on the screen it was announced on, so a rotation or fold
+      drops it; the screen-space frame converts through the screen's coordinate space.
+    - The Captain grids take an unbounded width proposal without trapping.
+    - The split's remount on a system column write carries its screens first (`PoseCarry.carryMounted`).
+    - Task activity: `failed` leads queued work only while a failure hold is in force and nothing waits on a person.
+    - Dense list rows rest at 32 pt with no gap between them, 18 pt between sections, and the whole row's width opens
+      it.
 
 ## Later
 

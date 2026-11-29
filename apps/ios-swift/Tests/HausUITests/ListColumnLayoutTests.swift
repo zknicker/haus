@@ -34,9 +34,13 @@ struct ListColumnLayoutTests {
         #expect(ListColumnLayout.drawnEdge(finger: 3000, width: 900) == 900)
     }
 
-    @Test func theEdgeTakesAFingerUpTo16PointsEitherSide() {
-        #expect(ListColumnLayout.handleRange(anchor: 330) == 314...346)
-        #expect(ListColumnLayout.handleRange(anchor: ListColumnLayout.railWidth) == 36...68)
+    /// The rail's 44 pt marks end 4 pt inside its 52 pt edge, so a tap on a
+    /// mark's trailing side never lands on the edge.
+    @Test func theEdgeTakesAFingerPastItButLeavesTheColumnsControlsTheirTaps() {
+        #expect(ListColumnLayout.handleRange(anchor: 330) == 326...346)
+        #expect(ListColumnLayout.handleRange(anchor: ListColumnLayout.railWidth) == 48...68)
+        #expect(ListColumnLayout.handleRange(anchor: ListColumnLayout.railWidth).lowerBound
+            >= (ListColumnLayout.railWidth + HausDensity.hitTarget) / 2)
     }
 
     @Test func aHiddenColumnDragsBackFromTheStripInsideTheLeadingEdge() {
