@@ -103,7 +103,7 @@ describe('a person starts a Task', () => {
         expect(detail.followed).toBe(true);
     });
 
-    test('a person’s Task needs a Machine they attached or one open to All Captains', async () => {
+    test('a person’s Task needs a Device they attached or a Shared one', async () => {
         await fixture.harness.sql`
             update computers set attached_by_user_id = ${await fixture.readUserId('user_task_start_bea')}
             where id = ${fixture.computerId}
@@ -117,7 +117,24 @@ describe('a person starts a Task', () => {
                 requestId: 'req-person-refused',
                 serverId: fixture.serverId,
             })
-        ).rejects.toThrow('Machine you attached');
+        ).rejects.toThrow(
+            'You can start a Task only on a Device you attached, or one that is Shared.'
+        );
+        await fixture.harness.sql`
+            update computers set agent_access_scope = 'shared' where id = ${fixture.computerId}
+        `;
+        const shared = await fixture.owner.trpc.task.start.mutate({
+            computerId: fixture.computerId,
+            model: 'gpt-5.6-sol',
+            projectId: fixture.channelId,
+            prompt: 'On a Shared Machine',
+            requestId: 'req-person-shared',
+            serverId: fixture.serverId,
+        });
+        expect(shared.task.computerId).toBe(fixture.computerId);
+        await fixture.harness.sql`
+            update computers set agent_access_scope = 'private' where id = ${fixture.computerId}
+        `;
         await fixture.harness.sql`
             update computers set attached_by_user_id = ${fixture.ownerUserId}
             where id = ${fixture.computerId}
