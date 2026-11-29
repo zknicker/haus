@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.6.0 - 2026-11-29
+
+- My tasks lists the Tasks you follow, on desktop and iPhone: ones you started, posted in or were mentioned in, and any you followed by hand. A Captain's crew Task shows up there once you're part of it. Following or unfollowing a Task moves it in or out of the list right away.
+- Needs you shows only to the person a Task asked. Everyone else sees the Task as Waiting, and a Captain still hears that its crew is waiting.
+- Server 30.4.0 and Haus for iPhone 14.2.0 (build 85) publish together. No database migration. Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.5.2 - 2026-11-29
 
 - 31.5.2 publishes what 31.5.0 planned. 31.5.0 and its 31.5.1 retry failed in Haus Computer's tests before publishing anything, so their notes below describe this release.
