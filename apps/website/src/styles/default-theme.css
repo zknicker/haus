@@ -4517,18 +4517,18 @@
         color: var(--muted);
     }
 
-    /* The agent panel's tab row: bare tabs on the panel ground, glyph and count spaced off the label. */
-    .agent-panel__tabs :is(.tabs__list-container, .tabs__list) {
+    /* The agent panel's tab row and a Captain chat's Task tabs: bare tabs on the page ground, glyph and count spaced off the label. */
+    :is(.agent-panel__tabs, .captain-tabs) :is(.tabs__list-container, .tabs__list) {
         background: transparent;
         padding: 0;
     }
 
-    .agent-panel__tabs .tabs__list {
+    :is(.agent-panel__tabs, .captain-tabs) .tabs__list {
         width: fit-content;
         min-width: 0;
     }
 
-    .agent-panel__tabs .tabs__tab {
+    :is(.agent-panel__tabs, .captain-tabs) .tabs__tab {
         flex: none;
         width: auto;
         height: calc(var(--spacing) * 7);
@@ -4537,10 +4537,26 @@
         font-size: var(--text-sm);
     }
 
-    .agent-panel__tabs .tabs__indicator {
+    :is(.agent-panel__tabs, .captain-tabs) .tabs__indicator {
         background: var(--default);
         box-shadow: none;
         border-radius: calc(var(--radius) * 1.5);
+    }
+
+    /* A Captain chat's Task tabs: the row sits on the chat column, and each panel is a whole chat. */
+    .captain-tabs {
+        min-width: 0;
+        min-height: 0;
+        flex: 1;
+        gap: 0;
+    }
+
+    .captain-tabs > .tabs__panel {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+        margin-top: 0;
+        padding: 0;
     }
 
     /* The rules file opens right under its edit line, not a page's top margin. */

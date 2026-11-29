@@ -3,6 +3,7 @@ import { Link } from '@heroui/react';
 import { ArrowDown01Icon, ArrowRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
+import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
 
 export function CaptainListGroup({
     action,
@@ -93,6 +94,7 @@ export function CaptainListRow({
     lead,
     menu,
     note,
+    opensPlace: opensPlaceRow = false,
     place,
     status,
     textValue,
@@ -105,6 +107,7 @@ export function CaptainListRow({
     lead?: string;
     menu?: React.ReactNode;
     note?: React.ReactNode;
+    opensPlace?: boolean;
     place?: string | null;
     status?: React.ReactNode;
     textValue: string;
@@ -112,7 +115,7 @@ export function CaptainListRow({
 }) {
     const columns = place !== undefined || status !== undefined;
     return (
-        <ListView.Item id={id} textValue={textValue}>
+        <ListView.Item id={id} textValue={textValue} {...(opensPlaceRow ? opensPlace : {})}>
             <ListView.ItemContent>
                 <span className="captain-list__glyph">{glyph}</span>
                 {lead ? <span className="captain-list__key">{lead}</span> : null}

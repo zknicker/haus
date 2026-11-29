@@ -18,6 +18,14 @@ export function requestMessageReveal(chatId: string, target: ChatMessageJumpTarg
     emitChange();
 }
 
+export function useHasPendingMessageReveal(chatId: string) {
+    return React.useSyncExternalStore(
+        subscribe,
+        () => pending.has(chatId),
+        () => false
+    );
+}
+
 /** Serves the Chat's pending reveal once its transcript has loaded, through `reveal`. */
 export function usePendingMessageReveal({
     chatId,

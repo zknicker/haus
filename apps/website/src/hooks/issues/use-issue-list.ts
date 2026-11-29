@@ -4,14 +4,10 @@ import { queryPolicy } from '../../lib/query-policy.ts';
 
 export type IssueListFilters = Omit<IssueListInput, 'serverId'>;
 
-export function useIssueList(
-    serverId: string,
-    filters: IssueListFilters,
-    options: { enabled?: boolean } = {}
-) {
+export function useIssueList(serverId: string, filters: IssueListFilters) {
     const { data, error } = hausTrpc.issue.list.useQuery(
         { ...filters, serverId },
-        { ...queryPolicy.syncedSnapshot, enabled: options.enabled }
+        queryPolicy.syncedSnapshot
     );
     return { data, error };
 }

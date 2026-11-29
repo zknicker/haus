@@ -5,6 +5,7 @@ import { rememberLastServerSlug } from '../../features/servers/server-choice.ts'
 import { CommandMenuProvider } from '../../features/shell/command-menu-provider.tsx';
 import { ShellFrame, SidePaneProvider } from '../../features/shell/shell-side-pane.tsx';
 import { TopbarProvider } from '../../features/shell/shell-topbar.tsx';
+import { useWebOpenClicks } from '../../features/shell/use-web-open-clicks.ts';
 import { HausUpdateProvider } from '../../features/updates/use-haus-update.ts';
 import { useDesktopDockBadge } from '../../hooks/desktop/use-desktop-dock-badge.ts';
 import { useChats } from '../../hooks/servers/use-chats.ts';
@@ -91,6 +92,7 @@ function WebServerLayout({
     serverError: boolean;
     topbarInWindow: boolean;
 }) {
+    useWebOpenClicks();
     return (
         <ServerShell
             main={

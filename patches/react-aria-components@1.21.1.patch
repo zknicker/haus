@@ -34,3 +34,126 @@ index e5dcf3c4cae5b1eb41d179ae709eddd99e2f20b6..baca374a0a5ee5e059c6cab1e31f0f03
          delay: props.delay ?? 600,
          closeDelay: props.closeDelay ?? 200
      });
+diff --git a/dist/private/SharedElementTransition.cjs b/dist/private/SharedElementTransition.cjs
+index 3dc35ffaf0759cd91e03015dd5ddc4b7f4d2bca6..a8a6cf328ad75d0090b57e5332ebe51acdfcb60c 100644
+--- a/dist/private/SharedElementTransition.cjs
++++ b/dist/private/SharedElementTransition.cjs
+@@ -49,6 +49,7 @@ const $9a60bd90621ebc78$export$c34620ff8881d89f = /*#__PURE__*/ (0, $hIb80$react
+         let scope = scopeRef.current;
+         let prevSnapshot = scope[name];
+         let frame = null;
++        let overrides = null;
+         if (element && isVisible && prevSnapshot) {
+             // Element is transitioning from a previous instance.
+             setState('visible');
+@@ -73,8 +74,10 @@ const $9a60bd90621ebc78$export$c34620ff8881d89f = /*#__PURE__*/ (0, $hIb80$react
+             // Remove overrides after one frame to animate to the current values.
+             frame = requestAnimationFrame(()=>{
+                 frame = null;
++                overrides = null;
+                 for (let [property, value] of values)element.style[property] = value;
+             });
++            overrides = values;
+             delete scope[name];
+         } else if (element && isVisible && !prevSnapshot) {
+             // No previous instance exists, apply the entering state.
+@@ -94,6 +97,9 @@ const $9a60bd90621ebc78$export$c34620ff8881d89f = /*#__PURE__*/ (0, $hIb80$react
+             setState('hidden');
+         });
+         return ()=>{
++            // Haus patch: a re-run before the frame (the same element re-rendered with a new ref)
++            // snapshots the overridden position, then puts back the values the frame would restore.
++            let pending = frame != null ? overrides : null;
+             if (frame != null) cancelAnimationFrame(frame);
+             if (element && element.isConnected && !element.hasAttribute('data-exiting')) {
+                 // On unmount, store a snapshot of the rectangle and computed style for transitioning properties.
+@@ -109,6 +115,7 @@ const $9a60bd90621ebc78$export$c34620ff8881d89f = /*#__PURE__*/ (0, $hIb80$react
+                     };
+                 }
+             }
++            if (element && pending) for (let [property, value] of pending)element.style[property] = value;
+         };
+     }, [
+         ref,
+diff --git a/dist/private/SharedElementTransition.js b/dist/private/SharedElementTransition.js
+index 783f50e98bab26fb5e3a796dcdc832434d759ed7..b1de815afb8ea6efb734e3d5a73b4bfdfb33facb 100644
+--- a/dist/private/SharedElementTransition.js
++++ b/dist/private/SharedElementTransition.js
+@@ -38,6 +38,7 @@ const $347bc273c4058e94$export$c34620ff8881d89f = /*#__PURE__*/ (0, $3qGVM$forwa
+         let scope = scopeRef.current;
+         let prevSnapshot = scope[name];
+         let frame = null;
++        let overrides = null;
+         if (element && isVisible && prevSnapshot) {
+             // Element is transitioning from a previous instance.
+             setState('visible');
+@@ -62,8 +63,10 @@ const $347bc273c4058e94$export$c34620ff8881d89f = /*#__PURE__*/ (0, $3qGVM$forwa
+             // Remove overrides after one frame to animate to the current values.
+             frame = requestAnimationFrame(()=>{
+                 frame = null;
++                overrides = null;
+                 for (let [property, value] of values)element.style[property] = value;
+             });
++            overrides = values;
+             delete scope[name];
+         } else if (element && isVisible && !prevSnapshot) {
+             // No previous instance exists, apply the entering state.
+@@ -83,6 +86,9 @@ const $347bc273c4058e94$export$c34620ff8881d89f = /*#__PURE__*/ (0, $3qGVM$forwa
+             setState('hidden');
+         });
+         return ()=>{
++            // Haus patch: a re-run before the frame (the same element re-rendered with a new ref)
++            // snapshots the overridden position, then puts back the values the frame would restore.
++            let pending = frame != null ? overrides : null;
+             if (frame != null) cancelAnimationFrame(frame);
+             if (element && element.isConnected && !element.hasAttribute('data-exiting')) {
+                 // On unmount, store a snapshot of the rectangle and computed style for transitioning properties.
+@@ -98,6 +104,7 @@ const $347bc273c4058e94$export$c34620ff8881d89f = /*#__PURE__*/ (0, $3qGVM$forwa
+                     };
+                 }
+             }
++            if (element && pending) for (let [property, value] of pending)element.style[property] = value;
+         };
+     }, [
+         ref,
+diff --git a/dist/private/SharedElementTransition.mjs b/dist/private/SharedElementTransition.mjs
+index e2b3b13508ba775554fc506154d23234a7164cf9..c5129ec691afe66954f8b5ae75c2599d37d71d31 100644
+--- a/dist/private/SharedElementTransition.mjs
++++ b/dist/private/SharedElementTransition.mjs
+@@ -38,6 +38,7 @@ const $792f28e438b9ad5f$export$c34620ff8881d89f = /*#__PURE__*/ (0, $3Lq00$forwa
+         let scope = scopeRef.current;
+         let prevSnapshot = scope[name];
+         let frame = null;
++        let overrides = null;
+         if (element && isVisible && prevSnapshot) {
+             // Element is transitioning from a previous instance.
+             setState('visible');
+@@ -62,8 +63,10 @@ const $792f28e438b9ad5f$export$c34620ff8881d89f = /*#__PURE__*/ (0, $3Lq00$forwa
+             // Remove overrides after one frame to animate to the current values.
+             frame = requestAnimationFrame(()=>{
+                 frame = null;
++                overrides = null;
+                 for (let [property, value] of values)element.style[property] = value;
+             });
++            overrides = values;
+             delete scope[name];
+         } else if (element && isVisible && !prevSnapshot) {
+             // No previous instance exists, apply the entering state.
+@@ -83,6 +86,9 @@ const $792f28e438b9ad5f$export$c34620ff8881d89f = /*#__PURE__*/ (0, $3Lq00$forwa
+             setState('hidden');
+         });
+         return ()=>{
++            // Haus patch: a re-run before the frame (the same element re-rendered with a new ref)
++            // snapshots the overridden position, then puts back the values the frame would restore.
++            let pending = frame != null ? overrides : null;
+             if (frame != null) cancelAnimationFrame(frame);
+             if (element && element.isConnected && !element.hasAttribute('data-exiting')) {
+                 // On unmount, store a snapshot of the rectangle and computed style for transitioning properties.
+@@ -98,6 +104,7 @@ const $792f28e438b9ad5f$export$c34620ff8881d89f = /*#__PURE__*/ (0, $3Lq00$forwa
+                     };
+                 }
+             }
++            if (element && pending) for (let [property, value] of pending)element.style[property] = value;
+         };
+     }, [
+         ref,

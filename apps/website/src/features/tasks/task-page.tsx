@@ -2,6 +2,7 @@ import type { TaskDetail } from '@haus/api';
 import { EmptyState } from '@heroui-pro/react';
 import { Button } from '@heroui/react';
 import { Alert02Icon, Task01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import type * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useTask } from '../../hooks/tasks/use-task.ts';
@@ -16,6 +17,15 @@ import { TaskWorkPanel } from './work/task-work-panel.tsx';
 export { TaskBandControls } from './task-band-controls.tsx';
 
 export function TaskPage({ shortId }: { shortId: string }) {
+    const { server } = useServerContext();
+    return (
+        <TaskPlace shortId={shortId}>
+            <AgentPanel server={server} subject={{ kind: 'task', shortId }} />
+        </TaskPlace>
+    );
+}
+
+export function TaskPlace({ children, shortId }: { children?: React.ReactNode; shortId: string }) {
     const { server } = useServerContext();
     const task = useTask(server.id, { shortId });
 
@@ -33,7 +43,7 @@ export function TaskPage({ shortId }: { shortId: string }) {
                     origin={task.data.origin}
                     title={task.data.title}
                 />
-                <AgentPanel server={server} subject={{ kind: 'task', shortId }} />
+                {children}
             </div>
         ) : (
             <TaskHistoryView key={task.data.id} task={task.data} />

@@ -185,8 +185,8 @@ all Captains (`apps/server/src/postgres/schema/agents.ts:75-78`). Task rules key
   and the reminders, Triggers and claims anchored in them.
 - Recurring reminders and claims may anchor in the Captain chat.
 - The Captain page is the Captain chat plus its side panel (step 6), at `/captain/<agentId>`, which
-  lands on the chat. The chat shows its crew's finishes, failures and archives as quiet lines
-  ([agent-panel.md](agent-panel.md#crew-lines-in-the-captain-chat)).
+  lands on the chat. A crew Task opened there shows as a tab beside the Captain tab, and crew status
+  lives in Overview → Crew ([agent-panel.md](agent-panel.md#crew-tasks-as-tabs-in-the-captain-chat)).
 
 ## Starting a Task
 

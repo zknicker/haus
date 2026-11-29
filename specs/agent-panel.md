@@ -1,11 +1,12 @@
 ---
-summary: The agent panel — a resizable right panel beside an agent conversation, toggled per chat, whose tabs come from its subject. The Captain panel (Overview, Issues, AGENTS.md, and Setup drill-ins) replaces the standalone Captain profile page; `agents/:agentId/:section` redirects into it, and `/captain/:agentId` lands on the Captain chat. The Task panel (Overview: linked Issues, pull requests, Machine, model, activity, archive and restore) sits beside a Task's chat. Covers what each section reads, the defaults for the mock's open questions, and what is deferred.
+summary: The agent panel — a resizable right panel beside an agent conversation, toggled per chat, whose tabs come from its subject. The Captain panel (Overview, Issues, AGENTS.md, and Setup drill-ins) replaces the standalone Captain profile page; `agents/:agentId/:section` redirects into it, and `/captain/:agentId` lands on the Captain chat. The Task panel (Overview: linked Issues, pull requests, Machine, model, activity, archive and restore) sits beside a Task's chat on its page; inside a Captain chat a crew Task opens as a tab beside the Captain tab instead. Covers what each section reads, the defaults for the mock's open questions, and what is deferred.
 read_when:
   - changing the agent panel shell, its toggle, width, persistence, or ⌘.
   - changing the Captain panel's Overview, Issues, AGENTS.md, or Setup drill-ins
   - changing how the App opens a Captain (strip, @mention, search, View Captain profile)
   - changing the old Captain profile route or its redirect
   - changing the Task page's chat + side panel, its header, or its delivery-mode composer
+  - changing how a crew Task opens as a tab in the Captain chat, or crew status in the Captain chat
 ---
 
 # Agent panel
@@ -62,7 +63,7 @@ section hides. Rows are one line: glyph, title, then muted right columns ending 
 | --- | --- | --- |
 | Alert | The Captain's runtime, model-connection, or wake-pause issue (`AgentRuntimeIssue`). | Same. |
 | Needs you | Open Issues this Captain created that are assigned to a person (`issue.list` by creator), then claims assigned to the Captain with no reply (dropped claims, ••• → Release). | Same, plus Task needs-you once Tasks report it. |
-| Crew | Unfinished Tasks this Captain created (`task.list`, filtered by `createdBy`). Title, then age. A Task linked from an Issue (`issue.taskIds`) reads "GEN-12 · title". No state, priority, or key. | Active Tasks by `created_by_agent_id`, with the model when the record carries it. |
+| Crew | Unfinished Tasks this Captain created (`task.list`, filtered by `createdBy`). A glyph for the Task's activity (Working, Waiting, Needs you, Failed, Idle, drawn with the status disc), the title, then age. A Task linked from an Issue (`issue.taskIds`) reads "GEN-12 · title". No priority or key. | Active Tasks by `created_by_agent_id`, with the model when the record carries it. |
 | Setup | Runs on, Model, and All settings with counts (reminders, skills). | Same. |
 | Drive | AGENTS.md, WORKER.md and MEMORY.md with their age, and All files. | Same. |
 
@@ -110,14 +111,30 @@ Sections in order; an empty one hides.
 
 The panel's open state is saved per Task like a Captain's, and it opens on the first visit.
 
-### Crew lines in the Captain chat
+### Crew Tasks as tabs in the Captain chat
 
-The Captain chat shows its crew's lifecycle as quiet lines between messages, as Capy does:
-"GEN-12 and Write the notes finished, worked for 23s", "… failed after 4m", "… archived". They
-read `task.crewLifecycle` (settled crew turns and archived crew), grouped when they land within a
-minute of each other, each Task named by its linked Issue code, else its title. They are App-side
-rows, never messages; `task.onUpdated`, which a Task's run starting or settling now publishes,
-refreshes them.
+The Captain page has one right panel, the Captain's. A plain press on a Task inside the Captain chat
+(its preview card, a Task chip, or an Overview → Crew row) opens it as a tab in the chat column,
+beside a tab named for the Captain ("Piper | Apply the listing price…"), as Capy opens crew
+threads (`features/captain-tabs/`). The tab shows the Task's chat and its delivery-mode composer;
+it has no Task panel. Its details live on the tab: the activity glyph, a hover card with status,
+Machine and model (shown on keyboard focus too), and, for the selected Task tab, the Task menu
+(Open Task page, Rename, Copy reference, Archive or Restore) and a close button at the end of the
+row.
+
+- The tab row shows only while a Task tab is open, so the plain Captain chat runs full height.
+  Each tab owns a tab panel. Arrow keys move between tabs and Return or Space selects one, so the
+  composer never takes focus mid-arrow. Closing the selected tab selects its right neighbor, else
+  its left, else the Captain tab.
+- Open tabs and the selected one are saved per Captain on this device. A tab closes itself once
+  its Task no longer resolves or is archived. The URL stays the Captain chat's; `/tasks/<shortId>`
+  still opens the Task page.
+- A message reveal into the Captain chat (`?message=`, "Started from", Search) selects the Captain
+  tab first, then reveals.
+- Command-, Shift- and middle-click open the Task page on the web and on desktop (the web tracks
+  the gesture and relays middle-clicks on `data-opens-place` targets, as desktop does). Every
+  surface outside the Captain chat (the Tasks page, the sidebar, links) opens the Task page.
+- The Captain chat shows no crew status lines. Crew status lives in Overview → Crew.
 
 ## Defaults for the open questions
 

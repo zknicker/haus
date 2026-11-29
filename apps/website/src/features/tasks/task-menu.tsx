@@ -6,7 +6,7 @@ import { Icon } from '../../components/ui/icon.tsx';
 import { RenameTaskDialog } from './rename-task-dialog.tsx';
 import { TaskMenuSections } from './task-menu-sections.tsx';
 
-export function TaskMenu({ task }: { task: Task }) {
+export function TaskMenu({ onOpenPage, task }: { onOpenPage?: () => void; task: Task }) {
     const [renaming, setRenaming] = React.useState(false);
     return (
         <>
@@ -16,7 +16,11 @@ export function TaskMenu({ task }: { task: Task }) {
                 </Button>
                 <Dropdown.Popover placement="bottom end">
                     <Dropdown.Menu aria-label={`${task.title} actions`}>
-                        <TaskMenuSections onRename={() => setRenaming(true)} task={task} />
+                        <TaskMenuSections
+                            onOpenPage={onOpenPage}
+                            onRename={() => setRenaming(true)}
+                            task={task}
+                        />
                     </Dropdown.Menu>
                 </Dropdown.Popover>
             </Dropdown>

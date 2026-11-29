@@ -21,12 +21,14 @@ export function CursorHoverCard({
     className,
     content,
     onOpenChange,
+    revealed,
     triggerClassName,
 }: {
     children: React.ReactNode;
     className?: string;
     content: React.ReactNode;
     onOpenChange?: (open: boolean) => void;
+    revealed?: boolean;
     /**
      * Layout for the trigger wrapper itself. The wrapper is a real box in its
      * parent's layout, so a trigger inside a flex row needs `min-w-0` on it —
@@ -113,6 +115,17 @@ export function CursorHoverCard({
         },
         [onOpenChange]
     );
+    const syncRevealed = React.useEffectEvent((next: boolean) => {
+        if (next) {
+            anchorToTrigger();
+        }
+        handleOpenChange(next);
+    });
+    React.useLayoutEffect(() => {
+        if (revealed !== undefined) {
+            syncRevealed(revealed);
+        }
+    }, [revealed]);
 
     return (
         <Tooltip closeDelay={0} delay={0} isOpen={open} onOpenChange={handleOpenChange}>
