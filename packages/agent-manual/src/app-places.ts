@@ -140,6 +140,17 @@ export const appPlaces: readonly AppPlace[] = [
     },
     {
         area: 'channels',
+        task: "Choose which connections a Project's Captains and Tasks can use",
+        path: ['Project actions', 'Project settings', 'Connections'],
+        who: 'owner-or-admin',
+        anchors: [
+            channelActions(),
+            label(channelActionsMenu, 'Project settings'),
+            label('features/settings/projects/project-connections-section.tsx', 'Connections'),
+        ],
+    },
+    {
+        area: 'channels',
         task: 'Archive or delete a channel',
         path: ['Project actions', 'Archive project'],
         who: 'owner-or-admin',
@@ -209,13 +220,6 @@ export const appPlaces: readonly AppPlace[] = [
             captainSetting('skills'),
             label('features/members/agent-profile/skill-list.tsx', 'Add Skills'),
         ],
-    },
-    {
-        area: 'agent-setup',
-        task: 'Choose which connections an Agent can use',
-        path: ['Captain panel', 'All settings', 'Connections'],
-        who: 'owner-or-admin',
-        anchors: [...captainPanel(), captainSetting('settings'), captainSetting('connections')],
     },
     ...computerAppPlaces,
     {
