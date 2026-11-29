@@ -171,6 +171,7 @@ export const evals = {
             'captain-build-question-starts-crew',
             'crew-routine-wake-stays-quiet',
             'crew-done-checks-pending',
+            'captain-one-step-edit-in-turn',
         ],
         summary:
             'A Captain turns an assigned Issue or a build question into one crew Task without narrating it, tells the person who asked for crew work once when it is done, stays quiet on a routine crew wake, and does not call work ready while its checks run; a Task a person starts works with them in its own chat.',
