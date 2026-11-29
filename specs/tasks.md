@@ -119,10 +119,12 @@ request's checks, a background process, a reminder) are `idle`: their wake start
 comes. Archive is separate from activity: an archived Task shows its last activity, greyed.
 
 The Server reads activity from the Task agent's delivery state
-(`apps/server/src/tasks/task-activity.ts`): an active run is `working`; queued work is `working`
-while the Machine is online and `waiting` while it is offline; a last turn that failed is
-`failed`; anything else is `idle`. `needsYou` is true while the Task's newest message
-@mentions a person and no person has posted in its chat since; it then reads `waiting`.
+(`apps/server/src/tasks/task-activity.ts`): an active run is `working`; a failed turn still
+holding delivery back (its backoff or a wake pause) is `failed`, ahead of the queued work it
+holds; queued work is `working` while the Machine is online and `waiting` while it is offline; a
+last turn that failed is `failed` once nothing is queued; anything else is `idle`. `needsYou` is
+true while the Task's newest message @mentions a person and no person has posted in its chat
+since; it then reads `waiting`, even under a failure hold.
 
 ## Captains and the Captain chat
 

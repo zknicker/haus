@@ -4,32 +4,44 @@ import SwiftUI
 struct TaskPreviewCard: View {
     let task: TaskPreviewPresentation
 
+    @Environment(\.denseTranscript) private var isDense
+    @Environment(\.liveTaskDisc) private var liveDisc
+
     var body: some View {
+        let disc = liveDisc.disc(taskID: task.taskID) ?? task.disc
         Button {
             InAppReferenceRoutes.openTaskCard?(TaskReferenceTarget(taskID: task.taskID))
         } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                header
-                summary
-                ForEach(task.recentMessages) { message in
-                    TaskPreviewMessageRow(message: message)
-                }
+            if isDense {
+                TaskPreviewCompactLabel(task: task, disc: disc)
+            } else {
+                regularLabel(disc)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.pressableRow(cornerRadius: HausRadius.medium))
+        .buttonStyle(.pressableRow(cornerRadius: isDense ? HausDensity.radiusSmall : HausRadius.medium))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(task.accessibilityLabel)
+        .accessibilityLabel(task.accessibilityLabel(disc))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("task-preview-\(task.shortID)")
         .padding(.top, 6)
     }
 
-    private var header: some View {
+    private func regularLabel(_ disc: TaskDiscState) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            header(disc)
+            summary
+            ForEach(task.recentMessages) { message in
+                TaskPreviewMessageRow(message: message)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+    }
+
+    private func header(_ disc: TaskDiscState) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            TaskActivityDisc(state: task.disc, size: 16, surface: HausPlatformColor.canvas)
+            TaskActivityDisc(state: disc, size: 16, surface: HausPlatformColor.canvas)
                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
             Text(task.title)
                 .fontWeight(.semibold)

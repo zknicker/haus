@@ -48,6 +48,7 @@ public struct ChatScreenView: View {
     @State var keyboardInset: CGFloat?
     /// Turn details asked for by a message's "View turn details"; the header presents it.
     @State private var turnDetailsFocus: TurnDetailsFocus?
+    @State private var composerOverhang = ComposerOverhang()
     @State var isModelSheetPresented = false
     @State var pendingModelChange: PendingModelChange?
     /// Set once the Server refuses a model change; the inner nil is a refusal with no reason.
@@ -55,6 +56,8 @@ public struct ChatScreenView: View {
     @State var modelChangeError: String?
     @Environment(\.chatEngagementSource) var engagementSource
     @Environment(\.composerPoseKey) private var composerPoseKey
+    @Environment(\.isDenseDetail) var isDenseDetail
+    @Environment(\.shellChrome) private var shellChrome
 
     public init(
         chat: ChatDestination,
@@ -123,7 +126,7 @@ public struct ChatScreenView: View {
             // The header floats over the transcript rather than capping it, so glass has live
             // content to refract behind it. It is a `chromeBar` and not a plain inset because the
             // soft edge below only paints behind a declared bar.
-            .chromeBar(edge: .top, spacing: 0) {
+            .chatHeaderBar(isDense: isDenseDetail && shellChrome == .stock) {
                 ChatScreenHeader(
                     chat: chat,
                     isConnected: isConnected,
@@ -167,6 +170,7 @@ public struct ChatScreenView: View {
             .task(id: chat.id) { await onLoadMentionOptions() }
             .onChange(of: composerTask != nil) { dropsReplyWhenAimed($1) }
             .carriesPose(of: self, composerKey: composerPoseKey)
+            .environment(\.composerOverhang, composerOverhang)
     }
 
     /// A caller's safe-area attachment lands on the timeline's transcript root, so the

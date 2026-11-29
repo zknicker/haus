@@ -107,10 +107,16 @@ public final class TasksModel {
         return Array(byID.values)
     }
 
+    /// The newest version this client holds, so the card, the pane and the
+    /// lists all say what the latest read said.
     public func record(taskID: String) -> TaskRecord? {
-        detailsByID[taskID]?.task
-            ?? activeTasks?.first { $0.id == taskID }
-            ?? list?.tasks.first { $0.id == taskID }
+        [
+            detailsByID[taskID]?.task,
+            activeTasks?.first { $0.id == taskID },
+            list?.tasks.first { $0.id == taskID },
+        ]
+        .compactMap(\.self)
+        .max { $0.version < $1.version }
     }
 
     public func chatID(taskID: String) -> String? {

@@ -32,6 +32,8 @@ extension AuthenticatedHausView {
             driveFileDestination(path)
         case .settings(let settings):
             settingsDestination(settings)
+        case .newTask:
+            newTaskScreen
         }
     }
 

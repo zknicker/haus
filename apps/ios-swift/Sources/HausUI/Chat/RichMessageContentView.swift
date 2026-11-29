@@ -19,10 +19,11 @@ struct RichMessageContentView: View {
     /// place of their initials. It is an invalidation trigger only; whether an
     /// avatar is drawable is `AvatarImageCache`'s answer.
     @State private var loadedAvatarURLs: Set<URL> = []
+    @Environment(\.denseTranscript) private var isDense
 
     var body: some View {
         let revision = markRevision
-        VStack(alignment: .leading, spacing: Self.blockSpacing) {
+        VStack(alignment: .leading, spacing: isDense ? Self.denseBlockSpacing : Self.blockSpacing) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
                 RichMessageBlockView(
                     block: block,
@@ -39,6 +40,7 @@ struct RichMessageContentView: View {
     /// The App sets one prose measure of air between blocks; the phone keeps
     /// the same proportion to its body size rather than the same pixels.
     private static let blockSpacing: CGFloat = 8
+    private static let denseBlockSpacing: CGFloat = 6
 
     /// A heading opens a section, so it stands further from the block above it
     /// than two paragraphs stand from each other — and not at all when it is

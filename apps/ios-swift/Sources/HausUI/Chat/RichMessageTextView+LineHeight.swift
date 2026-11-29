@@ -18,6 +18,9 @@ public enum RichMessageLineHeight: Hashable, Sendable {
     /// A Captain's prose in the assistant layout: 15 pt type on 22 pt lines.
     public static let assistantProse = RichMessageLineHeight.relative(22.0 / 15.0)
 
+    /// The stream's body at regular width: 14.5 pt type on 20.5 pt lines.
+    public static let denseBody = RichMessageLineHeight.relative(20.5 / 14.5)
+
     /// The height of each line for a body set at `pointSize`; nil keeps the
     /// font's own.
     func lineHeight(pointSize: CGFloat) -> CGFloat? {

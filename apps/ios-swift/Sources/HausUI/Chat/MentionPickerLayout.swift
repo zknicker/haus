@@ -50,7 +50,7 @@ enum MentionPickerLayout {
     /// leading edge, standing right on the input the way the keyboard board
     /// draws it.
     static func maxCardWidth(isRegularWidth: Bool) -> CGFloat {
-        isRegularWidth ? ListColumnLayout.fullIdealWidth : .infinity
+        isRegularWidth ? ListColumnLayout.fullWidth : .infinity
     }
 
     /// The card's whole content for the draft as it currently reads. Empty means no card.
@@ -90,6 +90,16 @@ enum MentionPickerLayout {
     /// would take if the picker ever grows a keyboard commit.
     static func activeOptionID(in sections: [MentionPickerSection]) -> String? {
         sections.first?.options.first?.id
+    }
+
+    /// Return while the card is open picks the highlighted name, as Enter
+    /// does in the desktop composer's picker. Nil when no card is open, so
+    /// Return writes its newline.
+    static func committingReturn(text: String, options: [MentionOptionPresentation]) -> String? {
+        guard let query = ComposerMentionQuery.active(in: text),
+              let option = sections(text: text, options: options).first?.options.first
+        else { return nil }
+        return query.inserting(option, into: text)
     }
 
     static func contentHeight(of sections: [MentionPickerSection]) -> CGFloat {

@@ -3,9 +3,11 @@ import SwiftUI
 
 /// The Task's turn details in place: its live run and steps, then its settled
 /// turns, from the same reads as the turn details sheet. A turn or step opens
-/// that sheet. Blank while the Task and the reads load.
+/// that sheet. The steers no turn has taken up yet lead it once the turns
+/// have loaded. Blank while the Task and the reads load.
 struct TaskPaneActivity: View {
     let agent: TaskPaneAgent
+    let steers: [TaskPaneSteer]
 
     @Environment(\.chatEngagementSource) private var engagementSource
     @State private var content = TurnDetailsContent()
@@ -20,16 +22,23 @@ struct TaskPaneActivity: View {
                 agentIDs: [agentID],
                 liveRunIDs: liveRun.map { [agentID: $0.runID] } ?? [:]
             )
-            TurnDetailsCaptainSection(
-                typist: nil,
-                showsName: false,
-                liveRun: liveRun,
-                thought: nil,
-                content: content,
-                turns: content.turnsByAgentID[agentID],
-                onOpen: { route in opened = TurnDetailsFocus(agentIDs: [agentID], messageDate: Self.date(route, content)) }
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                if let turns = content.turnsByAgentID[agentID] {
+                    let lastStart = (turns.map(\.startedAt) + [liveRun?.startedAt].compactMap(\.self)).max()
+                    TaskPaneSteerRows(steers: TaskPaneSteers.pending(steers, lastTurnStart: lastStart))
+                }
+                TurnDetailsCaptainSection(
+                    typist: nil,
+                    showsName: false,
+                    liveRun: liveRun,
+                    thought: nil,
+                    content: content,
+                    turns: content.turnsByAgentID[agentID],
+                    onOpen: { route in opened = TurnDetailsFocus(agentIDs: [agentID], messageDate: Self.date(route, content)) }
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .environment(\.denseTurnRows, true)
+            }
             .task(id: request) { await source.connect(request, content) }
             .sheet(item: $opened) { focus in
                 TurnDetailsSheet(focus: focus, source: source, typist: { _ in nil }, thought: { _ in nil })
@@ -72,8 +81,8 @@ private struct TaskPaneEmpty: View {
 
     var body: some View {
         Text(text)
-            .font(.subheadline)
-            .foregroundStyle(HausPlatformColor.mutedInk)
+            .hausFont(.denseListSubtitle)
+            .foregroundStyle(HausPlatformColor.faintInk)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

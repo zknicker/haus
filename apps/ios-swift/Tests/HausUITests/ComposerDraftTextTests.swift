@@ -63,6 +63,11 @@ struct ComposerDraftTextTests {
         #expect(ada.avatarURL == nil)
     }
 
+    @Test func aDraftOfSeveralLinesCollapsesToOneLineWithEveryWord() {
+        let draft = "First line\n\nsecond [@Blippy](agent://agt_blippy)  keeps going\n"
+        #expect(ComposerDraftText.collapsed(markdown: draft, options: [blippy]) == "First line second Blippy keeps going")
+    }
+
     @Test func twoMentionsOfOneAgentStayTwoChips() {
         let draft = "[@Blippy](agent://agt_blippy)[@Blippy](agent://agt_blippy)"
         #expect(ComposerDraftText.markdown(from: render(draft)) == draft)

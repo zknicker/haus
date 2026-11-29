@@ -146,12 +146,23 @@ struct TurnStepRow: View {
     }
 }
 
-/// "Earlier": a card of settled turns, newest first.
+/// "Earlier": a card of settled turns, newest first. In the Task pane each
+/// turn is its own 42 pt tonal row.
 private struct TurnEarlierCard: View {
     let turns: [AgentTurn]
     let onOpen: (AgentTurn) -> Void
 
+    @Environment(\.denseTurnRows) private var isDense
+
     var body: some View {
+        if isDense {
+            TurnEarlierRows(turns: turns, onOpen: onOpen)
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Earlier")
                 .font(.subheadline)

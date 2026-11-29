@@ -13,6 +13,8 @@ import Foundation
 /// never joins a reply's block for the same reason, and no block runs across a
 /// day divider.
 ///
+/// The stream follows the roster's rules with a three-minute window.
+///
 /// The assistant layout has no identity block. A row there continues the one
 /// above when the same speaker goes on without a break, and a centered time
 /// leads each new turn instead of a day divider.
@@ -49,13 +51,14 @@ struct TranscriptRowGrouping: Equatable {
         self.startsDay = startsDay
 
         switch style {
-        case .roster:
+        case .roster, .stream:
             divider = startsDay ? .day : nil
             isContinuation = Self.rosterContinues(
                 message,
                 after: previous,
                 startsDay: startsDay,
-                repeatsReference: repeatsReference
+                repeatsReference: repeatsReference,
+                window: style == .stream ? HausDensity.continuationWindow : Self.continuationWindow
             )
         case .assistant:
             let showsTime = Self.assistantShowsTime(message, after: previous, startsDay: startsDay)
@@ -75,13 +78,14 @@ struct TranscriptRowGrouping: Equatable {
         _ message: MessagePresentation,
         after previous: MessagePresentation?,
         startsDay: Bool,
-        repeatsReference: Bool
+        repeatsReference: Bool,
+        window: TimeInterval
     ) -> Bool {
         guard let previous,
               !startsDay,
               message.cause == nil,
               previous.author.id == message.author.id,
-              message.createdAt.timeIntervalSince(previous.createdAt) < continuationWindow
+              message.createdAt.timeIntervalSince(previous.createdAt) < window
         else { return false }
         let neitherReplies = message.inlineReply == nil && previous.inlineReply == nil
         return neitherReplies || repeatsReference

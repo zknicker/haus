@@ -37,6 +37,12 @@ public struct TaskListContent: Sendable {
         return [projectNames[task.projectID], machine, model, HausCompactRelativeTime.label(for: task.createdAt, now: now)]
             .compactMap { $0 }
     }
+
+    /// The dense list column's subtitle: the Project. The model stays in the
+    /// Task's detail and the age sits on the title's line.
+    func denseMetaPieces(_ task: TaskRecord) -> [String] {
+        [projectNames[task.projectID]].compactMap { $0 }
+    }
 }
 
 /// The Tasks tab: My tasks, All tasks, and Archived as filter chips over the
@@ -50,6 +56,8 @@ public struct TaskListScreen: View {
     private let onOpenTask: (String) -> Void
     private let onNewTask: (() -> Void)?
     private let selectedTaskID: String?
+
+    @Environment(\.isDenseList) private var isDense
 
     /// - Parameter selectedTaskID: the Task the content pane shows beside the list.
     public init(
@@ -70,7 +78,7 @@ public struct TaskListScreen: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    chips.padding(.top, 8)
+                    chips.padding(.top, isDense ? 4 : 8)
                     list(now: context.date)
                 }
                 .padding(.bottom, 24)
@@ -82,9 +90,13 @@ public struct TaskListScreen: View {
         .hausScreenTitle("Tasks")
         .toolbar {
             if let onNewTask {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("New task", systemImage: "plus", action: onNewTask)
-                        .hausHeaderGlyph()
+                if isDense {
+                    ColumnHeaderButton("New task", systemImage: "plus", action: onNewTask)
+                } else {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("New task", systemImage: "plus", action: onNewTask)
+                            .hausHeaderGlyph()
+                    }
                 }
             }
         }
@@ -117,7 +129,7 @@ public struct TaskListScreen: View {
                         }
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, isDense ? HausDensity.rowInset : 20)
             }
         }
     }
@@ -126,7 +138,32 @@ public struct TaskListScreen: View {
         Button {
             onOpenTask(task.id)
         } label: {
-            HStack(alignment: .top, spacing: 12) {
+            if isDense {
+                denseRow(task, disc: disc, now: now).hausRowPadding()
+            } else {
+                regularRow(task, disc: disc, now: now)
+            }
+        }
+        .buttonStyle(isDense ? .pressableRow(cornerRadius: HausDensity.radiusSmall) : .pressableRow)
+        .listSelection(task.id == selectedTaskID)
+        .accessibilityIdentifier("tasks-row-\(task.shortID)")
+    }
+
+    private func denseRow(_ task: TaskRecord, disc: TaskDiscState, now: Date) -> some View {
+        let isUnread = content.unreadTaskIDs.contains(task.id)
+        return DenseListRow(title: task.title, isUnread: isUnread) {
+            TaskActivityDisc(state: disc, size: HausDensity.taskDisc, surface: HausPlatformColor.canvas)
+        } subtitle: {
+            Text(content.denseMetaPieces(task).joined(separator: " · "))
+        } trailing: {
+            DenseListTrailing(time: HausCompactRelativeTime.label(for: task.createdAt, now: now), isUnread: isUnread)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(disc.label)
+    }
+
+    private func regularRow(_ task: TaskRecord, disc: TaskDiscState, now: Date) -> some View {
+        HStack(alignment: .top, spacing: 12) {
                 WorkListRow(title: task.title) {
                     TaskActivityDisc(state: disc, size: 16, surface: HausPlatformColor.canvas)
                 } meta: {
@@ -139,9 +176,5 @@ public struct TaskListScreen: View {
             .contentShape(.rect)
             .accessibilityElement(children: .combine)
             .accessibilityValue(disc.label)
-        }
-        .buttonStyle(.pressableRow)
-        .listSelection(task.id == selectedTaskID)
-        .accessibilityIdentifier("tasks-row-\(task.shortID)")
     }
 }

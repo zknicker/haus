@@ -577,6 +577,18 @@ glass are already being refracted. `HausChrome.transcriptBottomRunway` is the br
 transcript holds above that clearance — a scroll bound too, not composer padding — and it runs wider
 than the inter-message rhythm because the composer's glass rim sits inside the region it reserves. The Task transcript wears the same mask under its header.
 
+The composer floats: its inset reserves the resting pill, not the card a draft grows into.
+`ComposerFloat` wraps the Chat and Task composers and reports their height less the card's growth
+past the pill, which the card marks with two alignment guides (`floatsCardGrowth`), so the
+reservation settles in the same layout pass as the card. A new line, a wrapped draft or the
+attachment strip rises over the rows without moving them; the keyboard, an inline reply, the
+mention card, the Work pill and the stopped notice still lift a resting transcript. Don't feed a
+measured card height back through state instead: the transcript would see the grown inset a layout
+pass before the correction. A composer taller than its room (a reply, a long draft and the mention
+card over the keyboard on the Duo in landscape) is offered the room, and the mention card, its one
+flexible part, shrinks. An overflowing composer kept layout from ever settling, the main thread
+spinning in the hosting view's layout.
+
 Every floating chrome control is one control. `GlassChromeButton` owns the 44-point circle, the
 22-point app icon, and the glass or material treatment, and `ChromeHeader` owns the 56-point
 chrome row that positions leading, centered, and trailing chrome. Its layout offers the center only
@@ -742,9 +754,11 @@ viewer's photo, Search is `role: .search`), the `TabView` draws its own bar — 
 where bars are vertical — and there is no bottom chrome. The bar follows `HausRouter.showsTabBar`
 (`ShellChrome.tabBar(showsTabBar:)`): it shows at a tab's root and beside a split selection, and
 hides over a stacked push. The visibility is set on each tab's content, never on a pushed screen,
-because on vertical bars a pushed screen's own `toolbarVisibility` never reaches the rail. Home and
-Projects get a compose button that presents the same Ask anything sheet (the Tasks `+` already
-does). A Chat keeps the system navigation bar, with the system's Back; `ChatScreenHeader` keeps
+because on vertical bars a pushed screen's own `toolbarVisibility` never reaches the rail. Starting a
+Task goes through `HausRouter.composeTask`: beside a split list it selects the New Task screen, and
+stacked it presents the Ask anything sheet. With stock chrome Home gets a compose button for it, and
+so do Projects when stacked (the Duo's outer display); the Tasks `+`, the rails' compose and Search's
+New task action call it too. A Chat keeps the system navigation bar, with the system's Back; `ChatScreenHeader` keeps
 the identity and live work leading in the column, and `ChatHeaderToolbar` puts Files (a Project),
 Call (a Captain chat) and More in one system toolbar group, with Search in Chat inside More. The
 system's bars stand in the leading or trailing safe area, so the Chat route and both transcripts
@@ -756,8 +770,8 @@ rail and, in the split's detail column, past its leading edge.
 At regular width every tab is list | detail (`AdaptiveSplitView`, `HausRouter.panes`). The bottom of
 a tab's stack is the selection in the detail column and the rest stacks over it, so folding and
 unfolding never rewrite a stack: compact draws the same path as a push stack over the tab's root.
-`HausRouter.selects` decides what replaces the selection instead of stacking: a conversation in Home,
-Projects, Tasks and Search, and on You a row of the settings list (a `.settings` route, or Drive's
+`HausRouter.selects` decides what replaces the selection instead of stacking: a conversation or the
+New Task screen (`.newTask`) in Home, Projects, Tasks and Search, and on You a row of the settings list (a `.settings` route, or Drive's
 root `.driveFile(path: "")`). You with nothing selected shows General (`HausTab.emptySelection`).
 You's list is the same `SettingsSheet` hub, given a `SettingsListSelection` so a row selects
 instead of pushing; the detail column draws the selected row through `RouteScreen.settings` as a
@@ -766,44 +780,122 @@ pushes, so they share its saved-profile overlay and avatar sessions. Search hold
 settings: at regular width its hits open `.inside` and replace the selection, scrolled to the match
 and banded through the router's `reveal` (the same jump-and-flash path as a reference), while
 compact Search still opens hits `.outside` in their own tab, and an outside open never lands in
-Search. Each list, Home's included, marks the row the detail shows with `listSelection` (`HausUI/Adaptive`): a
-`systemFill`-tinted row with medium (12 pt) corners, never an accent fill.
+Search. Each list, Home's included, and every rail marks the row the detail shows with `listSelection`
+(`HausUI/Adaptive`), the desktop sidebar's current row: the label color at 7% (12% dark) on 12 pt continuous
+corners, never an accent fill. It sets `\.isListRowSelected`, so a dense row's label turns medium.
 
-The list column has three states (`ListColumn`, HausModels): full, a 76 pt rail, or hidden.
+The list column draws on the canvas tint and the detail on `systemBackground`, with a 0.5 pt `separator` rule
+between them (and on the rail's trailing edge). With nothing selected the detail is `EmptyDetail`: blank while the
+tab's list loads, then a 28 pt solid ghost over one 13 pt line saying what goes there.
+
+The list column has three states (`ListColumn`, HausModels): full, a 52 pt rail, or hidden.
 `AdaptiveSplitView` takes the state as a binding. The system never draws its column narrower than
 about 280 pt on the Duo's inner display, whatever `navigationSplitViewColumnWidth` asks, so the
 system column holds only the full list (`.all`); for the rail and hidden it is `.detailOnly`, and
 the rail is Haus content leading the whole split in an `HStack`. It stays outside the split
 because the detail column's bar spans the column, and a pushed screen's Back would land over a
-rail inside it. A 12 pt `ListColumnHandle` on
-the full list's or the rail's trailing edge drags between the states: its grabber follows the
-finger, and letting go snaps by where the edge lands (`ListColumnLayout.released`: under 40 pt
-hidden, under 160 pt the rail, else full), with VoiceOver actions for each state. The system's own
-drag still resizes the full list. The system sidebar button stands only over a hidden column, where
-it brings back the full list. The full list's header leaves it out, because in the 280 pt column it
-truncated the title beside compose and `+`, and the handle already collapses the list. On the rail
-it is removed too, because the rail's bottom button brings back the full list. Search has no rail: its column is full where another tab would draw the rail. Each tab's rail is `ListRail` over items
-built from the rows its list already draws (`ListRails`): Home's recent conversations (Captain
-marks, Project tiles, people and Task discs, with the accent unread dot or the green dot for a
-Captain or Task at work), the Projects' tiles, the Tasks view's discs, and You's settings symbols.
-Compose sits at the top (none on You) and the full-list button at the bottom; that button makes the
-same choice as the handle (`\.revealListColumn`, set on the rail by the split), so beside a Task it
+rail inside it. The full list has one fixed width (`ListColumnLayout.fullWidth`, 330 pt, or the fold's leading edge
+when half open), so the system never resizes it and its rows never reflow under a drag.
+
+`ListColumnHandle` moves between the states. It draws nothing at rest: a 24 pt touch area centered on the
+column's trailing edge, laid over the whole split, whose `DragGesture(minimumDistance: 0)` takes the
+finger on touch-down. The list's scroll view and the system's column drag sit under it and never see a
+touch that lands there. The column changes state the moment the edge crosses a snap width
+(`ListColumnDrag` over `ListColumnLayout.released`: under 200 pt the rail, under 40 pt hidden, 8 pt of
+hysteresis; a tab without a rail hides under 200 pt). Each state draws at its own width, so nothing
+squeezes. Between states, a canvas panel runs from the column's edge to the finger, with a hairline at
+the finger, and covers or uncovers the list at its own layout. The rail fades in or out, and each
+crossing plays a selection haptic. While a drag runs, the split changes with animations disabled, so
+the system never slides the column off its leading edge. Letting go keeps the state shown and springs
+the panel back to the edge. The touch area carries VoiceOver actions for each state. The system
+sidebar button is removed everywhere: Haus alone moves the column.
+
+Search has no rail: its column is full where another tab would draw the rail. Each tab's rail is `ListRail` over groups
+of `ListRailItem`s that `ListRails` builds from what its list already draws, each opening a
+`ListRailTarget` (a Captain's DM, a Chat, or a You row). The rail is 52 pt, docked full height. Every mark
+sits in a 36 pt tile, 42 pt apart, with a 44 pt touch area; a 20 pt hairline with 8 pt clear either side
+separates the groups, and a long rail scrolls with its ends fading out, so the keyboard shortens it
+without slicing a mark and the ghost stays above the keyboard. Captains lead every rail, beside a Task
+too, so they keep one place:
+- Home and Projects: the Captains as their 28 pt avatars (Home's working badge), then the Projects as
+  17 pt monochrome glyphs (`ChannelMonochromeGlyph`), muted and ink when selected, `#all` first and
+  the rest in the Server's order, as every Project list orders them (`projectRows`).
+- Tasks: the same Captains and Projects, with a 7 pt dot on each that owns an open Task in the list's
+  view, in the accent while one works or needs you (`ListRailActivity`).
+- You: the Captains, the viewer, then the settings symbols in the hub's groups.
+
+Unread is a 7 pt accent dot. Long press shows a menu with the name, and pointer hover shows a tooltip.
+Compose (17 pt `square.and.pencil`) sits in the top 48 pt band, centered on the bars' line
+(`HausDensity.railBandTop`), none on You, and opens the New Task screen. The Haus ghost at the bottom is the Show list button, and it makes
+the same choice as a drag (`\.revealListColumn`, set on the rail by the split), so beside a Task it
 moves only that Task's column. With the full list beside a Task, the split tells its detail
 (`\.listColumnIsFull`) and `TaskModePanes` splits the rest evenly instead of meeting at a book fold
 the column no longer spans; half open like a book the list stays aside beside a Task
 (`ListColumnLayout.pinsTaskModeAside`), so the panes keep the fold's clearance. The selected mark
-gets `listSelection`'s tint and a 4 pt indicator on the rail's leading edge. The state is
-remembered per Server by `ListColumnPreference` (HausAppModel), owned by `ServerLifecycle` beside
-the launch snapshots: app-local presentation state in `UserDefaults` per signed-in user, cleared
-on membership loss and sign-out. Compact layouts never read it, so folding leaves it alone and
-unfolding restores it.
+gets `listSelection`'s fill. Under stock bars Home's Captains are the desktop sidebar's `CaptainTiles`
+(`CaptainAvatarGrid`): 38 pt avatars in 44 pt cells, no names, as many to a row as fit and spread edge to
+edge (`JustifiedColumnsLayout`), 2 pt between rows, unread and working as the avatar's badges, and the
+Captain the detail shows takes the selection fill. Custom chrome keeps the phone grid
+(`CenteredColumnsLayout`): as many 63 pt columns as fit with at least 12 pt between marks, up to four. The state is
+remembered per Server and per tab by `ListColumnPreference` (HausAppModel), owned by `ServerLifecycle`
+beside the launch snapshots: app-local presentation state in `UserDefaults` per signed-in user, cleared
+on membership loss and sign-out. Each tab owns its column, so hiding Search's list leaves Home's rail
+alone and Search, which has no rail, never inherits one. Compact layouts never read it, so folding
+leaves it alone and unfolding restores it. When the system's split column drifts from the column Haus
+shows (its own visibility write, or the full list still on screen behind the rail), the split remounts
+from Haus's state once for that column (`SplitColumnSync`). A rail keeps each mark where it first drew
+it while it shows (`RailOrder`), so a send that reorders the list never moves a mark under the finger.
+The Projects rail follows the list's filter, which the shell owns (`projectsFilter`). A Task selected on
+a rail marks its Project.
 
-In the list column under stock bars, `hausScreenTitle` asks for the system's large title
-(`\.isListColumn`, set by `AdaptiveSplitView`), which the Duo draws bold and leading in the
-column's toolbar row beside the actions; everywhere else it stays the centered 17 pt title. A
-custom 26 pt title item does not fit: in the system's 280 pt column it pushes compose and `+`
-into an overflow menu. A Task chat's identity leads the column under stock bars, as a Chat's does,
-and stays centered with custom chrome.
+Home's list column at regular width is the desktop sidebar, section for section
+(`HomeSidebarSections`, `HomeSidebar` in HausAppModel, after `capy-shell/sidebar-layout.ts`): Captains
+(the avatar grid, `+` New Captain), Projects (`#all` first, then every other Channel in the Chat list's
+order, `+` New project), Tasks (active ones, those needing the reader first, then the newest), People
+(DMs with a person). Tasks and People show only when they hold anything. Home's rail lists the
+Captains, then the Projects in that order. Compact iPhones and the outer display keep Recent and Tasks.
+
+In the list column under stock bars (`\.isListColumn`, set by `AdaptiveSplitView`), each list's
+header is its title leading and exactly one button. `hausScreenTitle` puts a 20 pt semibold title
+(`densePageTitle`) in the toolbar's leading slot with an empty principal, so it never centers and never
+jumps when the list scrolls, as the system's large title did. The header button is `ColumnHeaderButton`:
+a plain 17 pt glyph in a 32 pt box with a 44 pt touch area and no glass. Projects keeps New project,
+Tasks keeps New task, You has none, and Search keeps its own field with no bar. Home has no title:
+`homeHeader` leads with the Haus ghost (21 pt, iridescent, drifting `lively` while any Captain works),
+as the web sidebar's titlebar strip does, and its one button is compose. Under stock bars New Captain is
+a `+` on a Captains label over the grid (`SidebarSectionLabel`), where the web sidebar's Captains section
+carries it. On the Duo's outer display (stock bars, stacked) titles keep the 17 pt phone title but lead
+the bar instead of centering. With custom chrome the title stays the centered 17 pt title and Home keeps
+its `+`. A Task chat's identity leads the column under stock bars, as a Chat's does, and stays centered
+with custom chrome.
+
+The list column draws at the dense scale wherever `\.isDenseList` holds (the list column under stock
+bars), with the desktop sidebar's anatomy (`apps/website/src/features/capy-shell`) at touch sizes
+(`HausDensity`, `DenseListRow`, `ListRowInsets.swift`):
+- Rows: a 24 pt mark, 12 pt to a 14 pt label (medium when unread or selected), a 6 pt unread dot in a
+  16 pt slot; 32 pt one-line and 50 pt two-line, touching, the fill 12 pt in from the column with the
+  mark 4 pt inside it. A tap anywhere across the row, out to the column's edges, opens it. Home's sections and the Projects tab are one line, as the sidebar is: a
+  Project leads with its colored `ChannelIconBox`, a Task with its 18 pt disc. The Tasks tab and Search
+  keep a 13 pt subtitle (a Task's Project and model, its age trailing).
+- Section labels: 14 pt medium in the muted ink, 28 pt tall, 18 pt below the section before and 4 pt
+  over their rows; Home drops the Tasks count, as the sidebar does.
+- Filter chips: 30 pt, flat (the label at 10% with a 0.5 pt edge when selected, the tertiary fill when
+  not), 13 pt, 6 pt apart, with a 16 pt trailing fade under any stock bars. Search's field is 36 pt, flat
+  on the secondary fill with 10 pt corners and a Cancel beside it while in use.
+- You: the hub's groups lose their cards, separators and chevrons and draw as plain rows (17 pt glyphs).
+
+The New Task screen (`NewTaskScreen`, route `.newTask`) is the split's way to start a Task: an empty
+transcript with the Ask anything chips (Project, Machine, model) and the "Start a Task" composer in
+the bottom safe-area inset, so the system lifts them with the keyboard. At regular width it is the
+desktop App's Home composer instead (`AskAnythingComposer.brief()`), under a leading 20 pt "New Task"
+title: one column at most 576 pt wide set a little above the pane's middle, the Project as an inline
+select (mark, name, chevron, no capsule) over `NewTaskPromptCard`, a 16 pt card at least 112 pt tall
+whose toolbar holds the Machine and model inline selects and Start. It and the sheet draw the
+same `AskAnythingComposer` over one draft (`AskAnythingDraft`, owned by `AuthenticatedHausView`), so
+leaving either keeps the text and picks, and both start through `AskAnythingPlan` and `task.start`.
+A start from the screen replaces it with the Task chat in the tab that held it
+(`HausRouter.openStartedTask`); the sheet's start opens the Task as from outside. Selecting a row
+leaves the screen. Folded, it stays on the tab's stack and Back pops it.
 
 Task mode: a Task's preview card opens through `InAppReferenceRoutes.openTaskCard`, which calls
 `HausRouter.open(_:from: .taskCard)`. That pushes the `.task` route over the conversation on top
@@ -836,23 +928,20 @@ shares (`\.taskPaneEdge`). A conversation alone keeps to the larger side of an a
   draft (`.task(id)`, `chat.send` to the Task's chat, steer by default) until the chip's × calls
   `release`. Opening the card again calls `aim` and brings the chip back. The chip and an inline
   reply never share the composer: Reply calls `release`, and the chip coming back drops the reply
-  (`ChatScreenView+Reply.swift`). The chip sits inside the
-  pill after the plus (`ComposerLeadingControls`), and the field's width is measured from that
-  leading group.
+  (`ChatScreenView+Reply.swift`). The chip follows the plus (`ComposerLeadingControls`); at regular
+  width that is always the card's bottom tier, so the field keeps the whole top row.
 - `taskModeChrome`: its bar shows only the Task's More menu (`TaskChatMenu`), and
   `\.chatHeaderYieldsToolbar` drops the conversation's own items. There is no Stop, as on the web
   App; interrupting is a later delivery choice in the composer.
 
 Half open like a book with no Task, `AdaptiveSplitView` reads the fold over the whole split and
-gives the full list the width up to it (`ListColumnLayout.foldedWidth`: the column's min, ideal and
-max all set to the fold's leading edge), pads the list's rows 28 pt off it, hides the edge handle,
-and shows the full list whatever the stored `ListColumn` says, without writing it. The system keeps a
-column's width when its range changes, so opening again fixes the column at its pre-fold width until
-it is drawn there (`ListColumnWidth`). The system's own visibility writes never move a column Haus
-holds at the fold or beside a Task, except to bring back a hidden one
-(`ListColumnLayout.acceptsSystemVisibility`). Custom chrome
-keeps clear of a fold running across it: the rail's marks scroll above it with Show list below
-(`ListRailFold`), and the handle's grip and touch area keep to the larger side
+gives the full list the width up to it (`ListColumnLayout.foldedWidth`, the column's fixed width
+while folded), pads the list's rows 28 pt off it, removes the edge's touch area,
+and shows the full list whatever the stored `ListColumn` says, without writing it. Opening again
+returns the column to `ListColumnLayout.fullWidth`. The system's own visibility writes are refused
+and the split redrawn, so they never move the column. Custom chrome
+keeps clear of a fold running across it: the rail's marks scroll above it with the ghost below
+(`ListRailFold`), and the edge's touch area keeps to the larger side
 (`ListColumnLayout.handleSpan`). The composer, chip, jump pills and Task pane controls sit inside
 panes that already keep clear. Bars are the system's.
 
@@ -900,10 +989,45 @@ Conversations ask for `.toolbarVerticalCompressionBehavior(.prefersToolbarItems)
 Task's More act on what is being typed while the tab bar can wait. `KeyboardInsetSample` measures
 from the reading view's own bottom and only the part of the home-indicator inset it reaches, so a
 conversation ending at a fold above the keyboard keeps its composer where it is. At regular width
-the mention card stays list-column wide (330 pt) at the composer's leading edge.
+the mention card stays list-column wide (330 pt) at the composer's leading edge, on the flat
+surface at the large radius, at most 180 pt tall.
 
-`TaskPaneView` has no composer. Its header shows the starter (the crew Captain, else the person),
-the activity pill and Close (`closeSidePane`), then the title and an Activity | Files segment.
+At regular width (`\.isDenseDetail`, the horizontal size class) the detail side draws at the dense
+scale in `HausDensity` (`HausUI/Kit/HausDensity.swift`); compact iPhones and the Duo's outer display
+keep the phone look. The structure and treatments follow the desktop App (`apps/website/src/features/chats`,
+`tasks/preview`, `capy-shell/home-composer.tsx`); the Duo visual spec sets the sizes. Every transcript, a
+Captain DM's and a Task's included, is `TranscriptStyle.stream` (`TranscriptStyle.atWidth(isDense:)`,
+decided by `MessageTimelineView` and `TaskChatView` because table cells don't inherit the environment):
+the desktop roster, one left-aligned stream with the reader's own messages in it and no bubbles. A row
+is a 24 pt avatar, the author (13.5 pt semibold) and time (12 pt, muted) 8 pt apart on one line, then
+the 14.5 pt body on 20.5 pt lines (`RichMessageTextAppearance.isDense`, `RichMessageLineHeight.denseBody`).
+Rows of one author within three minutes continue the block 4 pt apart; blocks are 14 pt apart. The
+avatar's presence dot shows only while that Captain works. An inline reply leads its row as one 20 pt
+`InlineReplyStrip` at the body column, with the desktop's elbow from the author's avatar to the
+parent's 14 pt mark. Mentions keep the desktop reference look: the mark, the label in its kind's ink
+(a Captain in accent, a person in ink), Medium, and the dotted rule. The row sets `\.denseTranscript`,
+which the cards under it read, all on the desktop's nested surface (`DenseCardSurface`: the card fill
+with a hairline): the Task card (`TaskPreviewCompactLabel`) is the desktop `TaskPreviewBlock`, the disc
+and title, then "N messages" (nothing at zero), unread in accent and a chevron, then the latest replies
+one line each, and one 44 pt row when there are none; a page card is 46 pt with a 28 pt tile and
+"Page" or "Page · name" under its title; a file card is 46 pt with a 28 pt tile. The Chat header is a
+48 pt band (`chatHeaderBar`): the 20 pt mark and the 15 pt semibold title leading, on the canvas at
+94% over the bar material with a hairline under it, and no dissolve runway. Its toolbar says what it
+does: Files is `tray.full`, a Captain's call is Voice call (`waveform`). The composer
+(`ComposerMetrics.dense`) rests at 44 pt with 16 pt corners, 12 pt in from the pane, on a flat card
+at 96% over the canvas with a hairline edge (`ComposerFlatSurface`) over a 28 pt fade into the canvas
+(`composerScrim`); its text is 14.5 pt up to five lines, and send is a 28 pt circle in a 36 × 44 pt
+touch area. Beside a Task the composer is always the two-tier card and keeps that card's height clear
+of the newest row, so the field has the top row and the Task chip takes the bottom tier at its full
+title, capped before send (`ComposerControlLayout` proposes the leading controls the width left of
+send).
+
+`TaskPaneView` has no composer. Its 48 pt header shows the starter (the crew Captain, else the person)
+at 20 pt, the desktop's soft activity chip (24 pt: accent while it works, caution when it needs you,
+critical after a failure, neutral otherwise) and a plain Close (`closeSidePane`), then the 16 pt title
+(two lines at most) and the desktop agent panel's tabs: Activity | Files on a transparent strip, the
+shown tab on the default fill in a 28 pt rounded rectangle (`TaskPaneTabStrip`). Settled turns are
+42 pt nested-surface rows (`TurnEarlierRows`, `\.denseTurnRows`).
 Activity is `TurnDetailsCaptainSection` for the Task's agent, read through the turn details source
 (`agent.turns`, live runs from `agent.onActivity`); a turn or step opens the turn details sheet.
 Files is `artifact.list` with `creator: {agent: task.agentId}` and `recursive`, the files the
@@ -926,7 +1050,7 @@ origin (`contentOffset == -contentInset.top`), so a stranded viewport is unrepre
 page lands settled with no assertion, measurement error is pushed to the far (visually top) end
 where it is invisible, history prepends grow the table beyond the viewport without moving it, and a
 transcript shorter than the screen sits on the composer because rows stack from the table's origin.
-A growing bottom inset — the composer expanding, the keyboard rising — lifts a resting viewport
+A growing bottom inset — the keyboard rising, an inline reply arriving — lifts a resting viewport
 with the newest message still visible, which is the keyboard behavior the product wants, for free.
 
 What remains above the substrate is intent, not position management. `TranscriptListUpdate`
@@ -1002,8 +1126,10 @@ stay times of day.
 `TranscriptRowGrouping` owns the App's `markRepeatedReplyReferences` rule: a reply from the same
 author to the same parent as the row above skips the line and joins that row's block, so an
 acknowledgment and its follow-up read as one answer. A shown reference always opens a new identity
-block, and a plain message never joins a reply's block. The composer states the pending target as
-"Replying to **Name**" with a cancel control, and lets go of it the moment the reply is sent —
+block, and a plain message never joins a reply's block. The composer states the pending target inside
+its own opaque card, as the desktop composer does: "Replying to **Name**" over a one-line quote of the
+message, with a cancel control. The card holds its two tiers while a reply leads it and the transcript
+reserves that height, so the reply never sits over message text. It lets go of the reply the moment it is sent —
 the reply is already in the transcript — taking it back only when nothing left the composer.
 
 There are no Workers or cloud agent hand-off ([ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md)):
@@ -1039,8 +1165,10 @@ seams.
 The Tasks tab (`TaskListScreen`) shows the web Tasks page's chips: My tasks (active Tasks the reader
 started), All tasks, and Archived. `TaskListSections` groups an active list by activity, Needs you
 first, and lists Archived flat; rows run newest first with the Project, `Machine · model`, and age,
-and an unread Task chat wears a dot. Its `+` and Home's "Ask anything" accessory (a compose button
-with stock chrome) start a Task with
+and an unread Task chat wears a dot. In the dense list column a row is the title with its age on the
+title's line over the Project; the model is in the Task chat's header. Its `+` and Home's "Ask anything" accessory (a compose button
+with stock chrome, which beside a split list opens the New Task screen instead of the sheet) start a
+Task with
 `task.start` (`AskAnythingPlan`): a Project, a Machine (the Project's default first), a model from the
 runner catalog, and the text as the first message. The Project picker, like the web Home composer's
 and New Captain's home picker, offers only joined Channels other than `#all` that have a live
@@ -1052,7 +1180,7 @@ A Task opens as one push on the tab's navigation stack, from the Tasks tab, Home
 a chip, its Unread row, or a push. Until the Store holds a record that says whether the Task has a
 Chat, the screen is blank rather than guessing. A Task with a Chat opens as `TaskChatView`: the Chat
 timeline's own rows and the iPhone composer, under a centered header with the activity disc, the
-title, and the activity (or the connection state while the link is down). Its `…` menu (`TaskChatMenu`)
+title, and the activity and model (or the connection state while the link is down). Its `…` menu (`TaskChatMenu`)
 renames, copies the `[title](task://id)` reference, follows or stops following, archives or restores,
 and opens the origin. Its pull requests and files open from the Work pill. A message sent there reaches
 the Task's agent as steer, `chat.send`'s default delivery; the phone sends no delivery mode. A quiet
@@ -1071,9 +1199,11 @@ or DM at the message; `TaskMention.place` names that Channel or DM, so a row rea
 `DM`. A Reminder anchored on a Task's own Chat opens that Task.
 
 A Channel Message an Agent started Tasks from shows each one under it (`TaskPreviewStack`, one
-`TaskPreviewCard` per Task) at inline density: the disc (active or archived) and the title, which
+`TaskPreviewCard` per Task) at inline density: the disc and the title, which
 wraps rather than truncating, then `9 messages · 2 new` (led by `Archived` once archived), then up to
-three newest messages.
+three newest messages. The disc is the activity of the Task record this client holds
+(`LiveTaskDisc`, which the shell sets; `TasksModel.record` takes the newest version), the record its
+pane and the lists read; with none held it is the preview's active or archived.
 The whole card opens the Task through `InAppReferenceRoutes.openTask`, because hosted rows have no
 environment. Previews ride `chat.messages` pages as `tasks`; a preview this build cannot read drops
 itself, never the page. When an event says a previewed Task changed (a new message, a read, a state
@@ -1101,7 +1231,8 @@ and the active Tasks (`task.listActive`). Each stays nil until its first load, s
 unread" is never confused with "not yet known". Captain tiles open each Captain's shared chat
 (`kind: captain`, read from `chat.list`; the tile's unread dot is that chat's). Recent (with Mark Read
 on a row's long press) and Tasks render from them; Recent fills with DMs and the Captain chats the
-person joined (`captainChat.member`); unread shows as row dots, never counts, and archived
+person joined (`captainChat.member`). At regular width Home's list column drops Recent for the desktop
+sidebar's Projects, Tasks and People sections (`HomeSidebarSections`). Unread shows as row dots, never counts, and archived
 Projects restore from Projects. The Inbox page, its sidebar row, and the **Active this week** card
 (with its `stats.live` read) are retired. The app icon badge is the Server's cross-Server
 `chat.unreadChatCount`, the number push puts on `aps.badge`.
@@ -1306,7 +1437,8 @@ dismisses it, so nothing behind the card resettles while a portal is open. The p
 changes the composer's shape: the plus button on a collapsed composer opens the source menu over the
 pill without expanding it. Focus alone keeps the one-line pill, as ChatGPT's does: the composer grows
 into the card only when a focused draft needs a second line at the pill's field width
-(`MessageComposerView.shouldExpand`), or when an attachment lands in its strip. What can still pull the keyboard out mid-portal is a system
+(`MessageComposerView.shouldExpand`), or when an attachment lands in its strip. The card grows up
+over the transcript rather than lifting it (`ComposerFloat`). What can still pull the keyboard out mid-portal is a system
 surface, such as a first-run Photos or Camera permission alert; for that case the Chat screen freezes
 the keyboard bottom inset it lays out against (`ComposerPortalFreeze`), so the transcript and composer
 stay pixel-static for the portal's whole lifecycle and the keyboard is restored on close only if it

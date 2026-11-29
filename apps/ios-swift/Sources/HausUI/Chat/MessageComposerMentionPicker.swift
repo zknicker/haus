@@ -53,7 +53,10 @@ struct MessageComposerMentionPicker: View {
         // `maxHeight`, never a fixed `height`: the card is the one flexible thing in the composer
         // stack, so a screen too short for the whole cap shrinks the list instead of pushing the
         // input down behind the keyboard.
-        .frame(maxHeight: MentionPickerLayout.listHeight(of: sections))
+        .frame(maxHeight: min(
+            MentionPickerLayout.listHeight(of: sections),
+            sizeClass == .regular ? HausDensity.pickerMaxHeight : .infinity
+        ))
         .background {
             GeometryReader { geometry in
                 Color.clear
@@ -65,7 +68,11 @@ struct MessageComposerMentionPicker: View {
         // straight edge, so the card dissolves its own bottom rather than clipping it.
         .mask(alignment: .top) { bottomFade(isScrollable) }
         .padding(.vertical, MentionPickerLayout.cardVerticalPadding)
-        .composerGlassSurface(cornerRadius: ComposerSurfaceMetrics.restingCornerRadius)
+        .composerSurface(
+            cornerRadius: sizeClass == .regular ? HausDensity.radiusLarge : ComposerSurfaceMetrics.restingCornerRadius,
+            isFlat: sizeClass == .regular,
+            opacity: HausDensity.pickerOpacity
+        )
         .frame(maxWidth: MentionPickerLayout.maxCardWidth(isRegularWidth: sizeClass == .regular), alignment: .leading)
     }
 

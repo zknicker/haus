@@ -89,6 +89,7 @@ private final class KeyboardInsetView: UIView {
     private let probe = UIView()
     private var reportedInset: CGFloat?
     private var announcedAnimationEnd: TimeInterval = 0
+    private var guideTracking = KeyboardGuideTracking()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -97,6 +98,7 @@ private final class KeyboardInsetView: UIView {
         probe.translatesAutoresizingMaskIntoConstraints = false
         probe.isUserInteractionEnabled = false
         addSubview(probe)
+        KeyboardAnnouncement.shared.listen()
         // The probe's top is pinned to the guide, so every guide move — animated or tracked —
         // invalidates this view's layout and lands in `layoutSubviews`.
         NSLayoutConstraint.activate([
@@ -117,21 +119,22 @@ private final class KeyboardInsetView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// The announced frame is reported straight away, on the keyboard's own curve. The guide alone
-    /// back swipe with its keyboard up — and its last mid-flight reading would hold the composer in
-    /// the air. An announcement made while this screen is off the window is picked up from the
-    /// guide when it returns (`didMoveToWindow`).
+    /// The announced frame is reported straight away, on the keyboard's own curve. An
+    /// announcement made while this screen is off the window is picked up when it returns
+    /// (`didMoveToWindow`).
     @objc private func keyboardWillChangeFrame(_ note: Notification) {
         let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0
         announcedAnimationEnd = CACurrentMediaTime() + duration + 0.05
+        guideTracking.announce()
         guard let window,
               let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
         else { return }
-        let bottom = convert(bounds, to: window).maxY
+        let screen = (note.object as? UIScreen) ?? window.screen
+        KeyboardAnnouncement.shared.frame = KeyboardAnnouncedFrame(frame: end, screenBounds: screen.bounds)
         let inset = KeyboardInsetSample.inset(
-            screenBottom: bottom,
-            keyboardTop: window.convert(end, from: nil).minY,
-            bottomSafeArea: KeyboardInsetSample.bottomSafeArea(of: window, below: bottom),
+            screenBottom: bounds.maxY,
+            keyboardTop: screen.coordinateSpace.convert(end, to: self).minY,
+            bottomSafeArea: KeyboardInsetSample.bottomSafeArea(of: window, below: convert(bounds, to: window).maxY),
             isEditing: KeyboardResponderProbe.current() != nil
         )
         report(inset, isAnimated: true)
@@ -142,12 +145,24 @@ private final class KeyboardInsetView: UIView {
         if window != nil { setNeedsLayout() }
     }
 
+    /// The guide follows a finger through an interactive dismissal, but on the Duo's inner
+    /// display it reads as no keyboard for good once the split's columns change under it, and
+    /// a screen mounted under a keyboard already up never sees one. The announced frame settles
+    /// both (`KeyboardGuideTracking`). A frame announced on another screen, before a rotation or
+    /// a fold, settles nothing.
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let window else { return }
+        let screen = window.screen
+        let announced = KeyboardAnnouncement.shared.frame?.frame(onScreen: screen.bounds)
+        let keyboardTop = guideTracking.keyboardTop(
+            guide: keyboardLayoutGuide.layoutFrame.minY,
+            announced: announced.map { screen.coordinateSpace.convert($0, to: self).minY },
+            hidden: bounds.maxY - safeAreaInsets.bottom
+        )
         let inset = KeyboardInsetSample.inset(
             screenBottom: bounds.maxY,
-            keyboardTop: keyboardLayoutGuide.layoutFrame.minY,
+            keyboardTop: keyboardTop,
             bottomSafeArea: KeyboardInsetSample.bottomSafeArea(of: window, below: convert(bounds, to: window).maxY),
             isEditing: KeyboardResponderProbe.current() != nil
         )
@@ -174,6 +189,31 @@ extension KeyboardInsetSample {
     @MainActor
     static func bottomSafeArea(of window: UIWindow, below viewBottom: CGFloat) -> CGFloat {
         bottomSafeArea(windowInset: window.safeAreaInsets.bottom, windowBottom: window.bounds.maxY, viewBottom: viewBottom)
+    }
+}
+
+/// The keyboard frame the last keyboard notification announced, kept for every reader so one
+/// mounted under a keyboard already up still knows where it is.
+@MainActor
+private final class KeyboardAnnouncement {
+    static let shared = KeyboardAnnouncement()
+    var frame: KeyboardAnnouncedFrame?
+    private var observer: NSObjectProtocol?
+
+    func listen() {
+        guard observer == nil else { return }
+        observer = NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardWillChangeFrameNotification,
+            object: nil,
+            queue: .main
+        ) { note in
+            guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+                  let screen = note.object as? UIScreen
+            else { return }
+            MainActor.assumeIsolated {
+                KeyboardAnnouncement.shared.frame = KeyboardAnnouncedFrame(frame: end, screenBounds: screen.bounds)
+            }
+        }
     }
 }
 

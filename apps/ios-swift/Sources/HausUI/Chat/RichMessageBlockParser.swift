@@ -18,13 +18,22 @@ public enum RichMessageBlockParser {
         let lines = content.split(separator: "\n", omittingEmptySubsequences: false)
         var blocks: [RichMessageBlock] = []
         var index = 0
+        var blankRun = 0
 
         while index < lines.count {
             let line = lines[index]
             if line.trimmingCharacters(in: .whitespaces).isEmpty {
+                blankRun += 1
                 index += 1
-            } else if !mayOpenBlock(line) {
-                blocks.append(paragraph(lines: lines, from: &index, resolve: resolve))
+                continue
+            }
+            // The App keeps a message's blank lines (`whitespace-pre-wrap`): one
+            // is the gap between paragraphs, and each one past it stays an
+            // empty line leading the next paragraph.
+            let extraBlankLines = blocks.isEmpty ? 0 : max(blankRun - 1, 0)
+            blankRun = 0
+            if !mayOpenBlock(line) {
+                blocks.append(paragraph(lines: lines, from: &index, leadingBlankLines: extraBlankLines, resolve: resolve))
             } else if let fence = CodeFence(opening: line) {
                 blocks.append(codeBlock(fence, lines: lines, from: &index))
             } else if isThematicBreak(line) {
@@ -44,7 +53,7 @@ public enum RichMessageBlockParser {
             } else if listItem(line) != nil {
                 blocks.append(list(lines: lines, from: &index, resolve: resolve))
             } else {
-                blocks.append(paragraph(lines: lines, from: &index, resolve: resolve))
+                blocks.append(paragraph(lines: lines, from: &index, leadingBlankLines: extraBlankLines, resolve: resolve))
             }
         }
 
@@ -56,6 +65,7 @@ public enum RichMessageBlockParser {
     private static func paragraph(
         lines: [Substring],
         from index: inout Int,
+        leadingBlankLines: Int = 0,
         resolve: (MentionPresentationKind, String, String) -> RichReferencePresentation?
     ) -> RichMessageBlock {
         var body: [Substring] = []
@@ -68,7 +78,8 @@ public enum RichMessageBlockParser {
         }
         // A single newline is a line break on both clients — the App renders
         // message Markdown with `remark-breaks` — so the run keeps it.
-        return .paragraph(RichMessageParser.parse(body.joined(separator: "\n"), resolve: resolve))
+        let leading = String(repeating: "\n", count: leadingBlankLines)
+        return .paragraph(RichMessageParser.parse(leading + body.joined(separator: "\n"), resolve: resolve))
     }
 
     // MARK: - Quote

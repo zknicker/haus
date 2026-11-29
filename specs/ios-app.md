@@ -48,7 +48,8 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
 - **Navigation:** each tab owns one `NavigationStack`. Interactive back restores the previous screen's scroll
   position.
 - **Home:**
-  - The `+` starts a new Captain, for Owners and Admins.
+  - The `+` starts a new Captain, for Owners and Admins. Beside the detail column (iPhone Duo) it is the `+` on the
+    Captains label instead.
   - Captain tiles open the Captain chat. They show a working badge from live activity and an unread dot while the
     Captain chat is unread. A stopped or away Captain's name dims. Long-press offers the profile and automations.
   - Recent lists every unread Chat and every followed Task chat with unread messages, then the newest DMs and the
@@ -69,8 +70,9 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
     archived, and has an activity: Needs you, Working, Waiting, Failed, or Idle, with the web App's words.
   - The tab's chips are the web Tasks page's: My tasks (active Tasks the person started), All tasks, and Archived
     (`task.list` with `archived`). Active lists group by activity, Needs you first; Archived lists flat. Rows are
-    newest first, with the Project, `Machine · model`, and age. The `+` opens "Ask anything".
-  - The Task chat's header shows the activity disc, the title, and the activity. Its `…` menu renames
+    newest first, with the Project, `Machine · model`, and age (at regular width the Project, with the age on the
+    title's line). The `+` opens "Ask anything" (the New Task screen beside the detail column).
+  - The Task chat's header shows the activity disc, the title, and the activity and model. Its `…` menu renames
     (`task.update`), copies the `[title](task://id)` reference, follows or stops following, and archives or
     restores (`task.archive`, `task.unarchive`, which starts no turn). A message sent there reaches the Task as
     steer, `chat.send`'s default, and a message to an archived Task unarchives it.
@@ -102,6 +104,7 @@ holds its own navigation state.
 | `driveFile(path)` | the current tab | Sandboxed preview for HTML. |
 | `settings(SettingsRoute)` | You | |
 | `projectSettings(projectId)` | Projects | A Project's name, key, and default Machine. |
+| `newTask` | the current tab | A Task not started yet, beside a split list. The started Task replaces it. |
 
 A route opened from inside a tab pushes onto that tab's stack. A route opened from outside (push, deep link) selects
 its tab and replaces that tab's stack with the route on top of the tab's root.
@@ -220,13 +223,23 @@ Layout follows size classes and the system's bar placement, never orientation or
     in landscape).
   - `HausBottomChrome` is drawn only on compact displays with horizontal bars.
   - Nothing Haus draws spans more than one pane.
-- **Ask anything:** on vertical bars and at regular width, it is the list column's compose button.
+- **Ask anything:** on vertical bars and at regular width, it is the list column's compose button. At regular width
+  compose (and the Tasks `+`, the rail's compose and Search's New task) opens a New Task screen in the detail column
+  instead of the sheet: an empty transcript with the Project, Machine and model chips over the "Start a Task"
+  composer, which rides the keyboard. Sending starts the Task and replaces the screen with its chat. Selecting a
+  row leaves it, and on the outer display Back pops it. It shares the sheet's draft.
+- **List column header:** the title leads in the toolbar row at one size whether the list is scrolled or not, with
+  exactly one button: compose on Home, New project on Projects, New task on Tasks, none on You. Search keeps its own
+  field. Home shows the Haus ghost instead of a title, as the desktop sidebar does, and New Captain is the `+` on
+  its Captains label.
 - **Toolbar items** carry a title and a symbol. A detail column's items share one capsule. Search lives only in
   the Search tab.
 - **Inner display, fully open** (regular × regular):
   - A list column leads and a detail column trails. The list column is flush with the screen edges, its controls
     sit at its top, and the detail column owns its composer.
-  - Dragging the list column's edge snaps it to full width, a 76 pt icon rail of recent conversations, or hidden.
+  - Dragging the list column's edge snaps it to full width, a 76 pt icon rail, or hidden. The edge shows no
+    grabber. Home's rail shows every Captain and then the Projects. The other tabs' rails show their own rows, and
+    the Tasks rail shows active Tasks only.
 - **Task mode:**
   - A Task opened from its card in a conversation opens beside that conversation. The two get equal panes meeting
     at the fold, and the list steps aside to the rail.

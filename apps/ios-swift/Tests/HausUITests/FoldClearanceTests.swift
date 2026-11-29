@@ -49,7 +49,7 @@ struct FoldClearanceTests {
 
     @Test func theRailsMarksStopAboveAFoldRunningAcrossIt() {
         let across = Fold(direction: .horizontal, span: 440...460, isActive: true)
-        #expect(ListRailFold.gap(height: 900, fold: across) == 414)
+        #expect(ListRailFold.gap(height: 900, fold: across) == 432)
         #expect(ListRailFold.gap(height: 900, fold: book) == 0)
         #expect(ListRailFold.gap(height: 900, fold: Fold(direction: .horizontal, span: 440...460, isActive: false)) == 0)
     }
@@ -69,7 +69,7 @@ struct FoldClearanceTests {
     }
 
     @Test func theMentionCardStaysListWideBesideTheList() {
-        #expect(MentionPickerLayout.maxCardWidth(isRegularWidth: true) == ListColumnLayout.fullIdealWidth)
+        #expect(MentionPickerLayout.maxCardWidth(isRegularWidth: true) == ListColumnLayout.fullWidth)
         #expect(MentionPickerLayout.maxCardWidth(isRegularWidth: false) == .infinity)
     }
 }

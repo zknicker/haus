@@ -25,6 +25,12 @@ export const taskActivitySql = sql<TaskActivity>`case
         where delivery.agent_id = ${tasksTable.agentId} and delivery.active_run_id is not null
     ) then 'working'
     when exists (
+        select 1 from agent_delivery delivery
+        where delivery.agent_id = ${tasksTable.agentId}
+            and delivery.consecutive_failures > 0
+            and (delivery.paused_at is not null or delivery.retry_after > now())
+    ) and not ${taskNeedsYouSql} then 'failed'
+    when exists (
         select 1 from agent_inbox item
         where item.agent_id = ${tasksTable.agentId} and item.state = 'queued' and item.run_id is null
     ) then case

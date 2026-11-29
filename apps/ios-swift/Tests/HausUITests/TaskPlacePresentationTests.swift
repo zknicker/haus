@@ -51,7 +51,8 @@ struct TaskPlacePresentationTests {
         #expect(presentation.messagesLabel == "9 messages")
         #expect(presentation.unreadLabel == "2 new")
         #expect(presentation.summaryLine == "9 messages · 2 new")
-        #expect(presentation.accessibilityLabel == "Open task, Rate-limit, Active, 9 messages, 2 new")
+        #expect(presentation.accessibilityLabel(presentation.disc) == "Open task, Rate-limit, Active, 9 messages, 2 new")
+        #expect(presentation.accessibilityLabel(.active(.failed)) == "Open task, Rate-limit, Failed, 9 messages, 2 new")
     }
 
     @Test func anArchivedQuietPreviewSaysSo() {

@@ -121,6 +121,22 @@ enum ComposerDraftText {
         return pieces
     }
 
+    /// A draft of several lines as the resting pill's one line: its words with
+    /// each chip as its label and every line break as a space, so the pill
+    /// truncates the whole draft rather than showing only its first line.
+    static func collapsed(markdown: String, options: [MentionOptionPresentation]) -> String {
+        pieces(markdown: markdown, options: options)
+            .map { piece in
+                switch piece {
+                case .text(let words): words
+                case .chip(_, let reference): reference.label
+                }
+            }
+            .joined()
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+    }
+
     /// The text the field shows. Each chip is the transcript's reference run
     /// with its Markdown attached; the words around it are plain body text.
     static func attributed(

@@ -15,6 +15,7 @@ struct WorkListRow<Lead: View, Meta: View>: View {
 
     @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 60
     @ScaledMetric(relativeTo: .body) private var titleLineHeight: CGFloat = 22
+    @Environment(\.isDenseList) private var isDense
 
     init(
         title: String,
@@ -27,6 +28,15 @@ struct WorkListRow<Lead: View, Meta: View>: View {
     }
 
     var body: some View {
+        if isDense {
+            DenseListRow(title: title, lead: lead, subtitle: meta)
+                .accessibilityElement(children: .combine)
+        } else {
+            regular
+        }
+    }
+
+    private var regular: some View {
         HStack(alignment: .top, spacing: 0) {
             lead()
                 .frame(width: 28, height: titleLineHeight, alignment: .leading)
@@ -63,11 +73,14 @@ struct WorkListSection<Content: View>: View {
         self.content = content
     }
 
+    @Environment(\.isDenseList) private var isDense
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionCountLabel(title, count: count)
-                .padding(.top, 28)
-                .padding(.bottom, 10)
+                .padding(.top, isDense ? HausDensity.sectionTop : 28)
+                .padding(.bottom, isDense ? HausDensity.sectionLabelGap : 10)
+                .padding(.horizontal, isDense ? HausDensity.rowPadding : 0)
             content()
         }
     }

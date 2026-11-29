@@ -67,8 +67,11 @@ public struct SearchTabView: View {
         }
     }
 
+    /// A hit in a Task's chat opens in its Task: the app keeps that chat with
+    /// the Task, not in the chat directory, and only lists the hit once it
+    /// holds the Task.
     private func openMessage(_ result: MessageSearchResultPresentation) -> Bool {
-        guard chats.contains(where: { $0.id == result.chatID }) else { return false }
+        guard result.chatKind == .task || chats.contains(where: { $0.id == result.chatID }) else { return false }
         onSelectMessage(result)
         return true
     }

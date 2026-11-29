@@ -87,14 +87,15 @@ public struct ProjectsFilter: Hashable, Sendable {
         self.captainID = captainID
     }
 
-    /// `#all` stays last and ignores the Captain filter: everyone is in it.
+    /// Keeps the rows' order, `#all` first as the desktop sidebar has it.
+    /// `#all` ignores the Captain filter: everyone is in it.
     public func apply(_ rows: [ProjectRowPresentation]) -> [ProjectRowPresentation] {
         let shown = rows.filter { row in
             guard scope == .joined || row.isUnread else { return false }
             guard let captainID, !row.isAll else { return true }
             return row.captains.contains { $0.id == captainID }
         }
-        return shown.filter { !$0.isAll } + shown.filter(\.isAll)
+        return shown.filter(\.isAll) + shown.filter { !$0.isAll }
     }
 
     public var isNarrowed: Bool {

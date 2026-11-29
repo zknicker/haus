@@ -4,65 +4,113 @@ import HausUI
 import SwiftUI
 
 /// The list column's state, kept per Server, and the rail each tab draws in
-/// its place (specs/ios-app.md, iPhone Duo). Search has no rail.
+/// its place (specs/ios-app.md, iPhone Duo). Every rail leads with the
+/// Captains; Search has no rail.
 extension AuthenticatedHausView {
-    var listColumn: Binding<ListColumn> {
+    /// Each tab's own column: one value per tab, so a tab with no rail never
+    /// inherits another's and hiding one list leaves the others.
+    func listColumn(_ tab: HausTab) -> Binding<ListColumn> {
         let columns = store.lifecycle.listColumns
         let serverID = store.activeServer?.id
         return Binding(
-            get: { columns.column(serverID: serverID) },
+            get: { columns.column(serverID: serverID, tab: tab) },
             set: { column in
                 guard let serverID else { return }
-                withAnimation(.smooth(duration: 0.3)) { columns.save(column, serverID: serverID) }
+                withAnimation(.smooth(duration: 0.3)) { columns.save(column, serverID: serverID, tab: tab) }
             }
         )
     }
 
-    @ViewBuilder
+    /// A Task's mark is its Project's, which needs `project.list`.
     func rail(_ tab: HausTab) -> some View {
+        railMarks(tab).task {
+            if store.projects.projects == nil { await store.projects.load() }
+        }
+    }
+
+    @ViewBuilder
+    private func railMarks(_ tab: HausTab) -> some View {
         switch tab {
         case .home:
-            ListRail(items: homeRail, onCompose: askAnything, onSelect: openHomeRow)
+            ListRail(
+                groups: ListRails.conversations(
+                    captains: store.captainTiles,
+                    projects: store.homeSidebar?.projects ?? [],
+                    filter: nil,
+                    selected: railTarget(tab)
+                ),
+                onCompose: askAnything,
+                onSelect: openRailTarget
+            )
         case .projects:
             ListRail(
-                items: ListRails.projects(store.projectRows, selectedChatID: selectedChatID(.projects)),
+                groups: ListRails.conversations(
+                    captains: store.captainTiles,
+                    projects: store.projectRows,
+                    filter: projectsFilter,
+                    selected: railTarget(tab)
+                ),
                 onCompose: askAnything,
-                onSelect: { router.open(route(forChatID: $0)) }
+                onSelect: openRailTarget
             )
         case .tasks:
             ListRail(
-                items: ListRails.tasks(
-                    store.taskListContent(for: router.tasksView),
+                groups: ListRails.tasks(
+                    captains: store.captainTiles,
+                    projects: store.projectRows,
+                    content: store.taskListContent(for: router.tasksView),
                     view: router.tasksView,
-                    selectedTaskID: selectedTaskRail
+                    selected: railTarget(.tasks)
                 ),
                 onCompose: askAnything,
-                onSelect: { router.open(.task(taskID: $0, messageID: nil)) }
+                onSelect: openRailTarget
             )
         case .you:
-            ListRail(items: youRail, onCompose: nil, onSelect: { router.open(YouStack.route($0)) })
+            ListRail(groups: youRail, onCompose: nil, onSelect: openRailTarget)
         case .search:
             EmptyView()
         }
     }
 
-    private var homeRail: [ListRailItem<HomeRowTarget>] {
-        let working = Set(store.captainTiles.filter(\.isWorking).map(\.id))
-        return ListRails.home(store.homeRecentRows ?? [], workingCaptainIDs: working, selected: selectedHomeTarget)
-    }
-
-    private var youRail: [ListRailItem<SettingsRoute>] {
+    private var youRail: [[ListRailItem]] {
         guard let data = store.settingsData else { return [] }
-        return ListRails.you(data, selected: YouStack.row(selection: railSelection(.you)))
+        let selected = YouStack.row(selection: railSelection(.you)).map(ListRailTarget.settings)
+        return ListRails.you(data, captains: store.captainTiles, selected: selected)
     }
 
     private var askAnything: () -> Void {
-        { router.present(.askAnything) }
+        { router.composeTask() }
+    }
+
+    /// A Captain opens its DM and a Project its Chat from any tab's rail; a
+    /// settings row selects its screen beside You's list.
+    private func openRailTarget(_ target: ListRailTarget) {
+        switch target {
+        case .captain(let agentID): router.open(.captain(agentID: agentID))
+        case .chat(let chatID): router.open(route(forChatID: chatID))
+        case .settings(let route): router.open(YouStack.route(route))
+        }
     }
 
     private func railSelection(_ tab: HausTab) -> HausRoute? {
         guard case let .split(selection, _, _) = router.panes(tab) else { return nil }
         return selection
+    }
+
+    /// The mark for what the detail shows. A Task has no mark of its own, so
+    /// its Project's mark holds the selection.
+    private func railTarget(_ tab: HausTab) -> ListRailTarget? {
+        switch railSelection(tab)?.conversation {
+        case .captain(let agentID)?: .captain(agentID)
+        case .chat(let chatID)?: .chat(chatID)
+        case .task(let taskID)?: taskProjectChatID(taskID).map(ListRailTarget.chat)
+        case nil: nil
+        }
+    }
+
+    private func taskProjectChatID(_ taskID: String) -> String? {
+        guard let projectID = store.tasks.record(taskID: taskID)?.projectID else { return nil }
+        return store.projectRows.first { $0.projectID == projectID }?.chatID
     }
 
     var selectedHomeTarget: HomeRowTarget? {
@@ -72,13 +120,5 @@ extension AuthenticatedHausView {
         case .task(let taskID)?: .task(taskID)
         case nil: nil
         }
-    }
-
-    private func selectedChatID(_ tab: HausTab) -> String? {
-        if case .chat(let chatID)? = railSelection(tab)?.conversation { chatID } else { nil }
-    }
-
-    private var selectedTaskRail: String? {
-        if case .task(let taskID)? = railSelection(.tasks)?.conversation { taskID } else { nil }
     }
 }

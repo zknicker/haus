@@ -46,6 +46,9 @@ public enum HausRoute: Hashable, Sendable {
     case settings(SettingsRoute)
     /// A Project's key and default Machine.
     case projectSettings(projectID: String)
+    /// A Task not started yet: the Project, Machine and model chips over the
+    /// composer, beside a split tab's list.
+    case newTask
 
     /// The tab an outside open lands in. Nil opens in the current tab.
     public var homeTab: HausTab? {
@@ -54,14 +57,14 @@ public enum HausRoute: Hashable, Sendable {
         case .channel, .projectSettings: .projects
         case .task: .tasks
         case .settings: .you
-        case .pullRequest, .work, .driveFile: nil
+        case .pullRequest, .work, .driveFile, .newTask: nil
         }
     }
 
     /// Chat routes give the bottom edge to the composer: no tab bar, no accessory.
     public var isChat: Bool {
         switch self {
-        case .captain, .channel, .dm, .task: true
+        case .captain, .channel, .dm, .task, .newTask: true
         case .pullRequest, .work, .driveFile, .settings, .projectSettings: false
         }
     }
@@ -73,7 +76,7 @@ public enum HausRoute: Hashable, Sendable {
         case let .captain(agentID, _): .captain(agentID)
         case let .channel(chatID, _), let .dm(chatID, _): .chat(chatID)
         case let .task(taskID, _): .task(taskID)
-        case .pullRequest, .work, .driveFile, .settings, .projectSettings: nil
+        case .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask: nil
         }
     }
 

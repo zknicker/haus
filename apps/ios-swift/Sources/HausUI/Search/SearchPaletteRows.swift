@@ -7,8 +7,25 @@ struct SearchPaletteLine<Lead: View>: View {
     @ViewBuilder let lead: () -> Lead
 
     @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 44
+    @Environment(\.isDenseList) private var isDense
 
     var body: some View {
+        if isDense {
+            DenseListRow(title: title, lead: lead, trailing: {
+                if let detail {
+                    Text(detail)
+                        .hausFont(.denseMetadata)
+                        .foregroundStyle(HausPlatformColor.faintInk)
+                        .lineLimit(1)
+                }
+            })
+            .accessibilityElement(children: .combine)
+        } else {
+            regular
+        }
+    }
+
+    private var regular: some View {
         HStack(spacing: 0) {
             lead()
                 .frame(width: 28, alignment: .leading)
@@ -119,33 +136,53 @@ struct SearchPaletteField: View {
     let onClose: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 44
+    @ScaledMetric(relativeTo: .subheadline) private var denseHeight = HausDensity.searchField
+    @Environment(\.isDenseList) private var isDense
 
     var body: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(HausPlatformColor.mutedInk)
-                    .accessibilityHidden(true)
-                TextField("Search Haus", text: $query)
-                    .hausFont(.workRowTitle)
-                    .focused(isFocused)
-                    .submitLabel(.search)
-#if os(iOS)
-                    .textInputAutocapitalization(.never)
-#endif
-                    .autocorrectionDisabled()
-            }
-            .padding(.horizontal, 16)
-            .frame(height: height)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            if showsClose {
-                GlassChromeButton(.icon(.close), label: "Close", action: onClose)
-                    .transition(.scale.combined(with: .opacity))
+        HStack(spacing: isDense ? HausDensity.leadGap : 12) {
+            if isDense {
+                field
+                    .padding(.horizontal, 10)
+                    .frame(height: denseHeight)
+                    .background(HausPlatformColor.recessedSurface, in: .haus(HausDensity.radiusSmall))
+                if showsClose {
+                    Button("Cancel", action: onClose)
+                        .hausFont(.denseRowLabel)
+                        .foregroundStyle(HausPlatformColor.accentInk)
+                        .frame(minHeight: HausDensity.hitTarget)
+                        .transition(.opacity)
+                }
+            } else {
+                field
+                    .padding(.horizontal, 16)
+                    .frame(height: height)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                if showsClose {
+                    GlassChromeButton(.icon(.close), label: "Close", action: onClose)
+                        .transition(.scale.combined(with: .opacity))
+                }
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, isDense ? HausDensity.listInset : 20)
         .animation(.snappy, value: showsClose)
+    }
+
+    private var field: some View {
+        HStack(spacing: isDense ? 6 : 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: isDense ? 13 : 15, weight: .semibold))
+                .foregroundStyle(HausPlatformColor.mutedInk)
+                .accessibilityHidden(true)
+            TextField("Search Haus", text: $query)
+                .hausFont(isDense ? .denseSearchField : .workRowTitle)
+                .focused(isFocused)
+                .submitLabel(.search)
+#if os(iOS)
+                .textInputAutocapitalization(.never)
+#endif
+                .autocorrectionDisabled()
+        }
     }
 
     /// The close circle shows only while the field is in use; at rest the

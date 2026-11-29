@@ -157,6 +157,13 @@ struct RichMessageInlineView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.richMessageLineHeight) private var lineHeight
+    @Environment(\.denseTranscript) private var isDense
+
+    private var resolvedAppearance: RichMessageTextAppearance {
+        var resolved = appearance
+        resolved.isDense = isDense
+        return resolved
+    }
 
     #if canImport(UIKit)
     var body: some View {
@@ -166,7 +173,7 @@ struct RichMessageInlineView: View {
                 textStyle: textStyle,
                 dynamicTypeSize: dynamicTypeSize,
                 legibilityWeight: legibilityWeight,
-                appearance: appearance,
+                appearance: resolvedAppearance,
                 lineHeight: lineHeight
             ),
             markRevision: markRevision
@@ -180,7 +187,7 @@ struct RichMessageInlineView: View {
             RichMessageInlineText.attributed(
                 segments,
                 textStyle: textStyle,
-                appearance: appearance
+                appearance: resolvedAppearance
             )
         )
         .textSelection(.enabled)

@@ -13,6 +13,7 @@ struct ComposerMessageInput: View {
     /// The width the one-line question is asked at: the pill's field width.
     let lineFitWidth: CGFloat
     @Binding var fitsOneLine: Bool
+    @Environment(\.isDenseDetail) private var isDense
 
     var body: some View {
         #if os(iOS)
@@ -21,7 +22,8 @@ struct ComposerMessageInput: View {
             options: options,
             accessibilityLabel: label,
             lineFitWidth: lineFitWidth,
-            fitsOneLine: $fitsOneLine
+            fitsOneLine: $fitsOneLine,
+            maximumLines: isDense ? 5 : 6
         )
         #else
         TextField("", text: $text, axis: .vertical)
@@ -59,6 +61,7 @@ struct ComposerTextView: UIViewRepresentable {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.legibilityWeight) private var legibilityWeight
+    @Environment(\.isDenseDetail) private var isDense
 
     func makeCoordinator() -> ComposerTextCoordinator { ComposerTextCoordinator() }
 
@@ -117,11 +120,12 @@ struct ComposerTextView: UIViewRepresentable {
     }
 
     private func apply(to view: ComposerUITextView, coordinator: ComposerTextCoordinator) {
-        let font = PlatformTextMetrics.font(
-            for: .body,
+        let base = PlatformTextMetrics.font(
+            for: isDense ? .subheadline : .body,
             dynamicTypeSize: dynamicTypeSize,
             legibilityWeight: legibilityWeight
         )
+        let font = isDense ? base.withSize(base.pointSize * RichMessageTextAppearance.denseScale) : base
         // Compared by what draws, not by object: every resolution is a new font.
         let styleChanged = coordinator.font?.fontDescriptor != font.fontDescriptor
         guard styleChanged || coordinator.isExternal(text) else { return }
@@ -186,6 +190,11 @@ final class ComposerTextCoordinator: NSObject, UITextViewDelegate {
         shouldChangeTextIn range: NSRange,
         replacementText replacement: String
     ) -> Bool {
+        if replacement == "\n", let parent,
+           let picked = MentionPickerLayout.committingReturn(text: parent.text, options: parent.options) {
+            parent.text = picked
+            return false
+        }
         let expanded = ComposerDraftText.expandingToChips(range, in: textView.textStorage)
         guard expanded != range, let font else { return true }
         textView.textStorage.replaceCharacters(

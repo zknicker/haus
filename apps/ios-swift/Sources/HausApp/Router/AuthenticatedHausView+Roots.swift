@@ -13,14 +13,19 @@ extension AuthenticatedHausView {
             tiles: store.captainTiles,
             recent: store.homeRecentRows,
             activeTasks: store.homeActiveTaskRows,
+            sidebar: router.layout == .split ? store.homeSidebar : nil,
             selected: selectedHomeTarget,
             tileActions: captainTileActions,
             onOpen: openHomeRow,
             onMarkRead: { chatID in Task { await store.markInboxRowRead(id: chatID) } },
             onRefresh: refreshHome,
-            onNewCaptain: store.canManageServer ? { router.present(.newCaptain) } : nil
+            onNewCaptain: store.canManageServer ? { router.present(.newCaptain) } : nil,
+            onNewProject: { router.present(.newProject) },
+            onCompose: { router.composeTask() }
         )
-        .toolbar { askAnythingCompose }
+        .toolbar {
+            if router.layout == .stack { askAnythingCompose }
+        }
     }
 
     var projectsRoot: some View {
@@ -30,10 +35,13 @@ extension AuthenticatedHausView {
             captains: store.agents.map(store.captainIdentity),
             archivedCount: store.projects.archivedCount,
             isLoaded: store.hasLoadedChats,
+            filter: $projectsFilter,
             selectedChatID: selectedProjectsChatID,
             actions: projectsTabActions
         )
-        .toolbar { askAnythingCompose }
+        .toolbar {
+            if router.layout == .stack { askAnythingCompose }
+        }
     }
 
     var tasksRoot: some View {
@@ -42,7 +50,7 @@ extension AuthenticatedHausView {
             view: $router.tasksView,
             selectedTaskID: selectedTaskID,
             onOpenTask: { router.open(.task(taskID: $0, messageID: nil)) },
-            onNewTask: { router.present(.askAnything) }
+            onNewTask: { router.composeTask() }
         )
     }
 
@@ -57,6 +65,7 @@ extension AuthenticatedHausView {
                     routeDestination(route).onAppear { stackRouteAppeared(route, tab: .you) }
                 }
         }
+        .id(mountedChrome)
     }
 
     /// You's root: the hub, which beside the content pane selects a row
@@ -116,7 +125,7 @@ extension AuthenticatedHausView {
                 onSelectCaptain: { router.open(.captain(agentID: $0), from: origin) },
                 onSelectTask: { router.open(.task(taskID: $0), from: origin) },
                 onOpenPeople: { router.open(.settings(.people), from: .outside) },
-                onNewTask: { router.present(.askAnything) },
+                onNewTask: { router.composeTask() },
                 onNewProject: { router.present(.newProject) },
                 onGoToTasks: { router.selectedTab = .tasks },
                 onGoToSettings: { router.selectedTab = .you },

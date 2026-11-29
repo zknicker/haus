@@ -27,12 +27,15 @@ struct MessageTimelineRow: View {
     static let avatarSize: CGFloat = 32
     static let avatarSpacing: CGFloat = 10
 
+    @ScaledMetric(relativeTo: .footnote) var streamAvatarSize = HausDensity.messageAvatar
+
     var body: some View {
         Group {
             switch MessageRowLayout(style: style, message: message) {
             case .roster: rosterRow
             case .bubble: bubbleRow
             case .prose: proseRow
+            case .stream: streamRow
             }
         }
         .failedSendControls(message)
@@ -145,10 +148,13 @@ enum MessageRowLayout: Equatable, Sendable {
     case bubble
     /// A Captain's reply as full-width prose with a copy control.
     case prose
+    /// Anyone's message in the dense left-aligned stream.
+    case stream
 
     init(style: TranscriptStyle, message: MessagePresentation) {
         switch (style, TranscriptSpeaker(message)) {
         case (.roster, _): self = .roster
+        case (.stream, _): self = .stream
         case (.assistant, .person): self = .bubble
         case (.assistant, .captain): self = .prose
         }

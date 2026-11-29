@@ -17,8 +17,11 @@ struct RichMessageTextAppearance: Equatable, Sendable {
     var scale: CGFloat = 1
     var weight: CGFloat?
     var isMuted = false
+    /// The stream's body at regular width: 14.5 pt where the style sets 15.
+    var isDense = false
 
     static let body = RichMessageTextAppearance()
+    static let denseScale = HausTextRole.denseChatBody.size / 15
     static let quote = RichMessageTextAppearance(isMuted: true)
 
     /// A heading in a chat message is a section label, not a title. The App
@@ -34,8 +37,9 @@ struct RichMessageTextAppearance: Equatable, Sendable {
     /// The block's own font: the text style's, resized and reweighted when this
     /// appearance asks for it.
     func font(base: PlatformFont) -> PlatformFont {
+        let base = isDense ? Self.resized(base, by: Self.denseScale) : base
         guard scale != 1 || weight != nil else { return base }
-        let size = (base.pointSize * scale).rounded()
+        let size = isDense ? ((base.pointSize * scale) * 2).rounded() / 2 : (base.pointSize * scale).rounded()
         guard HausTypeface.isRegistered else {
             return PlatformFont.systemFont(
                 ofSize: size,
@@ -43,6 +47,16 @@ struct RichMessageTextAppearance: Equatable, Sendable {
             )
         }
         return HausTypeface(platformWeight: weight ?? 0).platformFont(size: size)
+    }
+
+    private static func resized(_ font: PlatformFont, by factor: CGFloat) -> PlatformFont {
+        let size = font.pointSize * factor
+        if let face = HausTypeface.face(of: font) { return face.platformFont(size: size) }
+        #if canImport(UIKit)
+        return font.withSize(size)
+        #else
+        return PlatformFont(descriptor: font.fontDescriptor, size: size) ?? font
+        #endif
     }
 }
 

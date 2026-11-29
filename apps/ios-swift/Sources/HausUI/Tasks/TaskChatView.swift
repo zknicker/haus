@@ -30,6 +30,7 @@ public struct TaskChatView: View {
     @State var projection = TaskTranscriptProjection()
     @State var showsOutage = false
     @State private var holdExpired = false
+    @State var composerOverhang: ComposerOverhang? = ComposerOverhang()
     @State var isNearNewest = true
     @State var reveal: TranscriptReveal?
     @State var highlightedMessageID: String?
@@ -37,7 +38,9 @@ public struct TaskChatView: View {
     @State var attachmentTiles = AttachmentImageTileRegistry()
     @State var visualHeights = VisualHeightRegistry()
     @Environment(\.reactionStickers) var reactionBoard
+    @Environment(\.liveTaskDisc) var liveTaskDisc
     @Environment(\.shellChrome) var shellChrome
+    @Environment(\.isDenseDetail) var isDenseDetail
     @State var actionMessage: MessagePresentation?
     @State var heldMessageID: String?
     @State var unreadJump = TranscriptUnreadJump(messageID: nil)
@@ -125,7 +128,12 @@ public struct TaskChatView: View {
 
     private var screen: some View {
         let messages = messageProvider()
-        projection.update(startedFrom: startedFrom, messages: messages, hasOlder: history.hasOlder)
+        projection.update(
+            startedFrom: startedFrom,
+            messages: messages,
+            hasOlder: history.hasOlder,
+            style: TranscriptStyle.assistant.atWidth(isDense: isDenseDetail)
+        )
         let items = projection.items
         let rowRevision = rowRevision
 
@@ -139,22 +147,25 @@ public struct TaskChatView: View {
                         }
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
-                        VStack(spacing: 0) {
-                            WorkPillSlot(state: workPill, open: onOpenWork)
-                            if isReadOnly {
-                                ReadOnlyConversationNotice()
-                            } else {
-                                MessageComposerView(
-                                    text: $draft,
-                                    interaction: composerInteraction,
-                                    place: .task,
-                                    isTextFocused: $isComposerFocused,
-                                    mentionOptions: mentionOptions,
-                                    transitionNamespace: composerTransitionNamespace,
-                                    onSend: onSend
-                                )
+                        ComposerFloat {
+                            VStack(spacing: 0) {
+                                WorkPillSlot(state: workPill, open: onOpenWork)
+                                if isReadOnly {
+                                    ReadOnlyConversationNotice()
+                                } else {
+                                    MessageComposerView(
+                                        text: $draft,
+                                        interaction: composerInteraction,
+                                        place: .task,
+                                        isTextFocused: $isComposerFocused,
+                                        mentionOptions: mentionOptions,
+                                        transitionNamespace: composerTransitionNamespace,
+                                        onSend: onSend
+                                    )
+                                }
                             }
                         }
+                        .composerScrim(isDense: isDenseDetail)
                     }
             }
             .composerAttachmentPortal(
@@ -168,6 +179,7 @@ public struct TaskChatView: View {
             )
         }
         .background(HausPlatformColor.canvas)
+        .environment(\.composerOverhang, composerOverhang)
         .attachmentPreview(
             $attachmentPreview,
             images: projection.imagePages,

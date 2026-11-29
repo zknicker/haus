@@ -69,6 +69,9 @@ struct ChatScreenHeader: View {
     @Environment(\.chatHeaderShowsBack) private var showsBack
     @Environment(\.chatHeaderYieldsToolbar) private var yieldsToolbar
     @Environment(\.shellChrome) private var shellChrome
+    @Environment(\.isDenseDetail) private var isDenseDetail
+    @ScaledMetric(relativeTo: .subheadline) private var denseBand = HausDensity.headerBand
+    @ScaledMetric(relativeTo: .subheadline) private var denseMark = HausDensity.headerAvatar
     @State private var stopTarget: CaptainStopTarget?
     @Environment(\.captainStop) private var captainStop
 
@@ -102,12 +105,21 @@ struct ChatScreenHeader: View {
     }
 
     private var leadingRow: some View {
-        ChromeHeader(inset: 20) {
-            identityButton
-        } center: {
-            EmptyView()
-        } trailing: {
-            EmptyView()
+        Group {
+            if isDense {
+                identityButton
+                    .padding(.horizontal, HausDensity.listInset)
+                    .frame(maxWidth: .infinity, minHeight: denseBand, alignment: .leading)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            } else {
+                ChromeHeader(inset: 20) {
+                    identityButton
+                } center: {
+                    EmptyView()
+                } trailing: {
+                    EmptyView()
+                }
+            }
         }
         .toolbar {
             if !yieldsToolbar {
@@ -124,7 +136,7 @@ struct ChatScreenHeader: View {
 
     private var identityButton: some View {
         Button(action: onOpenChatDetails) {
-            HStack(spacing: chat.kind.isChannel ? 5 : 8) {
+            HStack(spacing: chat.kind.isChannel ? 5 : isDense ? 7 : 8) {
                 identity
                 title
             }
@@ -147,9 +159,17 @@ struct ChatScreenHeader: View {
         return [.captainStop(phase) { stopTarget = target }] + menuActions
     }
 
+    @ViewBuilder
     private var title: some View {
+        if isDense {
+            titleText.hausFont(.denseDetailTitle)
+        } else {
+            titleText.font(.system(size: 17, weight: .medium))
+        }
+    }
+
+    private var titleText: some View {
         Text(showsOutage ? ConnectionOutage.title : chat.title)
-            .font(.system(size: 17, weight: .medium))
             .foregroundStyle(showsOutage ? HausPlatformColor.mutedInk : HausPlatformColor.ink)
             .lineLimit(1)
             .contentTransition(.opacity)
@@ -163,21 +183,26 @@ struct ChatScreenHeader: View {
         if let chatID = chat.durableChat?.id {
             HeaderEngagement(chatID: chatID, style: chat.kind.engagementStyle, turnDetails: $turnDetails)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, shellChrome == .stock ? 20 : 0)
-                .offset(y: HausChrome.headerHeight - 4)
+                .padding(.leading, isDense ? HausDensity.listInset : shellChrome == .stock ? 20 : 0)
+                .offset(y: isDense ? denseBand + 4 : HausChrome.headerHeight - 4)
         }
     }
 
     @ViewBuilder
     private var identity: some View {
+        let side = isDense ? denseMark : Self.identitySide
         switch chat.kind {
         case .channel:
-            ChannelGlyph(appearance: chat.appearance, size: Self.channelGlyphSide)
+            ChannelGlyph(appearance: chat.appearance, size: isDense ? denseMark * 0.8 : Self.channelGlyphSide)
         case .captainChat(let agent):
-            CaptainAvatarMark(name: agent.name, url: agent.avatarURL, side: Self.identitySide)
+            CaptainAvatarMark(name: agent.name, url: agent.avatarURL, side: side)
         case .humanDirectMessage(let human):
-            AvatarView(name: human.name, url: human.avatarURL, size: Self.identitySide)
+            AvatarView(name: human.name, url: human.avatarURL, size: side)
         }
+    }
+
+    private var isDense: Bool {
+        isDenseDetail && shellChrome == .stock
     }
 }
 

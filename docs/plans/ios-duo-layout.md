@@ -59,10 +59,10 @@ own composer, and their toolbar buttons in the trailing rail.
 - **List column.** It starts from today's `AdaptiveSplitView` widths (min 270, ideal 330, max 360) and is flush with
   the screen edges. It is never a floating card.
 - **Icon rail.** Dragging the list column's edge snaps it to full width, a 76 pt rail, or hidden.
-  - The rail shows compose at the top and expand at the bottom.
-  - Between them it lists recent conversations as Captain marks and Project `#` tiles. Unread is an accent dot, and
-    a Captain or Task at work gets a green dot.
-  - The selected item gets a tinted tile and a 4 pt leading indicator.
+  - The rail shows compose at the top and the Haus ghost at the bottom, which brings back the full list.
+  - On Home, every Captain appears as their avatar, then a hairline, then the Projects as their icons on their
+    tiles. Unread is an accent dot. Nothing archived and no Task appears on Home's rail.
+  - The selected item gets the list's soft selection tile.
 - **Task mode.** Tapping a Task's card in a conversation opens the Task beside that conversation.
   - The two take equal panes meeting at the fold: the conversation leads and the Task trails.
   - The list column steps aside to the rail.
@@ -207,9 +207,9 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
     sidebar button. If the settled width can't be observed reliably, use a 12 pt drag handle on the column's edge
     instead: releasing below 160 pt snaps to rail, and below 40 pt hides the column.
 - Each tab's root renders as a rail in that state:
-  - Home: recent conversations.
+  - Home: every Captain, then the Projects (recent conversations until the 2026-11-28 rework).
   - Projects: Project tiles.
-  - Tasks: Task activity glyphs.
+  - Tasks: active Tasks' activity glyphs.
   - You: settings symbols.
   - Search: no rail state, so its column is full or hidden.
 - The column state is remembered per Server, beside the launch snapshot.
@@ -258,6 +258,59 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
     (EXC_BAD_ACCESS copying its `AlertModifier`), so it isn't used. Compact iPhones keep both centered titles.
   - Proof: `ListColumnLayoutTests`, `ListRailsTests`, `ListColumnPreferenceTests` and the lifecycle
     tests; Duo inner-display screenshots of each state forced by a temporary launch argument.
+- **Reworked after Zach's device walk (2026-11-28).** On a real Duo the column and rail were unusable:
+  - The grabber pill showed, and the 12 pt handle took several tries to start: the system's own column
+    drag and the list's scrolling took the touch first.
+  - Mid-drag the system resized the list and the Captain grid squeezed until avatars overlapped. Letting
+    go animated the system column off its leading edge with its content clipped.
+  - The rail showed Recent: half the Captains were missing, archived Tasks drew as grey ✕ tiles, and
+    Project icons were hard to read in their 44 pt tiles.
+
+  What changed:
+  - **The edge.** Nothing draws at rest. `ListColumnHandle` is a 24 pt touch area centered on the column's
+    trailing edge, laid over the whole split. Its `DragGesture(minimumDistance: 0)` takes the finger on
+    touch-down, so the first drag starts. The list's scroll view and the system's column drag sit under it
+    and never see that touch. The system's drag is gone anyway, because the full list now has one fixed
+    width (`ListColumnLayout.fullWidth`, 330 pt) and the system has no range to resize it in.
+  - **The drag.** The column changes state the moment the edge crosses a snap width (`ListColumnDrag`: the
+    rail below 200 pt, hidden below 40 pt, 8 pt of hysteresis). Each state draws at its own width, so
+    nothing squeezes. Between states, a canvas panel runs from the column's edge to the finger, with a
+    hairline at the finger, covering or uncovering the list at its own layout. The rail fades in or out,
+    and each crossing plays a selection haptic. The split changes without animation during a drag, so the
+    system never slides the column away. Letting go keeps the state shown and springs the panel back to
+    the edge. A tab without a rail hides below 200 pt.
+  - **The Captain grid.** `CenteredColumnsLayout` fits as many 63 pt columns as the width holds with at
+    least 12 pt between marks, up to four (two at accessibility sizes). Phones keep four.
+  - **The rails.** `ListRail` draws groups split by a hairline, each mark 32 pt in a 44 pt slot 12 pt
+    apart. Selection is `listSelection`'s soft tile, with no leading indicator. Unread is an 8 pt accent
+    dot. Long press shows a menu with the name, and pointer hover shows a tooltip. The Haus ghost sits at
+    the bottom and is the Show list button. What each tab lists (`ListRails`):
+    - Home: every Captain as their avatar, with Home's working badge, then every Project.
+    - Projects: the Projects, `#all` last (first since the third usability pass).
+    - Tasks: the view's active Tasks as their discs. The archived view's rail is empty.
+    - You: the viewer, then the settings symbols.
+
+    Project marks are `ChannelIconBox` at 32 pt with an 18 pt glyph: the icon and color the list row
+    uses, on its tile.
+  - `ListColumnWidth` is gone. Unfolding returns the fixed width with no restore step.
+  - Proof: `ListColumnDragTests`, `ListColumnLayoutTests`, `ListRailsTests` and `CaptainTilesGridTests`.
+    The app builds for the Duo and iPhone 17 Pro Simulators. The drag still needs a check on the device.
+- **Headers and compose after the second device walk (2026-11-28).** Zach couldn't tell what Home's two header
+  buttons did, the Home title moved between a small centered title and a large leading one as the list scrolled, and
+  the Ask anything sheet floated its chips and field mid-sheet over the keyboard and dismissed oddly.
+  - Home's `+` was New Captain (Owners and Admins); compose was the Ask anything sheet. Projects had compose and
+    New project; Tasks' `+` was the Ask anything sheet.
+  - One button per list column header: compose on Home, New project on Projects (compose dropped there at regular
+    width; the outer display keeps both), New task on Tasks, none on You. New Captain moved to a `+` on a Captains
+    label over Home's grid, where the web sidebar's Captains section carries it; the regular iPhone keeps it as
+    Home's `+`, since its compose is the Ask anything bar.
+  - Titles: `.inlineLarge` replaced `.large`, so a list column's title stays leading at one size. Home has no title:
+    the Haus ghost leads its bar at 22 pt, iridescent and drifting, as the web sidebar's titlebar strip draws it.
+  - Compose at regular width selects `.newTask` beside the list (`HausRouter.composeTask`): `NewTaskScreen` draws the
+    sheet's `AskAnythingComposer` in the bottom safe-area inset, over the same draft, and a start replaces it with the
+    Task chat in its tab (`openStartedTask`). Stacked layouts still present the sheet.
+  - Proof: `HausRouterNewTaskTests`; builds for the Duo and iPhone 17 Pro Simulators. The header and the New Task
+    screen still need a check on the device.
 
 ### D4. Task mode
 
@@ -395,7 +448,8 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
     mid-draft kept everything. Three bugs, fixed:
     - Unfolding left the list about 350 pt wide: the system keeps a column's width when its range changes, so the
       fold's fixed width leaked. `ListColumnWidth` now fixes the column back at the width it had before the fold
-      until the system draws it there, then hands the range back.
+      until the system draws it there, then hands the range back. (The D3 rework replaced it: the full list now
+      always has one fixed width.)
     - Selecting `#all` after a fold raised its keyboard: a screen registered its value under the key it had when it
       appeared, so a composer that gained a Task's chip stayed registered under its own draft and carried stale
       focus. `PoseCarry.register` now moves a screen's registration when its key changes, and anything carried
@@ -425,8 +479,116 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
       (checked on the Duo Simulator 2026-11-28). Haus accepts that system behavior. The Chat composer sat under the
       horizontal tab bar, because the keyboard reader's floor is the home indicator; it now clears whichever is
       higher, the keyboard or the screen's bottom inset (`ChatComposerInset`).
-  - Proof: `FoldClearanceTests`, `PoseCarryTests`, `TaskModeLayoutTests`, `HausRouterFoldTests`; Duo inner display
-    fully open in landscape unchanged.
+  - **First device pass (2026-11-28).** Return in a one-line draft grew the card and pushed the transcript up. Nothing
+    in that path differs by chrome: the composer's whole height was the transcript's clearance on every iPhone, so a
+    transcript resting on its newest message lifted with the card everywhere. The composer now floats on every
+    display: its inset reserves the resting pill, and the card's growth rises over the rows (`ComposerFloat`). The
+    keyboard, the tab bar in inner portrait and the rail keep their D1 and D5 behavior.
+  - Proof: `FoldClearanceTests`, `PoseCarryTests`, `TaskModeLayoutTests`, `HausRouterFoldTests`, `ComposerFloatTests`;
+    Duo inner display fully open in landscape unchanged.
+  - **Usability pass (2026-11-28).** A tester's Duo Simulator walk found functional bugs; each is fixed and checked on
+    the Duo Simulator.
+    - Keyboard: on the inner display UIKit's keyboard layout guide reads as no keyboard for good once the split's
+      columns change under it (rail ↔ full, the Task pane closing), and the composer fell under the keyboard; the
+      @mention picker only exposed it. The reader now also keeps the frame the last keyboard notification announced,
+      for every screen, and takes it whenever the guide and the announcement disagree, except at the bottom of a
+      finger's drag (`KeyboardGuideTracking`). `ComposerFloat` was not the cause.
+    - Edge drag: a hidden column keeps a touch strip just inside the screen's leading edge, and dragging out of it
+      reveals the rail, then the full list past 200 pt. The touch area runs from 4 pt inside the edge to 16 pt past
+      it (`ListColumnLayout.handleRange`), clear of the rail's marks and the list header's buttons.
+    - Fold: SwiftUI's pop during the scene's move to the outer display also emptied a lone conversation, which was
+      lost by the unfold. The rebuilt stack now refuses any shorter write before its top screen appears; the reader
+      can't press Back on a screen that hasn't appeared.
+    - Outer display: folding shrinks the width a moment before the bars turn vertical, so the fold built its stacks
+      under custom chrome, whose Chat hides the navigation bar, and the system never drew it back: no Back and no tab
+      bar. The tab stacks now rebuild, carrying what they hold, whenever the chrome changes (`mountedChrome`).
+      `FilterChipRow` clips at its safe area, so Search's chips stop at the clock column.
+    - Rails: the Tasks rail draws each Task as its title's two letters with its disc as a badge (`TaskMonogram`).
+      The rail beside a Task is the selected tab's: Home's keeps its Captains; the report's case was the Projects
+      tab, whose rail has none.
+    - Composer: a resting draft of several lines shows all of it on one line, truncated, over the field it keeps
+      (`ComposerCollapsedDraft`); nothing was lost before, only lines past the first were hidden.
+    - New Task's Project picker is right to list only `product` on the dev Server: `ui-gallery` and `automations` are
+      seeded as bare Channels with no `project.list` record, so `task.start` can't take them.
+  - **Dense detail side (2026-11-28).** At regular width conversations, the composer, the Task pane and New Task draw
+    at the Duo visual spec's sizes (`HausDensity`, `\.isDenseDetail`) with the desktop App's structure and treatments:
+    one left-aligned stream for every author (`TranscriptStyle.stream`), the desktop reply elbow and reference look,
+    the desktop Task preview card, a 48 pt header band, a flat 44 pt composer that turns two-tier beside a Task, the
+    desktop agent-panel tabs and activity chip, and New Task as the desktop Home composer. Compact iPhones and the
+    outer display keep the phone look. See [iOS](../internals/ios.md) for the values.
+    - Proof: `TranscriptStreamTests`; Duo Simulator screenshots of Captain chat, Project chat with a Task card and a
+      reply, the multi-line composer with the mention card, Task mode, New Task, portrait and the outer display.
+  - **Dense list column (2026-11-28).** Under stock bars the list column (`\.isDenseList`) takes the desktop
+    sidebar's structure and treatments (`apps/website/src/features/capy-shell`) at the visual spec's touch sizes:
+    20 pt leading titles, Home's ghost and one plain compose button, Captains as an avatar grid under a Captains label
+    with its `+`, one-line 32 pt rows (24 pt mark, 14 pt label, unread dot), 14 pt medium section labels, one
+    selection fill (label 7%/12%, 12 pt corners), 30 pt flat filter chips with a trailing fade, a 36 pt flat search
+    field, and You as plain rows. The rail is 52 pt with a 42 pt pitch, Captains first on every tab and beside a
+    Task, monochrome Project glyphs, Task activity dots on the Tasks tab, and the ghost at its foot. An empty detail
+    stays blank while its list loads, then shows a quiet ghost and one line. The outer display keeps the phone rows
+    with leading titles and the Captain grid. Compact iPhones keep today's look.
+    - Proof: `ListRailsTests`; Duo Simulator screenshots of Home, Projects, Tasks, You and Search open, the rails
+      (Home, Tasks, You, Task mode, keyboard up), portrait, half open and the outer display.
+
+  - **Second usability pass (2026-11-28).** A second tester's Duo Simulator walk, each finding checked on the Duo
+    Simulator before fixing:
+    - Home's list column is the desktop sidebar (`HomeSidebarSections`, `HomeSidebar`): Captains, Projects with
+      `#all` first and New project, then Tasks and People. Recent stays on compact iPhones and the outer display.
+    - The list column is one value per tab (`ListColumnPreference` keyed by Server and tab). One shared value let
+      Search's hide reach Home and Home's rail reach Search, which has no rail, so the split and the stored state
+      disagreed (rail and full list at once, a full list offering Show list, Search with nothing). A drifted system
+      column remounts the split from Haus's state once (`SplitColumnSync`).
+    - A foldable iPhone keeps stock chrome in every pose (`ShellChrome(isFoldable:)`, from the hinge or vertical
+      bars). The moment of custom chrome during a fold faded `HausBottomChrome` in, the empty glass capsule left
+      bottom center, and the outer display's Chat lost Back.
+    - Half open, the list and the detail share the canvas, and the empty detail is the canvas in both appearances.
+    - The reply being composed sits inside the composer's card with a one-line quote, and the transcript reserves it.
+      Return with the @mention card open picks the highlighted name. The jumps ride above the card however tall a
+      draft grows it (`ComposerOverhang`). Blank lines past a paragraph gap stay, as the App's `pre-wrap` keeps them.
+    - Rails: Projects' rail follows the list's filter, a Task's Project mark holds the selection, and a shown rail
+      keeps its mark order (`RailOrder`). A Search hit in a Task's chat opens in its Task and names the Task.
+    - Server: a Task whose last turn failed reads Failed while a steer waits out the backoff; it had read Working
+      from the queued item (`taskActivitySql`).
+    - Not reproduced: the garbled and doubled steer draft (real key taps type cleanly and folding keeps one copy; it
+      came from Simulator text injection), and 17 pt body or 44 pt rows (measured 14.5 pt body and a 42 pt row pitch at
+      3×). The You → Server Projects count of 1 is right: `product` is the dev Server's only Project record, as the
+      web App's Projects page counts.
+
+  - **Third usability pass (2026-11-28).** A tester's final Duo Simulator pass, each finding checked on the Duo
+    Simulator:
+    - Freeze: replying in `#product` with a two-paragraph draft and `@` hung the main thread in layout. The reply,
+      the draft and the mention card over the keyboard stood taller than the screen in landscape, and layout never
+      settled. `ComposerFloat` now offers a composer taller than its room the room, so the mention card shrinks;
+      the reply quote's excerpt is parsed once. The exact repro now idles at 0% CPU.
+    - New Task: not reproduced. Four starts from the New Task screen (full list and rail, keyboard up and down, typed
+      and on-screen keys) each made a Task. Start now keeps the words, dimmed, and spins until `task.start` answers;
+      a refusal shows the Server's message under the card, where the desktop Home composer shows it.
+    - Task status: the in-chat card drew from the origin page's preview, which carries no activity, so it read as a
+      plain ring beside a Failed pane. It reads the held Task record now (`LiveTaskDisc`), and `TasksModel.record`
+      takes the newest version. "Started from #all" beside a `#product` row is right: a Task's Project and the place
+      its origin message was posted are two facts.
+    - Steers: the Task pane leads Activity with the reader's messages no turn has taken up yet (`TaskPaneSteers`:
+      Sending, Steering or Queued); a turn that starts after a steer, even one that fails, answers it. The jumps hide
+      while the composer has focus.
+    - Order: `agent.list` breaks `createdAt` ties by id (the seeded Captains share one instant, so their order
+      drifted), and every Project list and rail takes the desktop sidebar's order, `#all` first.
+    - Task rows in the dense list column set their age on the title's line and drop the model, which the Task chat's
+      header now names.
+    - Not changed: mention labels in previews read as written (`@owner`, `@Tiny`), as the desktop App's
+      `messagePreviewLine` reads them; `@owner` is the seed's label for an owner with no handle at seed time. New
+      Task's layout already matches the desktop Home (centered, Project above the card). An anchored message menu at
+      regular width needs the press point plumbed through the transcript's UIKit bridge, so the drawer stays. The
+      Projects filter chips stay: the desktop App has no Projects page to match.
+  - **Review fixes (2026-11-28).**
+    - Task cards in a transcript read `LiveTaskDisc`: table cells do not inherit the environment, so each row sets it.
+    - Keyboard: a finger holding the keyboard at the screen bottom keeps the composer down until the release
+      announces the fall; an announced frame counts only on the screen it was announced on, so a rotation or fold
+      drops it; the screen-space frame converts through the screen's coordinate space.
+    - The Captain grids take an unbounded width proposal without trapping.
+    - The split's remount on a system column write carries its screens first (`PoseCarry.carryMounted`).
+    - Task activity: `failed` leads queued work only while a failure hold is in force and nothing waits on a person.
+    - Dense list rows rest at 32 pt with no gap between them, 18 pt between sections, and the whole row's width opens
+      it.
 
 ## Later
 

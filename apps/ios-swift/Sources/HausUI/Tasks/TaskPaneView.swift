@@ -1,11 +1,11 @@
 import HausModels
 import SwiftUI
 
-/// The Task beside its conversation (specs/ios-app.md, Task mode): whoever
-/// started it, its activity and Close, then its title, then Activity and
-/// Files. It has no composer; the conversation's composer steers it. Its
-/// controls stay in the pane, since the detail column's one bar belongs to
-/// both panes.
+/// The Task beside its conversation (specs/ios-app.md, Task mode): a 48 pt
+/// band with whoever started it, its activity and Close, then its title, then
+/// a flat Activity | Files strip. It has no composer; the conversation's
+/// composer steers it. Its controls stay in the pane, since the detail
+/// column's one bar belongs to both panes.
 public struct TaskPaneView: View {
     private let pane: TaskPanePresentation
     private let actions: TaskPaneActions
@@ -13,6 +13,7 @@ public struct TaskPaneView: View {
     @State private var section = TaskPaneSection.activity
     @State private var files: [DriveFilePresentation]?
     @Environment(\.taskPaneEdge) private var edge
+    @ScaledMetric(relativeTo: .subheadline) private var band = HausDensity.headerBand
 
     public init(pane: TaskPanePresentation, actions: TaskPaneActions) {
         self.pane = pane
@@ -25,21 +26,21 @@ public struct TaskPaneView: View {
             ScrollView {
                 Group {
                     switch section {
-                    case .activity: TaskPaneActivity(agent: pane.agent)
+                    case .activity: TaskPaneActivity(agent: pane.agent, steers: pane.steers)
                     case .files: TaskPaneFiles(files: pane.agent.files(files), open: actions.openFile)
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, HausDensity.listInset)
                 .padding(.vertical, 12)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(HausPlatformColor.groupedBackground)
+        .background(HausPlatformColor.canvas)
         .overlay(alignment: edge == .top ? .top : .leading) {
             Rectangle()
-                .fill(HausPlatformColor.hairline)
-                .frame(width: edge == .top ? nil : 1, height: edge == .top ? 1 : nil)
+                .fill(HausPlatformColor.separator)
+                .frame(width: edge == .top ? nil : 0.5, height: edge == .top ? 0.5 : nil)
                 .ignoresSafeArea()
         }
         .task(id: pane.agent) {
@@ -52,7 +53,7 @@ public struct TaskPaneView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 if let starter = pane.starter {
                     TaskPaneStarter(starter: starter)
@@ -61,39 +62,42 @@ public struct TaskPaneView: View {
                 Spacer(minLength: 8)
                 Button("Close Task", systemImage: "xmark", action: actions.close)
                     .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(HausPlatformColor.mutedInk)
+                    .frame(width: HausDensity.hitTarget, height: HausDensity.hitTarget)
+                    .contentShape(.rect)
+                    .buttonStyle(.plain)
+                    .padding(.trailing, -8)
             }
-            .frame(minHeight: 44)
+            .padding(.horizontal, HausDensity.listInset)
+            .frame(minHeight: band)
             Text(pane.header.title)
-                .font(.title3.weight(.semibold))
+                .hausFont(.denseTaskTitle)
                 .foregroundStyle(HausPlatformColor.ink)
-                .lineLimit(3)
+                .lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
-            Picker("Show", selection: $section) {
-                ForEach(TaskPaneSection.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
+                .padding(.horizontal, HausDensity.listInset)
+                .padding(.top, 4)
+            TaskPaneTabStrip(section: $section)
+                .padding(.top, 10)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 6)
     }
 }
 
 private struct TaskPaneStarter: View {
     let starter: MessageAuthorPresentation
 
+    @ScaledMetric(relativeTo: .subheadline) private var side = HausDensity.headerAvatar
+
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 7) {
             if starter.kind == .captain {
-                CaptainAvatarMark(name: starter.name, url: starter.avatarURL, side: 22)
+                CaptainAvatarMark(name: starter.name, url: starter.avatarURL, side: side)
             } else {
-                AvatarView(name: starter.name, url: starter.avatarURL, size: 22)
+                AvatarView(name: starter.name, url: starter.avatarURL, size: side)
             }
             Text(starter.name)
-                .font(.subheadline.weight(.medium))
+                .hausFont(.denseCardTitle)
                 .foregroundStyle(HausPlatformColor.ink)
                 .lineLimit(1)
         }
@@ -102,21 +106,30 @@ private struct TaskPaneStarter: View {
     }
 }
 
-/// The Task's activity, as the web App's chip says it.
+/// The Task's activity as the desktop App's soft chip says it: accent while
+/// it works, caution when it needs you, critical after a failure, neutral
+/// otherwise.
 private struct TaskPaneStatus: View {
     let disc: TaskDiscState
 
+    @ScaledMetric(relativeTo: .caption) private var height = HausDensity.statusBadge
+
     var body: some View {
-        HStack(spacing: 5) {
-            TaskActivityDisc(state: disc, size: 14, surface: HausPlatformColor.groupedBackground)
-            Text(disc.label)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(HausPlatformColor.mutedInk)
-                .lineLimit(1)
+        Text(disc.label)
+            .hausFont(.denseBadge)
+            .foregroundStyle(ink ?? HausPlatformColor.mutedInk)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .frame(height: height)
+            .background(ink.map { $0.opacity(0.14) } ?? HausPlatformColor.fill, in: .capsule)
+    }
+
+    private var ink: Color? {
+        switch disc {
+        case .active(.working?): HausPlatformColor.accentInk
+        case .active(.needsYou?): HausPlatformColor.caution
+        case .active(.failed?): HausPlatformColor.critical
+        default: nil
         }
-        .padding(.horizontal, 9)
-        .frame(height: 24)
-        .background(HausPlatformColor.fill, in: .capsule)
-        .accessibilityElement(children: .combine)
     }
 }

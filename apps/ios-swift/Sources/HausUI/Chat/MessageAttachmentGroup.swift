@@ -15,6 +15,9 @@ struct MessageAttachmentGroup: View {
     @Binding private var preview: AttachmentPreview?
     @State private var loadingAttachmentID: String?
     @State private var imageTileFailedIDs: Set<String> = []
+    @Environment(\.denseTranscript) private var isDense
+    @ScaledMetric(relativeTo: .subheadline) private var denseTile = HausDensity.attachmentTile
+    @ScaledMetric(relativeTo: .subheadline) private var denseHeight = HausDensity.attachmentCardHeight
 
     init(
         attachments: [MessageAttachmentPresentation],
@@ -106,35 +109,67 @@ struct MessageAttachmentGroup: View {
     /// The file card's 42pt thumbnail sits 8pt inside the card, concentric with it.
     private static let thumbnailRadius = HausRadius.nested(in: HausRadius.medium, inset: 8)
 
+    @ViewBuilder
     private func attachmentRow(_ attachment: MessageAttachmentPresentation) -> some View {
+        if isDense {
+            denseAttachmentRow(attachment)
+        } else {
+            HStack(spacing: 10) {
+                attachmentMedia(attachment)
+                    .frame(width: 42, height: 42)
+                    .background(.quaternary, in: .haus(Self.thumbnailRadius))
+                    .clipShape(.haus(Self.thumbnailRadius))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(attachment.filename)
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(1)
+                    Text(attachmentDetail(attachment))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 8)
+                attachmentTrailing(attachment)
+            }
+            .padding(8)
+            .frame(maxWidth: 320, alignment: .leading)
+            .background(HausPlatformColor.inputSurface, in: .haus(HausRadius.medium))
+        }
+    }
+
+    /// The stream's 46 pt file card: a 28 pt tile, the name over its detail.
+    private func denseAttachmentRow(_ attachment: MessageAttachmentPresentation) -> some View {
         HStack(spacing: 10) {
             attachmentMedia(attachment)
-                .frame(width: 42, height: 42)
-                .background(.quaternary, in: .haus(Self.thumbnailRadius))
-                .clipShape(.haus(Self.thumbnailRadius))
-
-            VStack(alignment: .leading, spacing: 2) {
+                .frame(width: denseTile, height: denseTile)
+                .background(.quaternary, in: .rect(cornerRadius: 7, style: .continuous))
+                .clipShape(.rect(cornerRadius: 7, style: .continuous))
+            VStack(alignment: .leading, spacing: 0) {
                 Text(attachment.filename)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
+                    .hausFont(.denseListTitle)
                 Text(attachmentDetail(attachment))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .hausFont(.denseMetadata)
+                    .foregroundStyle(HausPlatformColor.mutedInk)
             }
-
+            .lineLimit(1)
             Spacer(minLength: 8)
-
-            if loadingAttachmentID == attachment.id {
-                ProgressView().controlSize(.small)
-            } else {
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
+            attachmentTrailing(attachment)
         }
-        .padding(8)
-        .frame(maxWidth: 320, alignment: .leading)
-        .background(HausPlatformColor.inputSurface, in: .haus(HausRadius.medium))
+        .padding(.horizontal, 9)
+        .frame(maxWidth: 320, minHeight: denseHeight, alignment: .leading)
+        .background(DenseCardSurface())
+    }
+
+    @ViewBuilder
+    private func attachmentTrailing(_ attachment: MessageAttachmentPresentation) -> some View {
+        if loadingAttachmentID == attachment.id {
+            ProgressView().controlSize(.small)
+        } else {
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
     }
 
     @ViewBuilder

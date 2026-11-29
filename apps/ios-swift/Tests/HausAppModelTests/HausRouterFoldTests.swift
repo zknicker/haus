@@ -163,12 +163,20 @@ struct HausRouterFoldTests {
         #expect(router.path(.projects).isEmpty)
     }
 
-    @Test("Back pops one screen even before the rebuilt stack's top has appeared")
-    func backPopsOneWhileUnseen() {
-        let router = taskMode()
+    @Test("A lone conversation survives the fold's pop before its screen appears, and Back pops it after")
+    func loneConversationSurvivesTheFold() {
+        let router = HausRouter()
+        router.layout = .split
+        router.selectedTab = .projects
+        router.open(channel)
         router.layout = .stack
-        #expect(router.setStackPath([channel], for: .projects))
+
+        #expect(!router.setStackPath([], for: .projects))
         #expect(router.path(.projects) == [channel])
+
+        router.stackAppeared(.projects)
+        #expect(router.setStackPath([], for: .projects))
+        #expect(router.path(.projects).isEmpty)
     }
 
     @Test("Each fold marks the stacks it rebuilds unseen again")

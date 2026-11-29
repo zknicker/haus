@@ -59,6 +59,8 @@ struct MessageSearchResultRow: View {
                     Text(HausCompactRelativeTime.label(for: result.createdAt))
                         .font(.caption)
                         .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
 
                 Text(SearchHighlight.attributed(SearchHighlight.excerpt(previewText, term: query), term: query))

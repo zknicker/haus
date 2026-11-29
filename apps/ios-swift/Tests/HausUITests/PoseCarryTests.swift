@@ -79,6 +79,24 @@ struct PoseCarryTests {
         #expect(carry.take(focus, as: Bool.self) == nil)
     }
 
+    /// The split remounts when the system moves its column, as a turn to
+    /// inner portrait does, sometimes before the fold's screens took theirs.
+    @Test func aSplitRemountCarriesItsScreensAndKeepsWhatTheFoldCarried() {
+        let carry = PoseCarry()
+        let folded = UUID()
+        carry.register(sheet, token: folded) { "turn_1" }
+        carry.carry()
+        carry.unregister(token: folded)
+        let detail = UUID()
+        carry.register(transcript, token: detail) { "msg_14" }
+
+        carry.carryMounted()
+        carry.unregister(token: detail)
+
+        #expect(carry.take(transcript, as: String.self) == "msg_14")
+        #expect(carry.take(sheet, as: String.self) == "turn_1")
+    }
+
     @Test func aValueOfAnotherTypeIsNotTaken() {
         let carry = PoseCarry()
         carry.register(sheet, token: UUID()) { true }
