@@ -6,7 +6,7 @@ import {
     ProjectRefusalError,
 } from '../../projects/project-errors.ts';
 import { McpDeniedError } from '../../server-mcp/errors.ts';
-import { McpGrantScopeError } from '../../server-mcp/grant-errors.ts';
+import { McpGrantProjectArchivedError, McpGrantScopeError } from '../../server-mcp/grant-errors.ts';
 import { chatProcedure } from '../chat/procedure.ts';
 
 export const projectProcedure = chatProcedure.use(async ({ next }) => {
@@ -23,6 +23,9 @@ export const projectProcedure = chatProcedure.use(async ({ next }) => {
     }
     if (cause instanceof ProjectNotFoundError || cause instanceof McpGrantScopeError) {
         throw new TRPCError({ cause, code: 'NOT_FOUND', message: cause.message });
+    }
+    if (cause instanceof McpGrantProjectArchivedError) {
+        throw new TRPCError({ cause, code: 'CONFLICT', message: cause.message });
     }
     if (cause instanceof McpDeniedError) {
         throw new TRPCError({ cause, code: 'FORBIDDEN', message: cause.message });

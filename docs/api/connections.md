@@ -99,7 +99,8 @@ public API. No network route serves that logical URL.
 connectionId}`, Owner or Admin) stores or removes one `(Server, Project, connection)` grant in
 `project_mcp_connection_grants`. Enabling it makes every current tool on the connection available
 to every agent in the Project, its Captains and all its Tasks, including tools added later. It
-refuses a disconnected connection (`FORBIDDEN`), an unknown Project or a connection on another
+refuses a disconnected connection (`FORBIDDEN`), an archived Project (`CONFLICT`), an unknown or
+deleted Project or a connection on another
 Server (`NOT_FOUND`), and a Member (`FORBIDDEN`). `McpConnection.grants` lists
 `{projectId, connectionId}`. The Server resolves an agent's Project at every call: a Captain's
 `agents.home_project_id`, or the `tasks.project_id` of the Task a Task agent runs.
@@ -121,7 +122,8 @@ The list carries no URL, header names, account labels, or secrets. Grant and rev
 transaction as `project.setConnection` (Server row lock, same-Server check,
 connected-before-enable), differing only in authorization. Refusals: `CONNECTION_ADMIN_REQUIRED`
 (403, every route, when the caller lacks the flag), `PROJECT_NOT_FOUND` and `CONNECTION_NOT_FOUND`
-(404, including another Server's records), `AMBIGUOUS_TARGET` (409), and
+(404, including another Server's records and archived or deleted Projects, which the list also
+omits), `PROJECT_ARCHIVED` (409), `AMBIGUOUS_TARGET` (409), and
 `CONNECTION_NOT_CONNECTED` (409). Each grant or revoke logs one `agent connection grant` line with
 the acting Agent id, Project id, connection id, `enabled`, and `changed`; a change publishes the
 connection event.

@@ -4,7 +4,7 @@ import type {
     AgentConnectionList,
     AgentConnectionProject,
 } from '@haus/api';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
@@ -60,7 +60,7 @@ export async function listAgentConnections(
         )
         .innerJoin(chatsTable, projectChatJoin)
         .innerJoin(taskKeysTable, projectKeyJoin)
-        .where(eq(projectMcpConnectionGrantsTable.serverId, runner.serverId))
+        .where(and(eq(projectMcpConnectionGrantsTable.serverId, runner.serverId), liveProject))
         .orderBy(asc(chatsTable.name));
     return {
         connections: connections.map((connection) => ({
@@ -109,6 +109,7 @@ const projectChatJoin = and(
     eq(chatsTable.serverId, projectsTable.serverId),
     eq(chatsTable.id, projectsTable.chatId)
 );
+const liveProject = and(isNull(chatsTable.archivedAt), isNull(chatsTable.deletedAt));
 const projectKeyJoin = and(
     eq(taskKeysTable.serverId, projectsTable.serverId),
     eq(taskKeysTable.id, projectsTable.taskKeyId)
@@ -129,6 +130,7 @@ async function resolveProject(
         .where(
             and(
                 eq(projectsTable.serverId, serverId),
+                liveProject,
                 sql`(${projectsTable.chatId} = ${reference}
                     or lower(${taskKeysTable.key}) = lower(${reference})
                     or lower(${chatsTable.name}) = lower(${name}))`

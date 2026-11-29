@@ -5,6 +5,7 @@ import { mcpUpdatedTopic } from '../realtime/topics.ts';
 import {
     ConnectionAdminRequiredError,
     McpGrantDisconnectedError,
+    McpGrantProjectArchivedError,
     McpGrantScopeError,
 } from '../server-mcp/grant-errors.ts';
 import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
@@ -15,7 +16,7 @@ import {
 } from './connections.ts';
 
 const adminNextAction =
-    'Ask a Server Owner or Admin to turn on Connection admin for you on your Agent profile, or to change the Project’s connections themselves.';
+    'Ask a Server Owner or Admin to turn on Manage connections for you, or to add the connection in Project settings → Connections themselves.';
 
 /**
  * The connection admin surface (`haus connection`): list connections and the Projects that have
@@ -102,6 +103,9 @@ function sendConnectionFailure(reply: FastifyReply, cause: unknown): unknown {
             nextAction:
                 'Ask a Server Owner or Admin to reconnect it in Settings → Connections, then grant again.',
         });
+    }
+    if (cause instanceof McpGrantProjectArchivedError) {
+        return sendAgentApiError(reply, 409, 'PROJECT_ARCHIVED', cause.message);
     }
     if (cause instanceof McpGrantScopeError) {
         return sendAgentApiError(reply, 404, 'PROJECT_NOT_FOUND', cause.message);

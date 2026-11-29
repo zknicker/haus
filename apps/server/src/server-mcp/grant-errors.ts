@@ -25,8 +25,15 @@ export class McpGrantDisconnectedError extends McpDeniedError {
 export class ConnectionAdminRequiredError extends McpDeniedError {
     constructor() {
         super(
-            'This Agent is not a connection admin. A Server Owner or Admin must make it one on its Agent profile under Connections.'
+            'This Agent is not a connection admin. A Server Owner or Admin can turn on Manage connections under Permissions on its Captain profile, or add the connection in Project settings → Connections.'
         );
         this.name = 'ConnectionAdminRequiredError';
+    }
+}
+
+export class McpGrantProjectArchivedError extends McpDeniedError {
+    constructor() {
+        super('This Project is archived. Restore it before changing its connections.');
+        this.name = 'McpGrantProjectArchivedError';
     }
 }

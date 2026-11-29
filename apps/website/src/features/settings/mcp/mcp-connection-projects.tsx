@@ -15,7 +15,9 @@ export function McpProjectAccessSection({
     connection: McpConnection;
     serverId: string;
 }) {
-    const projects = (useProjects(serverId).data ?? []).filter((project) => !project.isHaus);
+    const projects = (useProjects(serverId).data ?? []).filter(
+        (project) => !(project.isHaus || project.archived)
+    );
     const granted = new Set(connection.projects.map((project) => project.id));
 
     return (

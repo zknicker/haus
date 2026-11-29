@@ -3,6 +3,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentsTable,
+    chatsTable,
     mcpConnectionsTable,
     projectMcpConnectionGrantsTable,
     projectsTable,
@@ -15,6 +16,7 @@ import { McpDeniedError } from './errors.ts';
 import {
     ConnectionAdminRequiredError,
     McpGrantDisconnectedError,
+    McpGrantProjectArchivedError,
     McpGrantScopeError,
 } from './grant-errors.ts';
 
@@ -77,8 +79,19 @@ export async function writeProjectConnection(
         await lockServerRow(tx, input.serverId);
         await authorizeGrantChange(tx, authority, input.serverId);
         const [scope] = await tx
-            .select({ connected: mcpConnectionsTable.connected })
+            .select({
+                archivedAt: chatsTable.archivedAt,
+                connected: mcpConnectionsTable.connected,
+            })
             .from(projectsTable)
+            .innerJoin(
+                chatsTable,
+                and(
+                    eq(chatsTable.serverId, projectsTable.serverId),
+                    eq(chatsTable.id, projectsTable.chatId),
+                    isNull(chatsTable.deletedAt)
+                )
+            )
             .innerJoin(
                 mcpConnectionsTable,
                 and(
@@ -95,6 +108,9 @@ export async function writeProjectConnection(
             .limit(1);
         if (!scope) {
             throw new McpGrantScopeError();
+        }
+        if (scope.archivedAt) {
+            throw new McpGrantProjectArchivedError();
         }
         if (input.enabled && !scope.connected) {
             throw new McpGrantDisconnectedError();
