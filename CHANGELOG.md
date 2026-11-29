@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.4.0 - 2026-11-28
+
+- On iPhone Duo, the list beside your chats works the way the desktop sidebar does. Home lists Captains as an avatar grid, then Projects with #all first, Tasks and People, in rows the height of desktop's. You drag the list's edge from the first touch to shrink it to a rail of Captains and Project glyphs or hide it, and each tab remembers its own state.
+- On iPhone Duo, Haus takes the desktop App's look: conversations read as one left-aligned stream, the type and spacing are compact, and the composer floats over the chat on an opaque card. Compose opens a New Task screen beside the list instead of a sheet.
+- Haus for iPhone's composer floats over the chat on every iPhone, so new lines no longer push messages up. A reply shows inside the composer with a quote of the message, Return picks the highlighted @mention, and blank lines in a message are kept.
+- On iPhone Duo, folding, unfolding, half opening and rotating keep the open chat, the Task beside it and your draft. The outer display always has Back.
+- A Task's card, its pane and the Tasks list agree on its status, and a message you send to a Task shows in its pane until a turn picks it up. Haus for iPhone no longer freezes when you type @ while replying in a Project.
+- A Task that failed reads Failed while it's held before its next retry, instead of Working, and goes back to Working or Waiting once new work starts. Captains keep one order everywhere.
+- Server 30.2.1 and Haus for iPhone 14.1.0 (build 84) publish together. No database migration. Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.3.0 - 2026-11-28
 
 - Captains hand building to their crew. Asked to make something, even as a question, a Captain starts a crew Task with a brief that says what done looks like and what's out of scope, instead of writing the code itself. It answers, plans and writes short replies itself, and before it calls crew work ready it looks at the work, such as the pull request and its checks.
