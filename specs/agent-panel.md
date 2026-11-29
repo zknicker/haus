@@ -63,7 +63,7 @@ section hides. Rows are one line: glyph, title, then muted right columns ending 
 | --- | --- | --- |
 | Alert | The Captain's runtime, model-connection, or wake-pause issue (`AgentRuntimeIssue`). | Same. |
 | Needs you | Open Issues this Captain created that are assigned to a person (`issue.list` by creator), then claims assigned to the Captain with no reply (dropped claims, ••• → Release). | Same, plus Task needs-you once Tasks report it. |
-| Crew | Unfinished Tasks this Captain created (`task.list`, filtered by `createdBy`). Title, then age. A Task linked from an Issue (`issue.taskIds`) reads "GEN-12 · title". No state, priority, or key. | Active Tasks by `created_by_agent_id`, with the model when the record carries it. |
+| Crew | Unfinished Tasks this Captain created (`task.list`, filtered by `createdBy`). A glyph for the Task's activity (Working, Waiting, Needs you, Failed, Idle, drawn with the status disc), the title, then age. A Task linked from an Issue (`issue.taskIds`) reads "GEN-12 · title". No priority or key. | Active Tasks by `created_by_agent_id`, with the model when the record carries it. |
 | Setup | Runs on, Model, and All settings with counts (reminders, skills). | Same. |
 | Drive | AGENTS.md, WORKER.md and MEMORY.md with their age, and All files. | Same. |
 
@@ -117,16 +117,23 @@ The Captain page has one right panel, the Captain's. A plain press on a Task ins
 (its preview card, a Task chip, or an Overview → Crew row) opens it as a tab in the chat column,
 beside a tab named for the Captain ("Piper | Apply the listing price…"), as Capy opens crew
 threads (`features/captain-tabs/`). The tab shows the Task's chat and its delivery-mode composer;
-it has no Task panel. Its details live on the tab: a hover card with status, Machine and model,
-and, for the selected Task tab, the Task menu (Rename, Copy reference, Archive or Restore) and a
-close button at the end of the row.
+it has no Task panel. Its details live on the tab: the activity glyph, a hover card with status,
+Machine and model (shown on keyboard focus too), and, for the selected Task tab, the Task menu
+(Open Task page, Rename, Copy reference, Archive or Restore) and a close button at the end of the
+row.
 
 - The tab row shows only while a Task tab is open, so the plain Captain chat runs full height.
-  Closing the selected tab selects its right neighbor, else its left, else the Captain tab.
-- Open tabs and the selected one are saved per Captain on this device. The URL stays the Captain
-  chat's; `/tasks/<shortId>` still opens the Task page.
-- Command-, Shift- and middle-click keep today's open gesture, and every surface outside the
-  Captain chat (the Tasks page, the sidebar, links) opens the Task page.
+  Each tab owns a tab panel. Arrow keys move between tabs and Return or Space selects one, so the
+  composer never takes focus mid-arrow. Closing the selected tab selects its right neighbor, else
+  its left, else the Captain tab.
+- Open tabs and the selected one are saved per Captain on this device. A tab closes itself once
+  its Task no longer resolves or is archived. The URL stays the Captain chat's; `/tasks/<shortId>`
+  still opens the Task page.
+- A message reveal into the Captain chat (`?message=`, "Started from", Search) selects the Captain
+  tab first, then reveals.
+- Command-, Shift- and middle-click open the Task page on the web and on desktop (the web tracks
+  the gesture and relays middle-clicks on `data-opens-place` targets, as desktop does). Every
+  surface outside the Captain chat (the Tasks page, the sidebar, links) opens the Task page.
 - The Captain chat shows no crew status lines. Crew status lives in Overview → Crew.
 
 ## Defaults for the open questions

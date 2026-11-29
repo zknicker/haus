@@ -3,6 +3,7 @@ import { Dropdown, Label, Separator } from '@heroui/react';
 import {
     Archive02Icon,
     ArrowTurnBackwardIcon,
+    ArrowUpRight01Icon,
     CopyLinkIcon,
     PencilEdit02Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
@@ -10,13 +11,27 @@ import { Icon } from '../../components/ui/icon.tsx';
 import { useSetTaskArchived } from '../../hooks/tasks/use-set-task-archived.ts';
 import { copyTaskReference } from './copy-task-reference.ts';
 
-export function TaskMenuSections({ onRename, task }: { onRename?: () => void; task: Task }) {
+export function TaskMenuSections({
+    onOpenPage,
+    onRename,
+    task,
+}: {
+    onOpenPage?: () => void;
+    onRename?: () => void;
+    task: Task;
+}) {
     const archive = useSetTaskArchived();
     const archived = task.archivedAt !== null;
 
     return (
         <>
             <Dropdown.Section>
+                {onOpenPage ? (
+                    <Dropdown.Item id="open-page" onAction={onOpenPage} textValue="Open Task page">
+                        <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={16} />
+                        <Label>Open Task page</Label>
+                    </Dropdown.Item>
+                ) : null}
                 {onRename ? (
                     <Dropdown.Item id="rename" onAction={onRename} textValue="Rename">
                         <Icon aria-hidden="true" icon={PencilEdit02Icon} size={16} />

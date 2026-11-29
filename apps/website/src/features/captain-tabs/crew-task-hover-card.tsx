@@ -6,9 +6,9 @@ import {
     ReferencePreviewHeader,
     ReferencePreviewText,
 } from '../mentions/reference-preview-header.tsx';
+import { TaskActivityGlyph } from '../tasks/task-activity-glyph.tsx';
 import { taskActivityLabel } from '../tasks/task-activity.tsx';
 import { TaskStateDisc } from '../tasks/task-state-disc.tsx';
-import { taskStateOf } from '../tasks/task-state.ts';
 import { useModelLabels } from '../tasks/use-task-facts.ts';
 
 export function CrewTaskHoverCardContent({
@@ -46,7 +46,13 @@ export function CrewTaskHoverCardView({
     const facts = [machine, model].filter((fact) => fact !== null);
     return (
         <ReferencePreviewHeader
-            mark={<TaskStateDisc state={taskStateOf(task)} />}
+            mark={
+                task.archivedAt ? (
+                    <TaskStateDisc state="archived" />
+                ) : (
+                    <TaskActivityGlyph task={task} />
+                )
+            }
             meta={task.archivedAt ? 'Archived' : taskActivityLabel(task)}
             title={task.title}
         >

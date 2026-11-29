@@ -58,10 +58,13 @@ longer resolves says **Task not found**.
 Inside a Captain chat, pressing a Task (its preview, a Task chip, or a row in the Captain panel's
 Overview → Crew) opens it as a tab in the chat column, beside a tab named for the Captain, as Capy
 opens crew threads. The tab row shows only while a Task tab is open, and the right panel stays the
-Captain's. Hovering a Task tab shows its status, Machine and model; the selected Task tab's ••• menu
-and close button sit at the row's end. Closing the last Task tab returns to the plain Captain chat.
-The open tabs are remembered per Captain on this device. Command-, Shift- or middle-click, and
-every other surface, still open the Task page.
+Captain's. A Task tab shows its activity glyph. Hovering it, or focusing it from the keyboard,
+shows its status, Machine and model. The selected Task tab's ••• menu (with Open Task page) and
+close button sit at the row's end. Closing the last Task tab returns to the plain Captain chat.
+The open tabs are remembered per Captain on this device, and a tab closes itself once its Task is
+archived or gone. A link to a Captain chat message switches back to the Captain tab. Each Crew row
+shows its Task's activity. Command-, Shift- or middle-click, and every other surface, still open
+the Task page.
 
 ## Sidebar
 

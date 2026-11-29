@@ -30,6 +30,20 @@ export function selectCaptainTab(tabs: CaptainTabs, key: string) {
     return selected === tabs.selected ? tabs : { ...tabs, selected };
 }
 
+export function taskTabGone({
+    errorCode,
+    task,
+}: {
+    errorCode: string | null;
+    task: { archivedAt: string | null } | null;
+}) {
+    return (
+        errorCode === 'NOT_FOUND' ||
+        errorCode === 'FORBIDDEN' ||
+        (task !== null && task.archivedAt !== null)
+    );
+}
+
 export function closeTaskTab(tabs: CaptainTabs, shortId: string) {
     const index = tabs.tasks.indexOf(shortId);
     if (index === -1) {

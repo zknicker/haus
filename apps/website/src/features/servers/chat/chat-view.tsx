@@ -21,6 +21,7 @@ import {
 } from '../../agent-panel/agent-panel-model.ts';
 import { AgentPanel } from '../../agent-panel/agent-panel.tsx';
 import { CaptainTabs } from '../../captain-tabs/captain-tabs.tsx';
+import { useCaptainTranscriptReady } from '../../captain-tabs/use-captain-transcript-ready.ts';
 import { ChatDetailFrame } from '../../chats/chat-detail-frame.tsx';
 import type { TranscriptRenderWindowHandle } from '../../chats/use-transcript-render-window.ts';
 import { PageTopbar } from '../../shell/shell-topbar.tsx';
@@ -71,9 +72,10 @@ export function ChatView({
     });
     const pendingMessages = usePendingChatMessages(chat.id, messages.data?.entries);
     const transcriptMessages = messages.data?.entries;
+    const transcriptReady = useCaptainTranscriptReady(chat, transcriptMessages !== undefined);
     useChatRouteMessage({
         chatId: chat.id,
-        ready: transcriptMessages !== undefined,
+        ready: transcriptReady,
         revealMessage,
         serverId: chat.serverId,
     });

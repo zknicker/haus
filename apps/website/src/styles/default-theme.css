@@ -4543,6 +4543,22 @@
         border-radius: calc(var(--radius) * 1.5);
     }
 
+    /* A Captain chat's Task tabs: the row sits on the chat column, and each panel is a whole chat. */
+    .captain-tabs {
+        min-width: 0;
+        min-height: 0;
+        flex: 1;
+        gap: 0;
+    }
+
+    .captain-tabs > .tabs__panel[data-orientation] {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+        margin-top: 0;
+        padding: 0;
+    }
+
     /* The rules file opens right under its edit line, not a page's top margin. */
     .agent-panel__tabs .artifact-document {
         padding-block: 0 calc(var(--spacing) * 6);

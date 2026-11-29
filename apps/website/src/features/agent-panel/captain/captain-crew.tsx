@@ -1,15 +1,15 @@
 import { type Agent, openIssueStates } from '@haus/api';
-import { Message01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRelativeNow } from '../../../components/time/relative-time.tsx';
-import { Icon } from '../../../components/ui/icon.tsx';
+import { tabIntentState } from '../../../hooks/desktop-tabs/tab-navigation.ts';
 import { currentOpenGesture } from '../../../hooks/desktop-tabs/tab-open-gesture.ts';
 import { useIssueList } from '../../../hooks/issues/use-issue-list.ts';
 import { useCaptainCrew } from '../../../hooks/tasks/use-captain-crew.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { showCaptainTaskTab } from '../../captain-tabs/captain-tabs-store.ts';
 import { taskRoute } from '../../servers/server-routes.ts';
+import { TaskActivityGlyph } from '../../tasks/task-activity-glyph.tsx';
 import { taskAge } from '../../tasks/tasks-page-model.ts';
 import {
     CaptainListGroup,
@@ -44,20 +44,24 @@ export function CaptainCrew({ agent, server }: { agent: Agent; server: ServerDet
                     if (!task) {
                         return;
                     }
-                    if (currentOpenGesture() === 'auto') {
+                    const gesture = currentOpenGesture();
+                    if (gesture === 'auto') {
                         showCaptainTaskTab(agent.id, task.shortId);
                     } else {
-                        navigate(taskRoute(server.slug, task.shortId));
+                        navigate(taskRoute(server.slug, task.shortId), {
+                            state: tabIntentState(gesture),
+                        });
                     }
                 }}
             >
                 {crew.map((task) => (
                     <CaptainListRow
                         age={taskAge(task, now)}
-                        glyph={<Icon aria-hidden="true" icon={Message01Icon} size={14} />}
+                        glyph={<TaskActivityGlyph task={task} />}
                         id={task.id}
                         key={task.id}
                         lead={codes.get(task.id)}
+                        opensPlace
                         textValue={crewRowTitle(task.title, codes.get(task.id))}
                         title={task.title}
                     />

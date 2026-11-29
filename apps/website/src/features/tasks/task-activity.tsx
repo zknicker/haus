@@ -1,7 +1,7 @@
 import type { Task } from '@haus/api';
 import { Chip } from '@heroui/react';
 
-type TaskActivityView = 'failed' | 'idle' | 'needs-you' | 'waiting' | 'working';
+export type TaskActivityView = 'failed' | 'idle' | 'needs-you' | 'waiting' | 'working';
 
 const activityLabels: Record<TaskActivityView, string> = {
     failed: 'Failed',
