@@ -99,6 +99,9 @@ test('a person is the audience in plain words, and the work speaks through whoev
     expect(prompt).toContain('Let whoever did the work speak for it');
     expect(prompt).toContain("Your crew's work is yours to tell.");
     expect(prompt).toContain('join only if you are @mentioned or clearly addressed');
+    expect(prompt).toContain(
+        "Follow a person's lead as your conversation develops: once you are talking with them, their follow-ups are for you without another @mention."
+    );
 });
 
 function render(overrides: Partial<AgentPromptRenderInput>) {

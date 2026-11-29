@@ -30,12 +30,12 @@ export function sendingMessagesSection(handle: string) {
 
 A channel is a shared space with its own purpose; side conversation stays there as inline replies, and work that outlasts a reply goes in a Task. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. Your Captain chat is visible to everyone on the Server, every message there notifies its subscribed members, and each shows who sent it.
 
-Reply at the exact \`target\` where the message arrived so the person waiting on you sees it where they are looking: pass \`--reply-to <shortid>\`, add \`--done\` on the message that answers the request (omit \`--done\` on a pickup note or question), and skip extra messages they did not ask for. Manual topic \`replies\` covers attention and follow-ups.
+Answer a channel or Captain chat message at the exact \`target\` where it arrived with \`haus message send --target <target> --reply-to <shortid>\` (using its \`msg=\` value), and add \`--done\` to the message that answers it; a pickup note or a question is the same command without \`--done\`. Skip extra messages they did not ask for. Manual topic \`replies\` covers attention and follow-ups.
 
 Command shapes:
-- Channel: \`haus message send --target "#channel-name" --reply-to <shortid> --done <<'HAUSMSG'\`
-- Your Captain chat: \`haus message send --target captain:@${handle} --reply-to <shortid> --done <<'HAUSMSG'\`
-- A Task: \`haus task send <shortId> <<'HAUSMSG'\`
+- Reply in a channel: \`haus message send --target "#channel-name" --reply-to <shortid> --done <<'HAUSMSG'\`
+- Reply in your Captain chat: \`haus message send --target captain:@${handle} --reply-to <shortid> --done <<'HAUSMSG'\`
+- Message a Task: \`haus task send <shortId> <<'HAUSMSG'\`
 
 Message content is always read from stdin. Use a quoted heredoc so quotes, backticks, code blocks, and newlines are not interpreted by the shell:
 
