@@ -36,18 +36,27 @@ extension HausStore {
     func clearWidgetSnapshot(serverID: String? = nil) async {
         widgetSnapshotWrite?.cancel()
         widgetSnapshotWrite = nil
-        guard let widgetSnapshots else { return }
-        if let serverID, widgetSnapshots.load()?.serverID != serverID { return }
+        await Self.removeWidgetSnapshot(serverID: serverID)
+    }
+
+    /// Deletes the snapshot, when it shows `serverID` if one is given, and
+    /// supersedes every write already started. Whatever ends the session
+    /// calls it, including an expired or revoked session no Store saw end.
+    static func removeWidgetSnapshot(serverID: String? = nil) async {
+        guard let store = WidgetSnapshotStore.appGroup else { return }
+        if let serverID, store.load()?.serverID != serverID { return }
         do {
-            try await widgetSnapshots.clear()
-            WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.myTasksKind)
+            if try await store.clear() {
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.myTasksKind)
+            }
         } catch {
-            Self.logger.error("Clearing the widget snapshot failed: \(error.localizedDescription, privacy: .public)")
+            logger.error("Clearing the widget snapshot failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
     private func writeWidgetSnapshot() async {
         guard let widgetSnapshots, let serverID = activeServer?.id, let active = tasks.activeTasks else { return }
+        let write = widgetSnapshots.startWrite()
         var avatarURLs: [String: URL] = [:]
         let snapshot = WidgetSnapshot.myTasks(active.map { tasks.record(taskID: $0.id) ?? $0 }, serverID: serverID) { task in
             let (lead, url) = widgetLead(for: task)
@@ -63,7 +72,7 @@ extension HausStore {
         }
         guard scope.isActive(serverID) else { return }
         do {
-            if try await widgetSnapshots.save(snapshot, avatars: avatars) {
+            if try await widgetSnapshots.save(snapshot, avatars: avatars, write: write) {
                 WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.myTasksKind)
             }
         } catch {

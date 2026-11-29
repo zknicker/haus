@@ -32,7 +32,7 @@ newest first within a status, as the Tasks tab does.
 | accessoryRectangular | The top three rows as a small face and the title. |
 
 With no Tasks the widget shows the ghost and "No active Tasks". With no snapshot, which is what
-signing out leaves, it shows the ghost and "Open Haus to sign in".
+signing out or an expired or revoked session leaves, it shows the ghost and "Open Haus to sign in".
 
 Tinted and clear Home Screens and the Lock Screen keep every row readable without color: portraits
 render `accentedDesaturated`, the ghost, chips, and discs are accentable, monograms and person
@@ -45,16 +45,24 @@ The app writes, the widget reads, and the widget never reaches the network or th
 1. `HausStore` builds a `WidgetSnapshot` (`HausModels`) from `task.listActive`: the followed, active
    Tasks, at most nine rows, plus the active and working counts and the Server id. It writes when the
    active Tasks, the Captains, or the members change (coalesced into the launch snapshot's two-second
-   window) and when the app leaves the foreground.
+   window) and when the app leaves the foreground. A row holds only what the widget draws, so an
+   edit it cannot show leaves the snapshot equal.
 2. `WidgetSnapshotStore` saves it as JSON in the App Group `group.chat.haus.ios`, beside each face
-   the rows draw as a 120-pixel PNG named by its avatar URL. The app renders the faces from its own
-   avatar cache. A write is skipped when the snapshot matches the one on disk and no face is new;
-   faces no row draws are deleted.
-3. After a write the app reloads the widget's timeline. The widget's timeline entries fall on the
-   instants an age label changes, so ages advance without another read.
+   the rows draw as a 120-pixel PNG named by its avatar URL. The app renders only the faces not on
+   disk yet, from its own avatar cache. A write is skipped when the snapshot matches the one on disk
+   and no face is new; faces no row draws are deleted.
+3. After a write that changed the files, the app reloads the My Tasks timeline. Only medium and large
+   draw ages, so only they carry more than one entry: every five minutes while a row is under an
+   hour old, then at each hour or day an age label changes, at most 24 entries before the widget asks
+   for a new timeline. Small and the Lock Screen sizes draw once per write.
 
-Sign-out deletes the snapshot and the faces. Losing the Server the widget shows does the same.
-Switching Servers replaces the snapshot once the new Server's active Tasks land.
+Every write takes a number from the store before it reads the app's state, and a save lands only
+when no later write has saved and no clear came after it started. A slow write, such as one still
+rendering a face, never replaces a newer snapshot or brings back a cleared one.
+
+Every transition to signed out deletes the snapshot and the faces: the sign-out button, and an
+expired or revoked session once its account's Store is unmounted. Losing the Server the widget
+shows does the same. Switching Servers replaces the snapshot once the new Server's active Tasks land.
 
 **Freshness:** the widget is as fresh as the app's last run. While the app is in the background or
 closed, a Task changing status does not reach the widget. Widget push updates are future work.
