@@ -34,6 +34,12 @@ test('a crew Task works in its one chat, on its one Machine, and its Captain rea
         'Post there with `haus message send --target task:k3mq7xta` using a quoted heredoc on stdin'
     );
     expect(prompt).toContain(
+        "- Your Captain and the people following this Task read its chat. They don't see your tool calls"
+    );
+    expect(prompt).toContain(
+        "they skim your messages like a teammate's update: what happened, what you found, and what's waiting on them."
+    );
+    expect(prompt).toContain(
         'End every commit with `Haus-Task: k3mq7xta`, plus a `Co-authored-by:` trailer from `haus repo co-author @handle` for the person who asked.'
     );
     expect(prompt).toContain(
@@ -78,6 +84,9 @@ test('a Task a person started is read by its starter, has no Captain, and archiv
     expect(prompt).toContain(
         'Whoever started you reads your chat. Your last message in a turn says where the work stands, with links.'
     );
+    expect(prompt).toContain(
+        "- The people following this Task read its chat. They don't see your tool calls"
+    );
     expect(prompt).toContain('under `projects/GEN/tasks/k3mq7xta/`');
     expect(prompt).toContain(
         '`haus task archive` archives you when the work is finished or unneeded: your session ends, any open Issues assigned to you return to whoever started you'
@@ -105,5 +114,5 @@ test('a Task working an Issue carries its code, title and description, and its t
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(3649);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(3858);
 });

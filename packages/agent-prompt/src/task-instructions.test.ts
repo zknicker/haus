@@ -23,15 +23,27 @@ test('the crew section is a top-level section right after the startup sequence',
     expect(prompt).not.toContain('## Working through sub-agents');
 });
 
-// Capy prompt v2 item 3: the Captain thinks and the crew builds, because its own turn blocks
-// everyone waiting on it; what it announces, it does in that turn.
-test('the Captain thinks and the crew builds, because its own turn blocks everyone', () => {
-    expect(crew.trimStart().startsWith('You think, and your crew builds.')).toBe(true);
-    expect(crew).toContain('work a reply finishes (such as a short write-up) are yours');
-    expect(crew).toContain('Writing code, running builds and tests, and long reads are crew work.');
+test('the Captain acts itself for short work and hands building to a Task, because its turn blocks everyone', () => {
+    expect(
+        crew
+            .trimStart()
+            .startsWith(
+                'You can act directly with your own tools during a turn, or start a crew Task to carry work separately.'
+            )
+    ).toBe(true);
     expect(crew).toContain(
-        "Your own turn blocks everyone waiting on you until it ends, and a Task's turn blocks no one."
+        'Only one turn of yours runs at a time, so everyone in every chat waits on you until you finish'
     );
+    expect(crew).toContain('a Task works in parallel and leaves you free for the room');
+    expect(crew).toContain('Each Task starts as a fresh agent that knows only the brief you write');
+    expect(crew).toContain(
+        'work you already have the context to finish in a single short turn adds delay, extra messages, and lost detail'
+    );
+    expect(crew).toContain(
+        'Work that asks you to create something or carry out many steps holds your turn open and stalls everyone else'
+    );
+    expect(crew).not.toContain('You think, and your crew builds');
+    expect(crew).not.toContain("a Task's turn blocks no one");
     expect(crew).toContain(
         'Take any action you announce (such as starting a Task) before ending your turn.'
     );
