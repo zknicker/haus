@@ -116,6 +116,10 @@ final class PushNotifications {
         taps.receive(push)
     }
 
+    func open(_ link: HausLink) {
+        taps.receive(link)
+    }
+
     /// Before sign-out ends the session: stop this account's pushes to this
     /// phone. Best effort and bounded, so an unreachable Server never holds
     /// the reader in an account they are leaving.

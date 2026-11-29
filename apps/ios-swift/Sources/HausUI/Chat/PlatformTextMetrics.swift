@@ -6,14 +6,6 @@ import UIKit
 import AppKit
 #endif
 
-#if canImport(UIKit)
-typealias PlatformFont = UIFont
-typealias PlatformColor = UIColor
-#elseif canImport(AppKit)
-typealias PlatformFont = NSFont
-typealias PlatformColor = NSColor
-#endif
-
 /// The vertical metrics of the font behind a `Font.TextStyle`.
 struct PlatformFontMetrics: Equatable {
     /// The size the text style resolves to at this Dynamic Type size.

@@ -1,4 +1,5 @@
 import Foundation
+import HausModels
 import HausUI
 import SwiftUI
 
@@ -20,6 +21,15 @@ struct HausApp: App {
                 #endif
             }
             .hausAccentTint()
+            // A widget row or header: queued like a notification tap, so it
+            // waits for sign-in and switches Servers before it routes.
+            .onOpenURL { url in
+                guard let link = HausLink(url: url) else { return }
+                PushNotifications.shared.open(link)
+            }
+            #if DEBUG
+            .task { await WidgetFixture.writeIfRequested() }
+            #endif
         }
     }
 }

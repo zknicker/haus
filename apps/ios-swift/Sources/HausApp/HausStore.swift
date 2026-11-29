@@ -73,6 +73,10 @@ final class HausStore {
     @ObservationIgnored var hasLiveServerState = false
     @ObservationIgnored var launchRetry: Task<Void, Never>?
     @ObservationIgnored var launchSnapshotWrite: Task<Void, Never>?
+    // The My Tasks widget's snapshot (`HausStoreWidgetSnapshot.swift`). Nil
+    // when this build carries no App Group.
+    @ObservationIgnored let widgetSnapshots = WidgetSnapshotStore.appGroup()
+    @ObservationIgnored var widgetSnapshotWrite: Task<Void, Never>?
     @ObservationIgnored var chatListRefreshAgain = false
     /// The Chats on screen, the only ones that acknowledge reads: the
     /// selected tab's top route, and beside a Task its conversation too
@@ -162,6 +166,7 @@ final class HausStore {
             guard storedMembers != newValue else { return }
             storedMembers = newValue
             scheduleLaunchSnapshotWrite()
+            scheduleWidgetSnapshotWrite()
             projections.retireMembers(newValue?.members ?? [])
         }
     }
@@ -205,10 +210,14 @@ final class HausStore {
             switch change {
             case let .agents(agents):
                 scheduleLaunchSnapshotWrite()
+                scheduleWidgetSnapshotWrite()
                 projections.retireAgents(agents)
             case .presence:
                 projections.retirePresence()
             }
+        }
+        tasks.onActiveTasksChange = { [weak self] in
+            self?.scheduleWidgetSnapshotWrite()
         }
     }
 }
