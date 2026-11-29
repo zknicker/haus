@@ -13,7 +13,7 @@ import { McpRuntime } from '../src/server-mcp/runtime.ts';
 import { createMcpConnection, disconnectMcpConnection } from '../src/server-mcp/service.ts';
 import { listMcpConnections, setProjectConnection } from '../src/server-mcp/state.ts';
 import { modelToolName } from '../src/server-mcp/tool-catalog.ts';
-import { createHomedAgent } from './agent-home.fixture.ts';
+import { createHomedAgent, readAgentHome } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
@@ -1724,7 +1724,7 @@ test('a human DM send enqueues durable pending work atomically with the message'
     expect(after[0]?.content).toBe('Durable delivery, please.');
 });
 test('keeps MCP credentials on Server and grants one whole connection', async () => {
-    const projectId = await agentHome();
+    const projectId = await readAgentHome(harness.sql, agentId);
     const member = { subject: 'user_run_owner', id: ownerUserId };
     const runtime = new McpRuntime(connection.db, serverEffectRuntime);
     const created = await createMcpConnection(connection.db, runtime, mcpIconResolver, member, {
@@ -1762,7 +1762,6 @@ test('keeps MCP credentials on Server and grants one whole connection', async ()
         projectId,
         serverId,
     });
-
     const grants = (await harness.sql`
         select project_id, connection_id from project_mcp_connection_grants
         where server_id = ${serverId} and project_id = ${projectId}
@@ -1800,7 +1799,6 @@ test('keeps MCP credentials on Server and grants one whole connection', async ()
 });
 
 test('Server discovers and invokes a granted remote MCP without Computer custody', async () => {
-    const projectId = await agentHome();
     const calls: Array<{ method: string; params?: Record<string, unknown> }> = [];
     const mcp = Bun.serve({
         fetch: async (request) => {
@@ -1879,7 +1877,7 @@ test('Server discovers and invokes a granted remote MCP without Computer custody
         await setProjectConnection(connection.db, member, {
             connectionId: created.id,
             enabled: true,
-            projectId,
+            projectId: await readAgentHome(harness.sql, agentId),
             serverId,
         });
 
@@ -1903,7 +1901,6 @@ test('Server discovers and invokes a granted remote MCP without Computer custody
 });
 
 test('a slow MCP discovery is bounded without hiding healthy granted tools', async () => {
-    const projectId = await agentHome();
     const healthyId = 'mcp_healthyruntime00';
     const slowId = 'mcp_slowruntime00000';
     const healthy = createMcpFixture({
@@ -1940,7 +1937,7 @@ test('a slow MCP discovery is bounded without hiding healthy granted tools', asy
             `;
             await harness.sql`
                 insert into project_mcp_connection_grants (server_id, project_id, connection_id)
-                values (${serverId}, ${projectId}, ${fixture.id})
+                select server_id, home_project_id, ${fixture.id} from agents where id = ${agentId}
             `;
         }
 
@@ -1958,7 +1955,6 @@ test('a slow MCP discovery is bounded without hiding healthy granted tools', asy
 });
 
 test('MCP invocation distinguishes revoked access, timeout, and upstream auth', async () => {
-    const projectId = await agentHome();
     const timeoutId = 'mcp_timeoutruntime00';
     const authId = 'mcp_authruntime00000';
     const timeout = createMcpFixture({ delayMs: 200, toolName: 'wait' });
@@ -1995,13 +1991,13 @@ test('MCP invocation distinguishes revoked access, timeout, and upstream auth', 
             `;
             await harness.sql`
                 insert into project_mcp_connection_grants (server_id, project_id, connection_id)
-                values (${serverId}, ${projectId}, ${fixture.id})
+                select server_id, home_project_id, ${fixture.id} from agents where id = ${agentId}
             `;
         }
 
         await harness.sql`
             delete from project_mcp_connection_grants
-            where server_id = ${serverId} and project_id = ${projectId} and connection_id = ${timeoutId}
+            where server_id = ${serverId} and connection_id = ${timeoutId}
         `;
         await expect(
             runtime.invoke({
@@ -2014,7 +2010,7 @@ test('MCP invocation distinguishes revoked access, timeout, and upstream auth', 
 
         await harness.sql`
             insert into project_mcp_connection_grants (server_id, project_id, connection_id)
-            values (${serverId}, ${projectId}, ${timeoutId})
+            select server_id, home_project_id, ${timeoutId} from agents where id = ${agentId}
         `;
         await expect(
             runtime.invoke({
@@ -2246,11 +2242,4 @@ async function readUserId(subject: string) {
         select id from users where auth_subject = ${subject}
     `) as { id: string }[];
     return rows[0].id;
-}
-
-async function agentHome() {
-    const rows = (await harness.sql`
-        select home_project_id from agents where id = ${agentId}
-    `) as { home_project_id: string }[];
-    return rows[0].home_project_id;
 }
