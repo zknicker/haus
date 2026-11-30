@@ -43,19 +43,47 @@ function ProblemAction({
         return null;
     }
     if (problem.kind === 'no-installation') {
-        return <InstallButton connectionId={problem.connectionId} serverId={serverId} />;
+        return (
+            <InstallButton connectionId={problem.connectionId} serverId={serverId}>
+                Install on GitHub
+            </InstallButton>
+        );
+    }
+    if (problem.kind === 'unreachable') {
+        const { fix } = problem;
+        return fix.kind === 'grant-on-github' ? (
+            <InstallButton connectionId={fix.connectionId} serverId={serverId}>
+                Grant on GitHub
+            </InstallButton>
+        ) : (
+            <Button
+                onPress={() => window.open(fix.url, '_blank', 'noopener,noreferrer')}
+                size="sm"
+                variant="secondary"
+            >
+                Manage access
+            </Button>
+        );
     }
     if (githubPage === null) {
         return null;
     }
     return (
         <Button onPress={() => navigate(githubPage)} size="sm" variant="secondary">
-            {problem.kind === 'unreachable' ? 'Manage access' : 'Set up GitHub'}
+            Set up GitHub
         </Button>
     );
 }
 
-function InstallButton({ connectionId, serverId }: { connectionId: string; serverId: string }) {
+function InstallButton({
+    children,
+    connectionId,
+    serverId,
+}: {
+    children: string;
+    connectionId: string;
+    serverId: string;
+}) {
     const install = useGithubStartInstall(serverId, connectionId);
     return (
         <Button
@@ -64,7 +92,7 @@ function InstallButton({ connectionId, serverId }: { connectionId: string; serve
             size="sm"
             variant="secondary"
         >
-            Install on GitHub
+            {children}
         </Button>
     );
 }

@@ -1,10 +1,17 @@
 import type { RepoList, RepoListEntry } from '@haus/api';
+import { githubInstallationSettingsUrl } from '../github/github-installation-model.ts';
+
+export type UnreachableFix =
+    | { kind: 'manage-access'; url: string }
+    | { connectionId: string; kind: 'grant-on-github' };
 
 export type ServerGithubProblem =
     | { kind: 'github-not-connected' }
     | { connectionId: string; kind: 'no-installation' }
-    | { count: number; kind: 'unreachable' }
+    | { fix: UnreachableFix; kind: 'unreachable'; repositories: readonly string[] }
     | { kind: 'unavailable' };
+
+const namedRepositories = 3;
 
 export type ReposPageStatus =
     | { kind: 'loading' }
@@ -45,11 +52,21 @@ export function serverGithubProblem(list: Pick<RepoList, 'github' | 'repos'>) {
             kind: 'no-installation',
         } satisfies ServerGithubProblem;
     }
-    const count = list.repos.filter(
-        (repo) => repo.githubAccess.status === 'app-needs-access'
-    ).length;
-    if (count > 0) {
-        return { count, kind: 'unreachable' } satisfies ServerGithubProblem;
+    const unreachable = list.repos.flatMap((repo) =>
+        repo.githubAccess.status === 'app-needs-access'
+            ? [{ installation: repo.githubAccess.installation, repository: repo.repository }]
+            : []
+    );
+    const [first] = unreachable;
+    if (first) {
+        const fix: UnreachableFix = first.installation
+            ? { kind: 'manage-access', url: githubInstallationSettingsUrl(first.installation) }
+            : { connectionId: list.github.connectionId, kind: 'grant-on-github' };
+        return {
+            fix,
+            kind: 'unreachable',
+            repositories: unreachable.map((repo) => repo.repository),
+        } satisfies ServerGithubProblem;
     }
     if (list.repos.some((repo) => repo.githubAccess.status === 'github-unavailable')) {
         return { kind: 'unavailable' } satisfies ServerGithubProblem;
@@ -69,15 +86,27 @@ export function serverGithubProblemText(problem: ServerGithubProblem) {
                 description: 'Install it on the GitHub accounts that own your repositories.',
                 title: 'The Haus GitHub App is not installed',
             };
-        case 'unreachable':
+        case 'unreachable': {
+            const count = problem.repositories.length;
             return {
-                description: 'Grant it access on GitHub so Captains can clone and push to them.',
-                title: `The Haus GitHub App can’t reach ${problem.count} ${problem.count === 1 ? 'repository' : 'repositories'}`,
+                description: `Grant it access to ${repositoryList(problem.repositories)} on GitHub so Captains can clone and push to ${count === 1 ? 'it' : 'them'}.`,
+                title: `The Haus GitHub App can’t reach ${count} ${count === 1 ? 'repository' : 'repositories'}`,
             };
+        }
         case 'unavailable':
             return {
                 description: 'Haus could not check its access to your repositories.',
                 title: 'GitHub did not answer',
             };
     }
+}
+
+function repositoryList(repositories: readonly string[]) {
+    const named = repositories.slice(0, namedRepositories);
+    const more = repositories.length - named.length;
+    if (more > 0) {
+        return `${named.join(', ')} and ${more} more`;
+    }
+    const last = named.at(-1);
+    return named.length > 1 ? `${named.slice(0, -1).join(', ')} and ${last}` : (last ?? '');
 }

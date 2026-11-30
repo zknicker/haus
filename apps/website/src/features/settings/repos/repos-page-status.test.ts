@@ -21,6 +21,17 @@ const needsAccess: RepoListEntry = {
     githubAccess: { installation: null, status: 'app-needs-access' },
     repository: 'a/blocked',
 };
+const selected: RepoListEntry = {
+    devices: [],
+    githubAccess: {
+        installation: {
+            account: { id: 77, login: 'acme', type: 'Organization' },
+            githubInstallationId: 5201,
+        },
+        status: 'app-needs-access',
+    },
+    repository: 'acme/widgets',
+};
 const unavailable: RepoListEntry = {
     devices: [],
     githubAccess: { status: 'github-unavailable' },
@@ -58,8 +69,20 @@ test('one Server-wide problem, the most basic first', () => {
         })
     ).toEqual({ connectionId: 'mcp_github', kind: 'no-installation' });
     expect(
-        serverGithubProblem({ github: connected, repos: [needsAccess, unavailable, needsAccess] })
-    ).toEqual({ count: 2, kind: 'unreachable' });
+        serverGithubProblem({ github: connected, repos: [needsAccess, unavailable, selected] })
+    ).toEqual({
+        fix: { connectionId: 'mcp_github', kind: 'grant-on-github' },
+        kind: 'unreachable',
+        repositories: ['a/blocked', 'acme/widgets'],
+    });
+    expect(serverGithubProblem({ github: connected, repos: [selected, needsAccess] })).toEqual({
+        fix: {
+            kind: 'manage-access',
+            url: 'https://github.com/organizations/acme/settings/installations/5201',
+        },
+        kind: 'unreachable',
+        repositories: ['acme/widgets', 'a/blocked'],
+    });
     expect(serverGithubProblem({ github: connected, repos: [ready, unavailable] })).toEqual({
         kind: 'unavailable',
     });
@@ -67,11 +90,21 @@ test('one Server-wide problem, the most basic first', () => {
     expect(serverGithubProblem({ github: connected, repos: [] })).toBeNull();
 });
 
-test('the unreachable banner counts repositories', () => {
-    expect(serverGithubProblemText({ count: 1, kind: 'unreachable' }).title).toBe(
-        'The Haus GitHub App can’t reach 1 repository'
-    );
-    expect(serverGithubProblemText({ count: 3, kind: 'unreachable' }).title).toBe(
-        'The Haus GitHub App can’t reach 3 repositories'
+test('the unreachable banner counts the repositories and names the first few', () => {
+    const fix = { connectionId: 'mcp_github', kind: 'grant-on-github' } as const;
+    const text = (repositories: string[]) =>
+        serverGithubProblemText({ fix, kind: 'unreachable', repositories });
+
+    expect(text(['a/one'])).toEqual({
+        description: 'Grant it access to a/one on GitHub so Captains can clone and push to it.',
+        title: 'The Haus GitHub App can’t reach 1 repository',
+    });
+    expect(text(['a/one', 'a/two', 'a/three'])).toEqual({
+        description:
+            'Grant it access to a/one, a/two and a/three on GitHub so Captains can clone and push to them.',
+        title: 'The Haus GitHub App can’t reach 3 repositories',
+    });
+    expect(text(['a/one', 'a/two', 'a/three', 'a/four', 'a/five']).description).toBe(
+        'Grant it access to a/one, a/two, a/three and 2 more on GitHub so Captains can clone and push to them.'
     );
 });

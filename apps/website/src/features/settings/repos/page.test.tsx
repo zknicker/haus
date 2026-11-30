@@ -63,6 +63,7 @@ test('rows say where each repo lives; only a repo with its own problem carries a
 test('one banner names the Server-wide problem with its fix', () => {
     const unreachable = render({ canManage: true, github: connected, repos: [widgets, site] });
     expect(unreachable).toContain('The Haus GitHub App can’t reach 1 repository');
+    expect(unreachable).toContain('Grant it access to acme/widgets on GitHub');
     expect(unreachable).toContain('Manage access');
 
     const unconnected = render({
