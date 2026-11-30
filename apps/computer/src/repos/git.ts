@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { repoNameSchema } from '@haus/api';
 import { type GithubAppGit, githubGitArgs, githubGitRefusalPrefix } from './github-git.ts';
 
@@ -22,6 +23,9 @@ const keylessSsh =
 const lockError = /\.lock'?: File exists|Unable to create '[^']+\.lock'|cannot lock ref/u;
 
 export async function runGit(args: readonly string[], options: GitOptions) {
+    if (options.cwd !== undefined && !existsSync(options.cwd)) {
+        throw new RepoCheckoutError(`Could not ${options.action}: ${options.cwd} is gone.`);
+    }
     for (let attempt = 1; ; attempt += 1) {
         const { code, stderr, stdout } = await spawnGit(args, options);
         if (code === 0) {

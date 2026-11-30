@@ -10,6 +10,7 @@ import {
 import { onAgentLifecycle } from '../agent-delivery/lifecycle.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
+import { recordRepoClone } from '../repos/record-repo-clone.ts';
 import type { RunnerLink } from '../runner/runner-link.ts';
 import { createDesktopLeases } from './desktop-lease.ts';
 import { createFenceEpochs } from './fence-epochs.ts';
@@ -152,6 +153,9 @@ function routeInvocations(input: RouterInput) {
         }
         if (settlement.kind === 'finished') {
             forget(result.invocationId);
+            if (result.repoClone && clonedBy(invocation, result.repoClone.repository)) {
+                await recordRepoClone(db, computerId, result.repoClone);
+            }
             answer(
                 await machineResultAnswer(db, {
                     appOrigin,
@@ -244,4 +248,13 @@ function routeInvocations(input: RouterInput) {
             }
         },
     };
+}
+
+function clonedBy(invocation: OpenInvocation | undefined, repository: string) {
+    const operation = invocation?.command.operation;
+    return (
+        operation?.kind === 'repo-checkout' &&
+        operation.source?.kind === 'clone' &&
+        operation.repository.toLowerCase() === repository.toLowerCase()
+    );
 }

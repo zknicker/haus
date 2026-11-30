@@ -3,6 +3,7 @@ import { agentReasoningEffortSchema } from './agent-execution.ts';
 import { idSchema } from './chat.ts';
 import { computerSecretsStatusSchema } from './computer-secrets.ts';
 import { computerUseReadinessSchema } from './computer-use.ts';
+import { repoFolderPathSchema } from './repos.ts';
 
 const timestampSchema = z.iso.datetime({ offset: true });
 
@@ -114,6 +115,8 @@ export const computerInventorySchema = z
             .optional(),
         /** agent-desktop and its macOS permissions; absent off macOS and from older Computers. */
         computerUse: computerUseReadinessSchema.optional(),
+        /** This Server's default Repos folder on the machine, `<dataRoot>/servers/<serverId>/repos`. */
+        defaultReposFolder: repoFolderPathSchema.optional(),
         importableSkills: z.array(importableSkillSchema).max(1000).optional(),
         name: z.string().trim().min(1).max(100).optional(),
         runtimeIssues: z

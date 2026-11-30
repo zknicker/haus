@@ -60,7 +60,7 @@ function usage(message: string) {
         text: [
             `Error: ${message}`,
             'Code: INVALID_ARG',
-            'Next action: Run `haus repo checkout <owner/name> [--ref <ref>]`; `haus repo list` shows the repos with a folder on each Computer.',
+            "Next action: Run `haus repo checkout <owner/name> [--ref <ref>]`; `haus repo list` names the Server's repos.",
         ].join('\n'),
     } satisfies RepoCheckoutCall;
 }

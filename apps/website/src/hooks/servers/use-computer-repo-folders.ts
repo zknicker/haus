@@ -6,8 +6,8 @@ export interface RepoFolderTarget {
     serverId: string;
 }
 
-export function useComputerRepoFolders(target: RepoFolderTarget) {
-    return hausTrpc.computer.repoFolders.useQuery(target, queryPolicy.syncedSnapshot);
+export function useComputerRepos(target: RepoFolderTarget) {
+    return hausTrpc.computer.repos.useQuery(target, queryPolicy.syncedSnapshot);
 }
 
 export function useComputerRepoFolderStates(target: RepoFolderTarget, enabled: boolean) {
@@ -18,24 +18,33 @@ export function useComputerRepoFolderStates(target: RepoFolderTarget, enabled: b
     });
 }
 
-export function useAddRepoFolder() {
-    const utils = hausTrpc.useUtils();
-    return hausTrpc.computer.addRepoFolder.useMutation({
-        onSuccess: (_added, { computerId, serverId }) => {
-            void utils.computer.repoFolders.invalidate({ computerId, serverId });
-            void utils.computer.repoFolderStates.invalidate({ computerId, serverId });
-            void utils.repo.list.invalidate({ serverId });
-        },
-    });
+export function useRemoveRepoFolder(target: RepoFolderTarget) {
+    const onSuccess = useDeviceAck(target);
+    return hausTrpc.computer.removeRepoFolder.useMutation({ onSuccess });
 }
 
-export function useRemoveRepoFolder(target: RepoFolderTarget) {
+export function useSetReposFolder(target: RepoFolderTarget) {
+    const onSuccess = useDeviceAck(target);
+    return hausTrpc.computer.setReposFolder.useMutation({ onSuccess });
+}
+
+export function useChangeRepoFolder(target: RepoFolderTarget) {
+    const onSuccess = useDeviceAck(target);
+    return hausTrpc.computer.changeRepoFolder.useMutation({ onSuccess });
+}
+
+export function useScanRepoFolders() {
+    return hausTrpc.computer.scanRepoFolders.useMutation();
+}
+
+export function useLinkRepoFolders(target: RepoFolderTarget) {
+    const onSuccess = useDeviceAck(target);
+    return hausTrpc.computer.linkRepoFolders.useMutation({ onSuccess });
+}
+
+function useDeviceAck(target: RepoFolderTarget) {
     const utils = hausTrpc.useUtils();
-    return hausTrpc.computer.removeRepoFolder.useMutation({
-        onSuccess: () => {
-            void utils.computer.repoFolders.invalidate(target);
-            void utils.computer.repoFolderStates.invalidate(target);
-            void utils.repo.list.invalidate({ serverId: target.serverId });
-        },
-    });
+    return () => {
+        void utils.computer.repos.invalidate(target);
+    };
 }

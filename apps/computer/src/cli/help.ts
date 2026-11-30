@@ -102,11 +102,22 @@ export const computerCommands: ComputerCommandHelp[] = [
     },
     {
         args: [
-            { name: 'add <path>', summary: 'Add a checkout whose origin is a repo on github.com' },
-            { name: 'list', summary: "Show this Computer's repo folders and Haus worktrees" },
+            { name: 'add <path>', summary: 'Link a checkout whose origin is a repo on github.com' },
+            {
+                name: 'scan <path>',
+                summary: 'Find the checkouts at a folder or in its child folders',
+            },
+            {
+                name: 'list',
+                summary: "Show this Computer's Repos folder, repo folders and Haus worktrees",
+            },
+            {
+                name: 'folder <path> | --default',
+                summary: 'Set where Haus clones the repos a checkout needs',
+            },
             {
                 name: 'remove <owner/name>',
-                summary: 'Drop the folder once no Haus worktree uses it',
+                summary: "Unlink the folder, or delete Haus's clone, once no Haus worktree uses it",
             },
             serverSlugArg,
         ],
@@ -115,11 +126,12 @@ export const computerCommands: ComputerCommandHelp[] = [
         notes: [
             'Captains and Tasks work in git worktrees of a folder and share its .git.',
             'A Task can change its branches, including main, and its hooks and config.',
-            'Only the person who attached this Computer adds a folder.',
+            'With no folder for a repo, a checkout clones it into the Repos folder.',
+            'Only the person who attached this Computer links a folder or sets the Repos folder.',
             'Name /server-slug when this Computer is attached to more than one Server.',
         ],
-        summary: 'Add, list, or remove the repo folders Captains and Tasks use',
-        usage: 'repo add <path> | list | remove <owner/name> [/server-slug]',
+        summary: 'Link checkouts and set the Repos folder Captains and Tasks use',
+        usage: 'repo add <path> | scan <path> | list | folder <path> | folder --default | remove <owner/name> [/server-slug]',
     },
     {
         group: 'Inspect',

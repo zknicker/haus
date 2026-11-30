@@ -1,44 +1,71 @@
 import { basename, dirname } from 'node:path';
+import type { RepoCheckoutFound } from '@haus/api';
 import { agentCheckoutText, checkoutAgentWorktree } from '../repos/agent-worktrees.ts';
+import { planCheckout } from '../repos/checkout-plan.ts';
 import { RepoCheckoutError } from '../repos/git.ts';
 import { githubAppGit } from '../repos/github-git.ts';
-import { type OperationRunner, stoppedOutcome, textResult } from './operation.ts';
+import { reposRoot } from '../repos/layout.ts';
+import { cloneRepo } from '../repos/repo-clones.ts';
+import {
+    type OperationResult,
+    type OperationRunner,
+    stoppedOutcome,
+    textResult,
+} from './operation.ts';
 
 export function createRepoCheckoutRunner(agentsRoot: string) {
     const serverRoot = dirname(agentsRoot);
     const scope = { dataRoot: dirname(dirname(serverRoot)), serverId: basename(serverRoot) };
     const runner: OperationRunner<'repo-checkout'> = async (operation, context) => {
-        if (operation.folder === undefined) {
-            return textResult(
-                'failed',
-                `This Computer has no folder for ${operation.repository}. Ask the person who attached it to add one.`
-            );
+        const plan = planCheckout({
+            defaultReposFolder: reposRoot(scope.dataRoot, scope.serverId),
+            repository: operation.repository,
+            source: operation.source,
+        });
+        if (plan.kind === 'refused') {
+            return textResult('failed', plan.text);
         }
+        const git = githubAppGit(scope.dataRoot, scope.serverId, {
+            access: 'write',
+            invocationId: context.invocationId,
+        });
+        let clone: RepoCheckoutFound | null = null;
+        let folder = plan.kind === 'folder' ? plan.path : plan.target;
+        const withClone = (result: OperationResult) =>
+            clone ? { ...result, repoClone: clone } : result;
         try {
+            if (plan.kind === 'clone') {
+                clone = await cloneRepo({
+                    git,
+                    repository: operation.repository,
+                    signal: context.signal,
+                    target: plan.target,
+                });
+                folder = clone.path;
+            }
             const receipt = await checkoutAgentWorktree({
                 ...scope,
                 agentId: context.agentId,
-                folder: operation.folder,
-                git: githubAppGit(scope.dataRoot, scope.serverId, {
-                    access: 'write',
-                    invocationId: context.invocationId,
-                }),
+                folder,
+                git,
                 ref: operation.ref,
                 repository: operation.repository,
                 sessionGeneration: context.sessionGeneration,
                 signal: context.signal,
             });
-            return textResult('completed', agentCheckoutText(receipt));
+            return withClone(textResult('completed', agentCheckoutText(receipt)));
         } catch (cause) {
             const stopped = stoppedOutcome(context.signal);
             if (stopped) {
-                return textResult(
-                    stopped,
-                    `Stopped before the worktree of ${operation.repository} was ready.`
+                return withClone(
+                    textResult(
+                        stopped,
+                        `Stopped before the worktree of ${operation.repository} was ready.`
+                    )
                 );
             }
             if (cause instanceof RepoCheckoutError) {
-                return textResult('failed', cause.message);
+                return withClone(textResult('failed', cause.message));
             }
             throw cause;
         }

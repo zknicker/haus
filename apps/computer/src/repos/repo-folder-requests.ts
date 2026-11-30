@@ -1,5 +1,4 @@
-import { existsSync, realpathSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import {
     type RepoFolderAnswer,
     type RepoFolderOperation,
@@ -7,8 +6,14 @@ import {
     repoFolderRequestSchema,
     repoFolderResultSchema,
 } from '@haus/api';
-import { gitOutput, githubRepositoryOfRemote, readOrigin, RepoCheckoutError } from './git.ts';
-import { worktreesRoot } from './layout.ts';
+import { githubRepositoryOfRemote, readOrigin } from './git.ts';
+import { removeHausClone } from './repo-clone-removal.ts';
+import {
+    hausWorktreesOf,
+    inspectRepoFolder,
+    prepareReposFolder,
+    scanRepoCheckouts,
+} from './repo-inspect.ts';
 
 interface FolderScope {
     dataRoot: string;
@@ -73,6 +78,21 @@ export async function answerRepoFolderOperation(
                     kind: 'worktrees',
                     worktrees: await hausWorktreesOf(operation.path, scope),
                 } satisfies RepoFolderAnswer;
+            case 'scan':
+                return {
+                    kind: 'scan',
+                    ...(await scanRepoCheckouts(operation.path)),
+                } satisfies RepoFolderAnswer;
+            case 'prepare-repos-folder':
+                return {
+                    kind: 'prepare-repos-folder',
+                    ...(await prepareReposFolder(operation.path, scope)),
+                } satisfies RepoFolderAnswer;
+            case 'remove-clone':
+                return {
+                    kind: 'remove-clone',
+                    ...(await removeHausClone(operation, scope)),
+                } satisfies RepoFolderAnswer;
             default: {
                 const exhaustive: never = operation;
                 return exhaustive;
@@ -87,34 +107,6 @@ export async function answerRepoFolderOperation(
     }
 }
 
-export async function inspectRepoFolder(path: string) {
-    if (!existsSync(path)) {
-        throw new RepoCheckoutError(`${path} does not exist on this Computer.`);
-    }
-    const top = await gitOutput(['rev-parse', '--show-toplevel'], path);
-    if (top === null) {
-        throw new RepoCheckoutError(`${path} is not a git checkout.`);
-    }
-    const folder = realpathSync(top);
-    const [gitDir, commonDir] = await Promise.all(
-        ['--git-dir', '--git-common-dir'].map((flag) =>
-            gitOutput(['rev-parse', '--path-format=absolute', flag], folder)
-        )
-    );
-    if (gitDir && commonDir && resolve(gitDir) !== resolve(commonDir)) {
-        throw new RepoCheckoutError(`${folder} is a git worktree. Add its main checkout instead.`);
-    }
-    const url = await readOrigin(folder);
-    if (url === null) {
-        throw new RepoCheckoutError(`${folder} has no origin remote.`);
-    }
-    const repository = githubRepositoryOfRemote(url);
-    if (repository === null) {
-        throw new RepoCheckoutError(`${folder}'s origin ${url} is not a repo on github.com.`);
-    }
-    return { path: folder, repository };
-}
-
 async function folderState(path: string, repository: string) {
     if (!existsSync(path)) {
         return 'missing' as const;
@@ -123,25 +115,4 @@ async function folderState(path: string, repository: string) {
     return url !== null && githubRepositoryOfRemote(url) === repository
         ? ('present' as const)
         : ('other-origin' as const);
-}
-
-export async function hausWorktreesOf(folder: string, scope: FolderScope) {
-    if (!existsSync(join(folder, '.git'))) {
-        return [];
-    }
-    const listing = await gitOutput(['worktree', 'list', '--porcelain'], folder);
-    if (listing === null) {
-        return [];
-    }
-    const root = realOrSelf(worktreesRoot(scope.dataRoot, scope.serverId));
-    return listing
-        .split('\n')
-        .filter((line) => line.startsWith('worktree '))
-        .map((line) => line.slice('worktree '.length))
-        .filter((path) => existsSync(path) && realOrSelf(path).startsWith(`${root}/`))
-        .sort();
-}
-
-function realOrSelf(path: string) {
-    return existsSync(path) ? realpathSync(path) : path;
 }

@@ -30,6 +30,20 @@ export async function readRepoFolder(
     return folder ?? null;
 }
 
+export async function isRepoOnServer(db: Reader, input: { repository: string; serverId: string }) {
+    const [repo] = await db
+        .select({ repository: reposTable.repository })
+        .from(reposTable)
+        .where(
+            and(
+                eq(reposTable.serverId, input.serverId),
+                eq(reposTable.repository, input.repository.toLowerCase())
+            )
+        )
+        .limit(1);
+    return repo !== undefined;
+}
+
 export async function readComputerRepoFolders(
     db: Reader,
     input: { computerId: string; serverId: string }
@@ -61,18 +75,22 @@ export async function readComputerRepoFolders(
             )
         )
         .orderBy(asc(repoFoldersTable.repository));
-    return rows.map(
-        (row) =>
-            ({
-                addedAt: row.addedAt.toISOString(),
-                addedBy: row.addedByUserId
-                    ? { name: row.adderName ?? 'A former member', userId: row.addedByUserId }
-                    : null,
-                computerId: row.computerId,
-                path: row.path,
-                repository: row.repository,
-            }) satisfies RepoFolder
-    );
+    return rows.map((row) => {
+        const fields = {
+            addedAt: row.addedAt.toISOString(),
+            computerId: row.computerId,
+            path: row.path,
+            repository: row.repository,
+        };
+        const folder: RepoFolder = row.addedByUserId
+            ? {
+                  ...fields,
+                  addedBy: { name: row.adderName ?? 'A former member', userId: row.addedByUserId },
+                  kind: 'linked',
+              }
+            : { ...fields, kind: 'haus-clone' };
+        return folder;
+    });
 }
 
 export async function readRepoFolderNames(

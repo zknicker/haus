@@ -103,6 +103,7 @@ function expectedStreams(role: 'admin' | 'member') {
         'mcp.onUpdated',
         'modelConnections.onUpdated',
         'project.onUpdated',
+        'repo.onUpdated',
         'claim.onChanged',
         'task.onCreated',
         'task.onFollowUpdated',
@@ -124,13 +125,13 @@ function expectedStreams(role: 'admin' | 'member') {
 
 /**
  * The per-window subscription budget (specs/realtime-events.md, "Topology"):
- * 2 × accessible Servers, 21 active-Server streams, 2 role-gated streams for
+ * 2 × accessible Servers, 22 active-Server streams, 2 role-gated streams for
  * Owners and Admins, the 2 hoisted Agent streams, and 3 per mounted Chat view.
  */
 describe('realtime subscription budget', () => {
     for (const [role, expected] of [
-        ['member', 35],
-        ['admin', 37],
+        ['member', 36],
+        ['admin', 38],
     ] as const) {
         test(`three Servers, one shown and one kept Chat view, as ${role}: ${expected} streams`, async () => {
             const harness = createRealtimeHarness(answer);

@@ -27,12 +27,14 @@ test('an Owner wires a GitHub Trigger and sees its installation and problem', as
     });
     seedGithubState({ agentId, databaseUrl: session.databaseUrl, serverId: server.id });
 
-    // The connection page lists the installation with its repository reach.
     await page.goto(`/s/github-triggers/settings/connections/${connectionId}?github_setup=bound`);
+    await expect(page).toHaveURL(/\/s\/github-triggers\/settings\/github\?github_setup=bound$/u);
     await expect(page.getByText('Installation added', { exact: true })).toBeVisible();
     await expect(page.getByText('acme-labs', { exact: true })).toBeVisible();
     await expect(page.getByText('All repositories', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Install on GitHub' })).toBeVisible();
+    await expect(
+        page.getByRole('button', { name: 'Install on another GitHub account' })
+    ).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('github-installations.png') });
     await page.getByRole('button', { name: 'Dismiss' }).click();
     await expect(page.getByText('Installation added', { exact: true })).toHaveCount(0);

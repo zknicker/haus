@@ -69,6 +69,15 @@ export type DesktopActivityEvent = z.infer<typeof desktopActivityEventSchema>;
 
 export type ComputerUpdatedEvent = z.infer<typeof computerUpdatedEventSchema>;
 
+/**
+ * `repo.onUpdated`: the Server's repo list changed: a repo was added or
+ * removed, or a Device's folder for one was linked, changed, removed, or
+ * recorded as a Haus clone.
+ */
+export const repoUpdatedEventSchema = z.object({ serverId: idSchema }).strict();
+
+export type RepoUpdatedEvent = z.infer<typeof repoUpdatedEventSchema>;
+
 /** `mcp.onUpdated`: the Server's MCP connections or their authorization changed. */
 export const mcpUpdatedEventSchema = z.object({ serverId: idSchema }).strict();
 

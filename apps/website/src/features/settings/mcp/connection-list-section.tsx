@@ -25,7 +25,9 @@ export function ConnectionListSection({
     serverId: string;
 }) {
     const connections = useConnections(serverId);
-    const items = (connections.data ?? []).map((connection) => toConnectionView(connection));
+    const items = listedConnections(connections.data ?? []).map((connection) =>
+        toConnectionView(connection)
+    );
 
     return (
         <SettingsCardGrid
@@ -98,6 +100,12 @@ function connectionsStatus({
         );
     }
     return null;
+}
+
+export function listedConnections<Connection extends { preset: string | null }>(
+    connections: readonly Connection[]
+) {
+    return connections.filter((connection) => connection.preset !== 'github');
 }
 
 export function connectionAccountLabel(

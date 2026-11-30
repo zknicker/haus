@@ -8,7 +8,6 @@ import { useConnection } from '../../../hooks/servers/use-connection.ts';
 import { useSkoolConnect } from '../../../hooks/servers/use-skool-connect.ts';
 import { useServerContext } from '../../servers/server-context.ts';
 import { settingsConnectionRoute } from '../../servers/server-routes.ts';
-import { BuiltInConnectionSections } from '../connections/built-in/built-in-connection-sections.tsx';
 import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
 import { ConnectionChipsSection } from './connection-chips-section.tsx';
 import { ConnectionDetailHeader } from './connection-detail-header.tsx';
@@ -106,7 +105,6 @@ export function ConnectionPage({
                     usesToken={tokenPreset !== null}
                 />
                 <ConnectionChipsSection preset={connection.preset} />
-                <BuiltInConnectionSections connection={connection} serverId={serverId} />
                 <McpProjectAccessSection connection={connection} serverId={serverId} />
                 <McpToolsSection
                     connection={connection}

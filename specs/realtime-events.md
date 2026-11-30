@@ -118,6 +118,7 @@ These replace `server.onUpdate` and its `scope` enum. All payloads live in
 | `computer.onUpdated` | `{ serverId, computerId \| null }` | Every member | `server.bySlug`, `computer.list`, `computer.systemLog` (computerId, else all), `agent.activeActivity`, `agent.deliveryState`, `agent.list`, `stats.live` |
 | `computer.onDesktopActivity` | `{ serverId, computerId }` | Every member | `computer.desktopActivity` (computerId). Volatile: published when a `desktop` invocation is sent to that Device and when it settles, is refused on resend, or expires (specs/computer-use.md#stop-agent-input). Mounted by the Device page's Access section only |
 | `mcp.onUpdated` | `{ serverId }` | Every member | `mcp.list`, `mcp.amazonProduct`, `mcp.amazonProductDetail` |
+| `repo.onUpdated` | `{ serverId }` | Every member | `repo.list`, `repo.reachable`. Published when a repo is added or removed, and when a Device's folder for one is linked, changed, removed, or recorded as a Haus clone (ADR 0064) |
 | `server.onUpdated` | `{ serverId }` | Every member | `server.bySlug`, `server.list` |
 | `member.onUpdated` | `{ serverId, memberId }` | Every member | `member.get` (memberId), `member.list`, `chat.list` (rows name human authors and participants), `server.bySlug` |
 | `invitation.onUpdated` | `{ serverId }` | Owner/Admin, the same authority as `invitation.list` | `invitation.list` |
@@ -275,7 +276,7 @@ receives no realtime traffic.
   | Group | Streams | Count |
   | --- | --- | --- |
   | Every accessible Server | `server.onUpdated`, `member.onUpdated` | 2 × accessible Servers |
-  | Active Server, every role | `agent`, `computer`, `mcp`, `artifact` `.onUpdated`; `modelConnections`, `project` `.onUpdated`; `agent.onContextUpdated`; `chat.onMessageCreated`, `chat.onMessageReactionUpdated`, `chat.onRead`, `chat.onLifecycle`, `claim.onChanged`, `taskLabel.onUpdated`, `imageGeneration.onUpdated`, `task.onCreated`, `task.onUpdated`, `task.onFollowUpdated`; `issue.onCreated`, `issue.onUpdated`, `issue.onCommented`, `issue.onSubscriptionUpdated` | 21 |
+  | Active Server, every role | `agent`, `computer`, `mcp`, `artifact` `.onUpdated`; `modelConnections`, `project`, `repo` `.onUpdated`; `agent.onContextUpdated`; `chat.onMessageCreated`, `chat.onMessageReactionUpdated`, `chat.onRead`, `chat.onLifecycle`, `claim.onChanged`, `taskLabel.onUpdated`, `imageGeneration.onUpdated`, `task.onCreated`, `task.onUpdated`, `task.onFollowUpdated`; `issue.onCreated`, `issue.onUpdated`, `issue.onCommented`, `issue.onSubscriptionUpdated` | 22 |
   | Active Server, Owner/Admin only | `reminder.onUpdated`, `invitation.onUpdated` | 2 |
   | Active Server, kept Server-rooted | `agent.onLifecycle`, `agent.onActivity` (one mount each per window; the slice hoists duplicates) | 2 |
   | Per mounted Chat view (shown or kept, at most 5 kept) | `chat.onEngagement`, `chat.onThought`, `chat.onComposition` | 3 × mounted Chat views |
@@ -288,7 +289,7 @@ receives no realtime traffic.
 
   A unit test mounts the shell with three Servers, one shown and one kept Chat view, as a member
   and as an Admin (`features/servers/realtime-budget.test.tsx`), and asserts the exact stream
-  count (6 + 21 + 2 + 6 = 35 as a member; 37 as an Admin), that the hidden kept view holds zero active `chat.message` observers, and that a
+  count (6 + 22 + 2 + 6 = 36 as a member; 38 as an Admin), that the hidden kept view holds zero active `chat.message` observers, and that a
   reconnect's starts reconcile owned reads through the coalescer only (no `chat.message`, no
   direct reads beyond the volatile projections).
 

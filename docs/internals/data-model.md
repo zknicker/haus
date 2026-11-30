@@ -151,8 +151,11 @@ through them.
 `disconnected_at`, which the `machine-offline` sweep reads. `repos` holds the Server's repo list,
 one lower-cased `owner/name` per Server, and `repo_folders` holds where each repo lives on a
 Computer (one per repo per Computer, the absolute `path`, and `added_by_user_id`, null for a clone
-Haus made before Workers left), from migration `0152_repos-belong-to-the-server`
+Haus made when a checkout needed it), from migration `0152_repos-belong-to-the-server`
 ([ADR 0060](../adr/0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md)).
+`computers.repos_folder` is the Device's chosen Repos folder, null for its default, from
+migration `0169_device-repos-folder`
+([ADR 0064](../adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)).
 `projects.default_task_computer_id` holds the Machine a Task started in the Project runs on by
 default ([Projects](../../specs/projects.md)); removing a Computer clears it first.
 

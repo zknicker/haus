@@ -1,4 +1,4 @@
-import type { RepoFolderState, RepoList, RepoListFolder } from '@haus/api';
+import type { RepoFolderState, RepoList, RepoListDevice } from '@haus/api';
 import { and, asc, eq } from 'drizzle-orm';
 import { computerNameSql } from '../computers/computer-name.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
@@ -28,7 +28,7 @@ export async function listRepos(
     ]);
     const repos = await Promise.all(
         repositories.map(async (repository) => ({
-            folders: rows.flatMap((row) =>
+            devices: rows.flatMap((row) =>
                 row.repository === repository && row.folder
                     ? [{ ...row.folder, state: states.get(folderKey(row.folder)) ?? null }]
                     : []
@@ -38,11 +38,15 @@ export async function listRepos(
         }))
     );
     return {
-        canInstallGithubApp:
-            app !== null &&
-            github.connectionId !== null &&
-            (server.role === 'owner' || server.role === 'admin'),
-        githubConnectionId: github.connectionId,
+        canManage: server.role === 'owner' || server.role === 'admin',
+        github:
+            app !== null && github.connectionId !== null
+                ? {
+                      connectionId: github.connectionId,
+                      hasLiveInstallation: github.hasLiveInstallation,
+                      status: 'connected',
+                  }
+                : { status: 'not-connected' },
         repos,
     } satisfies RepoList;
 }
@@ -50,6 +54,7 @@ export async function listRepos(
 async function readRepoFolderRows(db: HausDatabase, serverId: string) {
     const rows = await db
         .select({
+            addedByUserId: repoFoldersTable.addedByUserId,
             computerId: repoFoldersTable.computerId,
             computerName: computerNameSql,
             path: repoFoldersTable.path,
@@ -78,6 +83,10 @@ async function readRepoFolderRows(db: HausDatabase, serverId: string) {
                 ? {
                       computerId: row.computerId,
                       computerName: row.computerName,
+                      kind:
+                          row.addedByUserId === null
+                              ? ('haus-clone' as const)
+                              : ('linked' as const),
                       path: row.path,
                   }
                 : null,
@@ -120,6 +129,6 @@ async function readFolderStates(
     return states;
 }
 
-function folderKey(folder: Pick<RepoListFolder, 'computerId' | 'path'>) {
+function folderKey(folder: Pick<RepoListDevice, 'computerId' | 'path'>) {
     return `${folder.computerId}\u0000${folder.path}`;
 }

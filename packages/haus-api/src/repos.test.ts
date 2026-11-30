@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
-import { invocationOperationSchema } from './agent-invocations.ts';
-import { agentRepoBranch, repoFolderRequestSchema, repoNameSchema } from './repos.ts';
+import { invocationOperationSchema, invokeResultSchema } from './agent-invocations.ts';
+import { repoFolderAnswerSchema, repoFolderRequestSchema } from './repo-folder-requests.ts';
+import { agentRepoBranch, repoFolderSchema, repoNameSchema } from './repos.ts';
 
 test('a repo is a lower-cased owner/name, .github included, and never a . or .. segment', () => {
     expect(repoNameSchema.parse(' ZKnicker/Grotto ')).toBe('zknicker/grotto');
@@ -17,28 +18,103 @@ test('an Agent branch is haus/<agent-id>/<name>', () => {
     );
 });
 
-test('a checkout names its repo and ref, and only the Server sets its folder', () => {
+test('a linked folder names who linked it and a Haus clone names nobody', () => {
+    const base = {
+        addedAt: '2026-11-30T12:00:00.000Z',
+        computerId: 'cmp_1',
+        path: '/Users/ada/src/widgets',
+        repository: 'acme/widgets',
+    };
+    const addedBy = { name: 'Ada', userId: 'usr_1' };
+    expect(repoFolderSchema.parse({ ...base, addedBy, kind: 'linked' }).kind).toBe('linked');
+    expect(repoFolderSchema.parse({ ...base, kind: 'haus-clone' }).kind).toBe('haus-clone');
+    expect(repoFolderSchema.safeParse({ ...base, kind: 'linked' }).success).toBe(false);
+    expect(repoFolderSchema.safeParse({ ...base, addedBy, kind: 'haus-clone' }).success).toBe(
+        false
+    );
+});
+
+test('a checkout names its repo and ref, and only the Server sets its source', () => {
     const operation = { kind: 'repo-checkout', ref: null, repository: 'ZKnicker/Grotto' } as const;
     expect(invocationOperationSchema.parse(operation)).toEqual({
         ...operation,
         repository: 'zknicker/grotto',
     });
-    expect(invocationOperationSchema.safeParse({ ...operation, folder: 'relative' }).success).toBe(
-        false
-    );
+    for (const source of [
+        { kind: 'folder', path: '/Users/zach/grotto' },
+        { kind: 'clone', reposFolder: null },
+        { kind: 'clone', reposFolder: '/Volumes/code/repos' },
+    ]) {
+        expect(invocationOperationSchema.safeParse({ ...operation, source }).success).toBe(true);
+    }
+    for (const source of [
+        { kind: 'folder', path: 'relative' },
+        { kind: 'clone' },
+        { kind: 'clone', path: '/Users/zach/grotto', reposFolder: null },
+    ]) {
+        expect(invocationOperationSchema.safeParse({ ...operation, source }).success).toBe(false);
+    }
+    expect(
+        invocationOperationSchema.safeParse({ ...operation, folder: '/Users/zach/grotto' }).success
+    ).toBe(false);
 });
 
-test('folder requests take an absolute path', () => {
-    const inspect = {
-        operation: { kind: 'inspect', path: '/Users/zach/Programming/grotto' },
+test('a checkout result reports the clone it made or reused', () => {
+    const result = {
+        invocationId: 'inv_1',
+        outcome: 'completed',
+        output: { kind: 'text', text: 'Worktree ready.' },
+        repoClone: { path: '/Users/zach/.haus/repos/acme/widgets', repository: 'Acme/Widgets' },
+        truncated: false,
+        type: 'invoke-result',
+    } as const;
+    expect(invokeResultSchema.parse(result).repoClone?.repository).toBe('acme/widgets');
+    expect(
+        invokeResultSchema.safeParse({ ...result, repoClone: { path: 'acme/widgets' } }).success
+    ).toBe(false);
+});
+
+test('folder requests take an absolute path, and a Repos folder may be the default', () => {
+    const request = (operation: object) => ({
+        operation,
         requestId: 'req_1',
         type: 'repo-folder-request',
+    });
+    for (const operation of [
+        { kind: 'inspect', path: '/Users/zach/Programming/grotto' },
+        { kind: 'scan', path: '/Users/zach/Programming' },
+        { kind: 'prepare-repos-folder', path: null },
+        { kind: 'prepare-repos-folder', path: '/Volumes/code/repos' },
+    ]) {
+        expect(repoFolderRequestSchema.safeParse(request(operation)).success).toBe(true);
+    }
+    for (const operation of [
+        { kind: 'inspect', path: 'grotto' },
+        { kind: 'scan', path: 'Programming' },
+        { kind: 'prepare-repos-folder' },
+    ]) {
+        expect(repoFolderRequestSchema.safeParse(request(operation)).success).toBe(false);
+    }
+});
+
+test('a scan answers the real path and the GitHub checkouts it found', () => {
+    const answer = {
+        checkouts: [{ path: '/Users/zach/Programming/grotto', repository: 'ZKnicker/Grotto' }],
+        kind: 'scan',
+        path: '/Users/zach/Programming',
     } as const;
-    expect(repoFolderRequestSchema.parse(inspect)).toEqual(inspect);
+    expect(repoFolderAnswerSchema.parse(answer)).toEqual({
+        ...answer,
+        checkouts: [{ path: '/Users/zach/Programming/grotto', repository: 'zknicker/grotto' }],
+    });
     expect(
-        repoFolderRequestSchema.safeParse({
-            ...inspect,
-            operation: { kind: 'inspect', path: 'grotto' },
+        repoFolderAnswerSchema.safeParse({
+            isDefault: true,
+            kind: 'prepare-repos-folder',
+            path: '/Users/zach/.haus/computer/servers/srv_1/repos',
         }).success
+    ).toBe(true);
+    expect(
+        repoFolderAnswerSchema.safeParse({ kind: 'prepare-repos-folder', path: null }).success
     ).toBe(false);
 });

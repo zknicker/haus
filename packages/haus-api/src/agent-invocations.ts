@@ -7,7 +7,7 @@ import {
 } from './agent-processes.ts';
 import { idSchema } from './chat-contract-primitives.ts';
 import { desktopRefusalSchema, screenRefusalSchema } from './computer-use.ts';
-import { repoFolderPathSchema, repoNameSchema } from './repos.ts';
+import { repoCheckoutFoundSchema, repoCheckoutSourceSchema, repoNameSchema } from './repos.ts';
 
 /**
  * A machine tool call's optional `computer` field: a Computer id or a unique
@@ -156,8 +156,9 @@ export type InvocationEdit = z.infer<typeof invocationEditSchema>;
 
 /**
  * One machine operation. `repo-checkout` is `haus repo checkout` (ADR 0060): the
- * runner never sends its `folder`; the Server's gate sets it from the target
- * Computer's repo folders, or refuses when there is none.
+ * runner never sends its `source`; the Server's gate sets it from the target
+ * Computer's folder for the repo or its Repos folder, and refuses a repo that
+ * is not on the Server's list.
  */
 export const invocationOperationSchema = z.discriminatedUnion('kind', [
     z
@@ -199,10 +200,10 @@ export const invocationOperationSchema = z.discriminatedUnion('kind', [
         .strict(),
     z
         .object({
-            folder: repoFolderPathSchema.optional(),
             kind: z.literal('repo-checkout'),
             ref: z.string().trim().min(1).max(200).nullable(),
             repository: repoNameSchema,
+            source: repoCheckoutSourceSchema.optional(),
         })
         .strict(),
     processReadOperationSchema,
@@ -289,6 +290,8 @@ export const invokeResultSchema = z
         output: invocationOutputSchema,
         /** A `desktop` command the screen preflight refused; the Server writes the text the Agent sees. */
         refusal: screenRefusalSchema.optional(),
+        /** A `clone` checkout's clone, made or reused; the Server records it as this Computer's `haus-clone` folder. */
+        repoClone: repoCheckoutFoundSchema.optional(),
         truncated: z.boolean(),
         type: z.literal('invoke-result'),
     })

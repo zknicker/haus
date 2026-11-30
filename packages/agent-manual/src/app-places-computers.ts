@@ -9,13 +9,22 @@ import {
     settingsSection,
 } from './app-place-model.ts';
 
+const computerRepos = 'features/computers/computer-repos-section.tsx';
+
 export const computerAppPlaces: readonly AppPlace[] = [
     {
         area: 'connections-and-computers',
-        task: 'Connect a service such as GitHub or an MCP server',
+        task: 'Connect an MCP server',
         path: ['Settings', 'Connections'],
         who: 'owner-or-admin',
         anchors: [settingsEntry(), settingsSection('connections')],
+    },
+    {
+        area: 'connections-and-computers',
+        task: 'Connect GitHub and install the Haus GitHub App on a GitHub account',
+        path: ['Settings', 'GitHub'],
+        who: 'owner-or-admin',
+        anchors: [settingsEntry(), settingsSection('github')],
     },
     {
         area: 'connections-and-computers',
@@ -75,26 +84,46 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: 'Add a repo folder to a Computer',
-        path: ['Settings', 'Devices', '(your device)', 'Folders', 'Add folder'],
+        task: "See the Server's repos and the Haus GitHub App's access to each",
+        path: ['Settings', 'Repositories'],
         who: 'anyone',
-        note: 'Only the person who attached the Device.',
-        anchors: [
-            settingsEntry(),
-            computers(),
-            label('features/computers/computer-repo-folders-card.tsx', 'Folders'),
-            label('features/computers/computer-repo-folders-card.tsx', 'Add folder'),
-        ],
+        anchors: [settingsEntry(), settingsSection('repos')],
     },
     {
         area: 'connections-and-computers',
-        task: "Add a repo, or check the Haus GitHub App's access to it",
+        task: "Add a repo to the Server's list by name",
         path: ['Settings', 'Repositories', 'Add repository'],
-        who: 'anyone',
+        who: 'owner-or-admin',
         anchors: [
             settingsEntry(),
             settingsSection('repos'),
             label('features/settings/repos/page.tsx', 'Add repository'),
+        ],
+    },
+    {
+        area: 'connections-and-computers',
+        task: 'Choose where Haus clones repos on a device',
+        path: ['Settings', 'Devices', '(your device)', 'Repositories', 'Repos folder'],
+        who: 'attacher',
+        note: 'A change applies to new clones; existing clones stay where they are.',
+        anchors: [
+            settingsEntry(),
+            computers(),
+            label(computerRepos, 'Repositories'),
+            label('features/computers/repos-folder-row.tsx', 'Repos folder'),
+        ],
+    },
+    {
+        area: 'connections-and-computers',
+        task: 'Link checkouts already on a device, or unlink one',
+        path: ['Settings', 'Devices', '(your device)', 'Repositories', 'Link checkouts…'],
+        who: 'attacher',
+        note: "Each folder's ••• menu changes, unlinks, or removes a Haus clone.",
+        anchors: [
+            settingsEntry(),
+            computers(),
+            label(computerRepos, 'Repositories'),
+            label(computerRepos, 'Link checkouts…'),
         ],
     },
     {

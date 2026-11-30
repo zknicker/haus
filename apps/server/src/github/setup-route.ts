@@ -92,7 +92,7 @@ export function registerGithubSetupRoute(
                 'Return to Haus and choose Install on GitHub again, or use Add existing installation.'
             );
         }
-        const back = await connectionPage(dependencies, attempt);
+        const back = await githubSettingsPage(dependencies, attempt);
         const outcome = await setupOutcome({ ...dependencies, clock, githubApp }, attempt, query);
         return reply.redirect(`${back}?github_setup=${outcome}`, 302);
     });
@@ -130,7 +130,7 @@ async function setupOutcome(
     }
 }
 
-async function connectionPage(
+async function githubSettingsPage(
     dependencies: GithubSetupRouteDependencies,
     attempt: { connectionId: string; serverId: string }
 ) {
@@ -140,7 +140,7 @@ async function connectionPage(
         .where(eq(serversTable.id, attempt.serverId))
         .limit(1);
     const origin = dependencies.appOrigin.replace(/\/$/u, '');
-    return `${origin}/s/${encodeURIComponent(server?.slug ?? '')}/settings/connections/${encodeURIComponent(attempt.connectionId)}`;
+    return `${origin}/s/${encodeURIComponent(server?.slug ?? '')}/settings/github`;
 }
 
 /** An update redirect reconciles one installation at most once per this window. */

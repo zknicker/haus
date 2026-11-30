@@ -138,7 +138,7 @@ test('setup binds once from Server-held state, and a replay or spoof binds nothi
     const bound = await setup(`installation_id=4001&setup_action=install&state=${state}`);
     expect(bound.status).toBe(302);
     expect(bound.headers.get('location')).toBe(
-        `${fixture.harness.appOrigin}/s/${fixture.slug}/settings/connections/${fixture.connectionId}?github_setup=bound`
+        `${fixture.harness.appOrigin}/s/${fixture.slug}/settings/github?github_setup=bound`
     );
     const [row] = await fixture.owner.trpc.github.installations.query({
         connectionId: fixture.connectionId,
