@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.10.0 - 2026-11-30
+
+- Signing out of Haus for iPhone, or a session that expires, clears the My Tasks widget, which then asks you to open Haus and sign in.
+- The widget uses less battery. Home Screen widgets redraw every 5 minutes while a Task is under an hour old and hourly after that, instead of every minute, and small and Lock Screen widgets redraw only when Haus has something new.
+- Haus for iPhone 14.3.1 (build 87) publishes alone. The Server, Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.9.0 - 2026-11-30
 
 - In a Captain chat, clicking a crew Task opens it as a tab beside the Captain's chat, and the Captain's panel stays the only side panel. The Task's status, Machine and model are on the tab's hover card and ••• menu, and Cmd-click still opens the full Task page.
