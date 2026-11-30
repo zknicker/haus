@@ -1,0 +1,2 @@
+ALTER TABLE "computers" ADD COLUMN "repos_folder" text;--> statement-breakpoint
+ALTER TABLE "computers" ADD CONSTRAINT "computers_repos_folder_shape" CHECK ("computers"."repos_folder" IS NULL OR ("computers"."repos_folder" like '/%' and char_length("computers"."repos_folder") between 2 and 1024));
