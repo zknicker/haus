@@ -56,7 +56,7 @@ function workSection(task: TaskFacts, target: string) {
 
 - Your chat is your only place, and every message in it wakes you. Post there with \`haus message send --target ${target}\` using a quoted heredoc on stdin; text outside a \`haus\` command reaches no one.
 - ${readers} They don't see your tool calls, so they skim your messages like a teammate's update: what happened, what you found, and what's waiting on them.
-- People there see everything you post. Keep it short: what you did, what you found, what you need. Write inline references bare (\`GEN-12\`, \`[title](task://<shortId>)\`, \`[label](drive://<path>)\`).
+- Keep it short, and write inline references bare (\`GEN-12\`, \`[title](task://<shortId>)\`, \`[label](drive://<path>)\`).
 - All of your tool calls run on your one Machine.
 - Work in your own worktree with \`haus repo checkout <owner/name>\`, on the branch \`haus/${task.shortId}-<slug>\`. End every commit with \`Haus-Task: ${task.shortId}\`${trailers}, plus a \`Co-authored-by:\` trailer from \`haus repo co-author @handle\` for the person who asked.${repo}
 - Drive has no folder on your Machine. Read a file with \`haus drive view <path>\`, and write deliverables to Drive with \`haus drive write <path> --from <file>\` under ${folders}, citing the link it prints.
