@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.9.0 - 2026-11-30
+
+- In a Captain chat, clicking a crew Task opens it as a tab beside the Captain's chat, and the Captain's panel stays the only side panel. The Task's status, Machine and model are on the tab's hover card and ••• menu, and Cmd-click still opens the full Task page.
+- Crew Tasks no longer post "finished", "failed" and "archived" lines into the Captain chat. Overview → Crew shows each Task's status instead.
+- Captains decide between doing work themselves and handing it to crew from how their turn holds everyone up, instead of a list of job types, so a quick one-step edit stays with the Captain. Task chats read as short updates for the people following them.
+- Server 30.6.0, Haus Computer 27.1.1 and Haus Agent 18.5.0 publish together. No database migration; Computer protocol 52 is unchanged. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.8.0 - 2026-11-29
 
 - Connections belong to a Project. Project settings → Connections chooses them, and the Project's Captains and every Task in it, crew or person-started, can use them. A crew Task now reaches the same connections as its Captain. Each Project starts with every connection its Captains had.
