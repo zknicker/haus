@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.12.0 - 2026-11-30
+
+- Settings → GitHub now holds the Server's repos, one section per GitHub organization, and Settings → Repositories opens it. Each organization has Add repository, which picks from that organization's repos, and a ••• menu with Manage access on GitHub and Unlink. Add organization in the Account section installs the Haus GitHub App on another organization or links one already installed.
+- A repo the Haus GitHub App can't read shows a No access chip, and repos whose owner has no installation sit in their own section with Install.
+- Each device's Repositories section lists one row per repo, its `owner/name` over the folder path, marked Missing when the folder is gone. Remove clone shows the full folder path with a copy button.
+- Server 30.8.0, Haus Computer 27.2.1 and Haus Agent 18.7.0 publish together. Haus Agent 18.7.0's Manual and `haus repo` hints point to Settings → GitHub. No database migration; Computer protocol 53 is unchanged. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.11.0 - 2026-11-30
 
 - Owners and Admins add a repo by name. Settings → Repositories → Add repository picks from the repos the Haus GitHub App can reach, with no device involved, and refuses a repo the App can't read, so a typo adds nothing. One banner names Server-wide problems, such as GitHub not connected or repos the App can't reach.
