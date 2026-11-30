@@ -93,7 +93,7 @@ export function ReposFolderRow({
             </ItemCard>
             <FolderPathDialog
                 confirmLabel="Use folder"
-                description="Haus clones repositories it needs here. Existing clones stay where they are."
+                description="New clones go here. Existing clones stay where they are."
                 heading="Change repos folder"
                 initialPath={reposFolder.kind === 'chosen' ? reposFolder.path : ''}
                 onClose={() => setEditing(false)}

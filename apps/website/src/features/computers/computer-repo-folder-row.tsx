@@ -11,7 +11,7 @@ import {
 } from '../../hooks/servers/use-computer-repo-folders.ts';
 import { SettingsStatusChip, SettingsStatusTitle } from '../settings/layout/settings-row-title.tsx';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
-import { repoFolderDescription, repoFolderIssue } from './computer-repos-model.ts';
+import { homePath, repoFolderIssue } from './computer-repos-model.ts';
 import { copyFolderPath } from './copy-folder-path.ts';
 import { FolderPathDialog } from './folder-path-dialog.tsx';
 import { RemoveCloneDialog } from './remove-clone-dialog.tsx';
@@ -40,7 +40,7 @@ export function ComputerRepoFolderRow({
     const change = useChangeRepoFolder(target);
     const [dialog, setDialog] = useState<'change' | 'remove-clone' | null>(null);
     const issue = repoFolderIssue(state);
-    const description = repoFolderDescription(folder);
+    const description = homePath(folder.path);
     const unlink = () => remove.mutate({ ...target, repository: folder.repository });
 
     return (
@@ -121,7 +121,7 @@ export function ComputerRepoFolderRow({
             </ItemCard>
             <FolderPathDialog
                 confirmLabel="Change folder"
-                description={`Point ${folder.repository} at another checkout of it on ${deviceName}.`}
+                description={`Choose another checkout of ${folder.repository}.`}
                 heading="Change folder"
                 initialPath={folder.path}
                 onClose={() => setDialog(null)}
@@ -143,7 +143,7 @@ export function ComputerRepoFolderRow({
                     )
                 }
                 open={dialog === 'remove-clone'}
-                path={folder.path}
+                path={description}
                 repository={folder.repository}
             />
         </>

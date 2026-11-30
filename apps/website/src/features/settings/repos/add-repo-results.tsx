@@ -74,7 +74,7 @@ function ReachableRow({ onAdd, row }: { onAdd: (repository: string) => void; row
     return (
         <ItemCard>
             <ItemCard.Content>
-                <ItemCard.Title>{row.repository}</ItemCard.Title>
+                <ItemCard.Title>{row.name}</ItemCard.Title>
                 <SettingsRowError>{row.message}</SettingsRowError>
             </ItemCard.Content>
             <ItemCard.Action>

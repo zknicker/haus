@@ -7,7 +7,7 @@ import { expect, test } from '../support/test.ts';
 // installation with a fresh access cache, and the Agent's grant on the
 // connection. Creating a Trigger scoped to every accessible repository needs
 // no GitHub call, so the create below runs the real Server path.
-test('an Owner wires a GitHub Trigger and sees its installation and problem', async ({
+test('an Owner wires a GitHub Trigger and sees its organization and problem', async ({
     page,
 }, testInfo) => {
     const { client, server, session } = await createTestServer(page, {
@@ -29,13 +29,12 @@ test('an Owner wires a GitHub Trigger and sees its installation and problem', as
 
     await page.goto(`/s/github-triggers/settings/connections/${connectionId}?github_setup=bound`);
     await expect(page).toHaveURL(/\/s\/github-triggers\/settings\/github\?github_setup=bound$/u);
-    await expect(page.getByText('Installation added', { exact: true })).toBeVisible();
+    await expect(page.getByText('Organization added.', { exact: true })).toBeVisible();
     await expect(page.getByText('acme-labs', { exact: true })).toBeVisible();
-    await expect(page.getByText('All repositories', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add installation' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add organization' })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('github-installations.png') });
     await page.getByRole('button', { name: 'Dismiss' }).click();
-    await expect(page.getByText('Installation added', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Organization added.', { exact: true })).toHaveCount(0);
 
     await page.goto(`/s/github-triggers/agents/${agentId}/automations`);
     await page.getByRole('button', { name: 'New Trigger' }).click();

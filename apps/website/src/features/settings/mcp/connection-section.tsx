@@ -12,6 +12,7 @@ export function ConnectionSection({
     action,
     children,
     count,
+    description,
     title,
     trailing,
 }: {
@@ -19,6 +20,8 @@ export function ConnectionSection({
     action?: ReactNode;
     children: ReactNode;
     count?: number;
+    /** One sentence under the title, such as a problem the whole section shares. */
+    description?: ReactNode;
     title: string;
     /** A status beside the title, such as a refresh spinner. */
     trailing?: ReactNode;
@@ -38,6 +41,9 @@ export function ConnectionSection({
                     )}
                     {trailing}
                 </ItemCardGroup.Title>
+                {description ? (
+                    <ItemCardGroup.Description>{description}</ItemCardGroup.Description>
+                ) : null}
                 {action}
             </ItemCardGroup.Header>
             {children}

@@ -14,7 +14,6 @@ export function GithubSetupNotice() {
             <Alert.Indicator />
             <Alert.Content>
                 <Alert.Title>{notice.title}</Alert.Title>
-                <Alert.Description>{notice.description}</Alert.Description>
             </Alert.Content>
             <CloseButton aria-label="Dismiss" onPress={dismiss} />
         </Alert>

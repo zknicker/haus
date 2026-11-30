@@ -10,6 +10,8 @@ import {
 } from './app-place-model.ts';
 
 const computerRepos = 'features/computers/computer-repos-section.tsx';
+const githubAddOrganization = 'features/settings/github/github-add-organization.tsx';
+const githubOrgSection = 'features/settings/github/github-org-section.tsx';
 
 export const computerAppPlaces: readonly AppPlace[] = [
     {
@@ -21,10 +23,14 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: 'Connect GitHub and install the Haus GitHub App on a GitHub account',
-        path: ['Settings', 'GitHub'],
+        task: 'Connect GitHub and install the Haus GitHub App on a GitHub organization or account',
+        path: ['Settings', 'GitHub', 'Add organization'],
         who: 'owner-or-admin',
-        anchors: [settingsEntry(), settingsSection('github')],
+        anchors: [
+            settingsEntry(),
+            settingsSection('github'),
+            label(githubAddOrganization, 'Add organization'),
+        ],
     },
     {
         area: 'connections-and-computers',
@@ -84,20 +90,34 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: "See the Server's repos and the Haus GitHub App's access to each",
-        path: ['Settings', 'Repositories'],
+        task: "See the Server's repos, grouped by GitHub organization or account",
+        path: ['Settings', 'GitHub'],
         who: 'anyone',
-        anchors: [settingsEntry(), settingsSection('repos')],
+        note: 'A repo the Haus GitHub App cannot reach shows No access.',
+        anchors: [settingsEntry(), settingsSection('github')],
     },
     {
         area: 'connections-and-computers',
         task: "Add a repo to the Server's list by name",
-        path: ['Settings', 'Repositories', 'Add repository'],
+        path: ['Settings', 'GitHub', '(the organization)', 'Add repository'],
         who: 'owner-or-admin',
         anchors: [
             settingsEntry(),
-            settingsSection('repos'),
-            label('features/settings/repos/page.tsx', 'Add repository'),
+            settingsSection('github'),
+            label(githubOrgSection, 'Add repository'),
+        ],
+    },
+    {
+        area: 'connections-and-computers',
+        task: 'Grant the Haus GitHub App access to more repos, or unlink an organization',
+        path: ['Settings', 'GitHub', '(the organization)', '•••', 'Manage access on GitHub'],
+        who: 'owner-or-admin',
+        note: 'Unlink is in the same menu.',
+        anchors: [
+            settingsEntry(),
+            settingsSection('github'),
+            label(githubOrgSection, 'Manage access on GitHub'),
+            label(githubOrgSection, 'Unlink'),
         ],
     },
     {
@@ -116,14 +136,14 @@ export const computerAppPlaces: readonly AppPlace[] = [
     {
         area: 'connections-and-computers',
         task: 'Link checkouts already on a device, or unlink one',
-        path: ['Settings', 'Devices', '(your device)', 'Repositories', 'Link checkouts…'],
+        path: ['Settings', 'Devices', '(your device)', 'Repositories', 'Link checkouts'],
         who: 'attacher',
-        note: "Each folder's ••• menu changes, unlinks, or removes a Haus clone.",
+        note: "Each repo's ••• menu changes a linked folder, unlinks it, or removes a Haus clone.",
         anchors: [
             settingsEntry(),
             computers(),
             label(computerRepos, 'Repositories'),
-            label(computerRepos, 'Link checkouts…'),
+            label(computerRepos, 'Link checkouts'),
         ],
     },
     {

@@ -1,4 +1,5 @@
 import { AlertDialog, Button } from '@heroui/react';
+import { SettingsDialogSubject } from '../settings/layout/settings-dialog-subject.tsx';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 
 export function RemoveCloneDialog({
@@ -30,15 +31,16 @@ export function RemoveCloneDialog({
             }}
         >
             <AlertDialog.Backdrop isDismissable>
-                <AlertDialog.Container size="sm">
+                <AlertDialog.Container size="md">
                     <AlertDialog.Dialog>
                         <AlertDialog.Header>
                             <AlertDialog.Icon status="danger" />
-                            <AlertDialog.Heading>Remove this clone?</AlertDialog.Heading>
+                            <AlertDialog.Heading>Remove clone?</AlertDialog.Heading>
                         </AlertDialog.Header>
                         <AlertDialog.Body>
-                            Deletes {path} from {deviceName}. The next checkout there clones{' '}
-                            {repository} again.
+                            <SettingsDialogSubject name={repository} path={path} />
+                            Deletes this folder from {deviceName}. Haus clones it again when a
+                            checkout needs it.
                             <SettingsRowError>{error}</SettingsRowError>
                         </AlertDialog.Body>
                         <AlertDialog.Footer>

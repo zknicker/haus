@@ -20,7 +20,6 @@ import { NotificationsSettings } from '../../features/settings/notifications/pag
 import { PreferencesSettings } from '../../features/settings/preferences/page.tsx';
 import { ProfileSettings } from '../../features/settings/profile/page.tsx';
 import { ProjectSettings, ProjectsSettings } from '../../features/settings/projects/page.tsx';
-import { ReposSettings } from '../../features/settings/repos/page.tsx';
 import { ServerSettings } from '../../features/settings/server/page.tsx';
 import { ServersSettings } from '../../features/settings/servers/page.tsx';
 import { ShortcutsSettings } from '../../features/settings/shortcuts/page.tsx';
@@ -48,9 +47,10 @@ const sectionRenderers: Record<SettingsRouteTab, (context: SectionContext) => Re
     general: ({ server }) => <ServerSettings server={server} />,
     git: () => <GitSettings />,
     github: ({ server }) => (
-        <RequireOperator description={githubOperatorOnly} role={server.role}>
-            <GithubSettings serverId={server.id} />
-        </RequireOperator>
+        <GithubSettings
+            canManage={server.role === 'owner' || server.role === 'admin'}
+            serverId={server.id}
+        />
     ),
     members: ({ server }) => <MembersSection server={server} />,
     models: ({ server }) => (
@@ -60,7 +60,6 @@ const sectionRenderers: Record<SettingsRouteTab, (context: SectionContext) => Re
     preferences: () => <PreferencesSettings />,
     profile: ({ server }) => <ProfileSettings serverId={server.id} />,
     projects: () => <ProjectsSettings />,
-    repos: ({ server }) => <ReposSettings serverId={server.id} serverSlug={server.slug} />,
     servers: () => <ServersSettings />,
     shortcuts: () => <ShortcutsSettings />,
     skills: ({ server }) => <SkillsSettings serverId={server.id} />,
@@ -74,12 +73,12 @@ const sections = new Map<string, (context: SectionContext) => ReactNode>(
 /** Sections that moved; old links still resolve. */
 const renamedSections: Record<string, string> = {
     browser: 'computers',
+    repos: 'github',
     server: 'general',
     updates: 'preferences',
 };
 
 const devicesOperatorOnly = 'Devices are attached and removed by Server operators.';
-const githubOperatorOnly = 'GitHub is set up by Server operators.';
 
 export function SettingsSectionRoute() {
     const { section = 'profile' } = useParams();

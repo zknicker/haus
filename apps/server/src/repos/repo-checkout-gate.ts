@@ -30,7 +30,7 @@ export async function gateRepoCheckout(
     const { repository } = operation;
     if (!(await isRepoOnServer(db, { repository, serverId: input.serverId }))) {
         const outcome = await recordGateRefusal(db, input.invocationId);
-        const text = `${repository} is not one of this Server's repos, so \`haus repo checkout\` can't make a worktree of it. \`haus repo list\` names them; an Owner or Admin adds a repo under Haus → Repositories.`;
+        const text = `${repository} is not one of this Server's repos, so \`haus repo checkout\` can't make a worktree of it. \`haus repo list\` names them; an Owner or Admin adds a repo under Haus → GitHub.`;
         return outcome
             ? { answer: refusalFrame(input, outcome, text), kind: 'refused' as const }
             : { answer: null, kind: 'refused' as const };

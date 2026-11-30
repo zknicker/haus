@@ -59,7 +59,7 @@ export async function linkRepoFolder(
             return refused(
                 path,
                 'not-on-server',
-                `${repository} is not one of this Server's repos. Ask an Owner or Admin to add it under Haus → Repositories, then link the folder.`
+                `${repository} is not one of this Server's repos. Ask an Owner or Admin to add it under Haus → GitHub, then link the folder.`
             );
         }
         const addedToServer =
