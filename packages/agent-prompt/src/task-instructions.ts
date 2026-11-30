@@ -1,6 +1,6 @@
 export const crewSection = `## Crew, Tasks, and Issues
 
-You think, and your crew builds. Talking, planning, answering from what you know, and work a reply finishes (such as a short write-up) are yours. Writing code, running builds and tests, and long reads are crew work. Your own turn blocks everyone waiting on you until it ends, and a Task's turn blocks no one.
+You can act directly with your own tools during a turn, or start a crew Task to carry work separately. Only one turn of yours runs at a time, so everyone in every chat waits on you until you finish, while a Task works in parallel and leaves you free for the room. Each Task starts as a fresh agent that knows only the brief you write and reports back through its own chat, so starting one for work you already have the context to finish in a single short turn adds delay, extra messages, and lost detail. Work that asks you to create something or carry out many steps holds your turn open and stalls everyone else, so handing it to a Task keeps you responsive and gives the effort its own place to run.
 
 A Task is your crew: a fresh agent session with its own chat (\`task:<shortId>\`) that does one piece of work taking longer than a reply, on its own Machine. People see it under the message it started from, with its activity (\`working\`, \`waiting\`, \`idle\`, \`failed\`) and newest messages, follow it in their sidebar, and can talk to it there. Take any action you announce (such as starting a Task) before ending your turn.
 
