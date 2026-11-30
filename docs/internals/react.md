@@ -321,8 +321,11 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   reaching for a wrapper.
 * One Settings page groups its rail as **You** (Profile, Preferences, Appearance,
   Notifications, Shortcuts, Servers), **Captains** (Models, Git, Skills,
-  Connections; Git states what is built today as facts, with no controls: the Captain `haus/` branch prefix, commit author and GitHub App pushes), and **Haus** (General, Members, Devices, Usage, then Archived
-  chats). Shortcuts is generated from `features/shortcuts/shortcut-registry.ts`,
+  Connections; Git states what is built today as facts, with no controls: the Captain `haus/` branch prefix and commit author, with links to GitHub and Repositories; Connections lists MCP connections only), and **Haus** (General, Members, Projects, GitHub, Repositories, Devices, Usage, then Archived
+  chats). GitHub holds the Server's GitHub connection and Haus GitHub App installations (a GitHub
+  connection's old `settings/connections/:id` address redirects there, keeping `?github_setup=`);
+  Repositories is the Server's repo list, added by name; a Device's page holds its Repos folder
+  and linked checkouts. Shortcuts is generated from `features/shortcuts/shortcut-registry.ts`,
   which its test holds to the real key handlers. Which Servers you belong to is about you, so switching, creating,
   and joining sit in the personal scope. Archived chats is a
   settings page like the rest (`/s/:slug/settings/archived`); the old

@@ -5,7 +5,6 @@ import {
     type Trigger,
 } from '@haus/api';
 
-/** "All repositories" or a count of what the connection's user can reach. */
 export function githubRepositoryScopeLabel(
     installation: Pick<GithubInstallation, 'accessibleRepositoryCount' | 'repositorySelection'>
 ) {
@@ -16,21 +15,15 @@ export function githubRepositoryScopeLabel(
     return count === 1 ? '1 repository' : `${count} repositories`;
 }
 
-/** An unbound installation reports its selection, not a count Haus has not synced. */
 export function githubCandidateDescription(candidate: GithubInstallCandidate) {
     return candidate.repositorySelection === 'all' ? 'All repositories' : 'Selected repositories';
 }
 
-/** Every App permission a Trigger event can need; one missing means an update is pending. */
 const triggerPermissions = [...new Set(Object.values(githubTriggerEventPermission))];
 
-/**
- * The one exceptional state an installation row names. Active with every
- * permission is the norm and says nothing.
- */
 export function githubInstallationStatus(
     installation: Pick<GithubInstallation, 'permissions' | 'status'>
-): string | null {
+) {
     if (installation.status === 'removed') {
         return 'Removed';
     }
@@ -41,7 +34,6 @@ export function githubInstallationStatus(
     return missing ? 'Permissions update needed' : null;
 }
 
-/** The row's description: what it reaches, led by its problem while it has one. */
 export function githubInstallationDescription(
     installation: Pick<
         GithubInstallation,
@@ -53,7 +45,6 @@ export function githubInstallationDescription(
     return status ? `${status} · ${scope}` : scope;
 }
 
-/** Where an owner changes repositories, permissions, or suspension on GitHub. */
 export function githubInstallationSettingsUrl(
     installation: Pick<GithubInstallation, 'account' | 'githubInstallationId'>
 ) {
@@ -63,14 +54,12 @@ export function githubInstallationSettingsUrl(
         : `https://github.com/settings/installations/${id}`;
 }
 
-/** The undeleted Triggers that listen through this installation. */
 export function triggersOnInstallation(triggers: readonly Trigger[], installationId: string) {
     return triggers.filter(
         (trigger) => trigger.kind === 'github' && trigger.github.installationId === installationId
     );
 }
 
-/** The removal confirmation names every Trigger that stops firing. */
 export function githubRemovalBody(login: string, dependents: readonly Trigger[]) {
     const stays = `The Haus App stays installed on ${login} until an owner uninstalls it on GitHub.`;
     if (dependents.length === 0) {
@@ -115,14 +104,13 @@ const refusalNotices: Record<string, Omit<GithubSetupNotice, 'status'>> = {
     },
 };
 
-/** What the setup redirect's outcome means, in the connection page's words. */
-export function githubSetupNotice(outcome: string): GithubSetupNotice {
+export function githubSetupNotice(outcome: string) {
     if (outcome === 'bound') {
         return {
-            description: 'Captains with access to this connection can use it now.',
+            description: 'Haus can clone and push to the repositories it reaches now.',
             status: 'success',
             title: 'Installation added',
-        };
+        } satisfies GithubSetupNotice;
     }
     if (outcome === 'requested') {
         return {
@@ -130,11 +118,11 @@ export function githubSetupNotice(outcome: string): GithubSetupNotice {
                 'GitHub sent your request to an owner of that account. Once they install the Haus App, add it here.',
             status: 'accent',
             title: 'Install requested',
-        };
+        } satisfies GithubSetupNotice;
     }
     const notice = refusalNotices[outcome] ?? {
         description: 'The installation was not added. Try Install on GitHub again.',
         title: 'Not added',
     };
-    return { ...notice, status: 'danger' };
+    return { ...notice, status: 'danger' } satisfies GithubSetupNotice;
 }

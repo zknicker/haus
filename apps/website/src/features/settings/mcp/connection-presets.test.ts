@@ -19,6 +19,13 @@ test('Factory is recommended until the Server has a Factory account', () => {
     );
 });
 
+test('GitHub is set up under Haus → GitHub, never offered as a connection', () => {
+    assert.equal(
+        recommendedPresets([]).some((preset) => preset.id === 'github'),
+        false
+    );
+});
+
 test('Kittl is recommended until the Server has a Kittl account', () => {
     assert.deepEqual(
         recommendedPresets([]).find((preset) => preset.id === 'kittl'),

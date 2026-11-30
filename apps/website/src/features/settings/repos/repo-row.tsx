@@ -1,36 +1,65 @@
 import type { RepoListEntry } from '@haus/api';
 import { ItemCard } from '@heroui-pro/react';
+import { Button, Dropdown, Label } from '@heroui/react';
 import { GithubIcon } from '@hugeicons-pro/core-solid-rounded';
+import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { RepoRowAccessAction } from './repo-access-actions.tsx';
-import { repoRowDescription } from './repo-access.ts';
+import { SettingsStatusChip, SettingsStatusTitle } from '../layout/settings-row-title.tsx';
+import { repoRowProblem, repoWhereItLives } from './repo-row-model.ts';
 
 export function RepoRow({
+    canManage,
+    onRemove,
     repo,
-    serverId,
-    serverSlug,
 }: {
+    canManage: boolean;
+    onRemove: () => void;
     repo: RepoListEntry;
-    serverId: string;
-    serverSlug: string;
 }) {
+    const problem = repoRowProblem(repo);
     return (
         <ItemCard>
             <ItemCard.Icon>
                 <Icon aria-hidden="true" icon={GithubIcon} />
             </ItemCard.Icon>
             <ItemCard.Content>
-                <ItemCard.Title>{repo.repository}</ItemCard.Title>
-                <ItemCard.Description>{repoRowDescription(repo)}</ItemCard.Description>
+                <SettingsStatusTitle
+                    status={
+                        problem ? (
+                            <SettingsStatusChip color="warning">{problem.label}</SettingsStatusChip>
+                        ) : null
+                    }
+                >
+                    {repo.repository}
+                </SettingsStatusTitle>
+                <ItemCard.Description>{repoWhereItLives(repo)}</ItemCard.Description>
             </ItemCard.Content>
-            <ItemCard.Action>
-                <RepoRowAccessAction
-                    access={repo.githubAccess}
-                    repository={repo.repository}
-                    serverId={serverId}
-                    serverSlug={serverSlug}
-                />
-            </ItemCard.Action>
+            {canManage ? (
+                <ItemCard.Action>
+                    <Dropdown>
+                        <Button
+                            aria-label={`${repo.repository} actions`}
+                            isIconOnly
+                            size="sm"
+                            variant="ghost"
+                        >
+                            <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
+                        </Button>
+                        <Dropdown.Popover placement="bottom end">
+                            <Dropdown.Menu>
+                                <Dropdown.Item
+                                    id="remove"
+                                    onAction={onRemove}
+                                    textValue="Remove from Haus"
+                                    variant="danger"
+                                >
+                                    <Label>Remove from Haus</Label>
+                                </Dropdown.Item>
+                            </Dropdown.Menu>
+                        </Dropdown.Popover>
+                    </Dropdown>
+                </ItemCard.Action>
+            ) : null}
         </ItemCard>
     );
 }

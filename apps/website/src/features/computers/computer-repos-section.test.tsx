@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { ComputerRepos, RepoFolderState, RepoList } from '@haus/api';
+import type { ComputerRepos, RepoFolderState } from '@haus/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createTRPCQueryUtils } from '@trpc/react-query';
 import { observable } from '@trpc/server/observable';
@@ -7,13 +7,14 @@ import type React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { RepoFolderDisclosure } from '../settings/repos/repo-folder-disclosure.tsx';
-import { ComputerRepoFoldersCard } from './computer-repo-folders-card.tsx';
+import { ComputerReposSection } from './computer-repos-section.tsx';
 
 const serverId = 'srv_devices';
 const computerId = 'cmp_devicestudio0000';
 const target = { computerId, serverId };
 const checkout = '/Users/ada/code/haus';
 const clone = '/Users/ada/.haus/computer/servers/srv_devices/repos/haus/tools';
+const defaultFolder = '/Users/ada/.haus/computer/servers/srv_devices/repos';
 
 const folders: ComputerRepos['folders'] = [
     {
@@ -32,86 +33,79 @@ const folders: ComputerRepos['folders'] = [
         repository: 'haus/tools',
     },
 ];
-const reposFolder = { kind: 'default', path: null } as const;
-
-const repos: RepoList = {
-    canManage: true,
-    github: { connectionId: 'mcp_github', hasLiveInstallation: true, status: 'connected' },
-    repos: [
-        { devices: [], githubAccess: { status: 'ready' }, repository: 'haus/haus' },
-        {
-            devices: [],
-            githubAccess: { installation: null, status: 'app-needs-access' },
-            repository: 'haus/tools',
-        },
-    ],
+const attacher: ComputerRepos = {
+    canEdit: true,
+    canRemove: true,
+    folders,
+    reposFolder: { kind: 'default', path: defaultFolder },
 };
 
-test('a healthy folder is quiet and a folder with a GitHub gap shows that one issue', () => {
-    const html = render({
-        folders: { canEdit: true, canRemove: true, folders, reposFolder },
-        repos,
-        states: [
-            { path: checkout, state: 'present' },
-            { path: clone, state: 'present' },
-        ],
-    });
-    expect(html).not.toContain('Ready');
-    expect(html.match(/App access needed/gu)).toHaveLength(1);
-    expect(html.match(/chip--warning/gu)).toHaveLength(1);
+test('Repositories lists the Repos folder, then each folder with its kind and path', () => {
+    const html = render({ repos: attacher });
+
+    expect(html).toContain('Repositories');
+    expect(html).toContain('Repos folder');
+    expect(html).toContain(`Default · ${defaultFolder}`);
+    expect(html).toContain(`Linked · ${checkout}`);
+    expect(html).toContain(`Haus clone · ${clone}`);
+    expect(html).toContain('aria-label="haus/haus actions"');
+    expect(html).toContain('aria-label="haus/tools actions"');
+    expect(html.match(/<hr/gu)).toHaveLength(2);
+    expect(html).not.toContain('Folders');
 });
 
-test('Folders lists each path with its repo, its top issue, and a row menu', () => {
+test('only a missing or moved folder carries a chip', () => {
     const html = render({
-        folders: { canEdit: true, canRemove: true, folders, reposFolder },
-        repos,
+        repos: attacher,
         states: [
             { path: checkout, state: 'present' },
             { path: clone, state: 'missing' },
         ],
     });
-
-    expect(html).toContain('Folders');
-    expect(html).toContain(checkout);
-    expect(html).toContain('haus/haus');
-    expect(html).toContain(clone);
-    expect(html).toContain('haus/tools, Haus’s own clone');
-    expect(html).not.toContain('Ready');
-    expect(html).not.toContain('App access needed');
-    expect(html.match(/Missing/gu)).toHaveLength(1);
-    expect(html.match(/<hr/gu)).toHaveLength(1);
-    expect(html).toContain('aria-label="haus/haus actions"');
-    expect(html).toContain('aria-label="haus/tools actions"');
-});
-
-test('someone who cannot edit still sees every folder with its menu', () => {
-    const html = render({ folders: { canEdit: false, canRemove: false, folders, reposFolder } });
-
-    expect(html).toContain('haus/haus');
-    expect(html).toContain('haus/haus actions');
-});
-
-test('the empty row shows only once the folders loaded with none', () => {
+    expect(html.match(/chip--warning/gu)).toHaveLength(1);
+    expect(html).toContain('Folder missing');
     expect(
-        render({ folders: { canEdit: true, canRemove: true, folders: [], reposFolder } })
-    ).toContain('No folders yet');
-    const loading = render({});
-    expect(loading).toContain('Folders');
-    expect(loading).not.toContain('No folders yet');
+        render({ repos: attacher, states: [{ path: checkout, state: 'other-origin' }] })
+    ).toContain('Different origin');
 });
 
-test('an offline Device keeps its folders listed without stale states', () => {
+test('the attacher links checkouts and changes the Repos folder; others only read', () => {
+    const own = render({ repos: attacher });
+    expect(own).toContain('Link checkouts…');
+    expect(own).toContain('Change…');
+    expect(own).not.toContain('Repos folder actions');
+
+    const chosen = render({
+        repos: { ...attacher, reposFolder: { kind: 'chosen', path: '/Volumes/code' } },
+    });
+    expect(chosen).toContain('/Volumes/code');
+    expect(chosen).toContain('aria-label="Repos folder actions"');
+
+    const viewer = render({ repos: { ...attacher, canEdit: false, canRemove: false } });
+    expect(viewer).not.toContain('Link checkouts…');
+    expect(viewer).not.toContain('Change…');
+    expect(viewer).toContain('haus/haus actions');
+});
+
+test('an offline Device keeps its folders without stale states and cannot scan', () => {
     const html = render({
-        folders: { canEdit: true, canRemove: true, folders, reposFolder },
         health: 'offline',
+        repos: attacher,
         states: [{ path: clone, state: 'missing' }],
     });
 
     expect(html).toContain('haus/haus');
-    expect(html).not.toContain('Missing');
+    expect(html).not.toContain('Folder missing');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Link checkouts…/u);
 });
 
-test('the add flow says what the folder grants', () => {
+test('nothing but the header shows while the Device’s repos load', () => {
+    const html = render({});
+    expect(html).toContain('Repositories');
+    expect(html).not.toContain('Repos folder');
+});
+
+test('the link flow says what a folder grants', () => {
     const html = renderToStaticMarkup(<RepoFolderDisclosure />);
 
     expect(html).toContain(
@@ -120,9 +114,8 @@ test('the add flow says what the folder grants', () => {
 });
 
 function render(input: {
-    folders?: ComputerRepos;
     health?: string;
-    repos?: RepoList;
+    repos?: ComputerRepos;
     states?: { path: string; state: RepoFolderState }[];
 }) {
     const queryClient = new QueryClient({
@@ -142,18 +135,15 @@ function render(input: {
             reportedInventory: { name: 'Studio Mac', runtimes: [] },
         },
     ] as never);
-    if (input.folders) {
-        utils.computer.repos.setData(target, input.folders);
+    if (input.repos) {
+        utils.computer.repos.setData(target, input.repos);
     }
     if (input.states) {
         utils.computer.repoFolderStates.setData(target, { states: input.states });
     }
-    if (input.repos) {
-        utils.repo.list.setData({ serverId }, input.repos);
-    }
     return renderToStaticMarkup(
         <Providers client={client} queryClient={queryClient}>
-            <ComputerRepoFoldersCard computerId={computerId} serverId={serverId} />
+            <ComputerReposSection computerId={computerId} serverId={serverId} />
         </Providers>
     );
 }

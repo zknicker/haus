@@ -19,12 +19,32 @@ export function useComputerRepoFolderStates(target: RepoFolderTarget, enabled: b
 }
 
 export function useRemoveRepoFolder(target: RepoFolderTarget) {
+    const onSuccess = useDeviceAck(target);
+    return hausTrpc.computer.removeRepoFolder.useMutation({ onSuccess });
+}
+
+export function useSetReposFolder(target: RepoFolderTarget) {
+    const onSuccess = useDeviceAck(target);
+    return hausTrpc.computer.setReposFolder.useMutation({ onSuccess });
+}
+
+export function useChangeRepoFolder(target: RepoFolderTarget) {
+    const onSuccess = useDeviceAck(target);
+    return hausTrpc.computer.changeRepoFolder.useMutation({ onSuccess });
+}
+
+export function useScanRepoFolders() {
+    return hausTrpc.computer.scanRepoFolders.useMutation();
+}
+
+export function useLinkRepoFolders(target: RepoFolderTarget) {
+    const onSuccess = useDeviceAck(target);
+    return hausTrpc.computer.linkRepoFolders.useMutation({ onSuccess });
+}
+
+function useDeviceAck(target: RepoFolderTarget) {
     const utils = hausTrpc.useUtils();
-    return hausTrpc.computer.removeRepoFolder.useMutation({
-        onSuccess: () => {
-            void utils.computer.repos.invalidate(target);
-            void utils.computer.repoFolderStates.invalidate(target);
-            void utils.repo.list.invalidate({ serverId: target.serverId });
-        },
-    });
+    return () => {
+        void utils.computer.repos.invalidate(target);
+    };
 }

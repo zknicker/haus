@@ -10,7 +10,7 @@ import { ComputerUpdates } from './computer-actions.tsx';
 import { ComputerAgents } from './computer-agents.tsx';
 import { ComputerDiagnostics } from './computer-diagnostics.tsx';
 import { ComputerDiskChip, ComputerDiskWarning } from './computer-disk-warning.tsx';
-import { ComputerRepoFoldersCard } from './computer-repo-folders-card.tsx';
+import { ComputerReposSection } from './computer-repos-section.tsx';
 import { ComputerRuntimeIssues } from './computer-runtime-issues.tsx';
 import { ComputerToolsSection } from './computer-tools-section.tsx';
 import type { ComputerUpdatePreviewState } from './computer-update-preview.tsx';
@@ -118,7 +118,7 @@ export function ComputerDetail({
                 />
             ) : null}
             <ComputerAccessSection computerId={computerId} serverId={serverId} />
-            <ComputerRepoFoldersCard computerId={computerId} serverId={serverId} />
+            <ComputerReposSection computerId={computerId} serverId={serverId} />
             <ComputerToolsSection computerId={computerId} serverId={serverId} />
             <ComputerAgents computerId={computerId} serverId={serverId} />
             <ComputerDiagnostics

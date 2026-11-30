@@ -74,6 +74,7 @@ test('settings navigation names the page and reaches Server deletion', async ({
             'General',
             'Members',
             'Projects',
+            'GitHub',
             'Repositories',
             'Devices',
             'Usage',

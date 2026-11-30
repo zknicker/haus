@@ -24,6 +24,7 @@ test('the rail groups pages by whose settings they are', () => {
                 'General',
                 'Members',
                 'Projects',
+                'GitHub',
                 'Repositories',
                 'Devices',
                 'Usage',
@@ -33,7 +34,7 @@ test('the rail groups pages by whose settings they are', () => {
     ]);
 });
 
-test('Devices is an operator page, so members never see it', () => {
+test('GitHub and Devices are operator pages, so members never see them', () => {
     assert.deepEqual(railShape({ canOperate: false, query: '' }).at(-1), {
         label: 'Haus',
         rows: ['General', 'Members', 'Projects', 'Repositories', 'Usage', 'Archived chats'],
@@ -84,6 +85,7 @@ test('search finds a shortcut by its command and the test notification by name',
 
 test('search finds Projects and Repositories by name', () => {
     assert.deepEqual(railShape({ canOperate: false, query: 'proj' }), [
+        { label: 'Captains', rows: ['Connections · Project access'] },
         { label: 'Haus', rows: ['Projects'] },
     ]);
     assert.deepEqual(railShape({ canOperate: false, query: 'reposit' }), [
