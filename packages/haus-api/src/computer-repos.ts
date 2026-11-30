@@ -128,9 +128,10 @@ export const computerChangeRepoFolderResultSchema = repoCheckoutFoundSchema
     .strict();
 
 /**
- * `computer.removeRepoFolder`: unlink a checkout or forget a Haus clone. The
+ * `computer.removeRepoFolder`: unlink a checkout (its files stay) or remove a
+ * Haus clone (the online Device deletes its files, see `remove-clone`). The
  * attacher, an Owner, or an Admin; refuses while a Haus worktree of it exists,
- * naming them. Files on disk stay.
+ * naming them.
  */
 export const computerRemoveRepoFolderInputSchema = deviceInputSchema
     .extend({ repository: repoNameSchema })

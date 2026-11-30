@@ -1,5 +1,5 @@
 ---
-summary: Server settings for remote MCP accounts, the built-in GitHub connection and its installations, and which Projects use each connection.
+summary: Server settings for remote MCP accounts and which Projects use each connection. GitHub is a built-in connection whose sign-in and installations live on Settings → GitHub (ADR 0064).
 read_when:
   - changing Settings -> Connections
   - adding an MCP preset
@@ -27,11 +27,15 @@ The page follows Raft's flow: list MCP servers, add a remote endpoint, choose no
 OAuth, complete authentication in a browser window, and inspect the connected identity and
 discovered tools. There is no Computer picker and no local or stdio transport.
 
-RankWrangler, Google Calendar, Handmade, MerchBase, MerchBase Atlas, MerchBase Fulfillment, Trademark Terminal, GitHub, Cloudflare, Factory, Kittl, X, CoinGecko, and Skool are presets for endpoint and auth defaults.
+RankWrangler, Google Calendar, Handmade, MerchBase, MerchBase Atlas, MerchBase Fulfillment, Trademark Terminal, Cloudflare, Factory, Kittl, X, CoinGecko, and Skool are presets for endpoint and auth defaults.
 They remain ordinary MCP connections. CoinGecko connects to its free remote endpoint immediately
 without an account or API key, subject to shared upstream rate limits. Agent access still requires
 an explicit grant. GitHub is the one built-in connection
-([ADR 0045](../adr/0045-github-is-a-built-in-connection.md)): **Connect** signs in through the Haus
+([ADR 0045](../adr/0045-github-is-a-built-in-connection.md)). It is not listed on this page or
+offered in Explore connections: its home is Settings → GitHub
+([ADR 0064](../adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)), and an old
+connection URL for it redirects there. A Project grants its tools in that Project's settings,
+under **Connections**. **Connect GitHub** signs in through the Haus
 GitHub App, and Server keeps the expiring user token refreshed. Agent tool calls on an account with
 a bound installation post as the shared Haus bot; a call on an account with none is refused, and
 only reads that name no account, such as code search, run as the signed-in person. Agents with this
@@ -59,7 +63,7 @@ Skool sessions can expire; reconnect in desktop when reads require sign-in again
 session authentication, not Skool OAuth. Token presets offer **Add token** while disconnected and **Replace
 token** on the account menu instead of a header editor. Once added, a preset disappears from Explore connections, even while disconnected. Another
 account can be added deliberately from the connection's page with **Add another account**. For a
-sign-in preset (GitHub, MerchBase) one press opens the provider's sign-in tab, adds the account,
+sign-in preset (MerchBase) one press opens the provider's sign-in tab, adds the account,
 and moves to its page, which shows it connecting until the sign-in finishes; the row shows a spinner
 and ignores further presses meanwhile, and a failed or untrusted sign-in leaves the new account on
 its page as **Sign in required**. Factory and X open the token form instead. Deleting the last account makes the
@@ -159,8 +163,7 @@ ruled sections, actionable first: **Connected Account** (a card with the account
 `···` menu for Sign in again or Replace credentials and Disconnect account, plus **Add another
 account** for a built-in service; hidden for servers that take no credentials), **In Chat** for a
 connection that adds chat chips (RankWrangler's product chips, named with one line and an inert
-sample drawn by the real chip; see [Rich References](rich-references.md#connection-chips)), for
-GitHub **Installations** (see [GitHub App connection](../../specs/github-app-connection.md#app-ui)),
+sample drawn by the real chip; see [Rich References](rich-references.md#connection-chips)),
 **Project access** (one switch per Project; a new grant waits for sign-in), then the reference material: **Tools** (name chips with a count, collapsed to the first few
 behind **Show all N**, expanding inline) and, for a custom connection only, **Information** (Server
 address and sign-in kind). The credentials form, the

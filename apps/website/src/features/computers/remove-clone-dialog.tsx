@@ -8,6 +8,7 @@ export function RemoveCloneDialog({
     onClose,
     onConfirm,
     open,
+    path,
     repository,
 }: {
     deviceName: string;
@@ -16,6 +17,7 @@ export function RemoveCloneDialog({
     onClose: () => void;
     onConfirm: () => void;
     open: boolean;
+    path: string;
     repository: string;
 }) {
     return (
@@ -37,8 +39,8 @@ export function RemoveCloneDialog({
                             </AlertDialog.Heading>
                         </AlertDialog.Header>
                         <AlertDialog.Body>
-                            Deletes the clone Haus made on {deviceName}. The next checkout there
-                            clones it again.
+                            Deletes {path} and its files from {deviceName}. Haus made this clone,
+                            and the next checkout there clones {repository} again.
                             <SettingsRowError>{error}</SettingsRowError>
                         </AlertDialog.Body>
                         <AlertDialog.Footer>

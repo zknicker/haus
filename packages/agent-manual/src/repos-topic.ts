@@ -5,7 +5,7 @@ export const reposTopic: ManualNavigationTopic = {
     aliases: ['repo folders', 'repo checkout', 'worktree', 'git push', 'co-author'],
     body: `# Repos
 
-A repo is a GitHub \`owner/name\` on the Server's list, and any Agent in any Project can use any of them. Owners and Admins add repos by name on the Repositories page of Haus settings. Each Computer has one folder per repo it holds: a checkout its attacher linked (in that Device's settings, or \`haus-computer repo add <path>\` on the machine), or a clone Haus made in the Computer's Repos folder.
+A repo is a GitHub \`owner/name\` on the Server's list, and any Agent in any Project can use any of them. Owners and Admins add repos by name in Settings → Repositories → Add repository. Each Computer has one folder per repo it holds: a checkout its attacher linked (Settings → Devices → (your device) → Repositories → Link checkouts…, or \`haus-computer repo add <path>\` on the machine), or a clone Haus made in the Computer's Repos folder.
 
 \`haus repo list\` shows each repo and the Computers that hold it.
 

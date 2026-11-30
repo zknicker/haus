@@ -117,7 +117,7 @@ export const computerCommands: ComputerCommandHelp[] = [
             },
             {
                 name: 'remove <owner/name>',
-                summary: 'Unlink the folder or forget the clone once no Haus worktree uses it',
+                summary: "Unlink the folder, or delete Haus's clone, once no Haus worktree uses it",
             },
             serverSlugArg,
         ],

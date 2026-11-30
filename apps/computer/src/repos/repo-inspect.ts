@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import type { RepoCheckoutFound } from '@haus/api';
 import { hasCode } from '../durable-json.ts';
 import { gitOutput, githubRepositoryOfRemote, readOrigin, RepoCheckoutError } from './git.ts';
-import { reposRoot } from './layout.ts';
+import { reposRoot, worktreesRoot } from './layout.ts';
 import { directories } from './repo-clones.ts';
 
 const scanLimit = 500;
@@ -84,6 +84,26 @@ export async function prepareReposFolder(
         isDefault: path === null || real === realOrSelf(fallback),
         path: real,
     };
+}
+
+export async function hausWorktreesOf(
+    folder: string,
+    scope: { dataRoot: string; serverId: string }
+) {
+    if (!existsSync(join(folder, '.git'))) {
+        return [];
+    }
+    const listing = await gitOutput(['worktree', 'list', '--porcelain'], folder);
+    if (listing === null) {
+        return [];
+    }
+    const root = realOrSelf(worktreesRoot(scope.dataRoot, scope.serverId));
+    return listing
+        .split('\n')
+        .filter((line) => line.startsWith('worktree '))
+        .map((line) => line.slice('worktree '.length))
+        .filter((path) => existsSync(path) && realOrSelf(path).startsWith(`${root}/`))
+        .sort();
 }
 
 async function checkoutAt(path: string) {

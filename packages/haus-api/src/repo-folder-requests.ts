@@ -15,7 +15,10 @@ import {
  * - `scan` finds the GitHub checkouts at a path: the path itself when it is
  *   one, otherwise its direct child folders that are;
  * - `prepare-repos-folder` makes sure a Repos folder exists (creating it) and
- *   is writable; a null path names the Computer's default.
+ *   is writable; a null path names the Computer's default;
+ * - `remove-clone` deletes Haus's clone of a repo: only a checkout of that
+ *   repo at `<Repos folder>/<owner>/<name>`, in the Device's chosen Repos
+ *   folder or the default one, with no Haus worktrees.
  */
 export const repoFolderOperationSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('inspect'), path: repoFolderPathSchema }).strict(),
@@ -37,6 +40,14 @@ export const repoFolderOperationSchema = z.discriminatedUnion('kind', [
             path: repoFolderPathSchema.nullable(),
         })
         .strict(),
+    z
+        .object({
+            kind: z.literal('remove-clone'),
+            path: repoFolderPathSchema,
+            reposFolder: repoFolderPathSchema.nullable(),
+            repository: repoNameSchema,
+        })
+        .strict(),
 ]);
 export type RepoFolderOperation = z.infer<typeof repoFolderOperationSchema>;
 
@@ -52,7 +63,9 @@ export type RepoFolderRequest = z.infer<typeof repoFolderRequestSchema>;
 /**
  * The Computer's answer, one kind per operation, or `failed` with text a
  * person can read. A `scan` answers the real path it scanned; a
- * `prepare-repos-folder` answers the real path and whether it is the default.
+ * `prepare-repos-folder` answers the real path and whether it is the default;
+ * a `remove-clone` answers whether it deleted anything (false when the clone
+ * was already gone).
  */
 export const repoFolderAnswerSchema = z.discriminatedUnion('kind', [
     repoCheckoutFoundSchema.extend({ kind: z.literal('inspect') }).strict(),
@@ -75,6 +88,13 @@ export const repoFolderAnswerSchema = z.discriminatedUnion('kind', [
             isDefault: z.boolean(),
             kind: z.literal('prepare-repos-folder'),
             path: repoFolderPathSchema,
+        })
+        .strict(),
+    z
+        .object({
+            kind: z.literal('remove-clone'),
+            path: repoFolderPathSchema,
+            removed: z.boolean(),
         })
         .strict(),
     z.object({ error: z.string().trim().min(1).max(500), kind: z.literal('failed') }).strict(),

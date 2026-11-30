@@ -1,5 +1,4 @@
-import { existsSync, realpathSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import {
     type RepoFolderAnswer,
     type RepoFolderOperation,
@@ -7,9 +6,14 @@ import {
     repoFolderRequestSchema,
     repoFolderResultSchema,
 } from '@haus/api';
-import { gitOutput, githubRepositoryOfRemote, readOrigin } from './git.ts';
-import { worktreesRoot } from './layout.ts';
-import { inspectRepoFolder, prepareReposFolder, scanRepoCheckouts } from './repo-inspect.ts';
+import { githubRepositoryOfRemote, readOrigin } from './git.ts';
+import { removeHausClone } from './repo-clone-removal.ts';
+import {
+    hausWorktreesOf,
+    inspectRepoFolder,
+    prepareReposFolder,
+    scanRepoCheckouts,
+} from './repo-inspect.ts';
 
 interface FolderScope {
     dataRoot: string;
@@ -84,6 +88,11 @@ export async function answerRepoFolderOperation(
                     kind: 'prepare-repos-folder',
                     ...(await prepareReposFolder(operation.path, scope)),
                 } satisfies RepoFolderAnswer;
+            case 'remove-clone':
+                return {
+                    kind: 'remove-clone',
+                    ...(await removeHausClone(operation, scope)),
+                } satisfies RepoFolderAnswer;
             default: {
                 const exhaustive: never = operation;
                 return exhaustive;
@@ -106,25 +115,4 @@ async function folderState(path: string, repository: string) {
     return url !== null && githubRepositoryOfRemote(url) === repository
         ? ('present' as const)
         : ('other-origin' as const);
-}
-
-export async function hausWorktreesOf(folder: string, scope: FolderScope) {
-    if (!existsSync(join(folder, '.git'))) {
-        return [];
-    }
-    const listing = await gitOutput(['worktree', 'list', '--porcelain'], folder);
-    if (listing === null) {
-        return [];
-    }
-    const root = realOrSelf(worktreesRoot(scope.dataRoot, scope.serverId));
-    return listing
-        .split('\n')
-        .filter((line) => line.startsWith('worktree '))
-        .map((line) => line.slice('worktree '.length))
-        .filter((path) => existsSync(path) && realOrSelf(path).startsWith(`${root}/`))
-        .sort();
-}
-
-function realOrSelf(path: string) {
-    return existsSync(path) ? realpathSync(path) : path;
 }

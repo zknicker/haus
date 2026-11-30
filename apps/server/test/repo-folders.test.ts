@@ -190,7 +190,20 @@ test('Change folder re-points a linked folder to another checkout of the same re
     ).rejects.toThrow('Only the person who attached Studio');
 });
 
-test('a Haus clone blocks linking the same repo and cannot be re-pointed; removing waits for its worktrees', async () => {
+test('unlinking a linked folder forgets it without touching its files', async () => {
+    const scope = { computerId: setup.computerId, serverId: setup.serverId };
+    const unlinking = setup.owner.trpc.computer.removeRepoFolder.mutate({
+        ...scope,
+        repository: 'haus/haus',
+    });
+    const asked = await answerNext(computer, { kind: 'worktrees', worktrees: [] });
+
+    expect(asked.operation).toEqual({ kind: 'worktrees', path: '/Volumes/haus' });
+    expect(await unlinking).toEqual({ removed: true, repository: 'haus/haus' });
+    expect((await setup.owner.trpc.computer.repos.query(scope)).folders).toEqual([]);
+});
+
+test('a Haus clone blocks linking the same repo and cannot be re-pointed; removing waits for its worktrees, then deletes it on the Device', async () => {
     const scope = { computerId: setup.computerId, serverId: setup.serverId };
     const clone = '/Users/ada/.haus/computer/servers/srv/repos/haus/docs';
     await setup.harness
@@ -237,12 +250,34 @@ test('a Haus clone blocks linking the same repo and cannot be re-pointed; removi
         `Haus still has worktrees of ${clone} on Studio: ${clone}-wt.`
     );
 
+    const kept = setup.owner.trpc.computer.removeRepoFolder.mutate({
+        ...scope,
+        repository: 'Haus/Docs',
+    });
+    await answerNext(computer, { kind: 'worktrees', worktrees: [] });
+    const deleting = await answerNext(computer, {
+        error: `${clone} is a checkout of haus/site, not haus/docs, so Haus Computer leaves it on disk.`,
+        kind: 'failed',
+    });
+    expect(deleting.operation).toEqual({
+        kind: 'remove-clone',
+        path: clone,
+        reposFolder: null,
+        repository: 'haus/docs',
+    });
+    await expect(kept).rejects.toThrow('so Haus Computer leaves it on disk.');
+    expect((await setup.owner.trpc.computer.repos.query(scope)).folders).toMatchObject([
+        { kind: 'haus-clone', path: clone },
+    ]);
+
     const removing = setup.owner.trpc.computer.removeRepoFolder.mutate({
         ...scope,
         repository: 'haus/docs',
     });
     await answerNext(computer, { kind: 'worktrees', worktrees: [] });
+    await answerNext(computer, { kind: 'remove-clone', path: clone, removed: true });
     expect(await removing).toEqual({ removed: true, repository: 'haus/docs' });
+    expect((await setup.owner.trpc.computer.repos.query(scope)).folders).toEqual([]);
     expect(await repos()).toContain('haus/docs');
 });
 

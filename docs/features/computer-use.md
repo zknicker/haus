@@ -1,5 +1,5 @@
 ---
-summary: The Device page's layout — a warning with one Fix button and a macOS permissions section only while computer use is on and a permission is missing, with its setup steps in a Modal, Access (a Shared switch, off meaning Private; a Computer use switch for every agent Access allows), then Folders, Tools, Captains using this device by default, and Diagnostics — plus Stop Agent Input and what a refused Captain is told. Rows stay quiet when healthy; a row that needs a look states it in plain text beside its button, or with a status chip when it has no button.
+summary: The Device page's layout — a warning with one Fix button and a macOS permissions section only while computer use is on and a permission is missing, with its setup steps in a Modal, Access (a Shared switch, off meaning Private; a Computer use switch for every agent Access allows), then Repositories (its Repos folder and repo folders), Tools, Captains using this device by default, and Diagnostics — plus Stop Agent Input and what a refused Captain is told. Rows stay quiet when healthy; a row that needs a look states it in plain text beside its button, or with a status chip when it has no button.
 read_when:
   - changing the Device page's sections, its ⋯ menu, or when its Software update row shows
   - changing Settings → Devices → (Device) → Access (Private or Shared), or what a Captain sees when a Device is Private
@@ -28,8 +28,9 @@ contract and [Computer use API](../api/computer-use.md) lists the procedures.
    couldn't be checked. When everything is granted, or computer use is off, it is not there at
    all.
 4. **Access**.
-5. **Folders**, **Tools** (Chrome and 1Password), and **Captains using this device by default**,
-   whose rows open each Captain's profile.
+5. **Repositories** (the Repos folder, linked checkouts and Haus clones), **Tools** (Chrome and
+   1Password), and **Captains using this device by default**, whose rows open each Captain's
+   profile.
 6. **Diagnostics** (the system log and recovery commands), closed until opened.
 
 Refresh status, Check for updates, and Remove device live in the page's `⋯` menu. The page never

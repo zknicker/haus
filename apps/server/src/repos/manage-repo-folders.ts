@@ -26,7 +26,21 @@ export async function removeRepoFolder(
     if (!folder) {
         return { removed: false, repository: input.repository };
     }
-    await requireNoWorktrees(connections, access, folder.path, 'Remove the folder');
+    const isClone = folder.addedByUserId === null;
+    await requireNoWorktrees(
+        connections,
+        access,
+        folder.path,
+        isClone ? 'Remove the clone' : 'Unlink the folder'
+    );
+    if (isClone) {
+        await askComputer(connections, access, {
+            kind: 'remove-clone',
+            path: folder.path,
+            reposFolder: access.reposFolder,
+            repository: input.repository.toLowerCase(),
+        });
+    }
     const removed = await deleteRepoFolder(db, input);
     if (removed) {
         announceFolders(input);

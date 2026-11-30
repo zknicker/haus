@@ -8,8 +8,9 @@ test('repos belong to the Server and haus repo list shows the Computers that hol
         "A repo is a GitHub `owner/name` on the Server's list, and any Agent in any Project can use any of them."
     );
     expect(body).toContain(
-        'Owners and Admins add repos by name on the Repositories page of Haus settings.'
+        'Owners and Admins add repos by name in Settings → Repositories → Add repository.'
     );
+    expect(body).toContain('Settings → Devices → (your device) → Repositories → Link checkouts…');
     expect(body).toContain('`haus repo list` shows each repo and the Computers that hold it.');
     expect(body).toContain('`haus-computer repo add <path>`');
 });

@@ -90,12 +90,12 @@ text a person can read.
 | `computer.scanRepoFolders` | attacher | The online Device scans a path: the path itself when it is a GitHub checkout, else its child folders that are. Each checkout says whether its repo is on the Server and this Device's folder for it |
 | `computer.linkRepoFolders` | attacher | Each path is read on the online Device, then linked. Outcomes: `linked` (`addedToServer` when an Owner or Admin linked an unlisted repo), `unchanged`, or `refused` with `not-on-server`, `conflict` (the Device has another folder for the repo, or the path is its folder for another) or `failed` |
 | `computer.changeRepoFolder` | attacher | Re-points a linked folder to a checkout of the same repo. Refuses a Haus clone (`conflict`), another repo (`failed`), and Haus worktrees of the old folder (`in-use`, naming them) |
-| `computer.removeRepoFolder` | attacher, Owner, Admin | Unlinks a checkout or forgets a clone; refuses while a Haus worktree of it exists, naming them. Files stay |
+| `computer.removeRepoFolder` | attacher, Owner, Admin | Unlinks a checkout (its files stay) or removes a clone: the online Device deletes the clone's files, only when it is a checkout of that repo at `<Repos folder>/<owner>/<name>` in the chosen or default Repos folder (`failed` otherwise, record kept). Refuses while a Haus worktree of it exists, naming them |
 | `computer.repoFolderStates` (query) | any member | Each folder `present`, `missing` or `other-origin`, asked of the online Device |
 
 Folder changes publish `computer.updated` and `repo.onUpdated`; `setReposFolder` publishes
 `computer.updated`. The Server asks the Device with `repo-folder-request` frames (`inspect`,
-`check`, `worktrees`, `scan`, `prepare-repos-folder`).
+`check`, `worktrees`, `scan`, `prepare-repos-folder`, `remove-clone`).
 
 On the machine, `haus-computer repo add <path>`, `scan <path>`, `list`,
 `folder [<path> | --default]` and `remove <owner/name>` read the machine themselves and call

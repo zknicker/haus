@@ -21,7 +21,7 @@ export interface RepoClone {
 }
 
 export async function cloneRepo(input: RepoClone) {
-    return await serialized(`clone:${input.repository}`, async () => {
+    return await withCloneLock(input.repository, async () => {
         if (!(await isEmptyOrMissing(input.target))) {
             await reusableClone(input.target, input.repository);
         } else {
@@ -33,6 +33,10 @@ export async function cloneRepo(input: RepoClone) {
         };
         return clone;
     });
+}
+
+export async function withCloneLock<T>(repository: string, operation: () => Promise<T>) {
+    return await serialized(`clone:${repository.toLowerCase()}`, operation);
 }
 
 export async function verifyRepoFolder(path: string, repository: string) {
@@ -65,7 +69,7 @@ export async function directories(path: string) {
 
 async function reusableClone(target: string, repository: string) {
     const url = existsSync(join(target, '.git')) ? await readOrigin(target) : null;
-    if (url === null || githubRepositoryOfRemote(url) !== repository) {
+    if (url === null || githubRepositoryOfRemote(url) !== repository.toLowerCase()) {
         throw new RepoCheckoutError(
             `Haus would clone ${repository} into ${target}, but that folder holds something else. Move it away, or change this Device's Repos folder, then check out again.`
         );

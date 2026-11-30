@@ -74,7 +74,10 @@ Each fact has one home.
      on the Server adds the repo when the attacher is an Owner or Admin, and refuses it otherwise.
      A linked folder can be re-pointed (Change folder), which needs the same repo at the new path,
      or unlinked. Re-pointing, unlinking and removing a clone refuse while a Haus worktree of the
-     folder exists, naming them. Removing a clone forgets it; the files stay.
+     folder exists, naming them. Unlinking leaves the checkout's files alone. Removing a clone
+     deletes its files on the online Device, but only a checkout of that repo at
+     `<Repos folder>/<owner>/<name>` in the Device's chosen or default Repos folder; anything else
+     stays on disk and the record stays. The next checkout clones again.
    - The Device page's Repositories section replaces Folders: the Repos folder row (path,
      Change…, Use default), each folder with its kind, path and a state chip when missing or of
      another origin, a ••• menu (Change folder… for linked, Copy path, Unlink or Remove clone),
