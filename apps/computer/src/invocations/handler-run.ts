@@ -98,6 +98,7 @@ function invokeResult(invocationId: string, result: OperationResult) {
         outcome: result.outcome,
         output: result.output,
         ...(result.refusal === undefined ? {} : { refusal: result.refusal }),
+        ...(result.repoClone === undefined ? {} : { repoClone: result.repoClone }),
         truncated: result.truncated,
         type: 'invoke-result',
     } satisfies InvokeResult;

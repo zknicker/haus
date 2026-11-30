@@ -5,7 +5,6 @@ import {
     type InvocationHarness,
     startInvocationHarness,
 } from './agent-invocations.fixture.ts';
-import { harnessAppOrigin } from './haus-server-harness.ts';
 import {
     connectRunner,
     frameOfType,
@@ -34,18 +33,16 @@ afterAll(async () => {
     await setup?.close();
 });
 
-test('a checkout of a repo with no folder there is refused with the folders and who adds one', async () => {
-    await addFolder('haus/site', '/Users/ada/src/site');
+test("a checkout of a repo off the Server's list is refused before it reaches the Computer", async () => {
     checkout('run_none', 'toolu_none', 'Zed/Unknown');
 
     const answer = await runner.next(
         frameOfType('invocation-result', { toolCallId: 'toolu_none' })
     );
 
-    const link = `${harnessAppOrigin}/s/repo-checkout-gate/settings/computers/${setup.computerId}`;
     expect(answer).toMatchObject({ outcome: 'failed' });
     expect((answer.output as { text: string }).text).toBe(
-        `Studio has no folder for zed/unknown, so \`haus repo checkout\` can't make a worktree there. Studio's repo folders: haus/site (/Users/ada/src/site). Ask @ada, who attached Studio, to add one in Settings → Devices → Studio → Repositories (${link}), or with \`haus-computer repo add <path>\` on that machine. Then try again.`
+        "zed/unknown is not one of this Server's repos, so `haus repo checkout` can't make a worktree of it. `haus repo list` names them; an Owner or Admin adds a repo under Haus → Repositories."
     );
     expect(computer.frames.filter((frame) => frame.runId === 'run_none')).toEqual([]);
     expect(
@@ -54,25 +51,82 @@ test('a checkout of a repo with no folder there is refused with the folders and 
     ).toEqual([{ outcome: 'failed', state: 'finished' }]);
 });
 
-test("a checkout reaches the Computer with the folder the Server knows, never the runner's", async () => {
-    await addFolder('haus/haus', '/Users/ada/src/haus');
-    checkout('run_folder', 'toolu_folder', 'Haus/Haus', '/tmp/elsewhere');
+test('a checkout reaches the Computer with the folder the Server knows', async () => {
+    await addRepo('haus/haus');
+    await setup.harness.sql`
+        insert into repo_folders (server_id, computer_id, repository, path, added_by_user_id)
+        values (${setup.serverId}, ${setup.computerId}, 'haus/haus', '/Users/ada/src/haus', null)`;
+    checkout('run_folder', 'toolu_folder', 'Haus/Haus');
 
     const invoke = await computer.next(frameOfType('invoke', { runId: 'run_folder' }));
 
     expect(invoke.operation).toEqual({
-        folder: '/Users/ada/src/haus',
         kind: 'repo-checkout',
         ref: 'main',
         repository: 'haus/haus',
+        source: { kind: 'folder', path: '/Users/ada/src/haus' },
     });
 });
 
-function checkout(runId: string, toolCallId: string, repository: string, folder?: string) {
+test('with no folder the Computer clones into its Repos folder, and the clone it reports becomes its Haus clone', async () => {
+    await addRepo('acme/app');
+    checkout('run_clone', 'toolu_clone', 'acme/app');
+    const first = await computer.next(frameOfType('invoke', { runId: 'run_clone' }));
+    expect(first.operation).toMatchObject({ source: { kind: 'clone', reposFolder: null } });
+
+    await setup.harness
+        .sql`update computers set repos_folder = '/Volumes/code' where id = ${setup.computerId}`;
+    checkout('run_chosen', 'toolu_chosen', 'acme/app');
+    const chosen = await computer.next(frameOfType('invoke', { runId: 'run_chosen' }));
+    expect(chosen.operation).toMatchObject({
+        source: { kind: 'clone', reposFolder: '/Volumes/code' },
+    });
+
+    const clone = {
+        path: '/Users/ada/.haus/computer/servers/srv/repos/acme/app',
+        repository: 'acme/app',
+    };
+    for (const invoke of [first, chosen]) {
+        computer.send({
+            invocationId: invoke.invocationId,
+            outcome: 'completed',
+            output: { kind: 'text', text: 'Made the worktree.' },
+            repoClone: clone,
+            truncated: false,
+            type: 'invoke-result',
+        });
+    }
+    await runner.next(frameOfType('invocation-result', { toolCallId: 'toolu_chosen' }));
+
+    expect(
+        await setup.harness.sql`
+            select path, added_by_user_id from repo_folders
+            where computer_id = ${setup.computerId} and repository = 'acme/app'`
+    ).toEqual([{ added_by_user_id: null, path: clone.path }]);
+    expect(
+        await setup.owner.trpc.computer.repos.query({
+            computerId: setup.computerId,
+            serverId: setup.serverId,
+        })
+    ).toMatchObject({
+        folders: expect.arrayContaining([
+            {
+                ...clone,
+                addedAt: expect.any(String),
+                computerId: setup.computerId,
+                kind: 'haus-clone',
+            },
+        ]),
+    });
+    checkout('run_again', 'toolu_again', 'acme/app');
+    const again = await computer.next(frameOfType('invoke', { runId: 'run_again' }));
+    expect(again.operation).toMatchObject({ source: { kind: 'folder', path: clone.path } });
+});
+
+function checkout(runId: string, toolCallId: string, repository: string) {
     runner.send({
         agentId: setup.agentId,
         operation: {
-            ...(folder ? { folder } : {}),
             kind: 'repo-checkout',
             ref: runId === 'run_folder' ? 'main' : null,
             repository,
@@ -85,11 +139,8 @@ function checkout(runId: string, toolCallId: string, repository: string, folder?
     });
 }
 
-async function addFolder(repository: string, path: string) {
+async function addRepo(repository: string) {
     await setup.harness.sql`
         insert into repos (server_id, repository) values (${setup.serverId}, ${repository})
         on conflict do nothing`;
-    await setup.harness.sql`
-        insert into repo_folders (server_id, computer_id, repository, path, added_by_user_id)
-        values (${setup.serverId}, ${setup.computerId}, ${repository}, ${path}, null)`;
 }

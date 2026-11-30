@@ -1,12 +1,22 @@
 import { resolve } from 'node:path';
-import { repoFolderSchema, repoNameSchema } from '@haus/api';
-import * as z from 'zod';
+import {
+    type ComputerCliRepoList,
+    type ComputerRepoScan,
+    computerCliRepoListSchema,
+    computerCliRepoPaths,
+    computerRemoveRepoFolderResultSchema,
+    computerRepoScanSchema,
+    computerReposFolderResultSchema,
+    type ReposFolder,
+    repoLinkOutcomeSchema,
+} from '@haus/api';
 import type { AttachmentRecord as Attachment } from '../attachment.ts';
 import { resolveComputerLogin } from '../login.ts';
 import { worktreesRoot } from '../repos/layout.ts';
-import { inspectRepoFolder } from '../repos/repo-folder-requests.ts';
+import { inspectRepoFolder, prepareReposFolder, scanRepoCheckouts } from '../repos/repo-inspect.ts';
 import { listWorktrees } from '../repos/worktree.ts';
 import type { CliRenderer } from './render.ts';
+import { readRepoCall, repoUsage } from './repo-call.ts';
 import { postComputerRoute } from './server-request.ts';
 
 export interface RepoCommandInput {
@@ -19,14 +29,6 @@ export interface RepoCommandInput {
 export const repoFolderDisclosure =
     'Captains and Tasks work in git worktrees of this folder and share its `.git`. A Task can change its branches, including `main`, and its hooks and config.';
 
-const usage =
-    'Run haus-computer repo add <path> [/server-slug], repo list [/server-slug], or repo remove <owner/name> [/server-slug].';
-
-type RepoCall =
-    | { kind: 'add'; path: string; slug: string | undefined }
-    | { kind: 'list'; slug: string | undefined }
-    | { kind: 'remove'; repository: string; slug: string | undefined };
-
 export async function runRepoCommand(args: readonly string[], input: RepoCommandInput) {
     const call = readRepoCall(args);
     const attachment = pickAttachment(await input.listAttachments(), call.slug);
@@ -38,20 +40,59 @@ export async function runRepoCommand(args: readonly string[], input: RepoCommand
     const scope = { accessToken: session.accessToken, computerId: attachment.computerId };
     const post = (path: string, body: object) =>
         postComputerRoute<unknown>(path, { ...scope, ...body }, attachment.serverOrigin);
-    const { render } = input;
+    const { print, render } = input;
     switch (call.kind) {
         case 'add': {
             const folder = await inspectRepoFolder(resolve(call.path));
-            const added = addedSchema.parse(await post('/computer/repos/add', folder));
-            const verb = added.added ? 'Added' : 'Already had';
-            input.print(render.ok(`${verb} ${added.path} as the folder for ${added.repository}.`));
-            input.print(render.hint(repoFolderDisclosure));
+            const outcome = repoLinkOutcomeSchema.parse(
+                await post(computerCliRepoPaths.add, folder)
+            );
+            if (outcome.status === 'refused') {
+                throw new Error(outcome.message);
+            }
+            const verb = outcome.status === 'linked' ? 'Linked' : 'Already had';
+            print(render.ok(`${verb} ${outcome.path} as the folder for ${outcome.repository}.`));
+            if (outcome.status === 'linked' && outcome.addedToServer) {
+                print(render.hint(`Added ${outcome.repository} to the Server's repos.`));
+            }
+            print(render.hint(repoFolderDisclosure));
+            return;
+        }
+        case 'scan': {
+            const found = await scanRepoCheckouts(resolve(call.path));
+            const scan = computerRepoScanSchema.parse(await post(computerCliRepoPaths.scan, found));
+            printScan(input, scan);
+            return;
+        }
+        case 'folder': {
+            const prepared =
+                call.path === null
+                    ? null
+                    : await prepareReposFolder(resolve(call.path), {
+                          dataRoot: input.dataRoot,
+                          serverId: attachment.serverId,
+                      });
+            const body = { path: prepared && !prepared.isDefault ? prepared.path : null };
+            const set = computerReposFolderResultSchema.parse(
+                await post(computerCliRepoPaths.folder, body)
+            );
+            print(render.ok(`Haus now clones repos into ${reposFolderText(set.reposFolder)}.`));
+            print(render.hint('Existing clones stay where they are.'));
+            return;
+        }
+        case 'show-folder': {
+            const listed = computerCliRepoListSchema.parse(
+                await post(computerCliRepoPaths.list, {})
+            );
+            print(`Repos folder: ${reposFolderText(listed.reposFolder)}`);
             return;
         }
         case 'remove': {
             const body = { repository: call.repository };
-            const removed = removedSchema.parse(await post('/computer/repos/remove', body));
-            input.print(
+            const removed = computerRemoveRepoFolderResultSchema.parse(
+                await post(computerCliRepoPaths.remove, body)
+            );
+            print(
                 removed.removed
                     ? render.ok(`Removed this Computer's folder for ${call.repository}.`)
                     : render.warn(`This Computer has no folder for ${call.repository}.`)
@@ -59,7 +100,9 @@ export async function runRepoCommand(args: readonly string[], input: RepoCommand
             return;
         }
         case 'list': {
-            const listed = listedSchema.parse(await post('/computer/repos/list', {}));
+            const listed = computerCliRepoListSchema.parse(
+                await post(computerCliRepoPaths.list, {})
+            );
             const root = worktreesRoot(input.dataRoot, attachment.serverId);
             printList(
                 input,
@@ -75,59 +118,63 @@ export async function runRepoCommand(args: readonly string[], input: RepoCommand
     }
 }
 
-export function readRepoCall(args: readonly string[]) {
-    const [action, first, second, ...extra] = args;
-    if (extra.length > 0) {
-        throw new Error(usage);
+function printScan(input: RepoCommandInput, scan: ComputerRepoScan) {
+    const { print, render } = input;
+    if (scan.checkouts.length === 0) {
+        print(`No GitHub checkouts at ${scan.path} or in its child folders.`);
+        return;
     }
-    if (action === 'list' && second === undefined) {
-        return { kind: 'list', slug: slugOf(first) } satisfies RepoCall;
+    print(render.heading(`GitHub checkouts at ${scan.path}`));
+    const width = Math.max(...scan.checkouts.map((checkout) => checkout.repository.length));
+    for (const checkout of scan.checkouts) {
+        print(
+            `  ${checkout.repository.padEnd(width + 2)}${checkout.path}  ${render.hint(standingOf(checkout))}`
+        );
     }
-    if (action === 'add' && first !== undefined) {
-        return { kind: 'add', path: first, slug: slugOf(second) } satisfies RepoCall;
-    }
-    if (action === 'remove' && first !== undefined) {
-        const repository = repoNameSchema.safeParse(first);
-        if (!repository.success) {
-            throw new Error(`"${first}" is not a repo. A repo reads as owner/name.`);
-        }
-        return {
-            kind: 'remove',
-            repository: repository.data,
-            slug: slugOf(second),
-        } satisfies RepoCall;
-    }
-    throw new Error(usage);
+    print('');
+    print(render.hint('Link one with haus-computer repo add <path>.'));
 }
 
-function printList(
-    input: RepoCommandInput,
-    listed: z.infer<typeof listedSchema>,
-    worktrees: readonly string[]
-) {
-    const { render } = input;
+function standingOf(checkout: ComputerRepoScan['checkouts'][number]) {
+    if (checkout.deviceFolder?.path === checkout.path) {
+        return 'linked here';
+    }
+    if (checkout.deviceFolder) {
+        return `this Computer uses ${checkout.deviceFolder.path}`;
+    }
+    return checkout.onServer ? 'on the Server' : 'not on the Server';
+}
+
+function printList(input: RepoCommandInput, listed: ComputerCliRepoList, worktrees: string[]) {
+    const { print, render } = input;
+    print(`Repos folder: ${reposFolderText(listed.reposFolder)}`);
+    print('');
     if (listed.folders.length === 0) {
-        input.print(
-            `${listed.computerName} has no repo folders yet. Add one with haus-computer repo add <path>.`
+        print(
+            `${listed.computerName} has no repo folders yet. A checkout clones the repo it needs, or link yours with haus-computer repo add <path>.`
         );
     } else {
-        input.print(render.heading(`Repo folders on ${listed.computerName}`));
+        print(render.heading(`Repo folders on ${listed.computerName}`));
         const width = Math.max(...listed.folders.map((folder) => folder.repository.length));
         for (const folder of listed.folders) {
-            const by =
-                folder.kind === 'linked' ? `added by ${folder.addedBy.name}` : "Haus's own clone";
-            input.print(
-                `  ${folder.repository.padEnd(width + 2)}${folder.path}  ${render.hint(by)}`
-            );
+            const by = folder.kind === 'linked' ? `linked by ${folder.addedBy.name}` : 'Haus clone';
+            print(`  ${folder.repository.padEnd(width + 2)}${folder.path}  ${render.hint(by)}`);
         }
     }
     if (worktrees.length > 0) {
-        input.print('');
-        input.print(render.heading('Haus worktrees here'));
+        print('');
+        print(render.heading('Haus worktrees here'));
         for (const path of worktrees) {
-            input.print(`  ${path}`);
+            print(`  ${path}`);
         }
     }
+}
+
+function reposFolderText(folder: ReposFolder) {
+    if (folder.kind === 'chosen') {
+        return folder.path;
+    }
+    return folder.path ? `${folder.path} (default)` : 'the default folder';
 }
 
 function pickAttachment(attachments: readonly Attachment[], slug: string | undefined) {
@@ -145,21 +192,7 @@ function pickAttachment(attachments: readonly Attachment[], slug: string | undef
         );
     }
     if (others.length > 0) {
-        throw new Error(`This Computer is attached to more than one Server. ${usage}`);
+        throw new Error(`This Computer is attached to more than one Server. ${repoUsage}`);
     }
     return only;
 }
-
-function slugOf(arg: string | undefined) {
-    if (arg === undefined) {
-        return undefined;
-    }
-    if (!/^\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u.test(arg)) {
-        throw new Error(`Choose a Server as /server-slug, not "${arg}". ${usage}`);
-    }
-    return arg.slice(1);
-}
-
-const addedSchema = z.object({ added: z.boolean(), path: z.string(), repository: z.string() });
-const removedSchema = z.object({ removed: z.boolean(), repository: z.string() });
-const listedSchema = z.object({ computerName: z.string(), folders: z.array(repoFolderSchema) });

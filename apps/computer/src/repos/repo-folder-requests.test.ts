@@ -107,6 +107,63 @@ describe('repo folder requests', () => {
         );
     });
 
+    test('scan finds the path itself when it is a GitHub checkout, else its child checkouts', async () => {
+        const fixture = repos();
+        const code = join(fixture.root, 'code');
+        const app = fixture.folder(join(code, 'app'));
+        const site = fixture.folder(join(code, 'site'));
+        git(site, 'remote', 'set-url', 'origin', 'git@github.com:Acme/Site.git');
+        const gitlab = fixture.folder(join(code, 'gitlab'));
+        git(gitlab, 'remote', 'set-url', 'origin', 'https://gitlab.com/acme/app.git');
+        const bare = join(code, 'no-origin');
+        git(fixture.root, 'init', '--quiet', bare);
+        git(app, 'worktree', 'add', '--quiet', '-b', 'side', join(code, 'side'));
+        await mkdir(join(code, 'plain'));
+        const scope = { dataRoot: fixture.dataRoot, serverId: 'srv_1' };
+
+        expect(await answerRepoFolderOperation({ kind: 'scan', path: `${code}/` }, scope)).toEqual({
+            checkouts: [
+                { path: app, repository: 'acme/app' },
+                { path: site, repository: 'acme/site' },
+            ],
+            kind: 'scan',
+            path: code,
+        });
+        expect(await answerRepoFolderOperation({ kind: 'scan', path: app }, scope)).toEqual({
+            checkouts: [{ path: app, repository: 'acme/app' }],
+            kind: 'scan',
+            path: app,
+        });
+        expect(
+            await answerRepoFolderOperation({ kind: 'scan', path: join(code, 'gone') }, scope)
+        ).toEqual({
+            error: `${join(code, 'gone')} does not exist on this Computer.`,
+            kind: 'failed',
+        });
+    });
+
+    test('prepare-repos-folder creates the folder and says whether it is the default', async () => {
+        const fixture = repos();
+        const scope = { dataRoot: fixture.dataRoot, serverId: 'srv_1' };
+        const chosen = join(fixture.root, 'volumes', 'code');
+        const file = join(fixture.root, 'a-file');
+        await Bun.write(file, 'not a folder');
+
+        expect(
+            await answerRepoFolderOperation({ kind: 'prepare-repos-folder', path: null }, scope)
+        ).toEqual({
+            isDefault: true,
+            kind: 'prepare-repos-folder',
+            path: join(fixture.dataRoot, 'servers', 'srv_1', 'repos'),
+        });
+        expect(
+            await answerRepoFolderOperation({ kind: 'prepare-repos-folder', path: chosen }, scope)
+        ).toEqual({ isDefault: false, kind: 'prepare-repos-folder', path: chosen });
+        expect(
+            await answerRepoFolderOperation({ kind: 'prepare-repos-folder', path: file }, scope)
+        ).toEqual({ error: `${file} is a file, not a folder.`, kind: 'failed' });
+    });
+
     test('a request frame is answered with a repo-folder-result for its request id', async () => {
         const fixture = repos();
         const sent: unknown[] = [];

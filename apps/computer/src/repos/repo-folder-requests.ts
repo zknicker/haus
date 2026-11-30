@@ -1,5 +1,5 @@
 import { existsSync, realpathSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import {
     type RepoFolderAnswer,
     type RepoFolderOperation,
@@ -7,8 +7,9 @@ import {
     repoFolderRequestSchema,
     repoFolderResultSchema,
 } from '@haus/api';
-import { gitOutput, githubRepositoryOfRemote, readOrigin, RepoCheckoutError } from './git.ts';
+import { gitOutput, githubRepositoryOfRemote, readOrigin } from './git.ts';
 import { worktreesRoot } from './layout.ts';
+import { inspectRepoFolder, prepareReposFolder, scanRepoCheckouts } from './repo-inspect.ts';
 
 interface FolderScope {
     dataRoot: string;
@@ -74,10 +75,14 @@ export async function answerRepoFolderOperation(
                     worktrees: await hausWorktreesOf(operation.path, scope),
                 } satisfies RepoFolderAnswer;
             case 'scan':
+                return {
+                    kind: 'scan',
+                    ...(await scanRepoCheckouts(operation.path)),
+                } satisfies RepoFolderAnswer;
             case 'prepare-repos-folder':
                 return {
-                    error: `This Computer cannot answer ${operation.kind} yet.`,
-                    kind: 'failed',
+                    kind: 'prepare-repos-folder',
+                    ...(await prepareReposFolder(operation.path, scope)),
                 } satisfies RepoFolderAnswer;
             default: {
                 const exhaustive: never = operation;
@@ -91,34 +96,6 @@ export async function answerRepoFolderOperation(
             kind: 'failed',
         } satisfies RepoFolderAnswer;
     }
-}
-
-export async function inspectRepoFolder(path: string) {
-    if (!existsSync(path)) {
-        throw new RepoCheckoutError(`${path} does not exist on this Computer.`);
-    }
-    const top = await gitOutput(['rev-parse', '--show-toplevel'], path);
-    if (top === null) {
-        throw new RepoCheckoutError(`${path} is not a git checkout.`);
-    }
-    const folder = realpathSync(top);
-    const [gitDir, commonDir] = await Promise.all(
-        ['--git-dir', '--git-common-dir'].map((flag) =>
-            gitOutput(['rev-parse', '--path-format=absolute', flag], folder)
-        )
-    );
-    if (gitDir && commonDir && resolve(gitDir) !== resolve(commonDir)) {
-        throw new RepoCheckoutError(`${folder} is a git worktree. Add its main checkout instead.`);
-    }
-    const url = await readOrigin(folder);
-    if (url === null) {
-        throw new RepoCheckoutError(`${folder} has no origin remote.`);
-    }
-    const repository = githubRepositoryOfRemote(url);
-    if (repository === null) {
-        throw new RepoCheckoutError(`${folder}'s origin ${url} is not a repo on github.com.`);
-    }
-    return { path: folder, repository };
 }
 
 async function folderState(path: string, repository: string) {

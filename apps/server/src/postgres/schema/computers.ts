@@ -42,6 +42,7 @@ export const computersTable = pgTable(
         productVersion: text('product_version'),
         protocolVersion: integer('protocol_version'),
         reportedInventory: bunJsonb('reported_inventory').$type<ComputerInventory>(),
+        reposFolder: text('repos_folder'),
         usageReportedAt: timestamp('usage_reported_at', { withTimezone: true }),
         usageSnapshot: bunJsonb('usage_snapshot').$type<UsageOverview>(),
         serverId: text('server_id')
@@ -80,6 +81,10 @@ export const computersTable = pgTable(
         check(
             'computers_attachment_idempotency_key_shape',
             sql`${table.attachmentIdempotencyKey} IS NULL OR ${table.attachmentIdempotencyKey} ~ '^cak_[A-Za-z0-9_-]{43}$'`
+        ),
+        check(
+            'computers_repos_folder_shape',
+            sql`${table.reposFolder} IS NULL OR (${table.reposFolder} like '/%' and char_length(${table.reposFolder}) between 2 and 1024)`
         ),
         check(
             'computers_agent_access_scope',

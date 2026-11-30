@@ -75,27 +75,10 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: 'Add a repo folder to a Computer',
-        path: ['Settings', 'Devices', '(your device)', 'Folders', 'Add folder'],
+        task: "See the Server's repos and the Haus GitHub App's access to each",
+        path: ['Settings', 'Repositories'],
         who: 'anyone',
-        note: 'Only the person who attached the Device.',
-        anchors: [
-            settingsEntry(),
-            computers(),
-            label('features/computers/computer-repo-folders-card.tsx', 'Folders'),
-            label('features/computers/computer-repo-folders-card.tsx', 'Add folder'),
-        ],
-    },
-    {
-        area: 'connections-and-computers',
-        task: "Add a repo, or check the Haus GitHub App's access to it",
-        path: ['Settings', 'Repositories', 'Add repository'],
-        who: 'anyone',
-        anchors: [
-            settingsEntry(),
-            settingsSection('repos'),
-            label('features/settings/repos/page.tsx', 'Add repository'),
-        ],
+        anchors: [settingsEntry(), settingsSection('repos')],
     },
     {
         area: 'connections-and-computers',

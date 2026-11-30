@@ -1,16 +1,21 @@
 import {
     computerCliRepoAddInputSchema,
+    computerCliRepoFolderInputSchema,
     computerCliRepoListInputSchema,
+    computerCliRepoPaths,
     computerCliRepoRemoveInputSchema,
+    computerCliRepoScanInputSchema,
     runnerMintRequestSchema,
     runnerRevokeRequestSchema,
 } from '@haus/api';
 import type { FastifyInstance } from 'fastify';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
-    addRepoFolderByCli,
+    linkRepoFolderByCli,
     listRepoFoldersByCli,
     removeRepoFolderByCli,
+    scanRepoFoldersByCli,
+    setReposFolderByCli,
 } from '../repos/cli-repo-folders.ts';
 import { RepoFolderRefusalError } from '../repos/repo-errors.ts';
 import { attachComputer, ComputerAttachmentError } from './attachment-service.ts';
@@ -136,37 +141,44 @@ export function registerComputerRoutes(
             return setupError(reply, cause);
         }
     });
-    app.post('/computer/repos/add', async (request, reply) => {
-        try {
-            return await addRepoFolderByCli(
-                options.db,
-                computerCliRepoAddInputSchema.parse(request.body)
-            );
-        } catch (cause) {
-            return repoFolderError(reply, cause);
-        }
-    });
-    app.post('/computer/repos/remove', async (request, reply) => {
-        try {
-            return await removeRepoFolderByCli(
-                options.db,
-                options.connections,
-                computerCliRepoRemoveInputSchema.parse(request.body)
-            );
-        } catch (cause) {
-            return repoFolderError(reply, cause);
-        }
-    });
-    app.post('/computer/repos/list', async (request, reply) => {
-        try {
-            return await listRepoFoldersByCli(
-                options.db,
-                computerCliRepoListInputSchema.parse(request.body)
-            );
-        } catch (cause) {
-            return repoFolderError(reply, cause);
-        }
-    });
+    const { db } = options;
+    const repoRoutes = [
+        [
+            computerCliRepoPaths.add,
+            (body: unknown) => linkRepoFolderByCli(db, computerCliRepoAddInputSchema.parse(body)),
+        ],
+        [
+            computerCliRepoPaths.remove,
+            (body: unknown) =>
+                removeRepoFolderByCli(
+                    db,
+                    options.connections,
+                    computerCliRepoRemoveInputSchema.parse(body)
+                ),
+        ],
+        [
+            computerCliRepoPaths.list,
+            (body: unknown) => listRepoFoldersByCli(db, computerCliRepoListInputSchema.parse(body)),
+        ],
+        [
+            computerCliRepoPaths.scan,
+            (body: unknown) => scanRepoFoldersByCli(db, computerCliRepoScanInputSchema.parse(body)),
+        ],
+        [
+            computerCliRepoPaths.folder,
+            (body: unknown) =>
+                setReposFolderByCli(db, computerCliRepoFolderInputSchema.parse(body)),
+        ],
+    ] as const;
+    for (const [path, handle] of repoRoutes) {
+        app.post(path, async (request, reply) => {
+            try {
+                return await handle(request.body);
+            } catch (cause) {
+                return repoFolderError(reply, cause);
+            }
+        });
+    }
 }
 
 function attachmentError(

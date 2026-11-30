@@ -4,7 +4,7 @@ import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
 afterEach(drainCleanups);
 
 const nextAction =
-    'Next action: Run `haus repo checkout <owner/name> [--ref <ref>]`; `haus repo list` shows the repos with a folder on each Computer.';
+    "Next action: Run `haus repo checkout <owner/name> [--ref <ref>]`; `haus repo list` names the Server's repos.";
 
 describe('haus repo checkout on the runner', () => {
     test('sends a repo-checkout invocation and returns the receipt', async () => {
@@ -56,7 +56,7 @@ describe('haus repo checkout on the runner', () => {
             operation: { kind: 'repo-checkout', ref: null, repository: 'acme/app' },
         });
         const refusal =
-            'mini has no folder for acme/app. Its folders: haus/haus. Ask the person who attached mini to add one.';
+            'Could not clone acme/app as the Haus GitHub App: The Haus GitHub App needs access to acme/app. Ask an Owner or Admin to install it on acme with access to acme/app.';
         server.answer({
             outcome: 'failed',
             output: { kind: 'text', text: refusal },

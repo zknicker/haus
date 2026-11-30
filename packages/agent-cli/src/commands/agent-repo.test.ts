@@ -23,7 +23,7 @@ test('the repo family lists and checks out, and help shows the checkout usage', 
     expect(checkout?.flags.map((flag) => flag.name)).toEqual(['--ref']);
 });
 
-test('repo list shows each repo with the Computers that have a folder for it', async () => {
+test('repo list shows each repo with the Computers that hold it', async () => {
     const seen: string[] = [];
     const output: string[] = [];
     await runRepoList({
@@ -45,23 +45,23 @@ test('repo list shows each repo with the Computers that have a folder for it', a
     expect(seen).toEqual(['/api/agent/repos']);
     expect(output.join('')).toBe(
         [
-            `haus/haus: folders on mini (computer:${mini}), computer:${laptop}`,
-            'acme/app: no folder on any Computer',
+            `haus/haus: on mini (computer:${mini}), computer:${laptop}`,
+            'acme/app: on no Computer yet',
             '',
-            'haus repo checkout needs a folder for the repo on the Computer it runs on.',
+            'haus repo checkout works for any of these; on a Computer without the repo it clones it first.',
             '',
         ].join('\n')
     );
 });
 
-test('an empty repo list says how a repo joins', async () => {
+test('an empty repo list says who adds repos', async () => {
     const output: string[] = [];
     await runRepoList({
         client: requester([], { repos: [] }),
         write: (text) => output.push(text),
     });
     expect(output.join('')).toBe(
-        'This Server has no repos yet. A repo joins when a Computer gets a folder for it.\n'
+        'This Server has no repos yet. An Owner or Admin adds them under Haus → Repositories.\n'
     );
 });
 

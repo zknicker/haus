@@ -82,7 +82,7 @@ async function installationAccess(
     }
 }
 
-async function readGithubConnectionId(db: Reader, serverId: string) {
+export async function readGithubConnectionId(db: Reader, serverId: string) {
     const [connection] = await db
         .select({ id: mcpConnectionsTable.id })
         .from(mcpConnectionsTable)

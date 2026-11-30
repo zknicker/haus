@@ -1,13 +1,20 @@
 import { repoReachableInputSchema, repoReachableSchema } from '@haus/api';
-import { TRPCError } from '@trpc/server';
+import { repoFolderTrpcError } from '../../repos/repo-errors.ts';
+import { readReachableRepos } from '../../repos/repo-reachable.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
 export const reachableReposProcedure = memberProcedure
     .input(repoReachableInputSchema)
     .output(repoReachableSchema)
-    .query(() => {
-        throw new TRPCError({
-            code: 'NOT_IMPLEMENTED',
-            message: 'repo.reachable is not implemented yet.',
-        });
+    .query(async ({ ctx, input }) => {
+        try {
+            return await readReachableRepos(
+                ctx.hausDb,
+                ctx.githubApp,
+                ctx.member?.id ?? null,
+                input
+            );
+        } catch (cause) {
+            throw repoFolderTrpcError(cause);
+        }
     });
