@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.11.0 - 2026-11-30
+
+- Owners and Admins add a repo by name. Settings → Repositories → Add repository picks from the repos the Haus GitHub App can reach, with no device involved, and refuses a repo the App can't read, so a typo adds nothing. One banner names Server-wide problems, such as GitHub not connected or repos the App can't reach.
+- `haus repo checkout` and a Task's first checkout work for any repo on the Server's list, on any device. A device without the repo clones it once into its Repos folder as the Haus GitHub App, and later checkouts reuse that clone.
+- Each device's Repositories section shows its Repos folder, which you can change, and its linked checkouts. Link checkouts… scans a folder for checkouts to link, a linked checkout can be pointed at a new path, and Remove clone deletes a clone Haus made.
+- GitHub has its own page at Settings → GitHub for the connection and the App's installations, and Captains → Connections lists MCP connections only.
+- A Captain's hover card looks the same from the chat and the sidebar, keeps long activity lines to one line, and closes when Haus loses focus.
+- Server 30.7.0, Haus Computer 27.2.0 and Haus Agent 18.6.0 publish together. Haus Agent 18.6.0's Manual and `haus repo` help describe adding repos and cloning when needed. Computer protocol moves to 53, so update each Haus Computer right after the Server deploys. The deploy applies migration 0169, which adds each device's Repos folder. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.10.0 - 2026-11-30
 
 - Signing out of Haus for iPhone, or a session that expires, clears the My Tasks widget, which then asks you to open Haus and sign in.
