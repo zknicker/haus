@@ -5,6 +5,7 @@ import { RepoCheckoutError } from './git.ts';
 import { repoParts, reposRoot } from './layout.ts';
 import { withCloneLock } from './repo-clones.ts';
 import { hausWorktreesOf, inspectRepoFolder } from './repo-inspect.ts';
+import { withFolderLock } from './worktree.ts';
 
 export async function removeHausClone(
     input: { path: string; reposFolder: string | null; repository: string },
@@ -26,14 +27,16 @@ export async function removeHausClone(
                 `${clone} is a checkout of ${found.repository}, not ${input.repository}, so Haus Computer leaves it on disk.`
             );
         }
-        const worktrees = await hausWorktreesOf(clone, scope);
-        if (worktrees.length > 0) {
-            throw new RepoCheckoutError(
-                `Haus still has worktrees of ${clone}: ${worktrees.join(', ')}. Remove the clone once they are gone.`
-            );
-        }
-        await rm(clone, { recursive: true });
-        return { path: clone, removed: true };
+        return await withFolderLock(clone, async () => {
+            const worktrees = await hausWorktreesOf(clone, scope);
+            if (worktrees.length > 0) {
+                throw new RepoCheckoutError(
+                    `Haus still has worktrees of ${clone}: ${worktrees.join(', ')}. Remove the clone once they are gone.`
+                );
+            }
+            await rm(clone, { recursive: true });
+            return { path: clone, removed: true };
+        });
     });
 }
 
