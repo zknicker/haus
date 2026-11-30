@@ -28,7 +28,7 @@ const LIST_COMMAND: SubCommand = {
     name: 'list',
     positionals: [],
     run: () => runRepoList(defaultDeps()),
-    summary: "List the Server's repos and the Computers with a folder for each",
+    summary: "List the Server's repos and the Computers that hold each",
     usage: 'haus repo list',
 };
 
@@ -44,7 +44,7 @@ const CHECKOUT_COMMAND: SubCommand = {
     name: 'checkout',
     notes: [
         'Your worktree of the repo is on your own branch, haus/<agent-id>/<name>; cd into the path the receipt prints.',
-        'It needs a folder for the repo on the Computer; haus repo list shows which have one.',
+        "Any repo on the Server's list works; a Computer without the repo clones it into its Repos folder first.",
         'A different --ref resets a clean worktree and refuses one with unpushed or uncommitted work.',
     ],
     positionals: ['<owner/name>'],
@@ -116,17 +116,17 @@ export function renderCoAuthors(answer: AgentCoAuthors) {
 
 export function renderRepoList(list: RepoList) {
     if (list.repos.length === 0) {
-        return 'This Server has no repos yet. A repo joins when a Computer gets a folder for it.\n';
+        return 'This Server has no repos yet. An Owner or Admin adds them under Haus → Repositories.\n';
     }
     const lines = list.repos.map((repo) =>
         repo.computers.length === 0
-            ? `${repo.repository}: no folder on any Computer`
-            : `${repo.repository}: folders on ${repo.computers.map(computerLabel).join(', ')}`
+            ? `${repo.repository}: on no Computer yet`
+            : `${repo.repository}: on ${repo.computers.map(computerLabel).join(', ')}`
     );
     return `${[
         ...lines,
         '',
-        'haus repo checkout needs a folder for the repo on the Computer it runs on.',
+        'haus repo checkout works for any of these; on a Computer without the repo it clones it first.',
     ].join('\n')}\n`;
 }
 

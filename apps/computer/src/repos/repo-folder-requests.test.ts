@@ -121,16 +121,14 @@ describe('repo folder requests', () => {
         await mkdir(join(code, 'plain'));
         const scope = { dataRoot: fixture.dataRoot, serverId: 'srv_1' };
 
-        expect(await answerRepoFolderOperation({ kind: 'scan', path: `${code}/` }, scope)).toEqual(
-            {
-                checkouts: [
-                    { path: app, repository: 'acme/app' },
-                    { path: site, repository: 'acme/site' },
-                ],
-                kind: 'scan',
-                path: code,
-            }
-        );
+        expect(await answerRepoFolderOperation({ kind: 'scan', path: `${code}/` }, scope)).toEqual({
+            checkouts: [
+                { path: app, repository: 'acme/app' },
+                { path: site, repository: 'acme/site' },
+            ],
+            kind: 'scan',
+            path: code,
+        });
         expect(await answerRepoFolderOperation({ kind: 'scan', path: app }, scope)).toEqual({
             checkouts: [{ path: app, repository: 'acme/app' }],
             kind: 'scan',
@@ -138,7 +136,10 @@ describe('repo folder requests', () => {
         });
         expect(
             await answerRepoFolderOperation({ kind: 'scan', path: join(code, 'gone') }, scope)
-        ).toEqual({ error: `${join(code, 'gone')} does not exist on this Computer.`, kind: 'failed' });
+        ).toEqual({
+            error: `${join(code, 'gone')} does not exist on this Computer.`,
+            kind: 'failed',
+        });
     });
 
     test('prepare-repos-folder creates the folder and says whether it is the default', async () => {

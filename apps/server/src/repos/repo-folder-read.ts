@@ -30,6 +30,20 @@ export async function readRepoFolder(
     return folder ?? null;
 }
 
+export async function isRepoOnServer(db: Reader, input: { repository: string; serverId: string }) {
+    const [repo] = await db
+        .select({ repository: reposTable.repository })
+        .from(reposTable)
+        .where(
+            and(
+                eq(reposTable.serverId, input.serverId),
+                eq(reposTable.repository, input.repository.toLowerCase())
+            )
+        )
+        .limit(1);
+    return repo !== undefined;
+}
+
 export async function readComputerRepoFolders(
     db: Reader,
     input: { computerId: string; serverId: string }

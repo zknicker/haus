@@ -1,21 +1,20 @@
-import type { DispatchKey, InvocationOperation, InvocationResultFrame } from '@haus/api';
+import type {
+    DispatchKey,
+    InvocationOperation,
+    InvocationResultFrame,
+    RepoCheckoutSource,
+} from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import { recordGateRefusal } from '../agent-invocations/invocation-store.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import {
-    computersTable,
-    serverMembershipsTable,
-    serversTable,
-    usersTable,
-} from '../postgres/schema.ts';
-import { readComputerRepoFolders, readRepoFolder } from './repo-folder-read.ts';
+import { computersTable } from '../postgres/schema.ts';
+import { isRepoOnServer, readRepoFolder } from './repo-folder-read.ts';
 
 type AnswerKey = DispatchKey & { agentId: string };
 
 export async function gateRepoCheckout(
     db: HausDatabase,
     input: {
-        appOrigin: string;
         computerId: string | null;
         invocationId: string;
         key: AnswerKey;
@@ -28,68 +27,41 @@ export async function gateRepoCheckout(
         return { kind: 'forward' as const, operation };
     }
     const scope = { computerId: input.computerId, serverId: input.serverId };
-    const folder = await readRepoFolder(db, { ...scope, repository: operation.repository });
-    if (folder) {
-        return {
-            kind: 'forward' as const,
-            operation: {
-                kind: operation.kind,
-                ref: operation.ref,
-                repository: operation.repository,
-                source: { kind: 'folder', path: folder.path },
-            } satisfies InvocationOperation,
-        };
+    const { repository } = operation;
+    if (!(await isRepoOnServer(db, { repository, serverId: input.serverId }))) {
+        const outcome = await recordGateRefusal(db, input.invocationId);
+        const text = `${repository} is not one of this Server's repos, so \`haus repo checkout\` can't make a worktree of it. \`haus repo list\` names them; an Owner or Admin adds a repo under Haus → Repositories.`;
+        return outcome
+            ? { answer: refusalFrame(input, outcome, text), kind: 'refused' as const }
+            : { answer: null, kind: 'refused' as const };
     }
-    const text = await noFolderText(db, { ...input, ...scope, repository: operation.repository });
-    const outcome = await recordGateRefusal(db, input.invocationId);
-    return outcome
-        ? { answer: refusalFrame(input, outcome, text), kind: 'refused' as const }
-        : { answer: null, kind: 'refused' as const };
+    const folder = await readRepoFolder(db, { ...scope, repository });
+    const source: RepoCheckoutSource = folder
+        ? { kind: 'folder', path: folder.path }
+        : { kind: 'clone', reposFolder: await readReposFolder(db, scope) };
+    return {
+        kind: 'forward' as const,
+        operation: {
+            kind: operation.kind,
+            ref: operation.ref,
+            repository,
+            source,
+        } satisfies InvocationOperation,
+    };
 }
 
-export async function noFolderText(
-    db: HausDatabase,
-    input: { appOrigin: string; computerId: string; repository: string; serverId: string }
-) {
+async function readReposFolder(db: HausDatabase, scope: { computerId: string; serverId: string }) {
     const [computer] = await db
-        .select({
-            displayName: usersTable.displayName,
-            handle: serverMembershipsTable.handle,
-            inventory: computersTable.reportedInventory,
-            slug: serversTable.slug,
-        })
+        .select({ reposFolder: computersTable.reposFolder })
         .from(computersTable)
-        .innerJoin(serversTable, eq(serversTable.id, computersTable.serverId))
-        .leftJoin(usersTable, eq(usersTable.id, computersTable.attachedByUserId))
-        .leftJoin(
-            serverMembershipsTable,
-            and(
-                eq(serverMembershipsTable.serverId, computersTable.serverId),
-                eq(serverMembershipsTable.userId, computersTable.attachedByUserId)
-            )
-        )
         .where(
             and(
-                eq(computersTable.serverId, input.serverId),
-                eq(computersTable.id, input.computerId)
+                eq(computersTable.serverId, scope.serverId),
+                eq(computersTable.id, scope.computerId)
             )
         )
         .limit(1);
-    const device = computer?.inventory?.name?.trim() || 'this Device';
-    const folders = (await readComputerRepoFolders(db, input)).map(
-        (folder) => `${folder.repository} (${folder.path})`
-    );
-    const attacher = computer?.handle
-        ? `@${computer.handle}`
-        : (computer?.displayName ?? 'the person who attached it');
-    const link = computer
-        ? ` (${new URL(`/s/${computer.slug}/settings/computers/${input.computerId}`, input.appOrigin).toString()})`
-        : '';
-    const listed =
-        folders.length > 0
-            ? `${device}'s repo folders: ${folders.join(', ')}.`
-            : `${device} has no repo folders yet.`;
-    return `${device} has no folder for ${input.repository}, so \`haus repo checkout\` can't make a worktree there. ${listed} Ask ${attacher}, who attached ${device}, to add one in Settings → Devices → ${device} → Repositories${link}, or with \`haus-computer repo add <path>\` on that machine. Then try again.`;
+    return computer?.reposFolder ?? null;
 }
 
 function refusalFrame(

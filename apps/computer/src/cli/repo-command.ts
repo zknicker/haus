@@ -15,8 +15,8 @@ import { resolveComputerLogin } from '../login.ts';
 import { worktreesRoot } from '../repos/layout.ts';
 import { inspectRepoFolder, prepareReposFolder, scanRepoCheckouts } from '../repos/repo-inspect.ts';
 import { listWorktrees } from '../repos/worktree.ts';
-import { readRepoCall, repoUsage } from './repo-call.ts';
 import type { CliRenderer } from './render.ts';
+import { readRepoCall, repoUsage } from './repo-call.ts';
 import { postComputerRoute } from './server-request.ts';
 
 export interface RepoCommandInput {
@@ -157,8 +157,7 @@ function printList(input: RepoCommandInput, listed: ComputerCliRepoList, worktre
         print(render.heading(`Repo folders on ${listed.computerName}`));
         const width = Math.max(...listed.folders.map((folder) => folder.repository.length));
         for (const folder of listed.folders) {
-            const by =
-                folder.kind === 'linked' ? `linked by ${folder.addedBy.name}` : 'Haus clone';
+            const by = folder.kind === 'linked' ? `linked by ${folder.addedBy.name}` : 'Haus clone';
             print(`  ${folder.repository.padEnd(width + 2)}${folder.path}  ${render.hint(by)}`);
         }
     }

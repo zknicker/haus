@@ -3,25 +3,29 @@ import { getManualTopic, resolveManualTopic, searchManualTopics } from './index.
 
 const body = getManualTopic('repos')?.body ?? '';
 
-test('repos belong to the Server and haus repo list shows the folders on each Computer', () => {
+test('repos belong to the Server and haus repo list shows the Computers that hold each', () => {
     expect(body).toContain(
         "A repo is a GitHub `owner/name` on the Server's list, and any Agent in any Project can use any of them."
     );
-    expect(body).toContain(
-        '`haus repo list` shows each repo and the Computers with a folder for it.'
-    );
+    expect(body).toContain('Owners and Admins add repos by name under Haus → Repositories.');
+    expect(body).toContain('`haus repo list` shows each repo and the Computers that hold it.');
     expect(body).toContain('`haus-computer repo add <path>`');
 });
 
-test('haus repo checkout makes your own worktree on a named branch, only where a folder exists', () => {
+test('haus repo checkout makes your own worktree on a named branch, cloning the repo when needed', () => {
     expect(body).toContain('`haus repo checkout <owner/name> [--ref <ref>]`');
     expect(body).toContain('on your own branch `haus/<agent-id>/<name>`');
     expect(body).toContain('`cd` into the path and work there');
     expect(body).toContain(
         'A different `--ref` resets a clean worktree to that ref and refuses one with uncommitted or unpushed work.'
     );
-    expect(body).toContain('it never clones');
-    expect(body).toContain('ask the person who attached that Computer to add one');
+    expect(body).toContain(
+        "the checkout first clones it into the Computer's Repos folder as the Haus GitHub App, once"
+    );
+    expect(body).not.toContain('it never clones');
+    expect(body).toContain(
+        'A clone fails when the App cannot reach the repo, and the error says so.'
+    );
     expect(body).toContain('goes 7 days after its last use, and the branch stays');
 });
 
@@ -34,7 +38,7 @@ test('Agents push and open pull requests as the bot, with a co-author trailer pe
     expect(body).toContain('Push with plain `git push -u origin HEAD`');
     expect(body).toContain("never the machine's own GitHub login");
     expect(body).toContain("with the GitHub connection's `create_pull_request`");
-    expect(body).toContain('the error names which, and who can fix it');
+    expect(body).toContain('the error names the repo and who can fix it');
 });
 
 test('the repo family noun and its words resolve to the repos topic', () => {

@@ -10,9 +10,8 @@ import {
     agentInvocationsTable,
     agentsTable,
     githubInstallationsTable,
-    repoFoldersTable,
 } from '../postgres/schema.ts';
-import { agentHasConnection } from '../server-mcp/project-grants.ts';
+import { isRepoOnServer } from '../repos/repo-folder-read.ts';
 import { GithubApiError } from './github-api.ts';
 import type { createScopedInstallationTokens } from './installation-tokens.ts';
 
@@ -45,25 +44,16 @@ export async function issueComputerGitCredential(
     ) {
         return refused('agent_not_allowed', 'This Agent no longer has access to this Computer.');
     }
-    if (!(await hasFolder(db, computer, repository))) {
+    if (!(await isRepoOnServer(db, { repository, serverId: computer.serverId }))) {
         return refused(
             'repo_not_on_server',
-            `This Computer has no folder for ${repository}, so Haus gives no GitHub token for it. Ask the person who attached it to add one.`
+            `${repository} is not one of this Server's repos, so Haus gives no GitHub token for it. An Owner or Admin adds it under Haus → Repositories.`
         );
     }
     const [owner = '', name = ''] = repository.split('/');
     const installation = await liveInstallation(db, computer.serverId, owner);
     if (!installation) {
         return needsAccess(repository);
-    }
-    if (
-        request.access === 'write' &&
-        !(await hasConnectionGrant(db, computer.serverId, agentId, installation.connectionId))
-    ) {
-        return refused(
-            'github_connection_not_granted',
-            `This Project has no access to the GitHub connection, so this Agent cannot reach ${repository} as the Haus GitHub App. Ask an Owner or Admin to add GitHub to the Project's connections.`
-        );
     }
     try {
         const token = await tokens.read(installation.installationId, {
@@ -124,31 +114,9 @@ async function serverAgent(db: Reader, serverId: string, agentId: string) {
     return agent?.id ?? null;
 }
 
-async function hasFolder(
-    db: Reader,
-    computer: { id: string; serverId: string },
-    repository: string
-) {
-    const [folder] = await db
-        .select({ path: repoFoldersTable.path })
-        .from(repoFoldersTable)
-        .where(
-            and(
-                eq(repoFoldersTable.serverId, computer.serverId),
-                eq(repoFoldersTable.computerId, computer.id),
-                eq(repoFoldersTable.repository, repository)
-            )
-        )
-        .limit(1);
-    return folder !== undefined;
-}
-
 async function liveInstallation(db: Reader, serverId: string, owner: string) {
     const [installation] = await db
-        .select({
-            connectionId: githubInstallationsTable.connectionId,
-            installationId: githubInstallationsTable.installationId,
-        })
+        .select({ installationId: githubInstallationsTable.installationId })
         .from(githubInstallationsTable)
         .where(
             and(
@@ -159,18 +127,6 @@ async function liveInstallation(db: Reader, serverId: string, owner: string) {
         )
         .limit(1);
     return installation ?? null;
-}
-
-async function hasConnectionGrant(
-    db: Reader,
-    serverId: string,
-    agentId: string,
-    connectionId: string | null
-) {
-    if (connectionId === null) {
-        return false;
-    }
-    return await agentHasConnection(db, { agentId, serverId }, connectionId);
 }
 
 export type ComputerGitCredentialAnswer = Awaited<ReturnType<typeof issueComputerGitCredential>>;

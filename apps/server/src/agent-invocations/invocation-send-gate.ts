@@ -20,7 +20,6 @@ export async function gateSend(
 ) {
     const { appOrigin, computerId, frame, record, serverId } = input;
     const gated = await gateRepoCheckout(db, {
-        appOrigin,
         computerId,
         invocationId: record.id,
         key: frame,

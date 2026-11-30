@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { planCheckout } from './checkout-plan.ts';
-import { git, githubUrl, registerRepoFixture } from './repo.fixture.ts';
 import { cloneRepo } from './repo-clones.ts';
+import { git, githubUrl, registerRepoFixture } from './repo.fixture.ts';
 
 const repos = registerRepoFixture();
 
@@ -79,8 +79,8 @@ test('a target holding something else, or a repo GitHub refuses, fails with the 
     await expect(cloneRepo({ git: 'none', repository: 'acme/app', target: taken })).rejects.toThrow(
         `Haus would clone acme/app into ${taken}, but that folder holds something else.`
     );
-    await expect(
-        cloneRepo({ git: 'none', repository: 'acme/gone', target })
-    ).rejects.toThrow('Could not clone acme/gone as the Haus GitHub App:');
+    await expect(cloneRepo({ git: 'none', repository: 'acme/gone', target })).rejects.toThrow(
+        'Could not clone acme/gone as the Haus GitHub App:'
+    );
     expect(readdirSync(join(fixture.root, 'elsewhere', 'acme'))).toEqual([]);
 });

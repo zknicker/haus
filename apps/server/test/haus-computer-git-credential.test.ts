@@ -69,7 +69,7 @@ test('an open Agent command gets a token scoped to one repo with contents write'
     });
 });
 
-test('a cleanup fetch gets a read token, even for an Agent without the GitHub connection', async () => {
+test('git needs no Project grant of the GitHub connection, and a listed repo needs no folder on this Computer', async () => {
     await fixture.harness.sql`
         delete from project_mcp_connection_grants where connection_id = ${fixture.connectionId}
     `;
@@ -78,19 +78,23 @@ test('a cleanup fetch gets a read token, even for an Agent without the GitHub co
         invocationId: 'inv_gitcredopen00000',
         repository: 'acme/widgets',
     });
+    const clone = await requestCredential({
+        access: 'write',
+        invocationId: 'inv_gitcredopen00000',
+        repository: 'acme/gadgets',
+    });
     const read = await requestCredential({
         access: 'read',
         agentId: fixture.agentId,
         repository: 'acme/widgets',
     });
-    await fixture.harness.sql`
-        insert into project_mcp_connection_grants (server_id, project_id, connection_id)
-        select server_id, home_project_id, ${fixture.connectionId} from agents
-        where server_id = ${fixture.serverId} and id = ${fixture.agentId}
-    `;
 
-    expect(write.status).toBe(403);
-    expect(await write.json()).toMatchObject({ code: 'github_connection_not_granted' });
+    expect(write.status).toBe(200);
+    expect(clone.status).toBe(200);
+    expect(fixture.fake.mints.at(-2)?.body).toEqual({
+        permissions: { contents: 'write' },
+        repositories: ['gadgets'],
+    });
     expect(read.status).toBe(200);
     expect(fixture.fake.mints.at(-1)?.body).toEqual({
         permissions: { contents: 'read' },
@@ -118,16 +122,16 @@ test('the App without access to a repo is refused by name', async () => {
     expect(await uninstalled.json()).toMatchObject({ code: 'github_app_needs_access' });
 });
 
-test('a settled command, a repo with no folder here, or a bad credential gets nothing', async () => {
+test("a settled command, a repo off the Server's list, or a bad credential gets nothing", async () => {
     const settled = await requestCredential({
         access: 'write',
         invocationId: 'inv_gitcreddone00000',
         repository: 'acme/widgets',
     });
-    const noFolder = await requestCredential({
+    const unlisted = await requestCredential({
         access: 'write',
         invocationId: 'inv_gitcredopen00000',
-        repository: 'acme/gadgets',
+        repository: 'acme/unlisted',
     });
     const stranger = await requestCredential(
         { access: 'read', agentId: fixture.agentId, repository: 'acme/widgets' },
@@ -135,7 +139,10 @@ test('a settled command, a repo with no folder here, or a bad credential gets no
     );
 
     expect(await settled.json()).toMatchObject({ code: 'invocation_not_open' });
-    expect(await noFolder.json()).toMatchObject({ code: 'repo_folder_missing' });
+    expect(await unlisted.json()).toEqual({
+        code: 'repo_not_on_server',
+        error: "acme/unlisted is not one of this Server's repos, so Haus gives no GitHub token for it. An Owner or Admin adds it under Haus → Repositories.",
+    });
     expect(stranger.status).toBe(401);
 });
 

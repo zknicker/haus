@@ -2,7 +2,6 @@ import {
     computerRemoveRepoFolderInputSchema,
     computerRemoveRepoFolderResultSchema,
 } from '@haus/api';
-import { computerUpdatedTopic } from '../../realtime/topics.ts';
 import { removeRepoFolder } from '../../repos/manage-repo-folders.ts';
 import { repoFolderTrpcError } from '../../repos/repo-errors.ts';
 import { memberProcedure } from '../server/procedure.ts';
@@ -12,19 +11,12 @@ export const removeComputerRepoFolderProcedure = memberProcedure
     .output(computerRemoveRepoFolderResultSchema)
     .mutation(async ({ ctx, input }) => {
         try {
-            const removed = await removeRepoFolder(
+            return await removeRepoFolder(
                 ctx.hausDb,
                 ctx.computerConnections,
                 ctx.member?.id ?? null,
                 input
             );
-            if (removed.removed) {
-                computerUpdatedTopic.announce({
-                    computerId: input.computerId,
-                    serverId: input.serverId,
-                });
-            }
-            return removed;
         } catch (cause) {
             throw repoFolderTrpcError(cause);
         }

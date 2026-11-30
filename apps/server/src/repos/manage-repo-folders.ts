@@ -1,54 +1,23 @@
-import type { RepoFolderOperation } from '@haus/api';
-import type { ComputerConnections } from '../computers/connections.ts';
-import { RepoFolderComputerUnavailableError } from '../computers/repo-folder-replies.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
+import { computerUpdatedTopic, repoUpdatedTopic } from '../realtime/topics.ts';
+import { askComputer, type RepoConnections, requireNoWorktrees } from './computer-ask.ts';
 import { RepoFolderRefusalError } from './repo-errors.ts';
-import { requireRepoFolderAdder, requireRepoFolderRemover } from './repo-folder-access.ts';
+import {
+    type RepoFolderAccess,
+    requireRepoFolderEditor,
+    requireRepoFolderRemover,
+} from './repo-folder-access.ts';
 import { readComputerRepoFolders, readRepoFolder } from './repo-folder-read.ts';
-import { addRepoFolder, deleteRepoFolder } from './repo-folder-write.ts';
+import { deleteRepoFolder, repoAtPath, repointRepoFolder } from './repo-folder-write.ts';
 
-type Connections = Pick<ComputerConnections, 'isOnline' | 'repoFolders'>;
 interface Scope {
     computerId: string;
     serverId: string;
 }
 
-export async function addRepoFolderFromApp(
-    db: HausDatabase,
-    connections: Connections,
-    userId: string | null,
-    input: Scope & { path: string }
-) {
-    const access = await requireRepoFolderAdder(db, userId, input);
-    const answer = await ask(connections, access, { kind: 'inspect', path: input.path });
-    if (answer.kind !== 'inspect') {
-        throw unexpected(access.name);
-    }
-    return await addRepoFolder(db, {
-        ...input,
-        addedByUserId: access.userId,
-        computerName: access.name,
-        path: answer.path,
-        repository: answer.repository,
-    });
-}
-
-export async function addRepoFolderFromCli(
-    db: HausDatabase,
-    userId: string,
-    input: Scope & { path: string; repository: string }
-) {
-    const access = await requireRepoFolderAdder(db, userId, input);
-    return await addRepoFolder(db, {
-        ...input,
-        addedByUserId: access.userId,
-        computerName: access.name,
-    });
-}
-
 export async function removeRepoFolder(
     db: HausDatabase,
-    connections: Connections,
+    connections: RepoConnections,
     userId: string | null,
     input: Scope & { repository: string }
 ) {
@@ -57,72 +26,77 @@ export async function removeRepoFolder(
     if (!folder) {
         return { removed: false, repository: input.repository };
     }
-    const answer = await ask(connections, access, { kind: 'worktrees', path: folder.path });
-    if (answer.kind !== 'worktrees') {
-        throw unexpected(access.name);
+    await requireNoWorktrees(connections, access, folder.path, 'Remove the folder');
+    const removed = await deleteRepoFolder(db, input);
+    if (removed) {
+        announceFolders(input);
     }
-    if (answer.worktrees.length > 0) {
+    return { removed, repository: input.repository };
+}
+
+export async function changeRepoFolder(
+    db: HausDatabase,
+    connections: RepoConnections,
+    userId: string | null,
+    input: Scope & { path: string; repository: string }
+) {
+    const access = await requireRepoFolderEditor(db, userId, input);
+    const folder = await readRepoFolder(db, input);
+    if (!folder) {
         throw new RepoFolderRefusalError(
-            'in-use',
-            `Haus still has worktrees of ${folder.path} on ${access.name}: ${answer.worktrees.join(', ')}. Remove the folder once they are gone.`
+            'missing',
+            `${access.name} has no folder for ${input.repository}.`
         );
     }
-    return {
-        removed: await deleteRepoFolder(db, input),
-        repository: input.repository,
-    };
+    if (folder.addedByUserId === null) {
+        throw new RepoFolderRefusalError(
+            'conflict',
+            `${access.name}'s folder for ${input.repository} is Haus's own clone, which stays where Haus made it. Remove the clone, then link your checkout.`
+        );
+    }
+    const inspected = await askComputer(connections, access, {
+        kind: 'inspect',
+        path: input.path,
+    });
+    if (inspected.repository !== input.repository) {
+        throw new RepoFolderRefusalError(
+            'failed',
+            `${inspected.path} is a checkout of ${inspected.repository}, not ${input.repository}.`
+        );
+    }
+    if (inspected.path === folder.path) {
+        return { changed: false, path: folder.path, repository: input.repository };
+    }
+    const taken = await repoAtPath(db, access, inspected.path);
+    if (taken) {
+        throw new RepoFolderRefusalError(
+            'conflict',
+            `${inspected.path} is already ${access.name}'s folder for ${taken}.`
+        );
+    }
+    await requireNoWorktrees(connections, access, folder.path, 'Change the folder');
+    await repointRepoFolder(db, access, { path: inspected.path, repository: input.repository });
+    announceFolders(input);
+    return { changed: true, path: inspected.path, repository: input.repository };
 }
 
 export async function readRepoFolderStates(
     db: HausDatabase,
-    connections: Connections,
-    access: Scope & { name: string }
+    connections: RepoConnections,
+    access: Pick<RepoFolderAccess, 'computerId' | 'name' | 'serverId'>
 ) {
     const folders = await readComputerRepoFolders(db, access);
     if (folders.length === 0) {
         return { states: [] };
     }
-    const answer = await ask(connections, access, {
+    const answer = await askComputer(connections, access, {
         folders: folders.map(({ path, repository }) => ({ path, repository })),
         kind: 'check',
     });
-    if (answer.kind !== 'check') {
-        throw unexpected(access.name);
-    }
     return { states: answer.states };
 }
 
-async function ask(
-    connections: Connections,
-    access: Scope & { name: string },
-    operation: RepoFolderOperation
-) {
-    if (!connections.isOnline(access.computerId)) {
-        throw offline(access.name);
-    }
-    const answer = await connections.repoFolders
-        .request(access.computerId, operation)
-        .catch((cause: unknown) => {
-            throw cause instanceof RepoFolderComputerUnavailableError
-                ? new RepoFolderRefusalError(
-                      'offline',
-                      `${access.name} did not answer. It must be online with an up-to-date Haus Computer; try again.`
-                  )
-                : cause;
-        });
-    if (answer.kind === 'failed') {
-        throw new RepoFolderRefusalError('failed', answer.error);
-    }
-    return answer;
-}
-
-function offline(name: string) {
-    return new RepoFolderRefusalError(
-        'offline',
-        `${name} is offline. It must be online so Haus can check its folders; try again once it is.`
-    );
-}
-
-function unexpected(name: string) {
-    return new Error(`${name} answered a repo folder request with the wrong kind of answer.`);
+export function announceFolders(scope: Scope) {
+    computerUpdatedTopic.announce({ computerId: scope.computerId, serverId: scope.serverId });
+    repoUpdatedTopic.announce({ serverId: scope.serverId });
 }

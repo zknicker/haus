@@ -77,15 +77,12 @@ async function cloneInto(input: RepoClone) {
     await mkdir(parent, { mode: 0o700, recursive: true });
     const staging = join(parent, `.${basename(input.target)}.${randomUUID()}.clone`);
     try {
-        await runGit(
-            ['clone', '--quiet', `https://github.com/${input.repository}.git`, staging],
-            {
-                action: `clone ${input.repository} as the Haus GitHub App`,
-                credentials: input.git,
-                cwd: parent,
-                signal: input.signal,
-            }
-        );
+        await runGit(['clone', '--quiet', `https://github.com/${input.repository}.git`, staging], {
+            action: `clone ${input.repository} as the Haus GitHub App`,
+            credentials: input.git,
+            cwd: parent,
+            signal: input.signal,
+        });
         await rename(staging, input.target);
     } finally {
         await rm(staging, { force: true, recursive: true });

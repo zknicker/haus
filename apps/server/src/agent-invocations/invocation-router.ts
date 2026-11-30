@@ -10,6 +10,7 @@ import {
 import { onAgentLifecycle } from '../agent-delivery/lifecycle.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
+import { recordRepoClone } from '../repos/record-repo-clone.ts';
 import type { RunnerLink } from '../runner/runner-link.ts';
 import { createDesktopLeases } from './desktop-lease.ts';
 import { createFenceEpochs } from './fence-epochs.ts';
@@ -143,6 +144,9 @@ function routeInvocations(input: RouterInput) {
 
     async function settle(computerId: string, result: InvokeResult, local?: OpenInvocation) {
         const invocation = local ?? open.get(result.invocationId);
+        if (result.repoClone) {
+            await recordRepoClone(db, computerId, result.repoClone);
+        }
         const settlement = await recordResult(db, computerId, result);
         if (!local) {
             computers.send(computerId, {

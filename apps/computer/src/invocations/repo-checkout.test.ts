@@ -74,7 +74,9 @@ test('a clone checkout clones into the Repos folder once, reports the clone, and
     expect(beta).toMatchObject({ outcome: 'completed', repoClone: clone });
     expect(alpha?.output).toEqual({
         kind: 'text',
-        text: expect.stringContaining(`Made the worktree ${worktree(fixture.dataRoot, 'agt_alpha')}`),
+        text: expect.stringContaining(
+            `Made the worktree ${worktree(fixture.dataRoot, 'agt_alpha')}`
+        ),
     });
     expect(defaulted?.outcome).toBe('failed');
     expect(defaulted?.repoClone).toBeUndefined();
