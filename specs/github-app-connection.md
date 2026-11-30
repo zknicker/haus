@@ -92,7 +92,9 @@ A GitHub connection whose stored tokens were discarded after a rejected refresh 
 ## Installations
 
 A **GitHub installation** is one App installation (an org or user account) bound to one Haus
-Server through one GitHub connection. Agents reach it only through their Project's grant of the connection.
+Server through one GitHub connection. Agents reach GitHub's hosted MCP tools only through their
+Project's grant of the connection; git through the App (clone, fetch, push) needs no grant
+([ADR 0064](../docs/adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)).
 
 `github_installations`: `id` (`ghi_` + 16), `server_id`, unique `(server_id, id)`, `connection_id`
 nullable with composite FK `(server_id, connection_id)` → `mcp_connections(server_id, id)` (no
@@ -123,7 +125,7 @@ warns that `installation_id` can be spoofed).
    `https://github.com/apps/<slug>/installations/new?state=<state>`. Like MCP OAuth state, it is
    Server memory; a restart forgets pending installs and path 2 recovers them. `GET /github/setup`
    consumes the state atomically, rechecks the user's Owner or Admin role, runs the owner check,
-   binds, and redirects to the connection page with `?github_setup=<outcome>` (`bound`,
+   binds, and redirects to Haus → GitHub (`settings/github`) with `?github_setup=<outcome>` (`bound`,
    `requested`, or the refusal reason). Missing, expired, or used state binds nothing.
    `setup_action=request` (a member asked an owner) binds nothing and says so. An update redirect
    carries no state and only prompts reconciliation; because it is unauthenticated, it reconciles
@@ -238,9 +240,9 @@ An Agent commits, pushes and opens pull requests itself, as the bot
   at most one.
 - **Refusals.** The helper prints the refusal on stderr after `haus: ` and answers `quit=1`, so git
   stops there. The Server refuses when the App is not installed on the owner or its token cannot
-  reach the repo ("The Haus GitHub App needs access to owner/name."), when the Agent's Project has no grant on
-  the installation's GitHub connection (write only), when the Computer has no folder for the repo,
-  when the Agent is not allowed on the Computer, and when the invocation is no longer open. The App
+  reach the repo ("The Haus GitHub App needs access to owner/name."), when the repo is not on the
+  Server's list (`repo_not_on_server`), when the Agent is not allowed on the Computer, and when the
+  invocation is no longer open. A Project grant of the GitHub connection is not needed. The App
   holds no Workflows permission, so GitHub refuses a push that changes `.github/workflows/`.
 - **Identity.** `GET /computer/github/bot` answers `<slug>[bot]` and
   `<id>+<slug>[bot]@users.noreply.github.com`. The Server reads the bot's user id once per process
@@ -254,7 +256,8 @@ An Agent commits, pushes and opens pull requests itself, as the bot
   `haus repo co-author @handle…` prints from their Haus account's name and email.
 - **Trust boundary.** Agent commands run as the machine user, so an Agent can run the helper itself
   for a token while its command is open. The token reaches one repo, for an hour at most, and only
-  repos with a folder on that Computer.
+  repos on the Server's list. A checkout clones a listed repo the Computer lacks with this same
+  helper.
 
 ## No Haus-owned tools in v1
 
@@ -318,19 +321,17 @@ Devices that hold a folder for it and whether the App reaches it, decided the wa
 `accessible_repository_ids` is not used here: it holds the connection user's reach by GitHub
 id, and a Server repo is only an `owner/name`. A minted token is cached like the git credential's,
 so `ready` can lag a revoked selection by up to an hour; `app-needs-access` is never cached, so
-Recheck after granting answers at once. `computer.addRepoFolder` returns the same status for the
-repo it added.
+Recheck after granting answers at once. `repo.list` also carries the Server's GitHub facts
+(`not-connected`, or `connected` with whether any installation is live) for one page-level banner.
+`repo.add` adds a repo by name only when the App reaches it (`ready`), and `repo.reachable` lists
+what the App's live installations reach for the Add repository picker
+([Projects API](../docs/api/projects.md#repos-and-repo-folders)).
 
-**Settings → Repositories** lists each repo with its GitHub mark, its Devices, and its status.
-App access needed offers **Grant on GitHub**: the installation's settings on GitHub when the owner
-has one, `github.startInstall` for an Owner or Admin when it has none, otherwise the GitHub
-connection page. Every status but Ready and GitHub not connected offers **Recheck**, which
-refetches `repo.list`. **Add repository** opens the add flow: pick a Device (this Mac when the
-desktop App runs on an attached Mac, else the first online Device the viewer attached), then
-**Choose folder…** in the native picker on this Mac, or type the path on the web or for another
-Device. After the add it shows the repo, its status with Grant on GitHub, and one line when no
-Captain can reach that Device, linking to the Device's Access. A Device's
-**Folders** card opens the same flow for that Device. Captains → Git links to Repositories.
+**Haus → Repositories** and **Haus → GitHub** are the settings homes
+([ADR 0064](../docs/adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)): Repositories
+adds repos by name and shows where each lives; GitHub holds the connection, the installations and
+the Server-wide problems. A Device's Repositories section holds its Repos folder and linked
+checkouts. Captains → Git links to Haus → GitHub.
 
 ## Security
 
