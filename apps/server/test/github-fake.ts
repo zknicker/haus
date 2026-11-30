@@ -95,7 +95,8 @@ function answer(fake: FakeState, input: RequestInfo | URL, init?: RequestInit) {
         return answerAppInstallation(fake, token, Number(appInstallation[1]));
     }
     const minted = fake.mints.find((mint) => mint.token === token);
-    const installationAnswer = minted && answerInstallation(fake, minted.installationId, url.pathname);
+    const installationAnswer =
+        minted && answerInstallation(fake, minted.installationId, url.pathname);
     if (installationAnswer) {
         return installationAnswer;
     }

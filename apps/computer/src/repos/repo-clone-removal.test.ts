@@ -19,7 +19,10 @@ describe('remove-clone', () => {
         );
         const earlier = fixture.folder(join(fixture.root, 'volumes', 'old-code', 'acme', 'app'));
         const remove = (path: string) =>
-            answerRepoFolderOperation({ kind: 'remove-clone', path, repository: 'Acme/App' }, scope);
+            answerRepoFolderOperation(
+                { kind: 'remove-clone', path, repository: 'Acme/App' },
+                scope
+            );
 
         expect(await remove(byDefault)).toEqual({
             kind: 'remove-clone',
@@ -51,7 +54,10 @@ describe('remove-clone', () => {
         const nested = join(mine, 'vendor', 'acme', 'app');
         mkdirSync(nested, { recursive: true });
         const remove = (path: string) =>
-            answerRepoFolderOperation({ kind: 'remove-clone', path, repository: 'acme/app' }, scope);
+            answerRepoFolderOperation(
+                { kind: 'remove-clone', path, repository: 'acme/app' },
+                scope
+            );
 
         expect(await remove(mine)).toEqual({
             error: `${mine} is not where Haus clones acme/app (a folder ending in acme/app), so Haus Computer leaves it on disk. Delete it yourself if you no longer need it.`,

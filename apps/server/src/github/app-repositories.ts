@@ -50,7 +50,9 @@ export async function readAppRepositoryReach(
         return 'reachable' as const;
     } catch (cause) {
         if (cause instanceof GithubApiError) {
-            return cause.failure === 'retryable' ? ('unavailable' as const) : ('unreachable' as const);
+            return cause.failure === 'retryable'
+                ? ('unavailable' as const)
+                : ('unreachable' as const);
         }
         throw cause;
     }
