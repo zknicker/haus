@@ -48,11 +48,6 @@ export const connectionPresets: readonly ConnectionPreset[] = [
         name: 'Trademark Terminal',
     },
     {
-        description: 'Work with repositories, issues, and pull requests.',
-        id: 'github',
-        name: 'GitHub',
-    },
-    {
         description: 'Manage DNS, Workers, and other Cloudflare services.',
         id: 'cloudflare',
         name: 'Cloudflare',

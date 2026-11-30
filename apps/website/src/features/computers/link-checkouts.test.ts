@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test';
 import type { ComputerRepoScan, RepoScanCheckout } from '@haus/api';
-import { checkoutLink, checkoutLinkText, linkCheckouts, startLinkCheckouts } from './link-checkouts.ts';
+import {
+    checkoutLink,
+    checkoutLinkText,
+    linkCheckouts,
+    startLinkCheckouts,
+} from './link-checkouts.ts';
 
 const fresh: RepoScanCheckout = {
     deviceFolder: null,
@@ -51,7 +56,10 @@ test('an Owner or Admin also preselects checkouts of repos not on the Server', (
         { type: 'scan' }
     );
     const results = linkCheckouts(scanning, { canAddToServer: true, scan, type: 'scanned' });
-    expect(results.kind === 'results' ? results.selected : null).toEqual(['/code/haus', '/code/side']);
+    expect(results.kind === 'results' ? results.selected : null).toEqual([
+        '/code/haus',
+        '/code/side',
+    ]);
     const none = linkCheckouts(results, { selected: [], type: 'select' });
     expect(linkCheckouts(none, { type: 'link' })).toBe(none);
 });

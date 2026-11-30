@@ -42,7 +42,6 @@ export function useLinkRepoFolders(target: RepoFolderTarget) {
     return hausTrpc.computer.linkRepoFolders.useMutation({ onSuccess });
 }
 
-/** `computer.onUpdated` owns the Device's reads; a mutation's ack refetches only its own. */
 function useDeviceAck(target: RepoFolderTarget) {
     const utils = hausTrpc.useUtils();
     return () => {

@@ -7,6 +7,7 @@ import {
     CpuIcon,
     Folder01Icon,
     GitBranchIcon,
+    GithubIcon,
     LaptopIcon,
     Layers01Icon,
     Notification03Icon,
@@ -112,7 +113,7 @@ export const settingsNavItems = [
         icon: PlugSocketIcon,
         id: 'connections',
         label: 'Connections',
-        rows: ['MCP', 'GitHub', 'Project access'],
+        rows: ['MCP', 'Project access'],
     },
     {
         access: 'operator',
@@ -143,11 +144,18 @@ export const settingsNavItems = [
         rows: ['New project', 'Archived'],
     },
     {
+        access: 'operator',
+        icon: GithubIcon,
+        id: 'github',
+        label: 'GitHub',
+        rows: ['Connect GitHub', 'Installations', 'Install on another GitHub account'],
+    },
+    {
         access: 'everyone',
         icon: RepositoryIcon,
         id: 'repos',
         label: 'Repositories',
-        rows: ['Add repository', 'GitHub App access', 'Grant on GitHub', 'GitHub installation'],
+        rows: ['Add repository', 'Remove from Haus', 'GitHub App access'],
     },
     {
         access: 'everyone',
@@ -187,7 +195,16 @@ export const settingsNavSections = [
     { id: 'captains', itemIds: ['models', 'git', 'skills', 'connections'], label: 'Captains' },
     {
         id: 'haus',
-        itemIds: ['general', 'members', 'projects', 'repos', 'computers', 'usage', 'archived'],
+        itemIds: [
+            'general',
+            'members',
+            'projects',
+            'github',
+            'repos',
+            'computers',
+            'usage',
+            'archived',
+        ],
         label: 'Haus',
     },
 ] as const satisfies ReadonlyArray<{

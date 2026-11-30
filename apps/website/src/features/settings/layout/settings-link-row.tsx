@@ -1,9 +1,8 @@
 import { ItemCard, ItemCardGroup, PressableFeedback } from '@heroui-pro/react';
-import { ArrowRight01Icon, RepositoryIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { ArrowRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type { IconSvgElement } from '@hugeicons/react';
-import { Link, type To, useParams } from 'react-router-dom';
+import { Link, type To } from 'react-router-dom';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { serverSettingsSectionRoute } from '../../servers/server-routes.ts';
 
 export function SettingsLinkRow({
     children,
@@ -36,14 +35,5 @@ export function SettingsLinkRow({
                 </ItemCard.Action>
             </ItemCard>
         </ItemCardGroup>
-    );
-}
-
-export function ReposLinkRow() {
-    const { slug = '' } = useParams();
-    return (
-        <SettingsLinkRow icon={RepositoryIcon} to={serverSettingsSectionRoute(slug, 'repos')}>
-            Manage the repositories Captains can check out
-        </SettingsLinkRow>
     );
 }

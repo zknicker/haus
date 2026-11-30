@@ -18,12 +18,6 @@ import {
 } from './github-installation-model.ts';
 import { GithubInstallationRemoveDialog } from './github-installation-remove-dialog.tsx';
 
-/**
- * The GitHub accounts the Haus App is installed on, one row each. Installing
- * and adding need the connection's signed-in GitHub user, so the header's add
- * control appears only while it is connected; existing rows stay listed either
- * way, because disconnecting keeps installations.
- */
 export function GithubInstallationsSection({
     connected,
     connectionId,
@@ -44,41 +38,41 @@ export function GithubInstallationsSection({
 
     return (
         <ConnectionSection
-                action={
-                    connected ? (
-                        <InstallAction
-                            candidates={candidates.data ?? []}
-                            connectionId={connectionId}
-                            hasInstallations={rows.length > 0}
-                            serverId={serverId}
-                        />
-                    ) : null
-                }
-                count={rows.length > 0 ? rows.length : undefined}
-                title="Installations"
-            >
-                <ItemCardGroup>
-                    {rows.length > 0 ? (
-                        rows.map((installation, index) => (
-                            <Fragment key={installation.id}>
-                                {index > 0 ? <Separator /> : null}
-                                <InstallationRow
-                                    installation={installation}
-                                    onRemove={() => setRemoving(installation)}
-                                />
-                            </Fragment>
-                        ))
-                    ) : (
-                        <SettingsEmptyRow>No installations yet.</SettingsEmptyRow>
-                    )}
-                </ItemCardGroup>
-                <GithubInstallationRemoveDialog
-                    connectionId={connectionId}
-                    installation={removing}
-                    onClose={() => setRemoving(null)}
-                    serverId={serverId}
-                />
-            </ConnectionSection>
+            action={
+                connected ? (
+                    <InstallAction
+                        candidates={candidates.data ?? []}
+                        connectionId={connectionId}
+                        hasInstallations={rows.length > 0}
+                        serverId={serverId}
+                    />
+                ) : null
+            }
+            count={rows.length > 0 ? rows.length : undefined}
+            title="Installations"
+        >
+            <ItemCardGroup>
+                {rows.length > 0 ? (
+                    rows.map((installation, index) => (
+                        <Fragment key={installation.id}>
+                            {index > 0 ? <Separator /> : null}
+                            <InstallationRow
+                                installation={installation}
+                                onRemove={() => setRemoving(installation)}
+                            />
+                        </Fragment>
+                    ))
+                ) : (
+                    <SettingsEmptyRow>No installations yet.</SettingsEmptyRow>
+                )}
+            </ItemCardGroup>
+            <GithubInstallationRemoveDialog
+                connectionId={connectionId}
+                installation={removing}
+                onClose={() => setRemoving(null)}
+                serverId={serverId}
+            />
+        </ConnectionSection>
     );
 }
 
@@ -143,11 +137,6 @@ function InstallationRow({
     );
 }
 
-/**
- * The section's add control. Installing is the whole control until GitHub
- * reports installations the signed-in user owns and Haus has not bound; then
- * one Add menu offers both, each existing installation one press away.
- */
 function InstallAction({
     candidates,
     connectionId,
@@ -161,7 +150,9 @@ function InstallAction({
 }) {
     const startInstall = useGithubStartInstall(serverId, connectionId);
     const bind = useGithubBindInstallation(serverId, connectionId);
-    const installLabel = hasInstallations ? 'Install on another GitHub account' : 'Install on GitHub';
+    const installLabel = hasInstallations
+        ? 'Install on another GitHub account'
+        : 'Install on GitHub';
 
     if (candidates.length === 0) {
         return (

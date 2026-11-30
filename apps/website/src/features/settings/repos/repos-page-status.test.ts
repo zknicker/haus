@@ -1,13 +1,21 @@
 import { expect, test } from 'bun:test';
 import type { RepoList, RepoListEntry } from '@haus/api';
-import { reposPageStatus, serverGithubProblem, serverGithubProblemText } from './repos-page-status.ts';
+import {
+    reposPageStatus,
+    serverGithubProblem,
+    serverGithubProblemText,
+} from './repos-page-status.ts';
 
 const connected = {
     connectionId: 'mcp_github',
     hasLiveInstallation: true,
     status: 'connected',
 } as const;
-const ready: RepoListEntry = { devices: [], githubAccess: { status: 'ready' }, repository: 'a/ready' };
+const ready: RepoListEntry = {
+    devices: [],
+    githubAccess: { status: 'ready' },
+    repository: 'a/ready',
+};
 const needsAccess: RepoListEntry = {
     devices: [],
     githubAccess: { installation: null, status: 'app-needs-access' },

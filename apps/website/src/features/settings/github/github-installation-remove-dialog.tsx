@@ -5,11 +5,6 @@ import { useGithubUnbindInstallation } from '../../../hooks/github/use-github-un
 import { useInstallationTriggers } from '../../../hooks/github/use-installation-triggers.ts';
 import { githubRemovalBody, triggersOnInstallation } from './github-installation-model.ts';
 
-/**
- * Removing an installation from Haus stops every Trigger on it, so the
- * confirmation names them. Confirm waits for that list rather than asking
- * blind.
- */
 export function GithubInstallationRemoveDialog({
     connectionId,
     installation,
@@ -23,8 +18,6 @@ export function GithubInstallationRemoveDialog({
 }) {
     const triggers = useInstallationTriggers(serverId, installation !== null);
     const unbind = useGithubUnbindInstallation(serverId, connectionId);
-    // The dialog animates itself out, so the last installation is held until
-    // the next open replaces it rather than emptying the heading mid-fade.
     const held = useRef(installation);
     if (installation) {
         held.current = installation;

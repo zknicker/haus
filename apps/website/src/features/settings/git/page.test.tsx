@@ -22,4 +22,5 @@ test('Git states what Captains commit and push as, with nothing to change', () =
     expect(html).not.toContain('<button');
     expect(html).toContain('Each Captain works on its own branch under this prefix.');
     expect(html).toMatch(/<a[^>]*href="\/s\/haus\/settings\/repos"/u);
+    expect(html).toMatch(/<a[^>]*href="\/s\/haus\/settings\/github"/u);
 });

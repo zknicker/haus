@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { ComputerPage } from '../../features/computers/computer-page.tsx';
 import { DevicesPage } from '../../features/computers/devices-page.tsx';
 import { HumanProfile } from '../../features/members/human-profile/human-profile.tsx';
@@ -10,6 +10,7 @@ import { useServerContext } from '../../features/servers/server-context.ts';
 import { serverSettingsSectionRoute } from '../../features/servers/server-routes.ts';
 import { AppearanceSettings } from '../../features/settings/appearance/page.tsx';
 import { GitSettings } from '../../features/settings/git/page.tsx';
+import { GithubSettings } from '../../features/settings/github/page.tsx';
 import type { SettingsRouteTab } from '../../features/settings/layout/navigation.ts';
 import { ConnectionPage } from '../../features/settings/mcp/connection-page.tsx';
 import { ConnectionsPage } from '../../features/settings/mcp/connections-page.tsx';
@@ -46,6 +47,11 @@ const sectionRenderers: Record<SettingsRouteTab, (context: SectionContext) => Re
     connections: () => <ConnectionsPage />,
     general: ({ server }) => <ServerSettings server={server} />,
     git: () => <GitSettings />,
+    github: ({ server }) => (
+        <RequireOperator description={githubOperatorOnly} role={server.role}>
+            <GithubSettings serverId={server.id} />
+        </RequireOperator>
+    ),
     members: ({ server }) => <MembersSection server={server} />,
     models: ({ server }) => (
         <ModelsSettings isOwner={server.role === 'owner'} serverId={server.id} />
@@ -73,6 +79,7 @@ const renamedSections: Record<string, string> = {
 };
 
 const devicesOperatorOnly = 'Devices are attached and removed by Server operators.';
+const githubOperatorOnly = 'GitHub is set up by Server operators.';
 
 export function SettingsSectionRoute() {
     const { section = 'profile' } = useParams();
@@ -156,6 +163,7 @@ export function SettingsConnectionRoute() {
     const { connectionId = '' } = useParams();
     const { server } = useServerContext();
     const connection = useConnection(server.id, connectionId);
+    const location = useLocation();
     // Above the per-connection key: adding an account signs in to the new
     // connection after its page replaces this one.
     const signIn = useConnectionSignIn({
@@ -166,6 +174,14 @@ export function SettingsConnectionRoute() {
 
     if (connection.data === null) {
         return <Navigate replace to={serverSettingsSectionRoute(server.slug, 'connections')} />;
+    }
+    if (connection.data?.preset === 'github') {
+        return (
+            <Navigate
+                replace
+                to={`${serverSettingsSectionRoute(server.slug, 'github')}${location.search}`}
+            />
+        );
     }
 
     return (

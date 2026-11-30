@@ -21,7 +21,12 @@ const github: McpConnection = {
 const other: McpConnection = { ...github, id: 'mcp_x', name: 'X', preset: 'x' };
 
 function state(input: Partial<Parameters<typeof githubConnectionState>[0]>) {
-    return githubConnectionState({ connecting: false, connections: undefined, error: null, ...input });
+    return githubConnectionState({
+        connecting: false,
+        connections: undefined,
+        error: null,
+        ...input,
+    });
 }
 
 test('blank while the connections load, and an error when they fail', () => {
@@ -35,7 +40,10 @@ test('no GitHub connection is not added; other connections do not count', () => 
 });
 
 test('a GitHub connection is connected, signed out, or connecting while a sign-in runs', () => {
-    expect(state({ connections: [other, github] })).toEqual({ connection: github, kind: 'connected' });
+    expect(state({ connections: [other, github] })).toEqual({
+        connection: github,
+        kind: 'connected',
+    });
     const signedOut = { ...github, connected: false };
     expect(state({ connections: [signedOut] })).toEqual({
         connection: signedOut,

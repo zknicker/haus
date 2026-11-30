@@ -30,50 +30,88 @@ export type LinkCheckoutsEvent =
 export const startLinkCheckouts: LinkCheckouts = { invalid: null, kind: 'choose', path: '' };
 
 export function linkCheckouts(state: LinkCheckouts, event: LinkCheckoutsEvent) {
-    let next = state;
-    if (event.type === 'change' && state.kind === 'choose') {
+    switch (state.kind) {
+        case 'choose':
+            return fromChoose(state, event);
+        case 'scanning':
+            return fromScanning(state, event);
+        case 'results':
+            return fromResults(state, event);
+        case 'linking':
+            return fromLinking(state, event);
+        case 'failed':
+            return event.type === 'back' ? state.back : state;
+        case 'linked':
+            return state;
+    }
+}
+
+function fromChoose(state: Extract<LinkCheckouts, { kind: 'choose' }>, event: LinkCheckoutsEvent) {
+    let next: LinkCheckouts = state;
+    if (event.type === 'change') {
         next = { invalid: null, kind: 'choose', path: event.path };
     }
-    if (event.type === 'scan' && state.kind === 'choose') {
+    if (event.type === 'scan') {
         const parsed = repoFolderPathSchema.safeParse(state.path);
         next = parsed.success
             ? { kind: 'scanning', path: parsed.data }
             : { ...state, invalid: 'Enter the folder’s full path, starting with /.' };
     }
-    if (event.type === 'scanned' && state.kind === 'scanning') {
+    return next;
+}
+
+function fromScanning(
+    state: Extract<LinkCheckouts, { kind: 'scanning' }>,
+    event: LinkCheckoutsEvent
+) {
+    let next: LinkCheckouts = state;
+    if (event.type === 'scanned') {
         const selected = event.scan.checkouts
             .filter((checkout) => checkoutLink(checkout, event.canAddToServer).selectable)
             .map((checkout) => checkout.path);
         next = { kind: 'results', scan: event.scan, selected };
     }
-    if (event.type === 'select' && state.kind === 'results') {
-        next = { ...state, selected: event.selected };
-    }
-    if (event.type === 'link' && state.kind === 'results' && state.selected.length > 0) {
-        next = { kind: 'linking', scan: state.scan, selected: state.selected };
-    }
-    if (event.type === 'linked' && state.kind === 'linking') {
-        next = { kind: 'linked', outcomes: event.outcomes };
-    }
-    if (event.type === 'failed' && state.kind === 'scanning') {
+    if (event.type === 'failed') {
         next = {
             back: { invalid: null, kind: 'choose', path: state.path },
             kind: 'failed',
             message: event.message,
         };
     }
-    if (event.type === 'failed' && state.kind === 'linking') {
+    return next;
+}
+
+function fromResults(
+    state: Extract<LinkCheckouts, { kind: 'results' }>,
+    event: LinkCheckoutsEvent
+) {
+    let next: LinkCheckouts = state;
+    if (event.type === 'select') {
+        next = { ...state, selected: event.selected };
+    }
+    if (event.type === 'link' && state.selected.length > 0) {
+        next = { kind: 'linking', scan: state.scan, selected: state.selected };
+    }
+    if (event.type === 'back') {
+        next = { invalid: null, kind: 'choose', path: state.scan.path };
+    }
+    return next;
+}
+
+function fromLinking(
+    state: Extract<LinkCheckouts, { kind: 'linking' }>,
+    event: LinkCheckoutsEvent
+) {
+    let next: LinkCheckouts = state;
+    if (event.type === 'linked') {
+        next = { kind: 'linked', outcomes: event.outcomes };
+    }
+    if (event.type === 'failed') {
         next = {
             back: { kind: 'results', scan: state.scan, selected: state.selected },
             kind: 'failed',
             message: event.message,
         };
-    }
-    if (event.type === 'back' && state.kind === 'failed') {
-        next = state.back;
-    }
-    if (event.type === 'back' && state.kind === 'results') {
-        next = { invalid: null, kind: 'choose', path: state.scan.path };
     }
     return next;
 }

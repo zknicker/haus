@@ -6,11 +6,6 @@ import {
 } from '../../lib/targeted-read-coalescer.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `repo.onUpdated`: the Server's repo list changed (a repo added or removed, a
- * Device folder linked, changed, removed, or recorded as a Haus clone). It
- * moves the Repositories list and the Add repository picker's `onServer` marks.
- */
 export function useRepoUpdateStream(serverId: string | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('repo.onUpdated', serverId, () => {
@@ -31,7 +26,10 @@ export function useRepoUpdateStream(serverId: string | undefined) {
     );
 }
 
-export function applyRepoUpdate(coalescer: TargetedReadCoalescer, { serverId }: { serverId: string }) {
+export function applyRepoUpdate(
+    coalescer: TargetedReadCoalescer,
+    { serverId }: { serverId: string }
+) {
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.repo.list, { serverId }) });
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.repo.reachable, { serverId }) });
 }

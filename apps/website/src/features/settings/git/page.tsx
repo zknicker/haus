@@ -1,12 +1,17 @@
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Separator } from '@heroui/react';
+import { GithubIcon } from '@hugeicons-pro/core-solid-rounded';
+import { RepositoryIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Fragment } from 'react';
+import { useParams } from 'react-router-dom';
+import { serverSettingsSectionRoute } from '../../servers/server-routes.ts';
+import { SettingsLinkRow } from '../layout/settings-link-row.tsx';
 import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
 import { SettingsPageHeader } from '../layout/settings-page-header.tsx';
 import { SettingsFact } from '../layout/settings-text.tsx';
-import { ReposLinkRow } from '../repos/repos-link-row.tsx';
 
 export function GitSettings() {
+    const { slug = '' } = useParams();
     return (
         <SettingsPageColumn>
             <SettingsPageHeader title="Git" />
@@ -41,7 +46,12 @@ export function GitSettings() {
                     </ItemCardGroup>
                 </ItemCardGroup>
             ))}
-            <ReposLinkRow />
+            <SettingsLinkRow icon={GithubIcon} to={serverSettingsSectionRoute(slug, 'github')}>
+                Pushes and pull requests go through the Haus GitHub App
+            </SettingsLinkRow>
+            <SettingsLinkRow icon={RepositoryIcon} to={serverSettingsSectionRoute(slug, 'repos')}>
+                Manage the repositories Captains can check out
+            </SettingsLinkRow>
         </SettingsPageColumn>
     );
 }
@@ -61,11 +71,6 @@ const gitSections: ReadonlyArray<{
             {
                 title: 'Commit author',
                 value: 'Haus bot, requester co-author',
-            },
-            {
-                description: 'The app needs access to each repo a Captain pushes to.',
-                title: 'Pushes and pull requests',
-                value: 'Haus GitHub App',
             },
         ],
         title: 'Captains',

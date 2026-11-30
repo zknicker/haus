@@ -7,14 +7,20 @@ export function repoWhereItLives(repo: Pick<RepoListEntry, 'devices'>) {
     return `On ${repo.devices.map((device) => device.computerName ?? 'Unnamed device').join(', ')}`;
 }
 
-export type RepoRowProblem = { label: string };
+export interface RepoRowProblem {
+    label: string;
+}
 
 export function repoRowProblem(repo: Pick<RepoListEntry, 'devices' | 'githubAccess'>) {
     if (repo.githubAccess.status === 'app-needs-access') {
         return { label: 'No App access' } satisfies RepoRowProblem;
     }
-    const state = repo.devices.find((device) => device.state && device.state !== 'present')?.state;
-    return state ? ({ label: repoFolderStateLabel(state) } satisfies RepoRowProblem) : null;
+    for (const { state } of repo.devices) {
+        if (state && state !== 'present') {
+            return { label: repoFolderStateLabel(state) } satisfies RepoRowProblem;
+        }
+    }
+    return null;
 }
 
 export function repoFolderStateLabel(state: Exclude<RepoFolderState, 'present'>) {

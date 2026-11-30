@@ -2,7 +2,10 @@ import { expect, test } from 'bun:test';
 import { closedFolderPathEdit, folderPathEdit, folderPathError } from './folder-path-edit.ts';
 
 test('a path is edited, checked, saved, and the dialog closes', () => {
-    const editing = folderPathEdit(closedFolderPathEdit, { path: '/Users/ada/repos', type: 'open' });
+    const editing = folderPathEdit(closedFolderPathEdit, {
+        path: '/Users/ada/repos',
+        type: 'open',
+    });
     expect(editing).toEqual({ invalid: null, kind: 'editing', path: '/Users/ada/repos' });
     const changed = folderPathEdit(editing, { path: ' /Volumes/code ', type: 'change' });
     const saving = folderPathEdit(changed, { type: 'submit' });
