@@ -1,5 +1,5 @@
 ---
-summary: Server settings for remote MCP accounts and which Projects use each connection. GitHub is a built-in connection whose sign-in and installations live on Settings → GitHub (ADR 0064).
+summary: Server settings for remote MCP accounts and which Projects use each connection. GitHub is a built-in connection whose sign-in, organizations and repos live on Settings → GitHub (ADR 0064).
 read_when:
   - changing Settings -> Connections
   - adding an MCP preset
@@ -45,13 +45,15 @@ its default toolsets plus Actions, code scanning, and Dependabot, so Agents can 
 and job logs, run, rerun, or cancel a workflow, and read security alerts. Notifications are not
 offered: GitHub's notifications API refuses GitHub App tokens, and GitHub Triggers cover that need.
 The hosted MCP sees what both the App's permissions and the signed-in user allow. Beyond sign-in, a
-GitHub connection binds **installations** of the App: an org or account and its chosen
-repositories, attached to this Server. **Add installation**, in the Installations header, sends an
+GitHub connection binds **organizations** (installations of the App on an org or personal account,
+with its chosen repositories) to this Server. **Add organization**, in the Account header, sends an
 Owner or Admin to GitHub and binds the installation on return; when the signed-in user owns
-installations not yet on a Server it is a menu that also offers **Add existing installation on
-…**, which binds one that is already installed. Either way the signed-in GitHub user must own the account (an organization admin, or
-the user account itself), and an installation belongs to one Haus Server only. Installations feed
-`github` Triggers ([GitHub Triggers](../../specs/github-triggers.md)); removing one from Haus pauses
+installations not yet on a Server it is a menu that also offers **Link …**, which binds one that
+is already installed. Either way the signed-in GitHub user must own the account (an organization admin, or
+the user account itself), and an installation belongs to one Haus Server only. Each organization
+is a section of the GitHub page listing the repos added from it, with **Add repository**,
+**Manage access on GitHub** and **Unlink**. Organizations feed
+`github` Triggers ([GitHub Triggers](../../specs/github-triggers.md)); unlinking one pauses
 its Triggers and tells their Agents, and it stays installed on GitHub. X takes a token instead of a sign-in: pressing **+** asks
 for an app-only Bearer token from the owner's X developer app, which lets Agents search and read
 public posts on that app's credits. Factory also takes a token: the named agent's `fa_` credential from Factory Settings → Agents. It connects to

@@ -18,6 +18,11 @@ Accepted 2026-11-30. Not yet implemented. Amends
 [ADR 0060](0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md) decisions 2, 3 and 5
 and [ADR 0045](0045-github-is-a-built-in-connection.md) (GitHub's settings home).
 
+Amended 2026-11-30: the Server's list has no page of its own. Haus → GitHub shows it, one section
+per organization the App is installed on, and the Repositories route redirects there
+([GitHub App connection](../../specs/github-app-connection.md#repo-access)). Where a repo lives
+stays on each Device's page.
+
 ## Context
 
 - **JOYH-5.** Forge started a crew Task with `--repo merchbaseco/merchbase-fulfillment` on the Mac
