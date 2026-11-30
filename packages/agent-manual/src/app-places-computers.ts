@@ -23,7 +23,7 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: 'Connect GitHub and install the Haus GitHub App on a GitHub organization or account',
+        task: 'Connect GitHub and install the Haus GitHub App on an organization',
         path: ['Settings', 'GitHub', 'Add organization'],
         who: 'owner-or-admin',
         anchors: [
@@ -90,10 +90,9 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: "See the Server's repos, grouped by GitHub organization or account",
+        task: "See the Server's repos by GitHub organization",
         path: ['Settings', 'GitHub'],
         who: 'anyone',
-        note: 'A repo the Haus GitHub App cannot reach shows No access.',
         anchors: [settingsEntry(), settingsSection('github')],
     },
     {
@@ -109,15 +108,14 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: 'Grant the Haus GitHub App access to more repos, or unlink an organization',
-        path: ['Settings', 'GitHub', '(the organization)', '•••', 'Manage access on GitHub'],
+        task: 'Fix a repo marked No access',
+        path: ['Settings', 'GitHub', '(the organization)', 'Manage access on GitHub'],
         who: 'owner-or-admin',
-        note: 'Unlink is in the same menu.',
+        note: "It is in the organization's ••• menu, beside Unlink.",
         anchors: [
             settingsEntry(),
             settingsSection('github'),
             label(githubOrgSection, 'Manage access on GitHub'),
-            label(githubOrgSection, 'Unlink'),
         ],
     },
     {
