@@ -1,170 +1,96 @@
-import { Spinner } from '@heroui/react';
-import type * as React from 'react';
-import { CursorHoverCard } from '../../components/ui/cursor-hover-card.tsx';
-import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
-import { useAgentContext } from '../../hooks/agents/use-agent-context.ts';
-import { useAgent } from '../../hooks/members/use-agent.ts';
-import { useComputers } from '../../hooks/servers/use-computers.ts';
-import { useModelConnections } from '../../hooks/servers/use-model-connections.ts';
-import { contextUsageView } from '../agent-context/context-usage-model.ts';
-import { ContextUsagePanel } from '../agent-context/context-usage-panel.tsx';
-import { agentExecutionLabels } from '../computers/presentation.ts';
+import { HoverCard } from '@heroui-pro/react';
+import * as React from 'react';
 import {
-    ReferencePreviewHeader,
-    ReferencePreviewText,
-} from '../mentions/reference-preview-header.tsx';
-import { AgentExecutionChips } from './agent-execution-chips.tsx';
-import { AgentHoverActivity } from './agent-hover-activity.tsx';
-import {
-    AgentAttentionLine,
-    AgentWakePauseBanner,
-    agentHoverAttention,
-} from './agent-hover-attention.tsx';
-import { agentHoverMeta } from './agent-hover-delegations.ts';
-import {
-    resolveAgentHoverExecution,
-    resolveAgentHoverModelChange,
-} from './agent-hover-execution.ts';
+    CursorHoverCard,
+    hausThemedHoverCardClassName,
+} from '../../components/ui/cursor-hover-card.tsx';
+import { useCloseWhenAppLeaves } from '../../hooks/shell/use-close-when-app-leaves.ts';
+import { AgentHoverCardContent } from './agent-hover-card-content.tsx';
 
+/**
+ * Where the card opens: `cursor` follows the pointer over a mention or avatar;
+ * `sidebar` opens beside the sidebar's Captain tiles after a short delay.
+ */
+export type AgentHoverCardAnchor = 'cursor' | 'sidebar';
+
+/**
+ * The one Captain hover card. It follows the app theme and grows with its rows
+ * up to a cap; past it, the activity rows truncate.
+ */
 export function AgentHoverCard({
     agentId,
     agentName,
+    anchor = 'cursor',
     children,
     serverId,
 }: {
     agentId: string;
     agentName: string;
+    anchor?: AgentHoverCardAnchor;
     children: React.ReactNode;
     serverId: string;
 }) {
+    const content = (
+        <AgentHoverCardContent agentId={agentId} agentName={agentName} serverId={serverId} />
+    );
+    if (anchor === 'sidebar') {
+        return (
+            <SidebarAgentHoverCard agentName={agentName} content={content}>
+                {children}
+            </SidebarAgentHoverCard>
+        );
+    }
     return (
-        <CursorHoverCard
-            className="haus-hover-card--sectioned w-max max-w-[min(42rem,calc(100vw-1.5rem))]"
-            content={
-                <AgentHoverCardContent
-                    agentId={agentId}
-                    agentName={agentName}
-                    serverId={serverId}
-                />
-            }
-        >
+        <CursorHoverCard className={agentHoverCardClassName} content={content} theme="app">
             {children}
         </CursorHoverCard>
     );
 }
 
-export function AgentHoverCardContent({
-    agentId,
+function SidebarAgentHoverCard({
     agentName,
-    serverId,
+    children,
+    content,
 }: {
-    agentId: string;
     agentName: string;
-    serverId: string;
+    children: React.ReactNode;
+    content: React.ReactNode;
 }) {
-    const agent = useAgent(serverId, agentId);
-    const computers = useComputers(serverId);
-    const connections = useModelConnections(serverId);
-    const context = useAgentContext(serverId, agentId);
-
-    if (agent.isPending && !agent.data) {
-        return (
-            <span className="haus-hover-card__section text-muted flex min-h-12 w-80 items-center justify-center gap-2 text-xs">
-                <Spinner color="current" size="sm" />
-                Loading Captain…
-            </span>
-        );
-    }
-
-    if (!agent.data) {
-        return (
-            <div className="haus-hover-card__section w-80">
-                <ReferencePreviewHeader mark={null} meta="Captain" title={agentName}>
-                    <ReferencePreviewText>Captain details are unavailable.</ReferencePreviewText>
-                </ReferencePreviewHeader>
-            </div>
-        );
-    }
-
-    const value = agent.data;
-    const computer = computers.data?.find((candidate) => candidate.id === value.computerId);
-    const effectiveExecution = resolveAgentHoverExecution(value);
-    const execution =
-        effectiveExecution.kind === 'effective'
-            ? agentExecutionLabels(
-                  {
-                      desiredModelId: effectiveExecution.modelId,
-                      desiredRuntimeId: effectiveExecution.runtimeId,
-                  },
-                  computer?.reportedInventory ?? null
-              )
-            : null;
-    const modelChange = resolveAgentHoverModelChange(value);
-    const desiredExecution = agentExecutionLabels(value, computer?.reportedInventory ?? null);
-    const attention = agentHoverAttention(value, computer ?? null, connections.data);
-    const banner = attention.banner ? <AgentWakePauseBanner wakePause={attention.banner} /> : null;
-
-    const identity = (
-        <ReferencePreviewHeader
-            // The `·` clause states availability, so the mark drops the badge.
-            mark={
-                <EntityAvatar
-                    className="shrink-0"
-                    name={value.displayName}
-                    size={18}
-                    src={value.avatarUrl}
-                />
-            }
-            meta={agentHoverMeta(value)}
-            title={value.displayName}
-        >
-            {value.description ? (
-                <ReferencePreviewText className="line-clamp-2">
-                    {value.description}
-                </ReferencePreviewText>
-            ) : null}
-        </ReferencePreviewHeader>
-    );
-    const body = (
-        <>
-            {effectiveExecution.kind === 'effective' && execution ? (
-                <AgentExecutionChips
-                    modelLabel={execution.model}
-                    reasoningEffort={effectiveExecution.reasoningEffort}
-                    runtimeId={effectiveExecution.runtimeId}
-                    runtimeLabel={execution.runtime}
-                />
-            ) : (
-                <span className="text-muted text-xs">
-                    {effectiveExecution.kind === 'unavailable' ? effectiveExecution.label : null}
-                </span>
-            )}
-            <AgentAttentionLine agent={value} line={attention.line} />
-            {modelChange ? (
-                <p className="text-muted text-xs">
-                    Switching to {desiredExecution.runtime} · {desiredExecution.model} ·{' '}
-                    {modelChange}
-                </p>
-            ) : null}
-        </>
-    );
+    const [open, setOpen] = React.useState(false);
+    const [offset, setOffset] = React.useState(sidebarCardGap);
+    useCloseWhenAppLeaves(open, () => setOpen(false));
 
     return (
-        // The section carries the card inset so the banner can run edge to edge.
-        <div className="flex min-w-0 flex-col">
-            {banner}
-            <div className="flex">
-                <div className="haus-hover-card__section flex w-72 min-w-0 flex-auto flex-col gap-2">
-                    {identity}
-                    {body}
-                </div>
-                {context ? (
-                    <div className="haus-hover-card__section border-separator w-64 shrink-0 border-l">
-                        <ContextUsagePanel view={contextUsageView(context)} />
-                    </div>
-                ) : null}
-            </div>
-            <AgentHoverActivity agentId={agentId} serverId={serverId} />
-        </div>
+        <HoverCard closeDelay={150} onOpenChange={setOpen} open={open} openDelay={400}>
+            <HoverCard.Trigger
+                className="block"
+                onPointerEnter={(event) => setOffset(offsetPastSidebar(event.currentTarget))}
+            >
+                {children}
+            </HoverCard.Trigger>
+            <HoverCard.Content
+                aria-label={agentName}
+                className={`${hausThemedHoverCardClassName} ${agentHoverCardClassName}`}
+                offset={offset}
+                placement="right top"
+            >
+                {content}
+            </HoverCard.Content>
+        </HoverCard>
+    );
+}
+
+const agentHoverCardClassName =
+    'haus-hover-card--sectioned w-max max-w-[min(42rem,calc(100vw-1.5rem))]';
+
+const sidebarCardGap = 8;
+
+function offsetPastSidebar(tile: HTMLElement) {
+    const grid = tile.closest('ul');
+    if (!grid) {
+        return sidebarCardGap;
+    }
+    return (
+        grid.getBoundingClientRect().right - tile.getBoundingClientRect().right + sidebarCardGap * 3
     );
 }
