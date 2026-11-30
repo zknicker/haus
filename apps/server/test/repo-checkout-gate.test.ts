@@ -123,6 +123,48 @@ test('with no folder the Computer clones into its Repos folder, and the clone it
     expect(again.operation).toMatchObject({ source: { kind: 'folder', path: clone.path } });
 });
 
+test('a replayed clone result after Remove clone, or a clone claimed by a folder checkout, records nothing', async () => {
+    await addRepo('acme/replay');
+    checkout('run_replay', 'toolu_replay', 'acme/replay');
+    const invoke = await computer.next(frameOfType('invoke', { runId: 'run_replay' }));
+    const result = {
+        invocationId: invoke.invocationId,
+        outcome: 'completed',
+        output: { kind: 'text', text: 'Made the worktree.' },
+        repoClone: { path: '/Users/ada/code/acme/replay', repository: 'acme/replay' },
+        truncated: false,
+        type: 'invoke-result',
+    };
+    computer.send(result);
+    await runner.next(frameOfType('invocation-result', { toolCallId: 'toolu_replay' }));
+    await setup.harness.sql`
+        delete from repo_folders where computer_id = ${setup.computerId} and repository = 'acme/replay'`;
+
+    computer.send(result);
+    await computer.next(() => acksOf(invoke.invocationId) === 2);
+
+    checkout('run_claimed', 'toolu_claimed', 'haus/haus');
+    const claimed = await computer.next(frameOfType('invoke', { runId: 'run_claimed' }));
+    computer.send({
+        ...result,
+        invocationId: claimed.invocationId,
+        repoClone: { path: '/Users/ada/code/acme/replay', repository: 'acme/replay' },
+    });
+    await runner.next(frameOfType('invocation-result', { toolCallId: 'toolu_claimed' }));
+
+    expect(
+        await setup.harness.sql`
+            select path from repo_folders
+            where computer_id = ${setup.computerId} and repository = 'acme/replay'`
+    ).toEqual([]);
+});
+
+function acksOf(invocationId: unknown) {
+    return computer.frames.filter(
+        (frame) => frame.type === 'invoke-result-ack' && frame.invocationId === invocationId
+    ).length;
+}
+
 function checkout(runId: string, toolCallId: string, repository: string) {
     runner.send({
         agentId: setup.agentId,

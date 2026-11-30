@@ -144,9 +144,6 @@ function routeInvocations(input: RouterInput) {
 
     async function settle(computerId: string, result: InvokeResult, local?: OpenInvocation) {
         const invocation = local ?? open.get(result.invocationId);
-        if (result.repoClone) {
-            await recordRepoClone(db, computerId, result.repoClone);
-        }
         const settlement = await recordResult(db, computerId, result);
         if (!local) {
             computers.send(computerId, {
@@ -156,6 +153,9 @@ function routeInvocations(input: RouterInput) {
         }
         if (settlement.kind === 'finished') {
             forget(result.invocationId);
+            if (result.repoClone && clonedBy(invocation, result.repoClone.repository)) {
+                await recordRepoClone(db, computerId, result.repoClone);
+            }
             answer(
                 await machineResultAnswer(db, {
                     appOrigin,
@@ -248,4 +248,13 @@ function routeInvocations(input: RouterInput) {
             }
         },
     };
+}
+
+function clonedBy(invocation: OpenInvocation | undefined, repository: string) {
+    const operation = invocation?.command.operation;
+    return (
+        operation?.kind === 'repo-checkout' &&
+        operation.source?.kind === 'clone' &&
+        operation.repository.toLowerCase() === repository.toLowerCase()
+    );
 }
