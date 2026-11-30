@@ -12,7 +12,6 @@ import {
     Layers01Icon,
     Notification03Icon,
     PlugSocketIcon,
-    RepositoryIcon,
     Settings02Icon,
     SparklesIcon,
     UserGroupIcon,
@@ -144,18 +143,18 @@ export const settingsNavItems = [
         rows: ['New project', 'Archived'],
     },
     {
-        access: 'operator',
+        access: 'everyone',
         icon: GithubIcon,
         id: 'github',
         label: 'GitHub',
-        rows: ['Connect GitHub', 'Installations', 'Install on another GitHub account'],
-    },
-    {
-        access: 'everyone',
-        icon: RepositoryIcon,
-        id: 'repos',
-        label: 'Repositories',
-        rows: ['Add repository', 'Remove from Haus', 'GitHub App access'],
+        rows: [
+            'Repositories',
+            'Account',
+            'Add organization',
+            'Add repository',
+            'Manage access on GitHub',
+            'Remove from Haus',
+        ],
     },
     {
         access: 'everyone',
@@ -195,16 +194,7 @@ export const settingsNavSections = [
     { id: 'captains', itemIds: ['models', 'git', 'skills', 'connections'], label: 'Captains' },
     {
         id: 'haus',
-        itemIds: [
-            'general',
-            'members',
-            'projects',
-            'github',
-            'repos',
-            'computers',
-            'usage',
-            'archived',
-        ],
+        itemIds: ['general', 'members', 'projects', 'github', 'computers', 'usage', 'archived'],
         label: 'Haus',
     },
 ] as const satisfies ReadonlyArray<{

@@ -128,7 +128,7 @@ test("a member's Device links only listed repos, and refuses while offline", asy
         });
         expect(outcomes[1]).toMatchObject({ reason: 'not-on-server', status: 'refused' });
         expect(outcomes[1]?.status === 'refused' && outcomes[1].message).toBe(
-            "grace/secret is not one of this Server's repos. Ask an Owner or Admin to add it under Haus → Repositories, then link the folder."
+            "grace/secret is not one of this Server's repos. Ask an Owner or Admin to add it under Haus → GitHub, then link the folder."
         );
         expect(outcomes[2]).toEqual({
             message:

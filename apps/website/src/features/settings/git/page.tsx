@@ -1,7 +1,6 @@
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Separator } from '@heroui/react';
 import { GithubIcon } from '@hugeicons-pro/core-solid-rounded';
-import { RepositoryIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Fragment } from 'react';
 import { useParams } from 'react-router-dom';
 import { serverSettingsSectionRoute } from '../../servers/server-routes.ts';
@@ -47,10 +46,7 @@ export function GitSettings() {
                 </ItemCardGroup>
             ))}
             <SettingsLinkRow icon={GithubIcon} to={serverSettingsSectionRoute(slug, 'github')}>
-                Pushes and pull requests go through the Haus GitHub App
-            </SettingsLinkRow>
-            <SettingsLinkRow icon={RepositoryIcon} to={serverSettingsSectionRoute(slug, 'repos')}>
-                Manage the repositories Captains can check out
+                Repositories, pushes and pull requests go through the Haus GitHub App
             </SettingsLinkRow>
         </SettingsPageColumn>
     );

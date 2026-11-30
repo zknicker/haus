@@ -61,7 +61,7 @@ test('an empty repo list says who adds repos', async () => {
         write: (text) => output.push(text),
     });
     expect(output.join('')).toBe(
-        'This Server has no repos yet. An Owner or Admin adds them under Haus → Repositories.\n'
+        'This Server has no repos yet. An Owner or Admin adds them under Haus → GitHub.\n'
     );
 });
 

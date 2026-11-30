@@ -141,7 +141,7 @@ test("a settled command, a repo off the Server's list, or a bad credential gets 
     expect(await settled.json()).toMatchObject({ code: 'invocation_not_open' });
     expect(await unlisted.json()).toEqual({
         code: 'repo_not_on_server',
-        error: "acme/unlisted is not one of this Server's repos, so Haus gives no GitHub token for it. An Owner or Admin adds it under Haus → Repositories.",
+        error: "acme/unlisted is not one of this Server's repos, so Haus gives no GitHub token for it. An Owner or Admin adds it under Haus → GitHub.",
     });
     expect(stranger.status).toBe(401);
 });

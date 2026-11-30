@@ -1044,8 +1044,17 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   Shared settings parts: a section header that carries a control just puts it after the
   `ItemCardGroup.Title` (the theme lays the header out as a wrapping row); a section's add or
   create control is a labeled `secondary` `sm` Button there ("Add connection", "Create
-  theme", "Add account"), never an icon-only `+`, a ghost button, or an add row at the foot
-  of the list; a section's count is a muted tabular number after its title, behind an
+  theme", "Add account"), never a ghost button or an add row at the foot of the list. A page
+  that repeats one add per section (Haus → GitHub's organizations) makes every add on it an
+  icon-only `secondary` `sm` `+` with a Tooltip and an `aria-label` naming its target ("Add
+  repository to acme"), since the same words down the page are noise (Zach, 2026-11-30); prefer
+  one-word labels over multi-word ones ("Install"). When a header or row holds a ghost `···`
+  and a secondary or solid button, the `···` sits to the left and the solid one anchors the
+  trailing edge. Sections the page generates from data (an organization) carry a muted 16px
+  leading mark in their title, through `ConnectionSection`'s `icon`, so they read apart from
+  the page's fixed sections (Account), which stay plain. A dialog that names a folder shows its
+  path as a `CompactCodeBlock` with copy (`SettingsDialogSubject`), not muted mono text;
+  a section's count is a muted tabular number after its title, behind an
   `sr-only` space; a row's leading mark is a bare `EntityAvatar` as the `ItemCard`'s first
   child (brand tiles keep `ItemCard.Icon` with `ConnectionGlyph`); a row without an action
   shows a problem as `SettingsStatusTitle` with `SettingsStatusChip`s (soft, `sm`,

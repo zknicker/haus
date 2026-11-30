@@ -27,7 +27,7 @@ export function ProjectContextSection({ project, slug }: { project: Project; slu
                 <Separator />
                 <ProjectLinkRow
                     description="Captains here can work in any Server repo on their Device."
-                    href={serverSettingsSectionRoute(slug, 'repos')}
+                    href={serverSettingsSectionRoute(slug, 'github')}
                     icon={RepositoryIcon}
                     title="Server repositories"
                 />

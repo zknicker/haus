@@ -3,9 +3,9 @@ import { AlertDialog, Button } from '@heroui/react';
 import { useRef } from 'react';
 import { useGithubUnbindInstallation } from '../../../hooks/github/use-github-unbind-installation.ts';
 import { useInstallationTriggers } from '../../../hooks/github/use-installation-triggers.ts';
-import { githubRemovalBody, triggersOnInstallation } from './github-installation-model.ts';
+import { githubUnlinkBody, triggersOnInstallation } from './github-installation-model.ts';
 
-export function GithubInstallationRemoveDialog({
+export function GithubUnlinkDialog({
     connectionId,
     installation,
     onClose,
@@ -41,10 +41,10 @@ export function GithubInstallationRemoveDialog({
                     <AlertDialog.Dialog>
                         <AlertDialog.Header>
                             <AlertDialog.Icon status="danger" />
-                            <AlertDialog.Heading>Remove {login} from Haus?</AlertDialog.Heading>
+                            <AlertDialog.Heading>Unlink {login}?</AlertDialog.Heading>
                         </AlertDialog.Header>
                         <AlertDialog.Body>
-                            {triggers.data ? githubRemovalBody(login, dependents) : null}
+                            {triggers.data ? githubUnlinkBody(dependents) : null}
                         </AlertDialog.Body>
                         <AlertDialog.Footer>
                             <Button isDisabled={unbind.isPending} slot="close" variant="secondary">
@@ -64,7 +64,7 @@ export function GithubInstallationRemoveDialog({
                                 }}
                                 variant="danger"
                             >
-                                Remove
+                                Unlink
                             </Button>
                         </AlertDialog.Footer>
                     </AlertDialog.Dialog>

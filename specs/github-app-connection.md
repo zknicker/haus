@@ -296,13 +296,17 @@ Agents. That was a one-time migration; an ordinary re-sign-in keeps grants
 
 ## App UI
 
-The GitHub connection page adds **Installations** between Connected Account and Agent Access: one
-row per installation (account mark and login, "All repositories" or "N repositories" led in plain
-text by Suspended, Removed, or Permissions update needed while one applies, and a `···` menu with
-Configure on GitHub and Remove from Haus). **Install on GitHub** is primary when there are none; **Add existing
-installation** appears when owner-checked candidates exist. Remove confirmation names dependent
-Triggers. The OAuth app access restriction copy is deleted. iOS has no connection UI and gets
-none. Trigger UI is in [GitHub Triggers](github-triggers.md#app-ui).
+Haus → GitHub never says "installation"; an installation is an **organization** (Claude's and
+Capy's word, covering personal accounts too). The Account section's header carries an icon-only
+**+** (**Add organization**) for Owners and Admins: it starts an install on GitHub, and when
+owner-checked candidates exist it is a menu of **Link …** for each and **Install on another
+account**. Below it, one section per bound installation, titled by its account login after an
+organization mark, with the count of repos added from it: the header has a `···` menu with
+**Manage access on GitHub** and **Unlink**, then a **+** (**Add repository**, a picker scoped to
+that account) at the trailing edge; a suspended installation, or one missing a
+Trigger permission, says so once under the title. Removed installations show no section. Unlink's
+confirmation names dependent Triggers. iOS has no connection UI and gets none. Trigger UI is in
+[GitHub Triggers](github-triggers.md#app-ui).
 
 ### Repo access
 
@@ -322,16 +326,21 @@ Devices that hold a folder for it and whether the App reaches it, decided the wa
 id, and a Server repo is only an `owner/name`. A minted token is cached like the git credential's,
 so `ready` can lag a revoked selection by up to an hour; `app-needs-access` is never cached, so
 Recheck after granting answers at once. `repo.list` also carries the Server's GitHub facts
-(`not-connected`, or `connected` with whether any installation is live) for one page-level banner.
+(`not-connected`, or `connected` with whether any installation is live).
 `repo.add` adds a repo by name only when the owner's installation token reads it (`GET /repos/{owner}/{name}`), so an all-repositories installation still refuses a typo, and `repo.reachable` lists
 what the App's live installations reach (`GET /installation/repositories` with each installation's token, not the connected person's view) for the Add repository picker
 ([Projects API](../docs/api/projects.md#repos-and-repo-folders)).
 
-**Haus → Repositories** and **Haus → GitHub** are the settings homes
-([ADR 0064](../docs/adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)): Repositories
-adds repos by name and shows where each lives; GitHub holds the connection, the installations and
-the Server-wide problems. A Device's Repositories section holds its Repos folder and linked
-checkouts. Captains → Git links to Haus → GitHub.
+**Haus → GitHub** is the one settings home for access and the Server's list
+([ADR 0064](../docs/adr/0064-repos-are-added-by-name-and-cloned-when-needed.md), amended): every
+member reads it, and the old Repositories route redirects there. Repos sit in their owner's
+organization section, each row the repo name alone with a `···` menu (Remove from Haus); the only
+row status is a **No access** chip on an `app-needs-access` repo under a live, unsuspended
+installation. Repos whose owner has no live installation get a last section per owner that states
+it once under the title, with **Install**. A GitHub outage is one compact alert with
+Recheck. Where a repo lives belongs to the Device: a Device's Repositories section holds its Repos
+folder and one row per folder, `owner/name` over the path from `~`, with a **Missing** chip as the
+only state. Captains → Git links to Haus → GitHub.
 
 ## Security
 

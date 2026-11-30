@@ -1,6 +1,7 @@
 import { AlertDialog, Button } from '@heroui/react';
 import { useRef } from 'react';
 import { useRepoRemove } from '../../../hooks/repos/use-repo-remove.ts';
+import { SettingsDialogSubject } from '../layout/settings-dialog-subject.tsx';
 import { SettingsRowError } from '../layout/settings-text.tsx';
 
 export function RepoRemoveDialog({
@@ -37,9 +38,10 @@ export function RepoRemoveDialog({
                     <AlertDialog.Dialog>
                         <AlertDialog.Header>
                             <AlertDialog.Icon status="danger" />
-                            <AlertDialog.Heading>Remove {shown} from Haus?</AlertDialog.Heading>
+                            <AlertDialog.Heading>Remove from Haus?</AlertDialog.Heading>
                         </AlertDialog.Header>
                         <AlertDialog.Body>
+                            <SettingsDialogSubject name={shown} />
                             Captains and Tasks can no longer check it out. Its folders stay on each
                             device.
                             <SettingsRowError>{remove.error?.message}</SettingsRowError>
