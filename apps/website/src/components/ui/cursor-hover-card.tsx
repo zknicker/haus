@@ -1,5 +1,6 @@
 import { Tooltip } from '@heroui/react';
 import * as React from 'react';
+import { useCloseWhenAppLeaves } from '../../hooks/shell/use-close-when-app-leaves.ts';
 import { cn } from '../../lib/utils.ts';
 
 const viewportPadding = 12;
@@ -9,6 +10,9 @@ const viewportPadding = 12;
  * both app themes. `dark` scopes HeroUI's own dark tokens onto the card.
  */
 export const hausHoverCardClassName = 'haus-hover-card dark';
+
+/** A hover card that follows the app theme: light on light, dark on dark. */
+export const hausThemedHoverCardClassName = 'haus-hover-card haus-hover-card--themed';
 
 interface CursorPositionInput {
     bounds: Pick<DOMRect, 'height' | 'left' | 'top' | 'width'>;
@@ -22,6 +26,7 @@ export function CursorHoverCard({
     content,
     onOpenChange,
     revealed,
+    theme = 'dark',
     triggerClassName,
 }: {
     children: React.ReactNode;
@@ -29,6 +34,8 @@ export function CursorHoverCard({
     content: React.ReactNode;
     onOpenChange?: (open: boolean) => void;
     revealed?: boolean;
+    /** `dark` is the always-dark glass; `app` follows the app theme. */
+    theme?: 'app' | 'dark';
     /**
      * Layout for the trigger wrapper itself. The wrapper is a real box in its
      * parent's layout, so a trigger inside a flex row needs `min-w-0` on it —
@@ -126,6 +133,7 @@ export function CursorHoverCard({
             syncRevealed(revealed);
         }
     }, [revealed]);
+    useCloseWhenAppLeaves(open, () => handleOpenChange(false));
 
     return (
         <Tooltip closeDelay={0} delay={0} isOpen={open} onOpenChange={handleOpenChange}>
@@ -156,7 +164,7 @@ export function CursorHoverCard({
             <Tooltip.Content
                 className={cn(
                     'tooltip--card hover-card__content cursor-hover-card',
-                    hausHoverCardClassName,
+                    theme === 'app' ? hausThemedHoverCardClassName : hausHoverCardClassName,
                     className
                 )}
                 offset={10}
