@@ -2,7 +2,7 @@ import type { RepoFolderState, RepoListEntry } from '@haus/api';
 
 export function repoWhereItLives(repo: Pick<RepoListEntry, 'devices'>) {
     if (repo.devices.length === 0) {
-        return 'On no device yet · cloned when needed';
+        return 'Cloned when needed';
     }
     return `On ${repo.devices.map((device) => device.computerName ?? 'Unnamed device').join(', ')}`;
 }

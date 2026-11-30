@@ -150,9 +150,7 @@ function InstallAction({
 }) {
     const startInstall = useGithubStartInstall(serverId, connectionId);
     const bind = useGithubBindInstallation(serverId, connectionId);
-    const installLabel = hasInstallations
-        ? 'Install on another GitHub account'
-        : 'Install on GitHub';
+    const installLabel = hasInstallations ? 'Install on another account' : 'Install on GitHub';
 
     if (candidates.length === 0) {
         return (
@@ -162,7 +160,7 @@ function InstallAction({
                 size="sm"
                 variant="secondary"
             >
-                {installLabel}
+                Add installation
             </Button>
         );
     }

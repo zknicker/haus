@@ -33,7 +33,7 @@ function ProblemAction({
                 isPending={repos.isFetching}
                 onPress={() => void repos.refetch()}
                 size="sm"
-                variant="secondary"
+                variant="ghost"
             >
                 Recheck
             </Button>
@@ -59,7 +59,7 @@ function ProblemAction({
             <Button
                 onPress={() => window.open(fix.url, '_blank', 'noopener,noreferrer')}
                 size="sm"
-                variant="secondary"
+                variant="ghost"
             >
                 Manage access
             </Button>
@@ -69,7 +69,7 @@ function ProblemAction({
         return null;
     }
     return (
-        <Button onPress={() => navigate(githubPage)} size="sm" variant="secondary">
+        <Button onPress={() => navigate(githubPage)} size="sm" variant="ghost">
             Set up GitHub
         </Button>
     );
@@ -90,7 +90,7 @@ function InstallButton({
             isPending={install.isPending}
             onPress={() => void install.start()}
             size="sm"
-            variant="secondary"
+            variant="ghost"
         >
             {children}
         </Button>

@@ -30,7 +30,7 @@ export function GithubConnectionSection({
     }
     const row = githubConnectionRow(state);
     return (
-        <ConnectionSection title="Connection">
+        <ConnectionSection title="Account">
             <ItemCardGroup>
                 {state.kind === 'connected' ? (
                     <ConnectedRow serverId={serverId} signIn={signIn} state={state} />
@@ -98,8 +98,9 @@ function SetupButton({
                     )
                 }
                 size="sm"
+                variant="secondary"
             >
-                Connect GitHub
+                Connect
             </Button>
         );
     }
@@ -109,6 +110,7 @@ function SetupButton({
             isPending={signIn.starting || state.kind === 'connecting'}
             onPress={() => signIn.begin(toConnectionView(connection))}
             size="sm"
+            variant="secondary"
         >
             Sign in
         </Button>
@@ -136,7 +138,6 @@ function ConnectedRow({
                 <EntityAvatar name={row.title} size="sm" />
                 <ItemCard.Content>
                     <ItemCard.Title title={row.title}>{row.title}</ItemCard.Title>
-                    <ItemCard.Description>{row.status}</ItemCard.Description>
                     <SettingsRowError>
                         {disconnect.error?.message ?? signIn.retryMessage}
                     </SettingsRowError>
@@ -164,10 +165,10 @@ function ConnectedRow({
                                 <Dropdown.Item
                                     id="disconnect"
                                     onAction={() => setConfirming(true)}
-                                    textValue="Disconnect"
+                                    textValue="Disconnect GitHub"
                                     variant="danger"
                                 >
-                                    <Label>Disconnect</Label>
+                                    <Label>Disconnect GitHub</Label>
                                 </Dropdown.Item>
                             </Dropdown.Menu>
                         </Dropdown.Popover>

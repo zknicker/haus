@@ -29,7 +29,6 @@ export type AddRepoRowStatus = 'addable' | 'added' | 'adding' | 'failed' | 'on-s
 
 export interface AddRepoRow {
     message: string | null;
-    private: boolean;
     repository: string;
     status: AddRepoRowStatus;
 }
@@ -78,7 +77,6 @@ function addRepoRow(entry: RepoReachableEntry, step: AddRepoStep) {
     }
     return {
         message: own?.kind === 'failed' ? own.message : null,
-        private: entry.private,
         repository: entry.repository,
         status,
     } satisfies AddRepoRow;

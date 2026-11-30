@@ -1,6 +1,6 @@
 import type { RepoFolder, RepoFolderState } from '@haus/api';
 import { ItemCard } from '@heroui-pro/react';
-import { Button, Dropdown, Label, toast } from '@heroui/react';
+import { Button, Dropdown, Label } from '@heroui/react';
 import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { useState } from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
@@ -9,10 +9,10 @@ import {
     useChangeRepoFolder,
     useRemoveRepoFolder,
 } from '../../hooks/servers/use-computer-repo-folders.ts';
-import { writeClipboardText } from '../../lib/clipboard.ts';
 import { SettingsStatusChip, SettingsStatusTitle } from '../settings/layout/settings-row-title.tsx';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 import { repoFolderDescription, repoFolderIssue } from './computer-repos-model.ts';
+import { copyFolderPath } from './copy-folder-path.ts';
 import { FolderPathDialog } from './folder-path-dialog.tsx';
 import { RemoveCloneDialog } from './remove-clone-dialog.tsx';
 
@@ -77,7 +77,7 @@ export function ComputerRepoFolderRow({
                                         setDialog('change');
                                     }
                                     if (key === 'copy') {
-                                        void copyPath(folder.path);
+                                        void copyFolderPath(folder.path);
                                     }
                                     if (key === 'unlink') {
                                         unlink();
@@ -148,15 +148,4 @@ export function ComputerRepoFolderRow({
             />
         </>
     );
-}
-
-async function copyPath(path: string) {
-    try {
-        await writeClipboardText(path);
-        toast.success('Path copied');
-    } catch (error) {
-        toast.danger('Could not copy the path', {
-            description: error instanceof Error ? error.message : undefined,
-        });
-    }
 }

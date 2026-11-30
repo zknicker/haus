@@ -75,14 +75,11 @@ function ReachableRow({ onAdd, row }: { onAdd: (repository: string) => void; row
         <ItemCard>
             <ItemCard.Content>
                 <ItemCard.Title>{row.repository}</ItemCard.Title>
-                <ItemCard.Description>{row.private ? 'Private' : 'Public'}</ItemCard.Description>
                 <SettingsRowError>{row.message}</SettingsRowError>
             </ItemCard.Content>
             <ItemCard.Action>
                 {row.status === 'on-server' || row.status === 'added' ? (
-                    <SettingsFact>
-                        {row.status === 'added' ? 'Added' : 'On this Server'}
-                    </SettingsFact>
+                    <SettingsFact>Added</SettingsFact>
                 ) : (
                     <Button
                         aria-label={`Add ${row.repository}`}

@@ -18,7 +18,7 @@ const mini: RepoListDevice = {
 };
 
 test('a repo says which devices hold it, or that one is cloned when needed', () => {
-    expect(repoWhereItLives({ devices: [] })).toBe('On no device yet · cloned when needed');
+    expect(repoWhereItLives({ devices: [] })).toBe('Cloned when needed');
     expect(repoWhereItLives({ devices: [macbook, mini] })).toBe(
         'On Zach’s MacBook Pro, Zach’s Mac mini'
     );

@@ -1,18 +1,11 @@
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
-import {
-    Checkbox,
-    CheckboxGroup,
-    Description,
-    Form,
-    Label,
-    Separator,
-    Spinner,
-} from '@heroui/react';
+import { Checkbox, CheckboxGroup, Description, Form, Label, Separator } from '@heroui/react';
 import { Fragment } from 'react';
 import { SettingsEmptyRow } from '../settings/layout/settings-empty.tsx';
 import { RepoFolderDisclosure } from '../settings/repos/repo-folder-disclosure.tsx';
 import { FolderPathField } from './folder-path-field.tsx';
 import {
+    checkoutFolderName,
     checkoutLink,
     checkoutLinkText,
     type LinkCheckouts,
@@ -96,19 +89,6 @@ export function LinkCheckoutsBody({
                     </ItemCard>
                 </ItemCardGroup>
             ) : null}
-            {state.kind === 'scanning' ? (
-                <ItemCardGroup>
-                    <ItemCard>
-                        <ItemCard.Content>
-                            <ItemCard.Title aria-live="polite">Scanning</ItemCard.Title>
-                            <ItemCard.Description>{state.path}</ItemCard.Description>
-                        </ItemCard.Content>
-                        <ItemCard.Action>
-                            <Spinner size="sm" />
-                        </ItemCard.Action>
-                    </ItemCard>
-                </ItemCardGroup>
-            ) : null}
         </Form>
     );
 }
@@ -139,7 +119,8 @@ function ScanResults({
             <Label>Checkouts in {state.scan.path}</Label>
             {state.scan.checkouts.map((checkout) => {
                 const link = checkoutLink(checkout, canAddToServer);
-                const note = checkoutLinkText(link, checkout.repository);
+                const note = checkoutLinkText(link);
+                const where = checkoutFolderName(checkout.path, state.scan.path);
                 return (
                     <Checkbox
                         isDisabled={!link.selectable}
@@ -152,8 +133,8 @@ function ScanResults({
                             </Checkbox.Control>
                             {checkout.repository}
                         </Checkbox.Content>
-                        <Description>
-                            {note ? `${checkout.path} · ${note}` : checkout.path}
+                        <Description title={checkout.path}>
+                            {note ? `${where} · ${note}` : where}
                         </Description>
                     </Checkbox>
                 );

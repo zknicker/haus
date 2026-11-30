@@ -148,7 +148,7 @@ export const settingsNavItems = [
         icon: GithubIcon,
         id: 'github',
         label: 'GitHub',
-        rows: ['Connect GitHub', 'Installations', 'Install on another GitHub account'],
+        rows: ['Account', 'Installations', 'Add installation'],
     },
     {
         access: 'everyone',

@@ -69,22 +69,26 @@ test('only a missing or moved folder carries a chip', () => {
     ).toContain('Different origin');
 });
 
-test('the attacher links checkouts and changes the Repos folder; others only read', () => {
+test('the attacher links checkouts; every row with an action ends in one ••• menu', () => {
     const own = render({ repos: attacher });
-    expect(own).toContain('Link checkouts…');
-    expect(own).toContain('Change…');
-    expect(own).not.toContain('Repos folder actions');
+    expect(own).toContain('Link checkouts');
+    expect(own).toContain('aria-label="Repos folder actions"');
+    expect(own.match(/<button/gu)).toHaveLength(4);
 
     const chosen = render({
         repos: { ...attacher, reposFolder: { kind: 'chosen', path: '/Volumes/code' } },
     });
     expect(chosen).toContain('/Volumes/code');
-    expect(chosen).toContain('aria-label="Repos folder actions"');
 
     const viewer = render({ repos: { ...attacher, canEdit: false, canRemove: false } });
-    expect(viewer).not.toContain('Link checkouts…');
-    expect(viewer).not.toContain('Change…');
+    expect(viewer).not.toContain('Link checkouts');
+    expect(viewer).toContain('aria-label="Repos folder actions"');
     expect(viewer).toContain('haus/haus actions');
+
+    const unreported = render({
+        repos: { ...attacher, canEdit: false, reposFolder: { kind: 'default', path: null } },
+    });
+    expect(unreported).not.toContain('Repos folder actions');
 });
 
 test('an offline Device keeps its folders without stale states and cannot scan', () => {
@@ -96,7 +100,7 @@ test('an offline Device keeps its folders without stale states and cannot scan',
 
     expect(html).toContain('haus/haus');
     expect(html).not.toContain('Folder missing');
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Link checkouts…/u);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Link checkouts/u);
 });
 
 test('nothing but the header shows while the Device’s repos load', () => {

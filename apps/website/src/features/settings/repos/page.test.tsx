@@ -51,7 +51,7 @@ test('rows say where each repo lives; only a repo with its own problem carries a
 
     expect(html).toContain('acme/widgets');
     expect(html).toContain('On MacBook Pro, Mac mini');
-    expect(html).toContain('On no device yet · cloned when needed');
+    expect(html).toContain('Cloned when needed');
     expect(html.match(/chip--warning/gu)).toHaveLength(1);
     expect(html).toContain('No App access');
     expect(html).toContain('aria-label="acme/site actions"');

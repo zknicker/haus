@@ -43,7 +43,7 @@ export function githubConnectionRow(state: Exclude<GithubConnectionState, { kind
                 title: state.connection.accountLabel ?? 'GitHub',
             };
         case 'connected':
-            return { status: 'Connected', title: state.connection.accountLabel ?? 'GitHub' };
+            return { status: null, title: state.connection.accountLabel ?? 'GitHub' };
     }
 }
 

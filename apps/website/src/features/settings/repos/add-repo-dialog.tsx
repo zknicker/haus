@@ -38,9 +38,7 @@ export function AddRepoDialog({
                     </Modal.Header>
                     <Modal.Body>{open ? <AddRepoPicker serverId={serverId} /> : null}</Modal.Body>
                     <Modal.Footer>
-                        <Button onPress={onClose} variant="secondary">
-                            Done
-                        </Button>
+                        <Button onPress={onClose}>Done</Button>
                     </Modal.Footer>
                 </Modal.Dialog>
             </Modal.Container>

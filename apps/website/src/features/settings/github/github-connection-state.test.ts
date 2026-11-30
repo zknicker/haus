@@ -59,7 +59,7 @@ test('a GitHub connection is connected, signed out, or connecting while a sign-i
 test('the connection row names the account with its status', () => {
     const signedOut = { ...github, connected: false };
     expect(githubConnectionRow({ connection: github, kind: 'connected' })).toEqual({
-        status: 'Connected',
+        status: null,
         title: 'zknicker',
     });
     expect(githubConnectionRow({ connection: signedOut, kind: 'signed-out' })).toEqual({

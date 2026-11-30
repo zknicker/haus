@@ -20,7 +20,7 @@ export function RepoRow({
     return (
         <ItemCard>
             <ItemCard.Icon>
-                <Icon aria-hidden="true" icon={GithubIcon} />
+                <Icon aria-hidden="true" icon={GithubIcon} size={16} />
             </ItemCard.Icon>
             <ItemCard.Content>
                 <SettingsStatusTitle

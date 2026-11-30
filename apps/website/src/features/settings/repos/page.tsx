@@ -31,23 +31,36 @@ export function ReposSettings({ serverId, serverSlug }: { serverId: string; serv
                     serverId={serverId}
                 />
             ) : null}
+            {status.kind === 'empty' ? (
+                <SettingsEmptyState
+                    action={
+                        status.canManage ? (
+                            <Button onPress={() => setAdding(true)}>Add repository</Button>
+                        ) : null
+                    }
+                    description="Captains and Tasks can check out the repositories added here."
+                    icon={RepositoryIcon}
+                    role="status"
+                    title="No repositories yet"
+                />
+            ) : null}
             <ItemCardGroup variant="transparent">
-                <ItemCardGroup.Header>
-                    <ItemCardGroup.Title>
-                        On this Server
-                        {loaded ? (
+                {status.kind === 'ready' ? (
+                    <ItemCardGroup.Header>
+                        <ItemCardGroup.Title>
+                            Added
                             <span className="text-muted ms-2 tabular-nums">
                                 <span className="sr-only"> </span>
-                                {status.kind === 'ready' ? status.repos.length : 0}
+                                {status.repos.length}
                             </span>
+                        </ItemCardGroup.Title>
+                        {status.canManage ? (
+                            <Button onPress={() => setAdding(true)} size="sm" variant="secondary">
+                                Add repository
+                            </Button>
                         ) : null}
-                    </ItemCardGroup.Title>
-                    {loaded && status.canManage ? (
-                        <Button onPress={() => setAdding(true)} size="sm" variant="secondary">
-                            Add repository
-                        </Button>
-                    ) : null}
-                </ItemCardGroup.Header>
+                    </ItemCardGroup.Header>
+                ) : null}
                 {status.kind === 'ready' ? (
                     <ItemCardGroup>
                         {status.repos.map((repo, index) => (
@@ -61,14 +74,6 @@ export function ReposSettings({ serverId, serverSlug }: { serverId: string; serv
                             </Fragment>
                         ))}
                     </ItemCardGroup>
-                ) : null}
-                {status.kind === 'empty' ? (
-                    <SettingsEmptyState
-                        description="Captains and Tasks check out the repositories added here. Haus clones one onto a device when it needs it."
-                        icon={RepositoryIcon}
-                        role="status"
-                        title="No repositories yet"
-                    />
                 ) : null}
                 {status.kind === 'error' ? (
                     <ItemCardGroup>

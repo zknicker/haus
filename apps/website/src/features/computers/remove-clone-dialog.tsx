@@ -34,13 +34,11 @@ export function RemoveCloneDialog({
                     <AlertDialog.Dialog>
                         <AlertDialog.Header>
                             <AlertDialog.Icon status="danger" />
-                            <AlertDialog.Heading>
-                                Remove the clone of {repository}?
-                            </AlertDialog.Heading>
+                            <AlertDialog.Heading>Remove this clone?</AlertDialog.Heading>
                         </AlertDialog.Header>
                         <AlertDialog.Body>
-                            Deletes {path} and its files from {deviceName}. Haus made this clone,
-                            and the next checkout there clones {repository} again.
+                            Deletes {path} from {deviceName}. The next checkout there clones{' '}
+                            {repository} again.
                             <SettingsRowError>{error}</SettingsRowError>
                         </AlertDialog.Body>
                         <AlertDialog.Footer>

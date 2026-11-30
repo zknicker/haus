@@ -42,8 +42,8 @@ test('the picker is blank before its first answer, then lists results marked by 
     expect(picker({ reachable })).toEqual({
         kind: 'results',
         rows: [
-            { message: null, private: false, repository: 'acme/site', status: 'on-server' },
-            { message: null, private: true, repository: 'acme/widgets', status: 'addable' },
+            { message: null, repository: 'acme/site', status: 'on-server' },
+            { message: null, repository: 'acme/widgets', status: 'addable' },
         ],
         truncated: false,
     });
@@ -53,7 +53,6 @@ test('the picker is blank before its first answer, then lists results marked by 
     });
     expect(failed.kind === 'results' ? failed.rows[1] : null).toEqual({
         message: 'No access',
-        private: true,
         repository: 'acme/widgets',
         status: 'failed',
     });

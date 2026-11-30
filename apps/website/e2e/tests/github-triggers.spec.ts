@@ -32,9 +32,7 @@ test('an Owner wires a GitHub Trigger and sees its installation and problem', as
     await expect(page.getByText('Installation added', { exact: true })).toBeVisible();
     await expect(page.getByText('acme-labs', { exact: true })).toBeVisible();
     await expect(page.getByText('All repositories', { exact: true })).toBeVisible();
-    await expect(
-        page.getByRole('button', { name: 'Install on another GitHub account' })
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add installation' })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('github-installations.png') });
     await page.getByRole('button', { name: 'Dismiss' }).click();
     await expect(page.getByText('Installation added', { exact: true })).toHaveCount(0);
