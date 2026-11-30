@@ -978,6 +978,28 @@
                 "timer": 0
             }
         },
+        "apps/computer/src/repos/repo-clones.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "A clone runs git into a staging folder beside its target and renames it into place; a lexical finally removes the staging folder whether the clone, the rename or a stop failed. It owns no timer or detached work.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 0,
+                "timer": 0
+            }
+        },
+        "apps/server/src/repos/link-repo-folders.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "Linking checkouts asks the Device about each path in turn; a lexical finally announces the links already written when a later path's Device answer fails, so the App never misses a committed link. It owns no timer or detached work.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 0,
+                "timer": 0
+            }
+        },
         "apps/computer/src/repos/agent-use.ts": {
             "disposition": "finite-cleanup",
             "reason": "An in-process per-Agent use lock: each invocation and each worktree cleanup runs one awaited callback and releases its count or its cleaning promise in lexical finally, so a cleanup never removes a worktree while an invocation of that Agent runs. It owns no timer or detached work.",
