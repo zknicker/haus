@@ -7,6 +7,7 @@ import {
     invocationInlineBytesMax,
     type MachineInvocationOutcome,
     type ProcessExitFrame,
+    type RepoCheckoutFound,
     type ScreenRefusal,
 } from '@haus/api';
 import type { ProcessRegistry } from './processes/process-registry.ts';
@@ -38,6 +39,7 @@ export interface OperationResult {
     outcome: Exclude<MachineInvocationOutcome, 'unknown'>;
     output: InvocationOutput;
     refusal?: ScreenRefusal;
+    repoClone?: RepoCheckoutFound;
     truncated: boolean;
 }
 

@@ -5,6 +5,7 @@ import {
     listImportableSkills,
 } from './host-skills.ts';
 import { detectFullInventory } from './inventory.ts';
+import { reposRoot } from './repos/layout.ts';
 import { refreshRuntimeAuthentication } from './runtime-auth-refresh.ts';
 import { readRuntimeIssues } from './runtime-issues.ts';
 import { loginKeychain } from './secrets/keychain.ts';
@@ -59,6 +60,7 @@ export async function sendEffectiveComputerReport({
             runtimeIssues: await readRuntimeIssues(dataRoot),
             agentSkillImports: await listAgentSkillImportReports(dataRoot, serverId),
             agentSkills: await listAgentSkillReports(dataRoot, serverId),
+            defaultReposFolder: reposRoot(dataRoot, serverId),
             importableSkills: await listImportableSkills(),
             name: computerName,
             // An unreadable secrets state must not cost the whole report.

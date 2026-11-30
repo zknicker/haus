@@ -1,5 +1,5 @@
 import { afterEach } from 'bun:test';
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,7 +19,13 @@ export function git(cwd: string, ...args: string[]) {
 
 export function registerRepoFixture() {
     const roots: string[] = [];
+    const globalConfig = process.env.GIT_CONFIG_GLOBAL;
     afterEach(async () => {
+        if (globalConfig === undefined) {
+            delete process.env.GIT_CONFIG_GLOBAL;
+        } else {
+            process.env.GIT_CONFIG_GLOBAL = globalConfig;
+        }
         for (const root of roots.splice(0)) {
             Bun.spawnSync(['chmod', '-R', 'u+w', root]);
             await rm(root, { force: true, recursive: true });
@@ -48,6 +54,14 @@ export function registerRepoFixture() {
                 git(path, 'fetch', '--quiet', 'origin');
                 git(path, 'remote', 'set-head', 'origin', 'main');
                 return path;
+            },
+            routeGithubClones: () => {
+                const config = join(root, 'gitconfig');
+                writeFileSync(
+                    config,
+                    `[url "${join(root, 'remotes')}/"]\n\tinsteadOf = https://github.com/\n`
+                );
+                process.env.GIT_CONFIG_GLOBAL = config;
             },
             cutOff: (path: string) => {
                 git(path, 'config', `url.${join(root, 'nowhere')}.insteadOf`, githubUrl);

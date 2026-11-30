@@ -12,37 +12,8 @@ const repos = registerRepoFixture();
 test('a repo-checkout invocation makes the worktree, and a file read inside it counts as a use', async () => {
     const fixture = repos();
     const folder = fixture.folder();
-    const agentsRoot = join(fixture.dataRoot, 'servers', 'srv_1', 'agents');
-    await mkdir(agentsRoot, { recursive: true });
-    const frames: unknown[] = [];
-    const handler = await createInvocationHandler(handlerInput(agentsRoot, frames));
-    const path = join(
-        fixture.dataRoot,
-        'servers',
-        'srv_1',
-        'worktrees',
-        'agt_alpha',
-        'acme',
-        'app'
-    );
-    const run = async (invocationId: string, operation: InvocationOperation) => {
-        handler.receive({
-            agentId: 'agt_alpha',
-            invocationId,
-            notAfter: '2999-01-01T00:00:00.000Z',
-            operation,
-            runId: 'run-1',
-            sessionGeneration: 1,
-            timeoutMs: 30_000,
-            type: 'invoke',
-        });
-        await handler.settled();
-        return frames.find(
-            (frame): frame is InvokeResult =>
-                (frame as InvokeResult).type === 'invoke-result' &&
-                (frame as InvokeResult).invocationId === invocationId
-        );
-    };
+    const run = await invoker(fixture.dataRoot);
+    const path = worktree(fixture.dataRoot, 'agt_alpha');
 
     const made = await run('inv-1', {
         kind: 'repo-checkout',
@@ -50,7 +21,7 @@ test('a repo-checkout invocation makes the worktree, and a file read inside it c
         repository: 'acme/app',
         source: { kind: 'folder', path: folder },
     });
-    const unfoldered = await run('inv-2', {
+    const sourceless = await run('inv-2', {
         kind: 'repo-checkout',
         ref: null,
         repository: 'acme/app',
@@ -67,10 +38,77 @@ test('a repo-checkout invocation makes the worktree, and a file read inside it c
         kind: 'text',
         text: expect.stringContaining(`Made the worktree ${path} on haus/agt_alpha/app`),
     });
-    expect(unfoldered?.outcome).toBe('failed');
-    expect(unfoldered?.output).toEqual({
+    expect(made?.repoClone).toBeUndefined();
+    expect(sourceless?.outcome).toBe('failed');
+    expect(sourceless?.output).toEqual({
         kind: 'text',
-        text: 'This Computer has no folder for acme/app. Ask the person who attached it to add one.',
+        text: 'Haus Server sent no folder or clone for acme/app. Update Haus Server and Haus Computer, then check out again.',
     });
     expect((await lastUseMs(path)) ?? 0).toBeGreaterThan(Date.now() - 60_000);
 });
+
+test('a clone checkout clones into the Repos folder once, reports the clone, and the next reuses it', async () => {
+    const fixture = repos();
+    fixture.routeGithubClones();
+    const run = await invoker(fixture.dataRoot);
+    const reposFolder = join(fixture.root, 'volumes', 'repos');
+    const clone = { path: join(reposFolder, 'acme', 'app'), repository: 'acme/app' };
+    const operation = {
+        kind: 'repo-checkout',
+        ref: null,
+        repository: 'acme/app',
+        source: { kind: 'clone', reposFolder },
+    } satisfies InvocationOperation;
+
+    const [alpha, beta] = await Promise.all([
+        run('inv-a', operation, 'agt_alpha'),
+        run('inv-b', operation, 'agt_beta'),
+    ]);
+    const defaulted = await run(
+        'inv-c',
+        { ...operation, repository: 'acme/gone', source: { kind: 'clone', reposFolder: null } },
+        'agt_alpha'
+    );
+
+    expect(alpha).toMatchObject({ outcome: 'completed', repoClone: clone });
+    expect(beta).toMatchObject({ outcome: 'completed', repoClone: clone });
+    expect(alpha?.output).toEqual({
+        kind: 'text',
+        text: expect.stringContaining(`Made the worktree ${worktree(fixture.dataRoot, 'agt_alpha')}`),
+    });
+    expect(defaulted?.outcome).toBe('failed');
+    expect(defaulted?.repoClone).toBeUndefined();
+    expect(defaulted?.output).toEqual({
+        kind: 'text',
+        text: expect.stringContaining('Could not clone acme/gone as the Haus GitHub App:'),
+    });
+});
+
+async function invoker(dataRoot: string) {
+    const agentsRoot = join(dataRoot, 'servers', 'srv_1', 'agents');
+    await mkdir(agentsRoot, { recursive: true });
+    const frames: unknown[] = [];
+    const handler = await createInvocationHandler(handlerInput(agentsRoot, frames));
+    return async (invocationId: string, operation: InvocationOperation, agentId = 'agt_alpha') => {
+        handler.receive({
+            agentId,
+            invocationId,
+            notAfter: '2999-01-01T00:00:00.000Z',
+            operation,
+            runId: `run-${invocationId}`,
+            sessionGeneration: 1,
+            timeoutMs: 30_000,
+            type: 'invoke',
+        });
+        await handler.settled();
+        return frames.find(
+            (frame): frame is InvokeResult =>
+                (frame as InvokeResult).type === 'invoke-result' &&
+                (frame as InvokeResult).invocationId === invocationId
+        );
+    };
+}
+
+function worktree(dataRoot: string, agentId: string) {
+    return join(dataRoot, 'servers', 'srv_1', 'worktrees', agentId, 'acme', 'app');
+}
