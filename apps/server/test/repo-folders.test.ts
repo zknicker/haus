@@ -262,7 +262,6 @@ test('a Haus clone blocks linking the same repo and cannot be re-pointed; removi
     expect(deleting.operation).toEqual({
         kind: 'remove-clone',
         path: clone,
-        reposFolder: null,
         repository: 'haus/docs',
     });
     await expect(kept).rejects.toThrow('so Haus Computer leaves it on disk.');

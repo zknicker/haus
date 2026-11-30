@@ -16,9 +16,10 @@ import {
  *   one, otherwise its direct child folders that are;
  * - `prepare-repos-folder` makes sure a Repos folder exists (creating it) and
  *   is writable; a null path names the Computer's default;
- * - `remove-clone` deletes Haus's clone of a repo: only a checkout of that
- *   repo at `<Repos folder>/<owner>/<name>`, in the Device's chosen Repos
- *   folder or the default one, with no Haus worktrees.
+ * - `remove-clone` deletes the folder the Server recorded as Haus's clone of a
+ *   repo: only the main checkout of that repo whose path ends in
+ *   `<owner>/<name>`, under whichever Repos folder it was made, with no Haus
+ *   worktrees.
  */
 export const repoFolderOperationSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('inspect'), path: repoFolderPathSchema }).strict(),
@@ -44,7 +45,6 @@ export const repoFolderOperationSchema = z.discriminatedUnion('kind', [
         .object({
             kind: z.literal('remove-clone'),
             path: repoFolderPathSchema,
-            reposFolder: repoFolderPathSchema.nullable(),
             repository: repoNameSchema,
         })
         .strict(),

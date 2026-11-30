@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkoutAgentWorktree } from './agent-worktrees.ts';
 import { gitSucceeds, RepoCheckoutError } from './git.ts';
@@ -11,40 +11,36 @@ import { git, registerRepoFixture } from './repo.fixture.ts';
 const repos = registerRepoFixture();
 
 describe('remove-clone', () => {
-    test("deletes Haus's clone in the default or chosen Repos folder, once", async () => {
+    test("deletes Haus's clone in the default Repos folder or one chosen earlier, once", async () => {
         const fixture = repos();
         const scope = { dataRoot: fixture.dataRoot, serverId: 'srv_1' };
         const byDefault = fixture.folder(
             join(fixture.dataRoot, 'servers', 'srv_1', 'repos', 'acme', 'app')
         );
-        const chosenFolder = join(fixture.root, 'volumes', 'code');
-        const chosen = fixture.folder(join(chosenFolder, 'acme', 'app'));
-        const remove = (path: string, reposFolder: string | null) =>
-            answerRepoFolderOperation(
-                { kind: 'remove-clone', path, reposFolder, repository: 'Acme/App' },
-                scope
-            );
+        const earlier = fixture.folder(join(fixture.root, 'volumes', 'old-code', 'acme', 'app'));
+        const remove = (path: string) =>
+            answerRepoFolderOperation({ kind: 'remove-clone', path, repository: 'Acme/App' }, scope);
 
-        expect(await remove(byDefault, null)).toEqual({
+        expect(await remove(byDefault)).toEqual({
             kind: 'remove-clone',
             path: byDefault,
             removed: true,
         });
         expect(existsSync(byDefault)).toBe(false);
-        expect(await remove(byDefault, null)).toEqual({
+        expect(await remove(byDefault)).toEqual({
             kind: 'remove-clone',
             path: byDefault,
             removed: false,
         });
-        expect(await remove(chosen, chosenFolder)).toEqual({
+        expect(await remove(earlier)).toEqual({
             kind: 'remove-clone',
-            path: chosen,
+            path: earlier,
             removed: true,
         });
-        expect(existsSync(chosen)).toBe(false);
+        expect(existsSync(earlier)).toBe(false);
     });
 
-    test('leaves a checkout outside the Repos folder, or of another repo, on disk', async () => {
+    test('leaves a folder not named for the repo, a nested folder, or another repo on disk', async () => {
         const fixture = repos();
         const scope = { dataRoot: fixture.dataRoot, serverId: 'srv_1' };
         const mine = fixture.folder();
@@ -52,21 +48,24 @@ describe('remove-clone', () => {
             join(fixture.dataRoot, 'servers', 'srv_1', 'repos', 'acme', 'app')
         );
         git(other, 'remote', 'set-url', 'origin', 'https://github.com/acme/other.git');
+        const nested = join(mine, 'vendor', 'acme', 'app');
+        mkdirSync(nested, { recursive: true });
         const remove = (path: string) =>
-            answerRepoFolderOperation(
-                { kind: 'remove-clone', path, reposFolder: null, repository: 'acme/app' },
-                scope
-            );
+            answerRepoFolderOperation({ kind: 'remove-clone', path, repository: 'acme/app' }, scope);
 
         expect(await remove(mine)).toEqual({
-            error: `${mine} is not Haus's clone of acme/app in this Device's Repos folder, so Haus Computer leaves it on disk. Delete it yourself if you no longer need it.`,
+            error: `${mine} is not where Haus clones acme/app (a folder ending in acme/app), so Haus Computer leaves it on disk. Delete it yourself if you no longer need it.`,
+            kind: 'failed',
+        });
+        expect(await remove(nested)).toEqual({
+            error: `${nested} is inside the checkout ${mine}, not a clone of its own, so Haus Computer leaves it on disk.`,
             kind: 'failed',
         });
         expect(await remove(other)).toEqual({
             error: `${other} is a checkout of acme/other, not acme/app, so Haus Computer leaves it on disk.`,
             kind: 'failed',
         });
-        expect(existsSync(mine) && existsSync(other)).toBe(true);
+        expect(existsSync(mine) && existsSync(nested) && existsSync(other)).toBe(true);
     });
 
     test('refuses while a Haus worktree of the clone exists, naming it', async () => {
@@ -90,7 +89,7 @@ describe('remove-clone', () => {
 
         expect(
             await answerRepoFolderOperation(
-                { kind: 'remove-clone', path: clone, reposFolder: null, repository: 'acme/app' },
+                { kind: 'remove-clone', path: clone, repository: 'acme/app' },
                 scope
             )
         ).toEqual({
@@ -122,7 +121,7 @@ describe('remove-clone', () => {
                 sessionGeneration: 1,
             }),
             answerRepoFolderOperation(
-                { kind: 'remove-clone', path: clone, reposFolder: null, repository: 'acme/app' },
+                { kind: 'remove-clone', path: clone, repository: 'acme/app' },
                 scope
             ),
         ]);

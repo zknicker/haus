@@ -37,7 +37,6 @@ export async function removeRepoFolder(
         await askComputer(connections, access, {
             kind: 'remove-clone',
             path: folder.path,
-            reposFolder: access.reposFolder,
             repository: input.repository.toLowerCase(),
         });
     }
