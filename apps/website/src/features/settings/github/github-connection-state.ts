@@ -32,7 +32,3 @@ export function githubConnectionState(input: {
 export function githubConnection(connections: readonly McpConnection[]) {
     return connections.find((connection) => connection.preset === 'github') ?? null;
 }
-
-export function githubConnectionId(state: GithubConnectionState) {
-    return 'connection' in state ? state.connection.id : null;
-}
