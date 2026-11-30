@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 import {
-    computerAddRepoFolderResultSchema,
+    repoAddInputSchema,
     repoGithubAccessSchema,
     repoListSchema,
+    repoReachableSchema,
+    serverGithubSchema,
 } from './repo-list.ts';
 
 const installation = {
@@ -24,46 +26,93 @@ test('App access is one of four states, and only app-needs-access names an insta
     expect(repoGithubAccessSchema.safeParse({ status: 'unknown' }).success).toBe(false);
 });
 
-test('a listed repo carries its folders with a state or null, lower-cased', () => {
+test('Server GitHub names a connection only when connected', () => {
+    expect(serverGithubSchema.parse({ status: 'not-connected' })).toEqual({
+        status: 'not-connected',
+    });
+    const connected = {
+        connectionId: 'mcp_github',
+        hasLiveInstallation: false,
+        status: 'connected',
+    } as const;
+    expect(serverGithubSchema.parse(connected)).toEqual(connected);
+    expect(
+        serverGithubSchema.safeParse({ connectionId: 'mcp_github', status: 'not-connected' })
+            .success
+    ).toBe(false);
+    expect(serverGithubSchema.safeParse({ status: 'connected' }).success).toBe(false);
+});
+
+test('a listed repo carries the Devices that hold it, each with a folder kind and state', () => {
     const list = repoListSchema.parse({
-        canInstallGithubApp: false,
-        githubConnectionId: null,
+        canManage: true,
+        github: { status: 'not-connected' },
         repos: [
             {
-                folders: [
+                devices: [
                     {
                         computerId: 'cmp_studio',
                         computerName: 'Studio',
+                        kind: 'linked',
                         path: '/Users/ada/src/widgets',
                         state: 'present',
                     },
-                    { computerId: 'cmp_mini', computerName: null, path: '/srv/w', state: null },
+                    {
+                        computerId: 'cmp_mini',
+                        computerName: null,
+                        kind: 'haus-clone',
+                        path: '/srv/repos/acme/widgets',
+                        state: null,
+                    },
                 ],
                 githubAccess: { status: 'github-not-connected' },
                 repository: 'Acme/Widgets',
             },
+            { devices: [], githubAccess: { status: 'ready' }, repository: 'acme/gears' },
         ],
     });
 
     expect(list.repos[0]?.repository).toBe('acme/widgets');
+    const [device] = list.repos[0]?.devices ?? [];
     expect(
         repoListSchema.safeParse({
             ...list,
-            repos: [{ ...list.repos[0], folders: [{ ...list.repos[0]?.folders[0], path: 'w' }] }],
+            repos: [{ ...list.repos[0], devices: [{ ...device, path: 'w' }] }],
+        }).success
+    ).toBe(false);
+    expect(
+        repoListSchema.safeParse({
+            ...list,
+            repos: [{ ...list.repos[0], devices: [{ ...device, kind: 'worker' }] }],
         }).success
     ).toBe(false);
 });
 
-test('adding a folder answers its App access with the repo it names', () => {
-    const added = {
-        added: true,
-        githubAccess: { status: 'github-unavailable' },
-        path: '/Users/ada/src/widgets',
+test('a repo is added by name alone', () => {
+    expect(repoAddInputSchema.parse({ repository: 'Acme/Widgets', serverId: 'srv_1' })).toEqual({
         repository: 'acme/widgets',
-    } as const;
-
-    expect(computerAddRepoFolderResultSchema.parse(added)).toEqual(added);
+        serverId: 'srv_1',
+    });
     expect(
-        computerAddRepoFolderResultSchema.safeParse({ ...added, githubAccess: undefined }).success
+        repoAddInputSchema.safeParse({
+            computerId: 'cmp_1',
+            repository: 'acme/widgets',
+            serverId: 'srv_1',
+        }).success
     ).toBe(false);
+});
+
+test('the picker lists reachable repos only when GitHub is ready', () => {
+    const ready = {
+        repos: [{ onServer: true, private: false, repository: 'acme/widgets' }],
+        status: 'ready' as const,
+        truncated: false,
+    };
+    expect(repoReachableSchema.parse(ready)).toEqual(ready);
+    expect(repoReachableSchema.parse({ status: 'no-installation' })).toEqual({
+        status: 'no-installation',
+    });
+    expect(repoReachableSchema.safeParse({ ...ready, status: 'github-unavailable' }).success).toBe(
+        false
+    );
 });

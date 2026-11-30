@@ -25,147 +25,70 @@ export const repoFolderPathSchema = z
     .max(1024)
     .refine((value) => value.startsWith('/'), { message: 'A folder path is absolute.' });
 
-/** Who added a folder; null is a clone Haus made itself with the machine's login. */
+/** Who linked a folder. */
 export const repoFolderAdderSchema = z
     .object({ name: z.string().trim().min(1).max(200), userId: idSchema })
     .strict();
 
+/**
+ * How a folder came to be (ADR 0064): `linked` is a person's own checkout,
+ * linked by the Device's attacher; `haus-clone` is a clone Haus made in the
+ * Device's Repos folder when a checkout needed the repo.
+ */
+export const repoFolderKindSchema = z.enum(['linked', 'haus-clone']);
+export type RepoFolderKind = z.infer<typeof repoFolderKindSchema>;
+
+const repoFolderFields = {
+    addedAt: z.iso.datetime({ offset: true }),
+    computerId: idSchema,
+    path: repoFolderPathSchema,
+    repository: repoNameSchema,
+};
+
 /** One repo folder: where a repo lives on one Computer. One per repo per Computer. */
-export const repoFolderSchema = z
-    .object({
-        addedAt: z.iso.datetime({ offset: true }),
-        addedBy: repoFolderAdderSchema.nullable(),
-        computerId: idSchema,
-        path: repoFolderPathSchema,
-        repository: repoNameSchema,
-    })
-    .strict();
+export const repoFolderSchema = z.discriminatedUnion('kind', [
+    z
+        .object({
+            ...repoFolderFields,
+            addedBy: repoFolderAdderSchema,
+            kind: z.literal('linked'),
+        })
+        .strict(),
+    z.object({ ...repoFolderFields, kind: z.literal('haus-clone') }).strict(),
+]);
 export type RepoFolder = z.infer<typeof repoFolderSchema>;
-
-/**
- * `computer.repoFolders`: the Device's folders. `canAdd` is whether the viewer is
- * the attacher, the only person who adds one. `canRemove` adds Owners and Admins.
- */
-export const computerRepoFoldersInputSchema = z
-    .object({ computerId: idSchema, serverId: idSchema })
-    .strict();
-export const computerRepoFoldersSchema = z
-    .object({
-        canAdd: z.boolean(),
-        canRemove: z.boolean(),
-        folders: z.array(repoFolderSchema).max(500),
-    })
-    .strict();
-export type ComputerRepoFolders = z.infer<typeof computerRepoFoldersSchema>;
-
-/**
- * `computer.addRepoFolder`: the attacher adds a checkout. The online Computer
- * reads its `origin`, which must be on `github.com`; the Server records the repo
- * it names. Publishes `computer.updated`.
- */
-export const computerAddRepoFolderInputSchema = z
-    .object({ computerId: idSchema, path: repoFolderPathSchema, serverId: idSchema })
-    .strict();
 
 /** Whether a folder is still there with its origin, as its online Computer answers. */
 export const repoFolderStateSchema = z.enum(['present', 'missing', 'other-origin']);
 export type RepoFolderState = z.infer<typeof repoFolderStateSchema>;
 
-/**
- * `computer.removeRepoFolder`: the attacher, an Owner, or an Admin drops a
- * folder. Refuses while a Haus worktree of it exists, naming them.
- */
-export const computerRemoveRepoFolderInputSchema = z
-    .object({ computerId: idSchema, repository: repoNameSchema, serverId: idSchema })
-    .strict();
-
-/** `computer.repoFolderStates`: whether each folder is still there, asked of the online Computer. */
-export const computerRepoFolderStatesSchema = z
+/** Each folder's state, by path. */
+export const repoFolderStatesSchema = z
     .object({
         states: z
             .array(z.object({ path: repoFolderPathSchema, state: repoFolderStateSchema }).strict())
             .max(500),
     })
     .strict();
+export type RepoFolderStates = z.infer<typeof repoFolderStatesSchema>;
+
+/** A git checkout a scan found: its real path and the GitHub repo its `origin` names. */
+export const repoCheckoutFoundSchema = z
+    .object({ path: repoFolderPathSchema, repository: repoNameSchema })
+    .strict();
+export type RepoCheckoutFound = z.infer<typeof repoCheckoutFoundSchema>;
 
 /**
- * Server to Computer: one question about folders on this machine.
- * - `inspect` reads a folder's real path and the GitHub repo its `origin` names;
- * - `check` says whether each listed folder is still there with that origin;
- * - `worktrees` lists the Haus worktrees of a folder.
+ * Where a `repo-checkout` gets its repo on the Computer (ADR 0064): `folder` is
+ * the Computer's folder for it; `clone` has the Computer clone it as the Haus
+ * GitHub App into `<reposFolder>/<owner>/<name>`, or reuse a clone already
+ * there, with a null `reposFolder` naming the Computer's default.
  */
-export const repoFolderRequestSchema = z
-    .object({
-        operation: z.discriminatedUnion('kind', [
-            z.object({ kind: z.literal('inspect'), path: repoFolderPathSchema }).strict(),
-            z
-                .object({
-                    folders: z
-                        .array(
-                            z
-                                .object({ path: repoFolderPathSchema, repository: repoNameSchema })
-                                .strict()
-                        )
-                        .max(500),
-                    kind: z.literal('check'),
-                })
-                .strict(),
-            z.object({ kind: z.literal('worktrees'), path: repoFolderPathSchema }).strict(),
-        ]),
-        requestId: idSchema,
-        type: z.literal('repo-folder-request'),
-    })
-    .strict();
-export type RepoFolderRequest = z.infer<typeof repoFolderRequestSchema>;
-export type RepoFolderOperation = RepoFolderRequest['operation'];
-
-export const repoFolderAnswerSchema = z.discriminatedUnion('kind', [
-    z
-        .object({
-            kind: z.literal('inspect'),
-            path: repoFolderPathSchema,
-            repository: repoNameSchema,
-        })
-        .strict(),
-    computerRepoFolderStatesSchema.extend({ kind: z.literal('check') }).strict(),
-    z
-        .object({
-            kind: z.literal('worktrees'),
-            worktrees: z.array(repoFolderPathSchema).max(1000),
-        })
-        .strict(),
-    z.object({ error: z.string().trim().min(1).max(500), kind: z.literal('failed') }).strict(),
+export const repoCheckoutSourceSchema = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('folder'), path: repoFolderPathSchema }).strict(),
+    z.object({ kind: z.literal('clone'), reposFolder: repoFolderPathSchema.nullable() }).strict(),
 ]);
-export type RepoFolderAnswer = z.infer<typeof repoFolderAnswerSchema>;
-
-export const repoFolderResultSchema = z
-    .object({
-        answer: repoFolderAnswerSchema,
-        requestId: idSchema,
-        type: z.literal('repo-folder-result'),
-    })
-    .strict();
-export type RepoFolderResult = z.infer<typeof repoFolderResultSchema>;
-
-/** `POST /computer/repos/{add,remove,list}`: `haus-computer repo` acting as the signed-in person. */
-export const computerCliRepoAddInputSchema = z
-    .object({
-        accessToken: z.string().min(1).max(500),
-        computerId: idSchema,
-        path: repoFolderPathSchema,
-        repository: repoNameSchema,
-    })
-    .strict();
-export const computerCliRepoRemoveInputSchema = z
-    .object({
-        accessToken: z.string().min(1).max(500),
-        computerId: idSchema,
-        repository: repoNameSchema,
-    })
-    .strict();
-export const computerCliRepoListInputSchema = z
-    .object({ accessToken: z.string().min(1).max(500), computerId: idSchema })
-    .strict();
+export type RepoCheckoutSource = z.infer<typeof repoCheckoutSourceSchema>;
 
 /** `haus repo list`: every repo on the Server's list with the Computers that have a folder for it. */
 export const agentRepoListSchema = z

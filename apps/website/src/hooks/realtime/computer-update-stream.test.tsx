@@ -34,7 +34,7 @@ test('computer.onUpdated with a Computer refreshes its log, folders, the repo li
         read('server.bySlug', { slug: 'team-room' }),
         read('computer.list', { serverId }),
         read('computer.systemLog', { computerId: 'cmp_1', serverId }),
-        read('computer.repoFolders', { computerId: 'cmp_1', serverId }),
+        read('computer.repos', { computerId: 'cmp_1', serverId }),
         read('computer.repoFolderStates', { computerId: 'cmp_1', serverId }),
         read('repo.list', { serverId }),
         read('agent.activeActivity', { serverId }),
@@ -46,7 +46,7 @@ test('computer.onUpdated with a Computer refreshes its log, folders, the repo li
     expect(onFirstStart).toEqual(onRecovery);
     for (const path of [
         'computer.systemLog',
-        'computer.repoFolders',
+        'computer.repos',
         'computer.repoFolderStates',
         'repo.list',
     ]) {

@@ -24,6 +24,7 @@ export async function readRepoGithubAccess(db: Reader, app: GithubApp | null, se
             accessOf: (_repository: string) =>
                 Promise.resolve<RepoGithubAccess>({ status: 'github-not-connected' }),
             connectionId,
+            hasLiveInstallation: false,
         };
     }
     const installations = await readLiveInstallations(db, serverId);
@@ -34,6 +35,9 @@ export async function readRepoGithubAccess(db: Reader, app: GithubApp | null, se
             return installationAccess(tokens, installations.get(owner) ?? null, name);
         },
         connectionId,
+        hasLiveInstallation: [...installations.values()].some(
+            (installation) => installation.status === 'active'
+        ),
     };
 }
 

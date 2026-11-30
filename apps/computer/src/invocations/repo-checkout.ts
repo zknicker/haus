@@ -8,7 +8,7 @@ export function createRepoCheckoutRunner(agentsRoot: string) {
     const serverRoot = dirname(agentsRoot);
     const scope = { dataRoot: dirname(dirname(serverRoot)), serverId: basename(serverRoot) };
     const runner: OperationRunner<'repo-checkout'> = async (operation, context) => {
-        if (operation.folder === undefined) {
+        if (operation.source?.kind !== 'folder') {
             return textResult(
                 'failed',
                 `This Computer has no folder for ${operation.repository}. Ask the person who attached it to add one.`
@@ -18,7 +18,7 @@ export function createRepoCheckoutRunner(agentsRoot: string) {
             const receipt = await checkoutAgentWorktree({
                 ...scope,
                 agentId: context.agentId,
-                folder: operation.folder,
+                folder: operation.source.path,
                 git: githubAppGit(scope.dataRoot, scope.serverId, {
                     access: 'write',
                     invocationId: context.invocationId,

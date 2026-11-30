@@ -39,7 +39,7 @@ export const computerGitRefusalCodeSchema = z.enum([
     'github_app_unavailable',
     'github_app_needs_access',
     'github_connection_not_granted',
-    'repo_folder_missing',
+    'repo_not_on_server',
     'agent_not_allowed',
     'invocation_not_open',
 ]);

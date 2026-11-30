@@ -73,6 +73,12 @@ export async function answerRepoFolderOperation(
                     kind: 'worktrees',
                     worktrees: await hausWorktreesOf(operation.path, scope),
                 } satisfies RepoFolderAnswer;
+            case 'scan':
+            case 'prepare-repos-folder':
+                return {
+                    error: `This Computer cannot answer ${operation.kind} yet.`,
+                    kind: 'failed',
+                } satisfies RepoFolderAnswer;
             default: {
                 const exhaustive: never = operation;
                 return exhaustive;

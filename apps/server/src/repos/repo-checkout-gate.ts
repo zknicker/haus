@@ -33,10 +33,10 @@ export async function gateRepoCheckout(
         return {
             kind: 'forward' as const,
             operation: {
-                folder: folder.path,
                 kind: operation.kind,
                 ref: operation.ref,
                 repository: operation.repository,
+                source: { kind: 'folder', path: folder.path },
             } satisfies InvocationOperation,
         };
     }

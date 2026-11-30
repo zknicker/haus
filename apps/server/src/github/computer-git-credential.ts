@@ -47,7 +47,7 @@ export async function issueComputerGitCredential(
     }
     if (!(await hasFolder(db, computer, repository))) {
         return refused(
-            'repo_folder_missing',
+            'repo_not_on_server',
             `This Computer has no folder for ${repository}, so Haus gives no GitHub token for it. Ask the person who attached it to add one.`
         );
     }

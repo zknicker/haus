@@ -61,18 +61,22 @@ export async function readComputerRepoFolders(
             )
         )
         .orderBy(asc(repoFoldersTable.repository));
-    return rows.map(
-        (row) =>
-            ({
-                addedAt: row.addedAt.toISOString(),
-                addedBy: row.addedByUserId
-                    ? { name: row.adderName ?? 'A former member', userId: row.addedByUserId }
-                    : null,
-                computerId: row.computerId,
-                path: row.path,
-                repository: row.repository,
-            }) satisfies RepoFolder
-    );
+    return rows.map((row) => {
+        const fields = {
+            addedAt: row.addedAt.toISOString(),
+            computerId: row.computerId,
+            path: row.path,
+            repository: row.repository,
+        };
+        const folder: RepoFolder = row.addedByUserId
+            ? {
+                  ...fields,
+                  addedBy: { name: row.adderName ?? 'A former member', userId: row.addedByUserId },
+                  kind: 'linked',
+              }
+            : { ...fields, kind: 'haus-clone' };
+        return folder;
+    });
 }
 
 export async function readRepoFolderNames(

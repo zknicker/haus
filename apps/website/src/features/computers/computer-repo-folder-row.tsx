@@ -44,7 +44,9 @@ export function ComputerRepoFolderRow({
                     <span title={folder.path}>{folder.path}</span>
                 </SettingsStatusTitle>
                 <ItemCard.Description>
-                    {folder.addedBy ? folder.repository : `${folder.repository}, Haus’s own clone`}
+                    {folder.kind === 'linked'
+                        ? folder.repository
+                        : `${folder.repository}, Haus’s own clone`}
                 </ItemCard.Description>
                 <SettingsRowError>{remove.error?.message}</SettingsRowError>
             </ItemCard.Content>

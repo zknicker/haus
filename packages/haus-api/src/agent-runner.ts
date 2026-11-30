@@ -26,7 +26,7 @@ import { computerInventoryRefreshRequestSchema } from './computer-inventory-refr
 import { computerSecretsRequestSchema } from './computer-secrets.ts';
 import { hostSkillFileRequestSchema } from './host-skill-file.ts';
 import { reminderScriptCommandSchema } from './reminder-script-frames.ts';
-import { repoFolderRequestSchema } from './repos.ts';
+import { repoFolderRequestSchema } from './repo-folder-requests.ts';
 import {
     serverDeleteCommandSchema,
     serverRuntimeSettingsCommandSchema,

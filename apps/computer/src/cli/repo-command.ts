@@ -114,7 +114,8 @@ function printList(
         input.print(render.heading(`Repo folders on ${listed.computerName}`));
         const width = Math.max(...listed.folders.map((folder) => folder.repository.length));
         for (const folder of listed.folders) {
-            const by = folder.addedBy ? `added by ${folder.addedBy.name}` : "Haus's own clone";
+            const by =
+                folder.kind === 'linked' ? `added by ${folder.addedBy.name}` : "Haus's own clone";
             input.print(
                 `  ${folder.repository.padEnd(width + 2)}${folder.path}  ${render.hint(by)}`
             );

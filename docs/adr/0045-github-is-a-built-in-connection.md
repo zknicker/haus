@@ -16,6 +16,9 @@ Accepted 2026-10-11; implementation pending (see
 [ADR 0017](0017-integrations-are-mcp-servers.md) and
 [ADR 0027](0027-triggers-are-the-inbound-stimulus-primitive.md); neither is superseded as a whole.
 
+Amended 2026-11-30 by [ADR 0064](0064-repos-are-added-by-name-and-cloned-when-needed.md): GitHub's
+settings live on Haus → GitHub, not among the Captain connections.
+
 ## Context
 
 The GitHub preset was an MCP connection signed in through a Haus-owned GitHub OAuth App. That gave

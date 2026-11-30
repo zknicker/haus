@@ -118,6 +118,7 @@ These replace `server.onUpdate` and its `scope` enum. All payloads live in
 | `computer.onUpdated` | `{ serverId, computerId \| null }` | Every member | `server.bySlug`, `computer.list`, `computer.systemLog` (computerId, else all), `agent.activeActivity`, `agent.deliveryState`, `agent.list`, `stats.live` |
 | `computer.onDesktopActivity` | `{ serverId, computerId }` | Every member | `computer.desktopActivity` (computerId). Volatile: published when a `desktop` invocation is sent to that Device and when it settles, is refused on resend, or expires (specs/computer-use.md#stop-agent-input). Mounted by the Device page's Access section only |
 | `mcp.onUpdated` | `{ serverId }` | Every member | `mcp.list`, `mcp.amazonProduct`, `mcp.amazonProductDetail` |
+| `repo.onUpdated` | `{ serverId }` | Every member | `repo.list`, `repo.reachable`. Published when a repo is added or removed, and when a Device's folder for one is linked, changed, removed, or recorded as a Haus clone (ADR 0064) |
 | `server.onUpdated` | `{ serverId }` | Every member | `server.bySlug`, `server.list` |
 | `member.onUpdated` | `{ serverId, memberId }` | Every member | `member.get` (memberId), `member.list`, `chat.list` (rows name human authors and participants), `server.bySlug` |
 | `invitation.onUpdated` | `{ serverId }` | Owner/Admin, the same authority as `invitation.list` | `invitation.list` |

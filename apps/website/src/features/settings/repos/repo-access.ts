@@ -16,7 +16,7 @@ export type RepoAccessFix =
 
 export function repoAccessFix(
     access: RepoGithubAccess,
-    github: Pick<RepoList, 'canInstallGithubApp' | 'githubConnectionId'>
+    list: Pick<RepoList, 'canManage' | 'github'>
 ) {
     if (access.status === 'github-not-connected') {
         return { kind: 'connect' } satisfies RepoAccessFix;
@@ -30,28 +30,28 @@ export function repoAccessFix(
             url: githubInstallationSettingsUrl(access.installation),
         } satisfies RepoAccessFix;
     }
-    if (!github.githubConnectionId) {
+    if (list.github.status === 'not-connected') {
         return { kind: 'connect' } satisfies RepoAccessFix;
     }
     return {
-        connectionId: github.githubConnectionId,
-        kind: github.canInstallGithubApp ? 'install' : 'connection',
+        connectionId: list.github.connectionId,
+        kind: list.canManage ? 'install' : 'connection',
     } satisfies RepoAccessFix;
 }
 
 export function repoRowDescription(
-    repo: Pick<RepoList['repos'][number], 'folders' | 'githubAccess'>
+    repo: Pick<RepoList['repos'][number], 'devices' | 'githubAccess'>
 ) {
     const folders = repoFolderSummary(repo);
     const status = repo.githubAccess.status;
     return status === 'ready' ? folders : `${repoAccessChips[status].label} · ${folders}`;
 }
 
-export function repoFolderSummary(repo: Pick<RepoList['repos'][number], 'folders'>) {
-    if (repo.folders.length === 0) {
+export function repoFolderSummary(repo: Pick<RepoList['repos'][number], 'devices'>) {
+    if (repo.devices.length === 0) {
         return 'No folders yet';
     }
-    return repo.folders
+    return repo.devices
         .map((folder) => {
             const name = folder.computerName ?? 'Unnamed device';
             return folder.state && folder.state !== 'present'

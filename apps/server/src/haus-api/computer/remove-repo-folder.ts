@@ -1,5 +1,7 @@
-import { computerRemoveRepoFolderInputSchema, repoNameSchema } from '@haus/api';
-import { z } from 'zod';
+import {
+    computerRemoveRepoFolderInputSchema,
+    computerRemoveRepoFolderResultSchema,
+} from '@haus/api';
 import { computerUpdatedTopic } from '../../realtime/topics.ts';
 import { removeRepoFolder } from '../../repos/manage-repo-folders.ts';
 import { repoFolderTrpcError } from '../../repos/repo-errors.ts';
@@ -7,7 +9,7 @@ import { memberProcedure } from '../server/procedure.ts';
 
 export const removeComputerRepoFolderProcedure = memberProcedure
     .input(computerRemoveRepoFolderInputSchema)
-    .output(z.object({ removed: z.boolean(), repository: repoNameSchema }).strict())
+    .output(computerRemoveRepoFolderResultSchema)
     .mutation(async ({ ctx, input }) => {
         try {
             const removed = await removeRepoFolder(

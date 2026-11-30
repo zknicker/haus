@@ -120,6 +120,8 @@ export * from './chat-unread-preview.ts';
 export * from './claim.ts';
 export * from './claim-shared.ts';
 export * from './pull-request.ts';
+export * from './computer-repos.ts';
+export * from './repo-folder-requests.ts';
 export * from './repo-list.ts';
 export * from './repos.ts';
 export * from './computer-use.ts';

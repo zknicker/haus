@@ -5,8 +5,13 @@ const acme = {
     account: { id: 77, login: 'Acme', type: 'Organization' },
     githubInstallationId: 5201,
 } as const;
-const admin = { canInstallGithubApp: true, githubConnectionId: 'mcp_github' };
-const member = { canInstallGithubApp: false, githubConnectionId: 'mcp_github' };
+const github = {
+    connectionId: 'mcp_github',
+    hasLiveInstallation: true,
+    status: 'connected',
+} as const;
+const admin = { canManage: true, github };
+const member = { canManage: false, github };
 
 test('an installed owner is fixed in its installation settings on GitHub', () => {
     expect(repoAccessFix({ installation: acme, status: 'app-needs-access' }, member)).toEqual({
@@ -32,13 +37,31 @@ test('no GitHub connection sends people to Connections; ready and unavailable ha
 });
 
 test('a repo names the Devices that hold it, and a folder that is not there', () => {
-    expect(repoFolderSummary({ folders: [] })).toBe('No folders yet');
+    expect(repoFolderSummary({ devices: [] })).toBe('No folders yet');
     expect(
         repoFolderSummary({
-            folders: [
-                { computerId: 'cmp_1', computerName: 'MacBook Pro', path: '/a', state: 'present' },
-                { computerId: 'cmp_2', computerName: 'Mac mini', path: '/b', state: 'missing' },
-                { computerId: 'cmp_3', computerName: null, path: '/c', state: null },
+            devices: [
+                {
+                    computerId: 'cmp_1',
+                    computerName: 'MacBook Pro',
+                    kind: 'linked',
+                    path: '/a',
+                    state: 'present',
+                },
+                {
+                    computerId: 'cmp_2',
+                    computerName: 'Mac mini',
+                    kind: 'haus-clone',
+                    path: '/b',
+                    state: 'missing',
+                },
+                {
+                    computerId: 'cmp_3',
+                    computerName: null,
+                    kind: 'linked',
+                    path: '/c',
+                    state: null,
+                },
             ],
         })
     ).toBe('MacBook Pro, Mac mini (missing), Unnamed device');

@@ -45,10 +45,10 @@ test('a repo-checkout invocation makes the worktree, and a file read inside it c
     };
 
     const made = await run('inv-1', {
-        folder,
         kind: 'repo-checkout',
         ref: null,
         repository: 'acme/app',
+        source: { kind: 'folder', path: folder },
     });
     const unfoldered = await run('inv-2', {
         kind: 'repo-checkout',

@@ -1,7 +1,8 @@
 import { createRouter } from '../trpc.ts';
-import { addComputerRepoFolderProcedure } from './add-repo-folder.ts';
+import { changeRepoFolderProcedure } from './change-repo-folder.ts';
 import { checkComputerUpdateProcedure } from './check-update.ts';
 import { desktopActivityProcedure } from './desktop-activity.ts';
+import { linkRepoFoldersProcedure } from './link-repo-folders.ts';
 import { listComputersProcedure } from './list.ts';
 import { computerLoginRouter } from './login/router.ts';
 import { onDesktopActivityProcedure } from './on-desktop-activity.ts';
@@ -10,9 +11,11 @@ import { refreshComputerInventoryProcedure } from './refresh-inventory.ts';
 import { removeComputerRepoFolderProcedure } from './remove-repo-folder.ts';
 import { removeComputerProcedure } from './remove.ts';
 import { computerRepoFolderStatesProcedure } from './repo-folder-states.ts';
-import { computerRepoFoldersProcedure } from './repo-folders.ts';
+import { computerReposProcedure } from './repos.ts';
+import { scanRepoFoldersProcedure } from './scan-repo-folders.ts';
 import { setAgentAccessScopeProcedure } from './set-agent-access-scope.ts';
 import { setComputerUseProcedure } from './set-computer-use.ts';
+import { setReposFolderProcedure } from './set-repos-folder.ts';
 import { computerSkillFileProcedure } from './skill-file.ts';
 import { startComputerUpdateProcedure } from './start-update.ts';
 import { computerStewardsProcedure } from './stewards.ts';
@@ -21,9 +24,10 @@ import { computerSystemLogProcedure } from './system-log.ts';
 import { validateComputerProcedure } from './validate.ts';
 
 export const computerRouter = createRouter({
-    addRepoFolder: addComputerRepoFolderProcedure,
+    changeRepoFolder: changeRepoFolderProcedure,
     checkUpdate: checkComputerUpdateProcedure,
     desktopActivity: desktopActivityProcedure,
+    linkRepoFolders: linkRepoFoldersProcedure,
     list: listComputersProcedure,
     login: computerLoginRouter,
     onDesktopActivity: onDesktopActivityProcedure,
@@ -32,9 +36,11 @@ export const computerRouter = createRouter({
     refreshInventory: refreshComputerInventoryProcedure,
     removeRepoFolder: removeComputerRepoFolderProcedure,
     repoFolderStates: computerRepoFolderStatesProcedure,
-    repoFolders: computerRepoFoldersProcedure,
+    repos: computerReposProcedure,
+    scanRepoFolders: scanRepoFoldersProcedure,
     setAgentAccessScope: setAgentAccessScopeProcedure,
     setComputerUse: setComputerUseProcedure,
+    setReposFolder: setReposFolderProcedure,
     skillFile: computerSkillFileProcedure,
     stewards: computerStewardsProcedure,
     stopDesktopInput: stopDesktopInputProcedure,

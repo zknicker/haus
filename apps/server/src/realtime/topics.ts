@@ -21,6 +21,7 @@ import {
     modelConnectionsUpdatedEventSchema,
     projectUpdatedEventSchema,
     reminderUpdatedEventSchema,
+    repoUpdatedEventSchema,
     serverUpdatedEventSchema,
     taskCreatedEventSchema,
     taskFollowUpdatedEventSchema,
@@ -65,6 +66,7 @@ export const desktopActivityTopic = createTopic(
     desktopActivityEventSchema
 );
 export const mcpUpdatedTopic = createTopic('mcp.updated', mcpUpdatedEventSchema);
+export const repoUpdatedTopic = createTopic('repo.updated', repoUpdatedEventSchema);
 /** Also the membership sentinel: every publish that can revoke membership sends it. */
 export const serverUpdatedTopic = createTopic('server.updated', serverUpdatedEventSchema);
 export const memberUpdatedTopic = createTopic('member.updated', memberUpdatedEventSchema);
