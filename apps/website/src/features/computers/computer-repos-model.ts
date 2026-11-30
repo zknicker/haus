@@ -1,10 +1,7 @@
 import type { RepoFolderState, ReposFolder } from '@haus/api';
 
-export function reposFolderDescription(reposFolder: ReposFolder) {
-    if (reposFolder.kind === 'chosen') {
-        return homePath(reposFolder.path);
-    }
-    return reposFolder.path ? `Default · ${homePath(reposFolder.path)}` : 'Default';
+export function reposFolderValue(reposFolder: ReposFolder) {
+    return reposFolder.kind === 'chosen' ? homePath(reposFolder.path) : 'Haus default';
 }
 
 export function repoFolderIssue(state: RepoFolderState | null) {

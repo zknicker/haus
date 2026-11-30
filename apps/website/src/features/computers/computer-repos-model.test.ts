@@ -1,12 +1,13 @@
 import { expect, test } from 'bun:test';
-import { homePath, repoFolderIssue, reposFolderDescription } from './computer-repos-model.ts';
+import { homePath, repoFolderIssue, reposFolderValue } from './computer-repos-model.ts';
 
-test('the Repos folder names a chosen path, or the default and its path once reported', () => {
-    expect(reposFolderDescription({ kind: 'chosen', path: '/Volumes/code' })).toBe('/Volumes/code');
-    expect(reposFolderDescription({ kind: 'default', path: '/Users/ada/.haus/repos' })).toBe(
-        'Default · ~/.haus/repos'
+test('the Repos folder reads as a chosen path from ~, or as the Haus default', () => {
+    expect(reposFolderValue({ kind: 'chosen', path: '/Volumes/code' })).toBe('/Volumes/code');
+    expect(reposFolderValue({ kind: 'chosen', path: '/Users/ada/code' })).toBe('~/code');
+    expect(reposFolderValue({ kind: 'default', path: '/Users/ada/.haus/repos' })).toBe(
+        'Haus default'
     );
-    expect(reposFolderDescription({ kind: 'default', path: null })).toBe('Default');
+    expect(reposFolderValue({ kind: 'default', path: null })).toBe('Haus default');
 });
 
 test('a path in a home folder reads from ~', () => {
