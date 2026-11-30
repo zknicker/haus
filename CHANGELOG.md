@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.12.2 - 2026-11-30
+
+- A device's Repos folder row shows the folder Haus clones into, its default or the chosen path with the full path on hover, and a Change button in place of the ••• menu. The Change dialog shows the current folder with Copy path and offers Use default when a folder is chosen.
+- Server 30.8.1 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.12.1 - 2026-11-30
 
 - 31.12.1 publishes what 31.12.0 planned. 31.12.0's Haus Computer job failed on a flaky test before it published anything, so none of v31.12.0 reached anyone and its notes below describe this release.
