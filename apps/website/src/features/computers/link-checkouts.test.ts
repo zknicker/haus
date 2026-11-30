@@ -50,16 +50,20 @@ test('choose, scan, pick, link, and see what each path did', () => {
     });
 });
 
-test('an Owner or Admin also preselects checkouts of repos not on the Server', () => {
+test('a checkout that would add its repo to Haus starts unticked, and an Owner or Admin can tick it', () => {
     const scanning = linkCheckouts(
         linkCheckouts(startLinkCheckouts, { path: '/code', type: 'change' }),
         { type: 'scan' }
     );
     const results = linkCheckouts(scanning, { canAddToServer: true, scan, type: 'scanned' });
-    expect(results.kind === 'results' ? results.selected : null).toEqual([
-        '/code/haus',
-        '/code/side',
-    ]);
+    expect(results).toEqual({ kind: 'results', scan, selected: ['/code/haus'] });
+    expect(checkoutLink(unlisted, true)).toEqual({ kind: 'adds-to-server', selectable: true });
+    const both = linkCheckouts(results, { selected: ['/code/haus', '/code/side'], type: 'select' });
+    expect(linkCheckouts(both, { type: 'link' })).toEqual({
+        kind: 'linking',
+        scan,
+        selected: ['/code/haus', '/code/side'],
+    });
     const none = linkCheckouts(results, { selected: [], type: 'select' });
     expect(linkCheckouts(none, { type: 'link' })).toBe(none);
 });

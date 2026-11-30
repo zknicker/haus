@@ -67,7 +67,7 @@ function fromScanning(
     let next: LinkCheckouts = state;
     if (event.type === 'scanned') {
         const selected = event.scan.checkouts
-            .filter((checkout) => checkoutLink(checkout, event.canAddToServer).selectable)
+            .filter((checkout) => checkoutLink(checkout, event.canAddToServer).kind === 'linkable')
             .map((checkout) => checkout.path);
         next = { kind: 'results', scan: event.scan, selected };
     }
