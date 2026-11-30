@@ -12,7 +12,7 @@ import { ConnectionSection } from '../mcp/connection-section.tsx';
 import { ConnectionTrustDialog, toConnectionView } from '../mcp/connection-view.tsx';
 import { ConnectionDestructiveDialog } from '../mcp/mcp-connection-actions.tsx';
 import type { ConnectionSignIn } from '../mcp/use-connection-sign-in.ts';
-import type { GithubConnectionState } from './github-connection-state.ts';
+import { type GithubConnectionState, githubConnectionRow } from './github-connection-state.ts';
 
 export function GithubConnectionSection({
     onRetry,
@@ -28,6 +28,7 @@ export function GithubConnectionSection({
     if (state.kind === 'loading') {
         return null;
     }
+    const row = githubConnectionRow(state);
     return (
         <ConnectionSection title="Connection">
             <ItemCardGroup>
@@ -36,8 +37,8 @@ export function GithubConnectionSection({
                 ) : (
                     <ItemCard>
                         <ItemCard.Content>
-                            <ItemCard.Title>GitHub</ItemCard.Title>
-                            <ItemCard.Description>{setupDescription(state)}</ItemCard.Description>
+                            <ItemCard.Title>{row.title}</ItemCard.Title>
+                            <ItemCard.Description>{row.status}</ItemCard.Description>
                             <SettingsRowError>{signIn.retryMessage}</SettingsRowError>
                         </ItemCard.Content>
                         <ItemCard.Action>
@@ -127,14 +128,15 @@ function ConnectedRow({
     const disconnect = useConnectionDisconnect(serverId);
     const [confirming, setConfirming] = useState(false);
     const view = toConnectionView(state.connection, projects.data ?? []);
-    const account = state.connection.accountLabel ?? 'GitHub';
+    const row = githubConnectionRow(state);
 
     return (
         <>
             <ItemCard>
-                <EntityAvatar name={account} size="sm" />
+                <EntityAvatar name={row.title} size="sm" />
                 <ItemCard.Content>
-                    <ItemCard.Title title={account}>{account}</ItemCard.Title>
+                    <ItemCard.Title title={row.title}>{row.title}</ItemCard.Title>
+                    <ItemCard.Description>{row.status}</ItemCard.Description>
                     <SettingsRowError>
                         {disconnect.error?.message ?? signIn.retryMessage}
                     </SettingsRowError>
@@ -183,19 +185,4 @@ function ConnectedRow({
             />
         </>
     );
-}
-
-function setupDescription(
-    state: Exclude<GithubConnectionState, { kind: 'connected' | 'loading' }>
-) {
-    switch (state.kind) {
-        case 'error':
-            return state.message;
-        case 'not-added':
-            return 'Not connected';
-        case 'signed-out':
-            return 'Signed out';
-        case 'connecting':
-            return 'Finish signing in on GitHub';
-    }
 }

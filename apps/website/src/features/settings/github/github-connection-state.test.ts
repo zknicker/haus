@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { McpConnection } from '@haus/api';
-import { githubConnectionState } from './github-connection-state.ts';
+import { githubConnectionRow, githubConnectionState } from './github-connection-state.ts';
 
 const github: McpConnection = {
     accountLabel: 'zknicker',
@@ -54,4 +54,26 @@ test('a GitHub connection is connected, signed out, or connecting while a sign-i
         kind: 'connecting',
     });
     expect(state({ connecting: true, connections: [github] }).kind).toBe('connected');
+});
+
+test('the connection row names the account with its status', () => {
+    const signedOut = { ...github, connected: false };
+    expect(githubConnectionRow({ connection: github, kind: 'connected' })).toEqual({
+        status: 'Connected',
+        title: 'zknicker',
+    });
+    expect(githubConnectionRow({ connection: signedOut, kind: 'signed-out' })).toEqual({
+        status: 'Signed out',
+        title: 'zknicker',
+    });
+    expect(
+        githubConnectionRow({
+            connection: { ...signedOut, accountLabel: null },
+            kind: 'signed-out',
+        })
+    ).toEqual({ status: 'Signed out', title: 'GitHub' });
+    expect(githubConnectionRow({ kind: 'not-added' })).toEqual({
+        status: 'Not connected',
+        title: 'GitHub',
+    });
 });
