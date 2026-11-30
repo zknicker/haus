@@ -1,5 +1,6 @@
 import type { RepoGithubAccess } from '@haus/api';
 import { and, asc, eq, ne } from 'drizzle-orm';
+import { readAppRepositoryReach } from '../github/app-repositories.ts';
 import { GithubApiError } from '../github/github-api.ts';
 import type { GithubApp } from '../github/github-app.ts';
 import { createScopedInstallationTokens } from '../github/installation-tokens.ts';
@@ -25,6 +26,7 @@ export async function readRepoGithubAccess(db: Reader, app: GithubApp | null, se
                 Promise.resolve<RepoGithubAccess>({ status: 'github-not-connected' }),
             connectionId,
             hasLiveInstallation: false,
+            reach: (_repository: string) => Promise.resolve('unreachable' as const),
         };
     }
     const installations = await readLiveInstallations(db, serverId);
@@ -35,6 +37,13 @@ export async function readRepoGithubAccess(db: Reader, app: GithubApp | null, se
             return installationAccess(tokens, installations.get(owner) ?? null, name);
         },
         connectionId,
+        reach: (repository: string) => {
+            const [owner = ''] = repository.split('/');
+            const installation = installations.get(owner);
+            return installation?.status === 'active'
+                ? readAppRepositoryReach(app, installation.installationId, repository)
+                : Promise.resolve('unreachable' as const);
+        },
         hasLiveInstallation: [...installations.values()].some(
             (installation) => installation.status === 'active'
         ),

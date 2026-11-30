@@ -16,6 +16,8 @@ export interface FakeInstallation {
 
 export interface FakeGithub {
     app: GithubApp;
+    /** Installation id → repositories its installation tokens list and read. */
+    appRepositories: Map<number, { full_name: string; id: number; private: boolean }[]>;
     /** Status overrides for `GET /app/installations/{id}` (404, 429, 503…). */
     appStatus: Map<number, number>;
     /** Installation id → repository names its scoped tokens may name (absent: any). */
@@ -31,7 +33,7 @@ export interface FakeGithub {
     refreshes: Map<string, { access_token: string; refresh_token: string }>;
     /** `${token}:${installationId}` → repositories that user reaches. */
     repositories: Map<string, { full_name: string; id: number; private: boolean }[]>;
-    /** Status overrides for `GET /user/installations/{id}/repositories`. */
+    /** Status overrides for `GET /user/installations/{id}/repositories` and `GET /installation/repositories`. */
     repositoryStatus: Map<number, number>;
     requests: string[];
     userInstallations: Map<string, number[]>;
@@ -51,6 +53,7 @@ export async function createFakeGithub(): Promise<FakeGithub> {
         webhookSecret: 'w'.repeat(32),
     };
     const fake = {
+        appRepositories: new Map(),
         appStatus: new Map(),
         installationRepositories: new Map(),
         mints: [],
@@ -90,6 +93,11 @@ function answer(fake: FakeState, input: RequestInfo | URL, init?: RequestInit) {
     const appInstallation = /^\/app\/installations\/(\d+)$/u.exec(url.pathname);
     if (appInstallation) {
         return answerAppInstallation(fake, token, Number(appInstallation[1]));
+    }
+    const minted = fake.mints.find((mint) => mint.token === token);
+    const installationAnswer = minted && answerInstallation(fake, minted.installationId, url.pathname);
+    if (installationAnswer) {
+        return installationAnswer;
     }
     if (fake.expired.has(token) || !fake.users.has(token)) {
         return new Response(null, { status: 401 });
@@ -142,6 +150,22 @@ function answerAppInstallation(fake: FakeState, token: string, id: number) {
     }
     const installation = fake.installations.get(id);
     return installation ? Response.json(installationJson(installation)) : notFound();
+}
+
+function answerInstallation(fake: FakeState, id: number, path: string) {
+    const reached = fake.appRepositories.get(id) ?? [];
+    if (path === '/installation/repositories') {
+        const status = fake.repositoryStatus.get(id);
+        return status
+            ? new Response(null, { status })
+            : Response.json({ repositories: reached, total_count: reached.length });
+    }
+    const repository = /^\/repos\/([^/]+\/[^/]+)$/u.exec(path)?.[1]?.toLowerCase();
+    if (repository) {
+        const found = reached.find((candidate) => candidate.full_name.toLowerCase() === repository);
+        return found ? Response.json(found) : notFound();
+    }
+    return null;
 }
 
 function answerUser(fake: FakeState, token: string, path: string) {

@@ -1,16 +1,14 @@
 import { type RepoReachable, repoNameSchema } from '@haus/api';
 import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import { readAppInstallationRepositories } from '../github/app-repositories.ts';
 import { GithubApiError } from '../github/github-api.ts';
 import type { GithubApp } from '../github/github-app.ts';
-import { GithubSignInRequiredError } from '../github/github-errors.ts';
-import { readGithubPickerRepositories } from '../github/repository-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { githubInstallationsTable, reposTable } from '../postgres/schema.ts';
 import { requireRepoManager } from './repo-folder-access.ts';
 import { readGithubConnectionId } from './repo-github-access.ts';
 
 const reachableLimit = 500;
-const clock = { now: () => new Date() };
 
 export async function readReachableRepos(
     db: HausDatabase,
@@ -23,7 +21,7 @@ export async function readReachableRepos(
         return { status: 'github-not-connected' } satisfies RepoReachable;
     }
     const installations = await db
-        .select({ id: githubInstallationsTable.id, serverId: githubInstallationsTable.serverId })
+        .select({ installationId: githubInstallationsTable.installationId })
         .from(githubInstallationsTable)
         .where(
             and(
@@ -36,7 +34,7 @@ export async function readReachableRepos(
     if (installations.length === 0) {
         return { status: 'no-installation' } satisfies RepoReachable;
     }
-    const found = await readAll(db, app, installations, input.query);
+    const found = await readAll(app, installations, input.query);
     if (typeof found === 'string') {
         return { status: found } satisfies RepoReachable;
     }
@@ -59,30 +57,26 @@ export async function readReachableRepos(
 }
 
 async function readAll(
-    db: HausDatabase,
     app: GithubApp,
-    installations: readonly { id: string; serverId: string }[],
+    installations: readonly { installationId: number }[],
     query: string | undefined
 ) {
+    const needle = query?.toLowerCase();
     const found = new Map<string, { private: boolean; repository: string }>();
     try {
         for (const installation of installations) {
-            const repositories = await readGithubPickerRepositories(
-                { clock, db, transport: app.transport },
-                installation,
-                query
+            const repositories = await readAppInstallationRepositories(
+                app,
+                installation.installationId
             );
             for (const repository of repositories) {
                 const name = repoNameSchema.safeParse(repository.fullName);
-                if (name.success) {
+                if (name.success && (!needle || name.data.includes(needle))) {
                     found.set(name.data, { private: repository.private, repository: name.data });
                 }
             }
         }
     } catch (cause) {
-        if (cause instanceof GithubSignInRequiredError) {
-            return 'github-not-connected' as const;
-        }
         if (cause instanceof GithubApiError) {
             return 'github-unavailable' as const;
         }

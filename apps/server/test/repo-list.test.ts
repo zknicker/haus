@@ -26,6 +26,14 @@ beforeAll(async () => {
         id: selected,
     });
     fixture.fake.installationRepositories.set(selected, ['widgets']);
+    fixture.fake.appRepositories.set(selected, [
+        { full_name: 'Acme/widgets', id: 1, private: true },
+        { full_name: 'Acme/gizmos', id: 2, private: false },
+    ]);
+    fixture.fake.appRepositories.set(everything, [
+        { full_name: 'ada/notes', id: 3, private: true },
+        { full_name: 'ada/Journal', id: 4, private: true },
+    ]);
     fixture.fake.installations.set(everything, {
         account: { id: 78, login: 'ada', type: 'User' },
         id: everything,
@@ -114,20 +122,18 @@ test('repo.list carries the Server GitHub facts, the App access per repo, and ea
     expect((await asMember).canManage).toBe(false);
 });
 
-test('repo.reachable lists what the live installations reach, marking the ones already added', async () => {
+test("repo.reachable lists what the App's live installations reach, not the connected person's view, marking the ones already added", async () => {
     fixture.fake.users.set('ghu_owner', { id: 9001, login: 'ada' });
     fixture.fake.repositories.set(`ghu_owner:${selected}`, [
         { full_name: 'Acme/widgets', id: 1, private: true },
-        { full_name: 'Acme/gizmos', id: 2, private: false },
     ]);
-    fixture.fake.repositories.set(`ghu_owner:${everything}`, [
-        { full_name: 'ada/notes', id: 3, private: true },
-    ]);
+    fixture.fake.repositories.set(`ghu_owner:${everything}`, []);
 
     expect(await fixture.owner.trpc.repo.reachable.query({ serverId: fixture.serverId })).toEqual({
         repos: [
             { onServer: false, private: false, repository: 'acme/gizmos' },
             { onServer: true, private: true, repository: 'acme/widgets' },
+            { onServer: false, private: true, repository: 'ada/journal' },
             { onServer: true, private: true, repository: 'ada/notes' },
         ],
         status: 'ready',
@@ -146,7 +152,7 @@ test('repo.reachable lists what the live installations reach, marking the ones a
     );
 });
 
-test('repo.add takes a repo by name only when a live installation reaches it', async () => {
+test('repo.add takes a repo by name only when the App reads it through a live installation', async () => {
     const add = (repository: string, client = fixture.owner) =>
         client.trpc.repo.add.mutate({ repository, serverId: fixture.serverId });
 
@@ -155,6 +161,10 @@ test('repo.add takes a repo by name only when a live installation reaches it', a
     await expect(add('acme/widgtes')).rejects.toThrow(
         'The Haus GitHub App cannot reach acme/widgtes. Check the name, or give the App access to it under Haus → GitHub.'
     );
+    await expect(add('ada/joural')).rejects.toThrow(
+        'The Haus GitHub App cannot reach ada/joural. Check the name'
+    );
+    expect(fixture.fake.requests).toContain('GET /repos/ada/joural');
     await expect(add('stranger/tools-2')).rejects.toThrow(
         'The Haus GitHub App cannot reach stranger/tools-2.'
     );
@@ -163,6 +173,7 @@ test('repo.add takes a repo by name only when a live installation reaches it', a
     );
     expect(await repos()).toContain('ada/journal');
     expect(await repos()).not.toContain('acme/widgtes');
+    expect(await repos()).not.toContain('ada/joural');
 });
 
 test('repo.remove drops the repo and every Device folder record without asking any Device, even an offline one', async () => {

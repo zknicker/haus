@@ -37,13 +37,13 @@ export async function addServerRepo(
             `The Haus GitHub App is not installed on any GitHub account. Install it under Haus → GitHub, then add ${repository}.`
         );
     }
-    const access = await github.accessOf(repository);
-    if (access.status === 'github-unavailable') {
+    const reach = await github.reach(repository);
+    if (reach === 'unavailable') {
         throw refused(
             `GitHub did not answer whether the Haus GitHub App reaches ${repository}. Try again shortly.`
         );
     }
-    if (access.status !== 'ready') {
+    if (reach === 'unreachable') {
         throw refused(
             `The Haus GitHub App cannot reach ${repository}. Check the name, or give the App access to it under Haus → GitHub.`
         );
