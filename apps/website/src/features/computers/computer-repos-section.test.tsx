@@ -45,7 +45,8 @@ test('Repositories lists the Repos folder, then each repo with its path from ~',
 
     expect(html).toContain('Repositories');
     expect(html).toContain('Repos folder');
-    expect(html).toContain('Default · ~/.haus/computer/servers/srv_devices/repos');
+    expect(html).toContain('Where Haus clones repos it needs.');
+    expect(html).toContain(`title="${defaultFolder}">Haus default<`);
     expect(html).toContain('>~/code/haus<');
     expect(html).toContain('>~/.haus/computer/servers/srv_devices/repos/haus/tools<');
     expect(html).not.toContain('Linked ·');
@@ -71,26 +72,35 @@ test('only a missing folder carries a chip', () => {
     ).not.toContain('chip--warning');
 });
 
-test('the attacher links checkouts; every row with an action ends in one ••• menu', () => {
+test('the attacher links checkouts and changes the Repos folder; each repo ends in one ••• menu', () => {
     const own = render({ repos: attacher });
     expect(own).toContain('Link checkouts');
-    expect(own).toContain('aria-label="Repos folder actions"');
+    expect(own).toMatch(/<button[^>]*>Change<\/button>/u);
+    expect(own).not.toContain('Repos folder actions');
     expect(own.match(/<button/gu)).toHaveLength(4);
 
     const chosen = render({
-        repos: { ...attacher, reposFolder: { kind: 'chosen', path: '/Volumes/code' } },
+        repos: { ...attacher, reposFolder: { kind: 'chosen', path: '/Users/ada/code/clones' } },
     });
-    expect(chosen).toContain('/Volumes/code');
+    expect(chosen).toContain('title="/Users/ada/code/clones">~/code/clones<');
+    expect(chosen).not.toContain('Haus default');
 
     const viewer = render({ repos: { ...attacher, canEdit: false, canRemove: false } });
     expect(viewer).not.toContain('Link checkouts');
-    expect(viewer).toContain('aria-label="Repos folder actions"');
+    expect(viewer).toContain('Haus default');
+    expect(viewer).not.toMatch(/>Change</u);
     expect(viewer).toContain('haus/haus actions');
 
     const unreported = render({
         repos: { ...attacher, canEdit: false, reposFolder: { kind: 'default', path: null } },
     });
-    expect(unreported).not.toContain('Repos folder actions');
+    expect(unreported).toMatch(/<span[^>]*>Haus default</u);
+    expect(unreported).not.toContain('title=""');
+});
+
+test('an offline Device shows the Repos folder but cannot change it', () => {
+    const html = render({ health: 'offline', repos: attacher });
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Change</u);
 });
 
 test('an offline Device keeps its folders without stale states and cannot scan', () => {

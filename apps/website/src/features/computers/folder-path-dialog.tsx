@@ -1,6 +1,7 @@
 import { Button, Form, Modal } from '@heroui/react';
 import { Folder02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { useId, useState } from 'react';
+import { CompactCodeBlock } from '../../components/code/compact-code-block.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import {
     closedFolderPathEdit,
@@ -12,11 +13,13 @@ import { FolderPathField } from './folder-path-field.tsx';
 
 interface FolderPathDialogContent {
     confirmLabel: string;
+    currentPath?: string | null;
     description: string;
     heading: string;
     initialPath: string;
     picks: boolean;
     save: (path: string) => Promise<unknown>;
+    saveDefault?: () => Promise<unknown>;
 }
 
 export function FolderPathDialog({
@@ -45,25 +48,28 @@ export function FolderPathDialog({
 
 function FolderPathForm({
     confirmLabel,
+    currentPath,
     description,
     heading,
     initialPath,
     onClose,
     picks,
     save,
+    saveDefault,
 }: FolderPathDialogContent & { onClose: () => void }) {
     const formId = useId();
     const [edit, setEdit] = useState(() =>
         folderPathEdit(closedFolderPathEdit, { path: initialPath, type: 'open' })
     );
     const step = (event: FolderPathEvent) => setEdit((current) => folderPathEdit(current, event));
-    const submit = () => {
-        const next = folderPathEdit(edit, { type: 'submit' });
+    const submit = (event: 'submit' | 'use-default') => {
+        const next = folderPathEdit(edit, { type: event });
         setEdit(next);
         if (next.kind !== 'saving') {
             return;
         }
-        save(next.path).then(
+        const saving = next.choice === 'default' && saveDefault ? saveDefault() : save(next.path);
+        saving.then(
             () => {
                 step({ type: 'saved' });
                 onClose();
@@ -76,6 +82,7 @@ function FolderPathForm({
         );
     };
     const path = edit.kind === 'closed' ? '' : edit.path;
+    const savingChoice = edit.kind === 'saving' ? edit.choice : null;
 
     return (
         <>
@@ -86,18 +93,25 @@ function FolderPathForm({
                 <Modal.Heading>{heading}</Modal.Heading>
                 <p>{description}</p>
             </Modal.Header>
-            <Modal.Body>
+            <Modal.Body className="flex flex-col gap-4">
+                {currentPath ? (
+                    <CompactCodeBlock
+                        code={currentPath}
+                        copyLabel="Copy path"
+                        label="Current folder"
+                    />
+                ) : null}
                 <Form
                     id={formId}
                     onSubmit={(event) => {
                         event.preventDefault();
-                        submit();
+                        submit('submit');
                     }}
                 >
                     <FolderPathField
                         error={folderPathError(edit)}
                         isDisabled={edit.kind === 'saving'}
-                        label="Folder"
+                        label={currentPath ? 'New folder' : 'Folder'}
                         onChange={(next) => step({ path: next, type: 'change' })}
                         path={path}
                         picks={picks}
@@ -105,13 +119,23 @@ function FolderPathForm({
                 </Form>
             </Modal.Body>
             <Modal.Footer>
-                <Button isDisabled={edit.kind === 'saving'} onPress={onClose} variant="secondary">
+                {saveDefault ? (
+                    <Button
+                        isDisabled={savingChoice === 'path'}
+                        isPending={savingChoice === 'default'}
+                        onPress={() => submit('use-default')}
+                        variant="secondary"
+                    >
+                        Use default
+                    </Button>
+                ) : null}
+                <Button isDisabled={savingChoice !== null} onPress={onClose} variant="secondary">
                     Cancel
                 </Button>
                 <Button
                     form={formId}
-                    isDisabled={path.trim().length === 0}
-                    isPending={edit.kind === 'saving'}
+                    isDisabled={path.trim().length === 0 || savingChoice === 'default'}
+                    isPending={savingChoice === 'path'}
                     type="submit"
                 >
                     {confirmLabel}
