@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.12.1 - 2026-11-30
+
+- 31.12.1 publishes what 31.12.0 planned. 31.12.0's Haus Computer job failed on a flaky test before it published anything, so none of v31.12.0 reached anyone and its notes below describe this release.
+- Server 30.8.0, Haus Computer 27.2.1 and Haus Agent 18.7.1 publish together. Haus Agent 18.7.1 is the 18.7.0 that v31.12.0 describes, under a new number. No database migration. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.12.0 - 2026-11-30
 
 - Settings → GitHub now holds the Server's repos, one section per GitHub organization, and Settings → Repositories opens it. Each organization has Add repository, which picks from that organization's repos, and a ••• menu with Manage access on GitHub and Unlink. Add organization in the Account section installs the Haus GitHub App on another organization or links one already installed.
