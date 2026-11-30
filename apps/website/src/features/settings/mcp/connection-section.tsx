@@ -37,7 +37,7 @@ export function ConnectionSection({
                     {icon ? (
                         <Icon
                             aria-hidden="true"
-                            className="text-muted me-2 inline-block align-middle"
+                            className="text-muted me-2 inline-block align-[-0.125em]"
                             icon={icon}
                             size={16}
                         />
