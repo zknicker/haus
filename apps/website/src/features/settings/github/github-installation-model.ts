@@ -115,11 +115,11 @@ const refusalNotices: Record<string, Omit<GithubSetupNotice, 'status'>> = {
     },
 };
 
-/** What the setup redirect's outcome means, in the connection page's words. */
+/** What the setup redirect's outcome means, in the GitHub page's words. */
 export function githubSetupNotice(outcome: string): GithubSetupNotice {
     if (outcome === 'bound') {
         return {
-            description: 'Captains with access to this connection can use it now.',
+            description: 'Haus can clone and push to the repositories it reaches now.',
             status: 'success',
             title: 'Installation added',
         };

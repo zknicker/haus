@@ -1,0 +1,135 @@
+import {
+    type ComputerRepoScan,
+    type RepoLinkOutcome,
+    type RepoScanCheckout,
+    repoFolderPathSchema,
+} from '@haus/api';
+
+export type LinkCheckouts =
+    | { invalid: string | null; kind: 'choose'; path: string }
+    | { kind: 'scanning'; path: string }
+    | { kind: 'results'; scan: ComputerRepoScan; selected: readonly string[] }
+    | { kind: 'linking'; scan: ComputerRepoScan; selected: readonly string[] }
+    | { kind: 'linked'; outcomes: readonly RepoLinkOutcome[] }
+    | {
+          back: Extract<LinkCheckouts, { kind: 'choose' | 'results' }>;
+          kind: 'failed';
+          message: string;
+      };
+
+export type LinkCheckoutsEvent =
+    | { path: string; type: 'change' }
+    | { type: 'scan' }
+    | { canAddToServer: boolean; scan: ComputerRepoScan; type: 'scanned' }
+    | { selected: readonly string[]; type: 'select' }
+    | { type: 'link' }
+    | { outcomes: readonly RepoLinkOutcome[]; type: 'linked' }
+    | { message: string; type: 'failed' }
+    | { type: 'back' };
+
+export const startLinkCheckouts: LinkCheckouts = { invalid: null, kind: 'choose', path: '' };
+
+export function linkCheckouts(state: LinkCheckouts, event: LinkCheckoutsEvent) {
+    let next = state;
+    if (event.type === 'change' && state.kind === 'choose') {
+        next = { invalid: null, kind: 'choose', path: event.path };
+    }
+    if (event.type === 'scan' && state.kind === 'choose') {
+        const parsed = repoFolderPathSchema.safeParse(state.path);
+        next = parsed.success
+            ? { kind: 'scanning', path: parsed.data }
+            : { ...state, invalid: 'Enter the folder’s full path, starting with /.' };
+    }
+    if (event.type === 'scanned' && state.kind === 'scanning') {
+        const selected = event.scan.checkouts
+            .filter((checkout) => checkoutLink(checkout, event.canAddToServer).selectable)
+            .map((checkout) => checkout.path);
+        next = { kind: 'results', scan: event.scan, selected };
+    }
+    if (event.type === 'select' && state.kind === 'results') {
+        next = { ...state, selected: event.selected };
+    }
+    if (event.type === 'link' && state.kind === 'results' && state.selected.length > 0) {
+        next = { kind: 'linking', scan: state.scan, selected: state.selected };
+    }
+    if (event.type === 'linked' && state.kind === 'linking') {
+        next = { kind: 'linked', outcomes: event.outcomes };
+    }
+    if (event.type === 'failed' && state.kind === 'scanning') {
+        next = {
+            back: { invalid: null, kind: 'choose', path: state.path },
+            kind: 'failed',
+            message: event.message,
+        };
+    }
+    if (event.type === 'failed' && state.kind === 'linking') {
+        next = {
+            back: { kind: 'results', scan: state.scan, selected: state.selected },
+            kind: 'failed',
+            message: event.message,
+        };
+    }
+    if (event.type === 'back' && state.kind === 'failed') {
+        next = state.back;
+    }
+    if (event.type === 'back' && state.kind === 'results') {
+        next = { invalid: null, kind: 'choose', path: state.scan.path };
+    }
+    return next;
+}
+
+export type CheckoutLink =
+    | { kind: 'linkable'; selectable: true }
+    | { kind: 'adds-to-server'; selectable: true }
+    | { kind: 'already-linked'; selectable: false }
+    | { kind: 'conflict'; path: string; selectable: false; what: 'Haus clone' | 'linked checkout' }
+    | { kind: 'not-on-server'; selectable: false };
+
+export function checkoutLink(checkout: RepoScanCheckout, canAddToServer: boolean) {
+    let link: CheckoutLink = { kind: 'linkable', selectable: true };
+    if (checkout.deviceFolder) {
+        link =
+            checkout.deviceFolder.path === checkout.path
+                ? { kind: 'already-linked', selectable: false }
+                : {
+                      kind: 'conflict',
+                      path: checkout.deviceFolder.path,
+                      selectable: false,
+                      what:
+                          checkout.deviceFolder.kind === 'haus-clone'
+                              ? 'Haus clone'
+                              : 'linked checkout',
+                  };
+    } else if (!checkout.onServer) {
+        link = canAddToServer
+            ? { kind: 'adds-to-server', selectable: true }
+            : { kind: 'not-on-server', selectable: false };
+    }
+    return link;
+}
+
+export function checkoutLinkText(link: CheckoutLink, repository: string) {
+    switch (link.kind) {
+        case 'linkable':
+            return null;
+        case 'adds-to-server':
+            return `Adds ${repository} to Haus`;
+        case 'already-linked':
+            return 'Already linked';
+        case 'conflict':
+            return `This device already has a ${link.what} of it at ${link.path}`;
+        case 'not-on-server':
+            return 'Not on this Server. An Owner or Admin adds it.';
+    }
+}
+
+export function linkOutcomeText(outcome: RepoLinkOutcome) {
+    switch (outcome.status) {
+        case 'linked':
+            return outcome.addedToServer ? 'Linked and added to Haus' : 'Linked';
+        case 'unchanged':
+            return 'Already linked';
+        case 'refused':
+            return outcome.message;
+    }
+}
