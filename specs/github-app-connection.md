@@ -76,7 +76,7 @@ Triggers cover that need. The MCP client would forward the resource's advertised
 so the OAuth provider strips `scope` from the authorization URL for a configured client without
 one.
 
-Server-side GitHub reads (owner checks, repository access, pickers) use the stored user token and
+Server-side GitHub reads (owner checks, repository access, the Trigger repository picker) use the stored user token and
 refresh it once when GitHub answers 401 (`github/user-token.ts`); a rejected refresh is
 `github_sign_in_required`. GitHub rotates the refresh token on every use, so the MCP OAuth provider
 re-reads stored tokens per request and a refresh on either path reaches the other. Concurrent
@@ -323,8 +323,8 @@ id, and a Server repo is only an `owner/name`. A minted token is cached like the
 so `ready` can lag a revoked selection by up to an hour; `app-needs-access` is never cached, so
 Recheck after granting answers at once. `repo.list` also carries the Server's GitHub facts
 (`not-connected`, or `connected` with whether any installation is live) for one page-level banner.
-`repo.add` adds a repo by name only when the App reaches it (`ready`), and `repo.reachable` lists
-what the App's live installations reach for the Add repository picker
+`repo.add` adds a repo by name only when the owner's installation token reads it (`GET /repos/{owner}/{name}`), so an all-repositories installation still refuses a typo, and `repo.reachable` lists
+what the App's live installations reach (`GET /installation/repositories` with each installation's token, not the connected person's view) for the Add repository picker
 ([Projects API](../docs/api/projects.md#repos-and-repo-folders)).
 
 **Haus → Repositories** and **Haus → GitHub** are the settings homes

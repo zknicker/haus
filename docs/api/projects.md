@@ -74,9 +74,9 @@ text a person can read.
 | Procedure | Who | Does |
 | --- | --- | --- |
 | `repo.list` (query) | any member | `{ canManage, github, repos }`: the Server's GitHub facts (`not-connected`, or `connected` with `hasLiveInstallation`), and per repo the App's access and each Device folder with its kind and state (null while the Device is offline) |
-| `repo.reachable` (query) | Owner, Admin | The repos the App's active installations reach, filtered by `query`, each with `onServer` and `private`; `truncated` past 500. `github-not-connected`, `no-installation` and `github-unavailable` are results, not errors |
-| `repo.add` | Owner, Admin | Adds `owner/name` with no Device involved; `added: false` when already listed. Refuses `failed` when GitHub is not connected, no installation is live, or the App cannot reach the repo, so a typo adds nothing |
-| `repo.remove` | Owner, Admin | Drops the repo and every Device's folder record for it. It never contacts a Device and never waits for one; files stay on disk |
+| `repo.reachable` (query) | Owner, Admin | The repos the App's active installations reach (`GET /installation/repositories` with each installation's token, not the connected person's view), filtered by `query`, each with `onServer` and `private`; `truncated` past 500. `github-not-connected`, `no-installation` and `github-unavailable` are results, not errors |
+| `repo.add` | Owner, Admin | Adds `owner/name` with no Device involved; `added: false` when already listed. Refuses `failed` when GitHub is not connected, no installation is live, GitHub does not answer, or the owner's installation cannot read the repo (`GET /repos/{owner}/{name}` with its token), so a typo adds nothing even on an all-repositories installation |
+| `repo.remove` | Owner, Admin | Drops the repo and every Device's folder record for it. It never contacts a Device, so it neither waits for an offline one nor checks for Haus worktrees; files and worktrees stay on disk, and a later checkout or git credential request for the repo is refused until it is added again |
 
 `repo.add` and `repo.remove` publish `repo.onUpdated`; `repo.remove` also publishes
 `computer.updated` for each Device that held a folder.

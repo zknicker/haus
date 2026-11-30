@@ -50,11 +50,14 @@ Each fact has one home.
 
 2. **Repositories is what Haus knows.** The Server's list of GitHub `owner/name` stays
    Server-wide, not per Project. Owners and Admins add a repo by name from a picker of what the
-   App's live installations reach (`repo.reachable`), with no Device involved, and remove one
-   (`repo.remove`). Adding refuses a repo no live installation reaches, so a typo adds nothing.
-   Removing takes the repo and every Device's folder record for it off the list, leaves files on
-   disk, and refuses while a Haus worktree of one of its folders exists, as removing one folder
-   does. The page shows one banner for Server-wide problems (GitHub not connected, no
+   App's live installations reach (`repo.reachable`, read with installation tokens, not the
+   connected person's own view), with no Device involved, and remove one (`repo.remove`). Adding
+   reads the repo on GitHub as the owner's installation and refuses one it cannot read, so a typo
+   adds nothing, even on an all-repositories installation. Removing takes the repo and every
+   Device's folder record for it off the list and leaves files on disk. It never contacts a Device,
+   so it neither waits for an offline one nor checks for Haus worktrees; a Task already working in
+   the repo keeps its worktree, and its next checkout or git credential request is refused until
+   the repo is added again. The page shows one banner for Server-wide problems (GitHub not connected, no
    installation, the App cannot reach K repos, GitHub unavailable), a subtitle per row naming the
    Devices that hold it or "cloned when needed", and a chip only on a repo with its own problem.
    No row has a Connect button.
