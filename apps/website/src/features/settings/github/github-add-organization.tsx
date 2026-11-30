@@ -1,4 +1,6 @@
-import { Button, Description, Dropdown, Label } from '@heroui/react';
+import { Button, Description, Dropdown, Label, Tooltip } from '@heroui/react';
+import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { Icon } from '../../../components/ui/icon.tsx';
 import { useGithubBindInstallation } from '../../../hooks/github/use-github-bind-installation.ts';
 import { useGithubInstallCandidates } from '../../../hooks/github/use-github-install-candidates.ts';
 import { useGithubStartInstall } from '../../../hooks/github/use-github-start-install.ts';
@@ -17,26 +19,36 @@ export function GithubAddOrganization({
 
     if (candidates.length === 0) {
         return (
-            <Button
-                isPending={startInstall.isPending}
-                onPress={() => void startInstall.start()}
-                size="sm"
-                variant="secondary"
-            >
-                Add organization
-            </Button>
+            <Tooltip delay={0}>
+                <Button
+                    aria-label="Add organization"
+                    isIconOnly
+                    isPending={startInstall.isPending}
+                    onPress={() => void startInstall.start()}
+                    size="sm"
+                    variant="secondary"
+                >
+                    <Icon aria-hidden="true" icon={Add01Icon} size={16} />
+                </Button>
+                <Tooltip.Content>Add organization</Tooltip.Content>
+            </Tooltip>
         );
     }
 
     return (
         <Dropdown>
-            <Button
-                isPending={startInstall.isPending || bind.isPending}
-                size="sm"
-                variant="secondary"
-            >
-                Add organization
-            </Button>
+            <Tooltip delay={0}>
+                <Button
+                    aria-label="Add organization"
+                    isIconOnly
+                    isPending={startInstall.isPending || bind.isPending}
+                    size="sm"
+                    variant="secondary"
+                >
+                    <Icon aria-hidden="true" icon={Add01Icon} size={16} />
+                </Button>
+                <Tooltip.Content>Add organization</Tooltip.Content>
+            </Tooltip>
             <Dropdown.Popover placement="bottom end">
                 <Dropdown.Menu>
                     {candidates.map((candidate) => (

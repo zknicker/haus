@@ -85,7 +85,9 @@ test('repos sit under their account by name alone, with one chip for the one tha
     expect(html).not.toContain('Cloned when needed');
     expect(html).not.toContain('nstallation');
     expect(html).toContain('aria-label="acme actions"');
-    expect(html).toContain('Add repository');
+    expect(html.indexOf('aria-label="acme actions"')).toBeLessThan(
+        html.indexOf('aria-label="Add repository to acme"')
+    );
 });
 
 test('a repo whose account has no installation lands in its own section that states it once', () => {
@@ -93,7 +95,7 @@ test('a repo whose account has no installation lands in its own section that sta
 
     expect(html).toContain('>scenic<');
     expect(html.match(/isn’t installed on this account/gu)).toHaveLength(1);
-    expect(html).toContain('Install on GitHub');
+    expect(html).toContain('>Install<');
     expect(html.indexOf('>scenic<')).toBeGreaterThan(html.indexOf('>acme<'));
 });
 
@@ -117,7 +119,7 @@ test('members read the repos; Owners and Admins add, link and remove', () => {
     expect(member).not.toContain('acme actions');
 
     const admin = render({ canManage: true, installations: [acme], list });
-    expect(admin).toContain('Add organization');
+    expect(admin).toContain('aria-label="Add organization"');
     expect(admin).toContain('aria-label="acme/site actions"');
 });
 

@@ -1,7 +1,7 @@
 import type { GithubInstallation } from '@haus/api';
 import { ItemCardGroup } from '@heroui-pro/react';
-import { Button, Dropdown, Label, Separator } from '@heroui/react';
-import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Button, Dropdown, Label, Separator, Tooltip } from '@heroui/react';
+import { Add01Icon, Building06Icon, MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Fragment } from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useGithubStartInstall } from '../../../hooks/github/use-github-start-install.ts';
@@ -44,6 +44,7 @@ export function GithubOrgSectionView({
             }
             count={section.repos.length > 0 ? section.repos.length : undefined}
             description={githubOrgIssueText(section, connectionId !== null)}
+            icon={Building06Icon}
             title={section.owner}
         >
             <ItemCardGroup>
@@ -85,11 +86,6 @@ function HeaderActions({
     const { installation, owner } = section;
     return (
         <div className="flex items-center gap-1">
-            {section.issue === 'suspended' ? null : (
-                <Button onPress={() => actions.addRepository(owner)} size="sm" variant="secondary">
-                    Add repository
-                </Button>
-            )}
             <Dropdown>
                 <Button aria-label={`${owner} actions`} isIconOnly size="sm" variant="ghost">
                     <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
@@ -120,6 +116,20 @@ function HeaderActions({
                     </Dropdown.Menu>
                 </Dropdown.Popover>
             </Dropdown>
+            {section.issue === 'suspended' ? null : (
+                <Tooltip delay={0}>
+                    <Button
+                        aria-label={`Add repository to ${owner}`}
+                        isIconOnly
+                        onPress={() => actions.addRepository(owner)}
+                        size="sm"
+                        variant="secondary"
+                    >
+                        <Icon aria-hidden="true" icon={Add01Icon} size={16} />
+                    </Button>
+                    <Tooltip.Content>Add repository</Tooltip.Content>
+                </Tooltip>
+            )}
         </div>
     );
 }
@@ -133,7 +143,7 @@ function InstallButton({ connectionId, serverId }: { connectionId: string; serve
             size="sm"
             variant="secondary"
         >
-            Install on GitHub
+            Install
         </Button>
     );
 }

@@ -143,7 +143,7 @@ export function ComputerRepoFolderRow({
                     )
                 }
                 open={dialog === 'remove-clone'}
-                path={description}
+                path={folder.path}
                 repository={folder.repository}
             />
         </>

@@ -1,8 +1,10 @@
+import { CompactCodeBlock } from '../../../components/code/compact-code-block.tsx';
+
 export function SettingsDialogSubject({ name, path }: { name: string; path?: string }) {
     return (
-        <div className="mb-2 flex min-w-0 flex-col" data-selectable-text="">
+        <div className="mb-2 flex min-w-0 flex-col gap-2" data-selectable-text="">
             <span className="text-foreground font-medium break-all">{name}</span>
-            {path ? <span className="text-muted font-mono text-xs break-all">{path}</span> : null}
+            {path ? <CompactCodeBlock code={path} copyLabel="Copy path" label="Path" /> : null}
         </div>
     );
 }
