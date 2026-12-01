@@ -186,13 +186,17 @@ have to remember to read it:
   into a note, stale lines merged or dropped, words left whole). Delivery is capped at 16,000
   characters: a longer file is cut at a line boundary under the cap as a last safety, with a
   notice saying so and asking for a rewrite now. A short tidy pass with its own prompt
-  (`renderMemoryTidyPrompt`) keeps the file an index (ADR 0065).
+  (`renderMemoryTidyPrompt`) keeps the file an index (ADR 0065). It runs when the session
+  compacts or the file first crosses 12,000 characters, at most once a day, only while the
+  Agent is idle, in a throwaway session with no chat history; it leaves one Activity row with its
+  summary ([inbox.md](inbox.md#memory-tidies)).
 - A memory receipt (a content digest) advances only after a turn that carried the
   file or whose own edits produced the current content, and it resets on a fresh session or a
   compacted turn, so the next turn carries the file again.
 
 There is no managed `NOTES.md`, `SOUL.md`, injected core-memory section, automatic extraction
-pipeline, Computer-run memory rewrite, nightly dream, or separate Wiki primitive.
+pipeline, scheduled memory rewrite or nightly dream, diff view of a tidy, or separate Wiki
+primitive.
 
 The Server-owned description is the Agent's role line. How it talks comes from
 the house `## Personality` every Agent shares, plus an optional Server-owned
