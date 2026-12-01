@@ -1998,9 +1998,18 @@ export interface components {
         AgentTaskSingleResponse: {
             task: components["schemas"]["AgentTaskRow"];
         };
+        AgentTaskStartRequest: components["schemas"]["AgentTaskStartBriefRequest"] | components["schemas"]["AgentTaskStartDraftRequest"];
+        /** @description Starts the brief and flags a freshness hold in `target` saved, with their request id. It passes the freshness hold again. */
+        AgentTaskStartDraftRequest: {
+            /** @constant */
+            sendDraft: true;
+            target: string;
+        };
         /** @description A Captain starts crew in its home Project (ADR 0062). The brief posts as the Task's first message, authored by the Captain, and is queued as its first turn. */
-        AgentTaskStartRequest: {
+        AgentTaskStartBriefRequest: {
             brief: string;
+            /** @constant */
+            sendDraft?: false;
             /** @description A Message in `target` that becomes the Task's origin. */
             from?: string;
             /** @description An open Issue in the Captain's home Project, assigned to the caller or nobody. It is linked and assigned to the Task; its state never changes. */

@@ -91,6 +91,8 @@ export const taskStartRequestIdSchema = z.string().trim().min(1).max(128);
 /** A model the Server's model logins run, by id; the harness follows the model. */
 export const taskModelSchema = z.string().trim().min(1).max(128);
 
+const agentTaskStartTargetSchema = z.string().trim().min(1).max(200);
+
 /**
  * `task.start`: a person starts a Task in a Project (ADR 0062). The prompt is its first message.
  * The Machine defaults to the Project's default Machine, and the title to a summary of the
@@ -116,8 +118,10 @@ export const taskStartInputSchema = z
  * `from` a message there that becomes the origin. `machine` and `model` default to the
  * Captain's crew Machine and crew model, then the Project's default Machine and the Captain's
  * own model. `issue` links and assigns that Issue to the Task without changing its state.
+ * A start the freshness hold in `target` stops is saved; `sendDraft` starts that saved brief with
+ * its saved flags and request id.
  */
-export const agentTaskStartInputSchema = z
+const agentTaskStartBriefSchema = z
     .object({
         brief: taskBriefSchema,
         from: idSchema.optional(),
@@ -132,7 +136,8 @@ export const agentTaskStartInputSchema = z
             .regex(/^[\w.-]+\/[\w.-]+$/u, 'Name the repo as owner/name.')
             .optional(),
         requestId: taskStartRequestIdSchema.optional(),
-        target: z.string().trim().min(1).max(200).optional(),
+        sendDraft: z.literal(false).optional(),
+        target: agentTaskStartTargetSchema.optional(),
         title: taskTitleSchema.optional(),
     })
     .strict()
@@ -144,6 +149,15 @@ export const agentTaskStartInputSchema = z
         message: 'Name the repo of the `ref` with `repo`.',
         path: ['repo'],
     });
+
+const agentTaskStartDraftSchema = z
+    .object({ sendDraft: z.literal(true), target: agentTaskStartTargetSchema })
+    .strict();
+
+export const agentTaskStartInputSchema = z.discriminatedUnion('sendDraft', [
+    agentTaskStartDraftSchema,
+    agentTaskStartBriefSchema,
+]);
 
 export type AgentTaskStartInput = z.infer<typeof agentTaskStartInputSchema>;
 export type TaskStartInput = z.infer<typeof taskStartInputSchema>;

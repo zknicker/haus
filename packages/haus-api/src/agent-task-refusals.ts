@@ -12,6 +12,7 @@ import * as z from 'zod';
  * - `TASK_PROJECT_ARCHIVED`: a Task was restored while its Project is archived (ADR 0062).
  * - `TASK_ARCHIVED`: a Task sent to an archived Task; only people and Captains bring one back.
  * - `TASK_START_NOT_CAPTAIN`: an agent other than a Captain started a Task.
+ * - `TASK_START_DRAFT_NOT_FOUND`: `sendDraft` named a target with no saved held start.
  */
 export const agentTaskRefusalCodes = [
     'TASK_PROJECT_NOT_HOME',
@@ -19,6 +20,7 @@ export const agentTaskRefusalCodes = [
     'TASK_PROJECT_ARCHIVED',
     'TASK_ARCHIVED',
     'TASK_START_NOT_CAPTAIN',
+    'TASK_START_DRAFT_NOT_FOUND',
 ] as const;
 
 export const agentTaskRefusalCodeSchema = z.enum(agentTaskRefusalCodes);

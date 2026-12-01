@@ -12,11 +12,9 @@ import { archiveTask, unarchiveTask } from '../tasks/task-archive.ts';
 import { findTaskByRef } from '../tasks/task-list.ts';
 import { startCrewTask } from '../tasks/task-start.ts';
 import type { TaskWriteResult } from '../tasks/task-write-result.ts';
-import { resolveAgentMessage } from './message-read.ts';
-import { resolveAgentTarget } from './resolve-target.ts';
-import { readFreshnessHold } from './send-hold.ts';
 import { agentActor } from './task-refs.ts';
 import { agentTaskWrite, withImplicitVersion } from './task-route-shell.ts';
+import { holdTaskStart, resolveTaskStartRequest } from './task-start-hold.ts';
 
 export function registerAgentTaskPlaceRoutes(
     app: FastifyInstance,
@@ -34,35 +32,17 @@ export function registerAgentTaskPlaceRoutes(
         db,
         { body: agentTaskStartInputSchema, path: '/api/agent/tasks/start' },
         async (runner, input) => {
-            const targetChatId = input.target
-                ? await resolveAgentTarget(db, runner, input.target)
-                : null;
-            const origin =
-                input.from && targetChatId
-                    ? {
-                          chatId: targetChatId,
-                          messageId: (await resolveAgentMessage(db, runner, input.from)).id,
-                      }
-                    : null;
+            const { start, targetChatId } = await resolveTaskStartRequest(db, runner, input);
             const started = await startCrewTask(
                 db,
                 { agentDelivery, catalog: options.catalog },
                 {
-                    brief: input.brief,
+                    ...start,
                     captainId: runner.agentId,
-                    hold: (tx, chatId) => readFreshnessHold(tx, runner, chatId),
-                    ...(input.issue === undefined ? {} : { issue: input.issue }),
-                    ...(input.machine === undefined ? {} : { machine: input.machine }),
-                    ...(input.model === undefined ? {} : { model: input.model }),
-                    origin,
-                    ...(input.repo === undefined
-                        ? {}
-                        : { repo: { name: input.repo, ref: input.ref ?? null } }),
-                    ...(input.requestId === undefined ? {} : { requestId: input.requestId }),
+                    hold: (tx, chatId) => holdTaskStart(tx, runner, chatId, start),
                     runId: runner.runId,
                     serverId: runner.serverId,
                     targetChatId,
-                    ...(input.title === undefined ? {} : { title: input.title }),
                 }
             );
             if (started.kind === 'held') {

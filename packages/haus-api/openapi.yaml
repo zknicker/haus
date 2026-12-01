@@ -3081,6 +3081,20 @@ components:
         task:
           $ref: '#/components/schemas/AgentTaskRow'
     AgentTaskStartRequest:
+      oneOf:
+        - $ref: '#/components/schemas/AgentTaskStartBriefRequest'
+        - $ref: '#/components/schemas/AgentTaskStartDraftRequest'
+    AgentTaskStartDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [sendDraft, target]
+      description: >-
+        Starts the brief and flags a freshness hold in `target` saved, with their request id. It
+        passes the freshness hold again.
+      properties:
+        sendDraft: { const: true }
+        target: { type: string, minLength: 1, maxLength: 200 }
+    AgentTaskStartBriefRequest:
       type: object
       additionalProperties: false
       required: [brief]
@@ -3089,6 +3103,7 @@ components:
         message, authored by the Captain, and is queued as its first turn.
       properties:
         brief: { type: string, minLength: 1, maxLength: 20000 }
+        sendDraft: { const: false }
         from:
           type: string
           minLength: 1
@@ -3169,7 +3184,9 @@ components:
               $ref: '#/components/schemas/AgentTaskRow'
         - type: object
           required: [state, newMessageCount, shownMessages]
-          description: A freshness hold in `target`; nothing was recorded.
+          description: >-
+            A freshness hold in `target`. No Task started; the brief and flags are saved for
+            `sendDraft`.
           properties:
             state: { const: held }
             formalMentionCount: { type: integer, minimum: 0 }

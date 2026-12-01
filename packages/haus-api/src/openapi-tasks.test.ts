@@ -60,6 +60,10 @@ test('Agent API starts crew with a brief and archives it', () => {
     expect(validate('AgentTaskStartRequest', start)).toBe(true);
     expect(validate('AgentTaskStartRequest', { ...start, state: 'open' })).toBe(false);
     expect(validate('AgentTaskStartRequest', { target: '#security', title: 'Rotate' })).toBe(false);
+    const draft = { sendDraft: true, target: '#security' };
+    expect(validate('AgentTaskStartRequest', draft)).toBe(true);
+    expect(validate('AgentTaskStartRequest', { ...draft, brief: 'Rotate the key.' })).toBe(false);
+    expect(validate('AgentTaskStartRequest', { sendDraft: true })).toBe(false);
     const started = { state: 'started', target: 'task:k3mq7xta', task };
     expect(validate('AgentTaskStartResponse', started)).toBe(true);
     expect(validate('AgentTaskStartResponse', { ...started, target: 'task:SEC-12' })).toBe(false);
