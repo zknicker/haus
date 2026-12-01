@@ -107,7 +107,6 @@ export function createClaudeHarness(options: {
     const driver = (launch: RuntimeLaunch) => ({
         bootstrapFingerprint,
         harness: 'claude-agent-sdk' as const,
-        instructionsOnResume: 'launched' as const,
         async openSession({ onSlotWait, resumeFrom, signal }: OpenSessionOptions) {
             signal?.throwIfAborted();
             const connection = await connect(launch, resumeFrom, signal, onSlotWait);

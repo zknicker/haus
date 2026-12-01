@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { RunnerModelConnection } from '@haus/api';
-import { claudeLaunchFacts, claudeLaunchKey } from './claude-launch.ts';
+import { claudeLaunchFacts, claudeLaunchKey, claudeQueryOptions } from './claude-launch.ts';
 
 const plan: RunnerModelConnection = {
     credential: { kind: 'setup-token', token: 'sk-ant-oat01-first' },
@@ -42,6 +42,19 @@ describe('Claude launch per connection', () => {
 
         expect(key({ ...plan })).toBe(key(plan));
         expect(new Set([key(plan), key(rotated), key({ ...plan, id: 'mc_other' })]).size).toBe(3);
+    });
+
+    test('changed instructions relaunch the warm session on an unrecorded system prompt', () => {
+        const facts = claudeLaunchFacts(launch(plan), 'fingerprint');
+        const renamed = { ...facts, instructions: 'You are Blippy, renamed.\n' };
+
+        expect(claudeLaunchKey(renamed)).not.toBe(claudeLaunchKey(facts));
+        expect(
+            claudeQueryOptions(renamed, { cwd: '/home', resume: 'native-1', sessionId: 'native-1' })
+        ).toMatchObject({
+            resume: 'native-1',
+            systemPrompt: { prompt: 'You are Blippy, renamed.\n', snapshot: false, type: 'custom' },
+        });
     });
 
     test('a Claude run refuses a connection that is not a setup-token', () => {

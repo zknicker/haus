@@ -32,7 +32,6 @@ export type RuntimeDriverFactory = (launch: RuntimeLaunch) => RuntimeDriver;
 export interface RuntimeDriver {
     bootstrapFingerprint(signal?: AbortSignal): Promise<string>;
     readonly harness: HarnessId;
-    readonly instructionsOnResume: 'current' | 'launched';
     openSession(options: OpenSessionOptions): Promise<RuntimeSession>;
 }
 

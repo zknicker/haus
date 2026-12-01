@@ -10,7 +10,6 @@ import type { inboxStore } from './inbox-store.ts';
 import {
     composeInstructions,
     composeTurnPrompt,
-    planInstructionsUpdate,
     planMemoryDelivery,
     sessionAfterTurn,
 } from './instructions.ts';
@@ -107,11 +106,6 @@ export async function runTurn(input: RunTurnInput) {
         })
     );
     const session = resolveTurnSession(await readAgentSession(input.agentDir), assigned);
-    const plan = planInstructionsUpdate({
-        composed,
-        isResume: live.isResume && driver.instructionsOnResume === 'launched',
-        session,
-    });
     const memory = planMemoryDelivery({
         content: context.memory,
         isResume: live.isResume,
@@ -124,11 +118,9 @@ export async function runTurn(input: RunTurnInput) {
     });
     const record = async (outcome: 'completed' | 'failed' | 'interrupted', compacted: boolean) => {
         const recorded = sessionAfterTurn({
-            composedFingerprint: composed.fingerprint,
             memory,
             nativeSessionId: live.sessionId,
             outcome,
-            plan,
             rules,
             session,
             turn: { bootstrapFingerprint, compacted },
@@ -167,7 +159,6 @@ export async function runTurn(input: RunTurnInput) {
     try {
         turn = await live.startTurn({
             prompt: composeTurnPrompt({
-                instructions: plan,
                 memoryBlock: memory.block,
                 rulesBlock: rules.block,
                 skillNotice: context.skillNotice,
