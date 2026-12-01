@@ -57,6 +57,7 @@ function defaultDeps() {
     const deps: TaskDeps = {
         client: createAgentApiClient(),
         readStdin: readAgentStdin,
+        stdinIsTty: Boolean(process.stdin.isTTY),
         write: (text) => process.stdout.write(text),
     };
     return deps;

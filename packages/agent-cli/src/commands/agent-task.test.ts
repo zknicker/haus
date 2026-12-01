@@ -42,7 +42,7 @@ test('start sends the brief from stdin and says who sees the Task, never that it
     );
 });
 
-test('a held start shows the newer messages and records nothing', async () => {
+test('a held start says its brief is saved and how to start it, revise it, or let it go', async () => {
     const { lines, run } = harness(() => ({
         formalMentionCount: 0,
         newMessageCount: 1,
@@ -53,7 +53,74 @@ test('a held start shows the newer messages and records nothing', async () => {
 
     await run(runTaskStart, args({ values: { '--target': '#security' } }));
 
-    expect(lines.join('')).toContain('The Task was not started: nothing was recorded.');
+    expect(lines.join('')).toBe(
+        [
+            'Freshness hold: showing latest 0 of 1 newer messages.',
+            'The Task was not started; its brief and flags are saved as a draft. Review this context.',
+            '',
+            '',
+            'Choose one path:',
+            '- If what you just read settles the request (for example, someone already did it, or it was called off), start nothing.',
+            '- Revise: run haus task start again with the new brief and flags; it replaces the saved draft.',
+            '- Start unchanged: haus task start --send-draft --target "#security"',
+            '',
+        ].join('\n')
+    );
+});
+
+test('--send-draft starts the saved draft by its target alone', async () => {
+    const { calls, lines, run } = harness(() => started, '');
+
+    await run(
+        runTaskStart,
+        args({ flags: { '--send-draft': true }, values: { '--target': '#security' } })
+    );
+
+    expect(calls.map((call) => call.input?.body)).toEqual([
+        { sendDraft: true, target: '#security' },
+    ]);
+    expect(lines.join('')).toContain(
+        'It started from the saved draft: the same brief, flags, and request id.'
+    );
+});
+
+test('--send-draft from an interactive terminal never waits on stdin', async () => {
+    const { calls, run } = harness(() => started, null);
+
+    await run(
+        runTaskStart,
+        args({ flags: { '--send-draft': true }, values: { '--target': '#security' } })
+    );
+
+    expect(calls.map((call) => call.input?.body)).toEqual([
+        { sendDraft: true, target: '#security' },
+    ]);
+});
+
+test('--send-draft refuses a brief or start flags of its own before asking the Server', async () => {
+    const draft = (values: Record<string, string>, stdin = '') => {
+        const { calls, run } = harness(() => started, stdin);
+        return {
+            calls,
+            result: run(
+                runTaskStart,
+                args({
+                    flags: { '--send-draft': true },
+                    values: { '--target': '#security', ...values },
+                })
+            ),
+        };
+    };
+    const flagged = draft({ '--title': 'New title' });
+    await expect(flagged.result).rejects.toThrow('drop --title');
+    expect(flagged.calls).toHaveLength(0);
+    const piped = draft({}, 'A new brief');
+    await expect(piped.result).rejects.toThrow('give no brief on stdin');
+    expect(piped.calls).toHaveLength(0);
+    const untargeted = harness(() => started, '');
+    await expect(
+        untargeted.run(runTaskStart, args({ flags: { '--send-draft': true } }))
+    ).rejects.toThrow('--send-draft needs --target');
 });
 
 test('start needs the chat of its origin message before asking the Server', async () => {
