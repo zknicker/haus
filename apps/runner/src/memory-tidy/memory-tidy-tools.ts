@@ -84,7 +84,7 @@ const driveValueFlags = new Set(['--offset', '--revision-id']);
 
 function tidyRefusals(folder: string) {
     return {
-        command: `A memory tidy runs only file commands (ls, cat, rg, mv, rm and the like) on paths under ${folder}/, with no redirects or substitutions.`,
+        command: `A memory tidy runs only file commands (ls, cat, rg, mv, rm and the like) with their common options, on paths under ${folder}/, with no redirects or substitutions. Options that name a path, such as -t, must point under ${folder}/ too.`,
         computer: `A memory tidy works only in ${folder}/ on your Machine, so it takes no \`computer\` target.`,
         haus: `A memory tidy posts nothing and shares nothing; its only haus commands are \`haus drive view\` and \`haus drive versions\` on your own agents/ area.`,
         path: `A memory tidy edits only files under ${folder}/.`,
