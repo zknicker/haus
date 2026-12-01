@@ -51,23 +51,37 @@ test('the Captain acts itself for short work and hands building to a Task, becau
 
 test('a Task is a session people see under its origin with its activity, and can talk to', () => {
     expect(crew).toContain(
-        'A Task is your crew: a fresh agent session with its own chat (`task:<shortId>`)'
+        'A Task is your crew: a fresh agent session with its own chat (`task:<shortId>`) that carries one piece of work on its own Machine.'
     );
     expect(crew).toContain(
         'with its activity (`working`, `waiting`, `idle`, `failed`) and newest messages'
     );
 });
 
-// Capy prompt v2 item 4: what a complete brief carries, and who decides inside it.
-test('a Task starts with its brief on stdin, and a complete brief names done, scope and what it can rely on', () => {
+test('a Task starts with its brief on stdin, a short note people read that leaves lookups to the Task', () => {
     expect(crew).toContain(
         'Start a Task with its brief on stdin: `haus task start --title <text> --target <chat> --from <shortid> < brief`'
     );
-    expect(crew).toContain('The brief is its first message and all it knows of your conversation.');
+    expect(crew).toContain('The brief is the first message in a chat people read too');
     expect(crew).toContain(
-        'A complete brief says what done looks like, what is out of scope, the repo and Issue, and what the Task can rely on'
+        'a short note to a teammate: what is wanted, what done looks like, what is decided or off-limits, and any IDs or links it needs.'
     );
-    expect(crew).toContain('Inside the brief, the Task decides.');
+    expect(crew).toContain('The Task has its own tools and Project access to look up the rest');
+    expect(crew).toContain('so the brief need not repeat it. Inside that brief, the Task decides.');
+    expect(crew).not.toContain('A complete brief');
+});
+
+test('the crew section is the one place that says when a Captain acts itself or starts a Task', () => {
+    expect(prompt).toContain('handle what a short turn finishes, hand longer work to your crew');
+    expect(prompt).not.toContain('hand the work to your crew');
+    expect(prompt).not.toContain('longer than a reply');
+    expect(prompt).not.toContain('outlasts a reply');
+});
+
+test('people read briefs and Task chats, so the plain-sentence register covers them', () => {
+    expect(prompt).toContain(
+        "When a person is your audience (replying to them, mentioning them, in your Captain chat, or in a Task's chat, its brief included), lead with the answer in plain, complete sentences."
+    );
 });
 
 test('separate work is separate Tasks, started only in the home Project', () => {

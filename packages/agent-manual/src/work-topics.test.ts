@@ -17,6 +17,10 @@ test('a Task starts with its brief on stdin, in the home Project', () => {
     expect(body).toContain(
         '`haus task start --title "Rotate the signing key" --target "#security" --from <messageId> < brief.md`'
     );
+    expect(body).toContain('People read it too, so it is a short note to a teammate');
+    expect(body).toContain('The Task looks up the rest with its own tools.');
+    expect(body).not.toContain('make it complete');
+    expect(body).not.toContain('longer than a reply');
     expect(body).toContain('a newer message there holds the start, which writes nothing');
     expect(body).toContain('`--repo owner/name` (with `--ref`)');
     expect(body).toContain('`--request-id` makes a retry return the same Task.');

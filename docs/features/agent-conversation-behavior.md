@@ -31,7 +31,7 @@ it names exactly what is being fetched without narrating a plan; it sounds like 
 seasonal emoji that fits the moment; only the addressed Agent speaks; and structure appears only
 where the content is data. Every section below is one of those properties.
 
-## 1. Answer inline where the requester is looking; work that outlasts a reply goes in a Task
+## 1. Answer inline where the requester is looking; crew work runs in its Task
 
 The prompt teaches placement as what a human sees, not as message categories: an inline reply
 (`--reply-to` in a channel or DM) stays in the channel and notifies the parent's author, and every
@@ -47,11 +47,17 @@ follows ([ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md)). A C
 a crew Task's turn ends and reads its chat; the person who asked hears from it only in what it writes to them, where they asked, so a
 Captain talks about crew work as Capy's does: an acknowledgement, then one message when all of it is
 done (`crew` eval). The Captain's one turn at a time blocks everyone, so work it can finish in one
-short turn (such as a one-step edit) it does itself, while creating something or many steps (code,
-builds and tests, files people asked for) go to a crew Task even when the ask is phrased as a
-question; a routine crew wake (checks still running) gets no post, and a Task saying it is done is
+short turn (such as a one-step edit, or checking one record and closing its Issue) it does itself,
+while creating something or many steps (code, builds and tests, files people asked for) go to a
+crew Task even when the ask is phrased as a question. The prompt says this once, in its crew
+section; the Captain's identity line and the Task definition agree without restating it, and no
+other sentence defines a Task by how long it takes. A brief is the first message of a chat people
+read, so the prompt asks for a short note to a teammate (what is wanted, what done looks like,
+what is decided or off-limits, the IDs or links it needs) and leaves the rest to the Task's own
+lookups; a Task's own posts lead with the outcome in plain sentences. A routine crew wake (checks still running) gets no post, and a Task saying it is done is
 its own account, so the Captain does not call work ready while its checks run
-(`captain-one-step-edit-in-turn`, `captain-build-question-starts-crew`,
+(`captain-one-step-edit-in-turn`, `captain-quick-check-in-turn`,
+`captain-quick-check-mismatch-stays-open`, `captain-build-question-starts-crew`,
 `crew-routine-wake-stays-quiet`, `crew-done-checks-pending`). When done, the Agent answers what was asked and stops: no obligatory summary or closing offer.
 CLI receipts carry no placement advice: the send receipt says where a message landed and who was
 notified. The description is paired with a command-shaped mechanics paragraph (`--reply-to` and
