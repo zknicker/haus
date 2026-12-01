@@ -10,6 +10,7 @@ import {
     resolveSelectedChatId,
 } from '../../routes/app/server-route-state.ts';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
+import { DecisionsSidebarRow } from '../decisions-preview/decisions-sidebar-row.tsx';
 import { CreateAgentDialog } from '../members/create-agent-dialog.tsx';
 import { serverChatRoute, taskRoute } from '../servers/server-routes.ts';
 import { ListedChatNavigationRow } from '../shell/chat-navigation-row.tsx';
@@ -49,6 +50,7 @@ export function CapySidebar({
             <UnreadRowWalkKeys sections={sections} serverId={serverId} slug={slug} />
             <ShellSidebarPageContent>
                 <div className="capy-sidebar flex flex-col gap-6 pt-2">
+                    {import.meta.env.DEV ? <DecisionsSidebarRow slug={slug} /> : null}
                     {sections?.map((section) => (
                         <CapySidebarSectionView
                             key={section.kind}

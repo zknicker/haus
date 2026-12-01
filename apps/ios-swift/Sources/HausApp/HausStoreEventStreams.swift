@@ -207,7 +207,7 @@ extension HausStore {
         leaveActiveServer()
         servers.removeAll { $0.id == serverID }
         await lifecycle.membershipLost(serverID)
-        await clearWidgetSnapshot(serverID: serverID)
+        await Self.removeDecisionsSnapshot(serverID: serverID)
         state = .loading
         await loadLiveServer(attempt: 0)
     }

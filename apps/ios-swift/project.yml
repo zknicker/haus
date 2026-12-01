@@ -180,6 +180,9 @@ targets:
       - path: Sources/HausUI/Platform/PlatformTypes.swift
       - path: Sources/HausUI/Platform/HausRadius.swift
       - path: Sources/HausUI/Platform/HausGhostPaths.swift
+      - path: Sources/HausUI/Platform/HausGhostCanvas.swift
+      - path: Sources/HausUI/Platform/HausGhostPalette.swift
+      - path: Sources/HausUI/Platform/HausGhostDrift.swift
       - path: Sources/HausUI/Platform/CompactRelativeTime.swift
       - path: Sources/HausUI/ChannelIcon/SVGPathData.swift
       - path: Sources/HausUI/ChannelIcon/SVGPathScanner.swift

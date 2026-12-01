@@ -19,12 +19,9 @@ public final class TasksModel {
         set {
             guard storedActiveTasks != newValue else { return }
             storedActiveTasks = newValue
-            onActiveTasksChange()
         }
     }
     private var storedActiveTasks: [TaskRecord]?
-    /// Called after each write that changes the active Tasks.
-    @ObservationIgnored public var onActiveTasksChange: @MainActor () -> Void = {}
     /// The Tasks tab's `task.list`: the active Tasks or the archived ones.
     public internal(set) var list: TaskListSnapshot?
     /// `project.list`: the Projects a new Task can start in, and the names

@@ -51,7 +51,6 @@ extension HausStore {
         if !foregrounded {
             backgroundedAt = Date()
             await flushLaunchSnapshot()
-            await flushWidgetSnapshot()
         }
         guard foregrounded else { return }
         for chatID in openChatIDs {

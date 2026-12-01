@@ -13,6 +13,8 @@ struct HausApp: App {
                 #if DEBUG
                 if let scene = AvatarGenerationDebugScene.resolve(ProcessInfo.processInfo.arguments) {
                     AvatarGenerationDebugPreview(scene: scene)
+                } else if DecisionsFixture.isRequested {
+                    DecisionsFixtureShell()
                 } else {
                     AuthBoundaryView()
                 }
@@ -28,7 +30,7 @@ struct HausApp: App {
                 PushNotifications.shared.open(link)
             }
             #if DEBUG
-            .task { await WidgetFixture.writeIfRequested() }
+            .task { DecisionsWidgetFixture.writeIfRequested() }
             #endif
         }
     }

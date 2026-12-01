@@ -78,12 +78,20 @@ export function serverPageRoutes({ desktop }: { desktop: boolean }): RouteObject
         },
         { path: 'threads/:chatId/:anchorMessageId', element: <RetiredPageRedirect /> },
         ...(desktop ? desktopPageRoutes : []),
+        ...(import.meta.env.DEV
+            ? [{ path: 'decisions', element: deferred(<DecisionsPreviewPage />) }]
+            : []),
         { path: '*', element: <ServerUnknownPage /> },
     ];
 }
 
 const FilesPageRoute = React.lazy(async () => ({
     default: (await import('./desktop-tab-pages.tsx')).FilesPageRoute,
+}));
+
+const DecisionsPreviewPage = React.lazy(async () => ({
+    default: (await import('../../features/decisions-preview/decisions-preview-page.tsx'))
+        .DecisionsPreviewPage,
 }));
 
 /** Pages only a desktop tab shows; the web hosts them in the chat side pane. */
