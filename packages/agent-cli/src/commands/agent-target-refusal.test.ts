@@ -37,7 +37,7 @@ test('a send to a thread-shaped target is refused with the inline-reply and Task
             `Reply inline instead: haus message send --target "${parent}" --reply-to 1a2b3c4d.`
         );
         expect(error.options.nextAction).toContain(
-            `Work that outlasts a reply goes to a Task: haus task start --target "${parent}" --from 1a2b3c4d --title <text> < brief.`
+            `A piece of work goes in its own Task: haus task start --target "${parent}" --from 1a2b3c4d --title <text> < brief.`
         );
     }
 });
