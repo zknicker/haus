@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.14.0 - 2026-12-01
+
+- A Captain's MEMORY.md is an index: its active context, preferences people show in passing, and one line per note saying when to read it, with the knowledge itself in `notes/`, one file per subject. Haus now delivers up to 16,000 characters of it, up from 8,000, and tells the Captain to make room once it passes 12,000.
+- After a Captain's session compacts, or the first time its MEMORY.md passes 12,000 characters, Haus runs a short separate pass, at most once a day, that merges notes, moves detail out of MEMORY.md and drops finished work. The pass waits for the Captain's real work, shows in its Activity as Tidied memory with a one-line summary, and `haus drive versions` shows what it changed.
+- Server 30.10.0, Haus Computer 27.4.0 and Haus Agent 18.9.0 publish together. Haus Agent 18.9.0's Manual describes MEMORY.md as an index and the tidy pass. The deploy applies migration 0171, which lets memory tidy runs sit in the agent inbox without a chat. Computer protocol 53 is unchanged, so update each Haus Computer after the Server deploys. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.13.0 - 2026-12-01
 
 - Captains finish short work in their own turn and start crew Tasks for longer work. A Task's brief reads as a short note to a teammate, and Task chats lead with the outcome, then any caveat and what's waiting on you, without command logs.
