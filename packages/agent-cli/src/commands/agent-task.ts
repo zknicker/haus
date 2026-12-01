@@ -19,6 +19,7 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
         examples: [
             'haus task start --title "Rotate the signing key" < brief.md',
             'haus task start --target "#security" --from 1a2b3c4d --issue SEC-12 < brief.md',
+            'haus task start --send-draft --target "#security"',
         ],
         flags: [
             {
@@ -67,17 +68,23 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
                 name: '--request-id',
                 valueName: '<id>',
             },
+            {
+                description:
+                    'Start the brief and flags a freshness hold in --target saved, unchanged',
+                name: '--send-draft',
+            },
         ],
         name: 'start',
         notes: [
             'Starts crew in your home Project: a fresh agent session with its own chat. The brief on stdin is its first message.',
             '--issue never changes the Issue’s state; an Issue someone else holds is refused with ISSUE_TAKEN.',
             'The receipt prints its short id and where people see it. Pass --request-id to make a retry safe.',
+            'A start held by newer messages in --target is saved for 10 minutes with its flags and request id; --send-draft starts it and passes the hold again.',
         ],
         positionals: [],
         run: (args) => runTaskStart(args, defaultDeps()),
         summary: 'Start a crew Task with a brief',
-        usage: 'haus task start [--title <text>] [--target <chat>] [--from <messageId>] [--repo <owner/name>] [--ref <ref>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>] < brief',
+        usage: 'haus task start [--title <text>] [--target <chat>] [--from <messageId>] [--repo <owner/name>] [--ref <ref>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>] [--send-draft] < brief',
     },
     TASK_SEND_SUBCOMMAND,
     {

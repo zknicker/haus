@@ -1,14 +1,17 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+    check,
+    foreignKey,
+    integer,
+    pgTable,
+    primaryKey,
+    text,
+    timestamp,
+} from 'drizzle-orm/pg-core';
 import { agentsTable } from './agents.ts';
 import { chatMessagesTable } from './chat-messages.ts';
 import { chatsTable } from './chats.ts';
 
-/**
- * A Captain's `haus task start` that a freshness hold in `chat_id` stopped: the brief and its
- * start flags, so `--send-draft` starts it unchanged with the same request id. At most one per
- * Captain session and target chat, like `agent_message_drafts`.
- */
 export const taskStartDraftsTable = pgTable(
     'task_start_drafts',
     {

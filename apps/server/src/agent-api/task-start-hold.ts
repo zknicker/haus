@@ -12,7 +12,6 @@ import { resolveAgentMessage } from './message-read.ts';
 import { resolveAgentTarget } from './resolve-target.ts';
 import { readFreshnessHold } from './send-hold.ts';
 
-/** The start a request names: its own brief and flags, or the draft a hold saved in `target`. */
 export async function resolveTaskStartRequest(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -44,10 +43,6 @@ export async function resolveTaskStartRequest(
     return { start, targetChatId };
 }
 
-/**
- * The start's freshness hold in its target chat. A held start is saved as that chat's draft; a
- * start that passes clears it, and rolls the clear back with everything else if it then fails.
- */
 export async function holdTaskStart(
     db: HausDatabase,
     runner: ResolvedRunner,

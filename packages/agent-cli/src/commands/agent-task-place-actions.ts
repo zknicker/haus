@@ -12,7 +12,21 @@ import {
     taskStartSchema,
 } from './agent-task-view.ts';
 
+const savedStartFlags = [
+    '--from',
+    '--issue',
+    '--machine',
+    '--model',
+    '--ref',
+    '--repo',
+    '--request-id',
+    '--title',
+] as const;
+
 export async function runTaskStart(args: ParsedArgs, deps: TaskDeps): Promise<number> {
+    if (args.flags['--send-draft']) {
+        return await runTaskStartDraft(args, deps);
+    }
     const target = args.values['--target'];
     const from = args.values['--from'];
     if (target !== undefined) {
@@ -29,36 +43,79 @@ export async function runTaskStart(args: ParsedArgs, deps: TaskDeps): Promise<nu
             nextAction: 'haus task start --title "Rotate the signing key" < brief.md',
         });
     }
+    const issue = args.values['--issue'];
+    const body = {
+        brief,
+        from,
+        issue,
+        machine: args.values['--machine'],
+        model: args.values['--model'],
+        ref: args.values['--ref'],
+        repo: args.values['--repo'],
+        requestId: args.values['--request-id'],
+        target,
+        title: args.values['--title'],
+    };
+    return await startTask(deps, body, target, [
+        ...(from && target
+            ? [
+                  `It shows under message ${shortMessageId(from)} in ${target} with its state and newest messages, and that message's author follows it.`,
+              ]
+            : []),
+        ...(issue ? [`${issue} is assigned to it, in the state it had.`] : []),
+    ]);
+}
+
+async function runTaskStartDraft(args: ParsedArgs, deps: TaskDeps) {
+    const target = args.values['--target'];
+    if (target === undefined) {
+        throw new AgentCliError(
+            'INVALID_ARG',
+            '--send-draft needs --target, the chat that held the start.',
+            {
+                nextAction: 'haus task start --send-draft --target "#security"',
+            }
+        );
+    }
+    assertAgentTarget(target);
+    const extra = savedStartFlags.filter((flag) => args.values[flag] !== undefined);
+    if (extra.length > 0) {
+        throw new AgentCliError(
+            'INVALID_ARG',
+            `--send-draft starts the saved brief with its saved flags; drop ${extra.join(', ')}.`,
+            { nextAction: `haus task start --send-draft --target "${target}"` }
+        );
+    }
+    if ((await deps.readStdin()).trim()) {
+        throw new AgentCliError(
+            'INVALID_ARG',
+            '--send-draft starts the saved brief; give no brief on stdin. To change it, run haus task start with the new brief.'
+        );
+    }
+    return await startTask(deps, { sendDraft: true, target }, target, [
+        'It started from the saved draft: the same brief, flags, and request id.',
+    ]);
+}
+
+async function startTask(
+    deps: TaskDeps,
+    body: Record<string, unknown>,
+    target: string | undefined,
+    facts: string[]
+) {
     const response = await deps.client.request('/api/agent/tasks/start', taskStartSchema, {
-        body: {
-            brief,
-            from,
-            issue: args.values['--issue'],
-            machine: args.values['--machine'],
-            model: args.values['--model'],
-            ref: args.values['--ref'],
-            repo: args.values['--repo'],
-            requestId: args.values['--request-id'],
-            target,
-            title: args.values['--title'],
-        },
+        body,
         method: 'POST',
     });
     if (response.state === 'held') {
         deps.write(renderHeldStart(target ?? 'the chat', response));
         return 0;
     }
-    const issue = args.values['--issue'];
     deps.write(
         [
             describeTask(response.task),
             `Its brief is its first message, and it is starting on it. Task target: ${response.target}`,
-            ...(from && target
-                ? [
-                      `It shows under message ${shortMessageId(from)} in ${target} with its state and newest messages, and that message's author follows it.`,
-                  ]
-                : []),
-            ...(issue ? [`${issue} is assigned to it, in the state it had.`] : []),
+            ...facts,
             'Your Captain panel lists it under Crew.',
             'You hear when each of its turns ends; its chat holds what it did.',
             '',
@@ -75,11 +132,14 @@ function renderHeldStart(target: string, held: Extract<TaskStartResponse, { stat
                   `${held.omittedMessageCount} earlier newer messages were omitted. Use haus message read --target "${target}" to review them.`,
               ]
             : []),
-        'The Task was not started: nothing was recorded. Review this context.',
+        'The Task was not started; its brief and flags are saved as a draft. Review this context.',
         '',
         ...held.shownMessages.map(formatHistoryLine),
         '',
-        'Running haus task start again starts it, with the same brief or a new one.',
+        'Choose one path:',
+        '- If what you just read settles the request (for example, someone already did it, or it was called off), start nothing.',
+        '- Revise: run haus task start again with the new brief and flags; it replaces the saved draft.',
+        `- Start unchanged: haus task start --send-draft --target "${target}"`,
     ];
     return `${lines.join('\n')}\n`;
 }
