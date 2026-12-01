@@ -2,6 +2,20 @@ import type { AgentStartCommand, AgentTurnSummary } from '@haus/api';
 import type { RunTurnResult } from './run-turn.ts';
 import { turnFailureFields } from './turn-failure.ts';
 
+export interface TurnFacts {
+    readonly compacted?: true;
+    readonly memoryCrossedWarning?: true;
+    readonly summary?: string;
+}
+
+export function turnFacts(compacted: boolean, memoryCrossedWarning: boolean) {
+    const facts: TurnFacts = {
+        ...(compacted ? { compacted: true as const } : {}),
+        ...(memoryCrossedWarning ? { memoryCrossedWarning: true as const } : {}),
+    };
+    return facts;
+}
+
 export function turnSummary(input: {
     activity: AgentTurnSummary['activity'];
     dispatched: boolean;
@@ -16,7 +30,9 @@ export function turnSummary(input: {
     const summary: AgentTurnSummary = {
         activity: input.activity,
         agentId: start.agentId,
+        ...(result.compacted ? { compacted: true } : {}),
         endedAt: input.endedAt,
+        ...(result.memoryCrossedWarning ? { memoryCrossedWarning: true } : {}),
         messageCount: sendCount,
         modelId: start.modelId,
         outputProduced: sendCount > 0 || input.dispatched,
@@ -24,7 +40,7 @@ export function turnSummary(input: {
         runtimeId: start.runtimeId,
         startedAt: input.startedAt,
         status: result.status,
-        summary: summaryText(result.status, sendCount),
+        summary: result.summary ?? summaryText(result.status, sendCount),
         tokenUsage: result.tokenUsage,
         type: 'turn',
         visibleMessages: input.visibleMessages,

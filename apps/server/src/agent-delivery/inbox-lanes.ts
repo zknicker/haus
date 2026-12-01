@@ -26,6 +26,7 @@ export const concreteInboxSources = [
     'crew_finish',
     'drive_conflict',
     'process_exit',
+    'memory_tidy',
 ] as const;
 
 export function isConcreteInboxSource(source: string): boolean {

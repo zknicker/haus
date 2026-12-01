@@ -29,40 +29,57 @@ export async function interruptActiveRun(
         if (!(state?.activeRunId && state.activeRunComputerId)) {
             return null;
         }
-        await revokeRunnerCredentialsForRun(tx, {
-            agentId: input.agentId,
-            runId: state.activeRunId,
-            serverId: input.serverId,
+        return await endActiveRun(tx, input, {
+            ...state,
+            activeRunComputerId: state.activeRunComputerId,
+            activeRunId: state.activeRunId,
         });
-        await store.requeueInboxItemsForRun(tx, {
-            agentId: input.agentId,
-            runId: state.activeRunId,
-        });
-        const activity = await appendServerAgentActivity(tx, {
-            agentId: input.agentId,
-            category: 'working',
-            phase: 'failed',
-            runId: state.activeRunId,
-            serverId: input.serverId,
-        });
-        const configuration = await rotateDeferredConfiguration(tx, {
-            activeRunModelId: state.activeRunModelId,
-            activeRunReasoningEffort: state.activeRunReasoningEffort,
-            activeRunRuntimeId: state.activeRunRuntimeId,
-            agentId: input.agentId,
-            serverId: input.serverId,
-        });
-        const claimEvents = await settleAgentBackgroundClaims(tx, killedRun(input, state));
-        await store.clearActiveRun(tx, input.agentId);
-        return {
-            activity,
-            chatId: state.activeRunChatId,
-            computerId: state.activeRunComputerId,
-            configuration,
-            runId: state.activeRunId,
-            claimEvents,
-        };
     });
+}
+
+/**
+ * {@link interruptActiveRun}'s work on a run the caller already read under the Server
+ * lock: the active run ends `phase` (failed for a kill, interrupted for a yield).
+ */
+export async function endActiveRun(
+    tx: HausDatabase,
+    input: { agentId: string; serverId: string },
+    state: store.AgentDeliveryRow & { activeRunComputerId: string; activeRunId: string },
+    phase: 'failed' | 'interrupted' = 'failed'
+) {
+    await revokeRunnerCredentialsForRun(tx, {
+        agentId: input.agentId,
+        runId: state.activeRunId,
+        serverId: input.serverId,
+    });
+    await store.requeueInboxItemsForRun(tx, {
+        agentId: input.agentId,
+        runId: state.activeRunId,
+    });
+    const activity = await appendServerAgentActivity(tx, {
+        agentId: input.agentId,
+        category: 'working',
+        phase,
+        runId: state.activeRunId,
+        serverId: input.serverId,
+    });
+    const configuration = await rotateDeferredConfiguration(tx, {
+        activeRunModelId: state.activeRunModelId,
+        activeRunReasoningEffort: state.activeRunReasoningEffort,
+        activeRunRuntimeId: state.activeRunRuntimeId,
+        agentId: input.agentId,
+        serverId: input.serverId,
+    });
+    const claimEvents = await settleAgentBackgroundClaims(tx, killedRun(input, state));
+    await store.clearActiveRun(tx, input.agentId);
+    return {
+        activity,
+        chatId: state.activeRunChatId,
+        computerId: state.activeRunComputerId,
+        configuration,
+        runId: state.activeRunId,
+        claimEvents,
+    };
 }
 
 /**

@@ -5,6 +5,7 @@ import type { DispatchLedger, RecoveredDispatch } from '../dispatch/ledger.ts';
 import type { JournalUploads } from '../journal/journal-uploads.ts';
 import type { RunJournal } from '../journal/run-journal.ts';
 import { createTurnJournals } from '../journal/turn-journals.ts';
+import { runMemoryTidy } from '../memory-tidy/run-memory-tidy.ts';
 import {
     type ConnectionBook,
     connectionForRun,
@@ -23,7 +24,7 @@ import { recoverDispatches } from './recovered-dispatches.ts';
 import { createRunActivity } from './run-activity.ts';
 import { crashedRunSummary, skipReplacedRun, thrownRunResult } from './run-endings.ts';
 import { runRecords } from './run-records.ts';
-import { type NoticeSink, type RunTurnResult, runTurn } from './run-turn.ts';
+import { type NoticeSink, type RunTurnInput, type RunTurnResult, runTurn } from './run-turn.ts';
 import type { RuntimeDriverFactory } from './runtime-driver.ts';
 import { SessionFailureError } from './turn-failure.ts';
 import { startTurnTimings } from './turn-timings.ts';
@@ -163,7 +164,7 @@ export function createTurnHostWith(input: {
                     type: 'session-failure',
                 });
             }
-            result = await runTurn({
+            const turnInput: RunTurnInput = {
                 activity,
                 agentDir,
                 authority: run.authority,
@@ -186,7 +187,10 @@ export function createTurnHostWith(input: {
                 store,
                 timings,
                 tools: run.tools,
-            });
+            };
+            result = start.memoryTidy
+                ? await runMemoryTidy(turnInput, start.memoryTidy)
+                : await runTurn(turnInput);
         } catch (error) {
             result = thrownRunResult(error, current.controller.signal);
         }

@@ -92,6 +92,7 @@ export async function readSettledTurns(
                       chatId: row.triggerChatId,
                       runId: row.runId,
                       source: row.triggerSource,
+                      summary: row.summary,
                       visible: row.triggerVisibleChatId !== null,
                       workId: row.triggerWorkId,
                   }

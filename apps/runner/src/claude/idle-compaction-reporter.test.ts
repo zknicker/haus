@@ -43,6 +43,7 @@ const session: AgentSessionRecord = {
     generation: 3,
     harness: 'claude-agent-sdk',
     interruptedTurn: false,
+    memoryCharacters: null,
     modelId: 'claude-opus-4-7',
     nativeSessionId: '6b0b7f1e-5f0e-4a43-9f0d-3d7c9b2c1a11',
 };

@@ -12,6 +12,7 @@ const sessionRecordSchema = z.object({
     generation: z.number().int().positive(),
     harness: z.enum(harnessIds),
     interruptedTurn: z.boolean().catch(false),
+    memoryCharacters: z.number().int().nonnegative().nullable().catch(null),
     modelId: z.string().min(1),
     nativeSessionId: z.string().min(1).nullable(),
 });
@@ -82,6 +83,7 @@ export function freshSession(assigned: AssignedSession) {
         generation: assigned.generation,
         harness: assigned.harness,
         interruptedTurn: false,
+        memoryCharacters: null,
         modelId: assigned.modelId,
         nativeSessionId: null,
     };

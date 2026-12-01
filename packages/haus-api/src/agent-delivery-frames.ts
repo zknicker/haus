@@ -14,6 +14,7 @@ import { timestampSchema } from './chat-contract-primitives.ts';
 import { idSchema } from './chat.ts';
 import { connectionChipKindSchema } from './connection-chips.ts';
 import { crewFinishesNoticeSchema, crewFinishesSchema } from './crew-finish.ts';
+import { memoryTidyAttentionSchema } from './memory-tidy.ts';
 import { traceCarrierSchema } from './trace-context.ts';
 
 /**
@@ -77,7 +78,7 @@ export const agentStartCommandSchema = z
         agentSignatureEmoji: z.string().min(1).max(64).nullable().default(null),
         /**
          * The run's Chat; null only for a chatless run: a sub-agent wake, Drive conflict,
-         * process exit, or batch of Issue items.
+         * process exit, memory tidy, or batch of Issue items.
          */
         chatId: idSchema.nullable(),
         /** Chips the Server's connections add to chat; the prompt teaches the ones an Agent must write. */
@@ -100,6 +101,8 @@ export const agentStartCommandSchema = z
         issueEvents: agentIssueEventsSchema.optional(),
         /** Bodies are projected only for typed system attention or crash replay. */
         inboxDelivery: z.enum(['concrete', 'notice']),
+        /** Present only on a memory tidy run, which opens its own throwaway session (ADR 0065). */
+        memoryTidy: memoryTidyAttentionSchema.optional(),
         modelId: z.string().trim().min(1).max(128),
         runId: idSchema,
         runtimeId: z.string().trim().min(1).max(64),
@@ -122,6 +125,7 @@ export const agentStartCommandSchema = z
                 frame.driveConflict,
                 frame.issueAssignments,
                 frame.issueEvents,
+                frame.memoryTidy,
                 frame.processExit,
                 frame.subagentWake,
             ].filter((attention) => attention !== undefined).length;
@@ -139,7 +143,7 @@ export const agentStartCommandSchema = z
         },
         {
             message:
-                'Only a sub-agent wake, Drive conflict, process exit, Issue item or crew finish run is chatless, and it carries nothing but its attention.',
+                'Only a sub-agent wake, Drive conflict, process exit, memory tidy, Issue item or crew finish run is chatless, and it carries nothing but its attention.',
             path: ['chatId'],
         }
     );

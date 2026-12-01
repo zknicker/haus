@@ -5,6 +5,7 @@ import {
     settleAgentBackgroundClaims,
 } from '../claims/background-claims.ts';
 import { revokeRunnerCredentialsForRun } from '../computers/runner-credentials.ts';
+import { memoryTidyCauseOf, queueMemoryTidy } from '../memory-tidy/memory-tidy-queue.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentMessageDraftsTable, agentsTable } from '../postgres/schema.ts';
 import { appendServerAgentActivity } from '../server-agents/agent-activity.ts';
@@ -81,6 +82,14 @@ export async function recoverSessionResume(
 
 export async function settleRun(tx: HausDatabase, run: SettlingRun) {
     const settled = await settleRunRecords(tx, run);
+    const tidyCause = memoryTidyCauseOf(run.summary);
+    if (tidyCause) {
+        await queueMemoryTidy(tx, {
+            agentId: run.summary.agentId,
+            cause: tidyCause,
+            serverId: run.serverId,
+        });
+    }
     const crewFinish = await settleCrewTurn(tx, {
         agentId: run.summary.agentId,
         runId: run.summary.runId,

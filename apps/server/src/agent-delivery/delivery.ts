@@ -21,6 +21,7 @@ import { machineChangeHolds } from '../agent-machine/machine-change-read.ts';
 import { invalidateFlush } from '../agent-machine/machine-change-store.ts';
 import { retireOnServerComputers } from '../computers/agent-retirement.ts';
 import { revokeRunnerCredentialsForRun } from '../computers/runner-credentials.ts';
+import { yieldMemoryTidy } from '../memory-tidy/memory-tidy-yield.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
@@ -104,6 +105,8 @@ export interface DispatchPlan {
     /** A Captain's placement generation, set when its run's start is bound for the runner so its Machine pulls its `drive/` folder. A Task agent has no folder (ADR 0062). */
     placementGeneration?: number;
     serverId: string;
+    /** A memory tidy run that yielded to real work; its runner turn is stopped before `frame` is sent. */
+    stoppedRun?: { agentId: string; runId: string };
     suppressSend?: boolean;
 }
 
@@ -598,6 +601,14 @@ export class AgentDelivery {
                     serverId: state.serverId,
                 };
             }
+            const yielded = await yieldMemoryTidy(tx, {
+                ...state,
+                activeRunComputerId: state.activeRunComputerId,
+                activeRunId: state.activeRunId,
+            });
+            if (yielded) {
+                return await this.planAfterYield(tx, agentId, state.serverId, yielded);
+            }
             const notice = await planBusyNotice(tx, {
                 agentId,
                 runId: state.activeRunId,
@@ -691,6 +702,34 @@ export class AgentDelivery {
         };
     }
 
+    /** Plans what runs after a memory tidy yielded, and stops the tidy's runner turn first. */
+    private async planAfterYield(
+        tx: HausDatabase,
+        agentId: string,
+        serverId: string,
+        yielded: NonNullable<Awaited<ReturnType<typeof yieldMemoryTidy>>>
+    ) {
+        const stopped = {
+            activities: yielded.activity ? [yielded.activity] : [],
+            computerId: yielded.computerId,
+            configuration: yielded.configuration ?? undefined,
+            startEvents: yielded.claimEvents,
+            stoppedRun: { agentId, runId: yielded.runId },
+        };
+        const next = await this.planDispatchFrame(tx, agentId);
+        if (!next) {
+            const stop: LoopFrame = { agentId, runId: yielded.runId, type: 'stop' };
+            return { ...stopped, frame: stop, serverId, suppressSend: true };
+        }
+        return {
+            ...next,
+            activities: [...stopped.activities, ...(next.activities ?? [])],
+            configuration: stopped.configuration ?? next.configuration,
+            startEvents: [...stopped.startEvents, ...(next.startEvents ?? [])],
+            stoppedRun: stopped.stoppedRun,
+        };
+    }
+
     /**
      * Locks the Server and returns the Agent's delivery state only while `host`
      * still hosts the summarized run. A stale or duplicate summary for an
@@ -727,6 +766,19 @@ export class AgentDelivery {
                 plan.configuration.agentId,
                 plan.configuration
             );
+        }
+        if (plan.stoppedRun) {
+            this.route.send(this.route.hostOf(plan.computerId), {
+                ...plan.stoppedRun,
+                type: 'stop',
+            });
+            publishAgentLifecycle({
+                ...plan.stoppedRun,
+                chatId: null,
+                outcome: 'interrupted',
+                phase: 'settled',
+                serverId: plan.serverId,
+            });
         }
         if (plan.suppressSend) {
             return;

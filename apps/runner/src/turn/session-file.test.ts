@@ -19,6 +19,7 @@ const stored: AgentSessionRecord = {
     generation: 3,
     harness: 'claude-agent-sdk',
     interruptedTurn: false,
+    memoryCharacters: null,
     modelId: 'claude-sonnet-5',
     nativeSessionId: '6b0b7f1e-5f0e-4a43-9f0d-3d7c9b2c1a11',
 };
@@ -29,6 +30,7 @@ const fresh = {
     deliveredRuleDigests: {},
     harness: 'claude-agent-sdk',
     interruptedTurn: false,
+    memoryCharacters: null,
     nativeSessionId: null,
 } as const;
 
