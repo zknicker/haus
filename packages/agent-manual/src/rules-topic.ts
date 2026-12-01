@@ -17,7 +17,7 @@ Rules are the standing instructions people give for future work. They live in Dr
 - \`drive/projects/<key>/AGENTS.md\` holds a Project's rules for everyone working in it. Haus puts your Project's file in your turn input whenever it changed, and a crew Task reads its Project's file too.
 - \`drive/agents/<your handle>/AGENTS.md\` holds your own rules: how you work, reply, and decide. Haus puts it in your turn input whenever it changed, and again after a reset or compaction, the way it delivers MEMORY.md.
 - \`drive/agents/<your handle>/WORKER.md\` holds the rules your crew Tasks follow. Haus hands it to each Task you start in its turn input and again after it changes, so your brief does not repeat it (see tasks).
-- \`drive/agents/<your handle>/MEMORY.md\` holds what you know: facts, your active context, the preferences people show in passing, and the index of your notes. It can point at your rule files without repeating them.
+- \`drive/agents/<your handle>/MEMORY.md\` holds what every session starts from: your active context, the preferences people show in passing, and the index of your notes. It can point at your rule files without repeating them.
 
 ## Editing
 
@@ -27,9 +27,7 @@ Haus sends your edit when your turn ends and keeps it as a revision with you as 
 
 ## Memory and notes
 
-Keep \`MEMORY.md\` under 8,000 characters as hot context plus an index to \`notes/\`. Store deeper knowledge in topic files under \`notes/\` (each the current truth on one subject, updated or deleted rather than appended as dated logs):
-- Preferences people show in passing: communication habits, tool choices, recurring patterns.
-- Project and domain context: architecture, conventions, terminology, deployment patterns.
-- Work history handles: decisions and why, pointing to chat messages, Issues, claims, files, or commits you can look up with \`haus message search\` rather than copying transcripts.
-- Channel and teammate context: what each channel covers, who owns what, and how teammates collaborate.`,
+\`MEMORY.md\` is an index. Haus delivers up to 16,000 characters of it and warns past 12,000. It holds your active context, the preferences people show in passing, and one line per note saying when to read it, such as \`- notes/billing.md: read before changing invoices or refunds\`. The knowledge itself lives in \`notes/\`, one file per subject (a system, a Project, a person's working preferences) of around 4 KB, each fact or rule with its reason. When a fact changes, edit or remove the old line in the same write rather than keeping a dated log. For a decision, point at the message, Issue, claim, file, or commit behind it (\`haus message search\` finds them) rather than copying the transcript.
+
+Haus also runs a short separate pass now and then that tidies your memory the same way: it merges notes, moves detail out of \`MEMORY.md\`, and drops finished work, and \`haus drive versions <path>\` shows what it changed.`,
 };
