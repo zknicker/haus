@@ -129,10 +129,10 @@ public enum ListRails {
 }
 
 extension TaskDiscState {
-    /// A Task working or waiting on you, which the rail shows in the accent.
+    /// A working Task, which the rail shows in the accent.
     var isWorking: Bool {
         switch self {
-        case .active(.working), .active(.needsYou): true
+        case .active(.working): true
         default: false
         }
     }

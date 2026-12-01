@@ -43,8 +43,6 @@ const rows = walkRows({
                 shortId: 'eng00001',
             } as never,
         ],
-        unreadPreviews: previews,
-        viewerUserId: 'zach',
     }),
     slug: 'dev',
 });
@@ -100,8 +98,6 @@ test('the team room walks first among the Projects, ahead of any reorder', () =>
             agentIds: ['forge'],
             chats: withAll,
             openTasks: [],
-            unreadPreviews: [],
-            viewerUserId: 'zach',
         }),
         slug: 'dev',
     });

@@ -30,9 +30,8 @@ Inbox page in J4; there is no flag.
   - A Project row is its mark, its name and an unread dot. The + opens New project. Projects
     reorder by drag or from the keyboard (Space picks a row up, the arrows move it, Space drops),
     through the old sidebar's `SortableChannelList` and its stored order.
-  - A Task row is one line: the state disc, the title and an unread dot. When an unread
-    message in it @mentions you, a small accent dot leads the title and the row reads and
-    tooltips "Waiting on you". Waiting Tasks sort first.
+  - A Task row is one line: the state disc, the title and an unread dot. Active Tasks sort
+    newest first; nothing moves a row ahead of that (ADR 0065).
   - Right-clicking a Task row opens it, opens it in a new tab on desktop, and offers the Tasks
     page's State (active or archived) and Copy reference sections
     (`features/tasks/task-menu-sections.tsx`).
@@ -89,7 +88,6 @@ projects its own entry through `features/capy-shell/sidebar-model.ts` from a nar
 | Captains, their working state, DM unread | Live (`agent.list`, `chat.list`) |
 | Projects and their unread counts | Live (channels in `chat.list`) |
 | Active Tasks | Live (`task.listActive`) |
-| "Waiting on you" | Live: an unread @mention of you in the Task (`chat.unreadPreviews`) |
 | People | Live (person DMs in `chat.list`, names from `member.list`) |
 
 ## Home's send path

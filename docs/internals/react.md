@@ -90,7 +90,7 @@ Profile loading follows the same rule. Human profiles reserve identity facts and
 Agents independently. Profile settings keeps Identity rows and Account actions visible while
 the member directory resolves, with identity inputs disabled until the real member arrives.
 Computer profiles reserve their named sections during the first roster read. The Captain panel
-stays blank while its Agent loads; then its header paints, and each Overview section (Needs you,
+stays blank while its Agent loads; then its header paints, and each Overview section (Blocked,
 Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
 
 * Keep route files thin.

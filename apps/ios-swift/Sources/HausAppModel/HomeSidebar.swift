@@ -3,8 +3,8 @@ import HausModels
 
 /// What Home's list column lists at regular width, by the desktop sidebar's
 /// rules (`apps/website/src/features/capy-shell/sidebar-layout.ts`): the
-/// Projects with the team room `#all` first, then the active Tasks with the
-/// ones waiting on the reader first, then the people the reader has a DM with.
+/// Projects with the team room `#all` first, then the active Tasks newest
+/// first, then the people the reader has a DM with.
 public enum HomeSidebar {
     /// `#all`, then every other Channel in the Chat list's order.
     public static func projectChatIDs(_ chats: [ChatSummary]) -> [String] {
@@ -12,12 +12,11 @@ public enum HomeSidebar {
         return channels.filter(\.isAll).map(\.id) + channels.filter { !$0.isAll }.map(\.id)
     }
 
-    /// Active Tasks: the ones that need the reader first, then the newest.
+    /// Active Tasks, newest first.
     public static func openTasks(_ tasks: [TaskRecord]) -> [TaskRecord] {
         tasks
             .filter { !$0.isArchived }
             .sorted { left, right in
-                if left.needsYou != right.needsYou { return left.needsYou }
                 if left.createdAt != right.createdAt { return left.createdAt > right.createdAt }
                 return left.shortID < right.shortID
             }

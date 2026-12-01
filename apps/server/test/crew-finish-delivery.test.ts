@@ -62,31 +62,15 @@ test('a turn a person drove reaches the Captain too, and an interrupted turn doe
     ]);
 });
 
-test('a Task that @mentions a person waits on them until a person posts', async () => {
+test('a Task that @mentions a person reads Idle and its turn finishes', async () => {
     const crew = await startCrew('Ship the avatar upload flow.');
     const runId = await takeQueuedTurn(crew);
     await post(crew, runId, '@ada The upload works. Ship it behind the flag?');
-    expect(await readTask(crew)).toMatchObject({ activity: 'waiting', needsYou: true });
+    expect((await readTask(crew)).activity).toBe('idle');
     await connection.db.transaction((tx) =>
         settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' })
     );
-    expect((await finishesOf(crew)).map((item) => item.ending)).toEqual(['waiting']);
-    await fixture.owner.trpc.chat.send.mutate({
-        chatId: crew.chatId,
-        content: 'Yes, behind the flag.',
-        nonce: createOpaqueId('non'),
-        serverId: fixture.serverId,
-    });
-    expect((await readTask(crew)).needsYou).toBe(false);
-});
-
-test('a later Task message with no mention ends the wait', async () => {
-    const crew = await startCrew('Draft the release notes.');
-    const runId = await takeQueuedTurn(crew);
-    await post(crew, runId, '@ada Which version number?');
-    expect((await readTask(crew)).needsYou).toBe(true);
-    await post(crew, runId, 'Found it in the changelog; drafting now.');
-    expect((await readTask(crew)).needsYou).toBe(false);
+    expect((await finishesOf(crew)).map((item) => item.ending)).toEqual(['finished']);
 });
 
 test('finishes from several Tasks of one Captain ride one run', async () => {

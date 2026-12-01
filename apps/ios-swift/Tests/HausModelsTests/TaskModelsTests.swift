@@ -17,17 +17,8 @@ final class TaskModelsTests: XCTestCase {
         XCTAssertFalse(task.followed)
     }
 
-    func testNeedsYouOutranksTheActivity() throws {
-        let task = try HausJSON.decoder().decode(TaskRecord.self, from: Data(
-            "{\(Self.taskFields.replacing(#""needsYou":false"#, with: #""needsYou":true"#))}".utf8
-        ))
-        XCTAssertEqual(task.activity, .idle)
-        XCTAssertEqual(task.status, .needsYou)
-        XCTAssertEqual(task.status.label, "Needs you")
-    }
-
     func testActivityStatusesSayWhatTheWebAppSays() {
-        XCTAssertEqual(TaskActivityStatus.allCases.map(\.label), ["Needs you", "Working", "Waiting", "Failed", "Idle"])
+        XCTAssertEqual(TaskActivityStatus.allCases.map(\.label), ["Working", "Waiting", "Failed", "Idle"])
     }
 
     func testDecodesTheDetailsFlatShape() throws {
@@ -97,7 +88,7 @@ final class TaskModelsTests: XCTestCase {
     private static let taskFields = """
     "activity":"idle","agentId":"agt_task_12","archivedAt":null,"captainId":null,"chatId":"chat_task_12",
     "computerId":"cmp_1","createdAt":"2026-11-03T00:00:00.000Z","createdBy":{"kind":"user","userId":"user_1"},
-    "description":"","followed":false,"id":"task_12","model":"gpt-5.5","needsYou":false,"origin":null,"projectId":"chat_product",
+    "description":"","followed":false,"id":"task_12","model":"gpt-5.5","origin":null,"projectId":"chat_product",
     "serverId":"server_1","shortId":"k3mq7xta","title":"Rotate tokens","titleCustom":false,
     "updatedAt":"2026-11-03T00:00:00Z","version":3
     """

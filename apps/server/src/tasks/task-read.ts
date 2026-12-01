@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, not, type SQL } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, tasksTable } from '../postgres/schema.ts';
 import { actorVisibleChats } from './actor-visible-chats.ts';
-import { taskActivitySql, taskNeedsReaderSql } from './task-activity.ts';
+import { taskActivitySql } from './task-activity.ts';
 import { actorFromColumns, type TaskActor } from './task-actor.ts';
 import { TaskNotFoundError } from './task-errors.ts';
 import { taskFollowedSql } from './task-followed.ts';
@@ -13,8 +13,8 @@ type TaskReader = Pick<HausDatabase, 'select'>;
 /**
  * Tasks on one Server matching `where`, oldest first, as the contract shapes
  * them. With a `viewer`, a DM origin shows only to a reader of that DM
- * (specs/tasks.md, "The Task target"), and `followed` and `needsYou` are that
- * reader's; without one both are false.
+ * (specs/tasks.md, "The Task target"), and `followed` is that reader's;
+ * without one it is false.
  */
 export async function readTasks(
     db: TaskReader,
@@ -24,7 +24,6 @@ export async function readTasks(
         .select({
             activity: taskActivitySql,
             followed: taskFollowedSql(input.viewer),
-            needsYou: taskNeedsReaderSql(input.viewer),
             task: tasksTable,
         })
         .from(tasksTable)
@@ -103,7 +102,7 @@ async function withVisibleOrigins(
 
 function toTask(
     task: typeof tasksTable.$inferSelect,
-    reading: { activity: TaskActivity; followed: boolean; needsYou: boolean }
+    reading: { activity: TaskActivity; followed: boolean }
 ) {
     return {
         ...reading,

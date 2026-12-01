@@ -3,10 +3,10 @@ import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { canRunAgentActions } from '../../members/agent-profile/agent-actions-model.ts';
 import { AgentRuntimeIssue } from '../../members/agent-runtime-issue.tsx';
 import type { AgentPanelView } from '../agent-panel-model.ts';
+import { CaptainBlocked } from './captain-blocked.tsx';
 import { CaptainCrew } from './captain-crew.tsx';
 import { CaptainDrive } from './captain-drive.tsx';
 import { CaptainHeader } from './captain-header.tsx';
-import { CaptainNeedsYou } from './captain-needs-you.tsx';
 import { CaptainSetup } from './captain-setup.tsx';
 
 export function CaptainOverview({
@@ -26,7 +26,7 @@ export function CaptainOverview({
                 server={server}
             />
             <AgentRuntimeIssue agent={agent} canRestart={canRunAgentActions(server.role)} />
-            <CaptainNeedsYou
+            <CaptainBlocked
                 agent={agent}
                 onOpenIssue={(issue) => onView({ drill: null, issue, tab: 'overview' })}
                 server={server}

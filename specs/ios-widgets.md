@@ -18,8 +18,8 @@ Screen. Each row's face says whose work the Task is before the reader reads a wo
 Every row is one line at every size: the Captain's squircle avatar with the Task's activity disc as
 a badge at its bottom-trailing corner, then the title, truncated. A Task no Captain runs leads with
 the round avatar of the person who started it, or a person glyph. Medium and large add the App's
-status chip (Needs you, Working, Waiting, Failed, Idle) and the compact age (`now`, `5m`, `3h`,
-`2d`). Rows sort by `TaskActivityStatus.listOrder` (needs you, working, waiting, failed, idle),
+status chip (Working, Waiting, Failed, Idle) and the compact age (`now`, `5m`, `3h`,
+`2d`). Rows sort by `TaskActivityStatus.listOrder` (working, waiting, failed, idle),
 newest first within a status, as the Tasks tab does.
 
 | Size | Shows |

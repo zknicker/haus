@@ -832,7 +832,7 @@ too, so they keep one place:
   17 pt monochrome glyphs (`ChannelMonochromeGlyph`), muted and ink when selected, `#all` first and
   the rest in the Server's order, as every Project list orders them (`projectRows`).
 - Tasks: the same Captains and Projects, with a 7 pt dot on each that owns an open Task in the list's
-  view, in the accent while one works or needs you (`ListRailActivity`).
+  view, in the accent while one works (`ListRailActivity`).
 - You: the Captains, the viewer, then the settings symbols in the hub's groups.
 
 Unread is a 7 pt accent dot. Long press shows a menu with the name, and pointer hover shows a tooltip.
@@ -1034,7 +1034,7 @@ title, capped before send (`ComposerControlLayout` proposes the leading controls
 send).
 
 `TaskPaneView` has no composer. Its 48 pt header shows the starter (the crew Captain, else the person)
-at 20 pt, the desktop's soft activity chip (24 pt: accent while it works, caution when it needs you,
+at 20 pt, the desktop's soft activity chip (24 pt: accent while it works,
 critical after a failure, neutral otherwise) and a plain Close (`closeSidePane`), then the 16 pt title
 (two lines at most) and the desktop agent panel's tabs: Activity | Files on a transparent strip, the
 shown tab on the default fill in a 28 pt rounded rectangle (`TaskPaneTabStrip`). Settled turns are
@@ -1161,9 +1161,8 @@ Channel or DM that numbers it (`claim.chatID`, revealing `claim.messageID`).
 
 A Task is an agent session with its own chat ([ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md)):
 a title, an 8-character short id, active or archived (`archivedAt`), and an activity (`working`,
-`waiting`, `idle`, `failed`, plus the reader's `needsYou` and `followed`). `TaskRecord` decodes `taskSchema` strictly, and
-`TaskActivityStatus` names the activity with the web App's words (Needs you, Working, Waiting,
-Failed, Idle); `TaskDiscState` adds Archived, and `TaskActivityDisc` draws it. A Task has no state,
+`waiting`, `idle`, `failed`, plus the reader's `followed`). `TaskRecord` decodes `taskSchema` strictly, and
+`TaskActivityStatus` names the activity with the web App's words (Working, Waiting, Failed, Idle); `TaskDiscState` adds Archived, and `TaskActivityDisc` draws it. A Task has no state,
 priority, labels, assignee, due day, or key; those are an Issue's, and the phone has no Issue screen.
 The phone holds Tasks apart from Chat state: `TasksModel` is its own observable on the Store,
 holding each opened Task's `task.get` (`TaskDetail`), the active Tasks (`task.listActive`), the Tasks
@@ -1174,7 +1173,7 @@ refreshes only what is held. `HausUI/Tasks` and `HausUI/TasksTab` own the screen
 seams.
 
 The Tasks tab (`TaskListScreen`) shows the web Tasks page's chips: My tasks (the Tasks the reader
-follows, `followed`), All tasks, and Archived. `TaskListSections` groups an active list by activity, Needs you
+follows, `followed`), All tasks, and Archived. `TaskListSections` groups an active list by activity, Working
 first, and lists Archived flat; rows run newest first with the Project, `Machine · model`, and age,
 and an unread Task chat wears a dot. In the dense list column a row is the title with its age on the
 title's line over the Project; the model is in the Task chat's header. Its `+` and Home's "Ask anything" accessory (a compose button

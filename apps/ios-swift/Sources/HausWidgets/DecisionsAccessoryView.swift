@@ -29,7 +29,7 @@ struct DecisionsAccessoryView: View {
                 Image(systemName: "smallcircle.filled.circle")
             }
         case .accessoryCircular:
-            entry.face(top, status: .needsYou, side: 40)
+            entry.face(top, side: 40)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(top.question)

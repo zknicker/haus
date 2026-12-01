@@ -1,5 +1,5 @@
 ---
-summary: The Tasks contract (ADR 0062). A Task is one fresh agent session with its own chat, a Machine and a model, started by a person or by a Captain as crew, active or archived (`tasks.archived_at`), with Capy's activity status (working, waiting, idle, failed, plus needs-you) and no backlog fields or code; it has an auto title and a separate 8-character short id. Covers the hidden Task agent, the shared agent base with Captains, the org-visible Captain chat and its owner, starting a Task, what it reads and writes in Drive, delivery modes (steer, interrupt, queue), archive, restore and unarchive on message, Tasks messaging each other, crew finishes, Computer access (its own Machine only, checked at start against the Device's Private or Shared setting), background processes, the desktop lease, worktrees, trailers and pull requests, followers, and the side panel. Folds in what survived from the deleted Workers contract.
+summary: The Tasks contract (ADR 0062). A Task is one fresh agent session with its own chat, a Machine and a model, started by a person or by a Captain as crew, active or archived (`tasks.archived_at`), with Capy's activity status (working, waiting, idle, failed) and no backlog fields or code; it has an auto title and a separate 8-character short id. Covers the hidden Task agent, the shared agent base with Captains, the org-visible Captain chat and its owner, starting a Task, what it reads and writes in Drive, delivery modes (steer, interrupt, queue), archive, restore and unarchive on message, Tasks messaging each other, crew finishes, Computer access (its own Machine only, checked at start against the Device's Private or Shared setting), background processes, the desktop lease, worktrees, trailers and pull requests, followers, and the side panel. Folds in what survived from the deleted Workers contract.
 read_when:
   - changing what a Task is, its record, its title, its short id, its activity status, or archive, restore and unarchive
   - changing how a person or a Captain starts a Task, its Machine, its model, or `haus task start`
@@ -60,7 +60,6 @@ type Task = {
     computerId: string; // its Machine, fixed at start
     model: string; // fixed at start; the harness follows the model
     activity: TaskActivity;
-    needsYou: boolean; // per reader
     followed: boolean; // per reader
     archivedAt: string | null; // the only archive state
     issueIds: string[]; // linked Issues
@@ -111,13 +110,13 @@ Capy's thread status, derived by the Server from the Task's session and never wr
 | Activity | When |
 | --- | --- |
 | `working` | A turn is running, or admitted and waiting for a runner slot ("starting") |
-| `waiting` | The Task is blocked on any person's answer (its newest message @mentions a person and no person has posted since), or a turn is due and its Machine is offline ("waiting for MacBook") |
+| `waiting` | A turn is due and its Machine is offline ("waiting for MacBook") |
 | `idle` | The last turn settled and nothing blocks it. Its last message holds the result |
 | `failed` | The last turn ended in an error. The chat shows how far it got |
 
-Activity is a fact about the Task and reads the same for everyone. `needsYou` is the reader's:
-true exactly while the Task waits on the reader's answer, so a Task asking Ada reads Waiting for
-everyone and Needs you only for Ada. An Agent reader is never asked. Passive waits (a pull
+Activity is a fact about the Task and reads the same for everyone. There is no Needs you
+(ADR 0065): a Task that @mentions a person reads `idle` once its turn settles, and the mention
+reaches that person through read state like any other. Passive waits (a person's answer, a pull
 request's checks, a background process, a reminder) are `idle`: their wake starts a turn when it
 comes. Archive is separate from activity: an archived Task shows its last activity, greyed.
 
@@ -125,10 +124,7 @@ The Server reads activity from the Task agent's delivery state
 (`apps/server/src/tasks/task-activity.ts`): an active run is `working`; a failed turn still
 holding delivery back (its backoff or a wake pause) is `failed`, ahead of the queued work it
 holds; queued work is `working` while the Machine is online and `waiting` while it is offline; a
-last turn that failed is `failed` once nothing is queued; anything else is `idle`. While the
-Task's newest message @mentions a person and no person has posted in its chat since, it reads
-`waiting`, even under a failure hold (`taskAwaitsPersonSql`). `needsYou` is true while that
-message @mentions the reader (`taskNeedsReaderSql`).
+last turn that failed is `failed` once nothing is queued; anything else is `idle`.
 
 ## Captains and the Captain chat
 
@@ -300,15 +296,13 @@ Capy's model: a crew Task works and talks in its own chat, and its Captain hears
 
 - Every crew Task turn that settles `completed` or `failed` sends its Captain one `crew_finish`
   inbox item naming the Task (short id, title, linked Issue codes) and how the turn ended:
-  `finished`, `failed`, or `waiting` when it settled waiting on a person's answer
-  ([inbox.md](inbox.md#crew-finishes)). An interrupted turn sends nothing; its successor does.
+  `finished` or `failed` ([inbox.md](inbox.md#crew-finishes)). An interrupted turn sends nothing; its successor does.
 - It fires whoever drove the turn: the brief, a Captain's `task send`, a person's message, a pull
   request or a reminder. The item carries no content, so a turn that needs nothing from the
   Captain costs it one short read.
 - The Captain reads what the Task did with `haus message read --target task:<shortId> --unread`.
-- A Task asks a person by @mentioning them in its chat, an ordinary message. That sets their
-  `needsYou` until a person posts there ([Activity status](#activity-status)), and their answer wakes the
-  Task. A question for its Captain is an ordinary message too; the Captain reads it after the
+- A Task asks a person by @mentioning them in its chat, an ordinary message, and their answer
+  wakes the Task. A question for its Captain is an ordinary message too; the Captain reads it after the
   turn ends.
 - A Task attaches its pull requests with `haus task attach-pr <shortId> <url>`
   ([Pull requests](#worktrees-commits-and-pull-requests)).
@@ -417,7 +411,7 @@ Step 6 builds these:
 - **Tasks list:** My (the Tasks I follow: ones I started, wrote in, or was mentioned in, as
   Capy's Threads), All, Archived. A Captain's crew shows in My only once I post or am mentioned
   there; unfollowing takes a Task out of My. Rows show title, Project, model, Machine, activity,
-  needs-you, age and pull request count.
+  age and pull request count.
 - **Task page:** the chat, and a side panel with the linked Issues, pull requests, and the newest
   change summary. No subagents section in v1.
 - **Sidebar:** active Tasks the reader follows, then Captains (each opens its Captain chat), then
@@ -507,7 +501,7 @@ credentials, as deleting a Captain retires it
 | A fresh Task session opens with Haus's `--repo` checkout, then its chat so far within the bounds | `apps/runner/src/turn/task-opening.test.ts`, `apps/server/test/task-replay.test.ts`, `packages/agent-prompt/src/task-replay-format.test.ts` |
 | A reminder on a Task belongs to the Task agent; a Task sets none outside its chat | `apps/server/test/haus-task-reminder-origin.test.ts` |
 | Archive then unarchive runs a fresh generation, and a stale-generation dispatch is refused | `apps/server/test/task-archive.test.ts`, `apps/runner/src/turn/agent-sessions.test.ts` |
-| Every settled crew turn, whoever drove it, sends its Captain one crew finish; a Task's @mention of a person makes it wait on them | `apps/server/test/crew-finish-delivery.test.ts` |
+| Every settled crew turn, whoever drove it, sends its Captain one crew finish, `finished` or `failed`; a Task's @mention of a person reads `idle` | `apps/server/test/crew-finish-delivery.test.ts` |
 | A Task runs on its own Machine on a Private or Shared Device, never on another, and not once archived; computer use off refuses every agent's desktop call | `apps/server/test/task-machine-access.test.ts` |
 | Archive deletes the session, kills processes, removes clean worktrees and keeps unpushed ones | `apps/server/test/task-archive.test.ts`, `apps/computer/src/repos/agent-worktrees.test.ts`; the generation fence and process kill, `apps/computer/src/invocations/session.test.ts`, `apps/computer/src/invocations/processes/processes.test.ts` |
 | A Task is one start: its Chat, its agent, the brief as its first message and first turn, `--issue` without a state change | `apps/server/test/task-agent-start.test.ts` |

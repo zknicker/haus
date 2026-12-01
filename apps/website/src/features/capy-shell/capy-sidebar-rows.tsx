@@ -1,8 +1,6 @@
 import { Sidebar } from '@heroui-pro/react';
-import { Tooltip } from '@heroui/react';
 import { mergeRefs } from '@react-aria/utils';
 import * as React from 'react';
-import { useHover } from 'react-aria';
 import { UnreadDot } from '../../components/chats/unread-dot.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { usePreloadChat } from '../../hooks/servers/use-preload-chat.ts';
@@ -53,7 +51,6 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                     <Sidebar.MenuLabel
                         className={cn(row.unreadCount > 0 && 'text-foreground font-medium')}
                     >
-                        {row.waitingOnYou ? <WaitingOnYouMark /> : null}
                         {row.title}
                     </Sidebar.MenuLabel>
                     <UnreadDot count={row.unreadCount} />
@@ -110,25 +107,6 @@ export const PersonNavigationRow = React.memo(function PersonNavigationRow({
         </Sidebar.MenuItem>
     );
 });
-
-function WaitingOnYouMark() {
-    const keyRef = React.useRef<HTMLSpanElement>(null);
-    const [isOpen, setOpen] = React.useState(false);
-    const { hoverProps } = useHover({ onHoverChange: setOpen });
-    return (
-        <Tooltip isOpen={isOpen} onOpenChange={setOpen}>
-            <span
-                {...hoverProps}
-                className="pointer-events-auto me-1.5 inline-flex items-center gap-1"
-                ref={keyRef}
-            >
-                <span className="sr-only">Waiting on you, </span>
-                <span aria-hidden="true" className="bg-accent size-1.5 rounded-full" />
-            </span>
-            <Tooltip.Content triggerRef={keyRef}>Waiting on you</Tooltip.Content>
-        </Tooltip>
-    );
-}
 
 function useRowNavigation(serverId: string, chatId: string | undefined, href: string) {
     const { focusRef, preload } = usePreloadChat(serverId, chatId);

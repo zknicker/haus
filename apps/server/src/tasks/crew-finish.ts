@@ -4,7 +4,6 @@ import { inboxWork } from '../agent-delivery/inbox-work.ts';
 import { readIssues } from '../issues/issue-read.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { issuesTable, issueTaskLinksTable, tasksTable } from '../postgres/schema.ts';
-import { taskAwaitsPersonSql } from './task-activity.ts';
 
 export async function settleCrewTurn(
     tx: HausDatabase,
@@ -22,7 +21,6 @@ export async function settleCrewTurn(
         .select({
             captainId: tasksTable.captainId,
             id: tasksTable.id,
-            awaitsPerson: taskAwaitsPersonSql,
             shortId: tasksTable.shortId,
             title: tasksTable.title,
         })
@@ -33,7 +31,7 @@ export async function settleCrewTurn(
         return null;
     }
     const finish: CrewFinish = {
-        ending: turnEnding(input.status, task.awaitsPerson),
+        ending: input.status === 'failed' ? 'failed' : 'finished',
         id: `crew-finish:${task.id}:${input.runId}`,
         issueCodes: await readLinkedIssueCodes(tx, input.serverId, task.id),
         taskShortId: task.shortId,
@@ -49,13 +47,6 @@ export async function settleCrewTurn(
         source: 'crew_finish',
     });
     return { agentId: task.captainId, serverId: input.serverId };
-}
-
-function turnEnding(status: 'completed' | 'failed', awaitsPerson: boolean) {
-    if (status === 'failed') {
-        return 'failed' as const;
-    }
-    return awaitsPerson ? ('waiting' as const) : ('finished' as const);
 }
 
 async function readLinkedIssueCodes(tx: HausDatabase, serverId: string, taskId: string) {

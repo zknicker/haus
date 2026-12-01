@@ -524,8 +524,7 @@ Built in step 3 (`apps/server/src/issues/issue-inbox.ts`):
 nothing, because its successor settles instead. Identity `crew-finish:<taskId>:<runId>`, so one per
 Task turn. Like every other inbox item it is a notice, not the content: its typed attention
 (`crewFinishSchema` in `packages/haus-api/src/crew-finish.ts`) carries the Task's short id, title
-and linked Issue codes, and how the turn ended, read from the Task's activity when it settled:
-`finished`, `failed`, or `waiting` (the Task asked any person in its chat). The Captain
+and linked Issue codes, and how the turn ended: `finished` or `failed`. The Captain
 reads what the Task did with `haus message read --target task:<shortId> --unread`
 ([tasks.md](tasks.md#crew-finishes)). Built in `apps/server/src/tasks/crew-finish.ts`.
 
@@ -538,7 +537,7 @@ reads what the Task did with `haus message read --target task:<shortId> --unread
   ```text
   2 crew Tasks ended a turn:
   [Haus crew task:k3mq7xta GEN-12 finished] Rotate the signing key
-  [Haus crew task:p2r8ndvw waiting] Audit the copy
+  [Haus crew task:p2r8ndvw failed] Audit the copy
   ```
 - Spends the automation chain and waits at the ceiling, as `drive_conflict` does.
 

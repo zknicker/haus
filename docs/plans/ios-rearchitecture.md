@@ -16,8 +16,8 @@ landed after the slices below shipped, and the iPhone followed it in one pass. R
 they say otherwise; [the iPhone spec](../../specs/ios-app.md) is the contract.
 - Workers, the Worker view, Happening now, "Workers can run here", cloud agent settings, worker places, and
   Project repos are deleted. The Work view lists pull requests and Files, and its pill counts open pull requests.
-- A Task is an agent session: a title, a short id, active or archived, and an activity (Needs you, Working,
-  Waiting, Failed, Idle). Task states, the Status sheet, priority, labels, assignee, due dates and keys are gone.
+- A Task is an agent session: a title, a short id, active or archived, and an activity (Working, Waiting,
+  Failed, Idle). Task states, the Status sheet, priority, labels, assignee, due dates and keys are gone.
   The Tasks tab is My tasks, All tasks, and Archived, grouped by activity. "Ask anything" starts a Task with
   `task.start` (Project, Machine, model). The Task chat renames, follows, archives and restores, and sends as
   steer.

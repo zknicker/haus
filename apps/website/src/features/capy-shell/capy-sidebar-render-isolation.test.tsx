@@ -147,7 +147,7 @@ test('a Captain starting work renders only that Captain’s tile', async () => {
     await harness.unmount();
 });
 
-test('an @mention of you in a Task renders that Task’s row and moves it first', async () => {
+test('an unread message in a Task renders only that Task’s row', async () => {
     const harness = await mountCapySidebar();
     const census = await harness.change(() => {
         harness.utils.chat.unreadPreviews.setData({ serverId }, {
@@ -165,49 +165,6 @@ test('an @mention of you in a Task renders that Task’s row and moves it first'
     expect(census.count('OpenTaskNavigationRow', 'tsk_1')).toBe(1);
     expect(census.count('SortableChannelRow')).toBe(0);
     expect(census.count('CaptainTileLink')).toBe(0);
-    expect(harness.container.textContent).toContain('Waiting on you');
 
     await harness.unmount();
 });
-
-test('the Waiting on you mark is not a tab stop of its own', async () => {
-    const harness = await mountCapySidebar();
-    await harness.change(() => {
-        harness.utils.chat.unreadPreviews.setData({ serverId }, {
-            previews: [
-                {
-                    chatId: 'cht_task',
-                    earlierUnreadCount: 0,
-                    messages: [{ content: '[@Viewer](user://usr_viewer) ok?' }],
-                    task: null,
-                },
-            ],
-        } as never);
-    });
-
-    expect(harness.container.textContent).toContain('Waiting on you');
-    expect(presentationTabStops(harness.container as unknown as DomNode)).toEqual([]);
-
-    await harness.unmount();
-});
-
-interface DomNode {
-    childNodes: DomNode[];
-    getAttribute?: (name: string) => string | null;
-    tagName?: string;
-}
-
-function presentationTabStops(root: DomNode) {
-    const found: string[] = [];
-    const pending = [root];
-    for (let node = pending.pop(); node; node = pending.pop()) {
-        if (
-            node.getAttribute?.('role') === 'presentation' &&
-            node.getAttribute('tabindex') !== null
-        ) {
-            found.push(`${node.tagName}[tabindex=${node.getAttribute('tabindex')}]`);
-        }
-        pending.push(...node.childNodes);
-    }
-    return found;
-}

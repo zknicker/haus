@@ -26,7 +26,7 @@ export const taskProcedure = memberProcedure.use(async ({ next }) => {
 /**
  * After a Task write commits: publish its events and wake
  * the Agents it enqueued, then answer with the Task as the writer sees it,
- * read again for its origin and the writer's `followed` and `needsYou`.
+ * read again for its origin and the writer's `followed`.
  * The response never waits on the wake.
  */
 export async function commitTaskWrite(

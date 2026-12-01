@@ -80,7 +80,7 @@ own composer, and their toolbar buttons in the trailing rail.
   choice, not Apple's.
 - **Selection.** One treatment everywhere: a `systemFill`-tinted row with 12 pt corners, in lists, settings and the
   rail. No row is accent-filled.
-- **Status copy.** A Task shows its ADR 0062 activity status: Working, Waiting, Idle, Failed, or Needs you.
+- **Status copy.** A Task shows its ADR 0062 activity status: Working, Waiting, Idle, or Failed.
 - **Themes.** The mocks are dark-first. Light and dark both ship from the existing tokens.
 
 ## Slices, in order
@@ -586,7 +586,7 @@ Each slice is one PR. D0 to D3 can land before ADR 0062's iPhone work. D4 and D5
       drops it; the screen-space frame converts through the screen's coordinate space.
     - The Captain grids take an unbounded width proposal without trapping.
     - The split's remount on a system column write carries its screens first (`PoseCarry.carryMounted`).
-    - Task activity: `failed` leads queued work only while a failure hold is in force and nothing waits on a person.
+    - Task activity: `failed` leads queued work only while a failure hold is in force.
     - Dense list rows rest at 32 pt with no gap between them, 18 pt between sections, and the whole row's width opens
       it.
 

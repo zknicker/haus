@@ -1,6 +1,5 @@
 import type { Agent, Chat, ChatUnreadPreview, Task } from '@haus/api';
 import type { ServerMember } from '@haus/api/membership';
-import { parseHausRichReferences, parseUserReferenceTarget } from '@haus/api/rich-references';
 import { humanDisplayName } from '../servers/human-identity.ts';
 import { type TaskState, taskStateOf } from '../tasks/task-state.ts';
 
@@ -18,7 +17,6 @@ export type CaptainPresence = 'error' | 'paused' | 'working';
 export interface OpenTaskRow {
     chatId: string | null;
     shortId: string;
-    waitingOnYou: boolean;
     state: TaskState;
     taskId: string;
     title: string;
@@ -37,7 +35,6 @@ export type CaptainSource = Pick<Agent, 'availability' | 'avatarUrl' | 'displayN
 };
 export type MemberSource = Pick<ServerMember, 'avatarUrl' | 'displayName' | 'userId'>;
 export interface TaskUnread {
-    mentionsViewer: boolean;
     unreadCount: number;
 }
 
@@ -64,10 +61,8 @@ export function agentDm(chats: readonly Chat[], agentId: string) {
     return dm ? { id: dm.id, unreadCount: dm.unreadCount } : null;
 }
 
-export function taskUnread(preview: ChatUnreadPreview | undefined, viewerUserId: string | null) {
+export function taskUnread(preview: ChatUnreadPreview | undefined) {
     return {
-        mentionsViewer:
-            preview !== undefined && viewerUserId !== null && mentionsUser(preview, viewerUserId),
         unreadCount: preview ? preview.messages.length + preview.earlierUnreadCount : 0,
     } satisfies TaskUnread;
 }
@@ -82,7 +77,6 @@ export function openTaskRow({
     return {
         chatId: task.chatId,
         shortId: task.shortId,
-        waitingOnYou: unread.mentionsViewer,
         state: taskStateOf(task),
         taskId: task.id,
         title: task.title,
@@ -101,12 +95,4 @@ export function personRow(
         name: humanDisplayName(member ?? { displayName: null, userId: peerUserId }),
         unreadCount: chat.unreadCount,
     } satisfies PersonRow;
-}
-
-function mentionsUser(preview: ChatUnreadPreview, userId: string) {
-    return preview.messages.some((message) =>
-        parseHausRichReferences(message.content).some(
-            (reference) => parseUserReferenceTarget(reference.id) === userId
-        )
-    );
 }

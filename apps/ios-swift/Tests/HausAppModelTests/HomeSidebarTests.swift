@@ -28,13 +28,13 @@ struct HomeSidebarTests {
         #expect(HomeSidebar.personChatIDs(chats) == ["chat_dm"])
     }
 
-    @Test func tasksDropArchivedOnesAndPutTheOnesWaitingOnTheReaderFirstThenTheNewest() {
+    @Test func tasksDropArchivedOnesAndListTheNewestFirst() {
         let older = task("older", minutesAgo: 30)
         let newer = task("newer", minutesAgo: 5)
-        let waiting = task("waiting", minutesAgo: 60, needsYou: true)
+        let oldest = task("oldest", minutesAgo: 60)
         let archived = task("archived", minutesAgo: 1, archived: true)
 
-        #expect(HomeSidebar.openTasks([older, archived, newer, waiting]).map(\.id) == ["waiting", "newer", "older"])
+        #expect(HomeSidebar.openTasks([older, archived, newer, oldest]).map(\.id) == ["newer", "older", "oldest"])
     }
 
     private func chat(
@@ -60,13 +60,12 @@ struct HomeSidebarTests {
         }
     }
 
-    private func task(_ id: String, minutesAgo: Int, needsYou: Bool = false, archived: Bool = false) -> TaskRecord {
+    private func task(_ id: String, minutesAgo: Int, archived: Bool = false) -> TaskRecord {
         let created = Date(timeIntervalSince1970: 1_800_000_000 - Double(minutesAgo * 60))
         return TaskRecord(
             id: id,
             shortID: "k3mq7xt\(id.count)",
             title: id,
-            needsYou: needsYou,
             archivedAt: archived ? created : nil,
             projectID: "prj_a",
             serverID: "srv_a",

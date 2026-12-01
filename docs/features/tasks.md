@@ -41,8 +41,8 @@ from" element at the top that points back at the origin message, and works like 
 messages, mentions, unread, and a composer. The composer steers the Task by default; the select
 beside Send interrupts it or queues the message instead, for one send.
 
-The header band holds the trail (Tasks › title), the Task's activity (Working, Waiting, Idle,
-Failed, or Needs you), Follow, and the Task menu: **Rename**, **Copy reference** (a Markdown link to
+The header band holds the trail (Tasks › title), the Task's activity (Working, Waiting, Idle, or
+Failed), Follow, and the Task menu: **Rename**, **Copy reference** (a Markdown link to
 the Task, which is what a message references), and **Archive** or **Restore**.
 
 The panel's Overview lists the linked Issue (code, title, state), the Task's pull requests with
@@ -77,8 +77,8 @@ One flat page lists Tasks under three tabs, as Capy's Threads: **My tasks** (the
 follow: ones you started, wrote in, or were mentioned in), **All tasks**, and **Archived**, newest first. The tab lives in the URL (`?view=`), and
 the tabs stay up on an empty tab, so Archived is always one click away. A row shows the title, the
 code of each Issue linked to it, its Machine and model, its activity (Working, Waiting, Idle,
-Failed, or Needs you), and its age. Needs you is yours alone: a Task waiting on someone else's
-answer reads Waiting. A person can archive or unarchive a Task from a row's menu;
+or Failed), and its age. Waiting means a turn is due on an offline Machine; a Task that asked a
+person reads Idle. A person can archive or unarchive a Task from a row's menu;
 Tasks start from Home. "Copy reference" escapes brackets in the title, so `[Bug] Crash` still
 pastes as one `task://` link. Nothing paints until the list answers.
 

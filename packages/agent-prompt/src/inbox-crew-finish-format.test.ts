@@ -16,7 +16,7 @@ test('crew finishes name each Task and how its turn ended, then the guidance', (
         composeCrewFinishInput([
             finish,
             {
-                ending: 'waiting',
+                ending: 'failed',
                 id: 'crew-finish:tsk_2:run_2',
                 issueCodes: [],
                 taskShortId: 'p2r8ndvw',
@@ -27,9 +27,9 @@ test('crew finishes name each Task and how its turn ended, then the guidance', (
         [
             '2 crew Tasks ended a turn:',
             '[Haus crew task:k3mq7xta GEN-12 finished] Rotate the signing key',
-            '[Haus crew task:p2r8ndvw waiting] Audit the copy',
+            '[Haus crew task:p2r8ndvw failed] Audit the copy',
             '',
-            "A Task's chat holds what it did and said: `haus message read --target task:<id> --unread` reads what is new there. A waiting Task asked someone in its chat, and their answer wakes it. The person who asked you for the work hears from you, where they asked, when it is done or something needs them; people who talk to a Task in its chat already see its answers there. `haus task send <id>` answers a Task.",
+            "A Task's chat holds what it did and said: `haus message read --target task:<id> --unread` reads what is new there. The person who asked you for the work hears from you, where they asked, when it is done or something needs them; people who talk to a Task in its chat already see its answers there. `haus task send <id>` answers a Task.",
         ].join('\n')
     );
 });

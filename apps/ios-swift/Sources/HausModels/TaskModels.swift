@@ -57,24 +57,17 @@ public enum TaskActivity: String, Codable, Hashable, Sendable {
     case failed
 }
 
-/// What a Task row says about its session: its activity, or Needs you while
-/// its newest message asks a person.
+/// What a Task row says about its session's activity.
 public enum TaskActivityStatus: Hashable, Sendable, CaseIterable {
-    case needsYou
     case working
     case waiting
     case failed
     case idle
 
-    /// The order every Task list groups by: the Tasks that need the reader
-    /// first, then working, waiting, failed, and idle.
-    public static let listOrder: [TaskActivityStatus] = [.needsYou, .working, .waiting, .failed, .idle]
+    /// The order every Task list groups by: working, waiting, failed, and idle.
+    public static let listOrder: [TaskActivityStatus] = [.working, .waiting, .failed, .idle]
 
-    public init(activity: TaskActivity, needsYou: Bool) {
-        if needsYou {
-            self = .needsYou
-            return
-        }
+    public init(activity: TaskActivity) {
         self = switch activity {
         case .working: .working
         case .waiting: .waiting
@@ -85,7 +78,6 @@ public enum TaskActivityStatus: Hashable, Sendable, CaseIterable {
 
     public var label: String {
         switch self {
-        case .needsYou: "Needs you"
         case .working: "Working"
         case .waiting: "Waiting"
         case .failed: "Failed"
@@ -104,8 +96,6 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
     public let title: String
     public let titleCustom: Bool
     public let activity: TaskActivity
-    /// The Task waits on the reader's answer; `activity` stays the Task's own.
-    public let needsYou: Bool
     /// The reader follows the Task, which puts it in My tasks.
     public let followed: Bool
     public let archivedAt: Date?
@@ -129,7 +119,6 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         title: String,
         titleCustom: Bool = false,
         activity: TaskActivity = .idle,
-        needsYou: Bool = false,
         followed: Bool = false,
         archivedAt: Date? = nil,
         agentID: String? = nil,
@@ -151,7 +140,6 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         self.title = title
         self.titleCustom = titleCustom
         self.activity = activity
-        self.needsYou = needsYou
         self.followed = followed
         self.archivedAt = archivedAt
         self.agentID = agentID
@@ -174,7 +162,7 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
     public func replacing(followed: Bool) -> TaskRecord {
         TaskRecord(
             id: id, shortID: shortID, title: title, titleCustom: titleCustom, activity: activity,
-            needsYou: needsYou, followed: followed, archivedAt: archivedAt, agentID: agentID,
+            followed: followed, archivedAt: archivedAt, agentID: agentID,
             captainID: captainID, chatID: chatID, computerID: computerID, model: model, origin: origin,
             projectID: projectID, serverID: serverID, version: version, createdAt: createdAt,
             updatedAt: updatedAt, createdBy: createdBy, description: description
@@ -192,7 +180,7 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
     }
 
     public var status: TaskActivityStatus {
-        TaskActivityStatus(activity: activity, needsYou: needsYou)
+        TaskActivityStatus(activity: activity)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -201,7 +189,6 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         case title
         case titleCustom
         case activity
-        case needsYou
         case followed
         case archivedAt
         case agentID = "agentId"

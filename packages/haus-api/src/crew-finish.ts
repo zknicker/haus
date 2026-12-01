@@ -7,11 +7,8 @@ import { taskTitleSchema } from './task.ts';
 /** Most crew finishes one Captain run or busy notice carries; the rest wait for the next run. */
 export const crewFinishBatchLimit = 50;
 
-/**
- * How a crew Task's turn ended, read from its activity when the turn settled: `waiting` is
- * a Task that asked any person in its chat (specs/tasks.md#activity-status).
- */
-export const crewFinishEndings = ['finished', 'failed', 'waiting'] as const;
+/** How a crew Task's turn ended: it settled, or it failed. */
+export const crewFinishEndings = ['finished', 'failed'] as const;
 export const crewFinishEndingSchema = z.enum(crewFinishEndings);
 export type CrewFinishEnding = z.infer<typeof crewFinishEndingSchema>;
 

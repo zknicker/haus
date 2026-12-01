@@ -107,8 +107,7 @@ private struct TaskPaneStarter: View {
 }
 
 /// The Task's activity as the desktop App's soft chip says it: accent while
-/// it works, caution when it needs you, critical after a failure, neutral
-/// otherwise.
+/// it works, critical after a failure, neutral otherwise.
 private struct TaskPaneStatus: View {
     let disc: TaskDiscState
 
@@ -127,7 +126,6 @@ private struct TaskPaneStatus: View {
     private var ink: Color? {
         switch disc {
         case .active(.working?): HausPlatformColor.accentInk
-        case .active(.needsYou?): HausPlatformColor.caution
         case .active(.failed?): HausPlatformColor.critical
         default: nil
         }

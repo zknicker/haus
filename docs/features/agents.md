@@ -78,7 +78,7 @@ factory-managed skill is `visuals`; see [Skills](skills.md).
   profile, Profile, and the lifecycle verbs Stop, Restart, Start fresh session, Full reset,
   Delete Captain for Owners and Admins). A runtime sign-in, model-connection, or wake-pause issue
   shows under it as an Alert, with **Restart** for Owners and Admins; a sign-in issue outranks the
-  pause. Then **Needs you** (open Issues the Captain filed for a person, and claims that got no
+  pause. Then **Blocked** (open Issues the Captain filed for a person, and claims that got no
   reply), **Crew** (the unfinished Tasks it started), **Setup** (Runs on, Model, All settings),
   and **Drive** (its rule files). The **Issues** tab lists Issues assigned to the Captain by
   state, and **AGENTS.md** shows its rules file with Edit.

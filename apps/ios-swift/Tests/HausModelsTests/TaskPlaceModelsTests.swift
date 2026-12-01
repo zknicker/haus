@@ -95,7 +95,7 @@ final class TaskPlaceModelsTests: XCTestCase {
         {"activity":"idle","agentId":null,"archivedAt":"2026-10-31T16:00:00Z","captainId":null,"chatId":null,
          "computerId":null,"createdAt":"2026-10-30T16:00:00Z","createdBy":{"agentId":"agent_zero","kind":"agent"},
          "description":"","descriptionContent":"","descriptionTaskLinks":[],"followed":false,"id":"task_1",
-         "mentions":[],"model":null,"needsYou":false,"origin":null,"projectId":"chat_security","pullRequests":[],
+         "mentions":[],"model":null,"origin":null,"projectId":"chat_security","pullRequests":[],
          "reminders":[],"serverId":"server_1","shortId":"a1b2c3d4","title":"Old","titleCustom":false,
          "unreadCount":0,"updatedAt":"2026-10-30T16:00:00Z","version":1}
         """)
@@ -230,7 +230,7 @@ final class TaskPlaceModelsTests: XCTestCase {
     {"activity":"working","agentId":"agt_task_12","archivedAt":null,"captainId":"agent_forge",
      "chatId":"chat_task_12","computerId":"cmp_1","createdAt":"2026-10-30T16:00:00Z",
      "createdBy":{"agentId":"agent_forge","kind":"agent"},"description":"","descriptionContent":"",
-     "descriptionTaskLinks":[],"followed":true,"id":"task_12","mentions":[],"model":"gpt-5.5","needsYou":false,
+     "descriptionTaskLinks":[],"followed":true,"id":"task_12","mentions":[],"model":"gpt-5.5",
      "origin":{"chatId":"chat_security","messageId":"msg_origin"},"projectId":"chat_security",
      "serverId":"server_1","shortId":"k3mq7xta","title":"Rate-limit","titleCustom":false,"unreadCount":3,
      "updatedAt":"2026-11-03T16:00:00Z","version":3,

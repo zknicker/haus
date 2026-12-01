@@ -27,7 +27,7 @@ import {
 } from '../captain-list.tsx';
 import { issuesWaitingOnPeople } from './captain-model.ts';
 
-export function CaptainNeedsYou({
+export function CaptainBlocked({
     agent,
     onOpenIssue,
     server,
@@ -62,9 +62,9 @@ export function CaptainNeedsYou({
     }
 
     return (
-        <CaptainListGroup collapse={collapse} count={count} title="Needs you">
+        <CaptainListGroup collapse={collapse} count={count} title="Blocked">
             <CaptainListRows
-                label="Needs you"
+                label="Blocked"
                 onAction={(id) => {
                     if (issues.some((issue) => issue.id === id)) {
                         onOpenIssue(id);

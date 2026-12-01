@@ -1,5 +1,4 @@
-import type { Chat, ChatUnreadPreview, Task } from '@haus/api';
-import { taskUnread } from './sidebar-model.ts';
+import type { Chat, Task } from '@haus/api';
 
 export interface OpenTaskSlot {
     chatId: string | null;
@@ -30,18 +29,13 @@ export interface CapySidebarSources {
     agentIds: readonly string[];
     chats: readonly Chat[];
     openTasks: readonly Task[];
-    unreadPreviews: readonly ChatUnreadPreview[];
-    viewerUserId: string | null;
 }
 
 export function buildCapySidebar(sources: CapySidebarSources) {
     return capySidebarSections({
         agentDmChatIds: agentDmChatIds(sources.chats),
         agentIds: sources.agentIds,
-        openTasks: openTaskSlots(
-            sources.openTasks,
-            waitingChatIds(sources.unreadPreviews, sources.viewerUserId)
-        ),
+        openTasks: sortedOpenTaskSlots(sources.openTasks),
         personChatIds: personChatIds(sources.chats),
         projectIds: projectIds(sources.chats),
         teamRoomId: teamRoomId(sources.chats),
@@ -86,20 +80,6 @@ export function agentDmChatIds(chats: readonly Chat[]) {
     return byAgent;
 }
 
-export function waitingChatIds(
-    previews: readonly ChatUnreadPreview[],
-    viewerUserId: string | null
-) {
-    return previews
-        .filter((preview) => taskUnread(preview, viewerUserId).mentionsViewer)
-        .map((preview) => preview.chatId)
-        .sort();
-}
-
-export function openTaskSlots(tasks: readonly Task[], waiting: readonly string[]) {
-    return waitingFirst(sortedOpenTaskSlots(tasks), waiting);
-}
-
 export function sortedOpenTaskSlots(tasks: readonly Task[]) {
     return tasks
         .filter((task) => task.archivedAt === null)
@@ -109,9 +89,4 @@ export function sortedOpenTaskSlots(tasks: readonly Task[]) {
                 a.shortId.localeCompare(b.shortId)
         )
         .map((task) => ({ chatId: task.chatId, shortId: task.shortId, taskId: task.id }));
-}
-
-export function waitingFirst(slots: readonly OpenTaskSlot[], waiting: readonly string[]) {
-    const isWaiting = (slot: OpenTaskSlot) => slot.chatId !== null && waiting.includes(slot.chatId);
-    return [...slots.filter(isWaiting), ...slots.filter((slot) => !isWaiting(slot))];
 }

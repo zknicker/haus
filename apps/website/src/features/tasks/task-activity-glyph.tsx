@@ -1,27 +1,27 @@
-import type { Task } from '@haus/api';
+import type { Task, TaskActivity } from '@haus/api';
 import type { ClaimStatus } from '../claims/claim-presentation.ts';
-import { type TaskActivityView, taskActivityLabel, taskActivityView } from './task-activity.tsx';
+import { taskActivityLabel } from './task-activity.tsx';
 import { TaskStatusDisc } from './task-status-disc.tsx';
 
-export function TaskActivityGlyph({ task }: { task: Pick<Task, 'activity' | 'needsYou'> }) {
-    const view = taskActivityView(task);
+export function TaskActivityGlyph({ task }: { task: Pick<Task, 'activity'> }) {
     return (
         <span aria-label={taskActivityLabel(task)} className="flex" role="img">
-            <TaskStatusDisc className={activityTints[view]} status={activityDiscs[view]} />
+            <TaskStatusDisc
+                className={activityTints[task.activity]}
+                status={activityDiscs[task.activity]}
+            />
         </span>
     );
 }
 
-const activityDiscs: Record<TaskActivityView, ClaimStatus> = {
+const activityDiscs: Record<TaskActivity, ClaimStatus> = {
     failed: 'closed',
     idle: 'done',
-    'needs-you': 'in_review',
     waiting: 'todo',
     working: 'in_progress',
 };
 
-const activityTints: Partial<Record<TaskActivityView, string>> = {
+const activityTints: Partial<Record<TaskActivity, string>> = {
     failed: 'text-danger',
-    'needs-you': 'text-warning',
     working: 'text-accent',
 };
