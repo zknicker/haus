@@ -3,14 +3,9 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { taskStartDraftsTable } from '../postgres/schema.ts';
 import { TaskRefusalError } from './task-errors.ts';
-import type { StartCrewTaskInput } from './task-start.ts';
+import type { TaskStartRequest } from './task-start.ts';
 
 const draftTtlMs = 10 * 60 * 1000;
-
-export type TaskStartRequest = Pick<
-    StartCrewTaskInput,
-    'brief' | 'issue' | 'machine' | 'model' | 'origin' | 'repo' | 'requestId' | 'title'
->;
 
 export interface TaskStartDraftKey {
     agentId: string;
@@ -60,7 +55,6 @@ export async function clearTaskStartDraft(
 export async function requireTaskStartDraft(db: HausDatabase, key: TaskStartDraftKey) {
     const [draft] = await db.select().from(taskStartDraftsTable).where(draftWhere(key)).limit(1);
     if (!draft || Date.now() - draft.savedAt.getTime() >= draftTtlMs) {
-        await clearTaskStartDraft(db, key);
         throw new TaskRefusalError(
             'TASK_START_DRAFT_NOT_FOUND',
             'No held Task start is saved for that target. A saved start lasts 10 minutes and clears once a start there goes through.'

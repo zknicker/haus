@@ -117,4 +117,52 @@ describe('a held Task start', () => {
         });
         expect(reply).toMatchObject({ body: { code: 'INVALID_ARG' }, status: 400 });
     });
+
+    test('--send-draft reads the draft under the Server lock, after a start that cleared it', async () => {
+        await ownerSays('@orbit the cache is cold');
+        const body = {
+            brief: 'Warm the cache.',
+            machine: fixture.computerId,
+            target: '#product',
+            title: 'Warm the cache',
+        };
+        expect((await call('/api/agent/tasks/start', body)).body.state).toBe('held');
+        const locked = Promise.withResolvers<void>();
+        const release = Promise.withResolvers<void>();
+        const revisedStart = fixture.harness.sql.begin(async (tx) => {
+            await tx`select id from servers where id = ${fixture.serverId} for update`;
+            locked.resolve();
+            await release.promise;
+            await tx`delete from task_start_drafts where agent_id = ${fixture.orbitAgentId}`;
+        });
+        await locked.promise;
+        const sending = call('/api/agent/tasks/start', { sendDraft: true, target: '#product' });
+        await waitForServerLockWaiter();
+        release.resolve();
+        await revisedStart;
+
+        expect(await sending).toMatchObject({
+            body: { code: 'TASK_START_DRAFT_NOT_FOUND' },
+            status: 404,
+        });
+        expect(await tasksTitled(body.title)).toEqual([]);
+    });
 });
+
+async function waitForServerLockWaiter() {
+    const deadline = performance.now() + 2000;
+    while (performance.now() < deadline) {
+        const [row] = (await fixture.harness.sql`
+            select exists (
+                select 1 from pg_stat_activity
+                where datname = current_database()
+                  and pid <> pg_backend_pid()
+                  and wait_event_type = 'Lock'
+            ) as waiting
+        `) as { waiting: boolean }[];
+        if (row?.waiting) {
+            return;
+        }
+    }
+    throw new Error('The start never reached the held Server lock.');
+}

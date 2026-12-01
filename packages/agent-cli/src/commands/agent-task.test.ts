@@ -84,6 +84,19 @@ test('--send-draft starts the saved draft by its target alone', async () => {
     );
 });
 
+test('--send-draft from an interactive terminal never waits on stdin', async () => {
+    const { calls, run } = harness(() => started, null);
+
+    await run(
+        runTaskStart,
+        args({ flags: { '--send-draft': true }, values: { '--target': '#security' } })
+    );
+
+    expect(calls.map((call) => call.input?.body)).toEqual([
+        { sendDraft: true, target: '#security' },
+    ]);
+});
+
 test('--send-draft refuses a brief or start flags of its own before asking the Server', async () => {
     const draft = (values: Record<string, string>, stdin = '') => {
         const { calls, run } = harness(() => started, stdin);

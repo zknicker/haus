@@ -173,6 +173,7 @@ function defaultDeps(): TaskDeps {
     return {
         client: createAgentApiClient(),
         readStdin: readAgentStdin,
+        stdinIsTty: Boolean(process.stdin.isTTY),
         write: (text) => process.stdout.write(text),
     };
 }

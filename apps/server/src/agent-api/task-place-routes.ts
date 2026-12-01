@@ -32,14 +32,14 @@ export function registerAgentTaskPlaceRoutes(
         db,
         { body: agentTaskStartInputSchema, path: '/api/agent/tasks/start' },
         async (runner, input) => {
-            const { start, targetChatId } = await resolveTaskStartRequest(db, runner, input);
+            const { request, targetChatId } = await resolveTaskStartRequest(db, runner, input);
             const started = await startCrewTask(
                 db,
                 { agentDelivery, catalog: options.catalog },
                 {
-                    ...start,
                     captainId: runner.agentId,
-                    hold: (tx, chatId) => holdTaskStart(tx, runner, chatId, start),
+                    hold: (tx, chatId, start) => holdTaskStart(tx, runner, chatId, start),
+                    request,
                     runId: runner.runId,
                     serverId: runner.serverId,
                     targetChatId,

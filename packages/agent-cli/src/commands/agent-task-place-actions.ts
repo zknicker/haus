@@ -86,7 +86,7 @@ async function runTaskStartDraft(args: ParsedArgs, deps: TaskDeps) {
             { nextAction: `haus task start --send-draft --target "${target}"` }
         );
     }
-    if ((await deps.readStdin()).trim()) {
+    if (!deps.stdinIsTty && (await deps.readStdin()).trim()) {
         throw new AgentCliError(
             'INVALID_ARG',
             '--send-draft starts the saved brief; give no brief on stdin. To change it, run haus task start with the new brief.'

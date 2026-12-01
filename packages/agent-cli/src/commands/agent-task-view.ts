@@ -9,6 +9,7 @@ import { clip } from './agent-reminder-view.ts';
 export interface TaskDeps {
     client: AgentApiRequester;
     readStdin(): Promise<string>;
+    stdinIsTty: boolean;
     write(text: string): void;
 }
 

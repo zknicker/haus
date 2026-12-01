@@ -6,8 +6,8 @@ import {
     clearTaskStartDraft,
     requireTaskStartDraft,
     saveTaskStartDraft,
-    type TaskStartRequest,
 } from '../tasks/task-start-draft.ts';
+import type { TaskStartRequest } from '../tasks/task-start.ts';
 import { resolveAgentMessage } from './message-read.ts';
 import { resolveAgentTarget } from './resolve-target.ts';
 import { readFreshnessHold } from './send-hold.ts';
@@ -19,8 +19,9 @@ export async function resolveTaskStartRequest(
 ) {
     if (input.sendDraft) {
         const targetChatId = await resolveAgentTarget(db, runner, input.target);
-        const key = await draftKey(db, runner, targetChatId);
-        return { start: await requireTaskStartDraft(db, key), targetChatId };
+        const request = async (tx: HausDatabase) =>
+            await requireTaskStartDraft(tx, await draftKey(tx, runner, targetChatId));
+        return { request, targetChatId };
     }
     const targetChatId = input.target ? await resolveAgentTarget(db, runner, input.target) : null;
     const origin =
@@ -40,7 +41,7 @@ export async function resolveTaskStartRequest(
         ...(input.requestId === undefined ? {} : { requestId: input.requestId }),
         ...(input.title === undefined ? {} : { title: input.title }),
     };
-    return { start, targetChatId };
+    return { request: () => Promise.resolve(start), targetChatId };
 }
 
 export async function holdTaskStart(
