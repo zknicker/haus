@@ -97,7 +97,6 @@ export function createPiHarness(options: {
         return {
             bootstrapFingerprint: () => piBootstrapFingerprint(toolset),
             harness: 'pi-durable' as const,
-            instructionsOnResume: 'current' as const,
             async openSession({ resumeFrom, signal }: OpenSessionOptions) {
                 signal?.throwIfAborted();
                 const ref = piModelRef(opened, launch.modelId);
