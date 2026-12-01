@@ -56,7 +56,6 @@ async function completedTurn(server: ServerStandIn) {
         },
     });
     const prompt = composeTurnPrompt({
-        instructions: { kind: 'current' },
         memoryBlock: null,
         rulesBlock: null,
         skillNotice: context.skillNotice,

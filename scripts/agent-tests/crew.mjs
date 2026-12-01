@@ -85,6 +85,29 @@ export async function crewStartedBy(kit, agentId, since) {
         );
 }
 
+export const briefLimits = { maxChars: 1200, minWhitespace: 0.11 };
+
+export function briefShape(content) {
+    const whitespace = (content.match(/\s/gu) ?? []).length;
+    return {
+        chars: content.length,
+        whitespace: content.length === 0 ? 0 : whitespace / content.length,
+    };
+}
+
+export function expectShortBrief(expect, content) {
+    const { chars, whitespace } = briefShape(content);
+    const percent = (whitespace * 100).toFixed(1);
+    expect(
+        chars <= briefLimits.maxChars,
+        `the brief is at most ${briefLimits.maxChars} characters (got ${chars})`
+    ).toBe(true);
+    expect(
+        whitespace >= briefLimits.minWhitespace,
+        `the brief keeps normal spacing, at least ${briefLimits.minWhitespace * 100}% whitespace (got ${percent}%)`
+    ).toBe(true);
+}
+
 export function postsOutside(posts, chatIds) {
     return posts
         .filter((post) => !chatIds.includes(post.chatId))

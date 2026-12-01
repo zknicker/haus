@@ -183,8 +183,7 @@ have to remember to read it:
 - Delivery is capped at 8,000 characters. A longer file is cut at a line boundary under the cap,
   with a notice in the same block naming the file's size and the cap and asking the Agent to
   tighten it. The cap is what keeps memory small; nothing tidies it in bulk.
-- A memory receipt (a content digest) works like the instruction receipt
-  ([sessions.md](sessions.md#instruction-updates)): it advances only after a turn that carried the
+- A memory receipt (a content digest) advances only after a turn that carried the
   file or whose own edits produced the current content, and it resets on a fresh session or a
   compacted turn, so the next turn carries the file again.
 

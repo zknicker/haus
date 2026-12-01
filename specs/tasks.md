@@ -208,7 +208,13 @@ with the brief on stdin (step 5).
   is refused `TASK_PROJECT_NOT_HOME`; that is the refusal's only use.
 - `--target` names the chat the Captain is answering in, as `haus agent create --target` does.
   The start passes that chat's freshness hold, as `haus message send` does, because a newer
-  message there may change the brief; a held start writes nothing and prints the shown messages.
+  message there may change the brief. A held start creates no Task; it prints the shown messages
+  and saves the brief with its flags and request id (minted when the Captain gave none) as that
+  chat's draft for 10 minutes. After reading, the Captain starts nothing when the new messages
+  settle the request, reruns `haus task start` with a revised brief (replacing the draft), or
+  runs `haus task start --send-draft --target <chat>`, which starts the saved brief and flags
+  unchanged, passes the hold again, and reuses the request id so the draft starts at most one
+  Task. A start that goes through in that chat clears its draft.
   With `--from`, that message in the target chat becomes the Task's origin.
 - The brief posts as the Task's first message, authored by the Captain.
 - The Machine defaults to the Captain's crew Machine, else the Project default. The model defaults

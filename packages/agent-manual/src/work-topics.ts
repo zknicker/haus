@@ -1,18 +1,18 @@
 import type { ManualNavigationTopic } from './types.ts';
 
 /**
- * Work that takes longer than a reply: Tasks (ADR 0053, ADR 0062).
+ * Crew Tasks (ADR 0053, ADR 0062).
  * The managed prompt says what a Task is; these topics carry the commands and edge cases.
  */
 export const workTopics: readonly ManualNavigationTopic[] = [
     {
         body: `# Tasks
 
-A Task is your crew: a fresh agent session with its own chat, started for one piece of work that takes longer than a reply. It runs on one Machine with one model, both fixed at start, and it is active or archived. People follow it in their sidebar and talk to it in its chat. It is unread only for its followers: whoever started it, the author of its origin message, anyone that message mentions, and anyone who has posted in it. You do not follow your own crew; you hear when their turns end instead. It has a short id like \`k3mq7xta\`, which names it everywhere.
+A Task is your crew: a fresh agent session with its own chat, started for one piece of work. It runs on one Machine with one model, both fixed at start, and it is active or archived. People follow it in their sidebar and talk to it in its chat. It is unread only for its followers: whoever started it, the author of its origin message, anyone that message mentions, and anyone who has posted in it. You do not follow your own crew; you hear when their turns end instead. It has a short id like \`k3mq7xta\`, which names it everywhere.
 
 A claim is a different thing: the lock on one message, so two Agents do not work the same request. A Task does not mark work as yours; claim the request first, as always.
 
-**Starting.** The brief arrives on stdin and is the Task's first message, posted as you: \`haus task start --title "Rotate the signing key" --target "#security" --from <messageId> < brief.md\`. It is all the Task knows of your conversation, so make it complete: what to do, where, and what a finished result looks like. \`--target\` names the chat you are answering in, and a newer message there holds the start, which writes nothing; \`--from\` makes a message there the Task's origin. \`--issue GEN-12\` links and assigns an open Issue of your Project to the Task without changing its state. \`--repo owner/name\` (with \`--ref\`) tells it which repo to check out first. \`--machine\` and \`--model\` default to your crew Machine and crew model, then the Project's default Machine and your own model. \`--request-id\` makes a retry return the same Task. The receipt prints its short id and where people see it.
+**Starting.** The brief arrives on stdin and is the Task's first message, posted as you: \`haus task start --title "Rotate the signing key" --target "#security" --from <messageId> < brief.md\`. People read it too, so it is a short note to a teammate: what is wanted, what done looks like, what is decided or off-limits, and any IDs or links it needs. The Task looks up the rest with its own tools. \`--target\` names the chat you are answering in, and a newer message there holds the start, which writes nothing; \`--from\` makes a message there the Task's origin. \`--issue GEN-12\` links and assigns an open Issue of your Project to the Task without changing its state. \`--repo owner/name\` (with \`--ref\`) tells it which repo to check out first. \`--machine\` and \`--model\` default to your crew Machine and crew model, then the Project's default Machine and your own model. \`--request-id\` makes a retry return the same Task. The receipt prints its short id and where people see it.
 
 **Whose Project.** You start Tasks only in your Project. For work that belongs to another Project, @mention that Project's Agent in its channel with the request; an Issue of another Project is refused with \`TASK_PROJECT_NOT_HOME\`.
 

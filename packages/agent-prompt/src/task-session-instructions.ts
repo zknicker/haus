@@ -55,7 +55,7 @@ function workSection(task: TaskFacts, target: string) {
     return `## How you work
 
 - Your chat is your only place, and every message in it wakes you. Post there with \`haus message send --target ${target}\` using a quoted heredoc on stdin; text outside a \`haus\` command reaches no one.
-- ${readers} They don't see your tool calls, so they skim your messages like a teammate's update: what happened, what you found, and what's waiting on them.
+- ${readers} They don't see your tool calls, so they skim your messages like a teammate's update in plain sentences: the outcome first, any material caveat, and what's waiting on them. Leave out routine logs, command narration, and full check inventories unless they explain a blocker or change the decision.
 - Keep it short, and write inline references bare (\`GEN-12\`, \`[title](task://<shortId>)\`, \`[label](drive://<path>)\`).
 - All of your tool calls run on your one Machine.
 - Work in your own worktree with \`haus repo checkout <owner/name>\`, on the branch \`haus/${task.shortId}-<slug>\`. End every commit with \`Haus-Task: ${task.shortId}\`${trailers}, plus a \`Co-authored-by:\` trailer from \`haus repo co-author @handle\` for the person who asked.${repo}

@@ -14,25 +14,21 @@ afterAll(() => rm(root, { force: true, recursive: true }));
 
 const stored: AgentSessionRecord = {
     bootstrapFingerprint: 'boot-1',
-    deliveredInstructionFingerprint: 'stable-1',
     deliveredMemoryDigest: 'memory-1',
     deliveredRuleDigests: { 'haus/AGENTS.md': 'rules-1' },
     generation: 3,
     harness: 'claude-agent-sdk',
     interruptedTurn: false,
-    launchedInstructionFingerprint: 'stable-1',
     modelId: 'claude-sonnet-5',
     nativeSessionId: '6b0b7f1e-5f0e-4a43-9f0d-3d7c9b2c1a11',
 };
 
 const fresh = {
     bootstrapFingerprint: null,
-    deliveredInstructionFingerprint: null,
     deliveredMemoryDigest: null,
     deliveredRuleDigests: {},
     harness: 'claude-agent-sdk',
     interruptedTurn: false,
-    launchedInstructionFingerprint: null,
     nativeSessionId: null,
 } as const;
 

@@ -15,8 +15,11 @@ export const task: TaskRow = {
 
 type Responder = (route: string, input: AgentApiRequest | undefined) => unknown;
 
-/** A stub Agent API: records every call, answers with `respond`, and collects what is written. */
-export function harness(respond: Responder) {
+/**
+ * A stub Agent API: records every call, answers with `respond`, and collects what is written.
+ * A `null` stdin is an interactive terminal.
+ */
+export function harness(respond: Responder, stdin: string | null = 'From stdin\n') {
     const calls: { input: AgentApiRequest | undefined; route: string }[] = [];
     const lines: string[] = [];
     const client: AgentApiRequester = {
@@ -27,7 +30,11 @@ export function harness(respond: Responder) {
     };
     const deps: TaskDeps = {
         client,
-        readStdin: () => Promise.resolve('From stdin\n'),
+        readStdin: () =>
+            stdin === null
+                ? Promise.reject(new Error('Reading a terminal waits for EOF.'))
+                : Promise.resolve(stdin),
+        stdinIsTty: stdin === null,
         write: (text) => {
             lines.push(text);
         },

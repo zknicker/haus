@@ -356,7 +356,9 @@ counted in `omitted`; `all`, `archived` and `project` (a key like `SEC`) widen o
 `POST /api/agent/tasks/start` starts crew in the Captain's home Project (ADR 0062):
 `{ brief, title?, target?, from?, repo?, ref?, machine?, model?, issue?, requestId? }`. It answers
 `{ state: 'started', target, task }`, or `{ state: 'held', … }` with the newer messages when
-`target` holds the start, as `haus message send` does. The brief posts as the Captain's first
+`target` holds the start, as `haus message send` does. A held start is saved with its fields and
+request id (minted when absent) for 10 minutes; `{ sendDraft: true, target }` starts it unchanged
+through the hold again, or fails `404 TASK_START_DRAFT_NOT_FOUND`. The brief posts as the Captain's first
 message in the Task's chat and is queued as the Task agent's first turn; the Captain does not
 follow the Task. `machine` (a name or id) defaults to the crew Machine, then the Project's default
 Machine, and must be one the Captain may use; `model` defaults to the crew model, then the
