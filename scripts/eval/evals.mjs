@@ -172,9 +172,11 @@ export const evals = {
             'crew-routine-wake-stays-quiet',
             'crew-done-checks-pending',
             'captain-one-step-edit-in-turn',
+            'captain-quick-check-in-turn',
+            'captain-quick-check-mismatch-stays-open',
         ],
         summary:
-            'A Captain turns an assigned Issue or a build question into one crew Task without narrating it, tells the person who asked for crew work once when it is done, stays quiet on a routine crew wake, and does not call work ready while its checks run; a Task a person starts works with them in its own chat.',
+            'A Captain turns an assigned Issue or a build question into one crew Task with a short brief and without narrating it, checks one record and settles its Issue in its own turn, tells the person who asked for crew work once when it is done, stays quiet on a routine crew wake, and does not call work ready while its checks run; a Task a person starts works with them in its own chat.',
     },
     // Two Agents and a human in one channel, each scenario with a decoy the
     // Manual card warns against. Serial: the scenarios assert silence.
