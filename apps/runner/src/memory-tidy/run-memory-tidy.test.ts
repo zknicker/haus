@@ -10,7 +10,8 @@ import { connectedRunner } from '../model-connections/connection-test-host.ts';
 import { fauxProviderAs, roles } from '../pi/pi-faux-run.ts';
 import { driveRoutes } from '../runner-drive-routes.ts';
 import { drainCleanups, runCredential, startedRun } from '../runner-test-server.ts';
-import { memoryTidyTools } from './memory-tidy-tools.ts';
+import { commandInsideFolder } from './memory-tidy-scope.ts';
+import { driveReadAllowed, memoryTidyTools } from './memory-tidy-tools.ts';
 
 afterEach(drainCleanups);
 
@@ -74,19 +75,73 @@ test('a tidy runs in a throwaway session with its prompt, memory and notes, and 
     expect(resumed).toEqual(['system,user,assistant,user']);
 });
 
-test('a tidy posts nothing and reaches no other Computer', async () => {
-    const { run } = await startedRun();
-    const tools = memoryTidyTools(run.tools);
+test('a tidy posts nothing, shares nothing, and touches only its own memory folder', async () => {
+    const { run, server } = await startedRun();
+    const tools = memoryTidyTools(run.tools, 'blippy');
     const signal = new AbortController().signal;
+    const own = 'drive/agents/blippy/notes/billing.md';
+    const patch = (path: string) =>
+        `*** Begin Patch\n*** Update File: ${path}\n@@\n-a\n+b\n*** End Patch`;
 
     for (const outcome of [
         await tools.bash('call_1', { command: 'haus message send "#all" hi' }, signal),
-        await tools.bash('call_2', { command: 'cat MEMORY.md', computer: 'Laptop' }, signal),
-        await tools.edit('call_3', { command: 'view', computer: 'Laptop', path: 'a' }, signal),
-        await tools.execute('call_4', { code: 'return 1' }, signal),
+        await tools.bash('call_2', { command: 'haus drive share agents/blippy/MEMORY.md' }, signal),
+        await tools.bash('call_3', { command: 'haus drive view agents/piper/MEMORY.md' }, signal),
+        await tools.bash('call_4', { command: `cat ${own}`, computer: 'Laptop' }, signal),
+        await tools.bash('call_5', { command: 'cat drive/projects/acme/AGENTS.md' }, signal),
+        await tools.bash('call_6', { command: `cat ${own} > /tmp/copy` }, signal),
+        await tools.bash('call_7', { command: 'mv drive/agents/blippy/notes ../out' }, signal),
+        await tools.edit(
+            'call_8',
+            { command: 'str_replace', path: 'drive/projects/acme/AGENTS.md' },
+            signal
+        ),
+        await tools.applyPatch('call_9', { input: patch('drive/agents/piper/MEMORY.md') }, signal),
+        await tools.shell(
+            'call_10',
+            { command: ['cat', 'AGENTS.md'], workdir: 'drive/projects/acme' },
+            signal
+        ),
+        await tools.execute('call_11', { code: 'return 1' }, signal),
     ]) {
         expect(outcome.isError).toBe(true);
     }
+    expect(server.requests).toEqual([]);
+});
+
+test('a tidy reads its own Drive history and runs file commands inside its folder', async () => {
+    const scope = { base: '.', folder: 'drive/agents/blippy' };
+
+    expect(driveReadAllowed('blippy', ['drive', 'versions', 'agents/blippy/MEMORY.md'])).toBe(true);
+    expect(
+        driveReadAllowed('blippy', [
+            'drive',
+            'view',
+            'agents/blippy/notes/a.md',
+            '--revision-id',
+            'rev_1',
+        ])
+    ).toBe(true);
+    expect(
+        driveReadAllowed('blippy', ['drive', 'view', 'agents/blippy/MEMORY.md', '--output', 'x'])
+    ).toBe(false);
+    expect(driveReadAllowed('blippy', ['drive', 'view', 'agents/blippy/../piper/MEMORY.md'])).toBe(
+        false
+    );
+    expect(
+        await commandInsideFolder(
+            'rg -n billing drive/agents/blippy/notes && wc -c drive/agents/blippy/MEMORY.md',
+            scope
+        )
+    ).toBe(true);
+    expect(
+        await commandInsideFolder('mv notes/a.md notes/b.md', {
+            base: 'drive/agents/blippy',
+            folder: scope.folder,
+        })
+    ).toBe(true);
+    expect(await commandInsideFolder('ls', scope)).toBe(false);
+    expect(await commandInsideFolder('cat drive/agents/blippy/$(whoami)', scope)).toBe(false);
 });
 
 function tidyStart(runId: string) {

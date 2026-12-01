@@ -28,7 +28,7 @@ export async function runMemoryTidy(input: RunTurnInput, attention: MemoryTidyAt
         runId: start.runId,
         sessionGeneration: start.sessionGeneration,
         skillListing: '',
-        tools: memoryTidyTools(input.tools),
+        tools: memoryTidyTools(input.tools, context.handle),
     });
     await driver.bootstrapFingerprint(input.signal);
     input.timings.mark('harnessReadyMs');

@@ -5,6 +5,7 @@ import {
     settleAgentBackgroundClaims,
 } from '../claims/background-claims.ts';
 import { revokeRunnerCredentialsForRun } from '../computers/runner-credentials.ts';
+import { settleMemoryTidyFailure } from '../memory-tidy/memory-tidy-failure.ts';
 import { memoryTidyCauseOf, queueMemoryTidy } from '../memory-tidy/memory-tidy-queue.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentMessageDraftsTable, agentsTable } from '../postgres/schema.ts';
@@ -200,6 +201,9 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
     });
     const claimEvents = await settleAgentBackgroundClaims(tx, runScope);
     await store.clearActiveRun(tx, summary.agentId);
+    if (await settleMemoryTidyFailure(tx, runScope)) {
+        return { activity, chatId, configuration, claimEvents, memoryTidyFailed: true };
+    }
     await failureHold.recordTurnFailure(tx, runScope, state, {
         failureCode: summary.failureCode,
         failureFingerprint: summary.failureFingerprint,

@@ -80,7 +80,7 @@ test('a skill listing entry reads the SKILL.md frontmatter, falling back to its 
     expect(skillEntry('notes', '# No frontmatter')).toEqual({ description: '', name: 'notes' });
 });
 
-test('MEMORY.md crosses the warning once: from under it to over it within one session', () => {
+test('MEMORY.md crosses the warning once: from under it, or from no earlier read, to over it', () => {
     const read = (characters: number) =>
         planMemoryDelivery({ content: 'x'.repeat(characters), isResume: true, receipt: null });
     const after = (characters: number | null) => ({ ...resumed, memoryCharacters: characters });
@@ -88,7 +88,7 @@ test('MEMORY.md crosses the warning once: from under it to over it within one se
     expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(11_000))).toBe(true);
     expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(12_500))).toBe(false);
     expect(crossesMemoryWarning(read(memoryWarningCharacters), after(11_000))).toBe(false);
-    expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(null))).toBe(false);
+    expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(null))).toBe(true);
     expect(
         sessionAfterTurn({
             memory: read(9000),

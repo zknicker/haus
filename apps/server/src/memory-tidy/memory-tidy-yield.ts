@@ -17,8 +17,10 @@ export async function yieldMemoryTidy(tx: HausDatabase, state: store.AgentDelive
     if (!runRows.some((row) => row.source === memoryTidySource)) {
         return null;
     }
-    const { candidates, lead, mayLead } = await readDrainCandidates(tx, agentId);
-    if (!lead) {
+    const drain = await readDrainCandidates(tx, agentId);
+    const candidates = drain.candidates.filter((row) => row.source !== memoryTidySource);
+    const { lead, mayLead } = drain;
+    if (!lead || lead.source === memoryTidySource) {
         return null;
     }
     const admitted = await admitQueuedAgentDrain(
@@ -26,7 +28,7 @@ export async function yieldMemoryTidy(tx: HausDatabase, state: store.AgentDelive
         { agentId, candidates, chainTurns: state.agentChainTurns, lead },
         drainRowsFor
     );
-    if (!(admitted && mayLead(admitted.lead))) {
+    if (!admitted || admitted.lead.source === memoryTidySource || !mayLead(admitted.lead)) {
         return null;
     }
     const ended = await endActiveRun(

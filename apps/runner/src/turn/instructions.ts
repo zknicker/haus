@@ -113,8 +113,7 @@ export function crossesMemoryWarning(
     session: Pick<AgentSessionRecord, 'memoryCharacters'>
 ) {
     return (
-        session.memoryCharacters !== null &&
-        session.memoryCharacters <= memoryWarningCharacters &&
+        (session.memoryCharacters ?? 0) <= memoryWarningCharacters &&
         memory.characters !== null &&
         memory.characters > memoryWarningCharacters
     );

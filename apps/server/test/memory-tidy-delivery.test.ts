@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
+import * as store from '../src/agent-delivery/store.ts';
 import { requestMemoryTidy } from '../src/memory-tidy/memory-tidy-queue.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { agentInboxTable, agentRunTriggersTable, agentTurnsTable } from '../src/postgres/schema.ts';
@@ -156,4 +157,63 @@ test('a settled tidy is one Activity row carrying its one-line summary', async (
         })
     ).toEqual({ kind: 'memory_tidy', summary: 'Moved billing detail to notes/billing.md.' });
     expect((await tidyRows(seed)).map((row) => row.state)).toEqual(['seen']);
+});
+
+test('an outstanding tidy blocks another however old it is, and a tidy never yields to a tidy', async () => {
+    const { delivery, runner, seed } = await attached();
+    runner.detach();
+    expect(await requestMemoryTidy(connection.db, delivery, { ...seed, cause: 'compaction' })).toBe(
+        true
+    );
+    await connection.db
+        .update(agentInboxTable)
+        .set({ createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000) })
+        .where(eq(agentInboxTable.agentId, seed.agentId));
+    expect(await requestMemoryTidy(connection.db, delivery, { ...seed, cause: 'compaction' })).toBe(
+        false
+    );
+
+    runner.attach(seed.agentId);
+    await delivery.dispatchAgent(seed.agentId, seed.serverId);
+    const [tidy] = runner.starts();
+    await delivery.onAck({ agentId: seed.agentId, runId: tidy?.runId ?? '' });
+    await store.enqueueInboxItem(connection.db, {
+        agentId: seed.agentId,
+        chatId: null,
+        content: JSON.stringify({ ...tidy?.memoryTidy, id: 'memory-tidy:stray' }),
+        dedupeKey: 'memory-tidy:stray',
+        serverId: seed.serverId,
+        source: 'memory_tidy',
+    });
+    await delivery.dispatchAgent(seed.agentId, seed.serverId);
+    expect(runner.framesOfType('stop')).toEqual([]);
+    expect(runner.starts()).toHaveLength(1);
+});
+
+test('a failing tidy retries on its own, never backs off real work, and gives up after three', async () => {
+    const { delivery, runner, seed } = await attached();
+    await requestMemoryTidy(connection.db, delivery, { ...seed, cause: 'compaction' });
+    const failed = (runId: string) =>
+        delivery.onTurnSettled(seed.computerId, {
+            ...settledTurn(seed, runId),
+            failureKind: 'transport',
+            status: 'failed',
+        });
+
+    for (const attempt of [1, 2, 3]) {
+        const tidy = runner.starts().at(-1);
+        expect(tidy?.memoryTidy).toBeDefined();
+        expect(runner.starts()).toHaveLength(attempt);
+        await failed(tidy?.runId ?? '');
+    }
+    expect(runner.starts()).toHaveLength(3);
+    expect((await tidyRows(seed)).map((row) => row.state)).toEqual(['seen']);
+    expect(await store.readDeliveryState(connection.db, seed.agentId)).toMatchObject({
+        consecutiveFailures: 0,
+        pausedAt: null,
+        retryAfter: null,
+    });
+
+    await deliverHuman(connection.db, delivery, seed, { chatId: seed.captainChatId });
+    expect(runner.starts().at(-1)).toMatchObject({ chatId: seed.captainChatId });
 });

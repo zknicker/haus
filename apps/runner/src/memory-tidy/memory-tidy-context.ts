@@ -39,6 +39,7 @@ export function composeMemoryTidyInput(
         attention.cause === 'compaction'
             ? 'Your session just compacted, so this is a good moment to tidy your memory.'
             : `Your ${memoryFileName} just grew past the warning size.`,
+        `Work in drive/agents/${context.handle}/, with paths under it; this pass's tools reach nothing else.`,
         '',
         memory.length > 0
             ? `Your ${memoryFileName}, ${memory.length.toLocaleString('en-US')} characters:\n\n${memory}`

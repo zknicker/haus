@@ -377,7 +377,7 @@ export class AgentDelivery {
             return {
                 ...settled,
                 plan:
-                    summary.status === 'completed'
+                    summary.status === 'completed' || 'memoryTidyFailed' in settled
                         ? await this.planDispatch(tx, summary.agentId)
                         : null,
             };

@@ -5,7 +5,7 @@ import {
     memoryTidyAttentionSchema,
     memoryTidyIntervalMs,
 } from '@haus/api';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, ne, or } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { inboxWork } from '../agent-delivery/inbox-work.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -91,7 +91,10 @@ async function tidiedSince(tx: HausDatabase, agentId: string, now: Date) {
             and(
                 eq(agentInboxTable.agentId, agentId),
                 eq(agentInboxTable.source, memoryTidySource),
-                gt(agentInboxTable.createdAt, new Date(now.getTime() - memoryTidyIntervalMs))
+                or(
+                    ne(agentInboxTable.state, 'seen'),
+                    gt(agentInboxTable.createdAt, new Date(now.getTime() - memoryTidyIntervalMs))
+                )
             )
         )
         .limit(1);
