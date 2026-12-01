@@ -10,7 +10,10 @@ import {
     resolveSelectedChatId,
 } from '../../routes/app/server-route-state.ts';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
-import { DecisionsSidebarRow } from '../decisions-preview/decisions-sidebar-row.tsx';
+import {
+    DecisionStartedRows,
+    DecisionsSidebarRow,
+} from '../decisions-preview/decisions-sidebar-row.tsx';
 import { CreateAgentDialog } from '../members/create-agent-dialog.tsx';
 import { serverChatRoute, taskRoute } from '../servers/server-routes.ts';
 import { ListedChatNavigationRow } from '../shell/chat-navigation-row.tsx';
@@ -151,6 +154,7 @@ function CapySidebarSectionView({
         case 'open-tasks':
             return (
                 <CapySection label="Tasks">
+                    {import.meta.env.DEV ? <DecisionStartedRows slug={slug} /> : null}
                     <Sidebar.Menu aria-label="Tasks">
                         {section.tasks.map((task) => (
                             <OpenTaskNavigationRow
