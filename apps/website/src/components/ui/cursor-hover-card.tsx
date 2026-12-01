@@ -4,6 +4,7 @@ import { useCloseWhenAppLeaves } from '../../hooks/shell/use-close-when-app-leav
 import { cn } from '../../lib/utils.ts';
 
 const viewportPadding = 12;
+const pointerGap = 15;
 
 /**
  * The one hover-card material: always-dark glass with a compact inset, in
@@ -208,10 +209,13 @@ export function getCursorHoverOffset({
     surfaceBounds?: Pick<DOMRect, 'bottom' | 'left' | 'right' | 'top'>;
     viewport?: { height: number; width: number };
 }) {
-    let x = clientX + 15 - (surfaceBounds?.left ?? bounds.left);
-    let y = clientY - 15 - (surfaceBounds?.bottom ?? bounds.top + bounds.height + 10);
+    let x = clientX + pointerGap - (surfaceBounds?.left ?? bounds.left);
+    let y = clientY - pointerGap - (surfaceBounds?.bottom ?? bounds.top + bounds.height + 10);
 
     if (surfaceBounds && viewport) {
+        if (surfaceBounds.top + y < viewportPadding) {
+            y = clientY + pointerGap - surfaceBounds.top;
+        }
         x = constrainToViewport(x, {
             end: surfaceBounds.right,
             start: surfaceBounds.left,

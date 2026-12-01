@@ -112,8 +112,8 @@ const CaptainTileLink = React.memo(function CaptainTileLink({
             <AgentHoverCard
                 agentId={agentId}
                 agentName={tile.name}
-                anchor="sidebar"
                 serverId={serverId}
+                triggerClassName="block"
             >
                 <Link
                     aria-current={isCurrent ? 'page' : undefined}
