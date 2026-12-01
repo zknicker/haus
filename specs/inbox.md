@@ -582,7 +582,8 @@ from the Agent's own `memory_tidy` rows.
   Machine, which the Server pulls before the run and pushes after it as for any Captain run. Its
   tools reach only `drive/agents/<handle>/`: edits, patches and images on paths under it, and
   shell commands from a short list of file commands (`ls`, `cat`, `rg`, `mv`, `rm` and the like)
-  whose every path resolves under it, with no redirects, substitutions or background work. The
+  with only their known options, whose every path, including a path option such as `cp -t`,
+  resolves under it, with no redirects, substitutions or background work. The
   only `haus` commands are `haus drive view` and `haus drive versions` on its own `agents/<handle>/`
   paths. Any `computer` target, `execute`, and process tools are refused.
 - Its turn record is the Activity row: trigger `memory_tidy` with the pass's last line as

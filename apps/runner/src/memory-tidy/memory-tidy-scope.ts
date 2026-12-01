@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import { type CallExpr, parse, type Stmt, type Word } from 'sh-syntax';
+import { fileCommandPaths } from './memory-tidy-file-commands.ts';
 
 export function memoryFolder(handle: string) {
     return `drive/agents/${handle}`;
@@ -37,23 +38,6 @@ interface Scope {
     readonly folder: string;
 }
 
-const fileCommands = new Map([
-    ['cat', 0],
-    ['cp', 0],
-    ['diff', 0],
-    ['grep', 1],
-    ['head', 0],
-    ['ls', 0],
-    ['mkdir', 0],
-    ['mv', 0],
-    ['rg', 1],
-    ['rm', 0],
-    ['rmdir', 0],
-    ['tail', 0],
-    ['touch', 0],
-    ['wc', 0],
-]);
-
 function stmtInside(root: Stmt, scope: Scope) {
     const pending: (Stmt | null)[] = [root];
     for (let stmt = pending.pop(); stmt !== undefined; stmt = pending.pop()) {
@@ -70,15 +54,11 @@ function stmtInside(root: Stmt, scope: Scope) {
 }
 
 function callInside(call: CallExpr, scope: Scope) {
-    const words = call.args.map(plainWord);
-    const [program, ...args] = words;
-    const patterns = program ? fileCommands.get(program) : undefined;
-    if (call.assigns.length > 0 || patterns === undefined || words.includes(null)) {
+    const words = call.args.map(plainWord).filter((word) => word !== null);
+    const paths = fileCommandPaths(words);
+    if (call.assigns.length > 0 || words.length !== call.args.length || paths === null) {
         return false;
     }
-    const paths = args
-        .filter((arg): arg is string => arg !== null && !arg.startsWith('-') && !/^\d+$/u.test(arg))
-        .slice(patterns);
     return (paths.length > 0 ? paths : ['.']).every((path) =>
         insideFolder(scope.folder, scope.base, path)
     );
