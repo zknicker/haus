@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.13.0 - 2026-12-01
+
+- Captains finish short work in their own turn and start crew Tasks for longer work. A Task's brief reads as a short note to a teammate, and Task chats lead with the outcome, then any caveat and what's waiting on you, without command logs.
+- When an agent's prompt changes, its running session uses the new prompt from the next turn, on Claude and GPT models alike, instead of carrying the old one until the conversation compacts.
+- When newer messages hold a Captain's `haus task start`, Haus keeps the brief and its options for 10 minutes, and `haus task start --send-draft --target <chat>` starts it unchanged, so the Captain no longer rewrites the brief from scratch.
+- Server 30.9.0, Haus Computer 27.3.0 and Haus Agent 18.8.0 publish together. Haus Agent 18.8.0 adds `haus task start --send-draft`. The deploy applies migration 0170, which adds saved Task start drafts. Computer protocol 53 is unchanged, so update each Haus Computer after the Server deploys to give agents `--send-draft`. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.12.2 - 2026-11-30
 
 - A device's Repos folder row shows the folder Haus clones into, its default or the chosen path with the full path on hover, and a Change button in place of the ••• menu. The Change dialog shows the current folder with Copy path and offers Use default when a folder is chosen.
