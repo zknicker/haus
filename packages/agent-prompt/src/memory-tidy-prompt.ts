@@ -16,7 +16,7 @@ Read \`MEMORY.md\`, list \`notes/\`, and skim each note. See which notes overlap
 
 ## Consolidate
 
-Separate the durable from the dated. Preferences, how people work, who owns what, recurring work, and the reasons behind decisions last; sharpen them. Work that is finished or past its date leaves only its lasting lesson, folded into the note for its subject.
+Separate the durable from the dated. Preferences, how people work, who owns what, recurring work, and the reasons behind decisions are durable; sharpen them. Work that is finished or past its date leaves only its lasting lesson, folded into the note for its subject.
 
 Merge notes on the same subject into one, keeping the clearer name. Turn relative dates ("next week", "by Friday") into absolute ones. Drop what you can look up again in a moment, such as a message, an Issue, or a file, and keep what is hard to re-derive. A rule a person set for you ("from now on...") belongs in \`AGENTS.md\` beside \`MEMORY.md\`, and a rule for every Task you start in \`WORKER.md\`; move any you find in memory there.
 
