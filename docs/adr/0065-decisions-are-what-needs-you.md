@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Proposed. A Captain asks a person to decide something by writing a Decision, a typed message body in the conversation with a question, short evidence, optional media, and two to four options with one recommended. Decisions is a per-person queue of open Decisions across Captains and Tasks, with Needs you, In progress, and Closed, answered in a list-and-detail split on desktop and iPhone; answering is a structured reply that wakes the asker, and skipping asks why. The iPhone widget summarizes the queue in the shipped My Tasks style and replaces the My Tasks widget. It brings back a needs-you tier in a stricter form than the one ADR 0038 removed, supersedes ADR 0063's needs-you flag, and amends ADR 0037 and ADR 0038. Proposed 2026-12-01; prototypes only.
+summary: Proposed. A Captain or Task asks one named person to decide something by writing a Decision, a message body in the conversation with a question, short evidence, optional media, and two to four options with one recommended. Only that person answers or skips (skipping asks why); the answer is a structured reply that wakes the asker and closes the Decision, one and done, with no Undo and no edits. The Inbox lists each person's open Decisions in arrival order with their source. Notifications and the badge reuse read state, and Needs you is removed everywhere, Tasks included. The iPhone widget summarizes open Decisions in the shipped My Tasks style and replaces the My Tasks widget. Supersedes ADR 0063's needs-you flag; amends ADR 0037 and ADR 0038. Proposed 2026-12-01; prototypes only.
 read_when:
   - adding or changing Decisions, the decision message body, its options, answers, or skips
   - changing how an Agent asks a person for a decision, approval, or choice
@@ -39,46 +39,55 @@ Haus user has them.
 
 Dream (a decision inbox shown in a 2026-11-30 demo) has the shape that fixes what failed before:
 each item is a decision the agent wrote, with numbered options and one recommended; answering
-closes it and moves to the next; skipping asks "Why didn't this need you?"; items move through
-Needs you, In progress, and Closed.
+closes it and moves to the next; skipping asks "Why didn't this need you?".
 
 ## Decision
 
-1. **A Decision is a message body.** A Captain or Task writes it into the conversation where the
-   work lives, through the `haus` CLI. It carries a question, short evidence, at most one media
-   block (images or a small chart), two to four options with one recommended, and an optional due
-   time. The transcript is the record (ADR 0026), so no separate question record lives beside the
-   conversation.
-2. **Answering is a structured reply.** Choosing an option, or writing a free reply, posts the
-   person's answer as a reply to the Decision and wakes the asker through its inbox like any reply.
-   The Decision moves to In progress until the asker's next message in that conversation, then to
-   Closed. Undo is available until the asker's turn starts.
+1. **A Decision is a message body addressed to one person.** A Captain or Task writes it into the
+   conversation where the work lives, through the `haus` CLI, and names exactly one human Server
+   member who can read that conversation; the CLI refuses a Decision without one. It carries a
+   question, short evidence, at most one media block (images or a small chart, stored as a Server
+   attachment), two to four options with one recommended, and an optional due time that is only a
+   label. The transcript is the record (ADR 0026). The source is a Channel, a Captain chat, or a
+   Task; Agents have no DMs (ADR 0062).
+2. **Only the addressee answers, and a Decision is one and done.** Everyone in the conversation
+   sees the card and its outcome; only the addressee can choose an option, write a free answer on
+   the card, or skip. The answer posts as a structured reply and wakes the asker like any reply,
+   and closes the Decision. A plain chat message never closes it. If the asker needs more, or the
+   question went moot, it withdraws the Decision and writes a new one. Decisions are never edited,
+   and there is no Undo: a correction is an ordinary message in that chat.
 3. **Skipping asks why.** Skip closes a Decision without answering and asks "Why didn't this need
-   you?". The reason reaches the asker as feedback, so a Captain learns what not to ask.
-4. **Decisions is a per-person queue.** It lists every open Decision addressed to the person across
-   Captains and Tasks, ranked by due time and the asker's priority, under Needs you, In progress,
-   and Closed. It is explicit records only: nothing is inferred from unanswered messages, and
-   reading does not clear anything.
-5. **Desktop and iPhone answer in a split.** A list beside the selected Decision, on one page:
-   J/K move, 1 to 4 answer, R replies, S skips. The iPhone app uses the same split at regular width
-   and a pushed detail at compact width.
-6. **The widget is a summary.** It shows the count and one row per open Decision (Captain face,
-   question, a "Due tonight" chip only when due soon, age) in the shipped My Tasks widget's style,
-   with the glassy ghost. Answering happens in the app. It replaces the My Tasks widget.
-7. **The prompt caps it.** A routine wake raises nothing. A Captain writes a Decision only when it
-   cannot proceed without the person's choice; questions in conversation stay @mentions (ADR 0037).
+   you?". The reason reaches the asker as feedback; a crew Task's skip also reaches its Captain.
+4. **The Inbox lists open Decisions.** It shows every open Decision addressed to the person across
+   Captains and Tasks, in the order they arrived, each with its source. There is no per-Project
+   Inbox.
+5. **Read state does the rest.** A Decision is a message, so it notifies and counts as unread
+   through the existing rules: the addressee is written as a mention, so `messageNotificationReason`
+   and the unread badge need no new case. There is no Needs you anywhere: Tasks drop `needsYou`, and
+   chats, Channels, and Tasks track only read and unread per person.
+6. **A Decision closes on its own** when the addressee leaves the Server, the asker is retired, or
+   the source is deleted or archived. Pausing or stopping the asker changes nothing; an answer waits
+   in its inbox.
+7. **Desktop answers on one page; the widget is a summary.** The Inbox is a list beside a stack of
+   Decision cards, each with its options as buttons and reply, remind, and skip actions. The iPhone
+   widget shows the count and one row per open Decision in the shipped My Tasks widget's style,
+   with the glassy ghost, and replaces the My Tasks widget. Answering happens in the app.
+8. **The prompt decides when to ask.** A Captain writes a Decision only when it cannot proceed
+   without the person's choice. There is no Server cap.
 
 ## Consequences
 
-- Supersedes ADR 0063's needs-you flag and Captain panel Needs you section. Amends ADR 0037: a
-  Decision is a question record, but it lives in the conversation as a message body. Amends ADR
-  0038: Decisions is a tier above unread, defined only by explicit Decisions, never by inference.
-- The notification rule gains one case: a new Decision addressed to a person notifies them.
+- Supersedes ADR 0063's needs-you flag. Amends ADR 0037: a Decision is a question record, but it
+  lives in the conversation as a message body addressed like a mention; 0037's header needs the
+  matching amendment line. Amends ADR 0038 and `specs/tasks.md`: Needs you is gone from Tasks too.
+- ADR 0037 retired `haus ask` because Agents rarely used it and @mentioned people instead. The
+  first eval must prove recall: on a real fork the Captain writes a Decision, not a mention. Then
+  precision: a routine wake writes none. Then feedback: a skip reason changes the next ask.
 - The widget needs freshness to be trusted: a Server-sent widget push when a Decision opens or
-  closes, and a widget that can read its own snapshot without the app running.
-- Each behavior needs an eval before it ships: a routine wake writes no Decision, a real fork
-  writes exactly one, and a skip reason changes what the Captain asks next time.
+  closes, including the closes in rule 6.
 - Removing My Tasks removes the only Home Screen view of running Tasks; Live Activities for a Task
   the person started are the follow-up for that.
-- Open: how ranking combines due time and asker priority; whether In progress ends on the asker's
-  next message or on its own signal; whether a Project can scope the queue.
+- Settled 2026-12-01 with the product owner, after a council review (Opus, GPT Sol, Gemini Neon):
+  arrival order, one and done, source instead of per-Project Inboxes, one named addressee who alone
+  answers, read state instead of Needs you, no Undo, no Server cap. Keep it simple is the rule for
+  everything this ADR adds.
