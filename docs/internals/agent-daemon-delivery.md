@@ -239,7 +239,7 @@ Computer to be online, stops any active run, and sends an `agent-restart`
 command before clearing the stopped flag and redriving pending work. Restart
 therefore also resumes an Agent previously paused with Stop. Computer records that command durably,
 recreates the runner boundary, resumes the same native conversation, and
-uses the same fingerprinted instruction/bootstrap refresh path as automatic drift.
+uses the same bootstrap refresh path as automatic drift.
 
 Before every accepted turn, the runner composes current instructions and fingerprints the driver's
 bootstrap (its pinned CLI). The driver mounts those instructions as the request's one system
@@ -407,7 +407,7 @@ composition bubble remains tied only to an explicit in-flight message and its co
 | One persistent session; pending delivery or cold `Start.`, then resume | `apps/runner/src/turn/agent-sessions.test.ts` |
 | Restart preserves generation and refreshes instructions exactly once | `apps/server/test/agent-delivery.test.ts`, `apps/runner/src/turn/agent-sessions.test.ts` |
 | Instruction, runtime bootstrap, or Haus Agent version drift refreshes once in place and exposes the outcome safely | `apps/runner/src/turn/agent-sessions.test.ts`, `packages/haus-api/src/agent-activity.test.ts` |
-| A resumed session receives changed instructions exactly once, never on a host-facts-only release | `apps/runner/src/turn/instructions.test.ts` |
+| A resumed session runs on the current prompt alone, with the earlier turns kept and no instructions in the turn input | `apps/runner/src/claude/claude-resume-prompt.test.ts`, `apps/runner/src/pi/pi-resume.test.ts`, `apps/runner/src/turn/instructions.test.ts` |
 | Known tools map through the semantic registry; unknown and MCP tools remain generic | `apps/runner/src/turn/agent-sessions.test.ts` |
 | Runtime/model switch and rejected resume start exactly one fresh generation | `apps/runner/src/turn/agent-sessions.test.ts` |
 | Session reset preserves workspace and skills; full reset restores the factory workspace, the same for every Agent, and only factory-managed skills | `apps/runner/src/turn/agent-reset.test.ts` |

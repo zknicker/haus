@@ -173,7 +173,7 @@ prompt replaces the old one on the session's next turn, in place, with the conve
 - Nothing about the instructions rides the turn input, and the session record keeps no
   instruction receipt.
 
-`MEMORY.md` rides the same receipt pattern: a memory receipt (content digest) advances only after a
+`MEMORY.md` does ride the turn input, behind a receipt: a memory receipt (content digest) advances only after a
 turn that carried the file or whose own edits produced its current content, and resets on a fresh
 session or a compacted turn, so the next turn carries the file again
 ([workspace.md](workspace.md#memory)).

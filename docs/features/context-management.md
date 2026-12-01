@@ -34,7 +34,7 @@ model session. Per-turn message delivery is an inbox concern; see
   session last received. An unchanged file adds nothing to the turn; a missing file delivers
   nothing. Delivery is capped at 8,000 characters: a longer file is cut at a line boundary under
   the cap, with a notice in the same block naming the file's size and the cap and asking the Agent
-  to tighten it. A memory receipt (content digest) works like the instruction receipt: it advances
+  to tighten it. A memory receipt (content digest) advances
   only after a turn that carried the file or whose own edits produced the current content, and it
   resets on a fresh session or a compacted turn, so the next turn carries the file again
   ([ADR 0052](../adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md),
