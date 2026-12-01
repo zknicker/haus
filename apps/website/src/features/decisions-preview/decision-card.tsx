@@ -1,16 +1,10 @@
-import { Button, Card, Dropdown, Kbd, Label, Link, Separator, Tooltip } from '@heroui/react';
-import {
-    ArrowUpRight01Icon,
-    BubbleChatIcon,
-    MoreHorizontalIcon,
-    Notification02Icon,
-    Tick02Icon,
-} from '@hugeicons-pro/core-stroke-rounded';
-import type { IconSvgElement } from '@hugeicons/react';
+import { Card, Link } from '@heroui/react';
+import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { cn } from '../../lib/utils.ts';
+import { DecisionActions } from './decision-actions.tsx';
 import { DecisionMedia } from './decision-media.tsx';
 import { captainTint } from './decision-motion.ts';
 import { DecisionReply } from './decision-reply.tsx';
@@ -34,12 +28,15 @@ export function DecisionCard({
 }) {
     const captain = useDecisionCaptain(decision.captain);
     const [replying, setReplying] = React.useState(false);
-    const [recommended, ...others] = decision.options;
     return (
-        <Card aria-current={isSelected ? 'true' : undefined} aria-label={decision.question}>
+        <Card
+            aria-current={isSelected ? 'true' : undefined}
+            aria-label={decision.question}
+            className="decision-card group/decision"
+        >
             <Card.Header
                 className={cn(
-                    'flex-row items-center gap-2.5 rounded-xl px-3 py-2.5',
+                    'flex-row items-center gap-2.5 px-3 py-2.5',
                     captainTint(decision.captain)
                 )}
             >
@@ -47,7 +44,7 @@ export function DecisionCard({
                 <Card.Title className="text-base font-medium">{decision.question}</Card.Title>
             </Card.Header>
             <Card.Content className="gap-3">
-                <div className="text-muted flex items-center justify-between gap-3 px-1 text-sm">
+                <div className="text-muted flex items-center justify-between gap-3 text-sm">
                     <span className="truncate">
                         {decision.crewTask
                             ? `${captain.name}'s crew · ${decision.crewTask}`
@@ -59,42 +56,21 @@ export function DecisionCard({
                         <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={14} />
                     </Link>
                 </div>
-                <Separator />
-                <p className="text-foreground px-1 text-sm" data-selectable-text="">
+                <p className="text-foreground text-sm" data-selectable-text="">
                     {decision.evidence}
                 </p>
-                {decision.media ? (
-                    <div className="px-1">
-                        <DecisionMedia media={decision.media} />
-                    </div>
-                ) : null}
+                {decision.media ? <DecisionMedia media={decision.media} /> : null}
             </Card.Content>
             <Card.Footer className="flex-col items-stretch gap-3">
-                <div className="flex flex-wrap items-center gap-1.5">
-                    {recommended ? (
-                        <Button onPress={() => onAnswer(recommended)} size="sm" variant="secondary">
-                            {recommended}
-                        </Button>
-                    ) : null}
-                    {others.length > 0 ? (
-                        <OtherOptions onAnswer={onAnswer} options={others} />
-                    ) : null}
-                    <CardIconButton
-                        icon={BubbleChatIcon}
-                        label="Reply"
-                        onPress={() => setReplying((open) => !open)}
-                    />
-                    <CardIconButton
-                        icon={Notification02Icon}
-                        label="Remind me tomorrow"
-                        onPress={onSnooze}
-                    />
-                    <CardIconButton
-                        icon={Tick02Icon}
-                        label="Skip, this didn't need me"
-                        onPress={onSkip}
-                    />
-                </div>
+                <DecisionActions
+                    isReplying={replying}
+                    isSelected={isSelected}
+                    onAnswer={onAnswer}
+                    onReply={() => setReplying((open) => !open)}
+                    onSkip={onSkip}
+                    onSnooze={onSnooze}
+                    options={decision.options}
+                />
                 {replying ? (
                     <DecisionReply
                         autoFocus
@@ -104,58 +80,5 @@ export function DecisionCard({
                 ) : null}
             </Card.Footer>
         </Card>
-    );
-}
-
-function OtherOptions({
-    onAnswer,
-    options,
-}: {
-    onAnswer: (answer: string) => void;
-    options: readonly string[];
-}) {
-    return (
-        <Dropdown>
-            <Tooltip>
-                <Button aria-label="Other options" isIconOnly size="sm" variant="ghost">
-                    <Icon
-                        aria-hidden="true"
-                        className="text-muted"
-                        icon={MoreHorizontalIcon}
-                        size={16}
-                    />
-                </Button>
-                <Tooltip.Content>Other options</Tooltip.Content>
-            </Tooltip>
-            <Dropdown.Popover placement="bottom start">
-                <Dropdown.Menu aria-label="Other options" onAction={(key) => onAnswer(String(key))}>
-                    {options.map((option, index) => (
-                        <Dropdown.Item id={option} key={option} textValue={option}>
-                            <Label>{option}</Label>
-                            <Kbd className="ms-auto">{index + 2}</Kbd>
-                        </Dropdown.Item>
-                    ))}
-                </Dropdown.Menu>
-            </Dropdown.Popover>
-        </Dropdown>
-    );
-}
-
-function CardIconButton({
-    icon,
-    label,
-    onPress,
-}: {
-    icon: IconSvgElement;
-    label: string;
-    onPress: () => void;
-}) {
-    return (
-        <Tooltip>
-            <Button aria-label={label} isIconOnly onPress={onPress} size="sm" variant="ghost">
-                <Icon aria-hidden="true" className="text-muted" icon={icon} size={16} />
-            </Button>
-            <Tooltip.Content>{label}</Tooltip.Content>
-        </Tooltip>
     );
 }

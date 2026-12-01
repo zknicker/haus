@@ -4013,6 +4013,22 @@
         white-space: nowrap;
     }
 
+    /* A decision card holds its Captain band a hairline inside the card edge; body rows keep the stock inset. */
+    .card.decision-card {
+        --decision-card-inset: calc(var(--spacing) * 1);
+        padding: var(--decision-card-inset);
+        padding-block-end: calc(var(--spacing) * 4);
+    }
+
+    .decision-card > .card__header {
+        border-radius: calc(min(32px, var(--radius-3xl)) - var(--decision-card-inset));
+    }
+
+    .decision-card > .card__content,
+    .decision-card > .card__footer {
+        padding-inline: calc(var(--spacing) * 4 - var(--decision-card-inset));
+    }
+
     .issue-board {
         padding-block-end: calc(var(--spacing) * 4);
     }

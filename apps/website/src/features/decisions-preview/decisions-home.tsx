@@ -1,28 +1,23 @@
-import { useReducedMotion } from 'motion/react';
 import * as React from 'react';
+import { PageColumn } from '../shell/page-column.tsx';
 import { DecisionChecklist } from './decision-checklist.tsx';
 import { DecisionGreeting } from './decision-greeting.tsx';
-import { scrollBehavior } from './decision-motion.ts';
 import { DecisionStack } from './decision-stack.tsx';
 import { decisionActions, useDecisions } from './decisions-store.ts';
 import type { Decision } from './decisions.fixture.ts';
+import { useCardScroll } from './use-card-scroll.ts';
 import { useDecisionKeys } from './use-decision-keys.ts';
 
 export function DecisionsHome({ chatHref }: { chatHref: (id: string) => string }) {
     const all = useDecisions();
-    const reducedMotion = useReducedMotion();
-    const stackRef = React.useRef<HTMLDivElement>(null);
     const open = all.filter((decision) => decision.status === 'open');
     const [selectedId, setSelectedId] = React.useState<string | null>(open[0]?.id ?? null);
     const selected = all.find((decision) => decision.id === selectedId);
+    const { pageRef, scrollToCard } = useCardScroll(setSelectedId);
 
     const select = (id: string) => {
         setSelectedId(id);
-        const stack = stackRef.current;
-        const card = stack?.querySelector<HTMLElement>(`[data-decision-card="${id}"]`);
-        if (stack && card) {
-            stack.scrollTo({ behavior: scrollBehavior(reducedMotion), top: card.offsetTop - 32 });
-        }
+        scrollToCard(id);
     };
     const advanceFrom = (decision: Decision) => {
         const index = open.findIndex((entry) => entry.id === decision.id);
@@ -60,28 +55,33 @@ export function DecisionsHome({ chatHref }: { chatHref: (id: string) => string }
     });
 
     return (
-        <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 gap-14 px-10">
-            <div className="flex w-[380px] shrink-0 flex-col gap-8 pt-14">
-                <DecisionGreeting
-                    captains={[...new Set(open.map((decision) => decision.captain))]}
-                    open={open.length}
-                />
-                <DecisionChecklist decisions={all} onSelect={select} selectedId={selectedId} />
-            </div>
-            <div
-                className="relative min-h-0 min-w-0 flex-1 overflow-y-auto pt-12 [scrollbar-width:none]"
-                ref={stackRef}
-            >
-                <DecisionStack
-                    chatHref={chatHref}
-                    decisions={all}
-                    onAnswer={answer}
-                    onSkip={skip}
-                    onSnooze={snooze}
-                    onUndo={(decision) => decisionActions.reopen(decision.id)}
-                    selectedId={selectedId}
-                />
-            </div>
+        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" ref={pageRef}>
+            <PageColumn className="max-w-none px-3 pt-1">
+                <div className="flex w-full max-w-[1180px] items-start gap-14">
+                    <div className="sticky top-1 flex w-[360px] shrink-0 flex-col gap-8">
+                        <DecisionGreeting
+                            captains={[...new Set(open.map((decision) => decision.captain))]}
+                            open={open.length}
+                        />
+                        <DecisionChecklist
+                            decisions={all}
+                            onSelect={select}
+                            selectedId={selectedId}
+                        />
+                    </div>
+                    <div className="max-w-[680px] min-w-0 flex-1">
+                        <DecisionStack
+                            chatHref={chatHref}
+                            decisions={all}
+                            onAnswer={answer}
+                            onSkip={skip}
+                            onSnooze={snooze}
+                            onUndo={(decision) => decisionActions.reopen(decision.id)}
+                            selectedId={selectedId}
+                        />
+                    </div>
+                </div>
+            </PageColumn>
         </div>
     );
 }

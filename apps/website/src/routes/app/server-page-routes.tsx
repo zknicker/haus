@@ -23,7 +23,9 @@ export function serverPageRoutes({ desktop }: { desktop: boolean }): RouteObject
         { path: 'archived', element: <Navigate replace to="../settings/archived" /> },
         { path: 'chats/:chatId', Component: serverRouteComponent('ChatRoute') },
         { path: 'captain/:agentId', Component: serverRouteComponent('CaptainChatRoute') },
-        { path: 'inbox', Component: serverRouteComponent('InboxPage') },
+        import.meta.env.DEV
+            ? { path: 'inbox', element: deferred(<DecisionsPreviewPage />) }
+            : { path: 'inbox', Component: serverRouteComponent('InboxPage') },
         { path: 'issues', Component: serverRouteComponent('IssuesPageRoute') },
         { path: 'issues/:code', Component: serverRouteComponent('IssuePageRoute') },
         { path: 'tasks', Component: serverRouteComponent('TasksPageRoute') },
@@ -78,9 +80,6 @@ export function serverPageRoutes({ desktop }: { desktop: boolean }): RouteObject
         },
         { path: 'threads/:chatId/:anchorMessageId', element: <RetiredPageRedirect /> },
         ...(desktop ? desktopPageRoutes : []),
-        ...(import.meta.env.DEV
-            ? [{ path: 'decisions', element: deferred(<DecisionsPreviewPage />) }]
-            : []),
         { path: '*', element: <ServerUnknownPage /> },
     ];
 }

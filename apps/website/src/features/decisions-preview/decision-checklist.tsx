@@ -1,4 +1,4 @@
-import { Tick02Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { CheckmarkCircle02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
@@ -46,19 +46,19 @@ function ChecklistRow({
     return (
         <button
             aria-current={isSelected ? 'true' : undefined}
-            className="relative flex h-11 w-full cursor-[var(--cursor-interactive)] items-center gap-3 rounded-xl px-3 text-start"
+            className="hover:bg-default/50 relative flex h-10 w-full cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl px-2.5 text-start"
             onClick={onSelect}
             type="button"
         >
             {isSelected ? (
                 <motion.span
                     aria-hidden="true"
-                    className="bg-default absolute inset-0 rounded-xl"
+                    className="bg-default absolute inset-0 rounded-2xl"
                     layoutId="decision-checklist-pill"
                     transition={decisionTransition(reducedMotion, 0.28)}
                 />
             ) : null}
-            <span className="relative flex size-5 shrink-0 items-center justify-center">
+            <span className="relative z-10 flex size-5 shrink-0 items-center justify-center">
                 <AnimatePresence initial={false} mode="popLayout">
                     <motion.span
                         animate={{ opacity: 1, scale: 1 }}
@@ -69,21 +69,25 @@ function ChecklistRow({
                         transition={decisionTransition(reducedMotion, 0.24)}
                     >
                         {done ? (
-                            <span className="bg-default text-muted flex size-5 items-center justify-center rounded-full">
-                                <Icon aria-hidden="true" icon={Tick02Icon} size={12} />
-                            </span>
+                            <Icon
+                                aria-hidden="true"
+                                className="text-muted"
+                                icon={CheckmarkCircle02Icon}
+                                size={20}
+                            />
                         ) : (
-                            <EntityAvatar name={captain.name} size={18} src={captain.avatarUrl} />
+                            <EntityAvatar name={captain.name} size={20} src={captain.avatarUrl} />
                         )}
                     </motion.span>
                 </AnimatePresence>
             </span>
             <span
                 className={cn(
-                    'relative min-w-0 truncate text-base line-through transition-[color,text-decoration-color] duration-300',
+                    'relative z-10 min-w-0 truncate text-base line-through transition-[color,text-decoration-color] duration-300',
                     done
                         ? 'text-muted decoration-current'
-                        : 'text-foreground decoration-transparent'
+                        : 'text-foreground decoration-transparent',
+                    isSelected && !done && 'font-medium'
                 )}
             >
                 {decision.question}
