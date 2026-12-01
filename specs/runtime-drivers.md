@@ -288,8 +288,7 @@ rehearses this on the dev Server with every seeded Agent first.
 ## Turns
 
 The turn executor moves from `apps/computer/src/harness/` to the runner unchanged in contract.
-The `TurnEvent` vocabulary, steering, unconsumed steers, instruction updates on resume,
-compaction reporting, activity projection, the execution journal, and thoughts keep their current
+The `TurnEvent` vocabulary, steering, unconsumed steers, compaction reporting, activity projection, the execution journal, and thoughts keep their current
 shapes and consumers. Below is what each now means on the runner.
 
 ### Driver contract
@@ -346,10 +345,10 @@ runner render the same text from one source until R4 deletes the Computer's comp
 prompt contract (the size cap, `test:prompt-contract`, and
 `managed-instructions.test.ts`) moved there in R3.
 
-A resumed Claude Agent SDK session keeps the instructions it started with. A Pi session re-renders
-the Haus section on every request, so a change reaches it natively as a system update and the
-executor sends no instruction-update input to it. The executor keeps resumed Claude sessions
-current as it does today (specs/sessions.md "Instruction updates").
+The instructions are launch state, sent as each request's one system prompt, so a change replaces
+the old prompt on the session's next turn with the conversation kept (specs/sessions.md
+"Instruction updates"). A Claude session relaunches on the new prompt with Claude Code's prompt
+record off; a Pi session re-renders the Haus section and folds it into one leading prompt.
 
 Rules and memory ride the turn input, ahead of the turn content, as ADR 0052 delivers
 `MEMORY.md`. The runner reads the rule layers broadest first, `haus/AGENTS.md`, then its home
@@ -447,9 +446,8 @@ What the runner does:
   restart, retire, eviction, or shutdown closes the session and cancels its timer. A claimed
   session disarms.
 - **Receipts.** The compaction may have summarized the memory and rules away, so it resets the
-  memory digest, the rule digests, and the delivered instruction fingerprint in `session.json`,
-  as a compacted turn does. A turn reads `session.json` after it opens its session, so it sees
-  the reset.
+  memory digest and the rule digests in `session.json`, as a compacted turn does. A turn reads
+  `session.json` after it opens its session, so it sees the reset.
 - **Spend and record.** The compaction's cost and token usage are the difference of the
   process's cumulative cost and model usage before and after, because its own result reports
   zero. The runner journals the compaction under its `compaction-` id as the `compaction` tool

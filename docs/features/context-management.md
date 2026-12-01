@@ -62,25 +62,19 @@ model session. Per-turn message delivery is an inbox concern; see
   goes in a Task, which holds its progress and result
   ([ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md)). Questions to a person are @mentions where the work lives, and automation placement follows its own contract.
 - Sessions never rotate because of age or idle time.
-- A session launches on the current composed instructions, but no runtime re-reads them on resume.
-  When a resumed session's delivered-instruction fingerprint differs or is missing, its next
-  ordinary turn starts with a `<haus-instructions-update>` block carrying the full current
-  instructions, without session rotation; a release that changes only host facts sends none
+- The current composed instructions are launch state, as in Raft: every turn's request carries
+  them as the one system prompt, and a changed prompt replaces the old one on the next turn
+  without session rotation and without any copy in the conversation
   ([sessions spec](../../specs/sessions.md#instruction-updates)). Bootstrap drift (a changed
   runtime CLI pin) or Restart parks the session at the turn boundary, refreshes the driver's
-  install, and resumes that conversation. Activity History records the
-  update as started, completed, or failed without prompt text, local paths, commands, or hashes.
-- Fingerprints advance only after the refreshed turn successfully detaches with new resume state,
-  and the instruction receipt only on a turn that launched on or carried the current instructions
-  (a sub-agent wake defers the update to the next ordinary turn). A turn the runtime compacted sets
-  the receipt back to the launch instructions, since compaction can summarize the update away.
-  A bootstrap or turn failure keeps the previous receipt and session generation so a later delivery
-  can retry. Only rejection of the stored native resume state enters Server-authorized session
-  recovery; Computer never silently discards conversation context.
+  install, and resumes that conversation.
+- A bootstrap or turn failure keeps the session generation so a later delivery can retry. Only
+  rejection of the stored native resume state enters Server-authorized session recovery; Computer
+  never silently discards conversation context.
 - The independently released Haus Agent version is the public receipt for this managed behavior,
   including instructions, actions, recipes and Manual content, runtime bootstrap, and factory
   guidance. Version drift uses the same next-turn refresh path. Computer marks the version current
-  only after a successful turn that delivered any due instruction update, preserves the previous applied version on failure, and reports the
+  only after a successful turn, preserves the previous applied version on failure, and reports the
   pending/current/failed state to Server for the Agent profile. Exact fingerprints remain
   Computer-local implementation evidence.
 - A fresh session starts only for initial creation, a runtime, model, or reasoning-effort switch,

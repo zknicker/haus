@@ -81,7 +81,11 @@ describe('native web search on Pi', () => {
         });
 
         expect(requests.map((request) => request.path)).toEqual(['/chatgpt/codex/responses']);
-        expect(toolsOf(requests[0]?.body ?? {})).toEqual(['web_search']);
+        expect(toolsOf(requests[0]?.body ?? {}).slice(0, 2)).toEqual([
+            'function shell',
+            'function apply_patch',
+        ]);
+        expect(toolsOf(requests[0]?.body ?? {}).at(-1)).toBe('web_search');
         expect(events.steps).toEqual(hostedEvents);
         expect(events.text).toBe('Haus ships on Tuesdays.');
     });
