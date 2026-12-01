@@ -9,6 +9,7 @@ read_when:
   - changing how the Server infers which fire caused an Agent's message
   - changing Agent status surfaces derived from inbox delivery, including chat engagement (typing)
   - changing crew finishes, `issue_assignment`, `issue_event`, `process_exit`, or what a Captain hears from Tasks (ADR 0062)
+  - changing the `memory_tidy` item, what queues it, how it yields, or its throwaway session (ADR 0065)
   - changing how the Captain chat or `haus task send` reaches an agent, or what an Issue reference wakes
 ---
 
@@ -554,9 +555,44 @@ chain and waits at the ceiling. A process killed by archive or by its own sessio
 and the Server acknowledges an exit from a session generation older than the agent's current one
 without queueing it.
 
+### Memory tidies
+
+`memory_tidy` ([ADR 0065](../docs/adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)):
+a Captain's own pass over its `MEMORY.md` and `notes/`. Recipient: a Captain, never a Task agent.
+Identity `memory-tidy:<agentId>:<opaque id>`. The Server queues one when a settled turn reports
+`compacted` (the session compacted in the turn) or `memoryCrossedWarning` (the turn read a
+`MEMORY.md` over 12,000 characters where the session's previous read was not over it or there was
+none), and when the runner reports an idle compaction. It queues none while the Agent has a
+`memory_tidy` row not yet settled, however old, and at most one per Agent in 24 hours, counted
+from the Agent's own `memory_tidy` rows.
+
+- It is a chatless attention that leads its own concrete run (`AgentStartCommand.memoryTidy`), and
+  it leads only when nothing else waits: a drain prefers any other candidate.
+- A running tidy yields to real work, never to another tidy. When a dispatch finds the active run
+  is a tidy and a non-tidy candidate would start a run, the tidy ends `interrupted`, its runner turn
+  is stopped, its row goes back to the queue, and the other work starts. The tidy runs again once
+  the Agent is idle.
+- A failed tidy records no turn failure, so it never backs off, holds, or pauses real work. Its row
+  goes back to the queue and the Agent is dispatched at once; after three failed runs of one tidy
+  the row settles `seen` with an undelivered reason.
+- The runner runs it in a throwaway session under `agents/<id>/memory-tidy/<runId>/`, deleted when
+  the run ends, with `renderMemoryTidyPrompt` as its system prompt and the current `MEMORY.md` and
+  `notes/` listing as its one input. No chat history, inbox, rules or skills ride along, and the
+  main session is neither resumed nor recorded. It works in the Agent's drive folder on its
+  Machine, which the Server pulls before the run and pushes after it as for any Captain run. Its
+  tools reach only `drive/agents/<handle>/`: edits, patches and images on paths under it, and
+  shell commands from a short list of file commands (`ls`, `cat`, `rg`, `mv`, `rm` and the like)
+  whose every path resolves under it, with no redirects, substitutions or background work. The
+  only `haus` commands are `haus drive view` and `haus drive versions` on its own `agents/<handle>/`
+  paths. Any `computer` target, `execute`, and process tools are refused.
+- Its turn record is the Activity row: trigger `memory_tidy` with the pass's last line as
+  `summary`. It spends the automation chain and never resets it.
+
 | Contract | Guard |
 | --- | --- |
 | Every settled crew turn queues one content-free crew finish, and several Tasks' ride one Captain run, up to 50 | `apps/server/test/crew-finish-delivery.test.ts` |
 | A Project's Captain does not hear an unaddressed message in a Task of its Project | `apps/server/test/agent-hearing.test.ts` |
 | The Captain chat reaches its Captain on a cold start and no other Captain | `apps/server/test/captain-chat.test.ts` |
 | A background process exit wakes its idle session once | `apps/server/test/process-exit-delivery.test.ts` |
+| A compaction or first memory warning queues one tidy a day, which waits for and yields to real work | `apps/server/test/memory-tidy-delivery.test.ts` |
+| A tidy runs in a throwaway session with no chat history and posts nothing | `apps/runner/src/memory-tidy/run-memory-tidy.test.ts` |

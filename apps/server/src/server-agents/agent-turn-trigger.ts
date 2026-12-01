@@ -16,6 +16,8 @@ export interface AgentTurnTriggerRecord {
     /** The run this trigger woke. */
     readonly runId?: string;
     readonly source: string;
+    /** The settled turn's summary; a memory tidy's is its one-line account of what changed. */
+    readonly summary?: string | null;
     readonly visible: boolean;
     readonly workId: string;
 }
@@ -53,6 +55,9 @@ export function agentTurnTrigger(
     }
     if (record.source === 'crew_finish') {
         return { kind: 'private' };
+    }
+    if (record.source === 'memory_tidy') {
+        return { kind: 'memory_tidy', summary: record.summary ?? null };
     }
     if (isBatchedChatlessInboxSource(record.source)) {
         return issues.get(record.workId) ?? null;

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
     formatMemoryBlock,
+    memoryWarningCharacters,
     type planRulesDelivery,
     renderAgentInstructions,
     renderSkillListing,
@@ -62,7 +63,7 @@ export function planMemoryDelivery(input: {
     const digest = input.content === null ? null : sha256(input.content);
     const block =
         input.content === null || digest === priorReceipt ? null : formatMemoryBlock(input.content);
-    return { block, digest, priorReceipt };
+    return { block, characters: input.content?.trimEnd().length ?? null, digest, priorReceipt };
 }
 
 export function composeTurnPrompt(input: {
@@ -101,9 +102,21 @@ export function sessionAfterTurn(input: {
               ? input.rules.digests
               : input.rules.priorReceipts,
         interruptedTurn: input.outcome === 'interrupted',
+        memoryCharacters: input.memory.characters,
         nativeSessionId: input.nativeSessionId,
     };
     return record;
+}
+
+export function crossesMemoryWarning(
+    memory: ReturnType<typeof planMemoryDelivery>,
+    session: Pick<AgentSessionRecord, 'memoryCharacters'>
+) {
+    return (
+        (session.memoryCharacters ?? 0) <= memoryWarningCharacters &&
+        memory.characters !== null &&
+        memory.characters > memoryWarningCharacters
+    );
 }
 
 function sha256(text: string) {

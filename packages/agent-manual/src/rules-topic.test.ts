@@ -18,6 +18,16 @@ test('rules guidance describes each file, who reads it, and when', () => {
     expect(body).not.toMatch(/from now on|picks the file|goes in your/iu);
 });
 
+test('memory guidance keeps MEMORY.md an index and notes one subject each (ADR 0065)', () => {
+    expect(body).toContain('`MEMORY.md` is an index.');
+    expect(body).toContain('up to 16,000 characters of it and warns past 12,000');
+    expect(body).toContain('one line per note saying when to read it');
+    expect(body).toContain('one file per subject');
+    expect(body).toContain('edit or remove the old line in the same write');
+    expect(body).toContain('tidies your memory');
+    expect(body).not.toContain('8,000');
+});
+
 test('rules guidance edits the file in the drive/ folder and cites it', () => {
     expect(body).toContain('You edit these files in your `drive/` folder with your edit tool');
     expect(body).toContain('keeps it as a revision with you as its author');

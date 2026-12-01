@@ -674,10 +674,10 @@ visual system.
 _Avoid_: Model component, widget primitive
 
 **Memory**:
-An Agent's one capped `MEMORY.md` at its workspace root. The Computer delivers it in the turn
-input whenever it changed, capped at 8,000 characters with a cut notice; the Agent keeps it small
-itself (ADR 0052). Everything else in the workspace, `notes/` included, is the Agent's to
-organize.
+An Agent's one capped `MEMORY.md` in its Drive area: an index of standing preferences, active
+context, and one-line pointers into `notes/`, which keeps one file per subject. Haus delivers it in
+the turn input whenever it changed, warns past 12,000 characters, and cuts it at 16,000 with a
+rewrite-now notice; a short tidy pass keeps it an index (ADR 0052, ADR 0065).
 _Avoid_: Wiki, vault, knowledgebase, dreaming, heartbeat (both retired)
 
 **Wiki**:

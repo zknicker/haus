@@ -4,7 +4,7 @@ read_when:
   - changing generated Agent instructions
   - changing session resume, reset, model switching, or recovery
   - changing runtime launch config, Agent HOME setup, or what a runtime loads from disk (AGENTS.md, CLAUDE.md, settings)
-  - changing how MEMORY.md reaches the turn input, its 8,000-character cap, or the memory receipt
+  - changing how MEMORY.md reaches the turn input, its 16,000-character cap and 12,000-character warning, or the memory receipt
   - changing how the AGENTS.md rule layers reach the turn input on a Computer, or their receipts
   - changing compaction, idle compaction, or the Idle compaction Server setting
   - changing the hover card's Context column or what it counts
@@ -32,9 +32,11 @@ model session. Per-turn message delivery is an inbox concern; see
   directory) is the Agent's memory, and the Computer delivers it: at turn
   start it reads the file and puts it in the turn input when its content differs from what this
   session last received. An unchanged file adds nothing to the turn; a missing file delivers
-  nothing. Delivery is capped at 8,000 characters: a longer file is cut at a line boundary under
-  the cap, with a notice in the same block naming the file's size and the cap and asking the Agent
-  to tighten it. A memory receipt (content digest) advances
+  nothing. Past 12,000 characters (`memoryWarningCharacters`) the file arrives whole with a
+  one-line notice naming the moves: detail into a note, stale lines merged or dropped, words left
+  whole. Delivery is capped at 16,000 characters (`memoryCharacterCap`): a longer file is cut at a
+  line boundary under the cap as a last safety, with a notice saying so and asking for a rewrite
+  now ([ADR 0065](../adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)). A memory receipt (content digest) advances
   only after a turn that carried the file or whose own edits produced the current content, and it
   resets on a fresh session or a compacted turn, so the next turn carries the file again
   ([ADR 0052](../adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md),

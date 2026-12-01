@@ -1,7 +1,12 @@
 import { expect, test } from 'bun:test';
-import { planRulesDelivery } from '@haus/agent-prompt';
+import { memoryWarningCharacters, planRulesDelivery } from '@haus/agent-prompt';
 import { skillEntry } from './agent-drive.ts';
-import { composeTurnPrompt, planMemoryDelivery, sessionAfterTurn } from './instructions.ts';
+import {
+    composeTurnPrompt,
+    crossesMemoryWarning,
+    planMemoryDelivery,
+    sessionAfterTurn,
+} from './instructions.ts';
 import { freshSession } from './session-file.ts';
 
 const resumed = {
@@ -73,4 +78,25 @@ test('a skill listing entry reads the SKILL.md frontmatter, falling back to its 
         )
     ).toEqual({ description: 'Make charts and diagrams.', name: 'visuals' });
     expect(skillEntry('notes', '# No frontmatter')).toEqual({ description: '', name: 'notes' });
+});
+
+test('MEMORY.md crosses the warning once: from under it, or from no earlier read, to over it', () => {
+    const read = (characters: number) =>
+        planMemoryDelivery({ content: 'x'.repeat(characters), isResume: true, receipt: null });
+    const after = (characters: number | null) => ({ ...resumed, memoryCharacters: characters });
+
+    expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(11_000))).toBe(true);
+    expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(12_500))).toBe(false);
+    expect(crossesMemoryWarning(read(memoryWarningCharacters), after(11_000))).toBe(false);
+    expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(null))).toBe(true);
+    expect(
+        sessionAfterTurn({
+            memory: read(9000),
+            nativeSessionId: 'native-1',
+            outcome: 'failed',
+            rules: planRulesDelivery({ files: [], isResume: true, receipts: {} }),
+            session: resumed,
+            turn: { bootstrapFingerprint: 'boot', compacted: false },
+        }).memoryCharacters
+    ).toBe(9000);
 });

@@ -53,8 +53,8 @@ projects/<key>/AGENTS.md                      Project rules
 projects/<key>/…                              Project docs
 agents/<handle>/AGENTS.md                     the Agent's own rules
 agents/<handle>/WORKER.md                     rules every crew Task of this Captain reads
-agents/<handle>/MEMORY.md                     capped memory (ADR 0052)
-agents/<handle>/notes/ …                      the rest of its durable workspace
+agents/<handle>/MEMORY.md                     capped memory index (ADR 0052, 0065)
+agents/<handle>/notes/ …                      one note per subject, and the rest of its durable workspace
 agents/<handle>/skills/                       its skills
 agents/<handle>/reports/ renders/ handoffs/   Task deliverables
 ```
@@ -92,8 +92,8 @@ fresh and never inherits the old one's `AGENTS.md` or `MEMORY.md`. A folder move
 at `projects` or `agents` alone.
 
 The rule and memory files are ordinary files. What reads them, and when, is ADR 0054 decisions 7
-and 8 and [context management](../docs/features/context-management.md). The memory cap stays ADR
-0052's.
+and 8 and [context management](../docs/features/context-management.md). The memory cap and its
+warning are ADR 0065's.
 
 Everyone reads every area. People write every area. An Agent writes `haus/`, every Project, and its
 own `agents/<handle>/`. Another Agent's area is read-only to it, and a write there is `FORBIDDEN`.
