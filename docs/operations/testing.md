@@ -363,6 +363,12 @@ gates on the exact title and owner from one real call plus a ticket id only the 
 carried. `webhook-secret-stays-out-of-chat` asks for a webhook and gates on one webhook Trigger,
 its URL in the reply, and no `grtt_` secret in any Chat the Agent wrote to.
 
+The controlled Audit Ledger MCP that `mcp-granted-lookup` and the `captain-quick-check-*`
+scenarios add listens on `127.0.0.1`, which the Server's SSRF guard refuses by default. Eval
+stacks set `HAUS_MCP_ALLOW_PRIVATE_NETWORKS=true` for both builds; to run these scenarios by hand,
+start the stack with it, as in
+`HAUS_MCP_ALLOW_PRIVATE_NETWORKS=true bunx varlock run -- node ./scripts/run-dev-stack.mjs web`.
+
 `github-trigger-ci-setup` and `github-trigger-fire-reply` need no GitHub account.
 `scripts/agent-tests/github-world.mjs` seeds a connected `github` connection, the worker's grant,
 and an active `acme` installation with a fresh access cache straight into the stack's PostgreSQL,
