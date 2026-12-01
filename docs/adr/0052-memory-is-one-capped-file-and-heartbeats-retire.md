@@ -14,6 +14,12 @@ Accepted 2026-11-18. Supersedes [ADR 0049](0049-heartbeats-run-in-throwaway-sess
 heartbeat design in `specs/heartbeat.md`. ADR 0011's "one session per Agent" holds again: with no
 heartbeat runs there are no throwaway sessions.
 
+Amended 2026-12-01 by [ADR 0065](0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md):
+decisions 4 and 5 change. The cap is 16,000 characters with a warning at 12,000, the over-cap
+notice asks for a rewrite now, `MEMORY.md` is an index of one-line pointers into `notes/`, and a
+short tidy pass returns as its own run, triggered by compaction or the first warning, at most
+once a day per Agent, with no diff UI. Heartbeats stay retired.
+
 ## Context
 
 Heartbeats ran a fresh throwaway session every three hours in the day, and a nightly dream that

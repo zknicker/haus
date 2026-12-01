@@ -26,7 +26,9 @@ test('memory arrives in the turn input under a limit, with no re-read ritual (AD
 
 test('MEMORY.md is an index of one-line pointers, and notes hold one subject each (ADR 0065)', () => {
     expect(prompt).toContain('`MEMORY.md` is the index every session starts from.');
-    expect(prompt).toContain('one-line pointers that say when to read each note, never the note\'s content');
+    expect(prompt).toContain(
+        "one-line pointers that say when to read each note, never the note's content"
+    );
     expect(prompt).toContain('- notes/<subject>.md: read when <situation>');
     expect(prompt).toContain('`notes/` keeps one file per subject, around 4 KB.');
     expect(prompt).toContain('the fact or rule and its reason, not the story');
