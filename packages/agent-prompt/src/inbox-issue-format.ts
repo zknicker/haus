@@ -7,7 +7,7 @@ const assignmentGuidance =
     '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. An Issue moves only when someone edits it: `haus issue update <code> --state in_progress`.';
 
 const crewGuidance =
-    'An Issue that takes longer than a reply is crew work: `haus task start --issue <code> --title <text> < brief` starts a Task that holds it.';
+    '`haus task start --issue <code> --title <text> < brief` starts a crew Task that holds an Issue.';
 
 const eventGuidance =
     '`haus issue show <code>` prints the whole Issue, and `haus issue comment <code> --reply-to <commentId>` answers a comment on it. An update that needs nothing from you needs no reply.';

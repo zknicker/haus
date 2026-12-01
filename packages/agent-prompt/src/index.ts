@@ -17,7 +17,6 @@ export {
 export { composeCrewFinishInput } from './inbox-crew-finish-format.ts';
 export { composeIssueAssignmentInput, composeIssueEventInput } from './inbox-issue-format.ts';
 export { formatInlineReplyContext } from './inline-reply-format.ts';
-export { formatInstructionsUpdate } from './instructions-update-format.ts';
 export {
     type AgentPromptRenderInput,
     agentWorkDirectoryName,

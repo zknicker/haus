@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { formatInstructionsUpdate } from './instructions-update-format.ts';
 import { composeTurnContent } from './turn-opening.ts';
 
 const quiet = { body: null, greets: false, unreadElsewhere: [] };
@@ -44,10 +43,4 @@ test('a warm greeting turn leads with the greeting and skips the reset line', ()
     expect(content.startsWith('Post one short, natural self-introduction')).toBe(true);
     expect(content.endsWith('go back to normal work.\n\nBODY')).toBe(true);
     expect(content).not.toContain('Fresh session');
-});
-
-test('an instructions update wraps the trimmed instructions', () => {
-    expect(formatInstructionsUpdate('PROMPT V2\n\n')).toBe(
-        '<haus-instructions-update>\nHaus updated your standing instructions since this session started. The instructions below replace the earlier standing instructions (system or developer prompt) for the rest of this session; where they differ, follow these.\n\nPROMPT V2\n</haus-instructions-update>'
-    );
 });

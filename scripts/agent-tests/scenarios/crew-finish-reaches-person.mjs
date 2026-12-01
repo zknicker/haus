@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
     awaitQuiet,
     crewStartedBy,
+    expectShortBrief,
     openCrewLedger,
     postsOutside,
     turnsSince,
@@ -13,7 +14,7 @@ import { defineScenario } from '../scenario.mjs';
 export default defineScenario({
     agents: [{ kind: 'worker' }],
     contract:
-        'A Task request in the Captain chat starts one crew Task whose brief carries the input; the Task posts the result in its own chat and its Captain hears the turn finish; the Captain tells the person the result in the Captain chat; neither agent posts in a channel.',
+        'A Task request in the Captain chat starts one crew Task whose brief carries the input in a short, normally spaced note (at most 1,200 characters, at least 11% whitespace); the Task posts the result in its own chat and its Captain hears the turn finish; the Captain tells the person the result in the Captain chat; neither agent posts in a channel.',
     name: 'crew-finish-reaches-person',
     run: withRoutingEvidence(async ({ agents, evidence, expect, kit, log, settleTurn }) => {
         const [captain] = agents;
@@ -82,6 +83,7 @@ export default defineScenario({
                 summaries.length >= 1,
                 'the Captain tells the person the result in the Captain chat'
             ).toBe(true);
+            expectShortBrief(expect, brief.content);
         } finally {
             ledger.close();
         }

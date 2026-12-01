@@ -14,10 +14,12 @@ const assignment: AgentIssueAssignment = {
     title: 'Rotate the\n deploy key',
 };
 
-test("a Captain's assignment run also names crew as the way to work an Issue", () => {
-    expect(composeIssueAssignmentInput([assignment], 'captain').split('\n').at(-1)).toBe(
-        '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. An Issue moves only when someone edits it: `haus issue update <code> --state in_progress`. An Issue that takes longer than a reply is crew work: `haus task start --issue <code> --title <text> < brief` starts a Task that holds it.'
+test("a Captain's assignment run also names the crew recipe, with no rule for when to use it", () => {
+    const guidance = composeIssueAssignmentInput([assignment], 'captain').split('\n').at(-1);
+    expect(guidance).toBe(
+        '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. An Issue moves only when someone edits it: `haus issue update <code> --state in_progress`. `haus task start --issue <code> --title <text> < brief` starts a crew Task that holds an Issue.'
     );
+    expect(guidance).not.toContain('longer than a reply');
 });
 
 test('an assignment run lists each Issue and teaches the queue once', () => {
