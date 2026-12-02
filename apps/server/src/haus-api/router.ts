@@ -9,6 +9,7 @@ import { chatRouter } from './chat/router.ts';
 import { claimRouter } from './claim/router.ts';
 import { computerSecretsRouter } from './computer-secrets/router.ts';
 import { computerRouter } from './computer/router.ts';
+import { decisionRouter } from './decision/router.ts';
 import { devRouter } from './dev/router.ts';
 import { driveRouter } from './drive/router.ts';
 import { githubRouter } from './github/router.ts';
@@ -46,6 +47,7 @@ export const hausRouter = createRouter({
     chat: chatRouter,
     computer: computerRouter,
     computerSecrets: computerSecretsRouter,
+    decision: decisionRouter,
     dev: devRouter,
     drive: driveRouter,
     github: githubRouter,

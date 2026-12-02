@@ -299,6 +299,12 @@ Queued channel messages are not withdrawn when an Agent claims their request.
 Message reads include bounded parent/root excerpts and identities. Content-free notices remain
 content-free. Reading a reply creates no seen coverage for intervening channel messages.
 
+A Decision answer ([decisions](decisions.md#human-api-and-inbox)) is an ordinary human inline
+reply to the Decision Message, so it reaches the asker as a queued `human` item through the rules
+above: the Captain in its Captain chat, the Task agent in its Task chat, and the asker as the
+chain's root author in a Channel. There is no Decision item kind; withdraw and Server closes
+enqueue nothing.
+
 ## Visibility ledger (I3)
 
 Transport debt is the exact queued set in `agent_inbox`; delivery never advances a scalar
