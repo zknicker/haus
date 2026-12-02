@@ -111,13 +111,26 @@ public final class DecisionsModel {
         do {
             _ = try await client.call(DecisionProcedures.answer, input)
         } catch let error as TRPCError where error.domainCode == "CONFLICT" {
-            landClosed(decisionID, ticket: ticket)
-            await refresh()
+            settleAnswer(decisionID, outcome: .alreadyClosed, ticket: ticket)
             return .alreadyClosed
         }
-        landAnswer(decisionID, ticket: ticket)
-        await refresh()
+        settleAnswer(decisionID, outcome: .answered, ticket: ticket)
         return .answered
+    }
+
+    /// Lands the outcome at once, so the screen can advance and show "Sent
+    /// to", and reconciles the list in the background.
+    @discardableResult
+    public func settleAnswer(
+        _ decisionID: String,
+        outcome: DecisionAnswerOutcome,
+        ticket: ServerTicket
+    ) -> Task<Void, Never> {
+        switch outcome {
+        case .answered: landAnswer(decisionID, ticket: ticket)
+        case .alreadyClosed: landClosed(decisionID, ticket: ticket)
+        }
+        return Task { [weak self] in await self?.refresh() }
     }
 
     public func beginAnswer(_ decisionID: String) throws -> ServerTicket {

@@ -28,8 +28,9 @@ tint) and the compact age (`now`, `5m`, `3h`, `2d`).
 | accessoryCircular | The top Decision's asker face. |
 | accessoryRectangular | The top three rows as a small face and the question. |
 
-With no open Decisions, or no snapshot (signed out, or the Server the widget showed is gone), the
-widget shows the ghost and "Nothing needs you".
+With no open Decisions the widget shows the ghost and "Nothing needs you". With no snapshot, which
+is what signing out, an expired or revoked session, or losing the Server the widget showed leaves,
+it shows the ghost and "Open Haus to sign in".
 
 ## Data flow
 

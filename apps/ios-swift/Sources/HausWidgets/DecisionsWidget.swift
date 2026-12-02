@@ -29,6 +29,11 @@ struct DecisionsEntry: TimelineEntry {
     let snapshot: DecisionsSnapshot?
     let faces: [String: UIImage]
 
+    /// No snapshot is what signing out or a lapsed session leaves; an empty one is calm.
+    var calmTitle: String {
+        snapshot == nil ? "Open Haus to sign in" : "Nothing needs you"
+    }
+
     /// The asking Captain's face, a crew's carrying the working badge.
     func face(_ card: DecisionCard, status: TaskActivityStatus? = nil, side: CGFloat) -> CaptainWidgetFace {
         CaptainWidgetFace(

@@ -41,7 +41,7 @@ struct DecisionsWidgetView: View {
                 list(snapshot, rows: Self.rowLimit, rowHeight: 32, faceSide: 24)
             }
         } else {
-            WidgetCalmView(title: "Nothing needs you")
+            WidgetCalmView(title: entry.calmTitle)
                 .widgetURL(entry.snapshot?.link())
         }
     }

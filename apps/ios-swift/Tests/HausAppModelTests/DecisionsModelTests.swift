@@ -43,6 +43,38 @@ struct DecisionsModelTests {
         #expect(decisions.open?.map(\.id) == ["dcs_2"])
     }
 
+    @Test("A settled answer lands before its reload, and a failed reload keeps it")
+    func settleLandsBeforeReload() async throws {
+        let decisions = model()
+        let read = try decisions.beginRead()
+        decisions.land([open("dcs_1"), open("dcs_2")], for: read)
+        let inFlight = try decisions.beginRead()
+        let ticket = try decisions.beginAnswer("dcs_1")
+
+        let reload = decisions.settleAnswer("dcs_1", outcome: .answered, ticket: ticket)
+        #expect(decisions.open?.map(\.id) == ["dcs_2"])
+        #expect(decisions.next(after: "dcs_1")?.id == "dcs_2")
+        #expect(decisions.lastSent == SentDecisionAnswer(decisionID: "dcs_1", askerAgentID: "agt_blippy"))
+
+        await reload.value
+        #expect(!decisions.land([open("dcs_1"), open("dcs_2")], for: inFlight))
+        #expect(decisions.open?.map(\.id) == ["dcs_2"])
+        #expect(decisions.lastSent?.decisionID == "dcs_1")
+    }
+
+    @Test("An answer someone else closed first leaves without a Sent banner")
+    func settleAlreadyClosed() async throws {
+        let decisions = model()
+        let read = try decisions.beginRead()
+        decisions.land([open("dcs_1"), open("dcs_2")], for: read)
+        let ticket = try decisions.beginAnswer("dcs_1")
+
+        let reload = decisions.settleAnswer("dcs_1", outcome: .alreadyClosed, ticket: ticket)
+        #expect(decisions.open?.map(\.id) == ["dcs_2"])
+        #expect(decisions.lastSent == nil)
+        await reload.value
+    }
+
     @Test("The next Decision is the one after, or the first left")
     func nextAfter() throws {
         let decisions = model()

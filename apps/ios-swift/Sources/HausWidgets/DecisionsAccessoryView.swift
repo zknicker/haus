@@ -54,15 +54,15 @@ struct DecisionsAccessoryView: View {
     private var calm: some View {
         switch family {
         case .accessoryInline:
-            Text("Nothing needs you")
+            Text(entry.calmTitle)
         case .accessoryCircular:
             WidgetGhost(height: 28)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityLabel("Nothing needs you")
+                .accessibilityLabel(entry.calmTitle)
         default:
             HStack(spacing: 8) {
                 WidgetGhost(height: 22)
-                Text("Nothing needs you")
+                Text(entry.calmTitle)
                     .font(HausFont.font(size: 13, weight: .semibold))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
