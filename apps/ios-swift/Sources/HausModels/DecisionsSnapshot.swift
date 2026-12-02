@@ -1,7 +1,8 @@
 import Foundation
 
 /// What the Decisions widget shows: the person's open Decisions in the order
-/// they arrived (ADR 0065). Prototype; only the Debug fixture writes it.
+/// they arrived (ADR 0065, specs/ios-widgets.md). The app writes it from
+/// `decision.listOpen`.
 public struct DecisionsSnapshot: Codable, Equatable, Sendable {
     public static let kind = "chat.haus.ios.Decisions"
 
@@ -19,6 +20,14 @@ public struct DecisionsSnapshot: Codable, Equatable, Sendable {
 
     public var avatarFiles: Set<String> {
         Set(decisions.compactMap(\.avatarFile))
+    }
+
+    /// A face's file name, stable across launches: FNV-1a of its avatar URL.
+    public static func avatarFileName(for url: URL) -> String {
+        let hash = url.absoluteString.utf8.reduce(UInt64(14_695_981_039_346_656_037)) {
+            ($0 ^ UInt64($1)) &* 1_099_511_628_211
+        }
+        return String(hash, radix: 16) + ".png"
     }
 }
 

@@ -1,7 +1,8 @@
 ---
-summary: The iPhone app contract. It covers the iOS 26 tab shell and router, the route table, the push route table, the Server lifecycle (switch, membership loss, sign-out, launch restore), Tasks as agent sessions and the shared Captain chat (ADR 0062), the transcript layout per place, live work and turn details with roles, the Work view, read-only pull requests, and iPhone Duo layout.
+summary: The iPhone app contract. It covers the iOS 26 tab shell and router, the route table, the push route table, the Server lifecycle (switch, membership loss, sign-out, launch restore), the Inbox of open Decisions and their chat cards (ADR 0065), Tasks as agent sessions and the shared Captain chat (ADR 0062), the transcript layout per place, live work and turn details with roles, the Work view, read-only pull requests, and iPhone Duo layout.
 read_when:
   - changing navigation, tabs, routes, deep links, or push routing in apps/ios-swift
+  - changing the iPhone Inbox, the Decision screen, or how a Decision shows in a transcript
   - changing how the iPhone app switches Servers or restores at launch
   - changing how the iPhone lists, starts, opens, archives, or messages Tasks, or opens a Captain chat
   - changing iPhone transcript layout, live work, turn details, the Work view, or pull requests
@@ -31,7 +32,7 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
 
   | Tab | Holds |
   | --- | --- |
-  | **Home** | Captain tiles, Recent, the active Tasks |
+  | **Home** | The Inbox row, Captain tiles, Recent, the active Tasks |
   | **Projects** | Projects, `#all`, People, Archived |
   | **Tasks** | My tasks, All tasks, Archived, grouped by activity |
   | **You** | Profile, Server switcher, Automations, Drive, settings |
@@ -50,6 +51,8 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
 - **Home:**
   - The `+` starts a new Captain, for Owners and Admins. Beside the detail column (iPhone Duo) it is the `+` on the
     Captains label instead.
+  - The Inbox row leads once `decision.listOpen` has landed: the tray mark, "Inbox", "N things need you" (or
+    "Nothing needs you"), and the count as a badge. It opens `inbox` (see Inbox below).
   - Captain tiles open the Captain chat. They show a working badge from live activity and an unread dot while the
     Captain chat is unread. A stopped or away Captain's name dims. Long-press offers the profile and automations.
   - Recent lists every unread Chat and every followed Task chat with unread messages, then the newest DMs and the
@@ -105,6 +108,8 @@ holds its own navigation state.
 | `settings(SettingsRoute)` | You | |
 | `projectSettings(projectId)` | Projects | A Project's name, key, and default Machine. |
 | `newTask` | the current tab | A Task not started yet, beside a split list. The started Task replaces it. |
+| `inbox` | Home | The open Decisions. At regular width it replaces Home's selection. |
+| `decision(decisionId)` | Home | One open Decision full screen. From outside it opens over `inbox`, so Back reaches the rest. |
 
 A route opened from inside a tab pushes onto that tab's stack. A route opened from outside (push, deep link) selects
 its tab and replaces that tab's stack with the route on top of the tab's root.
@@ -119,12 +124,17 @@ its tab and replaces that tab's stack with the route on top of the tab's root.
 
 | Payload (`packages/haus-api/src/push.ts`) | Tap opens |
 | --- | --- |
+| message whose `messageId` is an open Decision the Inbox holds | `decision(decisionId)` over `inbox` |
 | message, `conversation.kind: channel`, `taskId: null` | `channel(chatId, messageId)` |
 | message, `conversation.kind: dm`, `taskId: null` | `dm(chatId, messageId)` |
 | message, `conversation.kind: captain`, `taskId: null` | `captain(agentId, messageId)`, the Captain read from `chat.list`; `dm(chatId, messageId)` while the list does not hold the chat yet |
 | message, `taskId` set | `task(taskId, messageId)` |
 | `issue_assignment`, `issue_comment` | Home at its root, on the push's Server |
 
+- **Decisions:** a new Decision pushes as an ordinary mention of its addressee; the payload does not name the
+  Decision. On the active Server the app reads `decision.listOpen` first when it does not hold it yet, then
+  matches the message id. A Decision it cannot match (another Server's, or closed meanwhile) opens its
+  conversation at the message, where it shows as its card.
 - **Another Server:** a payload for a Server other than the active one switches Servers first (see below), then
   routes. A Server the person no longer belongs to drops the tap and shows a notice.
 - **Consuming the tap:** the app consumes the tap only once routing succeeds.
@@ -134,7 +144,7 @@ its tab and replaces that tab's stack with the route on top of the tab's root.
 
 ## Link route table
 
-`haus://servers/<serverId>/…` links (`HausLink`) come from outside the app, such as the My Tasks
+`haus://servers/<serverId>/…` links (`HausLink`) come from outside the app, such as the Decisions
 widget (specs/ios-widgets.md). They share the push queue and its rules: they wait for the router,
 switch Servers first, and a link for a Server the person left is dropped with a notice.
 
@@ -142,6 +152,8 @@ switch Servers first, and a link for a Server the person left is dropped with a 
 | --- | --- |
 | `haus://servers/<serverId>/tasks/<taskId>` | `task(taskId)` |
 | `haus://servers/<serverId>/tasks` | Tasks at its root |
+| `haus://servers/<serverId>/decisions/<decisionId>` | `decision(decisionId)` over `inbox` |
+| `haus://servers/<serverId>/decisions` | `inbox` |
 
 ## Server lifecycle
 
@@ -169,6 +181,33 @@ switch Servers first, and a link for a Server the person left is dropped with a 
 - **Task references:** a `[title](task://id)` link is a chip with the Tasks glyph and its own words. A Task under
   the message it started from shows a preview card: its disc (active or archived), title, message count, unread,
   and newest messages.
+- **Decision cards** ([ADR 0065](../docs/adr/0065-decisions-are-what-needs-you.md)): a `decision` message body draws
+  as one quiet card in place of the Message's Markdown fallback: the bold question, the evidence, its attachments
+  as media, lettered one-line options (the recommendation's letter accent-tinted), a "For <name> · Due …" footer,
+  and under it the asker's face with "Waiting for your answer" or "Waiting for <name>". Only the addressee's rows
+  are buttons: an option answers at once (`decision.answer`), and "Something else" opens `decision(decisionId)` for
+  an answer in their own words. Everyone else sees it read-only. A closed card is one compact line under the
+  question: "<name> answered: …", "Withdrawn by <Captain>", or "Closed: …".
+- **Answer replies:** a `decision-reply` body is the addressee's inline reply to the card. It reads
+  "Answered: **<option or words>**", and its reply line names the Decision ("Decision · <question>").
+- **Unknown bodies:** any body kind this build cannot read, or a known kind it cannot decode, renders as the
+  Message's text.
+
+## Inbox
+
+The open Decisions addressed to the person (`decision.listOpen`), oldest first, ADR 0065. One and done: there is no
+skip, no remind, and no Undo.
+
+- **List (`inbox`):** "Good afternoon <first name>", "N things need you", then one row per Decision: the asker's face
+  (a crew's with a badge), the question, the source and age, and the due chip. Blank until the first read lands;
+  "Nothing needs you" with the "Ask anything" field only when it is truly empty.
+- **Decision (`decision(decisionId)`):** the byline, the question, the evidence, the media, the options as large
+  numbered rows with the recommendation filled, and a composer for an answer in the person's own words. Answering
+  removes the Decision at once, shows "Sent to <Captain>", and replaces the screen with the next open Decision, or
+  returns to the list when none is left. A failed answer keeps the screen and says "Not sent". A Decision closed
+  meanwhile reads "This Decision is closed".
+- **Freshness:** `decision.onChanged` reads the Decision's card again and, when the viewer is the addressee,
+  `decision.listOpen`; the event patches nothing. A stream start reconciles the list once it is held.
 
 ## Live work and turn details
 

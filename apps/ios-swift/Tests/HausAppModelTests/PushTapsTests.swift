@@ -34,8 +34,33 @@ struct PushTapsTests {
         userInfo["chatId"] = "chat_forge"
         userInfo["conversationChatId"] = "chat_forge"
         let push = try #require(HausPush(userInfo: userInfo))
-        let request = PushRouteTable.request(for: push) { $0 == "chat_forge" ? "agent_forge" : nil }
+        let request = PushRouteTable.request(for: push, lookups: PushRouteLookups(captainOf: { $0 == "chat_forge" ? "agent_forge" : nil }))
         #expect(request == .open(.captain(agentID: "agent_forge", messageID: "msg_1")))
+    }
+
+    @Test("A push for an open Decision's message opens that Decision in the Inbox")
+    func decisionMessage() throws {
+        let push = try #require(HausPush(userInfo: message(kind: "channel")))
+        let lookups = PushRouteLookups(decisionOf: { $0 == "msg_1" ? "dcs_1" : nil })
+        #expect(PushRouteTable.request(for: push, lookups: lookups) == .open(.decision(decisionID: "dcs_1")))
+    }
+
+    @Test("A Decision link opens the Decision over the Inbox; the Inbox link opens the Inbox")
+    func decisionLinks() throws {
+        let router = HausRouter()
+        let taps = PushTaps()
+        taps.mount()
+        let link = try #require(HausLink(url: URL(string: "haus://servers/srv_a/decisions/dcs_1")!))
+        #expect(link == .decision(serverID: "srv_a", decisionID: "dcs_1"))
+        #expect(HausLink(url: link.url) == link)
+        taps.receive(link)
+        #expect(taps.route(into: router, activeServerID: "srv_a", memberServerIDs: ["srv_a"]) == .routed)
+        #expect(router.selectedTab == .home)
+        #expect(router.path(.home) == [.inbox, .decision(decisionID: "dcs_1")])
+
+        taps.receive(.inbox(serverID: "srv_a"))
+        _ = taps.route(into: router, activeServerID: "srv_a", memberServerIDs: ["srv_a"])
+        #expect(router.path(.home) == [.inbox])
     }
 
     @Test("A Captain chat the Chat list does not know yet opens by its Chat id")

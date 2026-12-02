@@ -17,7 +17,8 @@ extension HausStore {
         async let chats: Void = refreshInboxChats()
         async let unreadTasks: Void = loadUnreadTasks()
         async let activeTasks: Void = tasks.refreshActiveTasks()
-        _ = await (chats, unreadTasks, activeTasks)
+        async let openDecisions: Void = decisions.refresh()
+        _ = await (chats, unreadTasks, activeTasks, openDecisions)
     }
 
     func markInboxRowRead(id: String) async {

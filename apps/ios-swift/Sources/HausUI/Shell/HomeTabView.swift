@@ -20,6 +20,10 @@ public struct HomeTabView: View {
     private let onNewCaptain: (() -> Void)?
     private let onNewProject: (() -> Void)?
     private let onCompose: (() -> Void)?
+    /// How many open Decisions wait on the person; nil until read.
+    private let inboxCount: Int?
+    private let isInboxSelected: Bool
+    private let onOpenInbox: () -> Void
 
     @Environment(\.isListColumn) private var isListColumn
     @Environment(\.shellChrome) private var shellChrome
@@ -38,8 +42,14 @@ public struct HomeTabView: View {
         onRefresh: @escaping () async -> Void,
         onNewCaptain: (() -> Void)?,
         onNewProject: (() -> Void)? = nil,
-        onCompose: (() -> Void)? = nil
+        onCompose: (() -> Void)? = nil,
+        inboxCount: Int? = nil,
+        isInboxSelected: Bool = false,
+        onOpenInbox: @escaping () -> Void = {}
     ) {
+        self.inboxCount = inboxCount
+        self.isInboxSelected = isInboxSelected
+        self.onOpenInbox = onOpenInbox
         self.firstRun = firstRun
         self.tiles = tiles
         self.recent = recent
@@ -108,6 +118,9 @@ public struct HomeTabView: View {
             if let firstRun {
                 FirstRunPanel(firstRun: firstRun).hausPlainRow()
             }
+            if let inboxCount {
+                HomeInboxRow(count: inboxCount, isSelected: isInboxSelected, onOpen: onOpenInbox)
+            }
             if leadsColumn {
                 if let sidebar {
                     HomeSidebarSections(
@@ -132,6 +145,7 @@ public struct HomeTabView: View {
         .animation(.default, value: recent)
         .animation(.default, value: activeTasks)
         .animation(.default, value: sidebar)
+        .animation(.default, value: inboxCount == nil)
     }
 
     @ViewBuilder

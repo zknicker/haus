@@ -3,8 +3,7 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// The decisions that wait on the person, top first, with their options as
-/// buttons. Prototype.
+/// The Decisions that wait on the person, oldest first (specs/ios-widgets.md).
 struct DecisionsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: DecisionsSnapshot.kind, provider: DecisionsTimeline()) { entry in
@@ -70,14 +69,9 @@ struct DecisionsTimeline: TimelineProvider {
 }
 
 extension DecisionsSnapshot {
-    /// `haus://servers/<serverId>/decisions[/<id>][?option=<n>]`, which opens
-    /// Decisions; a chosen option rides along by its number.
-    func link(_ card: DecisionCard? = nil, option: Int? = nil) -> URL {
-        var components = URLComponents()
-        components.scheme = "haus"
-        components.host = "servers"
-        components.path = "/\(serverID)/decisions" + (card.map { "/\($0.id)" } ?? "")
-        components.queryItems = option.map { [URLQueryItem(name: "option", value: "\($0 + 1)")] }
-        return components.url ?? URL(fileURLWithPath: "/")
+    /// The Inbox, or one Decision in it (`HausLink`).
+    func link(_ card: DecisionCard? = nil) -> URL {
+        guard let card else { return HausLink.inbox(serverID: serverID).url }
+        return HausLink.decision(serverID: serverID, decisionID: card.id).url
     }
 }

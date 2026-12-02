@@ -8,6 +8,8 @@ public enum RealtimeStream: String, CaseIterable, Hashable, Sendable {
     case chatRead = "chat.onRead"
     case chatLifecycle = "chat.onLifecycle"
     case claimChanged = "claim.onChanged"
+    /// A Decision opened or closed: its card and the Inbox read again.
+    case decisionChanged = "decision.onChanged"
     case taskCreated = "task.onCreated"
     case taskUpdated = "task.onUpdated"
     case taskFollowUpdated = "task.onFollowUpdated"
@@ -36,7 +38,7 @@ public enum RealtimeStream: String, CaseIterable, Hashable, Sendable {
         case .agentUpdated, .agentExecutionJournal, .modelConnectionsUpdated:
             false
         case .messageCreated, .messageReactionUpdated, .chatRead, .chatLifecycle,
-             .claimChanged, .taskCreated, .taskUpdated, .taskFollowUpdated, .agentLifecycle,
+             .claimChanged, .decisionChanged, .taskCreated, .taskUpdated, .taskFollowUpdated, .agentLifecycle,
              .agentActivity, .computerUpdated, .serverUpdated, .projectUpdated, .artifactUpdated:
             true
         }
@@ -59,6 +61,8 @@ public enum RealtimeStream: String, CaseIterable, Hashable, Sendable {
             [.openTranscripts, .chatList]
         case .claimChanged:
             [.openTranscripts, .chatList]
+        case .decisionChanged:
+            [.openTranscripts, .openDecisions]
         case .chatLifecycle:
             [.chatList]
         case .taskCreated, .taskUpdated:
@@ -106,6 +110,8 @@ public enum RealtimeProjection: Hashable, Sendable, CaseIterable {
     case serverList
     case taskDetails
     case unreadTasks
+    /// `decision.listOpen`, once loaded.
+    case openDecisions
     case agentAvailability
     case agentActivity
     /// `computer.list`.

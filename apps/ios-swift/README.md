@@ -20,7 +20,7 @@ headers and performs typed tRPC HTTP operations and SSE subscriptions directly.
 | `HausTransport` | Native auth, the tRPC client, and SSE subscriptions. |
 | `HausAppModel` | App state by product noun: `ChatsModel`, `TasksModel`, `CaptainsModel`, `WorkersModel`, `DriveModel`, `SettingsModel`, plus the Server lifecycle (`ServerScope`, `ServerLifecycle`) and `ComposerDraftStore`. Tested in `HausAppModelTests`. |
 | `HausUI` | Screens and components. It knows nothing of the network. |
-| `Sources/HausWidgets` | The Decisions widget extension. It reads the App Group snapshot in `DecisionsSnapshotStore` and never reaches the network; sign-out and the loss of the Server it shows clear it. Only a Debug app launched with `HAUS_WIDGET_FIXTURE=1` writes a snapshot so far. |
+| `Sources/HausWidgets` | The Decisions widget extension. It reads the App Group snapshot in `DecisionsSnapshotStore` and never reaches the network; sign-out and the loss of the Server it shows clear it. The app writes it from `decision.listOpen`; a Debug app launched with `HAUS_WIDGET_FIXTURE=1` writes a fixture instead. |
 | `Sources/HausApp` | The app target. `HausStore` is the composition root: it owns the models, the shared `TRPCClient` and transcripts, the realtime streams, and the memoized Chat projections, and adapts them to `HausUI`. |
 
 - **Models.** Each model owns its reads and applies the realtime effects of

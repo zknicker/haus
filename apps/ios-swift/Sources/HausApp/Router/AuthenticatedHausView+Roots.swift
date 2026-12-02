@@ -21,7 +21,10 @@ extension AuthenticatedHausView {
             onRefresh: refreshHome,
             onNewCaptain: store.canManageServer ? { router.present(.newCaptain) } : nil,
             onNewProject: { router.present(.newProject) },
-            onCompose: { router.composeTask() }
+            onCompose: { router.composeTask() },
+            inboxCount: store.decisions.open?.count,
+            isInboxSelected: router.layout == .split && router.path(.home).first == .inbox,
+            onOpenInbox: { router.open(.inbox) }
         )
         .toolbar {
             if router.layout == .stack { askAnythingCompose }

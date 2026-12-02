@@ -174,6 +174,9 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
     /// The Reminder or Trigger fire this message answers, when it answers one.
     public let cause: MessageCausePresentation?
     public let tasks: [TaskPreviewPresentation]
+    /// The Decision this Message carries, drawn as its card in place of the
+    /// Markdown fallback the Message's text holds.
+    public let decision: DecisionCardPresentation?
 
     public init(
         id: String,
@@ -190,9 +193,11 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         richBlocks: [RichMessageBlock]? = nil,
         visualBody: VisualMessageBody? = nil,
         cause: MessageCausePresentation? = nil,
-        tasks: [TaskPreviewPresentation] = []
+        tasks: [TaskPreviewPresentation] = [],
+        decision: DecisionCardPresentation? = nil
     ) {
         self.tasks = tasks
+        self.decision = decision
         let body = Self.body(content: content)
         // Fences are split off the resolved body before anything renders it:
         // the message content IS the visual, and the prose above the cards is
@@ -217,11 +222,12 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         // falls back to a parse with no identity to resolve. An adapter that can
         // resolve mentions calls `body(content:)` itself and hands both in, so a
         // trimmed body still renders its mentions as chips.
-        self.prose = fenced.prose
-        self.visuals = fenced.visuals
+        self.prose = decision == nil ? fenced.prose : ""
+        self.visuals = decision == nil ? fenced.visuals : []
         self.artifacts = fenced.artifacts
         self.cause = cause
-        self.richBlocks = body == content
+        self.richBlocks = decision != nil ? []
+            : body == content
             ? richBlocks ?? RichMessageBlockParser.blocks(fenced.prose) { _, _, _ in nil }
             : RichMessageBlockParser.blocks(fenced.prose) { _, _, _ in nil }
     }

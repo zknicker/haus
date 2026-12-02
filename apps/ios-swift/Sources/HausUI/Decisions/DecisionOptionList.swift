@@ -1,19 +1,28 @@
 import SwiftUI
 
-/// The options as large numbered rows. The Captain's recommendation is the
+/// The options as large numbered rows. The asker's recommendation is the
 /// primary row, accent-filled; the primary style alone marks it.
 struct DecisionOptionList: View {
-    let options: [DecisionOption]
-    let onChoose: (String) -> Void
+    let options: [String]
+    let recommendedIndex: Int
+    /// The option whose answer is on its way.
+    let sending: Int?
+    let onChoose: (Int) -> Void
 
     var body: some View {
         VStack(spacing: 8) {
             ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                Button { onChoose(option.title) } label: {
-                    DecisionOptionLabel(number: index + 1, option: option)
+                Button { onChoose(index) } label: {
+                    DecisionOptionLabel(
+                        number: index + 1,
+                        title: option,
+                        isRecommended: index == recommendedIndex,
+                        isSending: sending == index
+                    )
                 }
                 .buttonStyle(.pressable)
-                .accessibilityHint(option.isRecommended ? "Recommended" : "")
+                .disabled(sending != nil)
+                .accessibilityHint(index == recommendedIndex ? "Recommended" : "")
             }
         }
     }
@@ -21,7 +30,9 @@ struct DecisionOptionList: View {
 
 private struct DecisionOptionLabel: View {
     let number: Int
-    let option: DecisionOption
+    let title: String
+    let isRecommended: Bool
+    let isSending: Bool
 
     @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = 52
 
@@ -30,23 +41,29 @@ private struct DecisionOptionLabel: View {
             Text("\(number)")
                 .hausFont(.denseBadge)
                 .monospacedDigit()
-                .foregroundStyle(option.isRecommended ? HausPlatformColor.accent : HausPlatformColor.mutedInk)
+                .foregroundStyle(isRecommended ? HausPlatformColor.accent : HausPlatformColor.mutedInk)
                 .frame(width: 24, height: 24)
                 .background(numberGround, in: .circle)
-            Text(option.title)
-                .hausFont(option.isRecommended ? .denseOption : .densePrompt)
-                .foregroundStyle(option.isRecommended ? Color.white : HausPlatformColor.ink)
+            Text(title)
+                .hausFont(isRecommended ? .denseOption : .densePrompt)
+                .foregroundStyle(isRecommended ? Color.white : HausPlatformColor.ink)
                 .multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            Image(systemName: "arrow.up.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(option.isRecommended ? Color.white.opacity(0.8) : HausPlatformColor.faintInk)
+            if isSending {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(isRecommended ? Color.white : HausPlatformColor.mutedInk)
+            } else {
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(isRecommended ? Color.white.opacity(0.8) : HausPlatformColor.faintInk)
+            }
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: height)
         .background(ground, in: .rect(cornerRadius: HausDensity.radiusLarge, style: .continuous))
         .overlay {
-            if !option.isRecommended {
+            if !isRecommended {
                 RoundedRectangle(cornerRadius: HausDensity.radiusLarge, style: .continuous)
                     .strokeBorder(HausPlatformColor.hairline)
             }
@@ -55,11 +72,11 @@ private struct DecisionOptionLabel: View {
     }
 
     private var ground: Color {
-        option.isRecommended ? HausPlatformColor.accent : HausPlatformColor.card
+        isRecommended ? HausPlatformColor.accent : HausPlatformColor.card
     }
 
     private var numberGround: Color {
-        option.isRecommended ? Color.white : HausPlatformColor.fill
+        isRecommended ? Color.white : HausPlatformColor.fill
     }
 }
 

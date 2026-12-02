@@ -113,7 +113,7 @@ public final class HausRouter {
         let tab = route.homeTab ?? (staysHere ? selectedTab : .home)
         selectedTab = tab
         unseenStacks.remove(tab)
-        paths[tab] = [route]
+        paths[tab] = route.outsideStack
     }
 
     /// A tab at its root, with nothing over it.

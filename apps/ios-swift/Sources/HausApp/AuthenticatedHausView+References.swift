@@ -35,5 +35,11 @@ extension AuthenticatedHausView {
         FailedSendRoutes.delete = { [store] messageID in
             store.deleteFailedSend(messageID: messageID)
         }
+        DecisionCardActions.answer = { [store] decisionID, answer in
+            await store.answerDecision(decisionID, answer)
+        }
+        DecisionCardActions.openDecision = { decisionID in
+            router.open(.decision(decisionID: decisionID))
+        }
     }
 }

@@ -5,7 +5,8 @@ read_when:
   - changing how iPhone shows or opens a Task, its origin preview, its Home row, its chip, or a Task push
   - deciding whether mobile behavior belongs in shared logic, native UI, or an artifact web canvas
   - adding a dependency to apps/ios-swift
-  - changing the iPhone app's extensions (Notification Service, My Tasks widget) or what they share
+  - changing the iPhone app's extensions (Notification Service, Decisions widget) or what they share
+  - changing how iPhone reads, shows, or answers Decisions (Inbox, chat cards, push routing)
 ---
 
 # Haus for iPhone
@@ -32,10 +33,11 @@ The app is split into four focused layers:
   and presentation adapters.
 
 Two extensions ship inside the app. `HausNotificationService` presents pushes as communication
-notifications. `HausWidgets` is the My Tasks widget ([iPhone widgets](../../specs/ios-widgets.md)):
-it reads the `WidgetSnapshot` that `HausStoreWidgetSnapshot.swift` writes through
-`WidgetSnapshotStore` (both in `HausModels`) to the App Group `group.chat.haus.ios`, and it never
-reaches the network. The extension links only `HausModels`. It compiles a handful of
+notifications. `HausWidgets` is the Decisions widget ([iPhone widgets](../../specs/ios-widgets.md)):
+it reads the `DecisionsSnapshot` that `HausStoreDecisionsSnapshot.swift` writes through
+`DecisionsSnapshotStore` (both in `HausModels`) to the App Group `group.chat.haus.ios`, and it never
+reaches the network. The store is an actor that numbers each write before it reads the app's
+state, so a slow write never lands after a newer one or after a clear. The extension links only `HausModels`. It compiles a handful of
 self-contained `HausUI` files (the palette, Inter, the ghost paths, the Task disc, the Captain
 monogram, the compact age), listed in `project.yml`, rather than linking all of `HausUI`. A widget
 row or header opens through a `haus://servers/<serverId>/…` `HausLink`, which `PushTaps` queues
@@ -1247,12 +1249,33 @@ Projects restore from Projects. The Inbox page, its sidebar row, and the **Activ
 (with its `stats.live` read) are retired. The app icon badge is the Server's cross-Server
 `chat.unreadChatCount`, the number push puts on `aps.badge`.
 
+Decisions (ADR 0065) live in `DecisionsModel` (`HausAppModel`), which holds `decision.listOpen`
+(nil until read), answers through `decision.answer` with a fresh nonce, and on success drops the
+Decision at once and supersedes every list read begun before the answer, so a slow read cannot
+bring it back; a `CONFLICT` (closed meanwhile) reads as already closed. Home's first row is the
+Inbox row with the open count. The `inbox` and `decision(decisionId)` routes draw
+`DecisionsInboxView` and `DecisionDetailView` (`HausUI/Decisions`) from
+`AuthenticatedHausView+Decisions.swift`; answering on the Decision screen replaces it with the next
+open Decision. In a transcript, a Message whose body is `decision` carries a
+`DecisionCardPresentation` on its `MessagePresentation` (built in `DecisionPresentationAdapters.swift`
+against the page, so an answered card can quote the free answer), drops its Markdown fallback prose,
+and draws `MessageDecisionCard` with its attachments inside the card. Transcript cells inherit no
+custom environment, so the card's answer and "Something else" go through `DecisionCardActions`,
+installed at the root beside `InAppReferenceRoutes`. A `decision-reply` body draws as
+"Answered: **…**" with a "Decision · <question>" reply line. `ChatMessageBody` decodes `decision`
+and `decision-reply` with `try?`, so a malformed or newer body falls back to the Message's text.
+`decision.onChanged` joins the live session: each event refreshes the Decision's message entity and,
+when the addressee is the viewer, `decision.listOpen`.
+
 A tapped notification is a `PushNotificationPayload` decoded from `userInfo`; keys this build does
 not know are ignored, and its `route` is the whole decision. A push for a Message in a Task's Chat
 carries `taskId` and `taskShortId`, routes to `.task`, and pushes the Task over whatever is showing,
 whatever its conversation ids say; one without opens its conversation: the Channel, the DM, or, for
 `conversation.kind: captain`, the Captain's chat by the Captain the Chat list names
-(`PushRouteTable.request(for:captainOf:)`, opening the Chat by id while the list does not hold it yet).
+(`PushRouteTable.request(for:lookups:)`, opening the Chat by id while the list does not hold it yet).
+A message push whose `messageId` is an open Decision `DecisionsModel` holds opens that Decision over
+the Inbox instead (`PushRouteLookups.decisionOf`); before routing a message push for the active
+Server, `routePendingPush` reads `decision.listOpen` once when it is not held yet.
 An Issue push (`issue_assignment`, `issue_comment`) decodes to `HausPush.issue` and opens Home on its
 Server, since the phone has no Issue screen.
 The rule is one pure function, `PushNotificationRoute.opening(chatID:conversationChatID:taskID:)`:

@@ -3,12 +3,17 @@ import Observation
 
 /// The push route table (specs/ios-app.md): where each payload's tap lands.
 public enum PushRouteTable {
-    /// - Parameter captainOf: the Captain whose chat a Chat id is, once the
-    ///   Chat list knows it.
-    public static func request(for push: HausPush, captainOf: (String) -> String? = { _ in nil }) -> RouterRequest {
+    /// A message push for an open Decision the app holds opens that Decision
+    /// in the Inbox; any other lands on its message in the conversation, where
+    /// a Decision shows as its card.
+    public static func request(for push: HausPush, lookups: PushRouteLookups = PushRouteLookups()) -> RouterRequest {
         switch push {
         case let .message(message):
-            .open(route(for: message, captainOf: captainOf))
+            if let decisionID = lookups.decisionOf(message.messageID) {
+                .open(.decision(decisionID: decisionID))
+            } else {
+                .open(route(for: message, captainOf: lookups.captainOf))
+            }
         case .issue:
             .root(.home)
         }
@@ -77,11 +82,11 @@ public final class PushTaps {
         into router: HausRouter,
         activeServerID: String?,
         memberServerIDs: [String],
-        captainOf: (String) -> String? = { _ in nil }
+        lookups: PushRouteLookups = PushRouteLookups()
     ) -> PushTapOutcome {
         guard isMounted, let open = pending else { return .idle }
         if open.serverID == activeServerID {
-            router.apply(open.request(captainOf: captainOf), from: .outside)
+            router.apply(open.request(lookups), from: .outside)
             pending = nil
             return .routed
         }

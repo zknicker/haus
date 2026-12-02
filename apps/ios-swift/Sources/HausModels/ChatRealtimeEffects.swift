@@ -31,6 +31,9 @@ public struct ChatRealtimeEffects: Sendable, Equatable {
     public private(set) var deletedChatIDs: Set<String> = []
     /// Messages whose reactions changed live, for the sticker arrival motion.
     public private(set) var liveReactionMessageIDs: Set<String> = []
+    /// The addressees of Decisions that opened or closed; the viewer's own
+    /// Inbox reads again when it is among them.
+    public private(set) var decisionAddresseeIDs: Set<String> = []
 
     public init() {}
 
@@ -49,6 +52,7 @@ public struct ChatRealtimeEffects: Sendable, Equatable {
         case let .read(event): absorb(read: event)
         case let .lifecycle(event): absorb(lifecycle: event)
         case let .claimChanged(event): absorb(claimChanged: event)
+        case let .decisionChanged(event): absorb(decisionChanged: event)
         case let .taskChanged(event): absorb(taskChanged: event)
         case let .taskFollowUpdated(event): absorb(taskFollow: event)
         }
@@ -88,6 +92,11 @@ public struct ChatRealtimeEffects: Sendable, Equatable {
 
     mutating func absorb(claimChanged event: ClaimChangedEvent) {
         entityRefreshes.insert(EntityRefresh(chatID: event.chatID, messageID: event.messageID))
+    }
+
+    mutating func absorb(decisionChanged event: DecisionChangedEvent) {
+        entityRefreshes.insert(EntityRefresh(chatID: event.chatID, messageID: event.messageID))
+        decisionAddresseeIDs.insert(event.addresseeUserID)
     }
 
     mutating func absorb(taskChanged event: TaskChangedEvent) {

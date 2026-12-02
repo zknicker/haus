@@ -11,7 +11,7 @@ final class RealtimeStreamRestartsTests: XCTestCase {
         XCTAssertEqual(Set(RealtimeStream.liveSession.map(\.path)), [
             "chat.onMessageCreated", "chat.onMessageReactionUpdated", "chat.onRead",
             "chat.onLifecycle",
-            "claim.onChanged", "task.onCreated",
+            "claim.onChanged", "decision.onChanged", "task.onCreated",
             "task.onUpdated", "task.onFollowUpdated", "agent.onLifecycle", "agent.onActivity",
             "computer.onUpdated", "server.onUpdated", "project.onUpdated", "artifact.onUpdated",
         ])
