@@ -109,22 +109,35 @@ test('publishes the Agent reference topic as the Agent-creation contract', () =>
     ).toContain('agent');
 });
 
-test('retires the Ask topic and teaches asking a human by @mention', () => {
+test('a choice only a specific person can make is a Decision; anything else stays a message', () => {
     expect(getManualTopic('asks')).toBeNull();
     const corpus = manualTopics.map((topic) => topic.body).join('\n');
-    expect(corpus).not.toContain('haus ask');
+    expect(corpus).not.toContain('haus ask ');
     expect(getManualTopic('haus-cli-overview')?.body).toContain(
-        '@mention them where the work lives; there is no separate ask command'
+        "When you cannot continue without a specific person's choice, ask them with haus decision ask"
+    );
+    expect(getManualTopic('claims')?.body).toContain(
+        "When you cannot continue without a specific person's choice, ask them with `haus decision ask`"
+    );
+    const decisions = getManualTopic('decisions');
+    expect(decisions?.body).toContain('haus decision ask --target "#shop" --to @ada');
+    expect(decisions?.body).toContain('haus decision withdraw <messageId>');
+    expect(decisions?.body).toContain('[decision status=answered option=2 to=@ada]');
+    expect(decisions?.body).toContain(
+        'updates, FYIs, and ordinary back-and-forth stay ordinary messages'
     );
     const recipe = getManualTopic('recipes/decision/when-to-ask-human');
     expect(recipe?.body).toContain('### In Haus');
     expect(recipe?.body).toContain(
-        'An @mention of them or an inline reply to their message (`haus message send --reply-to`) both notify them'
+        "When you cannot continue without a specific person's choice, ask them with `haus decision ask`"
+    );
+    expect(recipe?.body).toContain(
+        'an @mention of them or an inline reply to their message (`haus message send --reply-to`) both notify them'
     );
     expect(recipe?.body).toContain('any other message only shows as unread');
     expect(recipe?.body).toContain('every message in your Captain chat notifies its members');
     expect(recipe?.body).not.toContain('DM');
-    expect(recipe?.body).toContain('Their reply there wakes you');
+    expect(recipe?.body).toContain('their answer arrives as an inline reply that wakes you');
     expect(
         searchManualTopics('ask a human for a decision', { limit: 5, scope: 'all' }).map(
             (topic) => topic.id
@@ -166,7 +179,7 @@ test('publishes the claims topic the prompt points to for claim mechanics', () =
     expect(claims?.body).toContain('hands a claim to any active Agent, in any Project');
     expect(claims?.body).not.toContain('any human or Agent member');
     expect(claims?.body).toContain('**Handing work to a human.**');
-    expect(claims?.body).toContain('@mention them in an inline reply where the request arrived');
+    expect(claims?.body).toContain('is an inline reply that @mentions them');
     expect(claims?.body).toContain(
         'The assignee receives an assignment receipt pointing to the canonical claim; inspect and claim it before working.'
     );

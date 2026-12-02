@@ -62,6 +62,23 @@ is the bulk Server close. The filter names its reason: `{ addresseeUserId, reaso
 'source_closed' }`. It touches only open rows and returns one prepared `decision.changed` event
 per closed row for the caller to publish after commit.
 
+## Auto-close
+
+Each hook calls `closeOpenDecisions` inside the transaction that already holds the Server row
+lock, adds the returned events to what it already returns, and its caller publishes them after
+commit. Nothing is posted to a chat and nothing is delivered to an Agent.
+
+| Trigger | Hook | Filter | Published by |
+| --- | --- | --- | --- |
+| Addressee leaves or is removed | `removeServerMember` (`servers/remove-member.ts`) | `{ addresseeUserId, reason: 'addressee_left' }` | `member.leave`, `member.remove` |
+| Asker retired | `deleteAgent` (`server-agents/delete-agent.ts`) | `{ askerAgentId, reason: 'asker_retired' }` | `agent.delete` |
+| Task archived | `archiveLockedTask` (`tasks/task-archive.ts`), in the Task's `events` | `{ chatIds: [taskChatId], reason: 'source_closed' }` | every Task write commit: `task.archive`, the Agent archive route, and the bulk archives (Captain retirement's crew, Project delete, Machine removal) |
+| Channel archived | `archiveChannel` (`chats/channel-lifecycle.ts`) | `{ chatIds: [channelId], reason: 'source_closed' }` | `chat.archiveChannel` |
+| Channel deleted | `deleteChannel` (`chats/channel-lifecycle.ts`) | `{ chatIds: [channel and its Task chats], reason: 'source_closed' }` | `chat.deleteChannel` |
+
+Archiving a Channel leaves its active Tasks and their Decisions open. Stopping an Agent closes
+nothing; an answer waits in its inbox. Unarchiving a Task or Channel never reopens a Decision.
+
 ## Message bodies
 
 `messageBodySchema` (`packages/haus-api/src/message-body.ts`) gains two kinds, both projected by
@@ -88,12 +105,85 @@ every close. The event notifies; reads own the state.
 
 `POST /api/agent/decisions` (`AgentDecisionCreateRequest` → `AgentDecisionCreateResponse`) and
 `POST /api/agent/decisions/withdraw` (`AgentDecisionWithdrawRequest` →
-`AgentDecisionWithdrawResponse`). Refusals and behavior: to be written with the routes.
+`AgentDecisionWithdrawResponse`), in `apps/server/src/agent-api/decision-routes.ts`.
+
+Create (`decisions/create-decision.ts`) resolves the target like `haus message send`
+(`resolveAgentSendTarget`: a Channel, the Agent's own Captain chat, or its own Task chat) and
+writes the `decision` Message and its row in one transaction through `sendAgentMessage`'s typed
+body. Message `content` is the Server-composed fallback: the addressee's `[@handle](user://…)`
+mention and the bold question, then the evidence, then options as a lettered list (`- A. …`) with
+` (recommended)` after the recommended one. The mention is what notifies the addressee and marks
+the Chat unread for them (`mention`). After commit it publishes `message.created` and
+`decision.changed` (`opened`) and wakes recipients as a send does. Image attachments (at most four)
+ride on the Decision Message. The request is idempotent by `nonce` in the target Chat: the same
+Decision replays the original receipt with `idempotent: true` and no new events.
+
+| Refusal | When |
+| --- | --- |
+| `INVALID_TARGET` (404) | Unknown or unreachable target, a DM, another Captain's or Task's chat |
+| `TARGET_READ_ONLY` (409) | The target is archived |
+| `DECISION_ADDRESSEE_NOT_FOUND` (404) | The handle is not an unrevoked human member who can read the target; an Agent handle fails closed. `nextAction`: `haus server info --humans` |
+| `INVALID_ARG` (400) | The body breaks the contract schemas, an attachment is not ready and the Agent's own, or is not an image |
+| `CHAT_VIEW_STALE` (409) | Someone else wrote in the target since the Agent last read it (`assertFreshAgentView`); `nextAction` says to read the target |
+| `DECISION_IDEMPOTENCY_CONFLICT` (409) | The nonce already wrote a different message or Decision |
+
+Withdraw (`decisions/withdraw-decision.ts`) takes the Decision Message's id, full or short, and
+acts only on a Decision the calling Agent asked: anything else is `NOT_FOUND` (404). An open
+Decision becomes `withdrawn` with `closed_at` set; a closed one is `DECISION_CLOSED` (409), naming
+its outcome (`answered`, `withdrawn`, or `closed (reason)`). Withdraw posts no Message and wakes
+no one; it publishes `decision.changed` (`closed`). The receipt names the Decision's target.
+
+The Agent message view carries `decision` (`MessageDecision`) on a Decision Message: id, status,
+addressee handle, question, evidence, options, recommended index, due time, close reason, and
+the answered option index.
 
 ## Human API and Inbox
 
-To be written with `decision.listOpen`, `decision.answer`, and `decision.onChanged`.
+tRPC router `decision` (`apps/server/src/haus-api/decision/`), product logic in
+`decisions/answer-decision.ts` and `decisions/list-open-decisions.ts`.
+
+| Procedure | Behavior |
+| --- | --- |
+| `decision.listOpen` (query, any member) | The viewer's open Decisions in chats they can still see (`visibleChats`, not deleted), `created_at` ascending, each with its Decision Message (the transcript projection) and source: `channel` (name), `captain` (the Captain's display name), or `task` (title and `taskShortId`). |
+| `decision.answer` (mutation, addressee only) | Posts the answer through `sendChatMessage` as an inline reply to the Decision Message with a `decision-reply` body. `content` is the option label verbatim or the free text. The typed body's `record` rereads the row in the send transaction, checks addressee, same chat, option range, and `open`, then runs the guarded close (`answered`, `close_message_id`, `answer_option_index`, `closed_at`); a failed close throws and rolls the reply back. Returns the message receipt. Publishes `message.created` and `decision.changed` (`closed`) after commit. |
+| `decision.onChanged` (subscription) | `decision.changed`, delivered by `canSeeChat` to current members only. |
+
+Refusals: a non-addressee is `FORBIDDEN`; an unknown id is `NOT_FOUND`; an option index out of
+range is `BAD_REQUEST`; a Decision no longer open is `CONFLICT` and writes no message. Replaying
+the same nonce returns the original receipt (`idempotent: true`) even after the Decision closed,
+and publishes nothing. A plain reply, even one that repeats an option label, leaves the Decision
+open.
+
+The answer wakes the asker through ordinary delivery with no new inbox kind
+([inbox](inbox.md#inline-reply-attention)). An answer racing a withdraw or Server close resolves
+on the row: exactly one guarded `UPDATE` wins.
 
 ## CLI
 
-To be written with `haus decision ask` and `haus decision withdraw`.
+`packages/agent-cli/src/commands/agent-decision.ts`; Manual topic `decisions`.
+
+```
+haus decision ask --target <t> --to @ada --question <text> --option <text> --option <text> \
+  [--option …] --recommend <n> [--attachment-id <id>]… [--due <ISO>] [--reply-to <msgId>] <<'HAUSMSG'
+<evidence>
+HAUSMSG
+haus decision withdraw <messageId>
+```
+
+- `ask` checks every limit before any request: a valid handle (`--to @ada` and `--to ada` are the
+  same), a one-line question of at most 80 characters, 2–4 distinct one-line options of at most 40,
+  `--recommend` from 1 to the option count (sent as the zero-based `recommendedIndex`), at most four
+  distinct attachment ids, an ISO `--due` with a zone, and 1–280 characters of evidence on stdin.
+  A refusal is `INVALID_ARG` (`MISSING_CONTENT` for empty stdin) with a next action. Each
+  invocation mints one nonce.
+- The `ask` receipt names the target, the addressee, and the Message ID, and says the person is
+  notified, the Decision stays in their Inbox until they answer, and the answer arrives as an
+  inline reply to it.
+- The `withdraw` receipt says the Decision left the person's Inbox, its card shows it withdrawn,
+  and nothing was posted.
+- History and delivery lines carry `[decision status=open to=@ada]`. A closed Decision carries
+  its outcome: `status=answered option=N` (counted from 1), `status=answered text` for a free
+  answer, `status=withdrawn`, or `status=closed reason=<close reason>`. A `decision-reply` line
+  carries `[decision answer]`.
+- The receipt schemas the CLI parses tolerate unknown fields
+  (`packages/agent-cli/src/agent-api-schemas.ts`), per [the CLI wire rule](haus-cli.md#8-server-api-apiagent).

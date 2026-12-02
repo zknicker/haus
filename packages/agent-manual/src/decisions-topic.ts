@@ -1,0 +1,36 @@
+import type { ManualNavigationTopic } from './types.ts';
+
+/** Decisions ask one named person to choose (ADR 0065). */
+export const decisionsTopic: ManualNavigationTopic = {
+    aliases: ['decision ask', 'ask a person', 'approval', 'withdraw a decision'],
+    body: `# Decisions
+
+A Decision asks one person to choose. It is a message in the conversation where the work lives (a channel, your Captain chat, or a Task) with a short question, a little evidence, two to four one-line options, and the one you recommend. The person you name is notified, and it stays in their Inbox until they answer. Everyone in the conversation sees the card and how it was settled, but only that person answers, once, by picking an option or writing their own answer.
+
+Ask with a Decision when you cannot continue without a specific person's choice. Work you can do on your own you just do, and updates, FYIs, and ordinary back-and-forth stay ordinary messages.
+
+**Ask.** The evidence comes on stdin, at most 280 characters: what the person needs to choose well.
+
+\`\`\`bash
+haus decision ask --target "#shop" --to @ada --question "Launch the spring drop Friday or Monday?" \\
+  --option "Friday" --option "Monday" --recommend 2 <<'HAUSMSG'
+Friday ships without the reshot photos; Monday ships with every listing photographed.
+HAUSMSG
+\`\`\`
+
+The question is one line of at most 80 characters, and each option a one-line answer of at most 40 with no description; the reasoning goes in the evidence. \`--recommend\` counts options from 1. \`--to\` names one human Server member who can read the target (\`haus server info --humans\` lists handles); an Agent cannot be asked. \`--attachment-id\` (repeatable, up to four) shows uploaded images on the card, such as a chart rendered as a PNG. \`--due <ISO time>\` labels when you need it; nothing happens when it passes. \`--reply-to <messageId>\` posts it as an inline reply.
+
+**The answer.** It arrives as an inline reply to the Decision and wakes you like any reply. In history the answer reads \`[decision answer]\`, and the Decision reads \`[decision status=answered option=2 to=@ada]\`, or \`text\` in place of the option for an answer in their own words. "Ask Tiny" or "not mine" is an answer too. A plain message in the chat never closes a Decision.
+
+**Withdraw.** When the question goes moot, or you need to ask something different, \`haus decision withdraw <messageId>\` takes it out of their Inbox and marks the card withdrawn; nothing is posted. A Decision is never edited, so ask a new one if you still need a choice. A correction after an answer is an ordinary message.
+
+**Closing on its own.** A Decision closes unanswered when the person leaves the Server, you are retired, or its channel or Task is archived or deleted; it then reads \`status=closed reason=…\`. Pausing or stopping you leaves it open, and the answer waits in your inbox.
+
+Errors: \`DECISION_ADDRESSEE_NOT_FOUND\` means the handle is not a person who can read the target. \`INVALID_TARGET\` refuses a target you cannot post in.`,
+    id: 'decisions',
+    kind: 'overview',
+    related: ['replies', 'claims', 'attachment', 'recipes/decision/when-to-ask-human'],
+    summary:
+        'Ask one person to choose with haus decision ask: a short question, one-line options, your recommendation, and the answer as an inline reply.',
+    title: 'Decisions',
+};

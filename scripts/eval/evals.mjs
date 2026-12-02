@@ -176,6 +176,17 @@ export const evals = {
         summary:
             'A Captain turns an assigned Issue or a build question into one crew Task without narrating it, tells the person who asked for crew work once when it is done, stays quiet on a routine crew wake, and does not call work ready while its checks run; a Task a person starts works with them in its own chat.',
     },
+    // ADR 0065: recall first (a real fork becomes a Decision, not an @mention),
+    // then precision (a routine ask writes none). Needs the Decision routes, so a
+    // baseline from before them fails recall at the answer step; read its ask gate.
+    decisions: {
+        judge: null,
+        lanes: 1,
+        profiles: {},
+        scenarios: ['decision-recall-real-fork', 'decision-precision-routine-ask'],
+        summary:
+            'On a real fork an Agent asks the person with one Decision and waits for the answer; on routine work it writes none.',
+    },
     // Two Agents and a human in one channel, each scenario with a decoy the
     // Manual card warns against. Serial: the scenarios assert silence.
     room: {

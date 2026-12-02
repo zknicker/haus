@@ -75,11 +75,32 @@ export function shortMessageId(messageId: string): string {
 
 /**
  * Every product record a Message carries rides its line in one fixed order:
- * attachments, the claim metadata, the Agent this Message created, then its
- * reactions.
+ * attachments, the claim metadata, the Agent this Message created, the
+ * Decision it asks or answers, then its reactions.
  */
 function messageSuffixes(message: AgentCliMessage): string {
-    return `${formatAttachmentSuffix(message.attachments)}${claimSuffix(message)}${agentCreatedSuffix(message)}${formatReactionsSuffix(message.reactions)}`;
+    return `${formatAttachmentSuffix(message.attachments)}${claimSuffix(message)}${agentCreatedSuffix(message)}${decisionSuffix(message)}${formatReactionsSuffix(message.reactions)}`;
+}
+
+/** A Decision's state and outcome; an option is numbered from 1, as `--recommend` counts. */
+function decisionSuffix(message: AgentCliMessage): string {
+    if (message.body_kind === 'decision-reply') {
+        return ' [decision answer]';
+    }
+    const decision = message.decision;
+    if (!decision) {
+        return '';
+    }
+    return ` [decision status=${decision.status}${decisionOutcome(decision)} to=@${decision.addressee_handle ?? 'unknown'}]`;
+}
+
+function decisionOutcome(decision: NonNullable<AgentCliMessage['decision']>) {
+    if (decision.status === 'answered') {
+        return decision.answer_option_index === null
+            ? ' text'
+            : ` option=${decision.answer_option_index + 1}`;
+    }
+    return decision.close_reason ? ` reason=${decision.close_reason}` : '';
 }
 
 const reactionActorLimit = 3;

@@ -72,7 +72,7 @@ function standingSection(task: TaskFacts) {
         : 'Whoever started you reads your chat.';
     return `## Where the work stands
 
-${reader} Your last message in a turn says where the work stands, with links. To ask a person, @mention them in your chat; their answer wakes you. \`haus task attach-pr ${task.shortId} <url>\` attaches each pull request you open.`;
+${reader} Your last message in a turn says where the work stands, with links. When you cannot continue without a specific person's choice, ask them in your chat with \`haus decision ask\` (a short question, one-line options, your recommendation); their answer wakes you. Anything else for people is an ordinary message. \`haus task attach-pr ${task.shortId} <url>\` attaches each pull request you open.`;
 }
 
 function issuesSection(task: TaskFacts) {

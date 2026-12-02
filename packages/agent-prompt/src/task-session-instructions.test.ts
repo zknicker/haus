@@ -52,7 +52,7 @@ test('a crew Task works in its one chat, on its one Machine, and its Captain rea
         'Your Captain hears when each of your turns ends and reads your chat for what you did, so a question for it goes there like anything else.'
     );
     expect(prompt).toContain(
-        '@mention them in your chat; their answer wakes you. `haus task attach-pr k3mq7xta <url>` attaches each pull request you open.'
+        "When you cannot continue without a specific person's choice, ask them in your chat with `haus decision ask` (a short question, one-line options, your recommendation); their answer wakes you. Anything else for people is an ordinary message. `haus task attach-pr k3mq7xta <url>` attaches each pull request you open."
     );
     expect(prompt).toContain(
         '- Your Captain archives you once your work is verified; do not run `haus task archive` unless your Captain or a person asks you to.'
@@ -114,5 +114,5 @@ test('a Task working an Issue carries its code, title and description, and its t
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(3727);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(3898);
 });

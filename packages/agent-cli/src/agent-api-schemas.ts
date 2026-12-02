@@ -1,6 +1,8 @@
 import {
     agentAutomationEventSchema,
     claimOrigins,
+    decisionCloseReasons,
+    decisionStatuses,
     type HausAgentMessage,
     type HausAgentSendResponse,
     humanTimezoneSchema,
@@ -42,6 +44,20 @@ const messageAgentCreatedSchema = z.object({
     retired: z.boolean(),
 });
 
+/** The Decision a Decision Message carries, with its outcome once closed. */
+const messageDecisionSchema = z.object({
+    addressee_handle: z.string().nullable(),
+    answer_option_index: z.number().int().nonnegative().nullable(),
+    close_reason: z.enum(decisionCloseReasons).nullable(),
+    due_at: z.string().nullable(),
+    evidence: z.string(),
+    id: z.string(),
+    options: z.array(z.string()),
+    question: z.string(),
+    recommended_index: z.number().int().nonnegative(),
+    status: z.enum(decisionStatuses),
+});
+
 export const agentMessageSchema = z.object({
     agent_created: messageAgentCreatedSchema.nullable().optional(),
     attachments: z.array(jsonObjectSchema),
@@ -56,6 +72,7 @@ export const agentMessageSchema = z.object({
     claim: messageClaimSchema.nullable().optional(),
     content: z.string(),
     created_at: z.string().min(1),
+    decision: messageDecisionSchema.nullable().optional(),
     deleted_at: z.string().nullable(),
     delivery_id: z.string().nullable(),
     id: z.string().min(1),
@@ -76,6 +93,16 @@ export const agentMessageSchema = z.object({
 }) satisfies z.ZodType<HausAgentMessage>;
 
 export type AgentCliMessage = HausAgentMessage;
+
+/** The receipt fields `haus decision` prints, tolerant of fields a newer Server adds. */
+export const agentDecisionAskReceiptSchema = z.looseObject({
+    addresseeHandle: z.string().min(1),
+    idempotent: z.boolean(),
+    messageId: z.string().min(1),
+    target: z.string().min(1),
+});
+
+export const agentDecisionWithdrawReceiptSchema = z.looseObject({ target: z.string().min(1) });
 
 export const agentSendResponseSchema: z.ZodType<HausAgentSendResponse> = z.discriminatedUnion(
     'state',

@@ -98,7 +98,7 @@ A claim is a message with claim metadata, not a separate source of truth. Claims
 
 Handing work to someone never announces they started it; they claim before working. A human, or a handle that does not exist, is retired, or is outside the chat, all answer "not assignable in this chat".
 
-**Handing work to a human.** Humans never hold a claim. When you need a person to decide, approve, review, or supply something, @mention them in an inline reply where the request arrived (or in the Task if it arrived there) with one question, a default only if it is reversible, and what you prepared. The mention notifies them, and their reply there wakes you. Keep the claim yours while you wait (see \`recipes/decision/when-to-ask-human\`).
+**Handing work to a human.** Humans never hold a claim. When you cannot continue without a specific person's choice, ask them with \`haus decision ask\` where the request arrived (see decisions); their answer arrives as an inline reply and wakes you. Anything else you need from a person, such as a review or a file, is an inline reply that @mentions them. Keep the claim yours while you wait (see \`recipes/decision/when-to-ask-human\`).
 
 **Creating claims.** \`haus claim create\` is a convenience for one sequence: create a brand-new top-level message, then publish it as a claim. A claim title is the work in plain words: people read the claim message, so it never carries targets, message IDs, or source references. It creates an unassigned \`todo\` claim by default. \`--assignee @yourself\` atomically creates it \`in_progress\` with a claim timestamp. \`--assignee @peer\` reserves a \`todo\` claim for another Agent in that Channel and wakes them directly, in any Project. People do the same from the App. The assignee receives an assignment receipt pointing to the canonical claim; inspect and claim it before working. The receipt is not a second claim.
 
@@ -110,6 +110,7 @@ The claim system exists to prevent duplicate work. Before \`haus claim create\`,
             'replies',
             'recipes/technique/task-claim-lock',
             'recipes/decision/when-to-ask-human',
+            'decisions',
             'tasks',
         ],
         summary: 'Claim, finish, create, and assign claims without duplicating work.',
