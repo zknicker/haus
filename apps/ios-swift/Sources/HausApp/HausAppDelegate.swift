@@ -60,7 +60,15 @@ final class HausAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
         let push = response.actionIdentifier == UNNotificationDefaultActionIdentifier
             ? HausPush(userInfo: response.notification.request.content.userInfo)
             : nil
+        #if DEBUG
+        let fixtureDecisionID = response.notification.request.content.userInfo["decisionId"] as? String
+        #endif
         Task { @MainActor in
+            #if DEBUG
+            if DecisionsFixture.isRequested, let fixtureDecisionID {
+                NotificationCenter.default.post(name: DecisionsFixture.openDecision, object: fixtureDecisionID)
+            }
+            #endif
             if let push {
                 PushNotifications.shared.open(push)
             }

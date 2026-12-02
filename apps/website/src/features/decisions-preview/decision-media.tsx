@@ -1,4 +1,3 @@
-import { BarChart } from '@heroui-pro/react/bar-chart';
 import type { DecisionMedia as DecisionMediaRecord } from './decisions.fixture.ts';
 import { HoodieThumb } from './hoodie-thumb.tsx';
 
@@ -18,28 +17,13 @@ export function DecisionMedia({ media }: { media: DecisionMediaRecord }) {
     return (
         <figure className="flex flex-col gap-2">
             <figcaption className="text-muted text-sm">{media.title}</figcaption>
-            <BarChart
-                data={[...media.bars]}
-                height={media.bars.length * 28}
-                layout="vertical"
-                margin={{ bottom: 0, left: 0, right: 40, top: 0 }}
-            >
-                <BarChart.XAxis hide type="number" />
-                <BarChart.YAxis dataKey="label" tickMargin={8} type="category" width={128} />
-                <BarChart.Bar
-                    barSize={10}
-                    dataKey="value"
-                    fill="var(--color-accent)"
-                    isAnimationActive={false}
-                    label={{
-                        fill: 'var(--color-muted)',
-                        fontSize: 12,
-                        formatter: (value: unknown) => Number(value).toFixed(1),
-                        position: 'right',
-                    }}
-                    radius={[0, 4, 4, 0]}
-                />
-            </BarChart>
+            <img
+                alt={media.alt}
+                className="border-separator w-full max-w-md rounded-xl border"
+                height={300}
+                src={media.src}
+                width={940}
+            />
         </figure>
     );
 }

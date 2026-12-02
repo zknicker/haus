@@ -12,17 +12,19 @@ export function DecisionStack({
     decisions,
     onAnswer,
     onSkip,
+    onSkippingChange,
     onSnooze,
-    onUndo,
     selectedId,
+    skippingId,
 }: {
-    chatHref: (id: string) => string;
+    chatHref: (decision: Decision) => string;
     decisions: readonly Decision[];
     onAnswer: (decision: Decision, answer: string) => void;
-    onSkip: (decision: Decision) => void;
+    onSkip: (decision: Decision, reason: string) => void;
+    onSkippingChange: (id: string, open: boolean) => void;
     onSnooze: (decision: Decision) => void;
-    onUndo: (decision: Decision) => void;
     selectedId: string | null;
+    skippingId: string | null;
 }) {
     return (
         <ol aria-label="Decision cards" className="flex flex-col gap-10 pb-[50vh]">
@@ -33,17 +35,15 @@ export function DecisionStack({
                             <DecisionCard
                                 decision={decision}
                                 isSelected={decision.id === selectedId}
+                                isSkipping={decision.id === skippingId}
                                 onAnswer={(answer) => onAnswer(decision, answer)}
-                                onSkip={() => onSkip(decision)}
+                                onSkip={(reason) => onSkip(decision, reason)}
+                                onSkippingChange={(open) => onSkippingChange(decision.id, open)}
                                 onSnooze={() => onSnooze(decision)}
-                                threadHref={chatHref(decision.id)}
+                                threadHref={chatHref(decision)}
                             />
                         ) : (
-                            <CollapsedDecision
-                                decision={decision}
-                                href={chatHref(decision.id)}
-                                onUndo={() => onUndo(decision)}
-                            />
+                            <CollapsedDecision decision={decision} href={chatHref(decision)} />
                         )}
                     </StackItem>
                 </li>
@@ -80,17 +80,10 @@ function StackItem({ children, decision }: { children: React.ReactNode; decision
     );
 }
 
-function CollapsedDecision({
-    decision,
-    href,
-    onUndo,
-}: {
-    decision: Decision;
-    href: string;
-    onUndo: () => void;
-}) {
+function CollapsedDecision({ decision, href }: { decision: Decision; href: string }) {
+    const outcome = collapsedOutcome(decision);
     return (
-        <Card aria-label={`${collapsedLabels[decision.status]}: ${decision.question}`}>
+        <Card aria-label={`${outcome}, ${decision.question}`}>
             <Card.Content className="flex-row items-center gap-2.5 text-sm">
                 <Icon
                     aria-hidden="true"
@@ -98,27 +91,25 @@ function CollapsedDecision({
                     icon={CheckmarkCircle02Icon}
                     size={16}
                 />
-                <span className="text-muted min-w-0 flex-1 truncate">
-                    {collapsedLabels[decision.status]}:{' '}
-                    <span className="text-foreground">{decision.question}</span>
-                </span>
-                {decision.status === 'started' ? (
-                    <Link className="shrink-0 text-sm" href={href}>
-                        Open
-                    </Link>
-                ) : (
-                    <Link className="shrink-0 text-sm" onPress={onUndo}>
-                        Undo
-                    </Link>
-                )}
+                <span className="text-foreground shrink-0">{outcome}</span>
+                <span className="text-muted min-w-0 flex-1 truncate">· {decision.question}</span>
+                <Link className="shrink-0 text-sm" href={href}>
+                    Open chat
+                </Link>
             </Card.Content>
         </Card>
     );
 }
 
-const collapsedLabels: Record<Decision['status'], string> = {
-    open: 'Open',
-    skipped: 'Skipped',
-    snoozed: 'Reminder tomorrow',
-    started: 'Started',
-};
+function collapsedOutcome(decision: Decision) {
+    switch (decision.status) {
+        case 'answered':
+            return `Answered: ${decision.answer ?? ''}`;
+        case 'skipped':
+            return `Skipped: ${decision.skipReason ?? ''}`;
+        case 'snoozed':
+            return 'Reminder set for tomorrow';
+        case 'open':
+            return 'Open';
+    }
+}

@@ -2,7 +2,6 @@ import * as React from 'react';
 import { type Decision, decisions as fixtureDecisions } from './decisions.fixture.ts';
 
 let current: readonly Decision[] = fixtureDecisions;
-let startedCount = 0;
 const listeners = new Set<() => void>();
 
 export function useDecisions() {
@@ -13,30 +12,15 @@ export function useOpenDecisionCount() {
     return useDecisions().filter((decision) => decision.status === 'open').length;
 }
 
-export function useStartedDecisions() {
-    const all = useDecisions();
-    return React.useMemo(
-        () =>
-            all
-                .filter((decision) => decision.status === 'started')
-                .sort((left, right) => (right.startedOrder ?? 0) - (left.startedOrder ?? 0)),
-        [all]
-    );
-}
-
 export const decisionActions = {
-    reopen(id: string) {
-        update(id, { answer: undefined, startedOrder: undefined, status: 'open' });
+    answer(id: string, answer: string) {
+        update(id, { answer, status: 'answered' });
     },
-    skip(id: string) {
-        update(id, { status: 'skipped' });
+    skip(id: string, reason: string) {
+        update(id, { skipReason: reason, status: 'skipped' });
     },
     snooze(id: string) {
         update(id, { status: 'snoozed' });
-    },
-    start(id: string, answer: string) {
-        startedCount += 1;
-        update(id, { answer, startedOrder: startedCount, status: 'started' });
     },
 };
 

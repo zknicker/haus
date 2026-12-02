@@ -1,24 +1,29 @@
 import { Button, Tooltip } from '@heroui/react';
-import { BubbleChatIcon, Notification02Icon, Tick02Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { BubbleChatIcon, Notification02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type { IconSvgElement } from '@hugeicons/react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { cn } from '../../lib/utils.ts';
+import { SkipButton } from './skip-reason.tsx';
 
 export function DecisionActions({
     isReplying,
     isSelected,
+    isSkipping,
     onAnswer,
     onReply,
     onSkip,
+    onSkippingChange,
     onSnooze,
     options,
 }: {
     isReplying: boolean;
     isSelected: boolean;
+    isSkipping?: boolean;
     onAnswer: (answer: string) => void;
     onReply: () => void;
-    onSkip: () => void;
-    onSnooze: () => void;
+    onSkip: (reason: string) => void;
+    onSkippingChange?: (open: boolean) => void;
+    onSnooze?: () => void;
     options: readonly string[];
 }) {
     return (
@@ -38,16 +43,18 @@ export function DecisionActions({
             <div
                 className={cn(
                     'ms-auto flex shrink-0 items-center transition-opacity duration-150 group-focus-within/decision:opacity-100 group-hover/decision:opacity-100 motion-reduce:transition-none',
-                    isSelected || isReplying ? 'opacity-100' : 'opacity-0'
+                    isSelected || isReplying || isSkipping ? 'opacity-100' : 'opacity-0'
                 )}
             >
                 <QuietAction icon={BubbleChatIcon} label="Reply" onPress={onReply} />
-                <QuietAction
-                    icon={Notification02Icon}
-                    label="Remind me tomorrow"
-                    onPress={onSnooze}
-                />
-                <QuietAction icon={Tick02Icon} label="Skip, this didn't need me" onPress={onSkip} />
+                {onSnooze ? (
+                    <QuietAction
+                        icon={Notification02Icon}
+                        label="Remind me tomorrow"
+                        onPress={onSnooze}
+                    />
+                ) : null}
+                <SkipButton isOpen={isSkipping} onOpenChange={onSkippingChange} onSkip={onSkip} />
             </div>
         </div>
     );

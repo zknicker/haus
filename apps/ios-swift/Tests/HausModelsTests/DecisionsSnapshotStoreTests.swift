@@ -36,9 +36,6 @@ struct DecisionsSnapshotStoreTests {
     private func fixture() -> DecisionsSnapshot {
         DecisionsSnapshot(
             serverID: "srv_test",
-            openCount: 1,
-            inProgressCount: 0,
-            answeredTodayCount: 0,
             decisions: [
                 DecisionCard(
                     id: "decision_1",
@@ -46,10 +43,6 @@ struct DecisionsSnapshotStoreTests {
                     asker: "Blippy",
                     avatarFile: "blippy.png",
                     question: "Join Etsy Cyber Specials before midnight?",
-                    evidence: "Five best sellers qualify",
-                    options: ["Enroll all five", "Skip this year"],
-                    recommended: 0,
-                    isUrgent: true,
                     due: "Due tonight",
                     createdAt: Date(timeIntervalSince1970: 1_800_000_000)
                 ),

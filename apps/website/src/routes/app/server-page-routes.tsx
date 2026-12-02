@@ -24,7 +24,7 @@ export function serverPageRoutes({ desktop }: { desktop: boolean }): RouteObject
         { path: 'chats/:chatId', Component: serverRouteComponent('ChatRoute') },
         { path: 'captain/:agentId', Component: serverRouteComponent('CaptainChatRoute') },
         import.meta.env.DEV
-            ? { path: 'inbox', element: deferred(<DecisionsPreviewPage />) }
+            ? { path: 'inbox/*', element: deferred(<DecisionsPreviewPage />) }
             : { path: 'inbox', Component: serverRouteComponent('InboxPage') },
         { path: 'issues', Component: serverRouteComponent('IssuesPageRoute') },
         { path: 'issues/:code', Component: serverRouteComponent('IssuePageRoute') },

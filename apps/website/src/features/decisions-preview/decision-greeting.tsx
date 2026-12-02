@@ -26,7 +26,7 @@ export function DecisionGreeting({
             </h1>
             <p className="text-muted text-base">
                 {open === 0 ? (
-                    'Nothing needs you right now.'
+                    'Nothing needs you.'
                 ) : (
                     <>
                         {joinNames(captains)} {captains.length === 1 ? 'has' : 'have'}{' '}

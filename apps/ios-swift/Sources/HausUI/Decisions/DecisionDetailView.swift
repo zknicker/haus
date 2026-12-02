@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// One decision in full: what the person originally asked, quoted small; the
-/// question; who asks and when; the evidence and media; the numbered options;
-/// and the composer for an answer in the person's own words.
+/// One Decision, full screen: who asks and where, the question, the evidence
+/// and media, the options as large rows, and the composer for an answer in
+/// the person's own words. Skip sits in the toolbar and asks why.
 struct DecisionDetailView: View {
     let decision: DecisionPresentation
     let face: Image?
-    let onAnswer: (String) -> Void
+    let onAnswer: () -> Void
+    let onSkip: () -> Void
 
     @State private var reply = ""
     @State private var interaction = ComposerInteraction()
@@ -15,23 +16,22 @@ struct DecisionDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                DecisionAskQuote(text: decision.originalAsk)
+                byline
                 Text(decision.question)
-                    .hausFont(.densePageTitle)
+                    .font(HausFont.font(size: 22, weight: .semibold))
                     .foregroundStyle(HausPlatformColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
-                byline.padding(.top, 8)
-                evidence.padding(.top, 16)
+                    .padding(.top, 12)
+                evidence.padding(.top, 14)
                 if let media = decision.media {
                     DecisionMediaView(media: media).padding(.top, 16)
                 }
-                DecisionOptionList(options: decision.options, onChoose: onAnswer)
+                DecisionOptionList(options: decision.options) { _ in onAnswer() }
                     .padding(.top, 20)
             }
             .frame(maxWidth: 560, alignment: .leading)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 20)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -40,28 +40,38 @@ struct DecisionDetailView: View {
             MessageComposerView(
                 text: $reply,
                 interaction: interaction,
-                placeholder: "Reply to \(decision.author.captainName)",
+                placeholder: "Answer \(decision.author.captainName) in your words",
                 isTextFocused: $isReplyFocused,
-                allowsAttachments: true
-            ) { text, _ in
-                onAnswer(text)
+                allowsAttachments: false
+            ) { _, _ in
+                onAnswer()
                 return true
             }
             .padding(.bottom, 8)
         }
-        .inlineNavigationTitle(decision.author.label, subtitle: nil)
+        .inlineNavigationTitle(decision.source, subtitle: nil)
+        #if os(iOS)
+        .toolbarVisibility(.hidden, for: .tabBar)
+        #endif
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Skip", action: onSkip)
+            }
+        }
     }
 
     private var byline: some View {
         HStack(spacing: 8) {
-            DecisionFace(author: decision.author, face: face, side: HausDensity.headerAvatar)
+            DecisionFace(author: decision.author, face: face, side: 22)
             Text(decision.author.label)
                 .hausFont(.denseChatAuthor)
                 .foregroundStyle(HausPlatformColor.ink)
             Text(HausCompactRelativeTime.label(for: decision.createdAt, now: .now))
                 .hausFont(.denseMetadata)
                 .foregroundStyle(HausPlatformColor.faintInk)
-            DecisionPriorityGlyph(priority: decision.priority)
+            if let due = decision.due {
+                DecisionDueChip(due: due)
+            }
         }
     }
 
@@ -79,23 +89,5 @@ struct DecisionDetailView: View {
                 }
             }
         }
-    }
-}
-
-/// The person's original ask, as a reply quote: a hairline bar and muted text.
-struct DecisionAskQuote: View {
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 1)
-                .fill(HausPlatformColor.strongFill)
-                .frame(width: 2)
-            Text("\(Text("You asked ").font(HausFont.font(size: 12.5, weight: .medium)))\(text)")
-                .hausFont(.denseQuote)
-        }
-        .foregroundStyle(HausPlatformColor.mutedInk)
-        .lineLimit(2)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }

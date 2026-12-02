@@ -21,7 +21,8 @@ struct DecisionWidgetRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if showsFacts {
                 if let due = card.due {
-                    WidgetChip(text: due, tint: HausPlatformColor.caution, ground: HausPlatformColor.caution.opacity(0.17))
+                    let tint = card.isPastDue ? HausPlatformColor.critical : HausPlatformColor.caution
+                    WidgetChip(text: due, tint: tint, ground: tint.opacity(0.17))
                 }
                 Text(HausCompactRelativeTime.label(for: card.createdAt, now: entry.date))
                     .font(HausFont.font(size: 11, weight: .regular))

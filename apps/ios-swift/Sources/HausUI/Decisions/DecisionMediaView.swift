@@ -16,6 +16,8 @@ struct DecisionMediaView: View {
             }
         case let .bars(title, bars):
             DecisionBarChart(title: title, bars: bars)
+        case let .chartImage(fileName, series):
+            DecisionChartImage(fileName: fileName, series: series)
         }
     }
 }

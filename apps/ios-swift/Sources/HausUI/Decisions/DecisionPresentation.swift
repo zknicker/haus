@@ -1,39 +1,39 @@
 import Foundation
 
-/// A typed question a Captain put to the person: what to decide, the short
-/// evidence behind it, optional media, and two to four numbered options, one
-/// of them the Captain's recommendation. Prototype.
+/// A Decision addressed to the person (ADR 0065): what to decide, the short
+/// evidence behind it, at most one media block, and two to four options, one
+/// of them the asker's recommendation. Prototype.
 public struct DecisionPresentation: Identifiable, Hashable, Sendable {
     public let id: String
     public let author: DecisionAuthor
+    /// Where the Decision was written: a Channel, a Captain chat, or a Task.
+    public let source: String
     public let question: String
     public let evidence: [String]
-    /// What the person asked for that led here, quoted small above the question.
-    public let originalAsk: String
     public let media: DecisionMedia?
     public let options: [DecisionOption]
-    public let priority: DecisionPriority
+    public let due: DecisionDue?
     public let createdAt: Date
 
     public init(
         id: String,
         author: DecisionAuthor,
+        source: String,
         question: String,
         evidence: [String],
-        originalAsk: String,
         media: DecisionMedia? = nil,
         options: [DecisionOption],
-        priority: DecisionPriority,
+        due: DecisionDue? = nil,
         createdAt: Date
     ) {
         self.id = id
         self.author = author
+        self.source = source
         self.question = question
         self.evidence = evidence
-        self.originalAsk = originalAsk
         self.media = media
         self.options = options
-        self.priority = priority
+        self.due = due
         self.createdAt = createdAt
     }
 }
@@ -65,14 +65,24 @@ public struct DecisionOption: Hashable, Sendable {
     }
 }
 
-public enum DecisionPriority: Int, Hashable, Sendable {
-    case normal, high, urgent
+/// The optional due time, only ever a label: "Due tonight", or "Past due"
+/// once it has gone by.
+public struct DecisionDue: Hashable, Sendable {
+    public let label: String
+    public let isPast: Bool
+
+    public init(_ label: String, isPast: Bool = false) {
+        self.label = label
+        self.isPast = isPast
+    }
 }
 
 public enum DecisionMedia: Hashable, Sendable {
     /// Designs to choose between, drawn as product thumbnails.
     case designs([DecisionDesign])
     case bars(title: String, [DecisionBar])
+    /// A chart the asker attached as an image, with its file name.
+    case chartImage(fileName: String, [Double])
 }
 
 public struct DecisionDesign: Hashable, Sendable {
@@ -96,25 +106,10 @@ public struct DecisionBar: Hashable, Sendable {
     }
 }
 
-/// Work a Captain picked up after an answer, until it settles.
-public struct DecisionWork: Identifiable, Hashable, Sendable {
-    public let id: String
-    public let title: String
-    public let author: DecisionAuthor
-    public let startedAt: Date
-
-    public init(id: String, title: String, author: DecisionAuthor, startedAt: Date) {
-        self.id = id
-        self.title = title
-        self.author = author
-        self.startedAt = startedAt
-    }
-}
-
-/// An answered or hidden decision and what the person said.
-public struct ClosedDecision: Identifiable, Hashable, Sendable {
-    public let decision: DecisionPresentation
-    public let outcome: String
-
-    public var id: String { decision.id }
+/// Why the person skipped: one tap, plus optional words for the asker.
+public enum DecisionSkipReason: String, CaseIterable, Hashable, Sendable {
+    case askSomeoneElse = "Ask someone else"
+    case notNeeded = "Not needed anymore"
+    case youDecide = "You decide"
+    case tooEarly = "Too early"
 }

@@ -1,44 +1,54 @@
 import SwiftUI
 
-/// One open decision in the queue: the Captain's squircle face, who asks,
-/// the priority and age on that line, the question in bold, and one muted
-/// line of evidence.
+/// One open Decision in the Inbox: the asker's squircle face, the question,
+/// then where it was asked and when, with its due label when it has one.
 struct DecisionRow: View {
     let decision: DecisionPresentation
     let face: Image?
     let now: Date
 
     var body: some View {
-        HStack(alignment: .top, spacing: HausDensity.leadGap) {
-            DecisionFace(author: decision.author, face: face, side: 28)
-                .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(decision.author.label)
-                        .hausFont(.denseQuoteAuthor)
-                        .foregroundStyle(HausPlatformColor.mutedInk)
-                    Spacer(minLength: 4)
-                    DecisionPriorityGlyph(priority: decision.priority)
-                    Text(HausCompactRelativeTime.label(for: decision.createdAt, now: now))
-                        .hausFont(.denseMetadata)
-                        .foregroundStyle(HausPlatformColor.faintInk)
-                        .monospacedDigit()
-                }
+        HStack(alignment: .top, spacing: 12) {
+            DecisionFace(author: decision.author, face: face, side: 36)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(decision.question)
-                    .hausFont(.denseListTitleUnread)
+                    .hausFont(.denseDetailTitle)
                     .foregroundStyle(HausPlatformColor.ink)
                     .lineLimit(2)
-                if let line = decision.evidence.first {
-                    Text(line)
+                    .multilineTextAlignment(.leading)
+                HStack(spacing: 6) {
+                    Text("\(decision.source) · \(HausCompactRelativeTime.label(for: decision.createdAt, now: now))")
                         .hausFont(.denseListSubtitle)
                         .foregroundStyle(HausPlatformColor.mutedInk)
                         .lineLimit(1)
+                    if let due = decision.due {
+                        DecisionDueChip(due: due)
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A Decision's due label: caution while it is ahead, critical once past.
+struct DecisionDueChip: View {
+    let due: DecisionDue
+
+    var body: some View {
+        Text(due.label)
+            .hausFont(.denseBadge)
+            .foregroundStyle(tint)
+            .padding(.horizontal, 7)
+            .frame(height: 20)
+            .background(tint.opacity(0.15), in: .capsule)
+    }
+
+    private var tint: Color {
+        due.isPast ? HausPlatformColor.critical : HausPlatformColor.caution
     }
 }
 
@@ -69,37 +79,6 @@ struct DecisionFace: View {
                     .background(HausPlatformColor.canvas, in: .circle)
                     .offset(x: side * 0.16, y: side * 0.16)
             }
-        }
-    }
-}
-
-/// Linear's priority marks: an orange square for urgent, signal bars below.
-struct DecisionPriorityGlyph: View {
-    let priority: DecisionPriority
-
-    var body: some View {
-        Group {
-            switch priority {
-            case .urgent:
-                Image(systemName: "exclamationmark.square.fill")
-                    .foregroundStyle(HausPlatformColor.caution)
-            case .high:
-                Image(systemName: "cellularbars", variableValue: 1)
-                    .foregroundStyle(HausPlatformColor.mutedInk)
-            case .normal:
-                Image(systemName: "cellularbars", variableValue: 0.5)
-                    .foregroundStyle(HausPlatformColor.faintInk)
-            }
-        }
-        .font(.system(size: 11, weight: .semibold))
-        .accessibilityLabel(label)
-    }
-
-    private var label: String {
-        switch priority {
-        case .urgent: "Urgent"
-        case .high: "High priority"
-        case .normal: "Normal priority"
         }
     }
 }

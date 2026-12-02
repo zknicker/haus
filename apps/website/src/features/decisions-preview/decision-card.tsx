@@ -5,6 +5,7 @@ import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { cn } from '../../lib/utils.ts';
 import { DecisionActions } from './decision-actions.tsx';
+import { DecisionDue, decisionSourceLine } from './decision-due.tsx';
 import { DecisionMedia } from './decision-media.tsx';
 import { captainTint } from './decision-motion.ts';
 import { DecisionReply } from './decision-reply.tsx';
@@ -14,16 +15,20 @@ import { useDecisionCaptain } from './use-decision-captain.ts';
 export function DecisionCard({
     decision,
     isSelected,
+    isSkipping,
     onAnswer,
     onSkip,
+    onSkippingChange,
     onSnooze,
     threadHref,
 }: {
     decision: Decision;
     isSelected: boolean;
+    isSkipping?: boolean;
     onAnswer: (answer: string) => void;
-    onSkip: () => void;
-    onSnooze: () => void;
+    onSkip: (reason: string) => void;
+    onSkippingChange?: (open: boolean) => void;
+    onSnooze?: () => void;
     threadHref: string;
 }) {
     const captain = useDecisionCaptain(decision.captain);
@@ -41,16 +46,14 @@ export function DecisionCard({
                 )}
             >
                 <EntityAvatar name={captain.name} size={20} src={captain.avatarUrl} />
-                <Card.Title className="text-base font-medium">{decision.question}</Card.Title>
+                <Card.Title className="min-w-0 flex-1 text-base font-medium">
+                    {decision.question}
+                </Card.Title>
+                <DecisionDue due={decision.due} />
             </Card.Header>
             <Card.Content className="gap-3">
                 <div className="text-muted flex items-center justify-between gap-3 text-sm">
-                    <span className="truncate">
-                        {decision.crewTask
-                            ? `${captain.name}'s crew · ${decision.crewTask}`
-                            : captain.name}{' '}
-                        · {decision.age}
-                    </span>
+                    <span className="truncate">{decisionSourceLine(decision, captain.name)}</span>
                     <Link className="text-muted shrink-0 text-sm" href={threadHref}>
                         Thread
                         <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={14} />
@@ -65,9 +68,11 @@ export function DecisionCard({
                 <DecisionActions
                     isReplying={replying}
                     isSelected={isSelected}
+                    isSkipping={isSkipping}
                     onAnswer={onAnswer}
                     onReply={() => setReplying((open) => !open)}
                     onSkip={onSkip}
+                    onSkippingChange={onSkippingChange}
                     onSnooze={onSnooze}
                     options={decision.options}
                 />
