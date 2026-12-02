@@ -51,8 +51,9 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
 - **Home:**
   - The `+` starts a new Captain, for Owners and Admins. Beside the detail column (iPhone Duo) it is the `+` on the
     Captains label instead.
-  - The Inbox row leads once `decision.listOpen` has landed: the tray mark, "Inbox", "N things need you" (or
-    "Nothing needs you"), and the count as a badge. It opens `inbox` (see Inbox below).
+  - The Inbox row leads once `decision.listOpen` has landed: the tray mark, "Inbox", and the open Decisions' count
+    as an accent badge, shown once and only when it is above zero, like the desktop sidebar's Inbox link (ADR 0065
+    rule 6). It opens `inbox` (see Inbox below).
   - Captain tiles open the Captain chat. They show a working badge from live activity and an unread dot while the
     Captain chat is unread. A stopped or away Captain's name dims. Long-press offers the profile and automations.
   - Recent lists every unread Chat and every followed Task chat with unread messages, then the newest DMs and the
@@ -183,7 +184,7 @@ switch Servers first, and a link for a Server the person left is dropped with a 
   and newest messages.
 - **Decision cards** ([ADR 0065](../docs/adr/0065-decisions-are-what-needs-you.md)): a `decision` message body draws
   as one quiet card in place of the Message's Markdown fallback: the bold question, the evidence, its attachments
-  as media, lettered one-line options (the recommendation's letter accent-tinted), a "For <name> · Due …" footer,
+  as media, numbered one-line options 1–4 (the recommendation's number accent-tinted), a "For <name> · Due …" footer,
   and under it the asker's face with "Waiting for your answer" or "Waiting for <name>". Only the addressee's rows
   are buttons: an option answers at once (`decision.answer`), and "Something else" opens `decision(decisionId)` for
   an answer in their own words. Everyone else sees it read-only. A closed card is one compact line under the

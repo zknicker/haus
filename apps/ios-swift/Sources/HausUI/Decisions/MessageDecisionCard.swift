@@ -2,7 +2,7 @@ import HausModels
 import SwiftUI
 
 /// A Decision in its conversation: one quiet card with the bold question,
-/// the evidence, the asker's media, and lettered one-line options, then who
+/// the evidence, the asker's media, and numbered one-line options, then who
 /// it is for and when it is due, and under it who the asker is waiting for.
 /// Only the addressee's rows are buttons, with "Something else" for an
 /// answer in their own words. A closed Decision is one compact line.
@@ -61,7 +61,7 @@ struct MessageDecisionCard<Media: View>: View {
 
     @ViewBuilder
     private func optionRow(index: Int, label: String) -> some View {
-        let row = DecisionLetterRow(
+        let row = DecisionNumberRow(
             index: index,
             label: label,
             isRecommended: index == card.recommendedIndex,
@@ -79,7 +79,7 @@ struct MessageDecisionCard<Media: View>: View {
 
     private var somethingElse: some View {
         Button { DecisionCardActions.openDecision?(card.decisionID) } label: {
-            DecisionLetterRow(index: card.options.count, label: "Something else", isMuted: true)
+            DecisionNumberRow(index: card.options.count, label: "Something else", isMuted: true)
         }
         .buttonStyle(.pressableRow(cornerRadius: HausDensity.radiusSmall))
         .disabled(sending != nil)
@@ -153,9 +153,9 @@ struct MessageDecisionCard<Media: View>: View {
     }
 }
 
-/// One lettered option: the letter in a small square, then the label on one
-/// line. The recommendation's letter is accent-tinted and its label medium.
-struct DecisionLetterRow: View {
+/// One numbered option: the number in a small square, then the label on one
+/// line. The recommendation's number is accent-tinted and its label medium.
+struct DecisionNumberRow: View {
     let index: Int
     let label: String
     var isRecommended = false
@@ -168,8 +168,9 @@ struct DecisionLetterRow: View {
                 if isSending {
                     ProgressView().controlSize(.mini)
                 } else {
-                    Text(Self.letter(index))
+                    Text("\(index + 1)")
                         .hausFont(.denseBadge)
+                        .monospacedDigit()
                         .foregroundStyle(isRecommended ? HausPlatformColor.accent : HausPlatformColor.mutedInk)
                 }
             }
@@ -192,9 +193,5 @@ struct DecisionLetterRow: View {
         .frame(minHeight: 34)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-    }
-
-    static func letter(_ index: Int) -> String {
-        String(UnicodeScalar(UInt8(65 + index)))
     }
 }

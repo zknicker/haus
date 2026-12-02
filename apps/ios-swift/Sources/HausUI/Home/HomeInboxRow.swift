@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Home's first row: the Inbox, with how many open Decisions wait on the
-/// person and their count as a badge.
+/// Home's first row: the Inbox, with the open Decisions' count as a badge,
+/// like the desktop sidebar's Inbox link.
 struct HomeInboxRow: View {
     let count: Int
     let isSelected: Bool
@@ -17,15 +17,9 @@ struct HomeInboxRow: View {
                     .foregroundStyle(.white)
                     .frame(width: mark, height: mark)
                     .background(HausPlatformColor.accent, in: .rect(cornerRadius: mark * 0.26, style: .continuous))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Inbox")
-                        .hausFont(.denseDetailTitle)
-                        .foregroundStyle(HausPlatformColor.ink)
-                    Text(DecisionsInboxView.countLine(count))
-                        .hausFont(.denseListSubtitle)
-                        .foregroundStyle(HausPlatformColor.mutedInk)
-                        .contentTransition(.numericText())
-                }
+                Text("Inbox")
+                    .hausFont(.denseDetailTitle)
+                    .foregroundStyle(HausPlatformColor.ink)
                 Spacer(minLength: 8)
                 if count > 0 {
                     Text("\(count)")
@@ -34,7 +28,7 @@ struct HomeInboxRow: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 7)
                         .frame(minWidth: 22, minHeight: 22)
-                        .background(HausPlatformColor.critical, in: .capsule)
+                        .background(HausPlatformColor.accent, in: .capsule)
                         .contentTransition(.numericText())
                 }
                 Image(systemName: "chevron.right")
@@ -47,7 +41,11 @@ struct HomeInboxRow: View {
         .buttonStyle(.plain)
         .hausSelectableRow(isSelected)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Inbox, \(DecisionsInboxView.countLine(count))")
+        .accessibilityLabel(Self.accessibilityLabel(count))
         .animation(.default, value: count)
+    }
+
+    static func accessibilityLabel(_ count: Int) -> String {
+        count > 0 ? "Inbox, \(count) \(count == 1 ? "Decision" : "Decisions")" : "Inbox"
     }
 }
