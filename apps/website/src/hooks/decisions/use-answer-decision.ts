@@ -1,4 +1,5 @@
 import type { Decision, DecisionAnswer } from '@haus/api';
+import { TRPCClientError } from '@trpc/client';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { useTargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
 
@@ -9,39 +10,35 @@ export function useAnswerDecision(serverId: string) {
     const utils = hausTrpc.useUtils();
     const mutation = hausTrpc.decision.answer.useMutation();
 
-    const answer = (
+    const answer = async (
         decision: Pick<Decision, 'chatId' | 'id' | 'messageId'>,
-        value: DecisionAnswer,
-        handlers: {
-            onError?: (failure: DecisionAnswerFailure) => void;
-            onSuccess?: () => void;
-        } = {}
+        value: DecisionAnswer
     ) => {
-        mutation.mutate(
-            { answer: value, decisionId: decision.id, nonce: crypto.randomUUID(), serverId },
-            {
-                onError: (error) => {
-                    const failure = decisionAnswerFailure(error.data?.code);
-                    if (failure === 'closed' || failure === 'gone') {
-                        coalescer.noteMessageAnnotated({
-                            chatId: decision.chatId,
-                            messageId: decision.messageId,
-                            serverId,
-                        });
-                        void utils.decision.listOpen.invalidate({ serverId });
-                    }
-                    handlers.onError?.(failure);
-                },
-                onSuccess: () => {
-                    coalescer.noteMessageAnnotated({
-                        chatId: decision.chatId,
-                        messageId: decision.messageId,
-                        serverId,
-                    });
-                    handlers.onSuccess?.();
-                },
+        const noteAnnotated = () =>
+            coalescer.noteMessageAnnotated({
+                chatId: decision.chatId,
+                messageId: decision.messageId,
+                serverId,
+            });
+        try {
+            await mutation.mutateAsync({
+                answer: value,
+                decisionId: decision.id,
+                nonce: crypto.randomUUID(),
+                serverId,
+            });
+        } catch (error) {
+            const failure = decisionAnswerFailure(
+                error instanceof TRPCClientError ? error.data?.code : undefined
+            );
+            if (failure === 'closed' || failure === 'gone') {
+                noteAnnotated();
+                void utils.decision.listOpen.invalidate({ serverId });
             }
-        );
+            return failure;
+        }
+        noteAnnotated();
+        return null;
     };
 
     return { answer, isPending: mutation.isPending };
@@ -61,11 +58,3 @@ export function decisionAnswerFailure(code: string | undefined) {
             return 'failed' satisfies DecisionAnswerFailure;
     }
 }
-
-export const decisionAnswerFailureCopy: Record<DecisionAnswerFailure, string> = {
-    closed: 'This Decision closed before your answer went through.',
-    denied: 'Only the person this Decision asks can answer it.',
-    failed: 'Your answer didn’t send. Try again.',
-    gone: 'This Decision no longer exists.',
-    invalid: 'That option isn’t one of this Decision’s options.',
-};

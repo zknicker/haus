@@ -88,8 +88,8 @@ function DecisionOutcome({
     const text =
         outcome.kind === 'answered' ? `Answered: ${outcome.answer}` : (feedback ?? 'Closed');
     return (
-        <Card aria-label={`${text}, ${question}`}>
-            <Card.Content className="flex-row items-center gap-2.5 text-sm">
+        <Card aria-label={`${text}, ${question}`} className="decision-line">
+            <Card.Content className="flex-row items-center">
                 <Icon
                     aria-hidden="true"
                     className="text-muted shrink-0"

@@ -1,6 +1,5 @@
-import { Label, ListBox } from '@heroui/react';
-import { cn } from '../../lib/utils.ts';
-import { optionLetter } from './decision-copy.ts';
+import { Kbd, Label, ListBox } from '@heroui/react';
+import { optionKey } from './decision-copy.ts';
 
 const somethingElse = 'something-else';
 
@@ -45,9 +44,9 @@ export function DecisionOptionList({
 
 export function DecisionOptionSummary({ options, recommendedIndex }: DecisionOptionsProps) {
     return (
-        <ol aria-label="Options" className="flex flex-col gap-[3px] p-[3px]">
+        <ol aria-label="Options" className="decision-options">
             {options.map((option, index) => (
-                <li className="flex items-center px-[6px] py-[4.5px]" key={option}>
+                <li key={option}>
                     <OptionRow
                         index={index}
                         label={option}
@@ -71,27 +70,11 @@ function OptionRow({
     recommended?: boolean;
 }) {
     return (
-        <span className="flex min-w-0 items-center gap-3">
-            <span
-                aria-hidden="true"
-                className={cn(
-                    'flex size-5 shrink-0 items-center justify-center rounded-md text-xs font-medium',
-                    recommended
-                        ? 'bg-accent-soft text-accent'
-                        : 'border-separator text-muted border'
-                )}
-            >
-                {optionLetter(index)}
-            </span>
-            <Label
-                className={cn(
-                    'text-sm',
-                    muted ? 'text-muted' : 'text-foreground',
-                    recommended && 'font-medium'
-                )}
-            >
-                {label}
-            </Label>
-        </span>
+        <>
+            <Kbd aria-hidden="true" variant={recommended ? 'default' : 'light'}>
+                <Kbd.Content>{optionKey(index)}</Kbd.Content>
+            </Kbd>
+            <Label className={muted ? 'text-muted' : undefined}>{label}</Label>
+        </>
     );
 }

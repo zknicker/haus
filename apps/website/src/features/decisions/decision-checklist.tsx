@@ -1,3 +1,4 @@
+import { Label, ListBox } from '@heroui/react';
 import { CheckmarkCircle02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
@@ -17,49 +18,47 @@ export function DecisionChecklist({
     selectedId: string | null;
 }) {
     return (
-        <ul aria-label="Decisions" className="flex flex-col gap-0.5">
+        <ListBox
+            aria-label="Decisions"
+            disallowEmptySelection
+            onSelectionChange={(keys) => {
+                const [key] = keys === 'all' ? [] : keys;
+                if (typeof key === 'string') {
+                    onSelect(key);
+                }
+            }}
+            selectedKeys={selectedId ? [selectedId] : []}
+            selectionMode="single"
+        >
             {decisions.map((item) => (
-                <li key={item.entry.decision.id}>
-                    <ChecklistRow
-                        isSelected={item.entry.decision.id === selectedId}
-                        item={item}
-                        onSelect={() => onSelect(item.entry.decision.id)}
-                    />
-                </li>
+                <ListBox.Item
+                    id={item.entry.decision.id}
+                    key={item.entry.decision.id}
+                    textValue={item.entry.decision.question}
+                >
+                    {({ isSelected }) => <ChecklistRow isSelected={isSelected} item={item} />}
+                </ListBox.Item>
             ))}
-        </ul>
+        </ListBox>
     );
 }
 
-function ChecklistRow({
-    isSelected,
-    item,
-    onSelect,
-}: {
-    isSelected: boolean;
-    item: InboxDecision;
-    onSelect: () => void;
-}) {
+function ChecklistRow({ isSelected, item }: { isSelected: boolean; item: InboxDecision }) {
     const { decision, message } = item.entry;
     const asker = useAgentMark(message.serverId, decision.askerAgentId);
     const reducedMotion = useReducedMotion();
     const done = item.outcome !== null;
     return (
-        <button
-            aria-current={isSelected ? 'true' : undefined}
-            className="hover:bg-default/50 relative flex h-10 w-full cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl px-2.5 text-start"
-            onClick={onSelect}
-            type="button"
-        >
+        <>
             {isSelected ? (
                 <motion.span
                     aria-hidden="true"
-                    className="bg-default absolute inset-0 rounded-2xl"
+                    className="bg-default absolute inset-0 rounded-[inherit]"
                     layoutId="decision-checklist-pill"
                     transition={decisionTransition(reducedMotion, 0.28)}
                 />
             ) : null}
-            <span className="relative z-10 flex size-5 shrink-0 items-center justify-center">
+            <span className="relative flex size-5 shrink-0 items-center justify-center">
                 <AnimatePresence initial={false} mode="popLayout">
                     <motion.span
                         animate={{ opacity: 1, scale: 1 }}
@@ -86,17 +85,14 @@ function ChecklistRow({
                     </motion.span>
                 </AnimatePresence>
             </span>
-            <span
+            <Label
                 className={cn(
-                    'relative z-10 min-w-0 truncate text-base line-through transition-[color,text-decoration-color] duration-300',
-                    done
-                        ? 'text-muted decoration-current'
-                        : 'text-foreground decoration-transparent',
-                    isSelected && !done && 'font-medium'
+                    'relative min-w-0 truncate line-through transition-[color,text-decoration-color] duration-300',
+                    done ? 'text-muted decoration-current' : 'decoration-transparent'
                 )}
             >
                 {decision.question}
-            </span>
-        </button>
+            </Label>
+        </>
     );
 }

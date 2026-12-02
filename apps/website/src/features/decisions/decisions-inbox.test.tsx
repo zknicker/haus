@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import type { OpenDecision } from '@haus/api';
 import { renderWithTrpc } from '../../test-support/trpc-test-provider.tsx';
 import { DecisionStack } from './decision-stack.tsx';
 import { inboxSelectedId } from './decisions-inbox.tsx';
 import { inboxDecisionRoute } from './inbox-decision-link.ts';
+import { openDecisionFixture } from './open-decision.fixture.ts';
 import { mergeInboxDecisions } from './use-inbox-decisions.ts';
 
-const serverId = 'srv_1';
+const entry = openDecisionFixture;
 
 describe('Inbox Decisions', () => {
     test('keeps answered Decisions for the visit, in the order they were asked', () => {
@@ -62,43 +62,3 @@ describe('Inbox Decisions', () => {
         expect(html).not.toContain('Keep it');
     });
 });
-
-function entry(id: string, createdAt: string, question: string) {
-    const options = id === 'dcs_a' ? ['Merge it', 'Show me first'] : ['Raise', 'Keep it'];
-    return {
-        decision: {
-            addresseeUserId: 'usr_zach',
-            askerAgentId: 'agt_blippy',
-            chatId: 'cht_1',
-            createdAt,
-            dueAt: null,
-            evidence: 'Evidence.',
-            id,
-            messageId: `msg_${id}`,
-            options,
-            question,
-            recommendedIndex: 0,
-            status: 'open',
-        },
-        message: {
-            attachments: [],
-            author: { agentId: 'agt_blippy', kind: 'agent' },
-            body: { kind: 'text' },
-            chatId: 'cht_1',
-            content: question,
-            createdAt,
-            driveCitations: [],
-            id: `msg_${id}`,
-            imageGenerations: [],
-            nonce: `nonce_${id}`,
-            reactions: [],
-            reply: null,
-            runId: null,
-            sequence: 1,
-            serverId,
-            sessionGeneration: null,
-            taskLinks: [],
-        },
-        source: { chatId: 'cht_1', kind: 'channel', name: 'shop' },
-    } satisfies OpenDecision;
-}

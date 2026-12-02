@@ -10,7 +10,7 @@ export function scrollBehavior(reducedMotion: boolean | null) {
     return reducedMotion ? 'auto' : 'smooth';
 }
 
-const askerTints = ['bg-accent-soft/60', 'bg-success-soft/60', 'bg-default'] as const;
+const askerTints = ['accent', 'success', 'default'] as const;
 
 export function askerTint(askerAgentId: string) {
     let hash = 0;

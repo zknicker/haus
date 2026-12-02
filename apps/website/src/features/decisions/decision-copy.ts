@@ -1,10 +1,19 @@
 import type { Decision, DecisionSource } from '@haus/api';
+import type { DecisionAnswerFailure } from '../../hooks/decisions/use-answer-decision.ts';
 
 export type ClosedDecision = Exclude<Decision, { status: 'open' }>;
 
-export function optionLetter(index: number) {
-    return String.fromCharCode(65 + index);
+export function optionKey(index: number) {
+    return String(index + 1);
 }
+
+export const decisionAnswerFailureCopy: Record<DecisionAnswerFailure, string> = {
+    closed: 'This Decision closed before your answer went through.',
+    denied: 'Only the person this Decision asks can answer it.',
+    failed: 'Your answer didn’t send. Try again.',
+    gone: 'This Decision no longer exists.',
+    invalid: 'That option isn’t one of this Decision’s options.',
+};
 
 export function closedDecisionText(
     decision: ClosedDecision,

@@ -1,38 +1,61 @@
 import * as React from 'react';
+import { type TabPresence, useTabPresence } from '../../hooks/desktop-tabs/tab-presence.ts';
 
 interface DecisionKeyHandlers {
     onAnswer?: (index: number) => void;
     onMove?: (step: 1 | -1) => void;
 }
 
+export type DecisionKey = { index: number; kind: 'answer' } | { kind: 'move'; step: 1 | -1 };
+
 export function useDecisionKeys(handlers: DecisionKeyHandlers) {
-    const latest = React.useRef(handlers);
-    latest.current = handlers;
+    const active = decisionKeysActive(useTabPresence());
+    const onKeyDown = React.useEffectEvent((event: KeyboardEvent) => {
+        const key = decisionKey(event);
+        const { onAnswer, onMove } = handlers;
+        if (key?.kind === 'answer' && onAnswer) {
+            event.preventDefault();
+            onAnswer(key.index);
+        } else if (key?.kind === 'move' && onMove) {
+            event.preventDefault();
+            onMove(key.step);
+        }
+    });
     React.useEffect(() => {
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) {
-                return;
-            }
-            const { onAnswer, onMove } = latest.current;
-            const answerIndex = ['1', '2', '3', '4'].indexOf(event.key);
-            if (answerIndex >= 0 && onAnswer) {
-                event.preventDefault();
-                onAnswer(answerIndex);
-            } else if (event.key === 'j' && onMove) {
-                event.preventDefault();
-                onMove(1);
-            } else if (event.key === 'k' && onMove) {
-                event.preventDefault();
-                onMove(-1);
-            }
-        };
+        if (!active) {
+            return;
+        }
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, []);
+    }, [active]);
+}
+
+export function decisionKeysActive(presence: Pick<TabPresence, 'focusedPane' | 'shown'>) {
+    return presence.shown && presence.focusedPane;
+}
+
+export function decisionKey(
+    event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'key' | 'metaKey' | 'target'>
+) {
+    if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) {
+        return null;
+    }
+    const index = ['1', '2', '3', '4'].indexOf(event.key);
+    if (index >= 0) {
+        return { index, kind: 'answer' } satisfies DecisionKey;
+    }
+    if (event.key === 'j') {
+        return { kind: 'move', step: 1 } satisfies DecisionKey;
+    }
+    if (event.key === 'k') {
+        return { kind: 'move', step: -1 } satisfies DecisionKey;
+    }
+    return null;
 }
 
 function isTyping(target: EventTarget | null) {
     return (
+        typeof HTMLElement !== 'undefined' &&
         target instanceof HTMLElement &&
         (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName))
     );

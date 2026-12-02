@@ -1,7 +1,8 @@
-import { Button, Tooltip } from '@heroui/react';
+import { Button, Kbd, Tooltip } from '@heroui/react';
 import { BubbleChatIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 import { cn } from '../../lib/utils.ts';
+import { optionKey } from './decision-copy.ts';
 
 export function DecisionInboxActions({
     isSelected,
@@ -28,6 +29,9 @@ export function DecisionInboxActions({
                         size="sm"
                         variant={index === recommendedIndex ? 'secondary' : 'tertiary'}
                     >
+                        <Kbd aria-hidden="true" variant="light">
+                            <Kbd.Content>{optionKey(index)}</Kbd.Content>
+                        </Kbd>
                         {option}
                     </Button>
                 ))}

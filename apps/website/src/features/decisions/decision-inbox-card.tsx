@@ -6,7 +6,6 @@ import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useAgentMark } from '../../hooks/members/use-agents.ts';
 import { formatRelativeTime } from '../../lib/format.ts';
-import { cn } from '../../lib/utils.ts';
 import { decisionDueText, decisionSourceText } from './decision-copy.ts';
 import { DecisionInboxActions } from './decision-inbox-actions.tsx';
 import { DecisionMedia } from './decision-media.tsx';
@@ -35,25 +34,18 @@ export function DecisionInboxCard({
         <Card
             aria-current={isSelected ? 'true' : undefined}
             aria-label={decision.question}
-            className="decision-card group/decision"
+            className="decision-card decision-card--banded group/decision"
         >
-            <Card.Header
-                className={cn(
-                    'flex-row items-center gap-2.5 px-3 py-2.5',
-                    askerTint(decision.askerAgentId)
-                )}
-            >
+            <Card.Header data-tint={askerTint(decision.askerAgentId)}>
                 <EntityAvatar name={askerName} size={20} src={asker?.avatarUrl ?? null} />
-                <Card.Title className="min-w-0 flex-1 text-base font-medium">
-                    {decision.question}
-                </Card.Title>
+                <Card.Title className="min-w-0 flex-1">{decision.question}</Card.Title>
                 {due ? (
                     <Chip color={due.past ? 'danger' : 'warning'} size="sm" variant="soft">
                         {due.text}
                     </Chip>
                 ) : null}
             </Card.Header>
-            <Card.Content className="gap-3">
+            <Card.Content>
                 <div className="text-muted flex items-center justify-between gap-3 text-sm">
                     <span className="truncate">
                         {decisionSourceText(source, askerName)} ·{' '}
@@ -69,7 +61,7 @@ export function DecisionInboxCard({
                 </p>
                 <DecisionMedia message={message} />
             </Card.Content>
-            <Card.Footer className="flex-col items-stretch gap-3">
+            <Card.Footer>
                 <DecisionInboxActions
                     isSelected={isSelected}
                     isWriting={writing}

@@ -1,14 +1,15 @@
 import type { Decision } from '@haus/api';
 import * as React from 'react';
-import {
-    decisionAnswerFailureCopy,
-    useAnswerDecision,
-} from '../../hooks/decisions/use-answer-decision.ts';
+import { useAnswerDecision } from '../../hooks/decisions/use-answer-decision.ts';
 import { useAgentMark } from '../../hooks/members/use-agents.ts';
 import { useChatMessage } from '../../hooks/servers/use-chat-message.ts';
 import { useHumanDirectory } from '../../hooks/servers/use-human-directory.ts';
 import { ClosedDecisionLine, OpenDecisionChatCard } from './decision-chat-card.tsx';
-import { type ClosedDecision, closedDecisionText } from './decision-copy.ts';
+import {
+    type ClosedDecision,
+    closedDecisionText,
+    decisionAnswerFailureCopy,
+} from './decision-copy.ts';
 import { DecisionOptionList, DecisionOptionSummary } from './decision-options.tsx';
 import { DecisionTextAnswer } from './decision-text-answer.tsx';
 
@@ -84,9 +85,12 @@ function AddresseeDecision({
     const [sent, setSent] = React.useState(false);
     const send = (value: Parameters<typeof answer>[1]) => {
         setFeedback(null);
-        answer(decision, value, {
-            onError: (failure) => setFeedback(decisionAnswerFailureCopy[failure]),
-            onSuccess: () => setSent(true),
+        void answer(decision, value).then((failure) => {
+            if (failure === null) {
+                setSent(true);
+            } else {
+                setFeedback(decisionAnswerFailureCopy[failure]);
+            }
         });
     };
     return (

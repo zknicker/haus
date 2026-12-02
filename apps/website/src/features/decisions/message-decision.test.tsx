@@ -64,6 +64,13 @@ describe('MessageDecision', () => {
         expect(html).toContain('Waiting for Zach');
     });
 
+    test('options are numbered 1–4, the keys the Inbox answers with', () => {
+        const keys = [...render(open, ada).matchAll(/class="kbd__content"[^>]*>([^<]*)</g)].map(
+            (match) => match[1]
+        );
+        expect(keys).toEqual(['1', '2', '3']);
+    });
+
     test('an answered Decision collapses to its chosen option', () => {
         const html = render(
             {

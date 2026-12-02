@@ -9,14 +9,21 @@ read_when:
 
 The Capy shell is the App's shell, built toward the
 [Capy product model](../proposals/capy-product-model.md). It replaced the old sidebar and the
-Inbox page in J4; there is no flag.
+unread Inbox page in J4; there is no flag. The Inbox came back as the page of open Decisions
+([ADR 0065](../adr/0065-decisions-are-what-needs-you.md)).
 
 ## The shell
 
-- **Sidebar.** Top to bottom: the logo (opens Home) with Search and New task at the right, then
+- **Sidebar.** Top to bottom: the logo (opens Home) with Inbox, Search and New task at the right, then
   Captains as avatar tiles, Projects (led by the #all team room, pinned first), Tasks, and People. On the web the logo and actions ride
   the titlebar strip; on the desktop they take the sidebar's first line, since the window band
   holds the strip.
+  - The Inbox link opens `/s/<slug>/inbox`, the open Decisions addressed to you, oldest first
+    (ADR 0065). It is a real link (a modified or middle click opens a tab), reads as the current
+    page there, and carries an accent badge with your open Decision count while you have any.
+    On the page, 1–4 answer the selected Decision and J/K move between them, only while the Inbox
+    is shown in the pane you are using. A Decision notification opens the Inbox on that Decision
+    (`?d=<decisionId>`).
   - Section headers ("Captains", "Projects", "Tasks", "People") are quiet 13px muted labels
     whose caret and actions show on hover. Clicking a label folds its section, and a folded
     section keeps its caret. The logo, the section labels and the row icons share one left edge.
@@ -47,11 +54,11 @@ Inbox page in J4; there is no flag.
   open one is the current page. Automations opens a Captain's chat with the panel on Automations through
   `useOpenCaptain`. The update status
   and the offline Device chip stay above them, as in the old sidebar.
-- **Removed.** The Inbox row and page, the Direct messages section, the Files row, and the top
-  Settings gear. `/inbox` redirects to Home, and nothing links there: the
-  breadcrumb's "Haus" opens Home, a new desktop window starts on Home, a desktop tab on Home reads
-  "Home" with a home glyph, and Cmd+K offers Home in place of Chat and Inbox. Every row carries its own
-  unread state, so ADR 0038's unread-only rule still holds.
+- **Removed.** The unread Inbox row and page, the Direct messages section, the Files row, and the
+  top Settings gear. The breadcrumb's "Haus" opens Home, a new desktop window starts on Home, a
+  desktop tab on Home reads "Home" with a home glyph, and Cmd+K offers Home in place of Chat.
+  Every row carries its own unread state, so ADR 0038's unread-only rule still holds; the Inbox
+  holds open Decisions, not unread chats.
 - **Home.** The Server's default route renders Home: a Project chip, left-aligned
   above a compact stock `PromptInput` (size `sm`, a `max-w-xl` measure) placed a little above the
   middle, as in Capy. The placeholder is "Start a Task". The bottom row holds a Machine picker

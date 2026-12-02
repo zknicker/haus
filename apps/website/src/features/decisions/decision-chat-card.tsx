@@ -31,25 +31,25 @@ export function OpenDecisionChatCard({
     const due = decisionDueText(decision.dueAt);
     return (
         <div className="flex max-w-xl flex-col gap-2">
-            <Card aria-label={`Decision for ${addressee}`}>
-                <Card.Header className="gap-1">
-                    <Card.Title className="text-base font-semibold">{decision.question}</Card.Title>
-                    <Card.Description className="text-sm" data-selectable-text="">
-                        {decision.evidence}
-                    </Card.Description>
+            <Card aria-label={`Decision for ${addressee}`} className="decision-card">
+                <Card.Header>
+                    <Card.Title>{decision.question}</Card.Title>
+                    <Card.Description data-selectable-text="">{decision.evidence}</Card.Description>
                 </Card.Header>
-                <Card.Content className="gap-3">
+                <Card.Content>
                     {media}
                     {children}
                 </Card.Content>
-                <Card.Footer className="text-muted gap-1.5 text-xs">
-                    <span>For {addressee}</span>
-                    {due ? (
-                        <>
-                            <span aria-hidden="true">·</span>
-                            <span className={cn(due.past && 'text-danger')}>{due.text}</span>
-                        </>
-                    ) : null}
+                <Card.Footer>
+                    <p className="text-muted flex gap-1.5 text-xs">
+                        <span>For {addressee}</span>
+                        {due ? (
+                            <>
+                                <span aria-hidden="true">·</span>
+                                <span className={cn(due.past && 'text-danger')}>{due.text}</span>
+                            </>
+                        ) : null}
+                    </p>
                 </Card.Footer>
             </Card>
             <p className="text-muted flex items-center gap-2 ps-1 text-sm" role="status">
@@ -72,8 +72,12 @@ export function ClosedDecisionLine({
     outcome: string;
 }) {
     return (
-        <Card aria-label={`Decision: ${outcome}`} className="max-w-xl" variant="secondary">
-            <Card.Content className="flex-row items-start gap-2.5 text-sm">
+        <Card
+            aria-label={`Decision: ${outcome}`}
+            className="decision-line max-w-xl"
+            variant="secondary"
+        >
+            <Card.Content className="flex-row items-start">
                 <Icon
                     aria-hidden="true"
                     className="text-muted mt-0.5 shrink-0"

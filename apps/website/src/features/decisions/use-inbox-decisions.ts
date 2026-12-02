@@ -1,10 +1,8 @@
 import type { DecisionAnswer, OpenDecision } from '@haus/api';
 import * as React from 'react';
-import {
-    decisionAnswerFailureCopy,
-    useAnswerDecision,
-} from '../../hooks/decisions/use-answer-decision.ts';
+import { useAnswerDecision } from '../../hooks/decisions/use-answer-decision.ts';
 import { useOpenDecisions } from '../../hooks/decisions/use-open-decisions.ts';
+import { decisionAnswerFailureCopy } from './decision-copy.ts';
 
 export type InboxOutcome = { answer: string; kind: 'answered' } | { kind: 'closed' };
 
@@ -32,13 +30,14 @@ export function useInboxDecisions(serverId: string) {
             setVisited((current) => withEntry(current, decision.id, outcome && { entry, outcome }));
         settle({ answer: label, kind: 'answered' });
         setFeedback((current) => withEntry(current, decision.id, null));
-        send(decision, value, {
-            onError: (failure) => {
-                settle(failure === 'closed' ? { kind: 'closed' } : null);
-                setFeedback((current) =>
-                    withEntry(current, decision.id, decisionAnswerFailureCopy[failure])
-                );
-            },
+        void send(decision, value).then((failure) => {
+            if (failure === null) {
+                return;
+            }
+            settle(failure === 'closed' ? { kind: 'closed' } : null);
+            setFeedback((current) =>
+                withEntry(current, decision.id, decisionAnswerFailureCopy[failure])
+            );
         });
     };
 
