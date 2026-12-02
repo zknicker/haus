@@ -521,6 +521,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask one named person to decide something, as a Decision message in the target.
+         * @description The addressee is one human Server member who can read the target. Only they answer; the answer arrives as an inline reply to the Decision message. Refused `INVALID_TARGET`, `DECISION_ADDRESSEE_NOT_FOUND`, `INVALID_ARG`, `TARGET_READ_ONLY`, or `DECISION_IDEMPOTENCY_CONFLICT`.
+         */
+        post: operations["createAgentDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/decisions/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw one of the caller's own open Decisions; nothing is posted. */
+        post: operations["withdrawAgentDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/server": {
         parameters: {
             query?: never;
@@ -2322,7 +2359,7 @@ export interface components {
             role: "user" | "assistant" | "system";
             content: string;
             /** @enum {string} */
-            body_kind: "text" | "agent-created";
+            body_kind: "text" | "agent-created" | "decision" | "decision-reply";
             attachments: components["schemas"]["JsonObject"][];
             nonce: string | null;
             delivery_id: components["schemas"]["DeliveryId"] | null;
@@ -2331,6 +2368,7 @@ export interface components {
             metadata: components["schemas"]["JsonObject"];
             claim?: components["schemas"]["MessageClaim"] | null;
             agent_created?: components["schemas"]["MessageAgentCreated"] | null;
+            decision?: components["schemas"]["MessageDecision"] | null;
             reactions?: components["schemas"]["MessageReaction"][];
             reply?: components["schemas"]["ChatMessageReply"] | null;
             /** @description Task references resolved in `content` when it was written, in content order. */
@@ -2348,6 +2386,80 @@ export interface components {
             display_name: string;
             description: string | null;
             retired: boolean;
+        };
+        MessageDecision: {
+            id: string;
+            status: components["schemas"]["DecisionStatus"];
+            addressee_handle: string | null;
+            question: string;
+            evidence: string;
+            options: components["schemas"]["DecisionOptions"];
+            recommended_index: number;
+            /** @description A label only; nothing happens when it passes. */
+            due_at: components["schemas"]["Timestamp"] | null;
+            /** @description Set exactly when `status` is `closed`. */
+            close_reason: components["schemas"]["DecisionCloseReason"] | null;
+            /** @description The chosen option when answered by option; null for a free answer or no answer. */
+            answer_option_index: number | null;
+        };
+        /** @enum {string} */
+        DecisionStatus: "open" | "answered" | "withdrawn" | "closed";
+        /** @enum {string} */
+        DecisionCloseReason: "addressee_left" | "asker_retired" | "source_closed";
+        /** @description Two to four distinct one-line labels. */
+        DecisionOptions: string[];
+        Decision: {
+            id: string;
+            status: components["schemas"]["DecisionStatus"];
+            chatId: string;
+            messageId: string;
+            askerAgentId: string;
+            addresseeUserId: string;
+            question: string;
+            evidence: string;
+            options: components["schemas"]["DecisionOptions"];
+            recommendedIndex: number;
+            dueAt: components["schemas"]["Timestamp"] | null;
+            createdAt: components["schemas"]["Timestamp"];
+            /** @description Present on every status except `open`. */
+            closedAt?: components["schemas"]["Timestamp"];
+            /** @description Present exactly when `status` is `closed`. */
+            closeReason?: components["schemas"]["DecisionCloseReason"];
+            /** @description The answer reply; present exactly when `status` is `answered`. */
+            answerMessageId?: string;
+            /** @description Present when `answered`; null for a free answer. */
+            answerOptionIndex?: number | null;
+        };
+        AgentDecisionCreateRequest: {
+            target: string;
+            /** @description The handle of one human Server member who can read the target. */
+            addresseeHandle: string;
+            question: string;
+            evidence: string;
+            options: components["schemas"]["DecisionOptions"];
+            /** @description Zero-based index into `options`. */
+            recommendedIndex: number;
+            dueAt?: components["schemas"]["Timestamp"];
+            /** @description Uploaded images shown with the Decision. */
+            attachmentIds?: string[];
+            replyToMessageId?: string;
+            nonce: string;
+        };
+        AgentDecisionCreateResponse: {
+            addresseeHandle: string;
+            chatId: string;
+            decision: components["schemas"]["Decision"];
+            idempotent: boolean;
+            messageId: string;
+            sequence: number;
+            target: string;
+        };
+        AgentDecisionWithdrawRequest: {
+            messageId: string;
+        };
+        AgentDecisionWithdrawResponse: {
+            decision: components["schemas"]["Decision"];
+            target: string;
         };
         MessageClaim: {
             number: number;
@@ -3551,6 +3663,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentMessageFollowResponse"];
+                };
+            };
+            default: components["responses"]["AgentError"];
+        };
+    };
+    createAgentDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentDecisionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The posted Decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDecisionCreateResponse"];
+                };
+            };
+            default: components["responses"]["AgentError"];
+        };
+    };
+    withdrawAgentDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentDecisionWithdrawRequest"];
+            };
+        };
+        responses: {
+            /** @description The withdrawn Decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDecisionWithdrawResponse"];
                 };
             };
             default: components["responses"]["AgentError"];

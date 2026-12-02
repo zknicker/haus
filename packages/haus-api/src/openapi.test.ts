@@ -50,6 +50,8 @@ describe('Haus OpenAPI contract', () => {
             '/api/agent/messages/{id}',
             '/api/agent/messages/follow',
             '/api/agent/messages/unfollow',
+            '/api/agent/decisions',
+            '/api/agent/decisions/withdraw',
             '/api/agent/server',
             '/api/agent/channels/info',
             '/api/agent/channels/members',
