@@ -1,6 +1,6 @@
 ---
-status: proposed
-summary: Proposed. A Captain or Task asks one named person to decide something by writing a Decision, a message body in the conversation with a question, short evidence, optional media, and two to four options with one recommended. Only that person answers, by picking an option or writing a free answer; the answer is a structured reply that wakes the asker and closes the Decision, one and done, with no Undo and no edits. The Inbox lists each person's open Decisions in arrival order with their source. Notifications and the badge reuse read state, and Needs you is removed everywhere, Tasks included. The iPhone widget summarizes open Decisions in the shipped My Tasks style and replaces the My Tasks widget. Supersedes ADR 0063's needs-you flag; amends ADR 0037 and ADR 0038. Proposed 2026-12-01; prototypes only.
+status: accepted
+summary: Accepted 2026-12-02. A Captain or Task asks one named person to decide something by writing a Decision, a message body in the conversation with a question, short evidence, optional media, and two to four options with one recommended. Only that person answers, by picking an option or writing a free answer; the answer is a structured reply that wakes the asker and closes the Decision, one and done, with no Undo and no edits. The Inbox lists each person's open Decisions in arrival order with their source. Notifications and the badge reuse read state, and Needs you is removed everywhere, Tasks included. The iPhone widget summarizes open Decisions in the shipped My Tasks style and replaces the My Tasks widget. Supersedes ADR 0063's needs-you flag; amends ADR 0037 and ADR 0038.
 read_when:
   - adding or changing Decisions, the decision message body, its options, or answers
   - changing how an Agent asks a person for a decision, approval, or choice
@@ -13,12 +13,10 @@ read_when:
 
 ## Status
 
-Proposed 2026-12-01. Prototypes exist behind Debug and DEV gates on
-`claude/ios-widget-haus-improvements-2ba0b2`; nothing reaches the Server or an Agent yet.
-
-- Desktop: `apps/website/src/features/decisions-preview/`, at `/s/dev/decisions`.
-- iPhone: `apps/ios-swift/Sources/HausUI/Decisions/` (launch with `HAUS_DECISIONS_FIXTURE=1`) and
-  the Decisions widget in `HausWidgets`, fed by the `HAUS_WIDGET_FIXTURE=1` fixture.
+Accepted 2026-12-02 and built on `claude/ios-widget-haus-improvements-2ba0b2`: the Server and
+CLI per [the plan](../plans/decisions-server-cli.md), the web App's chat card and Inbox
+(`apps/website/src/features/decisions/`, `/s/:slug/inbox`), and the iPhone app. The contract is
+[specs/decisions.md](../../specs/decisions.md).
 
 ## Context
 
