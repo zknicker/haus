@@ -11,11 +11,13 @@ import { inboxChatRoute } from './decisions-routes.ts';
 import { decisions } from './decisions.fixture.ts';
 import { shippingDecision } from './gallery.fixture.ts';
 import { NotificationMock } from './notification-mock.tsx';
+import { useDecisionCaptain } from './use-decision-captain.ts';
 
 const [etsy, , , adBudget, nurseLife] = decisions;
 
 export function DecisionsGallery() {
     const { slug = '' } = useParams();
+    const blippy = useDecisionCaptain('Blippy');
     useWindowTitle('Inbox gallery');
     const chatHref = inboxChatRoute(slug);
     return (
@@ -34,6 +36,7 @@ export function DecisionsGallery() {
                                 ? closedStates.map((state) => (
                                       <DecisionChatCard
                                           addressee="Zach"
+                                          captainAvatar={blippy.avatarUrl}
                                           decision={etsy}
                                           isAddressee={false}
                                           key={JSON.stringify(state)}
