@@ -113,7 +113,9 @@ test('a choice only a specific person can make is a Decision, and irreversible a
     expect(prompt).toContain(
         "When you cannot continue without a specific person's choice, ask them with `haus decision ask` where the work lives"
     );
-    expect(prompt).toContain('Otherwise keep working; everything else you say to people is an ordinary message.');
+    expect(prompt).toContain(
+        'Otherwise keep working; everything else you say to people is an ordinary message.'
+    );
     expect(prompt).toContain('Irreversible actions wait for an explicit yes.');
     expect(prompt).toContain('in a Captain chat it wakes no other agent');
 });
