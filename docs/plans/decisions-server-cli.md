@@ -15,7 +15,7 @@ Keep it simple is the rule; no compatibility code.
 
 A Decision is a typed Message body projected from a small `decisions` record (the ADR 0025
 pattern `agent-created` uses: `apps/server/src/chats/message-bodies.ts`,
-`chats/message-shape.ts` `readBody`). Answer and skip are human-authored inline replies with a
+`chats/message-shape.ts` `readBody`). Answers are human-authored inline replies with a
 typed body, posted through the existing, unused `TypedSendBody` seam in
 `apps/server/src/chats/send-message.ts` (`record` runs in the send transaction), so they wake the
 asker through ordinary delivery. Withdraw and auto-close post nothing (ADR 0026); they only change
@@ -35,7 +35,7 @@ handle fails closed), the guarded `UPDATE … WHERE status='open' RETURNING` clo
 validation with `nextAction` errors, and the `[ask status=… to=@…]` suffix.
 
 Do differently: Ask settled on any reply; a Decision closes only by an explicit addressee action.
-2–4 options with an explicit recommended index (Ask: 0–4, first recommended). Add skip, withdraw,
+2–4 options with an explicit recommended index (Ask: 0–4, first recommended). Add withdraw and
 auto-close. No child Thread (ADR 0053): answers are inline replies. No Agent-inbox projection:
 reply content plus the inline-reply parent excerpt is enough. Events are published topics
 (`realtime/topics.ts`), not durable `chat_events` rows.
@@ -55,9 +55,9 @@ Table `decisions` (`apps/server/src/postgres/schema/decisions.ts`):
 | `options` | text[], 2–4, non-empty; length and distinctness checked in Zod |
 | `recommended_index` | `0 ≤ i < cardinality(options)` |
 | `due_at` | nullable; a label only |
-| `status` | `open`, `answered`, `skipped`, `withdrawn`, `closed` |
+| `status` | `open`, `answered`, `withdrawn`, `closed` |
 | `close_reason` | `addressee_left`, `asker_retired`, `source_closed`; non-null exactly when `closed` |
-| `close_message_id` | FK to the answer/skip reply; non-null exactly when `answered` or `skipped` |
+| `close_message_id` | FK to the answer reply; non-null exactly when `answered` |
 | `answer_option_index` | option answers only |
 | `created_at`, `closed_at` | `closed_at` null exactly when `open` |
 
@@ -69,27 +69,25 @@ Media is the Decision message's own image attachments (1–4) through
 Message bodies (`packages/haus-api/src/message-body.ts`): add `decision` and `decision-reply`;
 widen `chat_messages_body_kind` (`postgres/schema/chat-messages.ts`).
 
-State machine: `open` → `answered` (addressee, posts reply) | `skipped` (addressee, reason, posts
-reply) | `withdrawn` (asker, no message) | `closed` + reason (Server hooks, no message). Every
+State machine: `open` → `answered` (addressee, posts reply) | `withdrawn` (asker, no message) | `closed` + reason (Server hooks, no message). Every
 transition is a guarded single-row UPDATE under `lockServerRow`; zero rows → `DecisionClosedError`.
 Nothing reopens.
 
 Transcript: the Decision message's content is a Server-composed Markdown fallback that starts with
 the addressee's `[@Name](user://…)`, so `mentionedUserIds` records them and
 `messageNotificationReason` returns `mention` with no new case. Answer content is the option label
-or the free text; skip content is `Skipped: <reason>`.
+or the free text.
 
 ## 2. API
 
 Contracts in `packages/haus-api/src/decision.ts`: status, close reason, `decisionSchema`,
 `decisionReplySchema`, Agent create/withdraw inputs and receipts, `decisionListOpenInputSchema`,
 `openDecisionSchema` (`{ decision, message, source: { kind: channel|captain|task, chatId, name,
-taskShortId } }`), `decisionAnswerInputSchema` (option index or text), `decisionSkipInputSchema`
-(reason 1–500), `decisionChangedEventSchema` (`{ serverId, chatId, messageId, decisionId,
+taskShortId } }`), `decisionAnswerInputSchema` (option index or text), `decisionChangedEventSchema` (`{ serverId, chatId, messageId, decisionId,
 addresseeUserId, change: opened|closed }`).
 
 Human tRPC (`apps/server/src/haus-api/decision/`): `listOpen` (viewer's open Decisions in visible
-chats, `created_at asc`, with source), `answer` and `skip` (addressee only, via `sendChatMessage`
+chats, `created_at asc`, with source), `answer` (addressee only, via `sendChatMessage`
 with `typedBody`; `FORBIDDEN` for others, `CONFLICT` when closed, nonce replay via
 `replayChatMessage`), `onChanged` (subscription, `deliver: canSeeChat`). Event topic
 `decision.changed`, published on open and every close; the App invalidates the card's message and,
@@ -113,16 +111,15 @@ haus decision withdraw <messageId>
 ```
 
 Local validation first. Receipts say what happened and who sees it ("Decision sent to #shop for
-@ada… her answer or skip arrives as an inline reply to this message."). History suffix
-`[decision status=open to=@ada]`, `[decision answer]`, `[decision skip]`. No `haus decision list`
+@ada… her answer arrives as an inline reply to this message."). History suffix
+`[decision status=open to=@ada]`, `[decision answer]`. No `haus decision list`
 until evals ask for it.
 
 ## 3. Agent delivery
 
 No new inbox item kinds (`agent-delivery/message-recipients.ts` already routes each case): a reply
 in a Captain chat reaches the Captain; in a Task chat, the Task agent; in a Channel, the asker as
-author of the chain root. A crew Task's skip content carries the Captain's `[@Captain](agent://…)`
-so the existing Task hearing rule delivers it. Withdraw and auto-close deliver nothing. Pause or
+author of the chain root. Withdraw and auto-close deliver nothing. Pause or
 stop: the reply waits as a queued `human` item.
 
 ## 4. Auto-close hooks
@@ -155,10 +152,10 @@ Order: S1, then S2–S5 in parallel (they share only S1's files).
   registration, `agent-api/message-view*.ts`. Test `apps/server/test/agent-decisions.test.ts`
   (three sources, every refusal, mention recorded, nonce replay/conflict, withdraw rules).
 - **S3 Human path and Inbox.** Owns `haus-api/decision/*`, the router mount,
-  `decisions/answer-decision.ts`, `skip-decision.ts`, `list-open-decisions.ts`, rows in
+  `decisions/answer-decision.ts`, `list-open-decisions.ts`, rows in
   `specs/realtime-events.md` and `specs/inbox.md`. Test `apps/server/test/haus-decisions.test.ts`
   (option and text answers, asker inbox queued in all sources, FORBIDDEN, CONFLICT with no message,
-  answer vs withdraw race, plain reply leaves it open, crew skip reaches the Captain, listOpen order
+  answer vs withdraw race, plain reply leaves it open, listOpen order
   and visibility, onChanged visibility).
 - **S4 Auto-close hooks.** Owns the hook lines and publish plumbing in `remove-member.ts`,
   `delete-agent.ts`, `task-archive.ts`, `channel-lifecycle.ts` and their `haus-api` callers. Test
@@ -170,14 +167,15 @@ Order: S1, then S2–S5 in parallel (they share only S1's files).
   teaching (`agent-prompt/src/communication-style-instructions.ts`, `task-session-instructions.ts`,
   `agent-manual/src/product-topics.ts`, `topics.ts`, `corpus/decisions.ts` `when-to-ask-human`)
   with the one rule. Ratchet the size caps, `bun run test:prompt-contract`, then the baseline eval
-  through `.agents/skills/tune-agent-behavior`: recall first, then precision, then skip feedback.
+  through `.agents/skills/tune-agent-behavior`: recall first, then precision.
   Add the ADR 0037 amendment line.
 
 ## 6. Defaults for what the ADR leaves open
 
 - Chart media: images only; a chart is a PNG the Agent renders.
 - An answer is an option or free text, not both; extra context is an ordinary message.
-- Remind is local to the App and iPhone, no Server state.
+- No skip and no remind (2026-12-02): a free answer covers "not mine", and an open Decision stays in
+  the Inbox until answered.
 - Addressee leaving: the card shows it closed; the asker is not woken.
 - A Task archiving itself closes its open Decisions; the archive receipt says how many.
 - Widget push on open and close belongs to the iPhone half, hooked on `decision.changed`.
