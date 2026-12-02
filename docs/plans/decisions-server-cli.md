@@ -50,9 +50,9 @@ Table `decisions` (`apps/server/src/postgres/schema/decisions.ts`):
 | `server_id`, `chat_id`, `message_id` | unique `(server_id, message_id)`; FK to `chat_messages`, cascade |
 | `asker_agent_id` | FK `agents` |
 | `addressee_user_id` | FK `server_memberships` |
-| `question` | 1–200 chars |
-| `evidence` | 1–600 chars |
-| `options` | text[], 2–4, non-empty; length and distinctness checked in Zod |
+| `question` | 1–80 chars |
+| `evidence` | 1–280 chars, one or two sentences |
+| `options` | text[], 2–4, each a one-line label of at most 40 chars with no description; distinctness checked in Zod |
 | `recommended_index` | `0 ≤ i < cardinality(options)` |
 | `due_at` | nullable; a label only |
 | `status` | `open`, `answered`, `withdrawn`, `closed` |

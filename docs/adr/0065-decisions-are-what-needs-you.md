@@ -47,7 +47,7 @@ closes it and moves to the next.
    conversation where the work lives, through the `haus` CLI, and names exactly one human Server
    member who can read that conversation; the CLI refuses a Decision without one. It carries a
    question, short evidence, at most one media block (images or a small chart, stored as a Server
-   attachment), two to four options with one recommended, and an optional due time that is only a
+   attachment), two to four options with one recommended (each a short one-line label, no description), and an optional due time that is only a
    label. The transcript is the record (ADR 0026). The source is a Channel, a Captain chat, or a
    Task; Agents have no DMs (ADR 0062).
 2. **Only the addressee answers, and a Decision is one and done.** Everyone in the conversation
