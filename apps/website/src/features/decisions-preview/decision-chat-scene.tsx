@@ -50,7 +50,6 @@ export function DecisionChatScene({
                                 decision={decision}
                                 isAddressee={viewer === 'zach'}
                                 onAnswer={(answer) => onStateChange({ answer, kind: 'answered' })}
-                                onSkip={(reason) => onStateChange({ kind: 'skipped', reason })}
                                 state={state}
                             />
                         </div>

@@ -1,4 +1,4 @@
-import { buttonVariants, Card } from '@heroui/react';
+import { buttonVariants } from '@heroui/react';
 import { Link } from 'react-aria-components';
 import { useParams } from 'react-router-dom';
 import { useWindowTitle } from '../../hooks/shell/use-window-title.ts';
@@ -11,7 +11,6 @@ import { inboxChatRoute } from './decisions-routes.ts';
 import { decisions } from './decisions.fixture.ts';
 import { shippingDecision } from './gallery.fixture.ts';
 import { NotificationMock } from './notification-mock.tsx';
-import { SkipReasonPanel } from './skip-reason.tsx';
 
 const [etsy, , , adBudget, nurseLife] = decisions;
 
@@ -39,31 +38,10 @@ export function DecisionsGallery() {
                                           isAddressee={false}
                                           key={JSON.stringify(state)}
                                           onAnswer={noop}
-                                          onSkip={noop}
                                           state={state}
                                       />
                                   ))
                                 : null}
-                        </div>
-                    </Scene>
-                    <Scene id="skip" title="Skip with a reason">
-                        <div className="flex max-w-[1180px] flex-wrap items-start gap-4">
-                            {etsy ? (
-                                <div className="w-[560px]">
-                                    <DecisionCard
-                                        decision={etsy}
-                                        isSelected
-                                        onAnswer={noop}
-                                        onSkip={noop}
-                                        threadHref={chatHref}
-                                    />
-                                </div>
-                            ) : null}
-                            <Card className="w-80">
-                                <Card.Content>
-                                    <SkipReasonPanel onSkip={noop} />
-                                </Card.Content>
-                            </Card>
                         </div>
                     </Scene>
                     <Scene id="notification" title="Desktop notification">
@@ -92,7 +70,6 @@ export function DecisionsGallery() {
                                         isSelected
                                         key={decision.id}
                                         onAnswer={noop}
-                                        onSkip={noop}
                                         threadHref={chatHref}
                                     />
                                 ) : null
@@ -119,7 +96,7 @@ function Scene({ children, id, title }: { children: React.ReactNode; id: string;
 const closedStates: readonly ChatDecisionState[] = [
     { kind: 'open' },
     { answer: 'Enroll all five', kind: 'answered' },
-    { kind: 'skipped', reason: 'Ask someone else: Ask Tiny instead' },
+    { answer: 'Ask Tiny instead', kind: 'answered' },
     { kind: 'withdrawn' },
     { kind: 'closed', reason: 'Zach left the server' },
     { kind: 'closed', reason: 'task archived' },

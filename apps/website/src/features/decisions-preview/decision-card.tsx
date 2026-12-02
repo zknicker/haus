@@ -15,20 +15,12 @@ import { useDecisionCaptain } from './use-decision-captain.ts';
 export function DecisionCard({
     decision,
     isSelected,
-    isSkipping,
     onAnswer,
-    onSkip,
-    onSkippingChange,
-    onSnooze,
     threadHref,
 }: {
     decision: Decision;
     isSelected: boolean;
-    isSkipping?: boolean;
     onAnswer: (answer: string) => void;
-    onSkip: (reason: string) => void;
-    onSkippingChange?: (open: boolean) => void;
-    onSnooze?: () => void;
     threadHref: string;
 }) {
     const captain = useDecisionCaptain(decision.captain);
@@ -68,12 +60,8 @@ export function DecisionCard({
                 <DecisionActions
                     isReplying={replying}
                     isSelected={isSelected}
-                    isSkipping={isSkipping}
                     onAnswer={onAnswer}
                     onReply={() => setReplying((open) => !open)}
-                    onSkip={onSkip}
-                    onSkippingChange={onSkippingChange}
-                    onSnooze={onSnooze}
                     options={decision.options}
                 />
                 {replying ? (

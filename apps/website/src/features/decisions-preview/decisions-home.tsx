@@ -24,7 +24,6 @@ export function DecisionsHome({
         : all.filter((decision) => decision.status === 'open' || actedThisVisit.has(decision.id));
     const open = shown.filter((decision) => decision.status === 'open');
     const [selectedId, setSelectedId] = React.useState(initialId ?? open[0]?.id ?? null);
-    const [skippingId, setSkippingId] = React.useState<string | null>(null);
     const selected = shown.find((decision) => decision.id === selectedId);
     const { pageRef, scrollToCard } = useCardScroll(setSelectedId);
 
@@ -32,18 +31,12 @@ export function DecisionsHome({
         setSelectedId(id);
         scrollToCard(id);
     };
-    const settle = (decision: Decision, act: () => void) => {
+    const answer = (decision: Decision, text: string) => {
         setActedThisVisit((current) => new Set(current).add(decision.id));
-        act();
+        decisionActions.answer(decision.id, text);
         const index = open.findIndex((entry) => entry.id === decision.id);
         setSelectedId((open[index + 1] ?? open[index - 1])?.id ?? null);
     };
-    const answer = (decision: Decision, text: string) =>
-        settle(decision, () => decisionActions.answer(decision.id, text));
-    const skip = (decision: Decision, reason: string) =>
-        settle(decision, () => decisionActions.skip(decision.id, reason));
-    const snooze = (decision: Decision) =>
-        settle(decision, () => decisionActions.snooze(decision.id));
 
     const [landedId] = React.useState(initialId);
     const landOnCard = React.useEffectEvent((id: string) => scrollToCard(id));
@@ -67,7 +60,6 @@ export function DecisionsHome({
                 select(next.id);
             }
         },
-        onSkip: () => selected?.status === 'open' && setSkippingId(selected.id),
     });
 
     return (
@@ -92,11 +84,7 @@ export function DecisionsHome({
                             chatHref={chatHref}
                             decisions={shown}
                             onAnswer={answer}
-                            onSkip={skip}
-                            onSkippingChange={(id, isOpen) => setSkippingId(isOpen ? id : null)}
-                            onSnooze={snooze}
                             selectedId={selectedId}
-                            skippingId={skippingId}
                         />
                     </div>
                 </div>

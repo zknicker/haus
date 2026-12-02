@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The Inbox, pushed from Home's Inbox entry: the open Decisions, and the
 /// selected one pushed full screen. Answering closes it, shows "Sent to
-/// <Captain>", and opens the next; skipping asks why first. Lives inside the
+/// <Captain>", and opens the next. Lives inside the
 /// caller's navigation stack. Prototype.
 public struct DecisionsScreen: View {
     @Bindable private var model: DecisionsModel
@@ -20,9 +20,6 @@ public struct DecisionsScreen: View {
     public var body: some View {
         DecisionListView(model: model, viewerName: viewerName, faces: faces, onOpen: open, onAsk: onAsk)
             .navigationDestination(item: $model.selectedID) { _ in detail }
-            .sheet(item: $model.skipping) { decision in
-                DecisionSkipSheet(decision: decision) { _, _ in model.skip(decision) }
-            }
     }
 
     @ViewBuilder
@@ -32,8 +29,7 @@ public struct DecisionsScreen: View {
                 DecisionDetailView(
                     decision: decision,
                     face: faces[decision.author.captainID],
-                    onAnswer: { model.answer(decision) },
-                    onSkip: { model.skipping = decision }
+                    onAnswer: { model.answer(decision) }
                 )
                 .id(decision.id)
             } else {

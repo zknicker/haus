@@ -2,7 +2,6 @@ import { Card } from '@heroui/react';
 import {
     Cancel01Icon,
     CheckmarkCircle02Icon,
-    MinusSignCircleIcon,
     Undo02Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
@@ -19,26 +18,19 @@ export type ChatDecisionState =
     | { kind: 'answered'; answer: string }
     | { kind: 'closed'; reason: string }
     | { kind: 'open' }
-    | { kind: 'skipped'; reason: string }
     | { kind: 'withdrawn' };
 
 export function DecisionChatCard({
     addressee,
     decision,
     isAddressee,
-    isSkipping,
     onAnswer,
-    onSkip,
-    onSkippingChange,
     state,
 }: {
     addressee: string;
     decision: Decision;
     isAddressee: boolean;
-    isSkipping?: boolean;
     onAnswer: (answer: string) => void;
-    onSkip: (reason: string) => void;
-    onSkippingChange?: (open: boolean) => void;
     state: ChatDecisionState;
 }) {
     const [replying, setReplying] = React.useState(false);
@@ -75,11 +67,8 @@ export function DecisionChatCard({
                         <DecisionActions
                             isReplying={replying}
                             isSelected
-                            isSkipping={isSkipping}
                             onAnswer={onAnswer}
                             onReply={() => setReplying((open) => !open)}
-                            onSkip={onSkip}
-                            onSkippingChange={onSkippingChange}
                             options={decision.options}
                         />
                         {replying ? (
@@ -154,9 +143,7 @@ function closedOutcome(
 ) {
     switch (state.kind) {
         case 'answered':
-            return { icon: CheckmarkCircle02Icon, text: `${addressee} chose ${state.answer}` };
-        case 'skipped':
-            return { icon: MinusSignCircleIcon, text: `${addressee} skipped: ${state.reason}` };
+            return { icon: CheckmarkCircle02Icon, text: `${addressee} answered: ${state.answer}` };
         case 'withdrawn':
             return { icon: Undo02Icon, text: `Withdrawn by ${captain}` };
         case 'closed':

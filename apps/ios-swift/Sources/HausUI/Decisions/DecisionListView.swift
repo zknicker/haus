@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// The Inbox: a greeting with how many Decisions wait, then each open
-/// Decision in the order it arrived. A row opens its Decision; swiping it
-/// offers Skip, which asks why.
+/// Decision in the order it arrived. A row opens its Decision.
 struct DecisionListView: View {
     @Bindable var model: DecisionsModel
     let viewerName: String
@@ -30,10 +29,6 @@ struct DecisionListView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                     .listRowBackground(Color.clear)
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 48 }
-                    .swipeActions(edge: .trailing) {
-                        Button("Skip", systemImage: "arrow.uturn.forward") { model.skipping = decision }
-                            .tint(HausPlatformColor.mutedInk)
-                    }
                 }
             }
             .listStyle(.plain)

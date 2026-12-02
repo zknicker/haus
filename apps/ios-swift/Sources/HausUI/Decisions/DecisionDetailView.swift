@@ -2,12 +2,11 @@ import SwiftUI
 
 /// One Decision, full screen: who asks and where, the question, the evidence
 /// and media, the options as large rows, and the composer for an answer in
-/// the person's own words. Skip sits in the toolbar and asks why.
+/// the person's own words, which is also how "ask Tiny" or "not mine" goes.
 struct DecisionDetailView: View {
     let decision: DecisionPresentation
     let face: Image?
     let onAnswer: () -> Void
-    let onSkip: () -> Void
 
     @State private var reply = ""
     @State private var interaction = ComposerInteraction()
@@ -53,11 +52,6 @@ struct DecisionDetailView: View {
         #if os(iOS)
         .toolbarVisibility(.hidden, for: .tabBar)
         #endif
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Skip", action: onSkip)
-            }
-        }
     }
 
     private var byline: some View {

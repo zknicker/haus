@@ -1,6 +1,6 @@
 import roasChart from './roas-chart.png';
 
-export type DecisionStatus = 'answered' | 'open' | 'skipped' | 'snoozed';
+export type DecisionStatus = 'answered' | 'open';
 
 export type DecisionMedia =
     | { kind: 'images'; images: readonly { id: string; label: string; phrase: string }[] }
@@ -20,7 +20,6 @@ export interface Decision {
     due?: 'past' | 'tonight';
     status: DecisionStatus;
     answer?: string;
-    skipReason?: string;
 }
 
 export const decisions: readonly Decision[] = [

@@ -105,11 +105,3 @@ public struct DecisionBar: Hashable, Sendable {
         self.value = value
     }
 }
-
-/// Why the person skipped: one tap, plus optional words for the asker.
-public enum DecisionSkipReason: String, CaseIterable, Hashable, Sendable {
-    case askSomeoneElse = "Ask someone else"
-    case notNeeded = "Not needed anymore"
-    case youDecide = "You decide"
-    case tooEarly = "Too early"
-}

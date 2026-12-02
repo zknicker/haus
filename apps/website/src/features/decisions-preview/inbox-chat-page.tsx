@@ -53,7 +53,7 @@ export function InboxChatPage() {
                     >
                         <Segment.Item id="open">Open</Segment.Item>
                         <Segment.Item id="answered">Answered</Segment.Item>
-                        <Segment.Item id="skipped">Skipped</Segment.Item>
+                        <Segment.Item id="free">Free answer</Segment.Item>
                         <Segment.Item id="withdrawn">Withdrawn</Segment.Item>
                         <Segment.Item id="left">Closed</Segment.Item>
                     </Segment>
@@ -64,17 +64,22 @@ export function InboxChatPage() {
     );
 }
 
-type SceneKey = 'answered' | 'left' | 'open' | 'skipped' | 'withdrawn';
+type SceneKey = 'answered' | 'free' | 'left' | 'open' | 'withdrawn';
+
+const freeAnswer = 'Ask Tiny instead';
 
 const sceneStates: Record<SceneKey, ChatDecisionState> = {
     answered: { answer: 'Enroll all five', kind: 'answered' },
+    free: { answer: freeAnswer, kind: 'answered' },
     left: { kind: 'closed', reason: 'Zach left the server' },
     open: { kind: 'open' },
-    skipped: { kind: 'skipped', reason: 'Ask Tiny instead' },
     withdrawn: { kind: 'withdrawn' },
 };
 
 function sceneKey(state: ChatDecisionState) {
+    if (state.kind === 'answered' && state.answer === freeAnswer) {
+        return 'free' satisfies SceneKey;
+    }
     return (state.kind === 'closed' ? 'left' : state.kind) satisfies SceneKey;
 }
 
@@ -82,8 +87,8 @@ function readState(params: URLSearchParams) {
     const states: Record<string, ChatDecisionState> = {
         answered: { answer: params.get('answer') || 'Enroll all five', kind: 'answered' },
         archived: { kind: 'closed', reason: 'task archived' },
+        free: { answer: freeAnswer, kind: 'answered' },
         left: { kind: 'closed', reason: 'Zach left the server' },
-        skipped: { kind: 'skipped', reason: params.get('reason') || 'Ask Tiny instead' },
         withdrawn: { kind: 'withdrawn' },
     };
     const open: ChatDecisionState = { kind: 'open' };
@@ -93,13 +98,9 @@ function readState(params: URLSearchParams) {
 function writeState(current: URLSearchParams, state: ChatDecisionState) {
     const next = new URLSearchParams(current);
     next.delete('answer');
-    next.delete('reason');
     next.set('state', state.kind === 'closed' ? 'left' : state.kind);
     if (state.kind === 'answered') {
         next.set('answer', state.answer);
-    }
-    if (state.kind === 'skipped') {
-        next.set('reason', state.reason);
     }
     return next;
 }

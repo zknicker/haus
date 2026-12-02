@@ -16,12 +16,6 @@ export const decisionActions = {
     answer(id: string, answer: string) {
         update(id, { answer, status: 'answered' });
     },
-    skip(id: string, reason: string) {
-        update(id, { skipReason: reason, status: 'skipped' });
-    },
-    snooze(id: string) {
-        update(id, { status: 'snoozed' });
-    },
 };
 
 function update(id: string, patch: Partial<Decision>) {

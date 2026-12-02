@@ -72,35 +72,7 @@ export function chatSceneRows({
                     `Answered: **${state.answer}**`,
                     decisionReply
                 ),
-                row(
-                    'msg-after',
-                    blippy,
-                    'Blippy',
-                    'agent',
-                    at(10, 6),
-                    "On it. I'll enroll your five best sellers in Cyber Specials and post the shop announcement before the 11:59 PM deadline. I won't change any prices."
-                ),
-            ];
-        case 'skipped':
-            return [
-                ...rows,
-                row(
-                    'msg-skip',
-                    zach,
-                    'Zach',
-                    'user',
-                    at(10, 6),
-                    `Skipped: **${state.reason}**`,
-                    decisionReply
-                ),
-                row(
-                    'msg-after',
-                    blippy,
-                    'Blippy',
-                    'agent',
-                    at(10, 7),
-                    "Got it. I'll check with Tiny on the ad budget first and only come back if it still needs your call."
-                ),
+                row('msg-after', blippy, 'Blippy', 'agent', at(10, 7), followUp(state.answer)),
             ];
         case 'withdrawn':
             return [
@@ -117,6 +89,12 @@ export function chatSceneRows({
         default:
             return rows;
     }
+}
+
+function followUp(answer: string) {
+    return answer === 'Enroll all five'
+        ? "On it. I'll enroll your five best sellers in Cyber Specials and post the shop announcement before the 11:59 PM deadline. I won't change any prices."
+        : "Got it. I'll check with Tiny first and only come back if it still needs your call.";
 }
 
 function row(

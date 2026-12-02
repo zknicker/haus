@@ -11,20 +11,12 @@ export function DecisionStack({
     chatHref,
     decisions,
     onAnswer,
-    onSkip,
-    onSkippingChange,
-    onSnooze,
     selectedId,
-    skippingId,
 }: {
     chatHref: (decision: Decision) => string;
     decisions: readonly Decision[];
     onAnswer: (decision: Decision, answer: string) => void;
-    onSkip: (decision: Decision, reason: string) => void;
-    onSkippingChange: (id: string, open: boolean) => void;
-    onSnooze: (decision: Decision) => void;
     selectedId: string | null;
-    skippingId: string | null;
 }) {
     return (
         <ol aria-label="Decision cards" className="flex flex-col gap-10 pb-[50vh]">
@@ -35,11 +27,7 @@ export function DecisionStack({
                             <DecisionCard
                                 decision={decision}
                                 isSelected={decision.id === selectedId}
-                                isSkipping={decision.id === skippingId}
                                 onAnswer={(answer) => onAnswer(decision, answer)}
-                                onSkip={(reason) => onSkip(decision, reason)}
-                                onSkippingChange={(open) => onSkippingChange(decision.id, open)}
-                                onSnooze={() => onSnooze(decision)}
                                 threadHref={chatHref(decision)}
                             />
                         ) : (
@@ -81,7 +69,7 @@ function StackItem({ children, decision }: { children: React.ReactNode; decision
 }
 
 function CollapsedDecision({ decision, href }: { decision: Decision; href: string }) {
-    const outcome = collapsedOutcome(decision);
+    const outcome = `Answered: ${decision.answer ?? ''}`;
     return (
         <Card aria-label={`${outcome}, ${decision.question}`}>
             <Card.Content className="flex-row items-center gap-2.5 text-sm">
@@ -99,17 +87,4 @@ function CollapsedDecision({ decision, href }: { decision: Decision; href: strin
             </Card.Content>
         </Card>
     );
-}
-
-function collapsedOutcome(decision: Decision) {
-    switch (decision.status) {
-        case 'answered':
-            return `Answered: ${decision.answer ?? ''}`;
-        case 'skipped':
-            return `Skipped: ${decision.skipReason ?? ''}`;
-        case 'snoozed':
-            return 'Reminder set for tomorrow';
-        case 'open':
-            return 'Open';
-    }
 }
