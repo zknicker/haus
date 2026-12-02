@@ -18,6 +18,7 @@ export const deleteAgentProcedure = memberProcedure
             }
             publishRealtime(result.taskEvents);
             publishRealtime(result.crew.events);
+            publishRealtime(result.decisionEvents);
             announceTaskSessions(
                 { invocations: ctx.invocations, runner: ctx.runnerLink },
                 result.crew.sessions

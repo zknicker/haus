@@ -2,6 +2,7 @@ import type { ChannelDeleteReceipt, ChannelLifecycleReceipt } from '@haus/api';
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import type { AttachmentRoot } from '../attachments/attachment-root.ts';
+import { closeOpenDecisions } from '../decisions/close-open-decisions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable, chatsTable } from '../postgres/schema.ts';
 import { refuseProjectWithHomeAgents } from '../projects/project-homes.ts';
@@ -39,7 +40,7 @@ export async function archiveChannel(
     db: HausDatabase,
     member: HausUser | null,
     input: { chatId: string; serverId: string }
-): Promise<LifecycleResult<ChannelLifecycleReceipt>> {
+): Promise<LifecycleResult<ChannelLifecycleReceipt> & { decisionEvents: PreparedRealtimeEvent[] }> {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         await requireOperator(tx, member, input.serverId);
@@ -48,6 +49,7 @@ export async function archiveChannel(
         if (channel.archivedAt) {
             return {
                 event: null,
+                decisionEvents: [],
                 receipt: {
                     archivedAt: channel.archivedAt.toISOString(),
                     chatId: channel.id,
@@ -62,8 +64,13 @@ export async function archiveChannel(
             .set({ archivedAt, archivedByUserId: member?.id ?? null })
             .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)));
         await discardQueuedChannelWork(tx, input);
+        const decisionEvents = await closeOpenDecisions(tx, input.serverId, {
+            chatIds: [channel.id],
+            reason: 'source_closed',
+        });
         const event = prepareLifecycleEvent(input, 'archived');
         return {
+            decisionEvents,
             event,
             receipt: {
                 archivedAt: archivedAt.toISOString(),
@@ -131,8 +138,16 @@ export async function deleteChannel(
             .set({ deletedAt, deletedByUserId: member?.id ?? null })
             .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)));
         await discardQueuedChannelWork(tx, input);
+        const decisionEvents = await closeOpenDecisions(tx, input.serverId, {
+            chatIds: await readChannelChatIds(tx, input),
+            reason: 'source_closed',
+        });
         return {
-            events: [prepareLifecycleEvent(input, 'deleted'), ...archived.events],
+            events: [
+                prepareLifecycleEvent(input, 'deleted'),
+                ...archived.events,
+                ...decisionEvents,
+            ],
             tasks: archived,
         };
     });

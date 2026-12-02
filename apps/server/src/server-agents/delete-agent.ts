@@ -2,6 +2,7 @@ import type { DeleteAgentInput } from '@haus/api';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { clearClaimAssignments } from '../claims/clear-claim-assignments.ts';
+import { closeOpenDecisions } from '../decisions/close-open-decisions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentDeliveryTable,
@@ -30,6 +31,7 @@ export async function deleteAgent(
     claimEvents: PreparedRealtimeEvent[];
     computerId: string;
     crew: Awaited<ReturnType<typeof archiveCrew>>;
+    decisionEvents: PreparedRealtimeEvent[];
     taskEvents: PreparedRealtimeEvent[];
 }> {
     return await db.transaction(async (tx) => {
@@ -117,6 +119,10 @@ export async function deleteAgent(
         });
         await tx.delete(agentDeliveryTable).where(owner);
         const claimEvents = await clearClaimAssignments(tx, input.serverId, agent.id);
+        const decisionEvents = await closeOpenDecisions(tx, input.serverId, {
+            askerAgentId: agent.id,
+            reason: 'asker_retired',
+        });
         await tx
             .update(agentsTable)
             .set({
@@ -136,6 +142,7 @@ export async function deleteAgent(
             claimEvents,
             computerId: agent.computerId,
             crew,
+            decisionEvents,
             taskEvents: reminderTaskEvents,
         };
     });
