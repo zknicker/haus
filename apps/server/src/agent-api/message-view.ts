@@ -16,7 +16,7 @@ import { readCreatedAgentsForMessages } from '../server-agents/agent-created-sha
 import { taskTargetForChat } from '../tasks/task-chat.ts';
 import { readMessageTaskLinks } from '../tasks/task-reference-links.ts';
 import { readMessageReactions } from './message-reactions.ts';
-import { agentMessageBodies } from './message-view-bodies.ts';
+import { agentMessageBodies, readAgentMessageDecisions } from './message-view-bodies.ts';
 import { formatCaptainTarget } from './resolve-target.ts';
 
 export interface MessageRow {
@@ -58,6 +58,7 @@ export async function toAgentMessages(
     // against the Server row lock its own transaction already held.
     const claimsByMessage = await listMessageClaimMap(db, serverId, messageIds);
     const createdAgentByMessage = await readCreatedAgentsForMessages(db, serverId, messageIds);
+    const decisionByMessage = await readAgentMessageDecisions(db, serverId, messageIds);
     const agentIds = [
         ...new Set(
             rows
@@ -150,7 +151,7 @@ export async function toAgentMessages(
                 task_id: link.taskId,
                 text: link.text,
             })),
-            ...agentMessageBodies({ createdAgent }),
+            ...agentMessageBodies({ createdAgent, decision: decisionByMessage.get(row.id) }),
             ...(claim
                 ? {
                       claim: {
