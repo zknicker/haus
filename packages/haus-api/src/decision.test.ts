@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { parse } from 'yaml';
+import { chatMessageReplyReferenceSchema } from './chat-message-context.ts';
 import {
     agentDecisionCreateInputSchema,
     agentDecisionCreateReceiptSchema,
@@ -155,6 +156,31 @@ describe('Decision contract', () => {
         expect(validate('MessageDecision', view)).toBe(true);
         expect(validate('MessageDecision', { ...view, status: 'skipped' })).toBe(false);
         expect(validate('MessageDecision', { ...view, description: 'extra' })).toBe(false);
+    });
+
+    it('quotes a Decision question in the inline-reply reference', () => {
+        const reference = {
+            author: { agentId: 'agt_orbit', kind: 'agent' as const },
+            content: '[@Ada](user://usr_ada) Roll back the hoodie price?',
+            createdAt: open.createdAt,
+            decision: { question: open.question },
+            id: open.messageId,
+            sequence: 3,
+        };
+        expect(chatMessageReplyReferenceSchema.parse(reference)).toEqual(reference);
+        const { decision: _decision, ...plain } = reference;
+        expect(chatMessageReplyReferenceSchema.parse(plain)).toEqual(plain);
+        expect(() =>
+            chatMessageReplyReferenceSchema.parse({ ...reference, decision: { question: '' } })
+        ).toThrow();
+        expect(validate('ChatMessageReplyReference', reference)).toBe(true);
+        expect(validate('ChatMessageReplyReference', plain)).toBe(true);
+        expect(
+            validate('ChatMessageReplyReference', {
+                ...reference,
+                decision: { question: open.question, status: 'open' },
+            })
+        ).toBe(false);
     });
 
     it('answers with one option or free text, never both', () => {

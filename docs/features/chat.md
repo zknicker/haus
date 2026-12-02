@@ -19,7 +19,8 @@ and [Agent Inbox](../../specs/inbox.md).
 
 * **Inline replies.** Reply references a message while keeping the response in the channel or DM.
   The composer shows the selected parent and a cancel action; the sent reference opens that parent
-  in history. A reply that directly follows its author's own reply to the same parent drops the
+  in history. A reference to a Decision Message carries the Decision's `question`, so the quote
+  reads "Decision · question" instead of the mention-led Markdown fallback. A reply that directly follows its author's own reply to the same parent drops the
   repeated reference, so an acknowledgment and its follow-up read as one answer; it is still a
   reply everywhere else. Agent attention follows the
   reply chain: the request's claimant receives follow-ups even when the human replies to their own request.

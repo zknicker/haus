@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { OpenDecision } from '@haus/api';
 import { renderWithTrpc } from '../../test-support/trpc-test-provider.tsx';
 import { DecisionStack } from './decision-stack.tsx';
+import { inboxSelectedId } from './decisions-inbox.tsx';
+import { inboxDecisionRoute } from './inbox-decision-link.ts';
 import { mergeInboxDecisions } from './use-inbox-decisions.ts';
 
 const serverId = 'srv_1';
@@ -27,6 +29,16 @@ describe('Inbox Decisions', () => {
             new Map([['dcs_a', 'Your answer didn’t send. Try again.']])
         );
         expect(merged[0]?.feedback).toBe('Your answer didn’t send. Try again.');
+    });
+
+    test('a link selects its Decision while shown, else the first open one', () => {
+        const first = entry('dcs_a', '2026-12-02T09:00:00.000Z', 'Merge the fix?');
+        const second = entry('dcs_b', '2026-12-02T10:00:00.000Z', 'Raise the budget?');
+        const shown = mergeInboxDecisions([first, second], new Map(), new Map());
+        expect(inboxDecisionRoute('acme', 'dcs_b')).toBe('/s/acme/inbox?d=dcs_b');
+        expect(inboxSelectedId(shown, 'dcs_b')).toBe('dcs_b');
+        expect(inboxSelectedId(shown, 'dcs_gone')).toBe('dcs_a');
+        expect(inboxSelectedId([], 'dcs_gone')).toBeNull();
     });
 
     test('renders open cards with their options and answered ones as one line', () => {

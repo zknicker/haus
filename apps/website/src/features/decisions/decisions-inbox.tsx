@@ -1,24 +1,26 @@
 import type { DecisionAnswer, OpenDecision } from '@haus/api';
 import * as React from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { serverChatMessageRoute, taskRoute } from '../servers/server-routes.ts';
 import { PageColumn } from '../shell/page-column.tsx';
 import { DecisionChecklist } from './decision-checklist.tsx';
 import { DecisionGreeting } from './decision-greeting.tsx';
 import { DecisionStack } from './decision-stack.tsx';
+import { linkedDecisionParam } from './inbox-decision-link.ts';
 import { useCardScroll } from './use-card-scroll.ts';
 import { useDecisionKeys } from './use-decision-keys.ts';
-import { useInboxDecisions } from './use-inbox-decisions.ts';
+import { type InboxDecision, useInboxDecisions } from './use-inbox-decisions.ts';
+import { useLinkedDecision } from './use-linked-decision.ts';
 
 export function DecisionsInbox({ serverId }: { serverId: string }) {
     const { slug = '' } = useParams();
+    const [params] = useSearchParams();
+    const linkedId = params.get(linkedDecisionParam);
     const { answer, decisions } = useInboxDecisions(serverId);
     const shown = decisions ?? [];
     const open = shown.filter((item) => item.outcome === null);
-    const [chosenId, setSelectedId] = React.useState<string | null>(null);
-    const selectedId = shown.some((item) => item.entry.decision.id === chosenId)
-        ? chosenId
-        : (open[0]?.entry.decision.id ?? null);
+    const [chosenId, setSelectedId] = React.useState(linkedId);
+    const selectedId = inboxSelectedId(shown, chosenId);
     const selected = shown.find((item) => item.entry.decision.id === selectedId);
     const { pageRef, scrollToCard } = useCardScroll(setSelectedId);
 
@@ -26,6 +28,11 @@ export function DecisionsInbox({ serverId }: { serverId: string }) {
         setSelectedId(id);
         scrollToCard(id);
     };
+    useLinkedDecision({
+        decisionIds: decisions?.map((item) => item.entry.decision.id),
+        land: select,
+        linkedId,
+    });
     const answerDecision = (entry: OpenDecision, value: DecisionAnswer) => {
         const index = open.findIndex((item) => item.entry.decision.id === entry.decision.id);
         setSelectedId((open[index + 1] ?? open[index - 1])?.entry.decision.id ?? null);
@@ -82,6 +89,12 @@ export function DecisionsInbox({ serverId }: { serverId: string }) {
             </PageColumn>
         </div>
     );
+}
+
+export function inboxSelectedId(shown: readonly InboxDecision[], chosenId: string | null) {
+    return shown.some((item) => item.entry.decision.id === chosenId)
+        ? chosenId
+        : (shown.find((item) => item.outcome === null)?.entry.decision.id ?? null);
 }
 
 function decisionChatHref(slug: string, { decision, source }: OpenDecision) {

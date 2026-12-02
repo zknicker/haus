@@ -35,6 +35,34 @@ test('selecting a reply keeps the direct parent and existing chain root', () => 
     expect(target.root).toBe(root);
 });
 
+test('selecting a Decision carries its question for the reply banner', () => {
+    const decision: ChatMessage = {
+        ...message('msg_decision', 3),
+        body: {
+            decision: {
+                addresseeUserId: 'usr_inline',
+                askerAgentId: 'agt_orbit',
+                chatId: 'cht_inline',
+                createdAt: '2026-08-22T12:00:00.000Z',
+                dueAt: null,
+                evidence: 'ROAS fell after the change.',
+                id: 'dcs_1234567890abcdef',
+                messageId: 'msg_decision',
+                options: ['Roll back', 'Hold'],
+                question: 'Roll back the price?',
+                recommendedIndex: 0,
+                status: 'open',
+            },
+            kind: 'decision',
+        },
+    };
+
+    expect(toChatInlineReplyTarget(decision).parent.decision).toEqual({
+        question: 'Roll back the price?',
+    });
+    expect(toChatInlineReplyTarget(message('msg_plain', 4)).parent).not.toHaveProperty('decision');
+});
+
 test('inline reply sends only the selected parent id and clears after success', async () => {
     updateChatDraftContent(draftKey, 'A response');
     const target = toChatInlineReplyTarget(message('msg_parent', 2));

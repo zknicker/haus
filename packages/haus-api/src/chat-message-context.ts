@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
+import { decisionQuestionSchema } from './decision-shared.ts';
 
 export const chatMessageAuthorSchema = z.discriminatedUnion('kind', [
     z
@@ -44,6 +45,8 @@ export const chatMessageReplyReferenceSchema = z
         author: chatMessageAuthorSchema,
         content: z.string().max(280),
         createdAt: timestampSchema,
+        /** Present when the referenced Message is a Decision, so previews quote its question. */
+        decision: z.object({ question: decisionQuestionSchema }).strict().optional(),
         id: idSchema,
         sequence: z.number().int().positive(),
     })

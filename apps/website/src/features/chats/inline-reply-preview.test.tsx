@@ -35,3 +35,22 @@ test('inline reply preview exposes the quoted parent and jump label', () => {
     expect(markup).toContain('data-turn-context-elbow');
     expect(markup).toContain('border-separator');
 });
+
+test('a reply to a Decision quotes its question, not the mention fallback', () => {
+    const markup = renderToStaticMarkup(
+        <InlineReplyPreview
+            onPress={() => undefined}
+            reference={{
+                author: { agentId: 'agt_orbit', kind: 'agent' },
+                content: '[@Zach](user://usr_zach) Roll back the hoodie price?',
+                createdAt: '2026-08-22T12:00:00.000Z',
+                decision: { question: 'Roll back the hoodie price?' },
+                id: 'msg_decision',
+                sequence: 5,
+            }}
+        />
+    );
+
+    expect(markup).toContain('Decision · Roll back the hoodie price?');
+    expect(markup).not.toContain('@Zach');
+});

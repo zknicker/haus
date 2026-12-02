@@ -2343,6 +2343,10 @@ export interface components {
             author: components["schemas"]["ChatMessageReplyAuthor"];
             content: string;
             createdAt: components["schemas"]["Timestamp"];
+            /** @description Present when the referenced Message is a Decision. */
+            decision?: {
+                question: string;
+            };
         };
         ChatMessageReply: {
             parentMessageId: components["schemas"]["MessageId"];

@@ -1,5 +1,6 @@
 import type { Agent, Chat, ChatMessage, MessageNotificationReason } from '@haus/api';
 import { messagePreviewLine } from '../chats/message-preview-line.ts';
+import { inboxDecisionRoute } from '../decisions/inbox-decision-link.ts';
 import type { HumanDirectory } from '../servers/human-identity.ts';
 import { serverChatRoute } from '../servers/server-routes.ts';
 import type { MessageNotificationText } from './message-notifier.ts';
@@ -13,20 +14,28 @@ export interface MessageNotificationNames {
 /**
  * A notification's text: the author, then where they wrote when it is not
  * their DM with you (`#channel`), and the message flattened to one line.
- * Pressing it opens the conversation.
+ * Pressing it opens the conversation, or the Inbox on an open Decision asked of this reader.
  */
 export function messageNotificationText(input: {
     chatId: string;
-    message: Pick<ChatMessage, 'author' | 'content'>;
+    message: Pick<ChatMessage, 'author' | 'body' | 'content'>;
     names: MessageNotificationNames;
     reason: MessageNotificationReason;
     slug: string;
+    viewerUserId: string;
 }): MessageNotificationText {
     const author = messageAuthorName(input.message, input.names);
     const place = messagePlace(input);
+    const { body } = input.message;
+    const answerable =
+        body.kind === 'decision' &&
+        body.decision.status === 'open' &&
+        body.decision.addresseeUserId === input.viewerUserId;
     return {
         body: messagePreviewLine(input.message.content),
-        path: serverChatRoute(input.slug, input.chatId),
+        path: answerable
+            ? inboxDecisionRoute(input.slug, body.decision.id)
+            : serverChatRoute(input.slug, input.chatId),
         title: place ? `${author} in ${place}` : author,
     };
 }

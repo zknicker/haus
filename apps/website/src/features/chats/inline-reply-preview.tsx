@@ -64,7 +64,7 @@ export function InlineReplyPreview({
     reference: TranscriptReplyReference;
 }) {
     const author = replyAuthorName(reference.author);
-    const excerpt = messagePreviewLine(reference.content) || 'Attachment';
+    const excerpt = replyReferenceExcerpt(reference);
     return (
         <TurnContextLine>
             <button
@@ -92,6 +92,16 @@ export function InlineReplyPreview({
             </button>
         </TurnContextLine>
     );
+}
+
+/** A Decision quotes its question, not the Markdown fallback that opens with the mention. */
+export function replyReferenceExcerpt(
+    reference: Pick<TranscriptReplyReference, 'content' | 'decision'>
+) {
+    if (reference.decision) {
+        return `Decision · ${reference.decision.question}`;
+    }
+    return messagePreviewLine(reference.content) || 'Attachment';
 }
 
 export function replyAuthorName(author: TranscriptReplyReference['author']) {

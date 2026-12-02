@@ -3763,6 +3763,13 @@ components:
           maxLength: 280
         createdAt:
           $ref: '#/components/schemas/Timestamp'
+        decision:
+          description: Present when the referenced Message is a Decision.
+          type: object
+          additionalProperties: false
+          required: [question]
+          properties:
+            question: { type: string, minLength: 1, maxLength: 80, pattern: '^[^\r\n]+$' }
     ChatMessageReply:
       type: object
       additionalProperties: false

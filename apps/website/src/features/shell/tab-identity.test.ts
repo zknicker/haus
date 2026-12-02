@@ -47,7 +47,7 @@ test('app paths parse to the page they show', () => {
         kind: 'settings',
         page: 'members',
     });
-    expect(parseTabPage(app('/s/acme/inbox'))).toEqual({ kind: 'home' });
+    expect(parseTabPage(app('/s/acme/inbox'))).toEqual({ kind: 'inbox' });
     expect(parseTabPage(app('/s/acme/artifacts'))).toEqual({
         kind: 'section',
         section: 'artifacts',
@@ -174,6 +174,12 @@ test('the Server root is Home', () => {
     const home = { label: 'Home', mark: { glyph: 'home', kind: 'glyph' }, place: null };
     expect(resolveTabIdentity(parseTabPage(app('/s/acme')), records)).toEqual(home);
     expect(resolveTabIdentity(parseTabPage(app('/s/acme/')), records)).toEqual(home);
+});
+
+test('the Inbox is its own tab page, not Home', () => {
+    const inbox = { label: 'Inbox', mark: { glyph: 'inbox', kind: 'glyph' }, place: null };
+    expect(resolveTabIdentity(parseTabPage(app('/s/acme/inbox')), records)).toEqual(inbox);
+    expect(resolveTabIdentity(parseTabPage(app('/s/acme/inbox?d=dcs_1')), records)).toEqual(inbox);
 });
 
 test('a Settings tab is named for the page it shows', () => {

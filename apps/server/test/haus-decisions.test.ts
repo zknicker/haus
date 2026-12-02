@@ -45,7 +45,10 @@ test('an option answer posts a decision-reply inline reply, closes it, and wakes
         body: { kind: 'decision-reply', reply: { decisionId: decision.id, optionIndex: 1 } },
         chatId: place.channelId,
         content: options[1],
-        reply: { parentMessageId: decision.messageId },
+        reply: {
+            parent: { decision: { question: 'Roll back the hoodie price?' } },
+            parentMessageId: decision.messageId,
+        },
     });
     expect(await readDecision(decision.id)).toEqual({
         answer_option_index: 1,
@@ -139,7 +142,7 @@ test('an answer racing a withdraw: exactly one closes the Decision', async () =>
 
 test('a plain inline reply leaves the Decision open', async () => {
     const decision = await seedDecision(place, place.channelId, place.askerId);
-    await owner.trpc.chat.send.mutate({
+    const { message } = await owner.trpc.chat.send.mutate({
         chatId: place.channelId,
         content: options[0] ?? '',
         nonce: createOpaqueId('n'),
@@ -147,6 +150,17 @@ test('a plain inline reply leaves the Decision open', async () => {
         serverId: place.serverId,
     });
     expect(await readDecision(decision.id)).toMatchObject({ status: 'open' });
+    const reply = await owner.trpc.chat.send.mutate({
+        chatId: place.channelId,
+        content: 'And one more thing',
+        nonce: createOpaqueId('n'),
+        replyToMessageId: message.id,
+        serverId: place.serverId,
+    });
+    expect(reply.message.reply?.parent).not.toHaveProperty('decision');
+    expect(reply.message.reply?.root.decision).toEqual({
+        question: 'Roll back the hoodie price?',
+    });
 });
 
 test('listOpen lists the viewer’s open Decisions in visible chats, oldest first', async () => {
