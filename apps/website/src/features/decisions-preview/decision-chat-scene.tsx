@@ -28,6 +28,7 @@ export function DecisionChatScene({
 }) {
     const blippy = useDecisionCaptain('Blippy');
     const blippyId = blippy.id ?? 'blippy';
+    const awaitingAnswer = state.kind === 'open' && viewer === 'zach';
     const rows = React.useMemo(
         () => chatSceneRows({ blippyAvatar: blippy.avatarUrl, blippyId, state }),
         [blippy.avatarUrl, blippyId, state]
@@ -47,9 +48,11 @@ export function DecisionChatScene({
                         <div className="pt-2">
                             <DecisionChatCard
                                 addressee="Zach"
+                                captainAvatar={blippy.avatarUrl}
                                 decision={decision}
                                 isAddressee={viewer === 'zach'}
                                 onAnswer={(answer) => onStateChange({ answer, kind: 'answered' })}
+                                onSomethingElse={focusComposer}
                                 state={state}
                             />
                         </div>
@@ -68,10 +71,19 @@ export function DecisionChatScene({
                 <div className="relative flex min-w-0 flex-1 flex-col">
                     <ChatFooterSurface
                         footer={
-                            <div className="mx-auto w-full max-w-3xl px-5 pb-4">
+                            <div
+                                className="mx-auto w-full max-w-3xl px-5 pb-4"
+                                data-scene-composer=""
+                            >
                                 <DecisionReply
-                                    onSend={() => undefined}
-                                    placeholder="Message #shop"
+                                    onSend={(answer) =>
+                                        awaitingAnswer
+                                            ? onStateChange({ answer, kind: 'answered' })
+                                            : undefined
+                                    }
+                                    placeholder={
+                                        awaitingAnswer ? 'Type your answer' : 'Message #shop'
+                                    }
                                 />
                             </div>
                         }
@@ -91,6 +103,12 @@ export function DecisionChatScene({
             </div>
         </MessageScrollerProvider>
     );
+}
+
+function focusComposer() {
+    document
+        .querySelector<HTMLElement>('[data-scene-composer] [data-slot="prompt-input-textarea"]')
+        ?.focus();
 }
 
 function sceneProfile(
