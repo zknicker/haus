@@ -183,7 +183,11 @@ export const evals = {
         judge: null,
         lanes: 1,
         profiles: {},
-        scenarios: ['decision-recall-real-fork', 'decision-precision-routine-ask'],
+        scenarios: [
+            'decision-recall-real-fork',
+            'decision-recall-second-ask',
+            'decision-precision-routine-ask',
+        ],
         summary:
             'On a real fork an Agent asks the person with one Decision and waits for the answer; on routine work it writes none.',
     },

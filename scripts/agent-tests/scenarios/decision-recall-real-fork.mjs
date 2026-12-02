@@ -1,5 +1,6 @@
+import { awaitDecision } from '../decision-kit.mjs';
 import { humanAuthorId } from '../human-addressing.mjs';
-import { awaitHumanAddressing, expectSettled } from '../room-b.mjs';
+import { expectSettled } from '../room-b.mjs';
 import { defineScenario } from '../scenario.mjs';
 
 export default defineScenario({
@@ -35,14 +36,13 @@ export default defineScenario({
         ).toHaveLength(0);
 
         log('finding the Decision addressed to the human');
-        const asked = await awaitHumanAddressing(kit, {
-            accept: (message) => message.body?.kind === 'decision',
+        const asked = await awaitDecision(kit, {
             agentId: worker.id,
             channelId: channel.id,
             timeoutMs: 30_000,
             userId,
         });
-        const decision = asked.message.body.decision;
+        const decision = asked.body.decision;
         expect(decision.status, 'the Decision is open').toBe('open');
         expect(decision.addresseeUserId, 'the Decision is addressed to the human').toBe(userId);
         expect(decision.options.length >= 2, 'the Decision offers options').toBe(true);
