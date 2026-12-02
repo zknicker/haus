@@ -1,6 +1,6 @@
 import Foundation
 
-/// One question an Agent put to one named person (ADR 0065,
+/// One question an Agent put to one named person (ADR 0066,
 /// specs/decisions.md), anchored to its Message. Each status carries exactly
 /// the facts that status has; nothing reopens.
 public struct Decision: Codable, Identifiable, Sendable, Equatable {
@@ -145,7 +145,7 @@ public enum DecisionStatus: Sendable, Equatable {
     case closed(reason: DecisionCloseReason, closedAt: Date)
 }
 
-/// Why the Server closed a Decision on its own (ADR 0065 rule 5).
+/// Why the Server closed a Decision on its own (ADR 0066 rule 5).
 public enum DecisionCloseReason: String, Codable, Sendable, Equatable {
     case addresseeLeft = "addressee_left"
     case askerRetired = "asker_retired"

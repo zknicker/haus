@@ -1,7 +1,7 @@
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Button, Dropdown, Label } from '@heroui/react';
 import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useProjects } from '../../../hooks/projects/use-projects.ts';
@@ -15,11 +15,15 @@ import type { ConnectionSignIn } from '../mcp/use-connection-sign-in.ts';
 import { type GithubConnectionState, githubConnectionRow } from './github-connection-state.ts';
 
 export function GithubConnectionSection({
+    action,
+    canManage,
     onRetry,
     serverId,
     signIn,
     state,
 }: {
+    action: ReactNode;
+    canManage: boolean;
     onRetry: () => void;
     serverId: string;
     signIn: ConnectionSignIn;
@@ -30,10 +34,15 @@ export function GithubConnectionSection({
     }
     const row = githubConnectionRow(state);
     return (
-        <ConnectionSection title="Connection">
+        <ConnectionSection action={action} title="Account">
             <ItemCardGroup>
                 {state.kind === 'connected' ? (
-                    <ConnectedRow serverId={serverId} signIn={signIn} state={state} />
+                    <ConnectedRow
+                        canManage={canManage}
+                        serverId={serverId}
+                        signIn={signIn}
+                        state={state}
+                    />
                 ) : (
                     <ItemCard>
                         <ItemCard.Content>
@@ -41,14 +50,16 @@ export function GithubConnectionSection({
                             <ItemCard.Description>{row.status}</ItemCard.Description>
                             <SettingsRowError>{signIn.retryMessage}</SettingsRowError>
                         </ItemCard.Content>
-                        <ItemCard.Action>
-                            <SetupButton
-                                onRetry={onRetry}
-                                serverId={serverId}
-                                signIn={signIn}
-                                state={state}
-                            />
-                        </ItemCard.Action>
+                        {canManage || state.kind === 'error' ? (
+                            <ItemCard.Action>
+                                <SetupButton
+                                    onRetry={onRetry}
+                                    serverId={serverId}
+                                    signIn={signIn}
+                                    state={state}
+                                />
+                            </ItemCard.Action>
+                        ) : null}
                     </ItemCard>
                 )}
             </ItemCardGroup>
@@ -98,8 +109,9 @@ function SetupButton({
                     )
                 }
                 size="sm"
+                variant="secondary"
             >
-                Connect GitHub
+                Connect
             </Button>
         );
     }
@@ -109,6 +121,7 @@ function SetupButton({
             isPending={signIn.starting || state.kind === 'connecting'}
             onPress={() => signIn.begin(toConnectionView(connection))}
             size="sm"
+            variant="secondary"
         >
             Sign in
         </Button>
@@ -116,10 +129,12 @@ function SetupButton({
 }
 
 function ConnectedRow({
+    canManage,
     serverId,
     signIn,
     state,
 }: {
+    canManage: boolean;
     serverId: string;
     signIn: ConnectionSignIn;
     state: Extract<GithubConnectionState, { kind: 'connected' }>;
@@ -136,43 +151,44 @@ function ConnectedRow({
                 <EntityAvatar name={row.title} size="sm" />
                 <ItemCard.Content>
                     <ItemCard.Title title={row.title}>{row.title}</ItemCard.Title>
-                    <ItemCard.Description>{row.status}</ItemCard.Description>
                     <SettingsRowError>
                         {disconnect.error?.message ?? signIn.retryMessage}
                     </SettingsRowError>
                 </ItemCard.Content>
-                <ItemCard.Action>
-                    <Dropdown>
-                        <Button
-                            aria-label="GitHub account actions"
-                            isIconOnly
-                            isPending={disconnect.isPending || signIn.starting}
-                            size="sm"
-                            variant="ghost"
-                        >
-                            <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
-                        </Button>
-                        <Dropdown.Popover placement="bottom end">
-                            <Dropdown.Menu>
-                                <Dropdown.Item
-                                    id="reconnect"
-                                    onAction={() => signIn.begin(view)}
-                                    textValue="Sign in again"
-                                >
-                                    <Label>Sign in again</Label>
-                                </Dropdown.Item>
-                                <Dropdown.Item
-                                    id="disconnect"
-                                    onAction={() => setConfirming(true)}
-                                    textValue="Disconnect"
-                                    variant="danger"
-                                >
-                                    <Label>Disconnect</Label>
-                                </Dropdown.Item>
-                            </Dropdown.Menu>
-                        </Dropdown.Popover>
-                    </Dropdown>
-                </ItemCard.Action>
+                {canManage ? (
+                    <ItemCard.Action>
+                        <Dropdown>
+                            <Button
+                                aria-label="GitHub account actions"
+                                isIconOnly
+                                isPending={disconnect.isPending || signIn.starting}
+                                size="sm"
+                                variant="ghost"
+                            >
+                                <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
+                            </Button>
+                            <Dropdown.Popover placement="bottom end">
+                                <Dropdown.Menu>
+                                    <Dropdown.Item
+                                        id="reconnect"
+                                        onAction={() => signIn.begin(view)}
+                                        textValue="Sign in again"
+                                    >
+                                        <Label>Sign in again</Label>
+                                    </Dropdown.Item>
+                                    <Dropdown.Item
+                                        id="disconnect"
+                                        onAction={() => setConfirming(true)}
+                                        textValue="Disconnect GitHub"
+                                        variant="danger"
+                                    >
+                                        <Label>Disconnect GitHub</Label>
+                                    </Dropdown.Item>
+                                </Dropdown.Menu>
+                            </Dropdown.Popover>
+                        </Dropdown>
+                    </ItemCard.Action>
+                ) : null}
             </ItemCard>
             <ConnectionDestructiveDialog
                 action={confirming ? 'disconnect' : null}

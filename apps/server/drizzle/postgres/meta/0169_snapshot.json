@@ -1,5 +1,5 @@
 {
-  "id": "90a055eb-aeab-473b-8975-18cbe124727a",
+  "id": "6cff1e10-314e-45f5-99f7-163889a5a226",
   "prevId": "7c01ff14-4236-4732-a24c-ed141cc09d4d",
   "version": "7",
   "dialect": "postgresql",
@@ -5651,7 +5651,7 @@
         },
         "chat_messages_body_kind": {
           "name": "chat_messages_body_kind",
-          "value": "\"chat_messages\".\"body_kind\" in ('text', 'agent-created', 'decision', 'decision-reply')"
+          "value": "\"chat_messages\".\"body_kind\" in ('text', 'agent-created')"
         },
         "chat_messages_author_shape": {
           "name": "chat_messages_author_shape",
@@ -7558,271 +7558,6 @@
         "computers_update_phase": {
           "name": "computers_update_phase",
           "value": "\"computers\".\"update_phase\" in ('idle', 'checking', 'available', 'requested', 'downloading', 'verifying', 'installing', 'waiting-for-agents', 'restarting', 'complete', 'failed')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.decisions": {
-      "name": "decisions",
-      "schema": "",
-      "columns": {
-        "addressee_user_id": {
-          "name": "addressee_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "answer_option_index": {
-          "name": "answer_option_index",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asker_agent_id": {
-          "name": "asker_agent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "chat_id": {
-          "name": "chat_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "close_message_id": {
-          "name": "close_message_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "close_reason": {
-          "name": "close_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "due_at": {
-          "name": "due_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "evidence": {
-          "name": "evidence",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "message_id": {
-          "name": "message_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "options": {
-          "name": "options",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "question": {
-          "name": "question",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recommended_index": {
-          "name": "recommended_index",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "server_id": {
-          "name": "server_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'open'"
-        }
-      },
-      "indexes": {
-        "decisions_addressee_open_idx": {
-          "name": "decisions_addressee_open_idx",
-          "columns": [
-            {
-              "expression": "server_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "addressee_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"decisions\".\"status\" = 'open'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "decisions_message_fk": {
-          "name": "decisions_message_fk",
-          "tableFrom": "decisions",
-          "tableTo": "chat_messages",
-          "columnsFrom": [
-            "server_id",
-            "chat_id",
-            "message_id"
-          ],
-          "columnsTo": [
-            "server_id",
-            "chat_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "decisions_close_message_fk": {
-          "name": "decisions_close_message_fk",
-          "tableFrom": "decisions",
-          "tableTo": "chat_messages",
-          "columnsFrom": [
-            "server_id",
-            "chat_id",
-            "close_message_id"
-          ],
-          "columnsTo": [
-            "server_id",
-            "chat_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "decisions_asker_agent_fk": {
-          "name": "decisions_asker_agent_fk",
-          "tableFrom": "decisions",
-          "tableTo": "agents",
-          "columnsFrom": [
-            "server_id",
-            "asker_agent_id"
-          ],
-          "columnsTo": [
-            "server_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "decisions_addressee_membership_fk": {
-          "name": "decisions_addressee_membership_fk",
-          "tableFrom": "decisions",
-          "tableTo": "server_memberships",
-          "columnsFrom": [
-            "server_id",
-            "addressee_user_id"
-          ],
-          "columnsTo": [
-            "server_id",
-            "user_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "decisions_server_id_key": {
-          "name": "decisions_server_id_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "server_id",
-            "id"
-          ]
-        },
-        "decisions_message_key": {
-          "name": "decisions_message_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "server_id",
-            "message_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "decisions_id_shape": {
-          "name": "decisions_id_shape",
-          "value": "\"decisions\".\"id\" ~ '^dcs_[A-Za-z0-9_-]{16}$'"
-        },
-        "decisions_status": {
-          "name": "decisions_status",
-          "value": "\"decisions\".\"status\" in ('open', 'answered', 'withdrawn', 'closed')"
-        },
-        "decisions_close_reason": {
-          "name": "decisions_close_reason",
-          "value": "\"decisions\".\"close_reason\" is null or \"decisions\".\"close_reason\" in ('addressee_left', 'asker_retired', 'source_closed')"
-        },
-        "decisions_question_length": {
-          "name": "decisions_question_length",
-          "value": "char_length(\"decisions\".\"question\") between 1 and 80"
-        },
-        "decisions_evidence_length": {
-          "name": "decisions_evidence_length",
-          "value": "char_length(\"decisions\".\"evidence\") between 1 and 280"
-        },
-        "decisions_options_shape": {
-          "name": "decisions_options_shape",
-          "value": "cardinality(\"decisions\".\"options\") between 2 and 4\n                and array_position(\"decisions\".\"options\", null) is null"
-        },
-        "decisions_recommended_index": {
-          "name": "decisions_recommended_index",
-          "value": "\"decisions\".\"recommended_index\" >= 0 and \"decisions\".\"recommended_index\" < cardinality(\"decisions\".\"options\")"
-        },
-        "decisions_answer_option_index": {
-          "name": "decisions_answer_option_index",
-          "value": "\"decisions\".\"answer_option_index\" is null or (\n                \"decisions\".\"answer_option_index\" >= 0\n                and \"decisions\".\"answer_option_index\" < cardinality(\"decisions\".\"options\")\n            )"
-        },
-        "decisions_close_shape": {
-          "name": "decisions_close_shape",
-          "value": "(\"decisions\".\"closed_at\" is null) = (\"decisions\".\"status\" = 'open')\n                and (\"decisions\".\"close_reason\" is not null) = (\"decisions\".\"status\" = 'closed')\n                and (\"decisions\".\"close_message_id\" is not null) = (\"decisions\".\"status\" = 'answered')\n                and (\"decisions\".\"answer_option_index\" is null or \"decisions\".\"status\" = 'answered')"
         }
       },
       "isRLSEnabled": false
@@ -14246,6 +13981,167 @@
         "task_pull_requests_repository": {
           "name": "task_pull_requests_repository",
           "value": "char_length(\"task_pull_requests\".\"repository\") between 3 and 300 and \"task_pull_requests\".\"repository\" like '%/%'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.task_start_drafts": {
+      "name": "task_start_drafts",
+      "schema": "",
+      "columns": {
+        "agent_id": {
+          "name": "agent_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "brief": {
+          "name": "brief",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chat_id": {
+          "name": "chat_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "issue": {
+          "name": "issue",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "machine": {
+          "name": "machine",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origin_message_id": {
+          "name": "origin_message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repo": {
+          "name": "repo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repo_ref": {
+          "name": "repo_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "server_id": {
+          "name": "server_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "session_generation": {
+          "name": "session_generation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "task_start_drafts_agent_fk": {
+          "name": "task_start_drafts_agent_fk",
+          "tableFrom": "task_start_drafts",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "server_id",
+            "agent_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "task_start_drafts_chat_fk": {
+          "name": "task_start_drafts_chat_fk",
+          "tableFrom": "task_start_drafts",
+          "tableTo": "chats",
+          "columnsFrom": [
+            "server_id",
+            "chat_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "task_start_drafts_origin_fk": {
+          "name": "task_start_drafts_origin_fk",
+          "tableFrom": "task_start_drafts",
+          "tableTo": "chat_messages",
+          "columnsFrom": [
+            "server_id",
+            "chat_id",
+            "origin_message_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "chat_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "task_start_drafts_server_id_agent_id_session_generation_chat_id_pk": {
+          "name": "task_start_drafts_server_id_agent_id_session_generation_chat_id_pk",
+          "columns": [
+            "server_id",
+            "agent_id",
+            "session_generation",
+            "chat_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "task_start_drafts_shape": {
+          "name": "task_start_drafts_shape",
+          "value": "\"task_start_drafts\".\"session_generation\" > 0 and (\"task_start_drafts\".\"repo_ref\" is null or \"task_start_drafts\".\"repo\" is not null)"
         }
       },
       "isRLSEnabled": false

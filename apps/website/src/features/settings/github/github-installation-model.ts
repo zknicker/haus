@@ -21,28 +21,19 @@ export function githubCandidateDescription(candidate: GithubInstallCandidate) {
 
 const triggerPermissions = [...new Set(Object.values(githubTriggerEventPermission))];
 
-export function githubInstallationStatus(
+export type GithubInstallationIssue = 'permissions' | 'removed' | 'suspended';
+
+export function githubInstallationIssue(
     installation: Pick<GithubInstallation, 'permissions' | 'status'>
 ) {
     if (installation.status === 'removed') {
-        return 'Removed';
+        return 'removed' satisfies GithubInstallationIssue;
     }
     if (installation.status === 'suspended') {
-        return 'Suspended';
+        return 'suspended' satisfies GithubInstallationIssue;
     }
     const missing = triggerPermissions.some((permission) => !installation.permissions[permission]);
-    return missing ? 'Permissions update needed' : null;
-}
-
-export function githubInstallationDescription(
-    installation: Pick<
-        GithubInstallation,
-        'accessibleRepositoryCount' | 'permissions' | 'repositorySelection' | 'status'
-    >
-) {
-    const scope = githubRepositoryScopeLabel(installation);
-    const status = githubInstallationStatus(installation);
-    return status ? `${status} · ${scope}` : scope;
+    return missing ? ('permissions' satisfies GithubInstallationIssue) : null;
 }
 
 export function githubInstallationSettingsUrl(
@@ -60,69 +51,43 @@ export function triggersOnInstallation(triggers: readonly Trigger[], installatio
     );
 }
 
-export function githubRemovalBody(login: string, dependents: readonly Trigger[]) {
-    const stays = `The Haus App stays installed on ${login} until an owner uninstalls it on GitHub.`;
+export function githubUnlinkBody(dependents: readonly Trigger[]) {
+    const reach =
+        'Haus stops reaching its repositories. The Haus GitHub App stays installed on GitHub.';
     if (dependents.length === 0) {
-        return `No Triggers use this installation. ${stays}`;
+        return reach;
     }
     const names = dependents.map((trigger) => trigger.title).join(', ');
     const verb = dependents.length === 1 ? 'stops' : 'stop';
-    return `${names} ${verb} firing, and ${dependents.length === 1 ? 'its Captain is' : 'their Captains are'} told why. ${stays}`;
+    return `${reach} ${names} ${verb} firing.`;
 }
 
 export interface GithubSetupNotice {
-    description: string;
     status: 'accent' | 'danger' | 'success';
     title: string;
 }
 
-const refusalNotices: Record<string, Omit<GithubSetupNotice, 'status'>> = {
-    github_admin_required: {
-        description: 'Only a Server Owner or Admin can add a GitHub installation.',
-        title: 'Not added',
-    },
-    github_installation_already_bound: {
-        description: 'That installation already belongs to another Haus Server or connection.',
-        title: 'Already in use',
-    },
-    github_installation_not_found: {
-        description: 'GitHub did not report the installation. Try Install on GitHub again.',
-        title: 'Installation not found',
-    },
-    github_owner_required: {
-        description:
-            'Only an owner of the GitHub account can add its installation. Ask an owner to sign in and add it.',
-        title: 'Owner required',
-    },
-    github_sign_in_required: {
-        description: 'Sign in to GitHub again, then add the installation.',
-        title: 'Sign in required',
-    },
-    github_unavailable: {
-        description: 'GitHub did not answer. Use Add existing installation to try again.',
-        title: 'GitHub unavailable',
-    },
+const refusalTitles: Record<string, string> = {
+    github_admin_required: 'Only a Server Owner or Admin can add an organization.',
+    github_installation_already_bound: 'That organization is linked to another Haus Server.',
+    github_installation_not_found: 'GitHub didn’t report the install. Try again.',
+    github_owner_required: 'Only an owner of that GitHub account can add it.',
+    github_sign_in_required: 'Sign in to GitHub again, then add the organization.',
+    github_unavailable: 'GitHub didn’t answer. Try again.',
 };
 
 export function githubSetupNotice(outcome: string) {
     if (outcome === 'bound') {
-        return {
-            description: 'Haus can clone and push to the repositories it reaches now.',
-            status: 'success',
-            title: 'Installation added',
-        } satisfies GithubSetupNotice;
+        return { status: 'success', title: 'Organization added.' } satisfies GithubSetupNotice;
     }
     if (outcome === 'requested') {
         return {
-            description:
-                'GitHub sent your request to an owner of that account. Once they install the Haus App, add it here.',
             status: 'accent',
-            title: 'Install requested',
+            title: 'GitHub asked an owner of that account to install the Haus App.',
         } satisfies GithubSetupNotice;
     }
-    const notice = refusalNotices[outcome] ?? {
-        description: 'The installation was not added. Try Install on GitHub again.',
-        title: 'Not added',
-    };
-    return { ...notice, status: 'danger' } satisfies GithubSetupNotice;
+    return {
+        status: 'danger',
+        title: refusalTitles[outcome] ?? 'The organization wasn’t added. Try again.',
+    } satisfies GithubSetupNotice;
 }

@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxText } from '@earendil-works/pi-ai/providers/faux';
-import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
+import { cleanups, drainCleanups, live, startedRun } from '../runner-test-server.ts';
+import { createPiHarness } from './pi-driver.ts';
 import { agentDir, collect, fauxHarness, launch, roles } from './pi-faux-run.ts';
+import { providerStandIn, responsesAnswer, standInModels } from './provider-stand-in.ts';
 
 afterEach(drainCleanups);
 
@@ -78,5 +80,44 @@ describe('Pi Durable session resume', () => {
             { haus: 'You are Blippy, a Haus Agent.\n' },
             { haus: 'You are Blippy, renamed.\n' },
         ]);
+    });
+
+    test('a resumed Sol session sends the changed prompt alone at the top, with the earlier turn kept', async () => {
+        const { run } = await startedRun();
+        const dir = await agentDir();
+        const standIn = providerStandIn([
+            () => responsesAnswer({ text: 'One.' }),
+            () => responsesAnswer({ text: 'Two.' }),
+        ]);
+        const { connection, opened } = await standInModels(
+            { modelId: 'gpt-6.1-sol', webSearch: false },
+            standIn.origin
+        );
+        const harness = createPiHarness({ log: () => undefined, maxWarm: 1, models: () => opened });
+        cleanups.push(() => harness.close());
+        const launched = { ...launch(dir, run.tools, 'gpt-6.1-sol'), connection };
+        const first = await harness
+            .factory(launched)
+            .openSession({ resumeFrom: undefined, sessionId: 'agt_1-1' });
+        await collect((await first.startTurn({ prompt: 'First.', signal: live() })).events);
+        const sessionId = await first.detach();
+
+        const resumed = await harness
+            .factory({ ...launched, instructions: 'You are Blippy, renamed.\n' })
+            .openSession({ resumeFrom: sessionId, sessionId: 'agt_1-1' });
+        await collect((await resumed.startTurn({ prompt: 'Second.', signal: live() })).events);
+
+        const request = standIn.requests[1]?.body ?? {};
+        const input = JSON.stringify(request.input);
+        expect(standIn.requests.map((seen) => seen.path)).toEqual([
+            '/chatgpt/codex/responses',
+            '/chatgpt/codex/responses',
+        ]);
+        expect(request.instructions).toBe('You are Blippy, renamed.\n');
+        expect(input).not.toContain('a Haus Agent');
+        expect(input).not.toContain('Updated system prompt section');
+        expect(input).toContain('First.');
+        expect(input).toContain('One.');
+        expect(input).toContain('Second.');
     });
 });

@@ -4,7 +4,7 @@ read_when:
   - changing generated Agent instructions
   - changing session resume, reset, model switching, or recovery
   - changing runtime launch config, Agent HOME setup, or what a runtime loads from disk (AGENTS.md, CLAUDE.md, settings)
-  - changing how MEMORY.md reaches the turn input, its 8,000-character cap, or the memory receipt
+  - changing how MEMORY.md reaches the turn input, its 16,000-character cap and 12,000-character warning, or the memory receipt
   - changing how the AGENTS.md rule layers reach the turn input on a Computer, or their receipts
   - changing compaction, idle compaction, or the Idle compaction Server setting
   - changing the hover card's Context column or what it counts
@@ -32,9 +32,11 @@ model session. Per-turn message delivery is an inbox concern; see
   directory) is the Agent's memory, and the Computer delivers it: at turn
   start it reads the file and puts it in the turn input when its content differs from what this
   session last received. An unchanged file adds nothing to the turn; a missing file delivers
-  nothing. Delivery is capped at 8,000 characters: a longer file is cut at a line boundary under
-  the cap, with a notice in the same block naming the file's size and the cap and asking the Agent
-  to tighten it. A memory receipt (content digest) works like the instruction receipt: it advances
+  nothing. Past 12,000 characters (`memoryWarningCharacters`) the file arrives whole with a
+  one-line notice naming the moves: detail into a note, stale lines merged or dropped, words left
+  whole. Delivery is capped at 16,000 characters (`memoryCharacterCap`): a longer file is cut at a
+  line boundary under the cap as a last safety, with a notice saying so and asking for a rewrite
+  now ([ADR 0065](../adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)). A memory receipt (content digest) advances
   only after a turn that carried the file or whose own edits produced the current content, and it
   resets on a fresh session or a compacted turn, so the next turn carries the file again
   ([ADR 0052](../adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md),
@@ -58,29 +60,23 @@ model session. Per-turn message delivery is an inbox concern; see
   searches do not establish Server-owned MCP access. General capability selection still considers
   other authorized execution methods, and requested setup troubleshooting can inspect local state.
 - Ordinary requests continue in the Chat where they were asked, from acknowledgment to result,
-  following the human's lead across turns. Work that outlasts a reply
+  following the human's lead across turns. Work a Captain hands to crew
   goes in a Task, which holds its progress and result
   ([ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md)). Questions to a person are @mentions where the work lives, and automation placement follows its own contract.
 - Sessions never rotate because of age or idle time.
-- A session launches on the current composed instructions, but no runtime re-reads them on resume.
-  When a resumed session's delivered-instruction fingerprint differs or is missing, its next
-  ordinary turn starts with a `<haus-instructions-update>` block carrying the full current
-  instructions, without session rotation; a release that changes only host facts sends none
+- The current composed instructions are launch state, as in Raft: every turn's request carries
+  them as the one system prompt, and a changed prompt replaces the old one on the next turn
+  without session rotation and without any copy in the conversation
   ([sessions spec](../../specs/sessions.md#instruction-updates)). Bootstrap drift (a changed
   runtime CLI pin) or Restart parks the session at the turn boundary, refreshes the driver's
-  install, and resumes that conversation. Activity History records the
-  update as started, completed, or failed without prompt text, local paths, commands, or hashes.
-- Fingerprints advance only after the refreshed turn successfully detaches with new resume state,
-  and the instruction receipt only on a turn that launched on or carried the current instructions
-  (a sub-agent wake defers the update to the next ordinary turn). A turn the runtime compacted sets
-  the receipt back to the launch instructions, since compaction can summarize the update away.
-  A bootstrap or turn failure keeps the previous receipt and session generation so a later delivery
-  can retry. Only rejection of the stored native resume state enters Server-authorized session
-  recovery; Computer never silently discards conversation context.
+  install, and resumes that conversation.
+- A bootstrap or turn failure keeps the session generation so a later delivery can retry. Only
+  rejection of the stored native resume state enters Server-authorized session recovery; Computer
+  never silently discards conversation context.
 - The independently released Haus Agent version is the public receipt for this managed behavior,
   including instructions, actions, recipes and Manual content, runtime bootstrap, and factory
   guidance. Version drift uses the same next-turn refresh path. Computer marks the version current
-  only after a successful turn that delivered any due instruction update, preserves the previous applied version on failure, and reports the
+  only after a successful turn, preserves the previous applied version on failure, and reports the
   pending/current/failed state to Server for the Agent profile. Exact fingerprints remain
   Computer-local implementation evidence.
 - A fresh session starts only for initial creation, a runtime, model, or reasoning-effort switch,

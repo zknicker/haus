@@ -21,11 +21,15 @@ import { machineChangeHolds } from '../agent-machine/machine-change-read.ts';
 import { invalidateFlush } from '../agent-machine/machine-change-store.ts';
 import { retireOnServerComputers } from '../computers/agent-retirement.ts';
 import { revokeRunnerCredentialsForRun } from '../computers/runner-credentials.ts';
+import {
+    planAfterYield,
+    stopYieldedTidy,
+    yieldMemoryTidy,
+} from '../memory-tidy/memory-tidy-yield.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { publishRealtime } from '../realtime/topic.ts';
-import { artifactUpdatedTopic } from '../realtime/topics.ts';
 import { settleReminderScript } from '../reminders/reminder-script-delivery.ts';
 import { sendReminderScript } from '../reminders/reminder-script-placement.ts';
 import { recordReminderWakeUsage } from '../reminders/reminder-wake-usage.ts';
@@ -37,6 +41,7 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import { abandonsResentRun } from './abandoned-run.ts';
 import { listActiveRunAgents } from './active-runs.ts';
 import { publishCommittedAgentActivity } from './activity-events.ts';
+import { resetAgent } from './agent-reset.ts';
 import { planBusyNotice } from './busy-notice.ts';
 import { admitQueuedAgentDrain, restartIdleAgentChain } from './chain-budget.ts';
 import { planChatlessRun } from './chatless-run.ts';
@@ -80,7 +85,7 @@ import {
     startOf,
 } from './loop-host.ts';
 import { consumeNoticeAck } from './notice-ack.ts';
-import { type AgentResetRequest, resetInTransaction } from './reset-transaction.ts';
+import type { AgentResetRequest } from './reset-transaction.ts';
 import { isBackedOff } from './retry-policy.ts';
 import { startRun } from './run-start.ts';
 import * as store from './store.ts';
@@ -104,6 +109,8 @@ export interface DispatchPlan {
     /** A Captain's placement generation, set when its run's start is bound for the runner so its Machine pulls its `drive/` folder. A Task agent has no folder (ADR 0062). */
     placementGeneration?: number;
     serverId: string;
+    /** A memory tidy run that yielded to real work; its runner turn is stopped before `frame` is sent. */
+    stoppedRun?: { agentId: string; runId: string };
     suppressSend?: boolean;
 }
 
@@ -254,42 +261,7 @@ export class AgentDelivery {
 
     /** Rotates session identity; full reset also recreates Computer-local Agent state. */
     async reset(input: AgentResetRequest) {
-        const result = await resetInTransaction(this.db, input);
-        if (result.deletedArtifacts > 0) {
-            artifactUpdatedTopic.announce({ artifactId: null, serverId: input.serverId });
-        }
-        publishRealtime(result.claimEvents);
-        if (result.activity) {
-            publishCommittedAgentActivity(result.activity);
-        }
-        if (!result.computerId) {
-            return;
-        }
-        if (result.runId) {
-            publishAgentLifecycle({
-                agentId: input.agentId,
-                chatId: result.chatId,
-                outcome: 'stopped',
-                phase: 'settled',
-                runId: result.runId,
-                serverId: input.serverId,
-            });
-            this.route.send(this.route.hostOf(result.computerId), {
-                agentId: input.agentId,
-                runId: result.runId,
-                type: 'stop',
-            });
-        }
-        if (result.configuration) {
-            sendDeferredConfiguration(this.transport, input.agentId, result.configuration);
-        }
-        const reset = { kind: input.kind, sessionGeneration: result.sessionGeneration };
-        this.transport.send(result.computerId, {
-            ...reset,
-            agentId: input.agentId,
-            type: 'agent-reset',
-        });
-        this.route.toRunner({ ...reset, agentId: input.agentId, type: 'agent-reset' });
+        await resetAgent({ db: this.db, route: this.route, transport: this.transport }, input);
     }
 
     async onAck(input: { agentId: string; runId: string }): Promise<void> {
@@ -405,7 +377,7 @@ export class AgentDelivery {
             return {
                 ...settled,
                 plan:
-                    summary.status === 'completed'
+                    summary.status === 'completed' || 'memoryTidyFailed' in settled
                         ? await this.planDispatch(tx, summary.agentId)
                         : null,
             };
@@ -598,6 +570,10 @@ export class AgentDelivery {
                     serverId: state.serverId,
                 };
             }
+            const yielded = await yieldMemoryTidy(tx, state);
+            if (yielded) {
+                return planAfterYield(yielded, await this.planDispatchFrame(tx, agentId));
+            }
             const notice = await planBusyNotice(tx, {
                 agentId,
                 runId: state.activeRunId,
@@ -728,6 +704,7 @@ export class AgentDelivery {
                 plan.configuration
             );
         }
+        stopYieldedTidy(this.route, plan);
         if (plan.suppressSend) {
             return;
         }

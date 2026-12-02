@@ -3,13 +3,16 @@ import { repoFolderPathSchema } from '@haus/api';
 export type FolderPathEdit =
     | { kind: 'closed' }
     | { invalid: string | null; kind: 'editing'; path: string }
-    | { kind: 'saving'; path: string }
+    | { choice: FolderChoice; kind: 'saving'; path: string }
     | { kind: 'failed'; message: string; path: string };
+
+type FolderChoice = 'default' | 'path';
 
 export type FolderPathEvent =
     | { path: string; type: 'open' }
     | { path: string; type: 'change' }
     | { type: 'submit' }
+    | { type: 'use-default' }
     | { type: 'saved' }
     | { message: string; type: 'failed' }
     | { type: 'close' };
@@ -30,6 +33,11 @@ export function folderPathEdit(state: FolderPathEdit, event: FolderPathEvent) {
         case 'submit':
             if (state.kind === 'editing' || state.kind === 'failed') {
                 next = submitPath(state.path);
+            }
+            break;
+        case 'use-default':
+            if (state.kind === 'editing' || state.kind === 'failed') {
+                next = { choice: 'default', kind: 'saving', path: state.path };
             }
             break;
         case 'saved':
@@ -61,7 +69,7 @@ export function folderPathError(state: FolderPathEdit) {
 function submitPath(path: string) {
     const parsed = repoFolderPathSchema.safeParse(path);
     const next: FolderPathEdit = parsed.success
-        ? { kind: 'saving', path: parsed.data }
+        ? { choice: 'path', kind: 'saving', path: parsed.data }
         : { invalid: 'Enter the folder’s full path, starting with /.', kind: 'editing', path };
     return next;
 }

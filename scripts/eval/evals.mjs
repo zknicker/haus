@@ -172,11 +172,13 @@ export const evals = {
             'crew-routine-wake-stays-quiet',
             'crew-done-checks-pending',
             'captain-one-step-edit-in-turn',
+            'captain-quick-check-in-turn',
+            'captain-quick-check-mismatch-stays-open',
         ],
         summary:
-            'A Captain turns an assigned Issue or a build question into one crew Task without narrating it, tells the person who asked for crew work once when it is done, stays quiet on a routine crew wake, and does not call work ready while its checks run; a Task a person starts works with them in its own chat.',
+            'A Captain turns an assigned Issue or a build question into one crew Task with a short brief and without narrating it, checks one record and settles its Issue in its own turn, tells the person who asked for crew work once when it is done, stays quiet on a routine crew wake, and does not call work ready while its checks run; a Task a person starts works with them in its own chat.',
     },
-    // ADR 0065: recall first (a real fork becomes a Decision, not an @mention),
+    // ADR 0066: recall first (a real fork becomes a Decision, not an @mention),
     // then precision (a routine ask writes none). Needs the Decision routes, so a
     // baseline from before them fails recall at the answer step; read its ask gate.
     decisions: {

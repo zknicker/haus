@@ -1,5 +1,5 @@
 ---
-summary: The iPhone Decisions widget contract (ADR 0065). It covers what each Home Screen and Lock Screen size shows, the app-written App Group snapshot the widget reads without network, write ordering and clearing, freshness limits, taps and their haus:// links, the Debug fixture, and the extension's signing.
+summary: The iPhone Decisions widget contract (ADR 0066). It covers what each Home Screen and Lock Screen size shows, the app-written App Group snapshot the widget reads without network, write ordering and clearing, freshness limits, taps and their haus:// links, the Debug fixture, and the extension's signing.
 read_when:
   - changing the iPhone widget, its snapshot, or the HausWidgets extension
   - changing what the iPhone shows for open Decisions outside the app
@@ -10,7 +10,7 @@ read_when:
 # iPhone widgets
 
 Haus for iPhone ships one widget, **Decisions**: the reader's open Decisions, oldest first, the same
-list as the Inbox (`decision.listOpen`, [ADR 0065](../docs/adr/0065-decisions-are-what-needs-you.md)).
+list as the Inbox (`decision.listOpen`, [ADR 0066](../docs/adr/0066-decisions-are-what-needs-you.md)).
 It is a summary. Answering happens in the app.
 
 ## What it shows
@@ -59,7 +59,7 @@ does the same. Switching Servers replaces the snapshot once the new Server's ope
 
 **Freshness:** the widget is as fresh as the app's last run. While the app is in the background or
 closed, a Decision opening or closing does not reach the widget. A Server-sent widget push is future
-work (ADR 0065, Consequences).
+work (ADR 0066, Consequences).
 
 ## Taps
 

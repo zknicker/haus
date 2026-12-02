@@ -146,12 +146,12 @@ export function checkoutLink(checkout: RepoScanCheckout, canAddToServer: boolean
     return link;
 }
 
-export function checkoutLinkText(link: CheckoutLink, repository: string) {
+export function checkoutLinkText(link: CheckoutLink) {
     switch (link.kind) {
         case 'linkable':
             return null;
         case 'adds-to-server':
-            return `Adds ${repository} to Haus`;
+            return 'New to Haus';
         case 'already-linked':
             return 'Already linked';
         case 'conflict':
@@ -159,6 +159,11 @@ export function checkoutLinkText(link: CheckoutLink, repository: string) {
         case 'not-on-server':
             return 'Not on this Server. An Owner or Admin adds it.';
     }
+}
+
+export function checkoutFolderName(path: string, scannedPath: string) {
+    const prefix = scannedPath.endsWith('/') ? scannedPath : `${scannedPath}/`;
+    return path.startsWith(prefix) ? path.slice(prefix.length) : path;
 }
 
 export function linkOutcomeText(outcome: RepoLinkOutcome) {

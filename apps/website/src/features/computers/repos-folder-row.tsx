@@ -1,15 +1,13 @@
 import type { ReposFolder } from '@haus/api';
 import { ItemCard } from '@heroui-pro/react';
-import { Button, Dropdown, Label } from '@heroui/react';
-import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Button } from '@heroui/react';
 import { useState } from 'react';
-import { Icon } from '../../components/ui/icon.tsx';
 import {
     type RepoFolderTarget,
     useSetReposFolder,
 } from '../../hooks/servers/use-computer-repo-folders.ts';
-import { SettingsRowError } from '../settings/layout/settings-text.tsx';
-import { reposFolderDescription } from './computer-repos-model.ts';
+import { SettingsFact } from '../settings/layout/settings-text.tsx';
+import { reposFolderValue } from './computer-repos-model.ts';
 import { FolderPathDialog } from './folder-path-dialog.tsx';
 
 export function ReposFolderRow({
@@ -27,63 +25,48 @@ export function ReposFolderRow({
 }) {
     const setFolder = useSetReposFolder(target);
     const [editing, setEditing] = useState(false);
-    const description = reposFolderDescription(reposFolder);
 
     return (
         <>
             <ItemCard>
                 <ItemCard.Content>
                     <ItemCard.Title>Repos folder</ItemCard.Title>
-                    <ItemCard.Description title={description}>{description}</ItemCard.Description>
-                    <SettingsRowError>{editing ? null : setFolder.error?.message}</SettingsRowError>
+                    <ItemCard.Description>Where Haus clones repos it needs.</ItemCard.Description>
                 </ItemCard.Content>
-                {canEdit ? (
-                    <ItemCard.Action>
+                <ItemCard.Action className="flex items-center gap-2">
+                    <SettingsFact
+                        className="block max-w-60 truncate"
+                        title={reposFolder.path ?? undefined}
+                    >
+                        {reposFolderValue(reposFolder)}
+                    </SettingsFact>
+                    {canEdit ? (
                         <Button
                             isDisabled={!isOnline}
-                            onPress={() => {
-                                setFolder.reset();
-                                setEditing(true);
-                            }}
+                            onPress={() => setEditing(true)}
                             size="sm"
                             variant="secondary"
                         >
-                            Change…
+                            Change
                         </Button>
-                        {reposFolder.kind === 'chosen' ? (
-                            <Dropdown>
-                                <Button
-                                    aria-label="Repos folder actions"
-                                    isIconOnly
-                                    isPending={setFolder.isPending && !editing}
-                                    size="sm"
-                                    variant="ghost"
-                                >
-                                    <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
-                                </Button>
-                                <Dropdown.Popover placement="bottom end">
-                                    <Dropdown.Menu
-                                        onAction={() => setFolder.mutate({ ...target, path: null })}
-                                    >
-                                        <Dropdown.Item id="default" textValue="Use default">
-                                            <Label>Use default</Label>
-                                        </Dropdown.Item>
-                                    </Dropdown.Menu>
-                                </Dropdown.Popover>
-                            </Dropdown>
-                        ) : null}
-                    </ItemCard.Action>
-                ) : null}
+                    ) : null}
+                </ItemCard.Action>
             </ItemCard>
             <FolderPathDialog
                 confirmLabel="Use folder"
-                description="Haus clones repositories it needs here. Existing clones stay where they are."
-                heading="Change Repos folder"
-                initialPath={reposFolder.kind === 'chosen' ? reposFolder.path : ''}
+                currentPath={reposFolder.path}
+                description="New clones go here. Existing clones stay where they are."
+                heading="Change repos folder"
+                initialPath=""
                 onClose={() => setEditing(false)}
                 open={editing}
                 picks={picks}
-                save={(path) => setFolder.mutateAsync({ ...target, path })}
+                save={(next) => setFolder.mutateAsync({ ...target, path: next })}
+                saveDefault={
+                    reposFolder.kind === 'chosen'
+                        ? () => setFolder.mutateAsync({ ...target, path: null })
+                        : undefined
+                }
             />
         </>
     );

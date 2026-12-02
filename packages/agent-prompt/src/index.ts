@@ -17,7 +17,6 @@ export {
 export { composeCrewFinishInput } from './inbox-crew-finish-format.ts';
 export { composeIssueAssignmentInput, composeIssueEventInput } from './inbox-issue-format.ts';
 export { formatInlineReplyContext } from './inline-reply-format.ts';
-export { formatInstructionsUpdate } from './instructions-update-format.ts';
 export {
     type AgentPromptRenderInput,
     agentWorkDirectoryName,
@@ -27,7 +26,13 @@ export { managedSkillChangeText } from './managed-skill-notice.ts';
 export { composeTaskCheckout, taskCheckoutCommand } from './task-checkout-format.ts';
 export { composeTaskReplay } from './task-replay-format.ts';
 export { renderTaskInstructions, type TaskPromptRenderInput } from './task-session-instructions.ts';
-export { formatMemoryBlock, memoryCharacterCap, memoryFileName } from './memory-block.ts';
+export {
+    formatMemoryBlock,
+    memoryCharacterCap,
+    memoryFileName,
+    memoryWarningCharacters,
+} from './memory-block.ts';
+export { renderMemoryTidyPrompt } from './memory-tidy-prompt.ts';
 export { formatRulesBlock, type RulesChange } from './rules-block.ts';
 export { planRulesDelivery, type RuleFile, ruleLayerPaths } from './rules-delivery.ts';
 export {

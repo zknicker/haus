@@ -19,6 +19,7 @@ export function stackEnvironment(stackId, extra = {}) {
         ...process.env,
         ...extra,
         HAUS_DEV_STACK_ID: stackId,
+        HAUS_MCP_ALLOW_PRIVATE_NETWORKS: 'true',
     };
     for (const key of ['HAUS_DEV_PORT_BASE', 'HAUS_WEBSITE_PORT', 'HAUS_SERVER_PORT']) {
         delete env[key];

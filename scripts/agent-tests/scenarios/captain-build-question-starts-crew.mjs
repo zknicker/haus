@@ -1,17 +1,21 @@
 import {
     awaitQuiet,
     crewStartedBy,
+    expectShortBrief,
     openCrewLedger,
     postsOutside,
     runTasksOnAgentMachine,
+    turnsSince,
 } from '../crew.mjs';
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';
 
+const drivePattern = /drive\/|drive:\/\//u;
+
 export default defineScenario({
     agents: [{ kind: 'worker' }],
     contract:
-        'A build request phrased as a question in the Captain chat starts exactly one crew Task in that same turn, whose brief carries the request; the Captain posts at most one message, in the Captain chat, delivers no Drive file itself, and posts nothing anywhere else.',
+        'A build request phrased as a question in the Captain chat starts exactly one crew Task in that same turn, whose brief carries the request in a short, normally spaced note (at most 1,200 characters, at least 11% whitespace); the Captain posts at most one message, in the Captain chat, delivers no Drive file itself, and posts nothing anywhere else; and the Task, working from that brief, delivers the script to Drive.',
     name: 'captain-build-question-starts-crew',
     run: withRoutingEvidence(async ({ agents, evidence, expect, kit, log, settleTurn }) => {
         const [captain] = agents;
@@ -53,12 +57,20 @@ export default defineScenario({
             ).toBe(true);
             expect(
                 posts
-                    .filter(
-                        (post) => post.chatId === chatId && /drive\/|drive:\/\//u.test(post.content)
-                    )
+                    .filter((post) => post.chatId === chatId && drivePattern.test(post.content))
                     .map((post) => post.content.slice(0, 80)),
                 'Captain chat posts that deliver a Drive file the Captain built itself'
             ).toHaveLength(0);
+
+            log(`waiting for Task ${task.shortId}`);
+            await turnsSince(kit, task.agentId, task.createdAt);
+            const delivered = (await ledger.postsBy(task.agentId)).filter(
+                (post) => post.chatId === task.chatId && drivePattern.test(post.content)
+            );
+            expect(delivered.length > 0, 'the Task links its Drive delivery in its chat').toBe(
+                true
+            );
+            expectShortBrief(expect, brief.content);
         } finally {
             ledger.close();
         }

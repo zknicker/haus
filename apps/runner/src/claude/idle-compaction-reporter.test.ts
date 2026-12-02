@@ -38,13 +38,12 @@ const result: IdleCompactionResult = {
 
 const session: AgentSessionRecord = {
     bootstrapFingerprint: 'boot-1',
-    deliveredInstructionFingerprint: 'composed-2',
     deliveredMemoryDigest: 'memory-1',
     deliveredRuleDigests: { 'haus/AGENTS.md': 'rules-1' },
     generation: 3,
     harness: 'claude-agent-sdk',
     interruptedTurn: false,
-    launchedInstructionFingerprint: 'launched-1',
+    memoryCharacters: null,
     modelId: 'claude-opus-4-7',
     nativeSessionId: '6b0b7f1e-5f0e-4a43-9f0d-3d7c9b2c1a11',
 };
@@ -96,14 +95,13 @@ test('a session that lost its owner reports nothing', async () => {
     expect(sent).toEqual([]);
 });
 
-test('a compaction resets the memory, rule and instruction receipts so the next turn carries them again', async () => {
+test('a compaction resets the memory and rule receipts so the next turn carries them again', async () => {
     const { hooks } = reporter();
     const agentDir = join(root, 'agents', 'agt_two');
     await writeAgentSession(agentDir, session);
     await hooks.compacted('agt_two', compactedProcess(compactionOwner(agentDir, 'agt_two')));
     expect(await readAgentSession(agentDir)).toEqual({
         ...session,
-        deliveredInstructionFingerprint: 'launched-1',
         deliveredMemoryDigest: null,
         deliveredRuleDigests: {},
     });

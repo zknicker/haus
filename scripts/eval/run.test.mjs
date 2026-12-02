@@ -43,3 +43,17 @@ test('stack children get the stack id and never an inherited port override', () 
         }
     }
 });
+
+test('a stack Server reaches a scenario-run MCP on loopback even when varlock says false', () => {
+    const previous = process.env.HAUS_MCP_ALLOW_PRIVATE_NETWORKS;
+    process.env.HAUS_MCP_ALLOW_PRIVATE_NETWORKS = 'false';
+    try {
+        expect(stackEnvironment('eval-crew-base').HAUS_MCP_ALLOW_PRIVATE_NETWORKS).toBe('true');
+    } finally {
+        if (previous === undefined) {
+            Reflect.deleteProperty(process.env, 'HAUS_MCP_ALLOW_PRIVATE_NETWORKS');
+        } else {
+            process.env.HAUS_MCP_ALLOW_PRIVATE_NETWORKS = previous;
+        }
+    }
+});

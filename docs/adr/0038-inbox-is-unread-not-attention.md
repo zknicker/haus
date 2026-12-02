@@ -1,5 +1,5 @@
 ---
-summary: The human Inbox is an unread list (Unread + Happening now; Threads are their own Unread rows per ADR 0043) cleared by viewing in focus or Mark read; Needs you, its Done marker, and `inbox.needsYou`/`inbox.markDone` are deleted; notifications follow one shared rule (every DM message, and Channel/Thread mentions, replies, and Threads on your message) owned by `@haus/api` and applied by iPhone push and desktop/web alike. Amended 2026-12-02 by ADR 0065: the Inbox page is back as the Decisions Inbox, listing open Decisions an Agent wrote for the viewer; there is still no inferred attention tier.
+summary: The human Inbox is an unread list (Unread + Happening now; Threads are their own Unread rows per ADR 0043) cleared by viewing in focus or Mark read; Needs you, its Done marker, and `inbox.needsYou`/`inbox.markDone` are deleted; notifications follow one shared rule (every DM message, and Channel/Thread mentions, replies, and Threads on your message) owned by `@haus/api` and applied by iPhone push and desktop/web alike. Amended 2026-12-02 by ADR 0066: the Inbox page is back as the Decisions Inbox, listing open Decisions an Agent wrote for the viewer; there is still no inferred attention tier.
 read_when:
   - changing the Inbox's sections, what counts as unread, or Mark read
   - changing who a new message notifies on iPhone, desktop, or web, or the APNs badge
@@ -24,7 +24,7 @@ Amended 2026-10-29 by [ADR 0050](0050-the-inbox-renders-what-is-waiting.md): Unr
 their waiting messages with an inline reply, seeing a card never reads it, and the week's Agents
 move to a ranked rail beside the feed.
 
-Amended 2026-12-02 by [ADR 0065](0065-decisions-are-what-needs-you.md): the Inbox page is back as
+Amended 2026-12-02 by [ADR 0066](0066-decisions-are-what-needs-you.md): the Inbox page is back as
 the Decisions Inbox, listing the open Decisions addressed to the viewer. A Decision is an explicit
 record an Agent writes for one person, not attention inferred from addressing, so there is still no
 Needs you tier and Tasks drop `needsYou`. Notifications keep the one shared rule; a Decision names

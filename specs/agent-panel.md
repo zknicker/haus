@@ -62,7 +62,7 @@ section hides. Rows are one line: glyph, title, then muted right columns ending 
 | Section | Reads today | After ADR 0062 |
 | --- | --- | --- |
 | Alert | The Captain's runtime, model-connection, or wake-pause issue (`AgentRuntimeIssue`). | Same. |
-| Blocked | Open Issues this Captain created that are assigned to a person (`issue.list` by creator), then claims assigned to the Captain with no reply (dropped claims, ••• → Release). | Same. Tasks never appear here (ADR 0065). |
+| Blocked | Open Issues this Captain created that are assigned to a person (`issue.list` by creator), then claims assigned to the Captain with no reply (dropped claims, ••• → Release). | Same. Tasks never appear here (ADR 0066). |
 | Crew | Unfinished Tasks this Captain created (`task.list`, filtered by `createdBy`). A glyph for the Task's activity (Working, Waiting, Failed, Idle, drawn with the status disc), the title, then age. A Task linked from an Issue (`issue.taskIds`) reads "GEN-12 · title". No priority or key. | Active Tasks by `created_by_agent_id`, with the model when the record carries it. |
 | Setup | Runs on, Model, and All settings with counts (reminders, skills). | Same. |
 | Drive | AGENTS.md, WORKER.md and MEMORY.md with their age, and All files. | Same. |

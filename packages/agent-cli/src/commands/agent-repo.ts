@@ -116,7 +116,7 @@ export function renderCoAuthors(answer: AgentCoAuthors) {
 
 export function renderRepoList(list: RepoList) {
     if (list.repos.length === 0) {
-        return 'This Server has no repos yet. An Owner or Admin adds them under Haus → Repositories.\n';
+        return 'This Server has no repos yet. An Owner or Admin adds them under Haus → GitHub.\n';
     }
     const lines = list.repos.map((repo) =>
         repo.computers.length === 0

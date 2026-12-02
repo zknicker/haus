@@ -15,7 +15,7 @@ question, a line or two of evidence, two to four options, and the one it recomme
 notification, and the Decision waits in your Inbox until you answer.
 
 The contract is [specs/decisions.md](../../specs/decisions.md); the reasoning is
-[ADR 0065](../adr/0065-decisions-are-what-needs-you.md).
+[ADR 0066](../adr/0066-decisions-are-what-needs-you.md).
 
 ## The card
 

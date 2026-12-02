@@ -52,7 +52,7 @@ export function ComputerReposSection({
                             size="sm"
                             variant="secondary"
                         >
-                            Link checkouts…
+                            Link checkouts
                         </Button>
                     ) : null}
                 </ItemCardGroup.Header>

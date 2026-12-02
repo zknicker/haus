@@ -4,7 +4,7 @@ import HausTransport
 import Observation
 import OSLog
 
-/// The viewer's open Decisions (`decision.listOpen`, ADR 0065), oldest first,
+/// The viewer's open Decisions (`decision.listOpen`, ADR 0066), oldest first,
 /// and answering them. One and done: an answer closes a Decision and it leaves
 /// at once. There is no skip and no Undo. The list stays absent until its
 /// first read, so "nothing needs you" is never confused with "not yet known".

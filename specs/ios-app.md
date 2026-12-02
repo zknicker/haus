@@ -1,5 +1,5 @@
 ---
-summary: The iPhone app contract. It covers the iOS 26 tab shell and router, the route table, the push route table, the Server lifecycle (switch, membership loss, sign-out, launch restore), the Inbox of open Decisions and their chat cards (ADR 0065), Tasks as agent sessions and the shared Captain chat (ADR 0062), the transcript layout per place, live work and turn details with roles, the Work view, read-only pull requests, and iPhone Duo layout.
+summary: The iPhone app contract. It covers the iOS 26 tab shell and router, the route table, the push route table, the Server lifecycle (switch, membership loss, sign-out, launch restore), the Inbox of open Decisions and their chat cards (ADR 0066), Tasks as agent sessions and the shared Captain chat (ADR 0062), the transcript layout per place, live work and turn details with roles, the Work view, read-only pull requests, and iPhone Duo layout.
 read_when:
   - changing navigation, tabs, routes, deep links, or push routing in apps/ios-swift
   - changing the iPhone Inbox, the Decision screen, or how a Decision shows in a transcript
@@ -52,7 +52,7 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
   - The `+` starts a new Captain, for Owners and Admins. Beside the detail column (iPhone Duo) it is the `+` on the
     Captains label instead.
   - The Inbox row leads once `decision.listOpen` has landed: the tray mark, "Inbox", and the open Decisions' count
-    as an accent badge, shown once and only when it is above zero, like the desktop sidebar's Inbox link (ADR 0065
+    as an accent badge, shown once and only when it is above zero, like the desktop sidebar's Inbox link (ADR 0066
     rule 6). It opens `inbox` (see Inbox below).
   - Captain tiles open the Captain chat. They show a working badge from live activity and an unread dot while the
     Captain chat is unread. A stopped or away Captain's name dims. Long-press offers the profile and automations.
@@ -182,7 +182,7 @@ switch Servers first, and a link for a Server the person left is dropped with a 
 - **Task references:** a `[title](task://id)` link is a chip with the Tasks glyph and its own words. A Task under
   the message it started from shows a preview card: its disc (active or archived), title, message count, unread,
   and newest messages.
-- **Decision cards** ([ADR 0065](../docs/adr/0065-decisions-are-what-needs-you.md)): a `decision` message body draws
+- **Decision cards** ([ADR 0066](../docs/adr/0066-decisions-are-what-needs-you.md)): a `decision` message body draws
   as one quiet card in place of the Message's Markdown fallback: the bold question, the evidence, its attachments
   as media, numbered one-line options 1–4 (the recommendation's number accent-tinted), a "For <name> · Due …" footer,
   and under it the asker's face with "Waiting for your answer" or "Waiting for <name>". Only the addressee's rows
@@ -196,7 +196,7 @@ switch Servers first, and a link for a Server the person left is dropped with a 
 
 ## Inbox
 
-The open Decisions addressed to the person (`decision.listOpen`), oldest first, ADR 0065. One and done: there is no
+The open Decisions addressed to the person (`decision.listOpen`), oldest first, ADR 0066. One and done: there is no
 skip, no remind, and no Undo.
 
 - **List (`inbox`):** "Good afternoon <first name>", "N things need you", then one row per Decision: the asker's face

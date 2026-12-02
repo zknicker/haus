@@ -156,46 +156,31 @@ rejection of stored native resume state uses Server-authorized recovery.
 
 ### Instruction updates
 
-Every runtime launches a session on the current composed instructions, but a resumed session keeps
-the ones it started with (specs/runtime-drivers.md "Instructions on resume"). Haus keeps it current
-the way Raft does (`standingPromptRefresh.ts`), at the executor for every runtime
-(`harness/instructions-update.ts`):
+The standing prompt is launch state, as in Raft: the runner composes it for every turn and the
+driver sends it as the request's one system prompt, never as a conversation message. A changed
+prompt replaces the old one on the session's next turn, in place, with the conversation kept:
 
-- The session records `deliveredInstructionFingerprint`: a hash of the instructions it has
-  received, rendered with the host facts (hostname, OS, runtime version) held fixed. A release that
-  changes only those facts is not an update; any Agent fact the instructions show (name, role,
-  conversation style, signature emoji, timezone, connection chips) is.
-- A resumed turn whose record differs, or is missing, starts with one `<haus-instructions-update>`
-  block carrying the full current instructions, marked as replacing the earlier ones, ahead of the
-  turn's own input. Nothing earlier in the conversation changes. A session without a record (one
-  that predates it) gets the block once instead of Raft's silent baseline: operator decision.
-- A fresh session needs no block: it launched on the current instructions.
-- A fresh launch records the current instructions however its turn ends, even a Stop before its
-  prompt: the session already runs on them. Otherwise only a completed turn that carried the block
-  advances the record. An interrupted or failed update turn keeps the old one, so the next turn
-  carries the block again.
-- A sub-agent wake neither carries nor records it, because Claude Code's adopted wake turn replaces
-  the prompt; the next ordinary turn does.
-- The block is ordinary conversation history, so the runtime's own context compaction can
-  summarize it away. A fresh launch also records `launchedInstructionFingerprint`, and any turn
-  whose stream reports a compaction (the drivers' reserved `compaction` tool event) sets the record
-  back to it, wherever in the turn the compaction fell. The next turn then carries the block again
-  unless the launch instructions are still current. This is conservative for Claude Code, which
-  re-records its system prompt from the compacting process's launch instructions; Codex rebuilds
-  from the instructions its thread kept. A session without a launch record re-delivers after every
-  compaction until it rotates.
-- The `updating_instructions` activity shows on a resumed turn that carries the block, a Restart,
-  bootstrap drift, or Haus Agent version drift that turn can apply.
+- Claude: the instructions are part of the warm-pool launch key, so a change relaunches the
+  process with `resume` on the new prompt. The prompt goes in as
+  `{ type: 'custom', snapshot: false }`, because Claude Code otherwise records a session's first
+  system prompt in its transcript (`prompt_snapshot`) and resends that record on every resume
+  until compaction. A session recorded before this change takes the new prompt on its next
+  relaunch.
+- Pi: the prompt is the `haus` section, re-rendered on every request; pi-durable appends the
+  change as a system entry. Every Pi model runs with `supportsMidConvoSystemMessages: false`, so
+  pi-ai folds every system entry into one leading prompt holding the current text
+  (`apps/runner/src/pi/pi-models.ts`).
+- Nothing about the instructions rides the turn input, and the session record keeps no
+  instruction receipt.
 
-`MEMORY.md` rides the same receipt pattern: a memory receipt (content digest) advances only after a
+`MEMORY.md` does ride the turn input, behind a receipt: a memory receipt (content digest) advances only after a
 turn that carried the file or whose own edits produced its current content, and resets on a fresh
 session or a compacted turn, so the next turn carries the file again
 ([workspace.md](workspace.md#memory)).
 
 Haus Agent SemVer is the public release receipt layered over those exact fingerprints and managed
 factory inputs. A version change uses the same in-place, next-turn refresh path. It becomes current
-only after a successful turn that also delivered any due instruction update; a wake turn that
-deferred one leaves it pending. Failure preserves the prior applied version and is visible in the
+only after a successful turn. Failure preserves the prior applied version and is visible in the
 Agent profile and Activity History.
 
 Long-horizon continuity across resets comes from engine-native compaction

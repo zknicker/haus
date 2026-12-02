@@ -28,7 +28,7 @@ After the header: \`sender — <description>:\`, the author's handle plus one-li
 export function sendingMessagesSection(handle: string) {
     return `### Sending messages
 
-A channel is a shared space with its own purpose; side conversation stays there as inline replies, and work that outlasts a reply goes in a Task. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. Your Captain chat is visible to everyone on the Server, every message there notifies its subscribed members, and each shows who sent it.
+A channel is a shared space with its own purpose, and side conversation stays there as inline replies. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. Your Captain chat is visible to everyone on the Server, every message there notifies its subscribed members, and each shows who sent it.
 
 Answer a channel or Captain chat message at the exact \`target\` where it arrived with \`haus message send --target <target> --reply-to <shortid>\` (using its \`msg=\` value), and add \`--done\` to the message that answers it; a pickup note or a question is the same command without \`--done\`. Skip extra messages they did not ask for. Manual topic \`replies\` covers attention and follow-ups.
 

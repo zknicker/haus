@@ -86,6 +86,7 @@ export * from './agent-runner.ts';
 export * from './agent-task.ts';
 export * from './agent-task-refusals.ts';
 export * from './crew-finish.ts';
+export * from './memory-tidy.ts';
 export * from './task-delivery.ts';
 export * from './agent-thought.ts';
 export * from './agent-thought-credentials.ts';

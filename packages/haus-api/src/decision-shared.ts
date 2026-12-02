@@ -12,7 +12,7 @@ export const decisionStatuses = ['open', 'answered', 'withdrawn', 'closed'] as c
 export const decisionStatusSchema = z.enum(decisionStatuses);
 export type DecisionStatus = z.infer<typeof decisionStatusSchema>;
 
-/** Why the Server closed a Decision on its own (ADR 0065 rule 5). */
+/** Why the Server closed a Decision on its own (ADR 0066 rule 5). */
 export const decisionCloseReasons = ['addressee_left', 'asker_retired', 'source_closed'] as const;
 export const decisionCloseReasonSchema = z.enum(decisionCloseReasons);
 export type DecisionCloseReason = z.infer<typeof decisionCloseReasonSchema>;

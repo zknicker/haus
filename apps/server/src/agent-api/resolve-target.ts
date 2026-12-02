@@ -102,7 +102,7 @@ export class MessageTargetRefusedError extends AgentTargetError {
         super(
             `"${parent}:${shortId}" names a side conversation on a message, and Haus has none. ` +
                 `Reply inline instead: haus message send --target "${parent}" --reply-to ${shortId}. ` +
-                'For work that outlasts a reply, start a Task from a channel message: ' +
+                'A Task is the place for one piece of work; start one from a channel message: ' +
                 'haus task start --target "#channel" --from <shortid> --title <text>.'
         );
         this.name = 'MessageTargetRefusedError';

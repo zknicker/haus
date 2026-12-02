@@ -744,7 +744,7 @@ a scoped search lists messages only. A message result opens its Chat and reveals
 the transcript's existing jump-and-flash path.
 
 The shell is the stock tab bar (Home · Projects · Tasks · You · Search); the drawer, the unread
-Inbox page, and the Settings sheet are gone. The Inbox is now the Decisions Inbox (ADR 0065),
+Inbox page, and the Settings sheet are gone. The Inbox is now the Decisions Inbox (ADR 0066),
 reached from Home's Inbox row. Every Chat is a route pushed onto its tab's `NavigationStack`, so a
 Chat switch mounts a fresh screen and no scroll offset or screen-local state crosses between Chats.
 Anything that must survive a switch — the composer draft, the staged attachments and their
@@ -1247,10 +1247,10 @@ on a row's long press) and Tasks render from them; Recent fills with DMs and the
 person joined (`captainChat.member`). At regular width Home's list column drops Recent for the desktop
 sidebar's Projects, Tasks and People sections (`HomeSidebarSections`). Unread shows as row dots, never counts, and archived
 Projects restore from Projects. The unread Inbox page, its sidebar row, and the **Active this week**
-card (with its `stats.live` read) are retired; the Inbox now holds open Decisions (ADR 0065). The app icon badge is the Server's cross-Server
+card (with its `stats.live` read) are retired; the Inbox now holds open Decisions (ADR 0066). The app icon badge is the Server's cross-Server
 `chat.unreadChatCount`, the number push puts on `aps.badge`.
 
-Decisions (ADR 0065) live in `DecisionsModel` (`HausAppModel`), which holds `decision.listOpen`
+Decisions (ADR 0066) live in `DecisionsModel` (`HausAppModel`), which holds `decision.listOpen`
 (nil until read), answers through `decision.answer` with a fresh nonce, and on success drops the
 Decision at once and supersedes every list read begun before the answer, so a slow read cannot
 bring it back; a `CONFLICT` (closed meanwhile) reads as already closed. Home's first row is the

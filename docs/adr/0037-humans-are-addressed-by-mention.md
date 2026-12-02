@@ -1,5 +1,5 @@
 ---
-summary: An Agent asks a human by @mentioning them, inline-replying to or answering in a Thread on their message, or writing in their DM where the work lives; Asks are deleted and tasks are Agent-only. Its Needs you section, Done marker, and notify-on-Needs-you rule are superseded by ADR 0038. Amended 2026-11-21: the no-question-record rule is scoped to conversations; a Worker's own harness question shows as a card on the Worker page (proposals/settings-grant-workers-ask.md). Amended 2026-12-02 by ADR 0065: a choice an Agent cannot continue without is a Decision (`haus decision ask`) addressed to one person as a mention.
+summary: An Agent asks a human by @mentioning them, inline-replying to or answering in a Thread on their message, or writing in their DM where the work lives; Asks are deleted and tasks are Agent-only. Its Needs you section, Done marker, and notify-on-Needs-you rule are superseded by ADR 0038. Amended 2026-11-21: the no-question-record rule is scoped to conversations; a Worker's own harness question shows as a card on the Worker page (proposals/settings-grant-workers-ask.md). Amended 2026-12-02 by ADR 0066: a choice an Agent cannot continue without is a Decision (`haus decision ask`) addressed to one person as a mention.
 read_when:
   - changing how an Agent asks a human for a decision, approval, or input
   - reading the history behind ADR 0038 (the Inbox is unread; Needs you and Done are gone)
@@ -33,7 +33,7 @@ accepted by Zach:
 - **Questions only.** Workers still never get permission prompts.
 - **The contract** is [Workers → Questions](../../specs/workers.md#questions).
 
-**Amended 2026-12-02** by [ADR 0065](0065-decisions-are-what-needs-you.md): a choice an Agent
+**Amended 2026-12-02** by [ADR 0066](0066-decisions-are-what-needs-you.md): a choice an Agent
 cannot continue without is a Decision, a question record with options addressed to one named
 person as a mention, asked with `haus decision ask`. Everything else an Agent needs from a person
 is still an ordinary message that @mentions them.

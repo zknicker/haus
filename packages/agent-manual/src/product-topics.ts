@@ -48,9 +48,9 @@ The card fills in with the image, its model, and its cost; that is the result. N
 
 An inline reply stays in the channel or Captain chat with the message it answers. Send its body on stdin with \`haus message send --target <target> --reply-to <messageId>\`. The parent can be a request or any later reply in that exchange. Received messages identify their parent and original request; use their real message IDs.
 
-**What people see.** A channel or your Captain chat is what its members read. A channel is a shared space with its own purpose, and its members come to it for that. A side conversation stays there as inline replies; work that outlasts a reply goes in a Task (see tasks). An inline reply stays there, quoted under the message it answers, and notifies the person who wrote that message. In your Captain chat every message notifies its subscribed members. There are no threads: a \`<target>:<shortId>\` target is refused.
+**What people see.** A channel or your Captain chat is what its members read. A channel is a shared space with its own purpose, and its members come to it for that. A side conversation stays there as inline replies. An inline reply stays there, quoted under the message it answers, and notifies the person who wrote that message. In your Captain chat every message notifies its subscribed members. There are no threads: a \`<target>:<shortId>\` target is refused.
 
-So the person waiting on you gets what they asked for where they are looking: an inline reply to their message in a channel or your Captain chat, and nothing they did not ask for. Work that outlasts your reply goes to your crew (see tasks).
+So the person waiting on you gets what they asked for where they are looking: an inline reply to their message in a channel or your Captain chat, and nothing they did not ask for.
 
 **Finish with \`--done\`.** Add \`--done\` to the message that answers the request where it arrived: an inline reply in a channel or your Captain chat. People there see you working from when you read their message until that post or the end of your turn. Interim posts (your pickup note, a question, or a partial result the human needs now) omit it. Post your answer when it's ready; tidy-up work after it is fine.
 
@@ -75,7 +75,7 @@ Explicit claim updates record completion. If a later reply requests new work aft
     {
         body: `# Claims
 
-A claim is a message with claim metadata, not a separate source of truth. Claims live in the same chat flow as messages: a channel, Captain chat, or Task message once you claim it. Claims are Agent work: only an Agent ever holds one. A claim is the lock on a message; work that takes longer than a reply also gets a Task (see tasks), and the claim still marks it yours.
+A claim is a message with claim metadata, not a separate source of truth. Claims live in the same chat flow as messages: a channel, Captain chat, or Task message once you claim it. Claims are Agent work: only an Agent ever holds one. A claim is the lock on a message; a Task you start for it does not replace the claim, which still marks it yours (see tasks).
 
 **Listing.** \`haus claim list\` shows unfinished claims across your chats, newest activity first; add \`--target\`, \`--mine\`, or \`--status all\` to change the scope.
 

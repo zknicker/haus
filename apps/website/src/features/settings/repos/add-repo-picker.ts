@@ -29,7 +29,7 @@ export type AddRepoRowStatus = 'addable' | 'added' | 'adding' | 'failed' | 'on-s
 
 export interface AddRepoRow {
     message: string | null;
-    private: boolean;
+    name: string;
     repository: string;
     status: AddRepoRowStatus;
 }
@@ -45,6 +45,7 @@ export type AddRepoPicker =
 export function addRepoPicker(input: {
     error: { message: string } | null;
     isPlaceholderData: boolean;
+    owner: string;
     query: string;
     reachable: RepoReachable | undefined;
     step: AddRepoStep;
@@ -57,7 +58,10 @@ export function addRepoPicker(input: {
         picker = { kind: 'blocked', reason: reachable.status };
     }
     if (reachable?.status === 'ready') {
-        const rows = reachable.repos.map((entry) => addRepoRow(entry, input.step));
+        const prefix = `${input.owner.toLowerCase()}/`;
+        const rows = reachable.repos
+            .filter((entry) => entry.repository.toLowerCase().startsWith(prefix))
+            .map((entry) => addRepoRow(entry, input.step, prefix.length));
         const query = input.query.trim();
         if (input.isPlaceholderData) {
             picker = { kind: 'searching', rows };
@@ -70,7 +74,12 @@ export function addRepoPicker(input: {
     return picker;
 }
 
-function addRepoRow(entry: RepoReachableEntry, step: AddRepoStep) {
+export function reachableQuery(owner: string, query: string) {
+    const trimmed = query.trim();
+    return trimmed.length > 0 ? trimmed : `${owner}/`;
+}
+
+function addRepoRow(entry: RepoReachableEntry, step: AddRepoStep, ownerLength: number) {
     const own = step.kind !== 'picking' && step.repository === entry.repository ? step : null;
     let status: AddRepoRowStatus = entry.onServer ? 'on-server' : 'addable';
     if (own) {
@@ -78,14 +87,14 @@ function addRepoRow(entry: RepoReachableEntry, step: AddRepoStep) {
     }
     return {
         message: own?.kind === 'failed' ? own.message : null,
-        private: entry.private,
+        name: entry.repository.slice(ownerLength),
         repository: entry.repository,
         status,
     } satisfies AddRepoRow;
 }
 
 export const blockedPickerText = {
-    'github-not-connected': 'Connect GitHub under Haus → GitHub to add repositories.',
-    'github-unavailable': 'GitHub did not answer. Try again shortly.',
-    'no-installation': 'Install the Haus GitHub App on an account under Haus → GitHub first.',
+    'github-not-connected': 'Connect GitHub to add repositories.',
+    'github-unavailable': 'GitHub didn’t answer. Try again shortly.',
+    'no-installation': 'Install the Haus GitHub App on this account first.',
 } as const satisfies Record<Exclude<RepoReachable['status'], 'ready'>, string>;

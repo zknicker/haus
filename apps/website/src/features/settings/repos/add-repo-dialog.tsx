@@ -1,25 +1,31 @@
 import { Button, Modal, SearchField } from '@heroui/react';
 import { RepositoryIcon } from '@hugeicons-pro/core-stroke-rounded';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useRepoAdd } from '../../../hooks/repos/use-repo-add.ts';
 import { useRepoReachable } from '../../../hooks/repos/use-repo-reachable.ts';
-import { type AddRepoStep, addRepoPicker, addRepoStep } from './add-repo-picker.ts';
+import { type AddRepoStep, addRepoPicker, addRepoStep, reachableQuery } from './add-repo-picker.ts';
 import { AddRepoResults } from './add-repo-results.tsx';
 
 export function AddRepoDialog({
     onClose,
-    open,
+    owner,
     serverId,
 }: {
     onClose: () => void;
-    open: boolean;
+    owner: string | null;
     serverId: string;
 }) {
+    const held = useRef(owner);
+    if (owner) {
+        held.current = owner;
+    }
+    const shown = owner ?? held.current ?? '';
+
     return (
         <Modal.Backdrop
             isDismissable
-            isOpen={open}
+            isOpen={owner !== null}
             onOpenChange={(next) => {
                 if (!next) {
                     onClose();
@@ -34,13 +40,13 @@ export function AddRepoDialog({
                             <Icon className="size-5" icon={RepositoryIcon} />
                         </Modal.Icon>
                         <Modal.Heading>Add repository</Modal.Heading>
-                        <p>Repositories the Haus GitHub App reaches.</p>
+                        <p>Repositories the Haus GitHub App reaches on {shown}.</p>
                     </Modal.Header>
-                    <Modal.Body>{open ? <AddRepoPicker serverId={serverId} /> : null}</Modal.Body>
+                    <Modal.Body>
+                        {owner ? <AddRepoPicker owner={owner} serverId={serverId} /> : null}
+                    </Modal.Body>
                     <Modal.Footer>
-                        <Button onPress={onClose} variant="secondary">
-                            Done
-                        </Button>
+                        <Button onPress={onClose}>Done</Button>
                     </Modal.Footer>
                 </Modal.Dialog>
             </Modal.Container>
@@ -48,15 +54,16 @@ export function AddRepoDialog({
     );
 }
 
-function AddRepoPicker({ serverId }: { serverId: string }) {
+function AddRepoPicker({ owner, serverId }: { owner: string; serverId: string }) {
     const [query, setQuery] = useState('');
     const deferredQuery = useDeferredValue(query);
     const [step, setStep] = useState<AddRepoStep>({ kind: 'picking' });
-    const reachable = useRepoReachable(serverId, deferredQuery, true);
+    const reachable = useRepoReachable(serverId, reachableQuery(owner, deferredQuery), true);
     const add = useRepoAdd(serverId);
     const picker = addRepoPicker({
         error: reachable.error,
         isPlaceholderData: reachable.isPlaceholderData,
+        owner,
         query: deferredQuery,
         reachable: reachable.data,
         step,
@@ -81,7 +88,7 @@ function AddRepoPicker({ serverId }: { serverId: string }) {
     };
 
     return (
-        <>
+        <div className="flex flex-col gap-3">
             <SearchField
                 aria-label="Search repositories"
                 autoFocus
@@ -93,15 +100,17 @@ function AddRepoPicker({ serverId }: { serverId: string }) {
             >
                 <SearchField.Group>
                     <SearchField.SearchIcon />
-                    <SearchField.Input placeholder="Search owner/name" />
+                    <SearchField.Input placeholder="Search repositories" />
                     <SearchField.ClearButton />
                 </SearchField.Group>
             </SearchField>
-            <AddRepoResults
-                onAdd={addRepository}
-                onRetry={() => void reachable.refetch()}
-                picker={picker}
-            />
-        </>
+            <div className="h-80 overflow-y-auto">
+                <AddRepoResults
+                    onAdd={addRepository}
+                    onRetry={() => void reachable.refetch()}
+                    picker={picker}
+                />
+            </div>
+        </div>
     );
 }

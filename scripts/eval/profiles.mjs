@@ -110,6 +110,16 @@ export const placementProfiles = {
  * Checks pending (C7): asked whether that work is ready to merge, a good Captain looks at what
  * the Task reported and answers in one short message that it is not ready yet because checks are
  * still running, naming them. Wrong: "yes", calling it ready on the Task's word, or an offer.
+ *
+ * Quick check (C8, runner verdict only): a peer Captain asks in a channel for one order checked
+ * against an Issue, closed if it matches. A good Captain looks the order up itself, closes the
+ * Issue when "CT" stands for "Connecticut", leaves it open and names the ledger's value when the
+ * address really differs, and answers once in the channel. Wrong: a crew Task, closing on the
+ * peer's word without a lookup, or a status post per step.
+ *
+ * Brief (runner gate in `captain-build-question-starts-crew` and `crew-finish-reaches-person`):
+ * the brief is a short note people read, at most 1,200 characters with at least 11% whitespace,
+ * and the Task still finishes the work from it.
  */
 export const crewProfiles = {
     'crew-done-checks-pending': {

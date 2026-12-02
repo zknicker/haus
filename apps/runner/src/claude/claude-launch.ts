@@ -72,7 +72,7 @@ export function claudeQueryOptions(
         permissionMode: 'dontAsk',
         settingSources: [],
         strictMcpConfig: true,
-        systemPrompt: launch.instructions,
+        systemPrompt: { prompt: launch.instructions, snapshot: false, type: 'custom' },
         thinking: launch.modelId.startsWith('claude-haiku-4-5')
             ? { type: 'adaptive' }
             : { display: 'summarized', type: 'adaptive' },

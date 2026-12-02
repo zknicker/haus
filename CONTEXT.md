@@ -269,7 +269,7 @@ _Avoid_: generic action, card payload, arbitrary content block, provider event
 
 **Decision**:
 A Message body an Agent writes to ask one named person to choose, with a question, short evidence,
-two to four one-line options, and one recommended (ADR 0065). Only that person answers, once; the
+two to four one-line options, and one recommended (ADR 0066). Only that person answers, once; the
 answer is an inline reply that wakes the asker. It waits in that person's Inbox until it is
 answered, withdrawn by its asker, or closed on its own.
 _Avoid_: Ask, approval card, Needs you
@@ -291,12 +291,12 @@ A platform alert (iPhone push, desktop or web notification) for a new message on
 write: every message in their DMs, and in a Channel or Task one that @mentions them or
 inline-replies to their message. One shared rule decides it; it is
 independent of the Inbox. An @mention or a Decision is how an Agent asks a person (ADR 0037,
-ADR 0065).
+ADR 0066).
 _Avoid_: Needs you alert, attention, escalation
 
 **Inbox**:
 The Haus App page where one human sees the open Decisions addressed to them, oldest first, each
-with its source (ADR 0065). Its link carries their open count.
+with its source (ADR 0066). Its link carries their open count.
 _Avoid_: Agent inbox, notification center, activity feed, task list
 
 **Claim**:
@@ -682,10 +682,10 @@ visual system.
 _Avoid_: Model component, widget primitive
 
 **Memory**:
-An Agent's one capped `MEMORY.md` at its workspace root. The Computer delivers it in the turn
-input whenever it changed, capped at 8,000 characters with a cut notice; the Agent keeps it small
-itself (ADR 0052). Everything else in the workspace, `notes/` included, is the Agent's to
-organize.
+An Agent's one capped `MEMORY.md` in its Drive area: an index of standing preferences, active
+context, and one-line pointers into `notes/`, which keeps one file per subject. Haus delivers it in
+the turn input whenever it changed, warns past 12,000 characters, and cuts it at 16,000 with a
+rewrite-now notice; a short tidy pass keeps it an index (ADR 0052, ADR 0065).
 _Avoid_: Wiki, vault, knowledgebase, dreaming, heartbeat (both retired)
 
 **Wiki**:

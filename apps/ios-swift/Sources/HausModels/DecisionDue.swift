@@ -1,7 +1,7 @@
 import Foundation
 
 /// A Decision's optional due time as the person reads it. The time is only
-/// a label (ADR 0065): "Due tonight", "Due tomorrow", and "Past due" once it
+/// a label (ADR 0066): "Due tonight", "Due tomorrow", and "Past due" once it
 /// has gone by.
 public struct DecisionDue: Hashable, Sendable {
     public let label: String

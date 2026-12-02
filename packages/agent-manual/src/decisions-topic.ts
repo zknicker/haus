@@ -1,6 +1,6 @@
 import type { ManualNavigationTopic } from './types.ts';
 
-/** Decisions ask one named person to choose (ADR 0065). */
+/** Decisions ask one named person to choose (ADR 0066). */
 export const decisionsTopic: ManualNavigationTopic = {
     aliases: ['decision ask', 'ask a person', 'approval', 'withdraw a decision'],
     body: `# Decisions

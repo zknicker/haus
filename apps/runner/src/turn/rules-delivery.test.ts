@@ -209,22 +209,18 @@ async function runnerTurn(server: ServerStandIn, agentDir: string, isResume: boo
         isResume,
         receipts: session.deliveredRuleDigests,
     });
-    const plan = isResume ? ({ kind: 'current' } as const) : ({ kind: 'fresh' } as const);
     await writeAgentSession(
         agentDir,
         sessionAfterTurn({
-            composedFingerprint: 'composed',
             memory,
             nativeSessionId: 'native-1',
             outcome: 'completed',
-            plan,
             rules,
             session,
             turn: { bootstrapFingerprint: 'boot', compacted: false },
         })
     );
     return composeTurnPrompt({
-        instructions: plan,
         memoryBlock: memory.block,
         rulesBlock: rules.block,
         skillNotice: context.skillNotice,

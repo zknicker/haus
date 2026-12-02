@@ -40,21 +40,24 @@ const attacher: ComputerRepos = {
     reposFolder: { kind: 'default', path: defaultFolder },
 };
 
-test('Repositories lists the Repos folder, then each folder with its kind and path', () => {
+test('Repositories lists the Repos folder, then each repo with its path from ~', () => {
     const html = render({ repos: attacher });
 
     expect(html).toContain('Repositories');
     expect(html).toContain('Repos folder');
-    expect(html).toContain(`Default · ${defaultFolder}`);
-    expect(html).toContain(`Linked · ${checkout}`);
-    expect(html).toContain(`Haus clone · ${clone}`);
+    expect(html).toContain('Where Haus clones repos it needs.');
+    expect(html).toContain(`title="${defaultFolder}">Haus default<`);
+    expect(html).toContain('>~/code/haus<');
+    expect(html).toContain('>~/.haus/computer/servers/srv_devices/repos/haus/tools<');
+    expect(html).not.toContain('Linked ·');
+    expect(html).not.toContain('Haus clone ·');
     expect(html).toContain('aria-label="haus/haus actions"');
     expect(html).toContain('aria-label="haus/tools actions"');
     expect(html.match(/<hr/gu)).toHaveLength(2);
     expect(html).not.toContain('Folders');
 });
 
-test('only a missing or moved folder carries a chip', () => {
+test('only a missing folder carries a chip', () => {
     const html = render({
         repos: attacher,
         states: [
@@ -63,28 +66,41 @@ test('only a missing or moved folder carries a chip', () => {
         ],
     });
     expect(html.match(/chip--warning/gu)).toHaveLength(1);
-    expect(html).toContain('Folder missing');
+    expect(html).toContain('Missing');
     expect(
         render({ repos: attacher, states: [{ path: checkout, state: 'other-origin' }] })
-    ).toContain('Different origin');
+    ).not.toContain('chip--warning');
 });
 
-test('the attacher links checkouts and changes the Repos folder; others only read', () => {
+test('the attacher links checkouts and changes the Repos folder; each repo ends in one ••• menu', () => {
     const own = render({ repos: attacher });
-    expect(own).toContain('Link checkouts…');
-    expect(own).toContain('Change…');
+    expect(own).toContain('Link checkouts');
+    expect(own).toMatch(/<button[^>]*>Change<\/button>/u);
     expect(own).not.toContain('Repos folder actions');
+    expect(own.match(/<button/gu)).toHaveLength(4);
 
     const chosen = render({
-        repos: { ...attacher, reposFolder: { kind: 'chosen', path: '/Volumes/code' } },
+        repos: { ...attacher, reposFolder: { kind: 'chosen', path: '/Users/ada/code/clones' } },
     });
-    expect(chosen).toContain('/Volumes/code');
-    expect(chosen).toContain('aria-label="Repos folder actions"');
+    expect(chosen).toContain('title="/Users/ada/code/clones">~/code/clones<');
+    expect(chosen).not.toContain('Haus default');
 
     const viewer = render({ repos: { ...attacher, canEdit: false, canRemove: false } });
-    expect(viewer).not.toContain('Link checkouts…');
-    expect(viewer).not.toContain('Change…');
+    expect(viewer).not.toContain('Link checkouts');
+    expect(viewer).toContain('Haus default');
+    expect(viewer).not.toMatch(/>Change</u);
     expect(viewer).toContain('haus/haus actions');
+
+    const unreported = render({
+        repos: { ...attacher, canEdit: false, reposFolder: { kind: 'default', path: null } },
+    });
+    expect(unreported).toMatch(/<span[^>]*>Haus default</u);
+    expect(unreported).not.toContain('title=""');
+});
+
+test('an offline Device shows the Repos folder but cannot change it', () => {
+    const html = render({ health: 'offline', repos: attacher });
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Change</u);
 });
 
 test('an offline Device keeps its folders without stale states and cannot scan', () => {
@@ -95,8 +111,8 @@ test('an offline Device keeps its folders without stale states and cannot scan',
     });
 
     expect(html).toContain('haus/haus');
-    expect(html).not.toContain('Folder missing');
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Link checkouts…/u);
+    expect(html).not.toContain('Missing');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Link checkouts/u);
 });
 
 test('nothing but the header shows while the Device’s repos load', () => {

@@ -10,7 +10,7 @@ import type { inboxStore } from './inbox-store.ts';
 import {
     composeInstructions,
     composeTurnPrompt,
-    planInstructionsUpdate,
+    crossesMemoryWarning,
     planMemoryDelivery,
     sessionAfterTurn,
 } from './instructions.ts';
@@ -27,22 +27,25 @@ import type { RuntimeTokenUsage } from './turn-event.ts';
 import { TurnStalledError } from './turn-failure.ts';
 import { composeTurnInput, sessionKindOf } from './turn-input.ts';
 import { openTurnNotices } from './turn-notices.ts';
+import { type TurnFacts, turnFacts } from './turn-summary.ts';
 import type { TurnTimings } from './turn-timings.ts';
 import { unknownToolCalls } from './unknown-tool-calls.ts';
 
 export const turnSettleBoundMs = 20_000;
 
-export type RunTurnResult =
-    | {
-          readonly failure: null;
-          readonly status: 'completed' | 'interrupted';
-          readonly tokenUsage: RuntimeTokenUsage | null;
-      }
-    | {
-          readonly failure: unknown;
-          readonly status: 'failed';
-          readonly tokenUsage: RuntimeTokenUsage | null;
-      };
+export type RunTurnResult = TurnFacts &
+    (
+        | {
+              readonly failure: null;
+              readonly status: 'completed' | 'interrupted';
+              readonly tokenUsage: RuntimeTokenUsage | null;
+          }
+        | {
+              readonly failure: unknown;
+              readonly status: 'failed';
+              readonly tokenUsage: RuntimeTokenUsage | null;
+          }
+    );
 
 export type NoticeSink = (notice: string, receipt?: NoticeReceipt) => Promise<boolean>;
 
@@ -107,11 +110,6 @@ export async function runTurn(input: RunTurnInput) {
         })
     );
     const session = resolveTurnSession(await readAgentSession(input.agentDir), assigned);
-    const plan = planInstructionsUpdate({
-        composed,
-        isResume: live.isResume && driver.instructionsOnResume === 'launched',
-        session,
-    });
     const memory = planMemoryDelivery({
         content: context.memory,
         isResume: live.isResume,
@@ -124,11 +122,9 @@ export async function runTurn(input: RunTurnInput) {
     });
     const record = async (outcome: 'completed' | 'failed' | 'interrupted', compacted: boolean) => {
         const recorded = sessionAfterTurn({
-            composedFingerprint: composed.fingerprint,
             memory,
             nativeSessionId: live.sessionId,
             outcome,
-            plan,
             rules,
             session,
             turn: { bootstrapFingerprint, compacted },
@@ -167,7 +163,6 @@ export async function runTurn(input: RunTurnInput) {
     try {
         turn = await live.startTurn({
             prompt: composeTurnPrompt({
-                instructions: plan,
                 memoryBlock: memory.block,
                 rulesBlock: rules.block,
                 skillNotice: context.skillNotice,
@@ -217,6 +212,7 @@ export async function runTurn(input: RunTurnInput) {
         }
     );
     thoughts.close();
+    const facts = turnFacts(observation.compacted, crossesMemoryWarning(memory, session));
     unregister();
     const stalled = noProgress.signal.aborted && !input.signal.aborted;
     const settled = await settleWithin(turn, observation.aborted || stalled);
@@ -230,6 +226,7 @@ export async function runTurn(input: RunTurnInput) {
             failure: observation.failure ?? new TurnStalledError(),
             status: 'failed',
             tokenUsage: observation.tokenUsage,
+            ...facts,
         };
         return failed;
     }
@@ -253,6 +250,7 @@ export async function runTurn(input: RunTurnInput) {
             failure: new TurnStalledError(),
             status: 'failed',
             tokenUsage: observation.tokenUsage,
+            ...facts,
         };
         return stalledResult;
     }
@@ -260,6 +258,7 @@ export async function runTurn(input: RunTurnInput) {
         failure: null,
         status: observation.aborted ? 'interrupted' : 'completed',
         tokenUsage: observation.tokenUsage,
+        ...facts,
     };
     input.activity.finish('thinking', finished.status);
     return finished;
@@ -278,7 +277,7 @@ async function settleSkillNotice(
     );
 }
 
-async function settleWithin(turn: RuntimeTurn, stopping: boolean) {
+export async function settleWithin(turn: RuntimeTurn, stopping: boolean) {
     if (!stopping) {
         await turn.settle();
         return true;

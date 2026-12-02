@@ -10,7 +10,7 @@ read_when:
 The Capy shell is the App's shell, built toward the
 [Capy product model](../proposals/capy-product-model.md). It replaced the old sidebar and the
 unread Inbox page in J4; there is no flag. The Inbox came back as the page of open Decisions
-([ADR 0065](../adr/0065-decisions-are-what-needs-you.md)).
+([ADR 0066](../adr/0066-decisions-are-what-needs-you.md)).
 
 ## The shell
 
@@ -19,7 +19,7 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   the titlebar strip; on the desktop they take the sidebar's first line, since the window band
   holds the strip.
   - The Inbox link opens `/s/<slug>/inbox`, the open Decisions addressed to you, oldest first
-    (ADR 0065). It is a real link (a modified or middle click opens a tab), reads as the current
+    (ADR 0066). It is a real link (a modified or middle click opens a tab), reads as the current
     page there, and carries an accent badge with your open Decision count while you have any.
     On the page, 1–4 answer the selected Decision and J/K move between them, only while the Inbox
     is shown in the pane you are using. A Decision notification opens the Inbox on that Decision
@@ -38,7 +38,7 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
     reorder by drag or from the keyboard (Space picks a row up, the arrows move it, Space drops),
     through the old sidebar's `SortableChannelList` and its stored order.
   - A Task row is one line: the state disc, the title and an unread dot. Active Tasks sort
-    newest first; nothing moves a row ahead of that (ADR 0065).
+    newest first; nothing moves a row ahead of that (ADR 0066).
   - Right-clicking a Task row opens it, opens it in a new tab on desktop, and offers the Tasks
     page's State (active or archived) and Copy reference sections
     (`features/tasks/task-menu-sections.tsx`).

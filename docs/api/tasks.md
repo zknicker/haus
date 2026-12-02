@@ -32,7 +32,7 @@ A started Task carries its hidden `task` agent (`agentId`), its Machine (`comput
 message, cut at a word to 80 characters, until someone renames it (`titleCustom`). `activity` is
 derived from the agent's delivery: `working` while a run is active or work waits for an online
 Machine, `waiting` while work waits for an offline Machine, `failed` after a failed turn, else
-`idle`. A Task that @mentions a person reads `idle`; there is no Needs you (ADR 0065).
+`idle`. A Task that @mentions a person reads `idle`; there is no Needs you (ADR 0066).
 `followed` is the reader's: true while the reader follows the Task, which is what My tasks
 lists. A Task filed or started before
 step 5 has null `agentId`, `computerId` and `model`.

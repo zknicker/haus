@@ -7,13 +7,12 @@ const fingerprint = z.string().min(1).nullable().catch(null);
 
 const sessionRecordSchema = z.object({
     bootstrapFingerprint: fingerprint,
-    deliveredInstructionFingerprint: fingerprint,
     deliveredMemoryDigest: fingerprint,
     deliveredRuleDigests: z.record(z.string(), z.string()).catch({}),
     generation: z.number().int().positive(),
     harness: z.enum(harnessIds),
     interruptedTurn: z.boolean().catch(false),
-    launchedInstructionFingerprint: fingerprint,
+    memoryCharacters: z.number().int().nonnegative().nullable().catch(null),
     modelId: z.string().min(1),
     nativeSessionId: z.string().min(1).nullable(),
 });
@@ -51,7 +50,6 @@ export async function writeAgentSession(agentDir: string, record: AgentSessionRe
 export function sessionAfterCompaction(session: AgentSessionRecord) {
     const record: AgentSessionRecord = {
         ...session,
-        deliveredInstructionFingerprint: session.launchedInstructionFingerprint,
         deliveredMemoryDigest: null,
         deliveredRuleDigests: {},
     };
@@ -80,13 +78,12 @@ export function resolveTurnSession(stored: AgentSessionRecord | null, assigned: 
 export function freshSession(assigned: AssignedSession) {
     const record: AgentSessionRecord = {
         bootstrapFingerprint: null,
-        deliveredInstructionFingerprint: null,
         deliveredMemoryDigest: null,
         deliveredRuleDigests: {},
         generation: assigned.generation,
         harness: assigned.harness,
         interruptedTurn: false,
-        launchedInstructionFingerprint: null,
+        memoryCharacters: null,
         modelId: assigned.modelId,
         nativeSessionId: null,
     };

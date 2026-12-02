@@ -8,6 +8,7 @@ import type { InvocationRouter } from '../agent-invocations/invocation-router.ts
 import type { ComputerConnections } from '../computers/connections.ts';
 import { ingestAgentRunFrame } from '../computers/ingest-agent-run-frame.ts';
 import { ingestExecutionJournalUpload } from '../computers/ingest-execution-journal.ts';
+import { requestMemoryTidy } from '../memory-tidy/memory-tidy-queue.ts';
 import type { ModelConnectionRelay } from '../model-connections/model-connection-relay.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable } from '../postgres/schema.ts';
@@ -118,6 +119,11 @@ async function ingestLoopReport(ingest: RunnerIngest, frame: LoopReport) {
             const placement = await readAgentPlacement(db, frame.agentId);
             if (placement) {
                 await recordAgentIdleCompaction(db, placement.computerId, frame);
+                await requestMemoryTidy(db, delivery, {
+                    agentId: frame.agentId,
+                    cause: 'compaction',
+                    serverId: placement.serverId,
+                });
             }
             return;
         }

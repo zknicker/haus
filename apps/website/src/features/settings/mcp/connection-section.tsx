@@ -1,5 +1,7 @@
 import { ItemCardGroup } from '@heroui-pro/react';
+import type { IconSvgElement } from '@hugeicons/react';
 import type { ReactNode } from 'react';
+import { Icon } from '../../../components/ui/icon.tsx';
 
 /**
  * One section of a connection's page: an unruled title, an optional muted
@@ -12,6 +14,8 @@ export function ConnectionSection({
     action,
     children,
     count,
+    description,
+    icon,
     title,
     trailing,
 }: {
@@ -19,6 +23,9 @@ export function ConnectionSection({
     action?: ReactNode;
     children: ReactNode;
     count?: number;
+    /** One sentence under the title, such as a problem the whole section shares. */
+    description?: ReactNode;
+    icon?: IconSvgElement;
     title: string;
     /** A status beside the title, such as a refresh spinner. */
     trailing?: ReactNode;
@@ -27,6 +34,14 @@ export function ConnectionSection({
         <ItemCardGroup className="item-card-group--section" variant="transparent">
             <ItemCardGroup.Header>
                 <ItemCardGroup.Title>
+                    {icon ? (
+                        <Icon
+                            aria-hidden="true"
+                            className="text-muted me-2 inline-block align-[-0.125em]"
+                            icon={icon}
+                            size={16}
+                        />
+                    ) : null}
                     {title}
                     {count === undefined ? null : (
                         // The leading space keeps "Tools 12" two words to
@@ -38,6 +53,9 @@ export function ConnectionSection({
                     )}
                     {trailing}
                 </ItemCardGroup.Title>
+                {description ? (
+                    <ItemCardGroup.Description>{description}</ItemCardGroup.Description>
+                ) : null}
                 {action}
             </ItemCardGroup.Header>
             {children}

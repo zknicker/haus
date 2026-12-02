@@ -9,7 +9,7 @@ read_when:
   - comparing Haus with decision-inbox products such as Dream
 ---
 
-# ADR 0065: Decisions Are What Needs You
+# ADR 0066: Decisions Are What Needs You
 
 ## Status
 

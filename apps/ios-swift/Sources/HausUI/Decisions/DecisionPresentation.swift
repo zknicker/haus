@@ -1,7 +1,7 @@
 import Foundation
 import HausModels
 
-/// An open Decision addressed to the person (ADR 0065), as the Inbox shows
+/// An open Decision addressed to the person (ADR 0066), as the Inbox shows
 /// it: who asks and where, the question, its short evidence, the media the
 /// asker attached, and two to four options, one recommended.
 public struct DecisionPresentation: Identifiable, Hashable, Sendable {

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { ComputerRepoScan, RepoScanCheckout } from '@haus/api';
 import {
     checkoutLink,
+    checkoutFolderName,
     checkoutLinkText,
     linkCheckouts,
     startLinkCheckouts,
@@ -99,15 +100,20 @@ test('a failed scan goes back to the path; a failed link back to the selection',
 });
 
 test('each checkout says why it cannot be linked', () => {
-    expect(checkoutLinkText(checkoutLink(fresh, false), fresh.repository)).toBeNull();
-    expect(checkoutLinkText(checkoutLink(unlisted, true), unlisted.repository)).toBe(
-        'Adds zknicker/side to Haus'
-    );
-    expect(checkoutLinkText(checkoutLink(unlisted, false), unlisted.repository)).toBe(
+    expect(checkoutLinkText(checkoutLink(fresh, false))).toBeNull();
+    expect(checkoutLinkText(checkoutLink(unlisted, true))).toBe('New to Haus');
+    expect(checkoutLinkText(checkoutLink(unlisted, false))).toBe(
         'Not on this Server. An Owner or Admin adds it.'
     );
-    expect(checkoutLinkText(checkoutLink(linked, false), linked.repository)).toBe('Already linked');
-    expect(checkoutLinkText(checkoutLink(cloned, false), cloned.repository)).toBe(
+    expect(checkoutLinkText(checkoutLink(linked, false))).toBe('Already linked');
+    expect(checkoutLinkText(checkoutLink(cloned, false))).toBe(
         'This device already has a Haus clone of it at /data/repos/zknicker/tools'
     );
+});
+
+test('a scanned checkout is named by its path inside the scanned folder', () => {
+    expect(checkoutFolderName('/code/haus', '/code')).toBe('haus');
+    expect(checkoutFolderName('/code/haus', '/code/')).toBe('haus');
+    expect(checkoutFolderName('/code/haus', '/code/haus')).toBe('/code/haus');
+    expect(checkoutFolderName('/elsewhere/haus', '/code')).toBe('/elsewhere/haus');
 });

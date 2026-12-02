@@ -168,11 +168,13 @@ file left for the next launch. Every step converges when rerun.
 ### Memory
 
 `MEMORY.md` in the area is the Agent's memory
-([ADR 0052](../docs/adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md)): in plain text,
-what the Agent needs on every wake (role, communication style, standing preferences and
-directives, and Active Context, which is rewritten rather than appended). Everything else in the
-area, `notes/` included, is the Agent's to organize however it likes. History stays in Haus
-chats and tasks, referenced by handle.
+([ADR 0052](../docs/adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md),
+[ADR 0065](../docs/adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)). It is an index
+in plain text: role, standing preferences, Active Context (rewritten rather than appended), and
+one-line pointers that say when to read each note, never the note's content. Rules people set live
+in `AGENTS.md` and `WORKER.md`. `notes/` keeps one file per subject of around 4 KB, each fact or
+rule with its reason, edited in the same write when superseded. History stays in Haus chats and
+tasks, referenced by handle.
 
 The Computer delivers the file from `workspace/drive/agents/<handle>/MEMORY.md`; the Agent does not
 have to remember to read it:
@@ -180,16 +182,21 @@ have to remember to read it:
 - At turn start the Computer reads `MEMORY.md` and puts it in the turn input when its content
   differs from what this session last received. An unchanged file adds nothing to the turn, so
   the conversation and prompt cache never grow a copy per turn. A missing file delivers nothing.
-- Delivery is capped at 8,000 characters. A longer file is cut at a line boundary under the cap,
-  with a notice in the same block naming the file's size and the cap and asking the Agent to
-  tighten it. The cap is what keeps memory small; nothing tidies it in bulk.
-- A memory receipt (a content digest) works like the instruction receipt
-  ([sessions.md](sessions.md#instruction-updates)): it advances only after a turn that carried the
+- Past 12,000 characters the file arrives whole with a one-line notice naming the moves (detail
+  into a note, stale lines merged or dropped, words left whole). Delivery is capped at 16,000
+  characters: a longer file is cut at a line boundary under the cap as a last safety, with a
+  notice saying so and asking for a rewrite now. A short tidy pass with its own prompt
+  (`renderMemoryTidyPrompt`) keeps the file an index (ADR 0065). It runs when the session
+  compacts or the file first crosses 12,000 characters, at most once a day, only while the
+  Agent is idle, in a throwaway session with no chat history; it leaves one Activity row with its
+  summary ([inbox.md](inbox.md#memory-tidies)).
+- A memory receipt (a content digest) advances only after a turn that carried the
   file or whose own edits produced the current content, and it resets on a fresh session or a
   compacted turn, so the next turn carries the file again.
 
 There is no managed `NOTES.md`, `SOUL.md`, injected core-memory section, automatic extraction
-pipeline, Computer-run memory rewrite, nightly dream, or separate Wiki primitive.
+pipeline, scheduled memory rewrite or nightly dream, diff view of a tidy, or separate Wiki
+primitive.
 
 The Server-owned description is the Agent's role line. How it talks comes from
 the house `## Personality` every Agent shares, plus an optional Server-owned

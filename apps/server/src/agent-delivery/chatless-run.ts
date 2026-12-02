@@ -8,6 +8,7 @@ import {
 import { decodeProcessExit } from '../agent-invocations/process-exits.ts';
 import { decodeDriveConflict } from '../drive/conflict-item.ts';
 import { decodeIssueAssignment, decodeIssueEvent } from '../issues/issue-inbox.ts';
+import { decodeMemoryTidy } from '../memory-tidy/memory-tidy-queue.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { appendServerAgentActivity } from '../server-agents/agent-activity.ts';
@@ -32,11 +33,12 @@ type ChatlessFrameConfig = Pick<
 type ChatlessRow = Pick<store.InboxItemRow, 'content' | 'createdAt' | 'dedupeKey' | 'source'>;
 
 /**
- * Starts the run a queued sub-agent wake, Drive conflict, process exit, or batch of Issue
- * items or crew finishes leads. Each
+ * Starts the run a queued sub-agent wake, Drive conflict, process exit, memory tidy, or batch of
+ * Issue items or crew finishes leads. Each
  * is concrete work with no Chat, so its run carries its attention alone: no inbox
  * items, no Chat lifecycle event. Busy notices, settlement, failure, and Stop treat
- * it like any concrete run, and it resumes the main session.
+ * it like any concrete run. Each resumes the main session, except a memory tidy, which the
+ * runner runs in a throwaway session of its own (ADR 0065).
  */
 export async function planChatlessRun(
     tx: HausDatabase,
@@ -135,6 +137,7 @@ type ChatlessAttention = Pick<
     | 'driveConflict'
     | 'issueAssignments'
     | 'issueEvents'
+    | 'memoryTidy'
     | 'processExit'
     | 'subagentWake'
 >;
@@ -149,6 +152,7 @@ const chatlessAttentions: Record<
         crewFinishes: rows.map((row) => crewFinishSchema.parse(JSON.parse(row.content))),
     }),
     drive_conflict: ([row]) => ({ driveConflict: decodeDriveConflict(row.content) }),
+    memory_tidy: ([row]) => ({ memoryTidy: decodeMemoryTidy(row.content) }),
     process_exit: ([row]) => ({ processExit: decodeProcessExit(row.content) }),
     // The runtime's own report is already in the conversation; the wake carries no body.
     subagent: ([row]) => ({

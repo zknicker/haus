@@ -1,4 +1,5 @@
 import { type AgentCommand, isChatlessInboxSource } from '@haus/api';
+import { memoryTidySource } from '../memory-tidy/memory-tidy-queue.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatlessStartFrame } from './chatless-run.ts';
 import { type AgentDispatchConfig, startPromptFacts } from './dispatch-config.ts';
@@ -162,12 +163,16 @@ export async function readDrainCandidates(tx: HausDatabase, agentId: string) {
  * The row a drain prefers to lead with. Concrete work leads its own run: its
  * envelope exists nowhere but the inbox, so it enters the first prompt instead
  * of waiting behind a notice the Agent may never pull. A greeting leads only
- * when nothing else waits; otherwise it rides whatever run does lead.
+ * when nothing else waits; otherwise it rides whatever run does lead. A memory
+ * tidy leads only when nothing else waits at all, so real work always goes first
+ * (ADR 0065).
  */
 function preferredDrainLead(rows: store.InboxItemRow[]): store.InboxItemRow | undefined {
+    const work = rows.filter((row) => row.source !== memoryTidySource);
     return (
-        rows.find((row) => isConcreteSource(row.source)) ??
-        rows.find((row) => !isGreetingRow(row)) ??
+        work.find((row) => isConcreteSource(row.source)) ??
+        work.find((row) => !isGreetingRow(row)) ??
+        work[0] ??
         rows[0]
     );
 }

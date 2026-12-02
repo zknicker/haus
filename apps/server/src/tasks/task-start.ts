@@ -20,20 +20,24 @@ import type { TaskWriteResult } from './task-write-result.ts';
 
 type Tx = Parameters<Parameters<HausDatabase['transaction']>[0]>[0];
 
-export interface StartCrewTaskInput {
+export interface TaskStartRequest {
     brief: string;
-    captainId: string;
-    hold: (tx: Tx, chatId: string) => Promise<unknown>;
     issue?: string;
     machine?: string;
     model?: string;
     origin: { chatId: string; messageId: string } | null;
     repo?: { name: string; ref: string | null };
     requestId?: string;
+    title?: string;
+}
+
+export interface StartCrewTaskInput {
+    captainId: string;
+    hold: (tx: Tx, chatId: string, start: TaskStartRequest) => Promise<unknown>;
+    request: (tx: Tx) => Promise<TaskStartRequest>;
     runId: string;
     serverId: string;
     targetChatId: string | null;
-    title?: string;
 }
 
 export async function startCrewTask(
@@ -47,32 +51,37 @@ export async function startCrewTask(
         const starter = { agentId: input.captainId, kind: 'agent' } as const;
         await requireTaskActor(tx, serverId, starter);
         const captain = await requireCaptain(tx, input);
-        const repeated = await readStartedByRequest(tx, { ...input, starter });
+        const start = await input.request(tx);
+        const repeated = await readStartedByRequest(tx, {
+            requestId: start.requestId,
+            serverId,
+            starter,
+        });
         if (repeated) {
             return {
                 kind: 'started',
                 result: await startedResult(tx, serverId, repeated),
             } as const;
         }
-        const held = input.targetChatId ? await input.hold(tx, input.targetChatId) : null;
+        const held = input.targetChatId ? await input.hold(tx, input.targetChatId, start) : null;
         if (held) {
             return { held, kind: 'held' } as const;
         }
-        const issue = input.issue
+        const issue = start.issue
             ? await readStartIssue(tx, {
                   captainId: captain.id,
-                  code: input.issue,
+                  code: start.issue,
                   homeProjectId: captain.homeProjectId,
                   serverId,
               })
             : null;
-        const origin = input.origin
-            ? await requireStartOrigin(tx, { ...input.origin, serverId })
+        const origin = start.origin
+            ? await requireStartOrigin(tx, { ...start.origin, serverId })
             : null;
         const session = await chooseTaskSession(tx, deps.catalog, {
             captain,
-            ...(input.machine === undefined ? {} : { machine: { name: input.machine } }),
-            ...(input.model === undefined ? {} : { model: input.model }),
+            ...(start.machine === undefined ? {} : { machine: { name: start.machine } }),
+            ...(start.model === undefined ? {} : { model: start.model }),
             projectId: captain.homeProjectId,
             serverId,
         });
@@ -81,18 +90,18 @@ export async function startCrewTask(
                 'That Machine is Private and is not your Machine, so no Task started. Its attacher can make it Shared in Settings → Devices.'
             );
         }
-        const repo = input.repo ? await requireServerRepo(tx, serverId, input.repo) : null;
+        const repo = start.repo ? await requireServerRepo(tx, serverId, start.repo) : null;
         const record = await insertStartedTask(tx, {
             captainId: captain.id,
             origin,
             projectId: captain.homeProjectId,
             repo,
-            requestId: input.requestId ?? null,
+            requestId: start.requestId ?? null,
             serverId,
             session,
             starter,
-            title: input.title ?? autoTaskTitle(input.brief),
-            titleCustom: input.title !== undefined,
+            title: start.title ?? autoTaskTitle(start.brief),
+            titleCustom: start.title !== undefined,
         });
         const brief = await sendAgentMessage(
             tx,
@@ -101,7 +110,7 @@ export async function startCrewTask(
                 attachmentIds: [],
                 chatId: record.chatId,
                 completesReply: false,
-                content: input.brief,
+                content: start.brief,
                 nonce: `task-brief:${record.taskId}`,
                 runId: input.runId,
                 serverId,

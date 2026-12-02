@@ -1,5 +1,5 @@
 ---
-summary: Implementation plan for the Server and CLI half of Decisions (ADR 0065) — the decisions table and message bodies, Agent and human write paths, the Inbox list and decision.changed event, auto-close hooks, the haus decision CLI, prompt and Manual changes, and the five build slices.
+summary: Implementation plan for the Server and CLI half of Decisions (ADR 0066) — the decisions table and message bodies, Agent and human write paths, the Inbox list and decision.changed event, auto-close hooks, the haus decision CLI, prompt and Manual changes, and the five build slices.
 read_when:
   - building or reviewing Decisions on the Server, the Agent API, or the haus CLI
   - splitting Decisions work across agents (slices, file ownership, order)
@@ -8,7 +8,7 @@ read_when:
 
 # Decisions: Server and CLI plan
 
-Contract: [ADR 0065](../adr/0065-decisions-are-what-needs-you.md). Planned 2026-12-01 at c572fd288.
+Contract: [ADR 0066](../adr/0066-decisions-are-what-needs-you.md). Planned 2026-12-01 at c572fd288.
 Keep it simple is the rule; no compatibility code.
 
 ## Shape

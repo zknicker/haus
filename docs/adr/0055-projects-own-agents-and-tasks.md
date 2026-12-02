@@ -1,6 +1,6 @@
 ---
 status: accepted
-summary: Humans create Projects, and each Project is its channel; there are no freestanding channels. A Project carries one key, repos, rules, its Agents, and the default place for Workers. Every Task belongs to one Project explicitly. Each Agent belongs to one Project, hears everything there and in the team room `#all`, and only @mentions elsewhere. `#all` is the only channel that is not a Project. Humans can file a Task assigned to an Agent. Amends ADR 0053. Accepted 2026-11-19, not yet implemented. Amended 2026-11-26 by ADR 0062: the Project key prefixes Issues, not Tasks; home Captains stop hearing the Project's Tasks ambiently; the Captain tile opens the shared Captain chat instead of a DM; and the default place for Workers becomes the default Machine for Tasks. Amended 2026-12-02 by ADR 0065: the Inbox page is back as the Decisions Inbox.
+summary: Humans create Projects, and each Project is its channel; there are no freestanding channels. A Project carries one key, repos, rules, its Agents, and the default place for Workers. Every Task belongs to one Project explicitly. Each Agent belongs to one Project, hears everything there and in the team room `#all`, and only @mentions elsewhere. `#all` is the only channel that is not a Project. Humans can file a Task assigned to an Agent. Amends ADR 0053. Accepted 2026-11-19, not yet implemented. Amended 2026-11-26 by ADR 0062: the Project key prefixes Issues, not Tasks; home Captains stop hearing the Project's Tasks ambiently; the Captain tile opens the shared Captain chat instead of a DM; and the default place for Workers becomes the default Machine for Tasks. Amended 2026-12-02 by ADR 0066: the Inbox page is back as the Decisions Inbox.
 read_when:
   - creating, configuring, or listing channels or Projects, or changing Project keys
   - deciding which Project a Task belongs to, or who can create a Task
@@ -26,7 +26,7 @@ Amended 2026-11-19: Zach decided in the UI track that the App has no Inbox page.
 prompt box, each sidebar row carries its own unread state, and the Agent inbox (delivery) is
 unchanged. Decision 10 reads accordingly.
 
-Amended 2026-12-02 by [ADR 0065](0065-decisions-are-what-needs-you.md): the Inbox page is back as
+Amended 2026-12-02 by [ADR 0066](0066-decisions-are-what-needs-you.md): the Inbox page is back as
 the Decisions Inbox, listing the open Decisions addressed to the viewer. Unread still lives on each
 sidebar row; the Inbox holds no unread list.
 

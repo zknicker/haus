@@ -94,6 +94,17 @@ test('an Issue run names the Issue by code and title, with no place', () => {
     ).toEqual({ kind: 'text', place: null, text: 'GEN-12 · Rotate the deploy key' });
 });
 
+test('a memory tidy is one row titled with its summary once it settles', () => {
+    expect(
+        resolveTurnRowTitle({ kind: 'memory_tidy', summary: 'Merged two release notes.' }, chats)
+    ).toEqual({ kind: 'text', place: null, text: 'Tidied memory · Merged two release notes.' });
+    expect(resolveTurnRowTitle({ kind: 'memory_tidy', summary: null }, chats)).toEqual({
+        kind: 'text',
+        place: null,
+        text: 'Tidying memory',
+    });
+});
+
 test('a claim turn reads its claim message, and an attachment-only message says so', () => {
     const claim = {
         chatId: 'cht_dm',

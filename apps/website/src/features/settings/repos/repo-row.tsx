@@ -1,11 +1,9 @@
-import type { RepoListEntry } from '@haus/api';
 import { ItemCard } from '@heroui-pro/react';
 import { Button, Dropdown, Label } from '@heroui/react';
-import { GithubIcon } from '@hugeicons-pro/core-solid-rounded';
 import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
+import type { GithubOrgRepo } from '../github/github-org-sections.ts';
 import { SettingsStatusChip, SettingsStatusTitle } from '../layout/settings-row-title.tsx';
-import { repoRowProblem, repoWhereItLives } from './repo-row-model.ts';
 
 export function RepoRow({
     canManage,
@@ -14,25 +12,20 @@ export function RepoRow({
 }: {
     canManage: boolean;
     onRemove: () => void;
-    repo: RepoListEntry;
+    repo: GithubOrgRepo;
 }) {
-    const problem = repoRowProblem(repo);
     return (
         <ItemCard>
-            <ItemCard.Icon>
-                <Icon aria-hidden="true" icon={GithubIcon} />
-            </ItemCard.Icon>
             <ItemCard.Content>
                 <SettingsStatusTitle
                     status={
-                        problem ? (
-                            <SettingsStatusChip color="warning">{problem.label}</SettingsStatusChip>
+                        repo.noAccess ? (
+                            <SettingsStatusChip color="warning">No access</SettingsStatusChip>
                         ) : null
                     }
                 >
-                    {repo.repository}
+                    {repo.name}
                 </SettingsStatusTitle>
-                <ItemCard.Description>{repoWhereItLives(repo)}</ItemCard.Description>
             </ItemCard.Content>
             {canManage ? (
                 <ItemCard.Action>

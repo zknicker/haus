@@ -1,5 +1,5 @@
-import type { AuthContext, Models, Provider } from '@earendil-works/pi-ai';
-import { createModels } from '@earendil-works/pi-ai/models';
+import type { Api, AuthContext, Model, Models, Provider } from '@earendil-works/pi-ai';
+import { createModels, isModelType } from '@earendil-works/pi-ai/models';
 import { googleProvider } from '@earendil-works/pi-ai/providers/google';
 import { openaiCodexProvider } from '@earendil-works/pi-ai/providers/openai-codex';
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter';
@@ -41,7 +41,7 @@ export function connectionModels(input: {
         authContext: noAmbientAuth,
         credentials: connectionCredentialStore({ ...input, providerId: input.provider.id }),
     });
-    models.setProvider(input.provider);
+    models.setProvider(withLeadingPrompt(input.provider));
     const opened: PiConnectionModels = { models, providerId: input.provider.id };
     return opened;
 }
@@ -71,3 +71,21 @@ export const noAmbientAuth: AuthContext = {
 };
 
 const gptModel = /(?:^|\/)gpt-/u;
+
+function withLeadingPrompt(provider: Provider) {
+    const chatModels = () => provider.getModels().map(leadingPromptModel);
+    const allModels = () =>
+        (provider.getAllModels?.() ?? provider.getModels()).map((model) =>
+            isModelType(model, 'chat') ? leadingPromptModel(model) : model
+        );
+    const wrapped: Provider = { ...provider, getAllModels: allModels, getModels: chatModels };
+    return wrapped;
+}
+
+function leadingPromptModel(model: Model<Api>) {
+    const folded: Model<Api> = {
+        ...model,
+        compat: { ...model.compat, supportsMidConvoSystemMessages: false },
+    };
+    return folded;
+}

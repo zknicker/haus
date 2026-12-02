@@ -36,7 +36,8 @@ export interface AgentChain {
  * background work on every wake spends the chain instead of looping forever. A Drive conflict
  * answers the Agent's own push, so it spends the chain too, but it waits at the ceiling rather
  * than being refused: the copies it names stay in Drive until someone merges them. A process
- * exit answers the Agent's own background process and waits at the ceiling the same way.
+ * exit answers the Agent's own background process and waits at the ceiling the same way. A memory
+ * tidy is housekeeping no person asked for, so it never resets the chain.
  */
 const automationInboxSources = [
     'trigger',
@@ -47,6 +48,7 @@ const automationInboxSources = [
     'drive_conflict',
     'process_exit',
     'crew_finish',
+    'memory_tidy',
 ] as const;
 
 export function isAutomationAuthored(row: AuthoredWork): boolean {

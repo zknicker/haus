@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the Decisions widget shows: the person's open Decisions in the order
-/// they arrived (ADR 0065, specs/ios-widgets.md). The app writes it from
+/// they arrived (ADR 0066, specs/ios-widgets.md). The app writes it from
 /// `decision.listOpen`.
 public struct DecisionsSnapshot: Codable, Equatable, Sendable {
     public static let kind = "chat.haus.ios.Decisions"

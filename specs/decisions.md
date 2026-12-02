@@ -1,5 +1,5 @@
 ---
-summary: Decisions (ADR 0065) — a Captain or Task asks one named person to choose, as a `decision` Message body backed by a `decisions` row; the addressee answers once with an option or free text as a `decision-reply` inline reply; the asker can withdraw; the Server closes open Decisions when the addressee leaves, the asker retires, or the source closes. Data model, state machine, body kinds, and the `decision.changed` event.
+summary: Decisions (ADR 0066) — a Captain or Task asks one named person to choose, as a `decision` Message body backed by a `decisions` row; the addressee answers once with an option or free text as a `decision-reply` inline reply; the asker can withdraw; the Server closes open Decisions when the addressee leaves, the asker retires, or the source closes. Data model, state machine, body kinds, and the `decision.changed` event.
 read_when:
   - changing the decisions table, its checks, or the decision and decision-reply Message bodies
   - changing how a Decision opens, is answered, withdrawn, or closed by the Server
@@ -9,7 +9,7 @@ read_when:
 
 # Decisions
 
-Contract: [ADR 0065](../docs/adr/0065-decisions-are-what-needs-you.md). Build plan:
+Contract: [ADR 0066](../docs/adr/0066-decisions-are-what-needs-you.md). Build plan:
 [decisions-server-cli](../docs/plans/decisions-server-cli.md).
 
 A Decision is one question an Agent puts to one named human Server member in the conversation
@@ -166,7 +166,7 @@ and publishes nothing. A plain reply, even one that repeats an option label, lea
 open.
 
 The way into the Inbox shows the length of `decision.listOpen` as an accent count badge, once:
-the desktop sidebar's Inbox link and the iPhone Home screen's Inbox row (ADR 0065 rule 6). No
+the desktop sidebar's Inbox link and the iPhone Home screen's Inbox row (ADR 0066 rule 6). No
 badge shows at zero. The app icon badge stays the unread Chat count.
 
 The answer wakes the asker through ordinary delivery with no new inbox kind

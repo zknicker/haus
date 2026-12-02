@@ -47,7 +47,7 @@ export async function issueComputerGitCredential(
     if (!(await isRepoOnServer(db, { repository, serverId: computer.serverId }))) {
         return refused(
             'repo_not_on_server',
-            `${repository} is not one of this Server's repos, so Haus gives no GitHub token for it. An Owner or Admin adds it under Haus → Repositories.`
+            `${repository} is not one of this Server's repos, so Haus gives no GitHub token for it. An Owner or Admin adds it under Haus → GitHub.`
         );
     }
     const [owner = '', name = ''] = repository.split('/');

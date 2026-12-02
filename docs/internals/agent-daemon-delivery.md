@@ -239,23 +239,19 @@ Computer to be online, stops any active run, and sends an `agent-restart`
 command before clearing the stopped flag and redriving pending work. Restart
 therefore also resumes an Agent previously paused with Stop. Computer records that command durably,
 recreates the runner boundary, resumes the same native conversation, and
-uses the same fingerprinted instruction/bootstrap refresh path as automatic drift.
+uses the same bootstrap refresh path as automatic drift.
 
-Before every accepted turn, Computer composes current instructions and fingerprints both them and
-the driver's bootstrap (its pinned CLI). The driver mounts those instructions on the runtime's
-native instruction layer, which only a fresh session reads, so a resumed session whose delivered
-instruction fingerprint differs or is missing gets them re-delivered at the front of its next
-ordinary turn and keeps the session ([sessions spec](../../specs/sessions.md#instruction-updates)).
-Bootstrap drift or Restart
-parks the session, refreshes the driver's install, and resumes the same native conversation. The receipt advances only after the turn completes and returns valid resume state. Failure
-or interruption remains stale and preserves the generation for retry. Only rejection of the stored native resume state is reported
+Before every accepted turn, the runner composes current instructions and fingerprints the driver's
+bootstrap (its pinned CLI). The driver mounts those instructions as the request's one system
+prompt, so a changed prompt replaces the old one on the session's next turn and keeps the session
+([sessions spec](../../specs/sessions.md#instruction-updates)). Bootstrap drift or Restart
+parks the session, refreshes the driver's install, and resumes the same native conversation.
+Failure or interruption preserves the generation for retry. Only rejection of the stored native resume state is reported
 as resume rejection, so only Server-authorized recovery may advance the session generation.
 
 The release-owned Haus Agent version groups those managed behavior inputs into one public SemVer.
 When it differs from the session receipt, the next accepted turn enters the same
-`updating_instructions` lifecycle even when the lower-level fingerprints are unchanged, unless it
-is a sub-agent wake deferring a due instruction update: that turn neither shows the activity nor
-applies the version, which stays pending for the next ordinary turn
+`updating_instructions` lifecycle even when the lower-level fingerprints are unchanged
 ([sessions spec](../../specs/sessions.md#instruction-updates)). Success stores the new version and
 application time; failure preserves the old version and reports failed. Computer includes that receipt in effective state so Server and
 the App can distinguish pending, current, and failed application.
@@ -391,7 +387,7 @@ activity journal: Computer maps known runtime and product boundaries into safe c
 persists them, and the Inbox projects the latest category for each unsettled Agent. Unknown
 and MCP tools remain generic. Neither lifecycle nor semantic activity carries arguments, command
 contents, model reasoning, draft messages, tool outputs, or private file contents.
-A re-delivered instruction update, bootstrap drift, or Restart adds an
+Bootstrap drift or Restart adds an
 explicit `updating_instructions` activity lifecycle. Its rows contain no prompt text, paths, commands, hashes, file contents, or raw
 bootstrap errors.
 
@@ -411,7 +407,7 @@ composition bubble remains tied only to an explicit in-flight message and its co
 | One persistent session; pending delivery or cold `Start.`, then resume | `apps/runner/src/turn/agent-sessions.test.ts` |
 | Restart preserves generation and refreshes instructions exactly once | `apps/server/test/agent-delivery.test.ts`, `apps/runner/src/turn/agent-sessions.test.ts` |
 | Instruction, runtime bootstrap, or Haus Agent version drift refreshes once in place and exposes the outcome safely | `apps/runner/src/turn/agent-sessions.test.ts`, `packages/haus-api/src/agent-activity.test.ts` |
-| A resumed session receives changed instructions exactly once, never on a host-facts-only release | `apps/runner/src/turn/instructions.test.ts` |
+| A resumed session runs on the current prompt alone, with the earlier turns kept and no instructions in the turn input | `apps/runner/src/claude/claude-resume-prompt.test.ts`, `apps/runner/src/pi/pi-resume.test.ts`, `apps/runner/src/turn/instructions.test.ts` |
 | Known tools map through the semantic registry; unknown and MCP tools remain generic | `apps/runner/src/turn/agent-sessions.test.ts` |
 | Runtime/model switch and rejected resume start exactly one fresh generation | `apps/runner/src/turn/agent-sessions.test.ts` |
 | Session reset preserves workspace and skills; full reset restores the factory workspace, the same for every Agent, and only factory-managed skills | `apps/runner/src/turn/agent-reset.test.ts` |

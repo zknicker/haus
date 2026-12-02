@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.14.0 - 2026-12-01
+
+- A Captain's MEMORY.md is an index: its active context, preferences people show in passing, and one line per note saying when to read it, with the knowledge itself in `notes/`, one file per subject. Haus now delivers up to 16,000 characters of it, up from 8,000, and tells the Captain to make room once it passes 12,000.
+- After a Captain's session compacts, or the first time its MEMORY.md passes 12,000 characters, Haus runs a short separate pass, at most once a day, that merges notes, moves detail out of MEMORY.md and drops finished work. The pass waits for the Captain's real work, shows in its Activity as Tidied memory with a one-line summary, and `haus drive versions` shows what it changed.
+- Server 30.10.0, Haus Computer 27.4.0 and Haus Agent 18.9.0 publish together. Haus Agent 18.9.0's Manual describes MEMORY.md as an index and the tidy pass. The deploy applies migration 0171, which lets memory tidy runs sit in the agent inbox without a chat. Computer protocol 53 is unchanged, so update each Haus Computer after the Server deploys. Haus for Desktop and Haus for iPhone are unchanged.
+
+## v31.13.0 - 2026-12-01
+
+- Captains finish short work in their own turn and start crew Tasks for longer work. A Task's brief reads as a short note to a teammate, and Task chats lead with the outcome, then any caveat and what's waiting on you, without command logs.
+- When an agent's prompt changes, its running session uses the new prompt from the next turn, on Claude and GPT models alike, instead of carrying the old one until the conversation compacts.
+- When newer messages hold a Captain's `haus task start`, Haus keeps the brief and its options for 10 minutes, and `haus task start --send-draft --target <chat>` starts it unchanged, so the Captain no longer rewrites the brief from scratch.
+- Server 30.9.0, Haus Computer 27.3.0 and Haus Agent 18.8.0 publish together. Haus Agent 18.8.0 adds `haus task start --send-draft`. The deploy applies migration 0170, which adds saved Task start drafts. Computer protocol 53 is unchanged, so update each Haus Computer after the Server deploys to give agents `--send-draft`. Haus for Desktop and Haus for iPhone are unchanged.
+
+## v31.12.2 - 2026-11-30
+
+- A device's Repos folder row shows the folder Haus clones into, its default or the chosen path with the full path on hover, and a Change button in place of the ••• menu. The Change dialog shows the current folder with Copy path and offers Use default when a folder is chosen.
+- Server 30.8.1 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
+## v31.12.1 - 2026-11-30
+
+- 31.12.1 publishes what 31.12.0 planned. 31.12.0's Haus Computer job failed on a flaky test before it published anything, so none of v31.12.0 reached anyone and its notes below describe this release.
+- Server 30.8.0, Haus Computer 27.2.1 and Haus Agent 18.7.1 publish together. Haus Agent 18.7.1 is the 18.7.0 that v31.12.0 describes, under a new number. No database migration. Haus for Desktop and Haus for iPhone are unchanged.
+
+## v31.12.0 - 2026-11-30
+
+- Settings → GitHub now holds the Server's repos, one section per GitHub organization, and Settings → Repositories opens it. Each organization has Add repository, which picks from that organization's repos, and a ••• menu with Manage access on GitHub and Unlink. Add organization in the Account section installs the Haus GitHub App on another organization or links one already installed.
+- A repo the Haus GitHub App can't read shows a No access chip, and repos whose owner has no installation sit in their own section with Install.
+- Each device's Repositories section lists one row per repo, its `owner/name` over the folder path, marked Missing when the folder is gone. Remove clone shows the full folder path with a copy button.
+- Server 30.8.0, Haus Computer 27.2.1 and Haus Agent 18.7.0 publish together. Haus Agent 18.7.0's Manual and `haus repo` hints point to Settings → GitHub. No database migration; Computer protocol 53 is unchanged. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.11.0 - 2026-11-30
 
 - Owners and Admins add a repo by name. Settings → Repositories → Add repository picks from the repos the Haus GitHub App can reach, with no device involved, and refuses a repo the App can't read, so a typo adds nothing. One banner names Server-wide problems, such as GitHub not connected or repos the App can't reach.

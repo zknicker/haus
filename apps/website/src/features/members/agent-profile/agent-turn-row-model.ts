@@ -27,6 +27,13 @@ export function resolveTurnRowTitle(
     if (trigger.kind === 'subagent') {
         return { kind: 'text', place: null, text: 'Sub-agent finished' };
     }
+    if (trigger.kind === 'memory_tidy') {
+        return {
+            kind: 'text',
+            place: null,
+            text: trigger.summary ? `Tidied memory · ${trigger.summary}` : 'Tidying memory',
+        };
+    }
     if (trigger.kind === 'issue') {
         return { kind: 'text', place: null, text: `${trigger.code} · ${trigger.title}` };
     }

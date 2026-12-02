@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { turnSummary } from './turn-summary.ts';
+import { turnFacts, turnSummary } from './turn-summary.ts';
 
 const base = {
     activity: { operations: [] },
@@ -69,4 +69,18 @@ test('a failed turn that dispatched but sent nothing produced output, so its inb
         status: 'failed',
         summary: 'The Agent turn did not complete.',
     });
+});
+
+test('a turn names a compaction and a memory warning crossing, and a tidy its own summary', () => {
+    const turn = (result: Parameters<typeof turnSummary>[0]['result']) =>
+        turnSummary({ ...base, dispatched: false, result, sendCount: 0 });
+    const completed = { failure: null, status: 'completed' as const, tokenUsage: null };
+
+    expect(turn({ ...completed, ...turnFacts(true, true) })).toMatchObject({
+        compacted: true,
+        memoryCrossedWarning: true,
+        summary: 'Sent 0 message(s).',
+    });
+    expect(turn({ ...completed, ...turnFacts(false, false) })).not.toHaveProperty('compacted');
+    expect(turn({ ...completed, summary: 'Merged two notes.' }).summary).toBe('Merged two notes.');
 });

@@ -37,8 +37,12 @@ test('a crew Task works in its one chat, on its one Machine, and its Captain rea
         "- Your Captain and the people following this Task read its chat. They don't see your tool calls"
     );
     expect(prompt).toContain(
-        "they skim your messages like a teammate's update: what happened, what you found, and what's waiting on them."
+        "they skim your messages like a teammate's update in plain sentences: the outcome first, any material caveat, and what's waiting on them."
     );
+    expect(prompt).toContain(
+        'Leave out routine logs, command narration, and full check inventories unless they explain a blocker or change the decision.'
+    );
+    expect(prompt).toContain('write inline references bare');
     expect(prompt).toContain(
         'End every commit with `Haus-Task: k3mq7xta`, plus a `Co-authored-by:` trailer from `haus repo co-author @handle` for the person who asked.'
     );
@@ -114,5 +118,5 @@ test('a Task working an Issue carries its code, title and description, and its t
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(3898);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4050);
 });

@@ -1,25 +1,21 @@
 import { expect, test } from 'bun:test';
-import { planRulesDelivery } from '@haus/agent-prompt';
+import { memoryWarningCharacters, planRulesDelivery } from '@haus/agent-prompt';
 import { skillEntry } from './agent-drive.ts';
 import {
     composeTurnPrompt,
-    planInstructionsUpdate,
+    crossesMemoryWarning,
     planMemoryDelivery,
     sessionAfterTurn,
 } from './instructions.ts';
 import { freshSession } from './session-file.ts';
 
-const composed = { fingerprint: 'current', instructions: 'You are "Blippy".\n' };
 const resumed = {
     ...freshSession({ generation: 2, harness: 'claude-agent-sdk', modelId: 'claude-sonnet-5' }),
-    deliveredInstructionFingerprint: 'older',
     deliveredMemoryDigest: null,
-    launchedInstructionFingerprint: 'older',
     nativeSessionId: 'native-1',
 };
 
-test('a resumed session on older instructions gets one update block ahead of the memory', () => {
-    const plan = planInstructionsUpdate({ composed, isResume: true, session: resumed });
+test('a resumed turn carries a changed MEMORY.md ahead of its input and never the instructions', () => {
     const memory = planMemoryDelivery({
         content: '# Memory\n- ship R3\n',
         isResume: true,
@@ -27,7 +23,6 @@ test('a resumed session on older instructions gets one update block ahead of the
     });
     expect(
         composeTurnPrompt({
-            instructions: plan,
             memoryBlock: memory.block,
             rulesBlock: null,
             skillNotice: null,
@@ -35,12 +30,6 @@ test('a resumed session on older instructions gets one update block ahead of the
         })
     ).toBe(
         [
-            '<haus-instructions-update>',
-            'Haus updated your standing instructions since this session started. The instructions below replace the earlier standing instructions (system or developer prompt) for the rest of this session; where they differ, follow these.',
-            '',
-            'You are "Blippy".',
-            '</haus-instructions-update>',
-            '',
             '<haus-memory>',
             'Your MEMORY.md, as it is now. Haus puts it here whenever it changed since this session last saw it.',
             '',
@@ -53,48 +42,32 @@ test('a resumed session on older instructions gets one update block ahead of the
     );
 });
 
-test('a completed update turn advances the receipts, an interrupted one keeps them', () => {
-    const plan = planInstructionsUpdate({ composed, isResume: true, session: resumed });
+test('a completed turn advances the memory receipt, an interrupted or compacted one does not', () => {
     const memory = planMemoryDelivery({ content: 'notes', isResume: true, receipt: null });
     const after = (outcome: 'completed' | 'interrupted', compacted: boolean) =>
         sessionAfterTurn({
-            composedFingerprint: 'current',
             memory,
             nativeSessionId: 'native-1',
             outcome,
-            plan,
             rules: planRulesDelivery({ files: [], isResume: true, receipts: {} }),
             session: resumed,
             turn: { bootstrapFingerprint: 'boot', compacted },
         });
     expect(after('completed', false)).toMatchObject({
-        deliveredInstructionFingerprint: 'current',
         deliveredMemoryDigest: memory.digest,
         interruptedTurn: false,
-        launchedInstructionFingerprint: 'older',
     });
     expect(after('interrupted', false)).toMatchObject({
-        deliveredInstructionFingerprint: 'older',
         deliveredMemoryDigest: null,
         interruptedTurn: true,
     });
-    expect(after('completed', true)).toMatchObject({
-        deliveredInstructionFingerprint: 'older',
-        deliveredMemoryDigest: null,
-    });
+    expect(after('completed', true)).toMatchObject({ deliveredMemoryDigest: null });
 });
 
-test('an unchanged MEMORY.md and current instructions add nothing to a resumed turn', () => {
+test('an unchanged MEMORY.md adds nothing to a resumed turn', () => {
     const first = planMemoryDelivery({ content: 'notes', isResume: false, receipt: null });
     const again = planMemoryDelivery({ content: 'notes', isResume: true, receipt: first.digest });
     expect(again.block).toBeNull();
-    expect(
-        planInstructionsUpdate({
-            composed,
-            isResume: true,
-            session: { deliveredInstructionFingerprint: 'current' },
-        })
-    ).toEqual({ kind: 'current' });
 });
 
 test('a skill listing entry reads the SKILL.md frontmatter, falling back to its folder', () => {
@@ -105,4 +78,25 @@ test('a skill listing entry reads the SKILL.md frontmatter, falling back to its 
         )
     ).toEqual({ description: 'Make charts and diagrams.', name: 'visuals' });
     expect(skillEntry('notes', '# No frontmatter')).toEqual({ description: '', name: 'notes' });
+});
+
+test('MEMORY.md crosses the warning once: from under it, or from no earlier read, to over it', () => {
+    const read = (characters: number) =>
+        planMemoryDelivery({ content: 'x'.repeat(characters), isResume: true, receipt: null });
+    const after = (characters: number | null) => ({ ...resumed, memoryCharacters: characters });
+
+    expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(11_000))).toBe(true);
+    expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(12_500))).toBe(false);
+    expect(crossesMemoryWarning(read(memoryWarningCharacters), after(11_000))).toBe(false);
+    expect(crossesMemoryWarning(read(memoryWarningCharacters + 1), after(null))).toBe(true);
+    expect(
+        sessionAfterTurn({
+            memory: read(9000),
+            nativeSessionId: 'native-1',
+            outcome: 'failed',
+            rules: planRulesDelivery({ files: [], isResume: true, receipts: {} }),
+            session: resumed,
+            turn: { bootstrapFingerprint: 'boot', compacted: false },
+        }).memoryCharacters
+    ).toBe(9000);
 });

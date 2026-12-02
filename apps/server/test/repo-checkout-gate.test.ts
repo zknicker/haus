@@ -42,7 +42,7 @@ test("a checkout of a repo off the Server's list is refused before it reaches th
 
     expect(answer).toMatchObject({ outcome: 'failed' });
     expect((answer.output as { text: string }).text).toBe(
-        "zed/unknown is not one of this Server's repos, so `haus repo checkout` can't make a worktree of it. `haus repo list` names them; an Owner or Admin adds a repo under Haus → Repositories."
+        "zed/unknown is not one of this Server's repos, so `haus repo checkout` can't make a worktree of it. `haus repo list` names them; an Owner or Admin adds a repo under Haus → GitHub."
     );
     expect(computer.frames.filter((frame) => frame.runId === 'run_none')).toEqual([]);
     expect(

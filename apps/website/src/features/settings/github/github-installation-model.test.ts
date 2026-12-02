@@ -1,12 +1,11 @@
 import { expect, test } from 'bun:test';
 import type { Trigger } from '@haus/api';
 import {
-    githubInstallationDescription,
+    githubInstallationIssue,
     githubInstallationSettingsUrl,
-    githubInstallationStatus,
-    githubRemovalBody,
     githubRepositoryScopeLabel,
     githubSetupNotice,
+    githubUnlinkBody,
 } from './github-installation-model.ts';
 
 const fullPermissions = {
@@ -36,33 +35,19 @@ test('an installation states its repository reach once', () => {
     ).toBe('4 repositories');
 });
 
-test('a healthy installation reads its reach alone; a problem leads the line in plain text', () => {
-    const reach = { accessibleRepositoryCount: 4, repositorySelection: 'selected' } as const;
-    expect(
-        githubInstallationDescription({ ...reach, permissions: fullPermissions, status: 'active' })
-    ).toBe('4 repositories');
-    expect(
-        githubInstallationDescription({
-            ...reach,
-            permissions: fullPermissions,
-            status: 'suspended',
-        })
-    ).toBe('Suspended · 4 repositories');
-});
-
-test('a healthy installation has no status; problems name themselves', () => {
-    expect(githubInstallationStatus({ permissions: fullPermissions, status: 'active' })).toBeNull();
-    expect(githubInstallationStatus({ permissions: fullPermissions, status: 'suspended' })).toBe(
-        'Suspended'
+test('a healthy installation has no issue; problems name themselves', () => {
+    expect(githubInstallationIssue({ permissions: fullPermissions, status: 'active' })).toBeNull();
+    expect(githubInstallationIssue({ permissions: fullPermissions, status: 'suspended' })).toBe(
+        'suspended'
     );
-    expect(githubInstallationStatus({ permissions: {}, status: 'removed' })).toBe('Removed');
+    expect(githubInstallationIssue({ permissions: {}, status: 'removed' })).toBe('removed');
     const { checks: _checks, ...withoutChecks } = fullPermissions;
-    expect(githubInstallationStatus({ permissions: withoutChecks, status: 'active' })).toBe(
-        'Permissions update needed'
+    expect(githubInstallationIssue({ permissions: withoutChecks, status: 'active' })).toBe(
+        'permissions'
     );
 });
 
-test('Configure on GitHub opens the org or user installation settings', () => {
+test('Manage access on GitHub opens the org or user installation settings', () => {
     expect(
         githubInstallationSettingsUrl({
             account: { id: 1, login: 'acme', type: 'Organization' },
@@ -77,18 +62,23 @@ test('Configure on GitHub opens the org or user installation settings', () => {
     ).toBe('https://github.com/settings/installations/7');
 });
 
-test('removal names every dependent Trigger', () => {
+test('unlinking names every dependent Trigger', () => {
     const trigger = { title: 'CI failed' } as Trigger;
-    expect(githubRemovalBody('acme', [trigger])).toStartWith('CI failed stops firing');
-    expect(githubRemovalBody('acme', [])).toStartWith('No Triggers use this installation.');
+    expect(githubUnlinkBody([trigger])).toEndWith('CI failed stops firing.');
+    expect(githubUnlinkBody([])).toBe(
+        'Haus stops reaching its repositories. The Haus GitHub App stays installed on GitHub.'
+    );
 });
 
-test('the setup outcome reads as success, request, or a named refusal', () => {
-    expect(githubSetupNotice('bound').status).toBe('success');
+test('the setup outcome is one line: success, request, or a named refusal', () => {
+    expect(githubSetupNotice('bound')).toEqual({
+        status: 'success',
+        title: 'Organization added.',
+    });
     expect(githubSetupNotice('requested').status).toBe('accent');
-    expect(githubSetupNotice('github_owner_required')).toMatchObject({
+    expect(githubSetupNotice('github_owner_required')).toEqual({
         status: 'danger',
-        title: 'Owner required',
+        title: 'Only an owner of that GitHub account can add it.',
     });
     expect(githubSetupNotice('something_new').status).toBe('danger');
 });

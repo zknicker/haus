@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Inbox (ADR 0065): a greeting with how many Decisions wait, then each
+/// The Inbox (ADR 0066): a greeting with how many Decisions wait, then each
 /// open Decision in the order it arrived. A row opens its Decision. Blank
 /// until the first read lands; the empty state only once it is truly empty.
 public struct DecisionsInboxView: View {
