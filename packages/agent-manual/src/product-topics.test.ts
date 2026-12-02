@@ -114,23 +114,31 @@ test('a choice only a specific person can make is a Decision; anything else stay
     const corpus = manualTopics.map((topic) => topic.body).join('\n');
     expect(corpus).not.toContain('haus ask ');
     expect(getManualTopic('haus-cli-overview')?.body).toContain(
-        "When you cannot continue without a specific person's choice, ask them with haus decision ask"
+        "A person's choice you cannot make for them is a Decision (see decisions)."
     );
     expect(getManualTopic('claims')?.body).toContain(
-        "When you cannot continue without a specific person's choice, ask them with `haus decision ask`"
+        'A choice only they can make is a Decision where the request arrived (see decisions).'
     );
     const decisions = getManualTopic('decisions');
     expect(decisions?.body).toContain('haus decision ask --target "#shop" --to @ada');
     expect(decisions?.body).toContain('haus decision withdraw <messageId>');
     expect(decisions?.body).toContain('[decision status=answered option=2 to=@ada]');
-    expect(decisions?.body).toContain(
-        'updates, FYIs, and ordinary back-and-forth stay ordinary messages'
-    );
+    expect(decisions?.body).toContain('A Decision is for a choice only that person can make.');
+    for (const code of [
+        'CHAT_VIEW_STALE',
+        'DECISION_ADDRESSEE_NOT_FOUND',
+        'DECISION_CLOSED',
+        'INVALID_TARGET',
+        'TARGET_READ_ONLY',
+    ]) {
+        expect(decisions?.body).toContain(`\`${code}\``);
+    }
     const recipe = getManualTopic('recipes/decision/when-to-ask-human');
     expect(recipe?.body).toContain('### In Haus');
     expect(recipe?.body).toContain(
-        "When you cannot continue without a specific person's choice, ask them with `haus decision ask`"
+        'A Decision (`haus decision ask`, see decisions) asks one person for a choice where the work lives'
     );
+    expect(recipe?.body).not.toContain('schedule the follow-up');
     expect(recipe?.body).toContain(
         'an @mention of them or an inline reply to their message (`haus message send --reply-to`) both notify them'
     );

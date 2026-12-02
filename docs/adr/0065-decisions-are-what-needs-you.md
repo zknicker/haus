@@ -1,6 +1,6 @@
 ---
 status: accepted
-summary: Accepted 2026-12-02. A Captain or Task asks one named person to decide something by writing a Decision, a message body in the conversation with a question, short evidence, optional media, and two to four options with one recommended. Only that person answers, by picking an option or writing a free answer; the answer is a structured reply that wakes the asker and closes the Decision, one and done, with no Undo and no edits. The Inbox lists each person's open Decisions in arrival order with their source. Notifications and the badge reuse read state, and Needs you is removed everywhere, Tasks included. The iPhone widget summarizes open Decisions in the shipped My Tasks style and replaces the My Tasks widget. Supersedes ADR 0063's needs-you flag; amends ADR 0037 and ADR 0038.
+summary: Accepted 2026-12-02. A Captain or Task asks one named person to decide something by writing a Decision, a message body in the conversation with a question, short evidence, optional media, and two to four options with one recommended. Only that person answers, by picking an option or writing a free answer; the answer is a structured reply that wakes the asker and closes the Decision, one and done, with no Undo and no edits. The Inbox lists each person's open Decisions in arrival order with their source, and its link carries their open count. Notifications and the badge reuse read state, and Needs you is removed everywhere, Tasks included. The iPhone widget summarizes open Decisions in the shipped My Tasks style and replaces the My Tasks widget. Supersedes ADR 0063's needs-you flag; amends ADR 0037 and ADR 0038.
 read_when:
   - adding or changing Decisions, the decision message body, its options, or answers
   - changing how an Agent asks a person for a decision, approval, or choice
@@ -66,7 +66,11 @@ closes it and moves to the next.
    in its inbox.
 6. **Desktop answers on one page; the widget is a summary.** The Inbox is a list beside a stack of
    Decision cards, each with its options as buttons and a reply action. There is no remind: an open Decision
-   stays in the Inbox until it is answered. The iPhone
+   stays in the Inbox until it is answered. The way into the Inbox carries the count of open
+   Decisions as an accent badge, once: the desktop sidebar's Inbox link and the iPhone Home
+   screen's Inbox row (amended 2026-12-02; the product owner kept it from the mocks). It is the one
+   Decision-specific count in chrome, a number and not an urgency color, and the app icon badge
+   stays read state. The iPhone
    widget shows the count and one row per open Decision in the shipped My Tasks widget's style,
    with the glassy ghost, and replaces the My Tasks widget. Answering happens in the app.
 7. **The prompt decides when to ask.** A Captain writes a Decision only when it cannot proceed

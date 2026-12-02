@@ -11,9 +11,10 @@ import {
     createDecision,
     DecisionAddresseeNotFoundError,
     DecisionMediaError,
+    DecisionTaskArchivedError,
 } from '../decisions/create-decision.ts';
 import { DecisionClosedError, DecisionNotFoundError } from '../decisions/decision-errors.ts';
-import { withdrawDecision } from '../decisions/withdraw-decision.ts';
+import { DecisionAlreadyClosedError, withdrawDecision } from '../decisions/withdraw-decision.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
@@ -127,13 +128,18 @@ function sendDecisionFailure(reply: FastifyReply, cause: unknown, target: string
             'You asked no Decision with that message id.'
         );
     }
+    if (cause instanceof DecisionAlreadyClosedError) {
+        return sendAgentApiError(reply, 409, 'DECISION_CLOSED', cause.message, {
+            nextAction: cause.nextAction,
+        });
+    }
     if (cause instanceof DecisionClosedError) {
         return sendAgentApiError(reply, 409, 'DECISION_CLOSED', cause.message);
     }
     if (cause instanceof AgentTargetError) {
         return sendAgentApiError(reply, 404, 'INVALID_TARGET', cause.message);
     }
-    if (cause instanceof ChatArchivedError) {
+    if (cause instanceof ChatArchivedError || cause instanceof DecisionTaskArchivedError) {
         return sendAgentApiError(reply, 409, 'TARGET_READ_ONLY', cause.message);
     }
     return sendAgentApiError(reply, 500, 'SERVER_5XX', 'The Server could not record the Decision.');

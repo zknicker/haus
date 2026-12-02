@@ -20,6 +20,7 @@ implementation ownership, and runtime details live under
 | Context management | [Context management](context-management.md) |
 | Rich references | [Rich references](rich-references.md) |
 | Claims | [Claims](claims.md) |
+| Decisions | [Decisions](decisions.md) |
 | Activity | [Activity](activity.md) |
 | Reminders | [Reminders](reminders.md) |
 | Triggers | [Triggers](triggers.md) |

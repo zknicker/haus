@@ -14,16 +14,28 @@ import { sendAgentMessage } from '../chats/send-agent-message.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
-import { chatsTable, decisionsTable, serverMembershipsTable } from '../postgres/schema.ts';
+import {
+    chatsTable,
+    decisionsTable,
+    serverMembershipsTable,
+    tasksTable,
+} from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { readDecisionReplay } from './create-decision-replay.ts';
 import { prepareDecisionEvent } from './decision-events.ts';
 import { toDecision } from './decision-shape.ts';
 
 export class DecisionAddresseeNotFoundError extends Error {
-    constructor() {
-        super('Address a Decision to one human Server member who can read the target.');
+    constructor(handle: string, target: string) {
+        super(`@${handle} is not a person who can read ${target}.`);
         this.name = 'DecisionAddresseeNotFoundError';
+    }
+}
+
+export class DecisionTaskArchivedError extends Error {
+    constructor() {
+        super('This Task is archived. A Decision cannot open in it.');
+        this.name = 'DecisionTaskArchivedError';
     }
 }
 
@@ -137,19 +149,26 @@ function composeDecisionContent(
     const mention = `[@${addressee.handle}](${formatUserReferenceTarget(addressee.userId)})`;
     const options = input.options.map(
         (option, index) =>
-            `- ${String.fromCharCode(65 + index)}. ${option}${index === input.recommendedIndex ? ' (recommended)' : ''}`
+            `${index + 1}. ${option}${index === input.recommendedIndex ? ' (recommended)' : ''}`
     );
     return [`${mention} **${input.question}**`, input.evidence, options.join('\n')].join('\n\n');
 }
 
 async function requireDecisionSource(db: HausDatabase, serverId: string, chatId: string) {
     const [chat] = await db
-        .select({ kind: chatsTable.kind })
+        .select({ kind: chatsTable.kind, taskArchivedAt: tasksTable.archivedAt })
         .from(chatsTable)
+        .leftJoin(
+            tasksTable,
+            and(eq(tasksTable.serverId, chatsTable.serverId), eq(tasksTable.chatId, chatsTable.id))
+        )
         .where(and(eq(chatsTable.serverId, serverId), eq(chatsTable.id, chatId)))
         .limit(1);
     if (!chat || chat.kind === 'dm') {
         throw new AgentTargetError('A Decision goes in a Channel, a Captain chat, or a Task.');
+    }
+    if (chat.taskArchivedAt) {
+        throw new DecisionTaskArchivedError();
     }
 }
 
@@ -157,7 +176,7 @@ async function resolveAddressee(
     db: HausDatabase,
     serverId: string,
     chatId: string,
-    input: Pick<AgentDecisionCreateInput, 'addresseeHandle'>
+    input: Pick<AgentDecisionCreateInput, 'addresseeHandle' | 'target'>
 ) {
     const [member] = await db
         .select({ handle: serverMembershipsTable.handle, userId: serverMembershipsTable.userId })
@@ -171,7 +190,7 @@ async function resolveAddressee(
         )
         .limit(1);
     if (!(member?.handle && (await findChatAccess(db, member.userId, { chatId, serverId })))) {
-        throw new DecisionAddresseeNotFoundError();
+        throw new DecisionAddresseeNotFoundError(input.addresseeHandle, input.target);
     }
     return { handle: member.handle, userId: member.userId };
 }

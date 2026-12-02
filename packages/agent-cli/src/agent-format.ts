@@ -91,7 +91,7 @@ function decisionSuffix(message: AgentCliMessage): string {
     if (!decision) {
         return '';
     }
-    return ` [decision status=${decision.status}${decisionOutcome(decision)} to=@${decision.addressee_handle ?? 'unknown'}]`;
+    return ` [decision status=${decision.status}${decisionOutcome(decision)} to=${decision.addressee_handle ? `@${decision.addressee_handle}` : '-'}]`;
 }
 
 function decisionOutcome(decision: NonNullable<AgentCliMessage['decision']>) {

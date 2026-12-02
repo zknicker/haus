@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Proposed product follow-ups to the Captain prompt v2. A Captain gets a needs-you flag and a digest so a person sees what waits on them without reading every turn; crew Tasks hear more of their pull request (review comments, conflicts, merges) and the Server gives a readiness verdict a Captain can read instead of judging green checks by hand; and a Captain's session has no repo checkout, so the crew building is enforced in code rather than prose. Proposed 2026-11-27.
+summary: Proposed product follow-ups to the Captain prompt v2. A Captain gets a needs-you flag and a digest so a person sees what waits on them without reading every turn (superseded 2026-12-02 by ADR 0065: Decisions replace the needs-you flag); crew Tasks hear more of their pull request (review comments, conflicts, merges) and the Server gives a readiness verdict a Captain can read instead of judging green checks by hand; and a Captain's session has no repo checkout, so the crew building is enforced in code rather than prose. Proposed 2026-11-27.
 read_when:
   - adding a needs-you flag, a Captain digest, or the Captain panel's Needs you section
   - adding pull request events for Tasks (review comments, conflicts, merges) or a readiness verdict
@@ -13,6 +13,11 @@ read_when:
 ## Status
 
 Proposed 2026-11-27. Nothing here is built.
+
+Superseded in part, 2026-12-02, by [ADR 0065](0065-decisions-are-what-needs-you.md): decision 1's
+needs-you flag, its Needs you section, and the digest's Needs you line are replaced by Decisions,
+which an Agent writes for one named person and which wait in that person's Inbox. Decisions 2 and
+3 stand as proposed.
 
 ## Context
 

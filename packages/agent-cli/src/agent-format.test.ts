@@ -172,6 +172,9 @@ test('a Decision Message carries its state, its outcome once closed, and who dec
     expect(
         formatHistoryLine(asked({ close_reason: 'addressee_left', status: 'closed' }))
     ).toEndWith('[decision status=closed reason=addressee_left to=@ada]');
+    expect(formatHistoryLine(asked({ addressee_handle: null }))).toEndWith(
+        '[decision status=open to=-]'
+    );
 });
 
 test('an answer to a Decision reads as one, before any reactions', () => {

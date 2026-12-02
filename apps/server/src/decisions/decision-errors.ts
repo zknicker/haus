@@ -1,6 +1,6 @@
 export class DecisionClosedError extends Error {
-    constructor(decisionId: string) {
-        super(`Decision ${decisionId} is no longer open.`);
+    constructor(message = 'This Decision is no longer open.') {
+        super(message);
         this.name = 'DecisionClosedError';
     }
 }

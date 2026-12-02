@@ -70,7 +70,7 @@ test('a Decision in a Channel mentions its addressee and announces itself', asyn
         [
             `[@ada](user://${fixture.ownerUserId}) **Roll back the price change?**`,
             'Refunds doubled since the price change on Monday.',
-            '- A. Roll back the price\n- B. Hold for a week (recommended)',
+            '1. Roll back the price\n2. Hold for a week (recommended)',
         ].join('\n\n')
     );
 
@@ -142,6 +142,7 @@ test('an addressee who is not a human member refuses with a next action', async 
         expect(response.status).toBe(404);
         expect(response.body).toMatchObject({
             code: 'DECISION_ADDRESSEE_NOT_FOUND',
+            message: `@${addresseeHandle} is not a person who can read #product.`,
             nextAction: 'Run haus server info --humans to see who can be addressed.',
         });
     }
@@ -239,7 +240,8 @@ test('only the asker withdraws, only while open, and nothing is posted', async (
     expect(again.status).toBe(409);
     expect(again.body).toMatchObject({
         code: 'DECISION_CLOSED',
-        message: `Decision ${receipt.decision.id} was already withdrawn.`,
+        message: 'That Decision was already withdrawn.',
+        nextAction: 'If the choice still matters, ask again with haus decision ask.',
     });
     expect((await withdraw(orbit, 'msg_missing')).body.code).toBe('NOT_FOUND');
 });

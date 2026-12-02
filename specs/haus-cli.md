@@ -183,7 +183,7 @@ Rules:
   stays a trailing suffix on the drain envelope too. Suffix and marker grammars
   share one formatting owner (`packages/agent-prompt/src/inbox-format.ts`).
 - Every message also carries `body_kind` (`text | agent-created | decision | decision-reply`) on
-  the wire.
+  the wire. The CLI reads a kind it does not know as `text`, so a version mismatch never fails a page.
 
 ## 5. Output and error contract (AX law)
 

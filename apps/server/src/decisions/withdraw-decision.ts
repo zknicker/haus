@@ -12,10 +12,15 @@ import type { DecisionRow } from './decision-shape.ts';
 import { toDecision } from './decision-shape.ts';
 
 export class DecisionAlreadyClosedError extends DecisionClosedError {
-    constructor(row: DecisionRow) {
-        super(row.id);
-        this.message = `Decision ${row.id} was already ${closedOutcome(row)}.`;
+    readonly nextAction: string;
+
+    constructor(row: DecisionRow, target: string) {
+        super(`That Decision was already ${closedOutcome(row)}.`);
         this.name = 'DecisionAlreadyClosedError';
+        this.nextAction =
+            row.status === 'answered'
+                ? `Its answer is the inline reply to it; run haus message read --target "${target}" to see it.`
+                : 'If the choice still matters, ask again with haus decision ask.';
     }
 }
 
@@ -55,7 +60,10 @@ export async function withdrawDecision(
             )
             .returning();
         if (!withdrawn) {
-            throw new DecisionAlreadyClosedError(found);
+            throw new DecisionAlreadyClosedError(
+                found,
+                await targetForChat(tx, runner.serverId, found.chatId)
+            );
         }
         const receipt: AgentDecisionWithdrawReceipt = {
             decision: toDecision(withdrawn),
@@ -66,8 +74,14 @@ export async function withdrawDecision(
 }
 
 function closedOutcome(row: DecisionRow) {
-    if (row.status === 'closed') {
-        return `closed (${row.closeReason})`;
+    if (row.status !== 'closed') {
+        return row.status;
     }
-    return row.status;
+    if (row.closeReason === 'addressee_left') {
+        return 'closed: the person it asked left the Server';
+    }
+    if (row.closeReason === 'asker_retired') {
+        return 'closed: its asker was retired';
+    }
+    return 'closed: its chat was archived or deleted';
 }

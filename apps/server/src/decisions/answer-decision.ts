@@ -62,7 +62,7 @@ export async function answerDecision(
                     throw new DecisionNotFoundError();
                 }
                 if (current.status !== 'open') {
-                    throw new DecisionClosedError(current.id);
+                    throw new DecisionClosedError();
                 }
                 await closeAnswered(tx, current, { messageId, optionIndex });
             },
@@ -96,7 +96,7 @@ async function closeAnswered(
         )
         .returning({ id: decisionsTable.id });
     if (closed.length === 0) {
-        throw new DecisionClosedError(decision.id);
+        throw new DecisionClosedError();
     }
 }
 

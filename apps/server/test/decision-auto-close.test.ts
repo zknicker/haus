@@ -3,6 +3,8 @@ import type { DecisionChangedEvent } from '@haus/api';
 import { decisionChangedTopic } from '../src/realtime/topics.ts';
 import { agentCreationFixture } from './agent-creation-fixture.ts';
 import type { HausClient } from './haus-client.ts';
+import { collectStream } from './realtime-stream.ts';
+import { seedTaskAgent } from './task-agent.fixture.ts';
 
 const fixture = agentCreationFixture();
 const slug = 'agent-creation-hq';
@@ -43,6 +45,32 @@ test('leaving or being removed closes only the Decisions addressed to that perso
     expect(closedEvents()).not.toContain(forOwner);
     bea.client.close();
     cass.client.close();
+});
+
+test('a run still going after its Task is archived cannot open a Decision there', async () => {
+    const task = await seedTaskAgent(fixture.harness, {
+        captainId: fixture.orbitAgentId,
+        computerId: fixture.computerId,
+        projectId: fixture.channelId,
+        serverId: fixture.serverId,
+    });
+    const runner = await fixture.mintRunner('run_late_decision', task.agentId, task.chatId, false);
+    await fixture.harness.sql`update tasks set archived_at = now() where chat_id = ${task.chatId}`;
+    const response = await fixture.post('/api/agent/decisions', runner, {
+        addresseeHandle: 'ada',
+        evidence: 'The patch passed review.',
+        nonce: 'late-decision',
+        options: ['Ship it', 'Wait'],
+        question: 'Ship the fix today?',
+        recommendedIndex: 0,
+        target: `task:${task.shortId}`,
+    });
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe('TARGET_READ_ONLY');
+    const [row] = (await fixture.harness.sql`
+        select count(*)::int as count from decisions where chat_id = ${task.chatId}
+    `) as { count: number }[];
+    expect(row?.count).toBe(0);
 });
 
 test('archiving a Task closes its Decisions, and unarchiving does not reopen them', async () => {
@@ -95,6 +123,10 @@ test('deleting a Channel closes the Decisions in it and in its Tasks', async () 
         chatId: task.chatId ?? '',
         key: 'doomed-task',
     });
+    const addressee = collectStream(fixture.owner.trpc.decision.onChanged, {
+        serverId: fixture.serverId,
+    });
+    await addressee.started;
 
     await fixture.owner.trpc.chat.deleteChannel.mutate({
         chatId: project,
@@ -102,6 +134,13 @@ test('deleting a Channel closes the Decisions in it and in its Tasks', async () 
         serverId: fixture.serverId,
     });
     expect(closedEvents()).toEqual(expect.arrayContaining([inProject, inTask]));
+    const closing = (event: DecisionChangedEvent) =>
+        event.change === 'closed' && [inProject, inTask].includes(event.decisionId);
+    const heard = [await addressee.next(closing), await addressee.next(closing)];
+    expect(heard.map((event) => event.decisionId).toSorted()).toEqual(
+        [inProject, inTask].toSorted()
+    );
+    addressee.stop();
 });
 
 test('stopping the asker leaves its Decisions open; retiring it closes them', async () => {

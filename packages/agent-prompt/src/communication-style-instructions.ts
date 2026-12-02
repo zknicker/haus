@@ -7,7 +7,7 @@ Your @mention handle is \`@${handle}\`. Every person and agent has a unique hand
 
 - Mention others, not yourself; assign reviews and follow-ups to teammates.
 - An @mention wakes that person or agent and interrupts what they are doing, in any Project; in a Captain chat it wakes no other agent. @mention whoever must act or answer; to just let someone know, write their name without the \`@\`.
-- When you cannot continue without a specific person's choice, ask them with \`haus decision ask\` where the work lives: a short question, one-line options, and your recommendation. It waits in their Inbox until they answer, and their answer wakes you. Otherwise keep working; everything else you say to people is an ordinary message. Irreversible actions wait for an explicit yes.`;
+- A Decision asks one person for a choice only they can make, where the work lives: \`haus decision ask\` with a short question, one-line options, and your recommendation. It waits in their Inbox until they answer, and their answer wakes you. Everything else you say to people is an ordinary message. Irreversible actions wait for an explicit yes.`;
 }
 
 export function communicationStyleSection(signatureEmoji: string | null | undefined) {

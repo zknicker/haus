@@ -111,8 +111,10 @@ Create (`decisions/create-decision.ts`) resolves the target like `haus message s
 (`resolveAgentSendTarget`: a Channel, the Agent's own Captain chat, or its own Task chat) and
 writes the `decision` Message and its row in one transaction through `sendAgentMessage`'s typed
 body. Message `content` is the Server-composed fallback: the addressee's `[@handle](user://…)`
-mention and the bold question, then the evidence, then options as a lettered list (`- A. …`) with
-` (recommended)` after the recommended one. The mention is what notifies the addressee and marks
+mention and the bold question, then the evidence, then options as a numbered list (`1. …` to
+`4. …`) with ` (recommended)` after the recommended one. Options are numbered from 1 everywhere:
+this fallback, the web and iPhone cards and their 1–4 keys, `--recommend`, and the history
+suffix. The mention is what notifies the addressee and marks
 the Chat unread for them (`mention`). After commit it publishes `message.created` and
 `decision.changed` (`opened`) and wakes recipients as a send does. Image attachments (at most four)
 ride on the Decision Message. The request is idempotent by `nonce` in the target Chat: the same
@@ -121,16 +123,25 @@ Decision replays the original receipt with `idempotent: true` and no new events.
 | Refusal | When |
 | --- | --- |
 | `INVALID_TARGET` (404) | Unknown or unreachable target, a DM, another Captain's or Task's chat |
-| `TARGET_READ_ONLY` (409) | The target is archived |
-| `DECISION_ADDRESSEE_NOT_FOUND` (404) | The handle is not an unrevoked human member who can read the target; an Agent handle fails closed. `nextAction`: `haus server info --humans` |
+| `TARGET_READ_ONLY` (409) | The target Channel is archived, or the target Task is archived (`tasks.archived_at`; a run still in flight after archive cannot open a Decision there) |
+| `DECISION_ADDRESSEE_NOT_FOUND` (404) | The handle is not an unrevoked human member who can read the target; an Agent handle fails closed. The message names the handle and target (`@bo is not a person who can read #shop.`); `nextAction`: `haus server info --humans` |
 | `INVALID_ARG` (400) | The body breaks the contract schemas, an attachment is not ready and the Agent's own, or is not an image |
 | `CHAT_VIEW_STALE` (409) | Someone else wrote in the target since the Agent last read it (`assertFreshAgentView`); `nextAction` says to read the target |
 | `DECISION_IDEMPOTENCY_CONFLICT` (409) | The nonce already wrote a different message or Decision |
 
+A stale view refuses a Decision where an ordinary send holds it. `haus message send` runs
+`readFreshnessHold`: it keeps the draft, shows up to three unseen messages inline, and offers
+`--send-draft`. A Decision posts nothing and returns `CHAT_VIEW_STALE`, the creation gate Agent
+creation uses, because what is new may already settle the choice; the Agent reads the target and
+decides again with a fresh nonce. The Decisions eval shows real turns do not hit it; revisit (return
+the unseen messages in the refusal) only if Agents stall on the extra read.
+
 Withdraw (`decisions/withdraw-decision.ts`) takes the Decision Message's id, full or short, and
 acts only on a Decision the calling Agent asked: anything else is `NOT_FOUND` (404). An open
-Decision becomes `withdrawn` with `closed_at` set; a closed one is `DECISION_CLOSED` (409), naming
-its outcome (`answered`, `withdrawn`, or `closed (reason)`). Withdraw posts no Message and wakes
+Decision becomes `withdrawn` with `closed_at` set; a closed one is `DECISION_CLOSED` (409),
+naming its outcome in words, never its `dcs_` id ("That Decision was already answered."). Its
+`nextAction` points an answered one at `haus message read --target "<target>"`, where the answer is
+the inline reply, and any other one at asking again. Withdraw posts no Message and wakes
 no one; it publishes `decision.changed` (`closed`). The receipt names the Decision's target.
 
 The Agent message view carries `decision` (`MessageDecision`) on a Decision Message: id, status,
@@ -146,13 +157,17 @@ tRPC router `decision` (`apps/server/src/haus-api/decision/`), product logic in
 | --- | --- |
 | `decision.listOpen` (query, any member) | The viewer's open Decisions in chats they can still see (`visibleChats`, not deleted), `created_at` ascending, each with its Decision Message (the transcript projection) and source: `channel` (name), `captain` (the Captain's display name), or `task` (title and `taskShortId`). |
 | `decision.answer` (mutation, addressee only) | Posts the answer through `sendChatMessage` as an inline reply to the Decision Message with a `decision-reply` body. `content` is the option label verbatim or the free text. The typed body's `record` rereads the row in the send transaction, checks addressee, same chat, option range, and `open`, then runs the guarded close (`answered`, `close_message_id`, `answer_option_index`, `closed_at`); a failed close throws and rolls the reply back. Returns the message receipt. Publishes `message.created` and `decision.changed` (`closed`) after commit. |
-| `decision.onChanged` (subscription) | `decision.changed`, delivered by `canSeeChat` to current members only. |
+| `decision.onChanged` (subscription) | `decision.changed`, delivered to current members: always to the addressee, so their Inbox drops a Decision whose Channel was deleted, and otherwise by `canSeeChat`. |
 
 Refusals: a non-addressee is `FORBIDDEN`; an unknown id is `NOT_FOUND`; an option index out of
 range is `BAD_REQUEST`; a Decision no longer open is `CONFLICT` and writes no message. Replaying
 the same nonce returns the original receipt (`idempotent: true`) even after the Decision closed,
 and publishes nothing. A plain reply, even one that repeats an option label, leaves the Decision
 open.
+
+The way into the Inbox shows the length of `decision.listOpen` as an accent count badge, once:
+the desktop sidebar's Inbox link and the iPhone Home screen's Inbox row (ADR 0065 rule 6). No
+badge shows at zero. The app icon badge stays the unread Chat count.
 
 The answer wakes the asker through ordinary delivery with no new inbox kind
 ([inbox](inbox.md#inline-reply-attention)). An answer racing a withdraw or Server close resolves
@@ -185,5 +200,7 @@ haus decision withdraw <messageId>
   its outcome: `status=answered option=N` (counted from 1), `status=answered text` for a free
   answer, `status=withdrawn`, or `status=closed reason=<close reason>`. A `decision-reply` line
   carries `[decision answer]`.
+- A `body_kind` the CLI does not know reads as `text` (its `content` is the readable fallback), so
+  a Server ahead of or behind the CLI never fails a whole read page.
 - The receipt schemas the CLI parses tolerate unknown fields
   (`packages/agent-cli/src/agent-api-schemas.ts`), per [the CLI wire rule](haus-cli.md#8-server-api-apiagent).

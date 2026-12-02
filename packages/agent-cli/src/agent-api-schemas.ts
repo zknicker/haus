@@ -67,7 +67,7 @@ export const agentMessageSchema = z.object({
         label: z.string().nullable(),
         metadata: jsonObjectSchema,
     }),
-    body_kind: z.enum(messageBodyKinds),
+    body_kind: z.string().min(1).transform(knownBodyKind),
     chat_id: z.string().min(1),
     claim: messageClaimSchema.nullable().optional(),
     content: z.string(),
@@ -93,6 +93,11 @@ export const agentMessageSchema = z.object({
 }) satisfies z.ZodType<HausAgentMessage>;
 
 export type AgentCliMessage = HausAgentMessage;
+
+/** A body kind from a newer or older Server reads as text, so one line never fails a page. */
+function knownBodyKind(kind: string) {
+    return messageBodyKinds.find((known) => known === kind) ?? 'text';
+}
 
 /** The receipt fields `haus decision` prints, tolerant of fields a newer Server adds. */
 export const agentDecisionAskReceiptSchema = z.looseObject({

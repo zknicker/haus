@@ -301,8 +301,8 @@ content-free. Reading a reply creates no seen coverage for intervening channel m
 
 A Decision answer ([decisions](decisions.md#human-api-and-inbox)) is an ordinary human inline
 reply to the Decision Message, so it reaches the asker as a queued `human` item through the rules
-above: the Captain in its Captain chat, the Task agent in its Task chat, and the asker as the
-chain's root author in a Channel. There is no Decision item kind; withdraw and Server closes
+above: the Captain in its Captain chat, the Task agent in its Task chat, and in a Channel the
+asker, who joined the reply chain by posting the Decision. There is no Decision item kind; withdraw and Server closes
 enqueue nothing.
 
 ## Visibility ledger (I3)

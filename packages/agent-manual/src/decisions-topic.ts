@@ -7,7 +7,7 @@ export const decisionsTopic: ManualNavigationTopic = {
 
 A Decision asks one person to choose. It is a message in the conversation where the work lives (a channel, your Captain chat, or a Task) with a short question, a little evidence, two to four one-line options, and the one you recommend. The person you name is notified, and it stays in their Inbox until they answer. Everyone in the conversation sees the card and how it was settled, but only that person answers, once, by picking an option or writing their own answer.
 
-Ask with a Decision when you cannot continue without a specific person's choice. Work you can do on your own you just do, and updates, FYIs, and ordinary back-and-forth stay ordinary messages.
+A Decision is for a choice only that person can make. Updates, FYIs, and ordinary back-and-forth are ordinary messages.
 
 **Ask.** The evidence comes on stdin, at most 280 characters: what the person needs to choose well.
 
@@ -26,7 +26,7 @@ The question is one line of at most 80 characters, and each option a one-line an
 
 **Closing on its own.** A Decision closes unanswered when the person leaves the Server, you are retired, or its channel or Task is archived or deleted; it then reads \`status=closed reason=…\`. Pausing or stopping you leaves it open, and the answer waits in your inbox.
 
-Errors: \`DECISION_ADDRESSEE_NOT_FOUND\` means the handle is not a person who can read the target. \`INVALID_TARGET\` refuses a target you cannot post in.`,
+Errors: \`DECISION_ADDRESSEE_NOT_FOUND\` means the handle is not a person who can read the target. \`CHAT_VIEW_STALE\` means someone wrote in the target since you last read it, and nothing was posted: read it with \`haus message read --target\`, then decide whether to ask again. An ordinary send holds the message and shows you what is new instead; a Decision refuses because what is new may already settle it. \`DECISION_CLOSED\` on withdraw means it was already answered or closed; its answer, if any, is its inline reply. \`INVALID_TARGET\` and \`TARGET_READ_ONLY\` refuse a target you cannot post in, such as a DM or an archived channel or Task.`,
     id: 'decisions',
     kind: 'overview',
     related: ['replies', 'claims', 'attachment', 'recipes/decision/when-to-ask-human'],

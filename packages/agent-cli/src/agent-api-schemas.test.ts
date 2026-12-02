@@ -78,3 +78,13 @@ test('the Computer message check response schema tolerates an automation event c
     });
     expect(parsed.automations[0]?.id).toBe('trf_1234567890');
 });
+
+test('a body kind this CLI does not know reads as text instead of failing the page', () => {
+    const parsed = agentMessageCheckResponseSchema.parse({
+        automations: [],
+        messages: [{ message: { ...baseMessage, body_kind: 'poll' }, target: '#product' }],
+        more: false,
+    });
+    expect(parsed.messages[0]?.message.body_kind).toBe('text');
+    expect(parsed.messages[0]?.message.content).toBe('Set up the export');
+});
