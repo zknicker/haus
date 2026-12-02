@@ -10,11 +10,12 @@ export function scrollBehavior(reducedMotion: boolean | null) {
     return reducedMotion ? 'auto' : 'smooth';
 }
 
-export const captainTints: Record<string, string> = {
-    Blippy: 'bg-accent-soft/60',
-    Tiny: 'bg-success-soft/60',
-};
+const askerTints = ['bg-accent-soft/60', 'bg-success-soft/60', 'bg-default'] as const;
 
-export function captainTint(captain: string) {
-    return captainTints[captain] ?? 'bg-default';
+export function askerTint(askerAgentId: string) {
+    let hash = 0;
+    for (const char of askerAgentId) {
+        hash = (hash * 31 + char.charCodeAt(0)) % askerTints.length;
+    }
+    return askerTints[hash];
 }

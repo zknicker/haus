@@ -1,5 +1,6 @@
 import type { ServerMemberDirectory } from '@haus/api/membership';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useAgentAppearances } from '../../hooks/members/use-agents.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { humanDisplayName } from '../servers/human-identity.ts';
@@ -7,13 +8,17 @@ import { useServerContext } from '../servers/server-context.ts';
 import { decisionTransition } from './decision-motion.ts';
 
 export function DecisionGreeting({
-    captains,
+    askerAgentIds,
     open,
 }: {
-    captains: readonly string[];
-    open: number;
+    askerAgentIds: readonly string[];
+    open: number | undefined;
 }) {
     const { server } = useServerContext();
+    const agents = useAgentAppearances(server.id);
+    const captains = askerAgentIds.map(
+        (id) => agents.find((agent) => agent.id === id)?.displayName ?? 'A Captain'
+    );
     const reducedMotion = useReducedMotion();
     const name = hausTrpc.member.list.useQuery(
         { serverId: server.id },
@@ -24,9 +29,9 @@ export function DecisionGreeting({
             <h1 className="text-foreground text-4xl font-semibold tracking-tight">
                 {greeting()} <span className="text-muted">{name}</span>
             </h1>
-            <p className="text-muted text-base">
-                {open === 0 ? (
-                    'Nothing needs you.'
+            <p className="text-muted min-h-[1lh] text-base">
+                {open === undefined ? null : open === 0 ? (
+                    'Nothing needs you'
                 ) : (
                     <>
                         {joinNames(captains)} {captains.length === 1 ? 'has' : 'have'}{' '}

@@ -3,18 +3,20 @@ import { BubbleChatIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 import { cn } from '../../lib/utils.ts';
 
-export function DecisionActions({
-    isReplying,
+export function DecisionInboxActions({
     isSelected,
+    isWriting,
     onAnswer,
-    onReply,
+    onSomethingElse,
     options,
+    recommendedIndex,
 }: {
-    isReplying: boolean;
     isSelected: boolean;
-    onAnswer: (answer: string) => void;
-    onReply: () => void;
+    isWriting: boolean;
+    onAnswer: (optionIndex: number) => void;
+    onSomethingElse: () => void;
     options: readonly string[];
+    recommendedIndex: number;
 }) {
     return (
         <div className="flex items-start gap-3">
@@ -22,9 +24,9 @@ export function DecisionActions({
                 {options.map((option, index) => (
                     <Button
                         key={option}
-                        onPress={() => onAnswer(option)}
+                        onPress={() => onAnswer(index)}
                         size="sm"
-                        variant={index === 0 ? 'secondary' : 'tertiary'}
+                        variant={index === recommendedIndex ? 'secondary' : 'tertiary'}
                     >
                         {option}
                     </Button>
@@ -33,14 +35,14 @@ export function DecisionActions({
             <div
                 className={cn(
                     'ms-auto flex shrink-0 items-center transition-opacity duration-150 group-focus-within/decision:opacity-100 group-hover/decision:opacity-100 motion-reduce:transition-none',
-                    isSelected || isReplying ? 'opacity-100' : 'opacity-0'
+                    isSelected || isWriting ? 'opacity-100' : 'opacity-0'
                 )}
             >
                 <Tooltip>
                     <Button
-                        aria-label="Reply"
+                        aria-label="Something else"
                         isIconOnly
-                        onPress={onReply}
+                        onPress={onSomethingElse}
                         size="sm"
                         variant="ghost"
                     >
@@ -51,7 +53,7 @@ export function DecisionActions({
                             size={16}
                         />
                     </Button>
-                    <Tooltip.Content>Reply</Tooltip.Content>
+                    <Tooltip.Content>Something else</Tooltip.Content>
                 </Tooltip>
             </div>
         </div>

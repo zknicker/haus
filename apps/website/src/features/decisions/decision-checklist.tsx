@@ -2,28 +2,28 @@ import { CheckmarkCircle02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
+import { useAgentMark } from '../../hooks/members/use-agents.ts';
 import { cn } from '../../lib/utils.ts';
 import { decisionTransition } from './decision-motion.ts';
-import type { Decision } from './decisions.fixture.ts';
-import { useDecisionCaptain } from './use-decision-captain.ts';
+import type { InboxDecision } from './use-inbox-decisions.ts';
 
 export function DecisionChecklist({
     decisions,
     onSelect,
     selectedId,
 }: {
-    decisions: readonly Decision[];
+    decisions: readonly InboxDecision[];
     onSelect: (id: string) => void;
     selectedId: string | null;
 }) {
     return (
         <ul aria-label="Decisions" className="flex flex-col gap-0.5">
-            {decisions.map((decision) => (
-                <li key={decision.id}>
+            {decisions.map((item) => (
+                <li key={item.entry.decision.id}>
                     <ChecklistRow
-                        decision={decision}
-                        isSelected={decision.id === selectedId}
-                        onSelect={() => onSelect(decision.id)}
+                        isSelected={item.entry.decision.id === selectedId}
+                        item={item}
+                        onSelect={() => onSelect(item.entry.decision.id)}
                     />
                 </li>
             ))}
@@ -32,17 +32,18 @@ export function DecisionChecklist({
 }
 
 function ChecklistRow({
-    decision,
     isSelected,
+    item,
     onSelect,
 }: {
-    decision: Decision;
     isSelected: boolean;
+    item: InboxDecision;
     onSelect: () => void;
 }) {
-    const captain = useDecisionCaptain(decision.captain);
+    const { decision, message } = item.entry;
+    const asker = useAgentMark(message.serverId, decision.askerAgentId);
     const reducedMotion = useReducedMotion();
-    const done = decision.status !== 'open';
+    const done = item.outcome !== null;
     return (
         <button
             aria-current={isSelected ? 'true' : undefined}
@@ -76,7 +77,11 @@ function ChecklistRow({
                                 size={20}
                             />
                         ) : (
-                            <EntityAvatar name={captain.name} size={20} src={captain.avatarUrl} />
+                            <EntityAvatar
+                                name={asker?.displayName ?? 'Captain'}
+                                size={20}
+                                src={asker?.avatarUrl ?? null}
+                            />
                         )}
                     </motion.span>
                 </AnimatePresence>

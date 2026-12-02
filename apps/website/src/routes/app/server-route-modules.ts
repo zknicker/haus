@@ -39,6 +39,7 @@ export const serverRouteModules = {
     activity: cachedRouteModule(() => import('./activity-page-content.tsx')),
     agent: cachedRouteModule(loadAgentProfileContent),
     chat: cachedRouteModule(() => import('./chat-page-content.tsx')),
+    inbox: cachedRouteModule(() => import('../../features/decisions/decisions-inbox.tsx')),
     issue: cachedRouteModule(() => import('../../features/issues/issue-page.tsx')),
     issues: cachedRouteModule(() => import('../../features/issues/issues-page.tsx')),
     settingsSection: cachedRouteModule(() => import('./settings-route.tsx')),

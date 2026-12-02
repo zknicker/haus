@@ -1,0 +1,62 @@
+import { expect, test } from 'bun:test';
+import { getQueryKey } from '@trpc/react-query';
+import { hausTrpc } from '../../lib/haus-server.tsx';
+import {
+    createRealtimeHarness,
+    installRealtimeTestDom,
+    invalidated,
+    runRestarts,
+} from '../../test-support/realtime-stream-harness.tsx';
+import { useDecisionChangedStream } from './use-decision-changed-stream.ts';
+
+installRealtimeTestDom();
+
+const serverId = 'srv_1';
+const path = 'decision.onChanged';
+const openDecisions = { input: { serverId }, path: 'decision.listOpen' };
+
+function event(addresseeUserId: string) {
+    return {
+        addresseeUserId,
+        change: 'closed',
+        chatId: 'cht_a',
+        decisionId: 'dcs_1',
+        messageId: 'msg_1',
+        serverId,
+    };
+}
+
+test('decision.onChanged rereads the Decision Message, and the Inbox only for its addressee', async () => {
+    const harness = createRealtimeHarness();
+    harness.queryClient.setQueryData(getQueryKey(hausTrpc.member.list, { serverId }, 'query'), {
+        members: [],
+        viewerUserId: 'usr_viewer',
+    });
+    function Stream() {
+        useDecisionChangedStream(serverId);
+        return null;
+    }
+    const mounted = await harness.mount(<Stream />);
+    harness.start(path);
+    harness.ops.length = 0;
+
+    harness.emit(path, event('usr_viewer'));
+    const mine = harness.ops.splice(0);
+    expect<unknown>(mine[0]).toEqual({
+        op: 'noteMessageAnnotated',
+        target: { chatId: 'cht_a', messageId: 'msg_1', serverId },
+    });
+    expect(invalidated(mine)).toEqual([openDecisions]);
+
+    harness.emit(path, event('usr_other'));
+    const theirs = harness.ops.splice(0);
+    expect(theirs.map((entry) => entry.op)).toEqual(['noteMessageAnnotated']);
+
+    harness.fail(path, 'INTERNAL_SERVER_ERROR');
+    expect(runRestarts()).toBe(1);
+    harness.start(path);
+    const recovery = harness.ops.splice(0);
+    expect<unknown>(recovery[0]).toEqual({ op: 'recoverTranscriptLists', scope: { serverId } });
+    expect(invalidated(recovery)).toEqual([openDecisions]);
+    await mounted.unmount();
+});

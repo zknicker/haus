@@ -7,7 +7,7 @@ import { Icon } from '../../components/ui/icon.tsx';
 import { useOptionalServerWorkState } from '../../hooks/agents/use-current-agent-activity.tsx';
 import { useHasAgents } from '../../hooks/members/use-agents.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
-import { InboxHeaderLink } from '../decisions-preview/decisions-sidebar-row.tsx';
+import { InboxHeaderLink } from '../decisions/inbox-header-link.tsx';
 import { serverRoute } from '../servers/server-routes.ts';
 import { resolveAgentActivityGhostTempo } from '../shell/agent-activity-ghost-tempo.ts';
 import { useCommandMenu } from '../shell/command-menu-provider.tsx';
@@ -27,7 +27,7 @@ export function CapySidebarActions({
     const noCaptains = useHasAgents(serverId) === false;
     return (
         <div className="app-shell-band flex items-center">
-            {import.meta.env.DEV ? <InboxHeaderLink slug={slug} /> : null}
+            <InboxHeaderLink serverId={serverId} slug={slug} />
             <HeaderAction
                 icon={Search01Icon}
                 label="Search"

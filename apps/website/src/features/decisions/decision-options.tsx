@@ -1,39 +1,39 @@
 import { Label, ListBox } from '@heroui/react';
 import { cn } from '../../lib/utils.ts';
+import { optionLetter } from './decision-copy.ts';
 
 const somethingElse = 'something-else';
 
-export function DecisionChatOptions({
-    interactive,
+interface DecisionOptionsProps {
+    options: readonly string[];
+    recommendedIndex: number;
+}
+
+export function DecisionOptionList({
+    isDisabled = false,
     onAnswer,
     onSomethingElse,
     options,
-}: {
-    interactive: boolean;
-    onAnswer: (answer: string) => void;
+    recommendedIndex,
+}: DecisionOptionsProps & {
+    isDisabled?: boolean;
+    onAnswer: (optionIndex: number) => void;
     onSomethingElse: () => void;
-    options: readonly string[];
 }) {
-    if (!interactive) {
-        return (
-            <ol aria-label="Options" className="flex flex-col gap-[3px] p-[3px]">
-                {options.map((option, index) => (
-                    <li className="flex items-center px-[6px] py-[4.5px]" key={option}>
-                        <OptionRow index={index} label={option} />
-                    </li>
-                ))}
-            </ol>
-        );
-    }
     return (
         <ListBox
             aria-label="Options"
-            onAction={(key) => (key === somethingElse ? onSomethingElse() : onAnswer(String(key)))}
+            disabledKeys={isDisabled ? [...options.keys(), somethingElse] : undefined}
+            onAction={(key) => (key === somethingElse ? onSomethingElse() : onAnswer(Number(key)))}
             selectionMode="none"
         >
             {options.map((option, index) => (
-                <ListBox.Item id={option} key={option} textValue={option}>
-                    <OptionRow index={index} label={option} />
+                <ListBox.Item id={index} key={option} textValue={option}>
+                    <OptionRow
+                        index={index}
+                        label={option}
+                        recommended={index === recommendedIndex}
+                    />
                 </ListBox.Item>
             ))}
             <ListBox.Item id={somethingElse} textValue="Something else">
@@ -43,16 +43,33 @@ export function DecisionChatOptions({
     );
 }
 
+export function DecisionOptionSummary({ options, recommendedIndex }: DecisionOptionsProps) {
+    return (
+        <ol aria-label="Options" className="flex flex-col gap-[3px] p-[3px]">
+            {options.map((option, index) => (
+                <li className="flex items-center px-[6px] py-[4.5px]" key={option}>
+                    <OptionRow
+                        index={index}
+                        label={option}
+                        recommended={index === recommendedIndex}
+                    />
+                </li>
+            ))}
+        </ol>
+    );
+}
+
 function OptionRow({
     index,
     label,
     muted = false,
+    recommended = false,
 }: {
     index: number;
     label: string;
     muted?: boolean;
+    recommended?: boolean;
 }) {
-    const recommended = index === 0;
     return (
         <span className="flex min-w-0 items-center gap-3">
             <span
@@ -64,7 +81,7 @@ function OptionRow({
                         : 'border-separator text-muted border'
                 )}
             >
-                {String.fromCharCode(65 + index)}
+                {optionLetter(index)}
             </span>
             <Label
                 className={cn(
