@@ -5,9 +5,9 @@ export const decisionsTopic: ManualNavigationTopic = {
     aliases: ['decision ask', 'ask a person', 'approval', 'withdraw a decision'],
     body: `# Decisions
 
-A Decision asks one person to choose. It is a message in the conversation where the work lives (a channel, your Captain chat, or a Task) with a short question, a little evidence, two to four one-line options, and the one you recommend. The person you name is notified, and it stays in their Inbox until they answer. Everyone in the conversation sees the card and how it was settled, but only that person answers, once, by picking an option or writing their own answer.
+A Decision brings one thing to one named person. It is a card in the conversation where the work lives (a channel, your Captain chat, or a Task) with a short question, a line or two of evidence, two to four one-line options, and the one you recommend. The person is notified, and it waits in their Inbox until they answer. Everyone in the conversation sees the card and how it was settled, but only that person answers, once, by picking an option or writing their own answer.
 
-A Decision is for a choice only that person can make. Updates, FYIs, and ordinary back-and-forth are ordinary messages.
+A person's Inbox is how they review what needs them: requests, approvals, invites, work ready for their sign-off, and choices only they can make, one Decision each. What you can settle yourself you just do; updates, FYIs, and ordinary back-and-forth are ordinary messages.
 
 **Ask.** The evidence comes on stdin, at most 280 characters: what the person needs to choose well.
 
@@ -31,6 +31,6 @@ Errors: \`DECISION_ADDRESSEE_NOT_FOUND\` means the handle is not a person who ca
     kind: 'overview',
     related: ['replies', 'claims', 'attachment', 'recipes/decision/when-to-ask-human'],
     summary:
-        'Ask one person to choose with haus decision ask: a short question, one-line options, your recommendation, and the answer as an inline reply.',
+        'Bring one person what needs them with haus decision ask: a short question, one-line options, your recommendation, and the answer as an inline reply.',
     title: 'Decisions',
 };

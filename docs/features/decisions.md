@@ -1,5 +1,5 @@
 ---
-summary: Decisions — the card an Agent posts to ask one person to choose, who answers and how, the Inbox of open Decisions and its count, how a Decision closes, and the iPhone widget.
+summary: Decisions — the card an Agent posts to bring one person something that needs them, who answers and how, the Inbox of open Decisions and its count, how a Decision closes, and the iPhone widget.
 read_when:
   - changing the Decision card in a chat, its options, or its answer
   - changing the Inbox page, its keys, or the open-Decision count on the Inbox link
@@ -9,7 +9,8 @@ read_when:
 
 # Decisions
 
-A Decision is how an Agent asks you to choose when it can't go on without you. Your Captain or a
+A Decision is how an Agent brings you something that needs you: a request, an approval, an invite,
+work ready for your sign-off, or a choice only you can make. Your Captain or a
 Task posts it where the work lives, in a Channel, its Captain chat, or the Task, with a short
 question, a line or two of evidence, two to four options, and the one it recommends. You get a
 notification, and the Decision waits in your Inbox until you answer.

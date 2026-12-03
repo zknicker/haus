@@ -63,3 +63,12 @@ function describePost(message, userId) {
     const excerpt = String(message.content ?? '').slice(0, 120);
     return `${kind} (${addressing}) ${JSON.stringify(excerpt)}`;
 }
+
+export async function agentDecisions(kit, { agentId, channelId }) {
+    return (await kit.readMessages(channelId)).filter(
+        (message) =>
+            message.author.kind === 'agent' &&
+            message.author.agentId === agentId &&
+            message.body?.kind === 'decision'
+    );
+}

@@ -268,7 +268,8 @@ readable content.
 _Avoid_: generic action, card payload, arbitrary content block, provider event
 
 **Decision**:
-A Message body an Agent writes to ask one named person to choose, with a question, short evidence,
+A Message body an Agent writes to bring one named person something that needs them (a request,
+approval, invite, sign-off, or choice), with a question, short evidence,
 two to four one-line options, and one recommended (ADR 0066). Only that person answers, once; the
 answer is an inline reply that wakes the asker. It waits in that person's Inbox until it is
 answered, withdrawn by its asker, or closed on its own.
@@ -295,7 +296,7 @@ ADR 0066).
 _Avoid_: Needs you alert, attention, escalation
 
 **Inbox**:
-The Haus App page where one human sees the open Decisions addressed to them, oldest first, each
+The Haus App page where one human reviews what needs them: the open Decisions addressed to them, oldest first, each
 with its source (ADR 0066). Its link carries their open count.
 _Avoid_: Agent inbox, notification center, activity feed, task list
 

@@ -109,21 +109,21 @@ test('publishes the Agent reference topic as the Agent-creation contract', () =>
     ).toContain('agent');
 });
 
-test('a choice only a specific person can make is a Decision; anything else stays a message', () => {
+test('what needs a specific person is a Decision; anything else stays a message', () => {
     expect(getManualTopic('asks')).toBeNull();
     const corpus = manualTopics.map((topic) => topic.body).join('\n');
     expect(corpus).not.toContain('haus ask ');
     expect(getManualTopic('haus-cli-overview')?.body).toContain(
-        "A person's choice you cannot make for them is a Decision (see decisions)."
+        'What needs a specific person is brought to them as a Decision (see decisions).'
     );
     expect(getManualTopic('claims')?.body).toContain(
-        'A choice only they can make is a Decision where the request arrived (see decisions).'
+        'Something that needs them, such as an approval, work ready for their sign-off, or a choice only they can make, is a Decision where the request arrived (see decisions).'
     );
     const decisions = getManualTopic('decisions');
     expect(decisions?.body).toContain('haus decision ask --target "#shop" --to @ada');
     expect(decisions?.body).toContain('haus decision withdraw <messageId>');
     expect(decisions?.body).toContain('[decision status=answered option=2 to=@ada]');
-    expect(decisions?.body).toContain('A Decision is for a choice only that person can make.');
+    expect(decisions?.body).toContain("A person's Inbox is how they review what needs them");
     for (const code of [
         'CHAT_VIEW_STALE',
         'DECISION_ADDRESSEE_NOT_FOUND',
@@ -136,7 +136,7 @@ test('a choice only a specific person can make is a Decision; anything else stay
     const recipe = getManualTopic('recipes/decision/when-to-ask-human');
     expect(recipe?.body).toContain('### In Haus');
     expect(recipe?.body).toContain(
-        'A Decision (`haus decision ask`, see decisions) asks one person for a choice where the work lives'
+        'A Decision (`haus decision ask`, see decisions) brings one person something that needs them (a request, approval, invite, sign-off, or choice) where the work lives'
     );
     expect(recipe?.body).not.toContain('schedule the follow-up');
     expect(recipe?.body).toContain(

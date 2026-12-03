@@ -106,15 +106,15 @@ test('live state and permissions: check before acting, and one permission covers
     expect(prompt).not.toContain('four live seats');
 });
 
-test('a choice only a specific person can make is a Decision, and irreversible acts wait', () => {
+test('what needs a specific person is brought to them as a Decision, and irreversible acts wait', () => {
     const prompt = renderPrompt();
 
     expect(prompt).not.toContain('haus ask');
     expect(prompt).toContain(
-        "When you cannot continue without a specific person's choice, ask them with `haus decision ask` where the work lives"
+        "When something needs a specific person's decision, ask them with `haus decision ask` where the work lives, one Decision per thing"
     );
     expect(prompt).toContain(
-        'Otherwise keep working; everything else you say to people is an ordinary message.'
+        'What you can settle yourself you just do; updates and FYIs are ordinary messages.'
     );
     expect(prompt).toContain('Irreversible actions wait for an explicit yes.');
     expect(prompt).toContain('in a Captain chat it wakes no other agent');
@@ -131,7 +131,7 @@ test('keeps the managed prompt within its reviewed size budget', () => {
     // Review ratchet, not a runtime limit. Never trim other prompt text to fit this cap: an
     // addition raises it to the measured render with a one-line reason in the commit or PR, and a
     // shrink lowers it. Its history is in git (`git log -L` on this line).
-    expect(prompt.length).toBeLessThanOrEqual(27_635);
+    expect(prompt.length).toBeLessThanOrEqual(27_813);
     expect(prompt.toLowerCase()).not.toContain('thread');
     expect(prompt).not.toContain('dm:@');
     expect(prompt).not.toContain('**');

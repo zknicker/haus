@@ -1,6 +1,6 @@
 ---
 status: accepted
-summary: Accepted 2026-12-02. A Captain or Task asks one named person to decide something by writing a Decision, a message body in the conversation with a question, short evidence, optional media, and two to four options with one recommended. Only that person answers, by picking an option or writing a free answer; the answer is a structured reply that wakes the asker and closes the Decision, one and done, with no Undo and no edits. The Inbox lists each person's open Decisions in arrival order with their source, and its link carries their open count. Notifications and the badge reuse read state, and Needs you is removed everywhere, Tasks included. The iPhone widget summarizes open Decisions in the shipped My Tasks style and replaces the My Tasks widget. Supersedes ADR 0063's needs-you flag; amends ADR 0037 and ADR 0038.
+summary: Accepted 2026-12-02. A Captain or Task brings one named person each thing that needs them (a request, approval, invite, sign-off, or choice) by writing a Decision, a message body in the conversation with a question, short evidence, optional media, and two to four options with one recommended. Only that person answers, by picking an option or writing a free answer; the answer is a structured reply that wakes the asker and closes the Decision, one and done, with no Undo and no edits. The Inbox lists each person's open Decisions in arrival order with their source, and its link carries their open count. Notifications and the badge reuse read state, and Needs you is removed everywhere, Tasks included. The iPhone widget summarizes open Decisions in the shipped My Tasks style and replaces the My Tasks widget. Supersedes ADR 0063's needs-you flag; amends ADR 0037 and ADR 0038.
 read_when:
   - adding or changing Decisions, the decision message body, its options, or answers
   - changing how an Agent asks a person for a decision, approval, or choice
@@ -73,8 +73,15 @@ closes it and moves to the next.
    stays read state. The iPhone
    widget shows the count and one row per open Decision in the shipped My Tasks widget's style,
    with the glassy ghost, and replaces the My Tasks widget. Answering happens in the app.
-7. **The prompt decides when to ask.** A Captain writes a Decision only when it cannot proceed
-   without the person's choice. There is no Server cap.
+7. **A Decision is how an Agent brings a person what needs them.** The Inbox is the person's
+   review queue, not a blocked-only list. A Captain or Task going through its work and what arrives
+   (requests, approvals, invites, work ready for sign-off, choices only that person can make) brings
+   each thing that needs a specific person to them as its own Decision, prepared to act on: the
+   situation in a line and the Agent's suggested action among the options. What the Agent can
+   settle itself it does, and updates and FYIs stay ordinary messages, so the Inbox holds only what
+   needs the person. The prompt carries this; there is no Server cap. (Amended 2026-12-03: first
+   written as "only when it cannot proceed without the person's choice"; the product owner
+   reframed it after the Glass review-inbox reference.)
 
 ## Consequences
 
@@ -82,8 +89,9 @@ closes it and moves to the next.
   lives in the conversation as a message body addressed like a mention; 0037's header needs the
   matching amendment line. Amends ADR 0038 and `specs/tasks.md`: Needs you is gone from Tasks too.
 - ADR 0037 retired `haus ask` because Agents rarely used it and @mentioned people instead. The
-  first eval must prove recall: on a real fork the Captain writes a Decision, not a mention. Then
-  precision: a routine wake writes none.
+  eval must prove recall (a real fork and each item in a triaged batch that needs the person become
+  Decisions, not mentions) and precision (a routine ask and a batch the Agent can handle write
+  none), so the Inbox does not flood.
 - The widget needs freshness to be trusted: a Server-sent widget push when a Decision opens or
   closes, including the closes in rule 5.
 - Removing My Tasks removes the only Home Screen view of running Tasks; Live Activities for a Task

@@ -10,7 +10,7 @@ struct DecisionsWidget: Widget {
             DecisionsWidgetView(entry: entry)
         }
         .configurationDisplayName("Decisions")
-        .description("What your Captains need you to decide.")
+        .description("What your Captains need from you.")
         .supportedFamilies(Self.families)
     }
 

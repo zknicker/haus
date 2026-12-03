@@ -1,5 +1,5 @@
 ---
-summary: Decisions (ADR 0066) — a Captain or Task asks one named person to choose, as a `decision` Message body backed by a `decisions` row; the addressee answers once with an option or free text as a `decision-reply` inline reply; the asker can withdraw; the Server closes open Decisions when the addressee leaves, the asker retires, or the source closes. Data model, state machine, body kinds, and the `decision.changed` event.
+summary: Decisions (ADR 0066) — a Captain or Task brings one named person each thing that needs them (request, approval, invite, sign-off, or choice), as a `decision` Message body backed by a `decisions` row; the addressee answers once with an option or free text as a `decision-reply` inline reply; the asker can withdraw; the Server closes open Decisions when the addressee leaves, the asker retires, or the source closes. Data model, state machine, body kinds, and the `decision.changed` event.
 read_when:
   - changing the decisions table, its checks, or the decision and decision-reply Message bodies
   - changing how a Decision opens, is answered, withdrawn, or closed by the Server
@@ -12,7 +12,8 @@ read_when:
 Contract: [ADR 0066](../docs/adr/0066-decisions-are-what-needs-you.md). Build plan:
 [decisions-server-cli](../docs/plans/decisions-server-cli.md).
 
-A Decision is one question an Agent puts to one named human Server member in the conversation
+A Decision is how an Agent brings one named human Server member something that needs them (a
+request, approval, invite, sign-off, or choice), as one question in the conversation
 where the work lives: a Channel, a Captain chat, or a Task. The Message is the transcript record;
 the `decisions` row owns the question and its outcome.
 

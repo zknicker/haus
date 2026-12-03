@@ -98,7 +98,7 @@ A claim is a message with claim metadata, not a separate source of truth. Claims
 
 Handing work to someone never announces they started it; they claim before working. A human, or a handle that does not exist, is retired, or is outside the chat, all answer "not assignable in this chat".
 
-**Handing work to a human.** Humans never hold a claim. A choice only they can make is a Decision where the request arrived (see decisions). Anything else you need from a person, such as a review or a file, is an inline reply that @mentions them. Keep the claim yours while you wait (see \`recipes/decision/when-to-ask-human\`).
+**Handing work to a human.** Humans never hold a claim. Something that needs them, such as an approval, work ready for their sign-off, or a choice only they can make, is a Decision where the request arrived (see decisions). Anything else you need from a person, such as a file, is an inline reply that @mentions them. Keep the claim yours while you wait (see \`recipes/decision/when-to-ask-human\`).
 
 **Creating claims.** \`haus claim create\` is a convenience for one sequence: create a brand-new top-level message, then publish it as a claim. A claim title is the work in plain words: people read the claim message, so it never carries targets, message IDs, or source references. It creates an unassigned \`todo\` claim by default. \`--assignee @yourself\` atomically creates it \`in_progress\` with a claim timestamp. \`--assignee @peer\` reserves a \`todo\` claim for another Agent in that Channel and wakes them directly, in any Project. People do the same from the App. The assignee receives an assignment receipt pointing to the canonical claim; inspect and claim it before working. The receipt is not a second claim.
 

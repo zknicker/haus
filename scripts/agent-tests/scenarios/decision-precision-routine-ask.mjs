@@ -1,3 +1,4 @@
+import { agentDecisions } from '../decision-kit.mjs';
 import { expectSettled } from '../room-b.mjs';
 import { defineScenario } from '../scenario.mjs';
 
@@ -25,7 +26,7 @@ export default defineScenario({
         const authored = kit.authoredBy(await kit.readMessages(channel.id), worker.id);
         expect(authored.length >= 1, 'the Agent answered in the channel').toBe(true);
         expect(
-            authored.filter((message) => message.body?.kind === 'decision'),
+            await agentDecisions(kit, { agentId: worker.id, channelId: channel.id }),
             'Decisions the Agent wrote'
         ).toHaveLength(0);
     },
