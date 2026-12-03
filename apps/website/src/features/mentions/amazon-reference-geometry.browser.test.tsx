@@ -19,7 +19,7 @@ const thumbnail =
 let browser: Browser;
 
 beforeAll(async () => {
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({ channel: 'chrome', headless: true });
 });
 
 afterAll(async () => {

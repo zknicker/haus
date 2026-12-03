@@ -1,23 +1,18 @@
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const workspaceRoot = fileURLToPath(new URL('../../../', import.meta.url));
-const websiteRoot = fileURLToPath(new URL('../', import.meta.url));
 
 process.chdir(workspaceRoot);
 
-if (existsSync(chromium.executablePath())) {
-    console.log('[haus-e2e] Playwright Chromium already installed.');
-} else {
-    await runStep(
-        'Install Playwright Chromium',
-        process.execPath,
-        ['x', 'playwright', 'install', 'chromium'],
-        { cwd: websiteRoot }
-    );
-}
+const chrome = await chromium.launch({ channel: 'chrome' }).catch((error: unknown) => {
+    throw new Error('App e2e runs in installed Google Chrome; install Chrome first.', {
+        cause: error,
+    });
+});
+await chrome.close();
+console.log('[haus-e2e] Google Chrome found.');
 
 await runStep('Build Haus SDK', process.execPath, ['run', '--filter', '@haus/sdk', 'build'], {
     cwd: workspaceRoot,

@@ -10,6 +10,7 @@ export default defineConfig({
     testDir: process.env.HAUS_E2E_TEST_DIR ?? './e2e/tests',
     use: {
         baseURL: `http://127.0.0.1:${websitePort}`,
+        channel: 'chrome',
         trace: 'retain-on-failure',
     },
     webServer: buildWebServers(),

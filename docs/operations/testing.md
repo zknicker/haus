@@ -240,8 +240,10 @@ Chat E2E should prove identity and recovery, not styling details:
 * Agent-authored effects use the public runner contract rather than a real model
 
 The App test wrapper runs preflight before Playwright starts service readiness
-timers. Preflight verifies Playwright Chromium and builds the SDK with visible
-terminal progress.
+timers. Preflight checks that Google Chrome is installed and builds the SDK with visible
+terminal progress. App e2e and the `*.browser.test.tsx` unit tests run in installed Chrome
+(Playwright channel `chrome`), not a Playwright-downloaded Chromium build, so they keep working
+whatever Playwright browsers other tools add or prune.
 
 The hosted Server starts the Server-owned Skool connector, so App E2E needs its package built
 first. `bun run dev` builds it on boot; a checkout that has not run the dev stack builds it once by

@@ -47,7 +47,7 @@ beforeAll(async () => {
         throw new AggregateError(result.logs, 'Could not build message menu fixture');
     }
     bundle = await new Response(result.outputs[0]).text();
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({ channel: 'chrome', headless: true });
 });
 
 afterAll(async () => {
