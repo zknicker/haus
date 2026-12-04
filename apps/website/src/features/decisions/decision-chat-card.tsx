@@ -30,7 +30,7 @@ export function OpenDecisionChatCard({
 }) {
     const due = decisionDueText(decision.dueAt);
     return (
-        <div className="flex max-w-xl flex-col gap-2">
+        <div className="flex max-w-xl flex-col gap-2 pt-1.5">
             <Card aria-label={`Decision for ${addressee}`} className="decision-card">
                 <Card.Header>
                     <Card.Title>{decision.question}</Card.Title>
@@ -74,7 +74,7 @@ export function ClosedDecisionLine({
     return (
         <Card
             aria-label={`Decision: ${outcome}`}
-            className="decision-line max-w-xl"
+            className="decision-line mt-1.5 max-w-xl"
             variant="secondary"
         >
             <Card.Content className="flex-row items-start">

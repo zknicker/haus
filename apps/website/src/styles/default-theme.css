@@ -4061,6 +4061,11 @@
         padding-inline: calc(var(--spacing) * 4 - var(--decision-card-inset));
     }
 
+    /* An option's key number sits the button's own inset from its edge, matching the label's end. */
+    .decision-card .button > .kbd--light {
+        padding-inline-start: 0;
+    }
+
     .decision-card--banded > .card__footer {
         flex-direction: column;
         align-items: stretch;

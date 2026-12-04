@@ -58,7 +58,7 @@ function ChecklistRow({ isSelected, item }: { isSelected: boolean; item: InboxDe
                     transition={decisionTransition(reducedMotion, 0.28)}
                 />
             ) : null}
-            <span className="relative flex size-5 shrink-0 items-center justify-center">
+            <span className="relative z-10 flex size-5 shrink-0 items-center justify-center">
                 <AnimatePresence initial={false} mode="popLayout">
                     <motion.span
                         animate={{ opacity: 1, scale: 1 }}
@@ -87,7 +87,7 @@ function ChecklistRow({ isSelected, item }: { isSelected: boolean; item: InboxDe
             </span>
             <Label
                 className={cn(
-                    'relative min-w-0 truncate line-through transition-[color,text-decoration-color] duration-300',
+                    'relative z-10 min-w-0 truncate line-through transition-[color,text-decoration-color] duration-300',
                     done ? 'text-muted decoration-current' : 'decoration-transparent'
                 )}
             >

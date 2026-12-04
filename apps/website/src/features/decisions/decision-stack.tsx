@@ -20,7 +20,7 @@ export function DecisionStack({
     selectedId: string | null;
 }) {
     return (
-        <ol aria-label="Decision cards" className="flex flex-col gap-10 pb-[50vh]">
+        <ol aria-label="Decision cards" className="flex flex-col gap-8 pb-[50vh]">
             {decisions.map(({ entry, feedback, outcome }) => (
                 <li data-decision-card={entry.decision.id} key={entry.decision.id}>
                     <StackItem isDone={outcome !== null}>

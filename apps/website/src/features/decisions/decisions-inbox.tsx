@@ -60,7 +60,7 @@ export function DecisionsInbox({ serverId }: { serverId: string }) {
 
     return (
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" ref={pageRef}>
-            <PageColumn className="max-w-none px-3 pt-1">
+            <PageColumn className="max-w-none pt-1">
                 <div className="flex w-full max-w-[1180px] items-start gap-14">
                     <div className="sticky top-1 flex w-[360px] shrink-0 flex-col gap-8">
                         <DecisionGreeting
