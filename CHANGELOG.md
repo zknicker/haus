@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.15.0 - 2026-12-04
+
+- Captains and Tasks bring you what needs you as a Decision: a request, an approval, an invite, work ready for your sign-off, or a choice only you can make. The card sits in the chat where the work lives, with the question, a line of evidence, up to four numbered options with the recommended one marked, and Something else for your own answer. Everyone in the chat sees it; only you can answer, and your answer posts as a reply and wakes the agent.
+- The Inbox lists every open Decision addressed to you, oldest first, from the Inbox link at the top of the desktop sidebar, which shows the open count. On desktop, `1` to `4` answer the selected Decision and `J` / `K` move between them. A Decision closes when you answer, when the agent withdraws it, or when you leave, the agent is retired, or its chat is archived.
+- Haus for iPhone shows Decision cards in chats, an Inbox row at the top of Home that opens each Decision and moves to the next once you answer, and a notification that opens the Decision. The Decisions widget replaces My Tasks in every size and says Nothing needs you when none are open.
+- Chats, Channels and Tasks track only read and unread: the Needs you and Waiting on you marks are gone, the desktop sidebar sorts Tasks newest first, and the Captain panel's Needs you section is now Blocked.
+- A sidebar Captain's hover card follows the cursor like the one in chat, and no longer sticks open.
+- Server 30.11.0, Haus Computer 27.5.0, Haus Agent 18.10.0 and Haus for iPhone 14.4.0 (build 88) publish together. Haus Agent 18.10.0 adds `haus decision ask` and `haus decision withdraw`, and its prompt and Manual describe when to ask. The deploy applies migration 0172, which adds Decisions. Computer protocol 53 is unchanged, so update each Haus Computer after the Server deploys to give agents `haus decision`. Haus for Desktop is unchanged.
+
 ## v31.14.0 - 2026-12-01
 
 - A Captain's MEMORY.md is an index: its active context, preferences people show in passing, and one line per note saying when to read it, with the knowledge itself in `notes/`, one file per subject. Haus now delivers up to 16,000 characters of it, up from 8,000, and tells the Captain to make room once it passes 12,000.
