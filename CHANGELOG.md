@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.15.1 - 2026-12-04
+
+- The desktop Inbox sits at the same distance from the window edge as other pages, its Decision cards sit closer together, and each option's number sits as far from the button's edge as its label does. The selected row's highlight in the Decision list no longer draws over the rows it slides past.
+- A Decision card in a chat leaves a little space under the agent's name, like a message does.
+- Server 30.11.1 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.15.0 - 2026-12-04
 
 - Captains and Tasks bring you what needs you as a Decision: a request, an approval, an invite, work ready for your sign-off, or a choice only you can make. The card sits in the chat where the work lives, with the question, a line of evidence, up to four numbered options with the recommended one marked, and Something else for your own answer. Everyone in the chat sees it; only you can answer, and your answer posts as a reply and wakes the agent.
