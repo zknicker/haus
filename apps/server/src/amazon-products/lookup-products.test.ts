@@ -66,10 +66,10 @@ test('enrichment RankWrangler could not finish settles as absent', async () => {
     });
 });
 
-test('a response for a different product is unavailable', async () => {
+test("a variant ASIN shows its variation family's listing under the requested ASIN", async () => {
     const { result } = await lookup(get(enriched, 'B0DDZPDF14'));
-    expect(result).toEqual({ ...identity, status: 'unavailable' });
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ status: 'found', product: { ...identity, ...listing, ...enriched } });
+    expect(warn).not.toHaveBeenCalled();
 });
 
 test('a retryable error is temporarily unavailable without a warning', async () => {

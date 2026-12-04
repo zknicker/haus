@@ -5,7 +5,7 @@ import {
 } from '@haus/api';
 import { McpUpstreamError } from '../server-mcp/errors.ts';
 import {
-    assertSameProduct,
+    asRequestedProduct,
     parseProductSummary,
     RankWranglerError,
     summaryFields,
@@ -28,8 +28,7 @@ export async function lookupProductSummary(
         const summary = parseProductSummary(
             await read({ operation: 'get', ...product, include: [...summaryFields] })
         );
-        assertSameProduct(summary, product);
-        return { status: 'found', product: summary };
+        return { status: 'found', product: asRequestedProduct(summary, product) };
     } catch (error) {
         const retryAfter = transientRetryAfter(error);
         if (retryAfter === null) {

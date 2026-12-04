@@ -103,7 +103,9 @@ connection, which the App shows as unavailable until the connection list catches
 concurrent chips. RankWrangler waits, up to about 20 seconds, for the short name
 and cutout, then returns the listing with anything unfinished settled as
 `shortName: null` or an unavailable cutout, so a found summary is final and
-nothing polls. The Haus MCP invocation timeout (30 seconds) covers that wait. A
+nothing polls. RankWrangler keeps one Product per variation family, so a variant
+ASIN answers with its family's listing; the chip keeps the ASIN it was written
+with. The Haus MCP invocation timeout (30 seconds) covers that wait. A
 transient failure (a retryable RankWrangler error with its `retryAfterSeconds`,
 an MCP timeout, or an unreachable upstream) is `temporarilyUnavailable`; anything
 else, including an unknown ASIN, is `unavailable`.

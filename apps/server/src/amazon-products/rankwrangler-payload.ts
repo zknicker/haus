@@ -72,13 +72,15 @@ export function parseProductSummary(result: unknown): AmazonProductSummary {
     return amazonProductSummarySchema.parse({ ...data.listing, ...identityOf(data) });
 }
 
-export function assertSameProduct(
-    actual: AmazonProductIdentity,
-    expected: AmazonProductIdentity
-): void {
-    if (actual.asin !== expected.asin || actual.marketplaceId !== expected.marketplaceId) {
-        throw new Error('RankWrangler returned a different product.');
-    }
+/**
+ * RankWrangler stores one Product per variation family, so `get` for a variant
+ * ASIN answers with the family's ASIN. The chip keeps the ASIN it was written with.
+ */
+export function asRequestedProduct<Product extends AmazonProductIdentity>(
+    found: Product,
+    requested: AmazonProductIdentity
+): Product {
+    return { ...found, asin: requested.asin, marketplaceId: requested.marketplaceId };
 }
 
 function identityOf(data: { asin: string; marketplaceId: string }) {
