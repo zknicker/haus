@@ -90,6 +90,8 @@ describe('Pi Durable driver', () => {
         expect(system?.role === 'system' && system.toolsAdded?.map((tool) => tool.name)).toEqual([
             'bash',
             'str_replace_based_edit_tool',
+            'browser',
+            'desktop',
             'execute',
             'process_read',
             'process_kill',
@@ -225,6 +227,8 @@ describe('Pi Durable driver', () => {
             'shell',
             'apply_patch',
             'view_image',
+            'browser',
+            'desktop',
             'execute',
             'process_read',
             'process_kill',

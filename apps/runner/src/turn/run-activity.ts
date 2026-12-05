@@ -94,6 +94,8 @@ export function toolCategory(toolName: string, input: unknown) {
     const categories: Readonly<Record<string, AgentActivityCategory>> = {
         WebFetch: 'browsing',
         apply_patch: 'editing_files',
+        browser: 'browsing',
+        desktop: 'using_tool',
         execute: 'using_tool',
         process_kill: 'running_command',
         process_read: 'running_command',

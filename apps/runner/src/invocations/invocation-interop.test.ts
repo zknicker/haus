@@ -146,26 +146,20 @@ describe('every operation the runner builds is an invoke the Computer accepts', 
         });
     });
 
-    test('browser from execute', async () => {
+    test('browser top-level tool', async () => {
         const { run, server } = await startedRun();
 
-        const pending = run.tools.execute(
-            'toolu_1',
-            {
-                code: 'return await tools.call({ name: "browser", args: { args: ["snapshot", "-i"] } });',
-            },
-            live()
-        );
+        const pending = run.tools.browser('toolu_1', { args: ['snapshot', '-i'] }, live());
 
         expect(await invokeOf(server)).toEqual(
             invoke({ args: ['snapshot', '-i'], kind: 'browser' }, 60_000)
         );
         complete(server, 'toolu_1', { kind: 'text', text: '- button "Save" [ref=e1]' });
-        const result = await pending;
-        expect(result.isError).toBe(false);
-        expect(
-            JSON.parse(result.content[0]?.type === 'text' ? result.content[0].text : '')
-        ).toEqual({ logs: [], result: { exitCode: 0, output: '- button "Save" [ref=e1]' } });
+        expect(await pending).toEqual({
+            content: [{ text: '- button "Save" [ref=e1]', type: 'text' }],
+            invocation: 'completed',
+            isError: false,
+        });
     });
 });
 

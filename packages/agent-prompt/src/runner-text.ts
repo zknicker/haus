@@ -23,6 +23,10 @@ export const runnerToolDescriptions = {
     apply_patch:
         'Edits files on your Machine, or the one `computer` names, with one patch between `*** Begin Patch` and `*** End Patch`: add, update, delete, or move files, with paths relative to your working directory.',
     bash: 'Runs one shell command on your Machine, or the one `computer` names, starting in your working directory with no state kept from the call before. A command that is exactly one `haus` invocation runs in Haus itself and works while that Computer is offline. Set `background` to start a long command and return at once with its process id.',
+    browser:
+        'Runs an agent-browser command against the Chrome configured in that Computer’s Browser settings, on your Machine or the one `computer` names. Pass arguments in `args`, for example `["open","https://example.com"]`, `["snapshot","-i"]`, `["click","@e1"]`, or `["read"]`. Each session gets its own labeled tab automatically; leave other agents’ tabs alone. Screenshots and PDFs are written on that Computer; view them on the same Computer.',
+    desktop:
+        'Runs an agent-desktop command on the macOS desktop of your Machine, or the one `computer` names, passing arguments in `args`, for example `["skills","get","desktop"]`, `["snapshot","--app","Finder","-i"]`, or `["click","@s1:e8"]`. Read `["skills","get","desktop"]` before first use. Works only on a Device with Computer use turned on. Screenshots are written on that Computer; view them on the same Computer.',
     execute:
         'Runs a JavaScript program against your granted tools: `await tools.search({ query })`, `await tools.describe({ name })`, and `await tools.call({ name, args })`.',
     process_kill:

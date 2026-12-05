@@ -13,10 +13,21 @@ import type { WebSearchRoute } from './pi-web-search.ts';
 type RunnerToolName = keyof typeof runnerToolDescriptions;
 
 const familyTools = {
-    gpt: ['shell', 'apply_patch', 'view_image', 'execute', 'process_read', 'process_kill'],
+    gpt: [
+        'shell',
+        'apply_patch',
+        'view_image',
+        'browser',
+        'desktop',
+        'execute',
+        'process_read',
+        'process_kill',
+    ],
     'text-editor': [
         'bash',
         'str_replace_based_edit_tool',
+        'browser',
+        'desktop',
         'execute',
         'process_read',
         'process_kill',
@@ -99,6 +110,28 @@ export function piTools(
                 computer: computerField(),
                 description: opt(str()),
                 timeout: opt(int({ maximum: 600_000, minimum: 1 })),
+            }),
+        }),
+        browser: defineTool({
+            ...shared('browser', descriptions),
+            execute: (args, api, context) =>
+                binding.run(api.callId, context, (tools, signal) =>
+                    tools.browser(api.callId, args, signal)
+                ),
+            parameters: obj({
+                args: arr(str({ maxLength: 32_768 }), { maxItems: 100, minItems: 1 }),
+                computer: computerField(),
+            }),
+        }),
+        desktop: defineTool({
+            ...shared('desktop', descriptions),
+            execute: (args, api, context) =>
+                binding.run(api.callId, context, (tools, signal) =>
+                    tools.desktop(api.callId, args, signal)
+                ),
+            parameters: obj({
+                args: arr(str({ maxLength: 32_768 }), { maxItems: 100, minItems: 1 }),
+                computer: computerField(),
             }),
         }),
         execute: defineTool({

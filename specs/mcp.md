@@ -181,15 +181,13 @@ Agent on a fresh runner session ([runtime-drivers.md](runtime-drivers.md#cutover
 
 ## Agent browser
 
-agent-browser is built in and managed by Haus. It runs on the Agent's machine against the Chrome
-that the Computer's Browser settings select, and the Agent reaches it through `execute` as the
-built-in `browser` tool. `browser` appears in `tools.search` and `tools.describe` beside the
-granted MCP tools and needs no grant.
+agent-browser is built in and managed by Haus. It runs on the Agent's machine (or any Shared
+Computer named in `computer`) against the Chrome that the Computer's Browser settings select, and
+the Agent reaches it directly through the top-level `browser` tool (with `desktop` alongside it as
+a top-level tool for macOS computer use).
 
-- Its input is today's: `{ args: string[] }`, an agent-browser page command such as
-  `["tab","new","https://example.com"]`, `["snapshot","-i"]`, or `["click","@e1"]`.
-- The Computer checks the same command allowlist before running it. Connection overrides and
-  browser-wide lifecycle commands are refused.
+- Its input is `{ args: string[], computer?: string }`, an agent-browser page command such as
+  `["open","https://example.com"]`, `["snapshot","-i"]`, `["click","@e1"]`, or `["read"]`.
 - Each call is one invocation of kind `browser`
   ([runtime-drivers.md](runtime-drivers.md#invocations)), with the invocation's id, ledger,
   outcomes, and 60-second timeout. An offline machine answers `offline` at once, and the

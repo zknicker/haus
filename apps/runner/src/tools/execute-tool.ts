@@ -1,36 +1,22 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-    AGENT_DISPATCH_OUTCOME_UNKNOWN,
-    type InvocationOperation,
-    invocationComputerTargetSchema,
-    invocationOperationSchema,
-} from '@haus/api';
+import { AGENT_DISPATCH_OUTCOME_UNKNOWN } from '@haus/api';
 import { executeMcpCode } from '@haus/mcp-executor';
 import * as z from 'zod';
 import type { RunDispatches } from '../dispatch/dispatch-id.ts';
-import {
-    type InvocationClient,
-    invocationOutputText,
-    invocationText,
-} from '../invocations/invocation-client.ts';
 import type { ToolOutcome } from '../run-context.ts';
-import { findBuiltinTool, withBuiltinTools } from './execute-builtins.ts';
 import { type McpClient, McpToolError } from './mcp-client.ts';
 
 const searchSchema = z.object({ query: z.string().max(200).default('') }).strict();
 const describeSchema = z.object({ name: z.string().min(1).max(256) }).strict();
 const callSchema = describeSchema.extend({ args: z.unknown() });
-const builtinArgsSchema = z
-    .object({ args: z.unknown(), computer: invocationComputerTargetSchema.optional() })
-    .strict();
+const topLevelMachineTools = new Set(['browser', 'desktop']);
 
 const runnerEntrypoint = join(dirname(fileURLToPath(import.meta.url)), '..', 'index.ts');
 
 export async function runExecute(input: {
     code: string;
     dispatches: RunDispatches;
-    invocations: InvocationClient;
     mcp: McpClient;
     signal: AbortSignal;
     toolCallId: string;
@@ -71,18 +57,20 @@ async function invokePath(
     signal: AbortSignal,
     input: {
         dispatches: RunDispatches;
-        invocations: InvocationClient;
         mcp: McpClient;
         toolCallId: string;
     }
 ) {
     if (path === 'search') {
         const { query } = searchSchema.parse(args);
-        return withBuiltinTools(query, await input.mcp.search(query, signal));
+        return await input.mcp.search(query, signal);
     }
     if (path === 'describe') {
         const { name } = describeSchema.parse(args);
-        const tool = findBuiltinTool(name) ?? (await input.mcp.describe(name, signal));
+        if (topLevelMachineTools.has(name)) {
+            return topLevelToolError(name);
+        }
+        const tool = await input.mcp.describe(name, signal);
         return (
             tool ?? {
                 error: {
@@ -101,14 +89,8 @@ async function invokePath(
         };
     }
     const call = callSchema.parse(args);
-    const builtin = findBuiltinTool(call.name);
-    if (builtin) {
-        const { args: builtinArgs, computer } = builtinArgsSchema.parse(call.args);
-        const operation = invocationOperationSchema.parse({
-            args: builtinArgs,
-            kind: builtin.name,
-        });
-        return await callMachine({ computer, operation }, signal, input);
+    if (topLevelMachineTools.has(call.name)) {
+        return topLevelToolError(call.name);
     }
     const key = await input.dispatches.open(input.toolCallId, 'mcp-call');
     try {
@@ -123,25 +105,11 @@ async function invokePath(
     }
 }
 
-async function callMachine(
-    call: { computer?: string; operation: InvocationOperation },
-    signal: AbortSignal,
-    input: { invocations: InvocationClient; toolCallId: string }
-) {
-    const answer = await input.invocations.invoke(input.toolCallId, call.operation, {
-        computer: call.computer,
-        signal,
-    });
-    if (answer.frame.outcome === 'completed') {
-        return {
-            exitCode: answer.frame.exitCode ?? 0,
-            output: invocationOutputText(answer.frame.output),
-        };
-    }
+function topLevelToolError(name: string) {
     return {
         error: {
-            code: `INVOCATION_${answer.frame.outcome.toUpperCase().replace('-', '_')}`,
-            message: invocationText(answer),
+            code: 'USE_TOP_LEVEL_TOOL',
+            message: `\`${name}\` is a top-level tool. Call \`${name}\` directly with \`{ args, computer? }\` instead of \`execute\`.`,
         },
     };
 }

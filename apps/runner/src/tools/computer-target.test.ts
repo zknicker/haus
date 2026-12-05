@@ -52,28 +52,32 @@ describe('per-call Computer target', () => {
         expect(Object.keys(frame)).not.toContain('computer');
     });
 
-    test('execute relays browser and desktop with their computer and no computer for the home', async () => {
+    test('browser and desktop send their computer and omit computer for the home Machine', async () => {
         const { run, server } = await startedRun();
 
-        const executed = run.tools.execute(
-            'call_1',
-            {
-                code: [
-                    'await tools.call({ name: "browser", args: { args: ["snapshot"], computer: "cmp_macbook" } });',
-                    'await tools.call({ name: "desktop", args: { args: ["click", "@s1:e8"], computer: "MacBook" } });',
-                    'await tools.call({ name: "browser", args: { args: ["snapshot"] } });',
-                    'return null;',
-                ].join('\n'),
-            },
-            live()
-        );
+        const calls = [
+            () =>
+                run.tools.browser(
+                    'call_1',
+                    { args: ['snapshot'], computer: 'cmp_macbook' },
+                    live()
+                ),
+            () =>
+                run.tools.desktop(
+                    'call_2',
+                    { args: ['click', '@s1:e8'], computer: 'MacBook' },
+                    live()
+                ),
+            () => run.tools.browser('call_3', { args: ['snapshot'] }, live()),
+        ];
         const frames: RunnerUpFrame[] = [];
-        for (const _call of [0, 1, 2]) {
+        for (const call of calls) {
+            const done = call();
             const frame = await server.frame('invocation-request');
             frames.push(frame);
             server.answer(answerFor(frame));
+            await done;
         }
-        await executed;
 
         expect(frames).toEqual([
             expect.objectContaining({
@@ -142,6 +146,8 @@ describe('per-call Computer target', () => {
         expect(Object.fromEntries(declared)).toEqual({
             apply_patch: computerTargetDescription,
             bash: computerTargetDescription,
+            browser: computerTargetDescription,
+            desktop: computerTargetDescription,
             execute: null,
             process_kill: computerTargetDescription,
             process_read: computerTargetDescription,

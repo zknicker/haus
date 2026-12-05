@@ -7,7 +7,7 @@ const body = getManualTopic('computers')?.body ?? '';
 test('the computers topic teaches a per-call target with no sticky switch', () => {
     expect(body).toContain('every tool call that names no Computer runs there');
     expect(body).toContain(
-        "`bash`, `str_replace_based_edit_tool`, `shell`, `apply_patch`, `view_image`, and `execute`'s `browser` and `desktop` built-ins, whose input is `{ args, computer }`"
+        '`bash`, `str_replace_based_edit_tool`, `shell`, `apply_patch`, `view_image`, `browser`, `desktop`, `process_read`, and `process_kill`'
     );
     expect(body).toContain('name the Computer on every call that should run there');
     expect(body).toContain('A named Computer never falls back to your Machine.');

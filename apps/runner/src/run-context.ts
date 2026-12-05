@@ -24,6 +24,16 @@ export interface BashToolInput {
     readonly timeout?: number;
 }
 
+export interface BrowserToolInput {
+    readonly args: readonly string[];
+    readonly computer?: string;
+}
+
+export interface DesktopToolInput {
+    readonly args: readonly string[];
+    readonly computer?: string;
+}
+
 export interface EditToolInput {
     readonly command: 'view' | 'create' | 'str_replace' | 'insert';
     readonly computer?: string;
@@ -85,6 +95,8 @@ export interface RunTools {
         signal: AbortSignal
     ): Promise<ToolOutcome>;
     bash(toolCallId: string, input: BashToolInput, signal: AbortSignal): Promise<ToolOutcome>;
+    browser(toolCallId: string, input: BrowserToolInput, signal: AbortSignal): Promise<ToolOutcome>;
+    desktop(toolCallId: string, input: DesktopToolInput, signal: AbortSignal): Promise<ToolOutcome>;
     edit(toolCallId: string, input: EditToolInput, signal: AbortSignal): Promise<ToolOutcome>;
     execute(toolCallId: string, input: ExecuteToolInput, signal: AbortSignal): Promise<ToolOutcome>;
     processKill(

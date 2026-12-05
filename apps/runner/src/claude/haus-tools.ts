@@ -9,6 +9,8 @@ import { hausServerName } from './claude-tool-events.ts';
 export const hausToolNames = [
     'bash',
     'str_replace_based_edit_tool',
+    'browser',
+    'desktop',
     'execute',
     'process_read',
     'process_kill',
@@ -86,6 +88,20 @@ export function createHausMcpServer(
                 (input, extra) =>
                     binding.run(extra, (tools, id, signal) => tools.edit(id, input, signal))
             ),
+            tool(
+                'browser',
+                descriptions.browser,
+                { args: argsField, computer: computerField },
+                (input, extra) =>
+                    binding.run(extra, (tools, id, signal) => tools.browser(id, input, signal))
+            ),
+            tool(
+                'desktop',
+                descriptions.desktop,
+                { args: argsField, computer: computerField },
+                (input, extra) =>
+                    binding.run(extra, (tools, id, signal) => tools.desktop(id, input, signal))
+            ),
             tool('execute', descriptions.execute, { code: z.string().min(1) }, (input, extra) =>
                 binding.run(extra, (tools, id, signal) => tools.execute(id, input, signal))
             ),
@@ -121,6 +137,8 @@ function toolResult(outcome: Pick<ToolOutcome, 'content' | 'isError'>) {
         ...(outcome.isError ? { isError: true } : {}),
     };
 }
+
+const argsField = z.array(z.string().max(32_768)).min(1).max(100);
 
 const computerField = z
     .string()

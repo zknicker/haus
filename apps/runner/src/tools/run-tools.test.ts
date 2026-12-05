@@ -80,26 +80,12 @@ describe('run tools', () => {
         expect(server.requests).toEqual([]);
     });
 
-    test('execute searches with the browser built in, relays browser to the machine, and keys MCP calls', async () => {
-        const { run, server } = await startedRun({
-            '/api/agent/mcp/invoke': () =>
-                Response.json({ result: { content: [], isError: false } }),
-            '/api/agent/mcp/tools': () => Response.json({ tools: [], total: 0 }),
-        });
+    test('browser and desktop run as top-level tools and relay invocations directly to the machine', async () => {
+        const { run, server } = await startedRun();
+        const refusal =
+            'Computer use is off on Studio. A person can turn on Computer use allowed in Settings → Devices → Studio.';
 
-        const executed = run.tools.execute(
-            'toolu_3',
-            {
-                code: [
-                    'const found = await tools.search({ query: "browser" });',
-                    'const browsed = await tools.call({ name: "browser", args: { args: ["snapshot", "-i"] } });',
-                    'const called = await tools.call({ name: "linear_search", args: { q: "bug" } });',
-                    'return { browsed, called, found: found.tools.map((tool) => tool.name), total: found.total };',
-                ].join('\n'),
-            },
-            live()
-        );
-
+        const browsed = run.tools.browser('toolu_3', { args: ['snapshot', '-i'] }, live());
         expect(await server.frame('invocation-request')).toEqual({
             agentId: 'agt_1',
             operation: { args: ['snapshot', '-i'], kind: 'browser' },
@@ -111,63 +97,18 @@ describe('run tools', () => {
             type: 'invocation-request',
         });
         server.answer({ outcome: 'offline', runId: 'run_1', seq: 0, toolCallId: 'toolu_3' });
-        const result = await executed;
-
-        expect(
-            JSON.parse(result.content[0]?.type === 'text' ? result.content[0].text : '')
-        ).toEqual({
-            logs: [],
-            result: {
-                browsed: {
-                    error: {
-                        code: 'INVOCATION_OFFLINE',
-                        message:
-                            'The machine is offline. Nothing ran. `haus` and `execute` still work.',
-                    },
+        expect(await browsed).toEqual({
+            content: [
+                {
+                    text: 'The machine is offline. Nothing ran. `haus` and `execute` still work.',
+                    type: 'text',
                 },
-                called: { content: [], isError: false },
-                found: ['browser'],
-                total: 1,
-            },
+            ],
+            invocation: 'offline',
+            isError: true,
         });
-        expect(server.requests).toEqual([
-            {
-                authorization: `Bearer ${runCredential}`,
-                body: null,
-                dispatchId: null,
-                method: 'GET',
-                path: '/api/agent/mcp/tools?query=browser',
-            },
-            {
-                authorization: `Bearer ${runCredential}`,
-                body: { args: { q: 'bug' }, toolName: 'linear_search' },
-                dispatchId: 'run_1:toolu_3:1',
-                method: 'POST',
-                path: '/api/agent/mcp/invoke',
-            },
-        ]);
-    });
 
-    test('execute finds and describes the desktop built in and relays a desktop call, returning a refusal as its error', async () => {
-        const { run, server } = await startedRun({
-            '/api/agent/mcp/tools': () => Response.json({ tools: [], total: 0 }),
-        });
-        const refusal =
-            'Computer use is off on Studio. A person can turn on Computer use allowed in Settings → Devices → Studio.';
-
-        const executed = run.tools.execute(
-            'toolu_4',
-            {
-                code: [
-                    'const found = await tools.search({ query: "agent-desktop" });',
-                    'const described = await tools.describe({ name: "desktop" });',
-                    'const clicked = await tools.call({ name: "desktop", args: { args: ["click", "@s1:e8"] } });',
-                    'return { clicked, found: found.tools.map((tool) => tool.name), schema: described.inputSchema.required, title: described.title };',
-                ].join('\n'),
-            },
-            live()
-        );
-
+        const clicked = run.tools.desktop('toolu_4', { args: ['click', '@s1:e8'] }, live());
         expect(await server.frame('invocation-request')).toEqual({
             agentId: 'agt_1',
             operation: { args: ['click', '@s1:e8'], kind: 'desktop' },
@@ -185,28 +126,75 @@ describe('run tools', () => {
             seq: 0,
             toolCallId: 'toolu_4',
         });
-        const result = await executed;
+        expect(await clicked).toEqual({
+            content: [{ text: refusal, type: 'text' }],
+            invocation: 'failed',
+            isError: true,
+        });
+    });
+
+    test('execute keys MCP calls and directs browser/desktop callers to the top-level tools', async () => {
+        const { run, server } = await startedRun({
+            '/api/agent/mcp/invoke': () =>
+                Response.json({ result: { content: [], isError: false } }),
+            '/api/agent/mcp/tools': () => Response.json({ tools: [], total: 0 }),
+        });
+
+        const result = await run.tools.execute(
+            'toolu_5',
+            {
+                code: [
+                    'const found = await tools.search({ query: "linear" });',
+                    'const redirected = await tools.call({ name: "browser", args: { args: ["snapshot", "-i"] } });',
+                    'const called = await tools.call({ name: "linear_search", args: { q: "bug" } });',
+                    'return { called, found: found.tools.map((tool) => tool.name), redirected, total: found.total };',
+                ].join('\n'),
+            },
+            live()
+        );
 
         expect(
             JSON.parse(result.content[0]?.type === 'text' ? result.content[0].text : '')
         ).toEqual({
             logs: [],
             result: {
-                clicked: { error: { code: 'INVOCATION_FAILED', message: refusal } },
-                found: ['desktop'],
-                schema: ['args'],
-                title: 'Desktop',
+                called: { content: [], isError: false },
+                found: [],
+                redirected: {
+                    error: {
+                        code: 'USE_TOP_LEVEL_TOOL',
+                        message:
+                            '`browser` is a top-level tool. Call `browser` directly with `{ args, computer? }` instead of `execute`.',
+                    },
+                },
+                total: 0,
             },
         });
+        expect(server.requests).toEqual([
+            {
+                authorization: `Bearer ${runCredential}`,
+                body: null,
+                dispatchId: null,
+                method: 'GET',
+                path: '/api/agent/mcp/tools?query=linear',
+            },
+            {
+                authorization: `Bearer ${runCredential}`,
+                body: { args: { q: 'bug' }, toolName: 'linear_search' },
+                dispatchId: 'run_1:toolu_5:0',
+                method: 'POST',
+                path: '/api/agent/mcp/invoke',
+            },
+        ]);
     });
 
     test('execute reports the expected tools.call envelope and validation detail on invalid arguments', async () => {
         const { run } = await startedRun();
 
         const result = await run.tools.execute(
-            'toolu_5',
+            'toolu_6',
             {
-                code: 'return await tools.call({ name: "browser", arguments: { args: ["tab"] } });',
+                code: 'return await tools.call({ name: "linear_search", arguments: { q: "bug" } });',
             },
             live()
         );

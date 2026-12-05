@@ -143,6 +143,8 @@ describe('OpenRouter web search', () => {
         expect(toolsOf(requests[0]?.body ?? {})).toEqual([
             'function bash',
             'function str_replace_based_edit_tool',
+            'function browser',
+            'function desktop',
             'function execute',
             'function process_read',
             'function process_kill',
@@ -177,6 +179,8 @@ describe('OpenRouter web search', () => {
         expect(toolsOf(requests[0]?.body ?? {})).toEqual([
             'function bash',
             'function str_replace_based_edit_tool',
+            'function browser',
+            'function desktop',
             'function execute',
             'function process_read',
             'function process_kill',
@@ -224,6 +228,8 @@ describe('OpenRouter web search', () => {
         expect(toolsOf(requests[0]?.body ?? {})).toEqual([
             'function bash',
             'function str_replace_based_edit_tool',
+            'function browser',
+            'function desktop',
             'function execute',
             'function process_read',
             'function process_kill',

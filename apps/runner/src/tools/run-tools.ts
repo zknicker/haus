@@ -1,4 +1,9 @@
-import { agentProcessIdSchema, type InvocationOperation, patchCommandSchema } from '@haus/api';
+import {
+    agentProcessIdSchema,
+    type InvocationOperation,
+    invocationOperationSchema,
+    patchCommandSchema,
+} from '@haus/api';
 import type { RunDispatches } from '../dispatch/dispatch-id.ts';
 import { createRunDispatches } from '../dispatch/dispatch-id.ts';
 import type { DispatchLedger } from '../dispatch/ledger.ts';
@@ -134,6 +139,36 @@ export function createRunTools(input: {
                 signal
             );
         },
+        async browser(toolCallId, browser, signal) {
+            const parsed = invocationOperationSchema.safeParse({
+                args: browser.args,
+                kind: 'browser',
+            });
+            if (!parsed.success) {
+                return refusedInput('browser', parsed.error);
+            }
+            return invocationToolOutcome(
+                await invocations.invoke(toolCallId, parsed.data, {
+                    computer: browser.computer,
+                    signal,
+                })
+            );
+        },
+        async desktop(toolCallId, desktop, signal) {
+            const parsed = invocationOperationSchema.safeParse({
+                args: desktop.args,
+                kind: 'desktop',
+            });
+            if (!parsed.success) {
+                return refusedInput('desktop', parsed.error);
+            }
+            return invocationToolOutcome(
+                await invocations.invoke(toolCallId, parsed.data, {
+                    computer: desktop.computer,
+                    signal,
+                })
+            );
+        },
         async edit(toolCallId, edit, signal) {
             const command = editorCommandOf(edit);
             if (command.kind === 'refused') {
@@ -153,7 +188,6 @@ export function createRunTools(input: {
             return await runExecute({
                 code: execute.code,
                 dispatches,
-                invocations,
                 mcp,
                 signal,
                 toolCallId,

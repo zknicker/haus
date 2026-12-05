@@ -50,6 +50,8 @@ test('machine tools reach another Computer through computer across Captains and 
     const machineTools = [
         'apply_patch',
         'bash',
+        'browser',
+        'desktop',
         'process_kill',
         'process_read',
         'shell',
