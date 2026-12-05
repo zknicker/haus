@@ -30,8 +30,7 @@ the normative contract; this page lists the procedures. Inputs and results are t
   The settings publish `computer.updated`.
 - Access is `private` (the default) or `shared`. Private allows only agents whose Machine is the
   Device: live Captains whose `agents.computer_id` it is and active Tasks whose `tasks.computer_id`
-  it is. Shared allows every live Captain on the Server too. A Task runs only on its own Machine
-  either way, and anything else is refused `task-machine-only`.
+  it is. Shared allows every live Captain and active Task on the Server too.
 - Setting `private` fences every agent it bars: its running commands are cancelled, and an
   unaccepted one settles `no-access`.
 - Computer use is one switch: on, every agent that Access allows may use `desktop`.
@@ -55,21 +54,20 @@ the switch. The CLI prints one line each, such as
 ## Refusals
 
 Every invocation kind is refused `not-found` when its `computer` matches no Computer on the
-Server, or a name several share (the text lists their ids), `task-machine-only` when a Task names
-a Computer other than its Machine, and `no-access` when the Device is Private and is not the
-agent's Machine. Those run before the router records the row and again on every resend.
+Server, or a name several share (the text lists their ids), and `no-access` when the Device is
+Private and is not the agent's Machine (or when a Task is archived). Those run before the router
+records the row and again on every resend.
 `no-access` says the Device is Private, names the attacher by @handle, and links the Device page's
 Access section (`#access`). A text result from a Computer other than the Agent's Machine starts
 with `[Ran on <name>]`.
 
 The invocation router answers a refused `desktop` invocation itself, records the ledger row
 `finished` with `agent_invocations.refusal` set to the cause (`off`, `not-mac`, `offline`,
-`not-ready`), and sends nothing to the Computer. `not-listed` appears only on rows from before the
-per-Captain list retired (2026-11-23). A Computer's screen preflight reports
+`not-ready`), and sends nothing to the Computer. `not-listed` and `task-machine-only` appear only on
+historical rows. A Computer's screen preflight reports
 `locked`, `no-session`, or `switched-out` in the `refusal` field of `invoke-result`; the Server
 records it the same way. The outcome is `failed`, or `offline` for an offline Device, and the text
 is the spec's [refusal shape](../../specs/computer-use.md#refusals). A `desktop` call while another
 session holds that Computer's desktop lease is refused `desktop-busy` the same way, naming the
 holder ([Tasks](../../specs/tasks.md#long-work-and-the-desktop)). Only `desktop` invocations get
-those causes; other kinds are refused only `not-found`, `task-machine-only`, `no-access`, or
-`offline`.
+those causes; other kinds are refused only `not-found`, `no-access`, or `offline`.

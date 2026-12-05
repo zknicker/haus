@@ -65,11 +65,11 @@ Capy; there is no per-Captain list.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| Access (`computers.agent_access_scope`) | `private` | `private`: only agents whose Machine is this Device run tools here: live Captains whose `agents.computer_id` it is, and active Tasks whose `tasks.computer_id` it is. `shared`: every live Captain on the Server too, through the per-call `computer` target |
+| Access (`computers.agent_access_scope`) | `private` | `private`: only agents whose Machine is this Device run tools here: live Captains whose `agents.computer_id` it is, and active Tasks whose `tasks.computer_id` it is. `shared`: every live Captain and active Task on the Server too, through the per-call `computer` target |
 | Computer use (`computers.computer_use_enabled`) | Off | On (Allow): every agent that Access allows can use every `desktop` command, looking and acting, on this Device. Off (Don't allow): every `desktop` call is refused |
 
-A Task runs only on its own Machine, whichever Device is Shared: any other target is refused
-`task-machine-only` ([tasks.md](tasks.md#machine-and-model)). Starting a Task is where a Machine is
+An active Task defaults to its own Machine and can target any Shared Device on the Server through
+`computer` ([tasks.md](tasks.md#machine-and-model)). Starting a Task is where its default Machine is
 chosen, so the start checks it: a Captain's crew Task needs a Machine the Captain may use (its own,
 or a Shared one), and a person's Task a Device they attached or a Shared one.
 

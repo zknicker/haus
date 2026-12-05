@@ -324,20 +324,19 @@ Capy's model: a crew Task works and talks in its own chat, and its Captain hears
 - Its model is any model the Server's model logins can run
   ([model-connections.md](model-connections.md)), fixed for the Task's life. The harness follows
   the model, as for Captains.
-- **Access** (amended 2026-11-29). Access is a setting of the Device, Private or Shared
-  ([computer-use.md](computer-use.md#the-device-settings)). A Task runs only on its own Machine,
-  which must allow it: Private allows the Tasks whose Machine it is, and Shared allows any. So an
-  active Task always runs on its Machine and nowhere else
-  (`apps/server/src/computer-access/agent-access.ts`).
+- **Access** (amended 2026-12-05). Access is a setting of the Device, Private or Shared
+  ([computer-use.md](computer-use.md#the-device-settings)). An active Task's Machine is its default
+  Computer, and it can also target any Shared Computer on the Server via the per-call `computer`
+  field (`apps/server/src/computer-access/agent-access.ts`), matching Captains' universal device
+  access model.
   - The Machine is chosen at start, so the start is the check: a crew Task needs a Machine its
     Captain may use (the Captain's own Machine, or a Shared one), and a person's Task a Device
     the starter attached or a Shared one. Otherwise nothing starts.
   - Its Machine lives on the `tasks` row, keyed by the Task agent; the agent row repeats it as
     `computer_id` only because delivery dispatches a run to the agent's `computer_id`.
   - The invocation gate (`apps/server/src/agent-invocations/invocation-gate.ts`) checks this at
-    every dispatch, on request and on resend. An archived Task is refused `no-access`.
-  - A per-call `computer` target other than the Task's Machine is refused `TASK_MACHINE_ONLY`,
-    Shared or not.
+    every dispatch, on request and on resend. A target Computer that is Private and is not the
+    Task's Machine is refused `no-access`, and an archived Task is refused `no-access` everywhere.
 - **Removed.** Removing a Machine archives its active Tasks and clears every Task's
   `computer_id` there; such a Task stays archived, since a Task's Machine never changes.
 - **Offline.** A tool call to an offline Machine fails fast, as today. A Task whose Machine is

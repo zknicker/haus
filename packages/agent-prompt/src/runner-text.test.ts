@@ -12,7 +12,6 @@ import {
     runnerRuntimeVersions,
     runnerToolDescriptions,
     runnerUnsentWrite,
-    taskRunnerToolDescriptions,
     webSearchNotConfigured,
 } from './runner-text.ts';
 
@@ -47,7 +46,7 @@ test('a runner render names the Machine fallback, never a host the runner cannot
     expect(runnerRuntimeVersions['pi-durable']).toBe('Haus runner, Pi Durable');
 });
 
-test('Captain machine tools reach another Computer through computer, and Task tools stay on one Machine', () => {
+test('machine tools reach another Computer through computer across Captains and Tasks', () => {
     const machineTools = [
         'apply_patch',
         'bash',
@@ -59,14 +58,8 @@ test('Captain machine tools reach another Computer through computer, and Task to
     ] as const;
     for (const name of machineTools) {
         expect(runnerToolDescriptions[name]).toContain('the one `computer` names');
-        expect(taskRunnerToolDescriptions[name]).toContain('your Machine');
-        expect(taskRunnerToolDescriptions[name]).not.toContain('`computer`');
     }
-    expect(Object.keys(taskRunnerToolDescriptions).sort()).toEqual(
-        Object.keys(runnerToolDescriptions).sort()
-    );
     expect(runnerToolDescriptions.bash).toContain('works while that Computer is offline');
-    expect(taskRunnerToolDescriptions.bash).toContain('works while your Machine is offline');
     expect(runnerToolDescriptions.process_read).toContain('when it ends, a process exit wakes you');
     expect(runnerToolDescriptions.process_kill).toContain(
         'Ending it yourself sends no exit notice.'
@@ -74,8 +67,6 @@ test('Captain machine tools reach another Computer through computer, and Task to
     expect(runnerToolDescriptions.web_fetch).toContain(
         'It runs in Haus, not on your Machine, so it cannot reach private or local addresses.'
     );
-    expect(taskRunnerToolDescriptions.web_fetch).toBe(runnerToolDescriptions.web_fetch);
-    expect(taskRunnerToolDescriptions.execute).toBe(runnerToolDescriptions.execute);
     expect(runnerToolDescriptions.execute).toContain('tools.call({ name, args })');
 });
 

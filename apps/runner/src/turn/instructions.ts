@@ -25,7 +25,7 @@ export function composeInstructions(
     const instructions = [
         task
             ? renderTaskInstructions({
-                  machine: runnerMachineFacts.taskMachine,
+                  machine: runnerMachineFacts.machine,
                   workspacePath: runnerMachineFacts.workspacePath,
                   agentId: start.agentId,
                   runtimeVersion: runnerRuntimeVersions[harness],

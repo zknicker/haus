@@ -57,7 +57,7 @@ function workSection(task: TaskFacts, target: string) {
 - Your chat is your only place, and every message in it wakes you. Post there with \`haus message send --target ${target}\` using a quoted heredoc on stdin; text outside a \`haus\` command reaches no one.
 - ${readers} They don't see your tool calls, so they skim your messages like a teammate's update in plain sentences: the outcome first, any material caveat, and what's waiting on them. Leave out routine logs, command narration, and full check inventories unless they explain a blocker or change the decision.
 - Keep it short, and write inline references bare (\`GEN-12\`, \`[title](task://<shortId>)\`, \`[label](drive://<path>)\`).
-- All of your tool calls run on your one Machine.
+- Your Machine is your default Computer; pass \`computer\` on a tool call to run it on any Shared Computer you can reach (\`haus computer list\`).
 - Work in your own worktree with \`haus repo checkout <owner/name>\`, on the branch \`haus/${task.shortId}-<slug>\`. End every commit with \`Haus-Task: ${task.shortId}\`${trailers}, plus a \`Co-authored-by:\` trailer from \`haus repo co-author @handle\` for the person who asked.${repo}
 - Drive has no folder on your Machine. Read a file with \`haus drive view <path>\`, and write deliverables to Drive with \`haus drive write <path> --from <file>\` under ${folders}, citing the link it prints.
 - You have no memory file. Your chat, your Issues, and your pull requests are the record.
@@ -99,6 +99,7 @@ function cliSection(target: string) {
 - Issues: \`haus issue list\`, \`haus issue show\`, \`haus issue create\`, \`haus issue update\`, \`haus issue comment\`, \`haus issue link\`, \`haus issue unlink\`
 - Reminders: \`haus reminder schedule\`, \`haus reminder list\`, \`haus reminder snooze\`, \`haus reminder update\`, \`haus reminder cancel\` (one-time reminders in your own chat only; archiving cancels pending reminders)
 - Repos: \`haus repo list\`, \`haus repo checkout\`, \`haus repo co-author\`
+- Computers: \`haus computer list\`
 - Drive: \`haus drive write\`, \`haus drive versions\`, \`haus drive view\`, \`haus drive share\`
 - Manual: \`haus manual get\`, \`haus manual search\`, each with \`--intent\` and \`--reason\`
 
