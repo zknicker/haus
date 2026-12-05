@@ -300,13 +300,15 @@ which prints a text file or saves any file on its Machine with `--output`, and w
 Capy's model: a crew Task works and talks in its own chat, and its Captain hears that it finished
 (`OVER-7 and OVER-8 finished`), then reads the chat if it wants to. There is no report command.
 
-- Every crew Task turn that settles `completed` or `failed` sends its Captain one `crew_finish`
-  inbox item naming the Task (short id, title, linked Issue codes) and how the turn ended:
-  `finished` or `failed` ([inbox.md](inbox.md#crew-finishes)). An interrupted turn sends nothing; its successor does.
+- Every crew Task turn that settles `failed`, or settles `completed` after posting at least one
+  message in its chat during that run, sends its Captain one `crew_finish` inbox item naming the
+  Task (short id, title, linked Issue codes), how the turn ended (`finished` or `failed`), and a
+  bounded non-consuming preview of the Task's latest message from that turn (up to 500 folded
+  characters) ([inbox.md](inbox.md#crew-finishes)). A completed turn that posted no message sends
+  nothing, and an interrupted turn sends nothing; its successor does.
 - It fires whoever drove the turn: the brief, a Captain's `task send`, a person's message, a pull
-  request or a reminder. The item carries no content, so a turn that needs nothing from the
-  Captain costs it one short read.
-- The Captain reads what the Task did with `haus message read --target task:<shortId> --unread`.
+  request or a reminder. The preview does not mark the Task chat read.
+- The Captain reads full unread history with `haus message read --target task:<shortId> --unread`.
 - A Task asks a person by @mentioning them in its chat, an ordinary message, and their answer
   wakes the Task. A question for its Captain is an ordinary message too; the Captain reads it after the
   turn ends.
