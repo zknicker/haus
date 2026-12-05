@@ -43,10 +43,6 @@ function terminated(statement) {
     return statement.endsWith(';') ? statement : `${statement}\n;`;
 }
 
-/**
- * The postgres image declares a VOLUME here. The rehearsal mounts tmpfs over it so no anonymous
- * volume holding a production copy is ever created.
- */
 export const rehearsalDataDirectory = '/var/lib/postgresql/data';
 export const rehearsalTmpfsSize = '4g';
 export const rehearsalLabel = 'haus.migration-rehearsal=1';
@@ -62,10 +58,6 @@ export function rehearsalRunCommand(container, image) {
     ].join(' ');
 }
 
-/**
- * Removes the container with its volumes, then exits non-zero if the container or any volume it
- * had mounted still exists.
- */
 export function rehearsalCleanupCommand(container) {
     const volumeNames = `{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}} {{end}}{{end}}`;
     return [
