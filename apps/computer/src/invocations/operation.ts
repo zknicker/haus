@@ -55,6 +55,7 @@ export interface InvocationHandlerInput {
     invocationLimit?: number;
     processLimit?: number;
     payloadsFor: (invocationId: string) => InvocationPayloads;
+    releaseBrowser?: (agentId: string) => Promise<void>;
     releaseWorktrees?: (agentId: string, generation: number) => Promise<readonly string[]>;
     runners: OperationRunners;
     send: (frame: InvokeAccepted | InvokeResult | ProcessExitFrame) => boolean;

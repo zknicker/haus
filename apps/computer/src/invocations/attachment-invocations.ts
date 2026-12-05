@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { agentFenceCommandSchema, invocationCommandSchemas } from '@haus/api';
 import { sendAgentHeld } from '../agent-held.ts';
+import { closeAgentBrowserSession } from '../browser/agent-command.ts';
 import { agentDesktopToolsRoot } from '../desktop/agent-desktop-binary.ts';
 import { driveSyncFrames } from '../drive/drive-sync-frames.ts';
 import { removeArchivedWorktrees } from '../repos/agent-worktrees.ts';
@@ -120,6 +121,8 @@ export function attachmentInvocations(
                 invocationId,
                 serverOrigin: attachment.serverOrigin,
             }),
+        releaseBrowser: (agentId) =>
+            closeAgentBrowserSession({ agentId, browserRoot: join(serverRoot, 'browser') }),
         releaseWorktrees: (agentId, generation) =>
             removeArchivedWorktrees({
                 agentId,

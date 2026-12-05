@@ -29,7 +29,7 @@ const context = {
 };
 
 describe('browser invocations', () => {
-    test('a command outside the allowlist fails without reaching the browser', async () => {
+    test('a blocked lifecycle command fails without reaching the browser', async () => {
         const run = createBrowserRunner({ browserRoot: '/no-browser' });
         expect(await run({ args: ['close'], kind: 'browser' }, context)).toEqual({
             outcome: 'failed',
