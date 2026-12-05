@@ -23,24 +23,18 @@ test('the crew section is a top-level section right after the startup sequence',
     expect(prompt).not.toContain('## Working through sub-agents');
 });
 
-test('the Captain acts itself for short work and hands building to a Task, because its turn blocks everyone', () => {
+test('the Captain acts directly for one-off work, uses subagent for side-work, and reserves Tasks for substantial work', () => {
     expect(
         crew
             .trimStart()
             .startsWith(
-                'You can act directly with your own tools during a turn, or start a crew Task to carry work separately.'
+                'You have three ways to do work: act directly with your own tools, call `subagent` for focused side-work inside your turn, or start a crew Task to run substantial work in parallel.'
             )
     ).toBe(true);
+    expect(crew).toContain('Handle one-off lookups, edits, and short multi-step requests directly');
+    expect(crew).toContain('Use `subagent` for noisy reads, isolated research, or parallel checks');
     expect(crew).toContain(
-        'Only one turn of yours runs at a time, so everyone in every chat waits on you until you finish'
-    );
-    expect(crew).toContain('a Task works in parallel and leaves you free for the room');
-    expect(crew).toContain('Each Task starts as a fresh agent that knows only the brief you write');
-    expect(crew).toContain(
-        'work you already have the context to finish in a single short turn adds delay, extra messages, and lost detail'
-    );
-    expect(crew).toContain(
-        'Work that asks you to create something or carry out many steps holds your turn open and stalls everyone else'
+        'Reserve crew Tasks for substantial, longer-running work — coding and pull requests, larger data deep dives, reports, or multi-step workstreams'
     );
     expect(crew).not.toContain('You think, and your crew builds');
     expect(crew).not.toContain("a Task's turn blocks no one");
@@ -51,28 +45,32 @@ test('the Captain acts itself for short work and hands building to a Task, becau
 
 test('a Task is a session people see under its origin with its activity, and can talk to', () => {
     expect(crew).toContain(
-        'A Task is your crew: a fresh agent session with its own chat (`task:<shortId>`) that carries one piece of work on its own Machine.'
+        'A Task is your crew: a fresh agent session with its own chat (`task:<shortId>`) that carries one piece of work, defaulting to its Machine while able to reach Shared Computers.'
     );
     expect(crew).toContain(
         'with its activity (`working`, `waiting`, `idle`, `failed`) and newest messages'
     );
 });
 
-test('a Task starts with its brief on stdin, a short note people read that leaves lookups to the Task', () => {
+test('a Task starts with its brief on stdin, a concise plain-sentence note that attaches Drive files instead of pasting them', () => {
     expect(crew).toContain(
-        'Start a Task with its brief on stdin: `haus task start --title <text> --target <chat> --from <shortid> < brief`'
+        'Start a Task with its brief on stdin: `haus task start --title <text> --target <chat> --from <shortid> < brief`, adding `--issue <code>`, `--repo <owner/name>`, or `--attach-drive <path>` when it has them.'
     );
     expect(crew).toContain('The brief is the first message in a chat people read too');
     expect(crew).toContain(
-        'a short note to a teammate: what is wanted, what done looks like, what is decided or off-limits, and any IDs or links it needs.'
+        'plain sentences with normal spacing, never compressed shorthand: what is wanted, what done looks like, what is decided or off-limits, and any IDs or links it needs.'
     );
-    expect(crew).toContain('The Task has its own tools and Project access to look up the rest');
-    expect(crew).toContain('so the brief need not repeat it. Inside that brief, the Task decides.');
+    expect(crew).toContain(
+        'Attach supporting Drive files with `--attach-drive <path>` (or link them as `[label](drive://<path>)`) so they load into the Task automatically instead of pasting files'
+    );
+    expect(crew).toContain('so never repeat it. Inside that brief, the Task decides.');
     expect(crew).not.toContain('A complete brief');
 });
 
-test('the crew section is the one place that says when a Captain acts itself or starts a Task', () => {
-    expect(prompt).toContain('handle what a short turn finishes, hand longer work to your crew');
+test('the crew section is the one place that says when a Captain acts itself, uses a subagent, or starts a Task', () => {
+    expect(prompt).toContain(
+        'handle one-off work directly, use subagents for focused side-work, hand substantial work to your crew'
+    );
     expect(prompt).not.toContain('hand the work to your crew');
     expect(prompt).not.toContain('longer than a reply');
     expect(prompt).not.toContain('outlasts a reply');

@@ -64,6 +64,12 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
                 valueName: '<ref>',
             },
             {
+                description:
+                    'Drive file to cite in the brief and preload into the Task (repeatable, up to 5)',
+                name: '--attach-drive',
+                valueName: '<path>',
+            },
+            {
                 description: 'Your own id for this start; repeating it returns the same Task',
                 name: '--request-id',
                 valueName: '<id>',
@@ -84,7 +90,7 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
         positionals: [],
         run: (args) => runTaskStart(args, defaultDeps()),
         summary: 'Start a crew Task with a brief',
-        usage: 'haus task start [--title <text>] [--target <chat>] [--from <messageId>] [--repo <owner/name>] [--ref <ref>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>] [--send-draft] < brief',
+        usage: 'haus task start [--title <text>] [--target <chat>] [--from <messageId>] [--repo <owner/name>] [--ref <ref>] [--attach-drive <path>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>] [--send-draft] < brief',
     },
     TASK_SEND_SUBCOMMAND,
     {

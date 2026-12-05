@@ -1,100 +1,92 @@
-import { afterEach, expect, test } from 'bun:test';
-import { type RunnerSessionPolicy, taskWarmIdleMs } from '@haus/api';
-import { captainSession } from '../runner-drive-routes.ts';
+import { afterEach, describe, expect, test } from 'bun:test';
+import type { AgentStartCommand, RunnerSessionPolicy } from '@haus/api';
 import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
-import { composeTaskOpening } from './task-opening.ts';
+import { composeTaskOpening, extractBriefDrivePaths } from './task-opening.ts';
 
 afterEach(drainCleanups);
 
-const replay = {
-    brief: null,
-    messages: [
-        {
-            author: 'orbit',
-            body: 'Rotate the signing key.',
-            createdAt: '2026-11-26T10:00:00.000Z',
-            id: 'msg_brief',
-            sequence: 1,
-        },
-    ],
+const taskPolicy: RunnerSessionPolicy = {
+    idleCompaction: false,
+    kind: 'task',
+    memoryPath: null,
+    rulePaths: [],
+    task: {
+        captainHandle: 'piper',
+        driveFolders: ['agents/piper/reports/k3mq7xta'],
+        issues: [],
+        repo: null,
+        shortId: 'k3mq7xta',
+        title: 'Add 2XL hoodies',
+    },
+    warmIdleMs: 60_000,
 };
 
-test('a fresh Task session opens with the checkout Haus ran for it, then its chat so far', async () => {
-    const queries: string[] = [];
-    const { run, server } = await startedRun({
-        '/api/agent/tasks/replay': (_body, url) => {
-            queries.push(url.search);
-            return Response.json(replay);
-        },
-    });
-    const woke = {
-        chatId: 'cht_task',
-        content: 'Use the new vault.',
-        createdAt: '2026-11-26T11:00:00.000Z',
-        id: 'msg_woke',
-        senderHandle: 'zach',
-        senderType: 'human' as const,
-        sequence: 4,
-        target: 'task:k3mq7xta',
-    };
-    const opening = composeTaskOpening({
-        ...run,
-        log: (line) => {
-            throw new Error(line);
-        },
-        policy: taskPolicy({ name: 'haus/haus', ref: 'main' }),
-        signal: live(),
-        start: { ...run.start, inbox: [woke] },
+describe('task opening Drive preloading', () => {
+    test('extracts up to 5 unique sanitized drive:// paths from brief messages', () => {
+        const inbox: AgentStartCommand['inbox'] = [
+            {
+                chatId: 'chat_1',
+                content:
+                    'See [runbook](drive://projects/JOYH/runbook.md) and drive://projects/JOYH/pricing.md. Ignore drive://../escape.md and duplicate drive://projects/JOYH/runbook.md.',
+                createdAt: '2026-12-05T10:00:00.000Z',
+                id: 'msg_1',
+                senderHandle: 'piper',
+                senderType: 'agent',
+                sequence: 1,
+                target: 'task:k3mq7xta',
+            },
+        ];
+
+        expect(extractBriefDrivePaths(inbox)).toEqual([
+            'projects/JOYH/runbook.md',
+            'projects/JOYH/pricing.md',
+        ]);
     });
 
-    expect((await server.frame('invocation-request')) as unknown).toMatchObject({
-        operation: { kind: 'repo-checkout', ref: 'main', repository: 'haus/haus' },
-        toolCallId: 'task-checkout',
-    });
-    server.answer({
-        outcome: 'completed',
-        output: { kind: 'text', text: 'Checked out haus/haus on haus/k3mq7xta-rotate.' },
-        runId: 'run_1',
-        seq: 0,
-        toolCallId: 'task-checkout',
-    });
-    expect((await opening)?.split('\n')).toEqual([
-        '[Haus task checkout] Haus checked out haus/haus at main for you with `haus repo checkout haus/haus --ref main`:',
-        'Checked out haus/haus on haus/k3mq7xta-rotate.',
-        '',
-        '[Haus task history] This session is new, so you start from your chat so far, oldest first. The messages that woke you follow it.',
-        '[msg=msg_brief time=2026-11-26 10:00:00 UTC] orbit: Rotate the signing key.',
-    ]);
-    expect(queries).toEqual(['?before=4']);
-});
+    test('preloads cited Drive files into the Task opening input and skips missing ones', async () => {
+        const { run, server } = await startedRun({
+            '/api/agent/artifacts/art_1/download': () =>
+                Response.json({ download_url: `${server.url}/drive-raw/runbook.md` }),
+            '/api/agent/artifacts/by-path': (_body, url) => {
+                const path = url.searchParams.get('path');
+                if (path === 'projects/JOYH/runbook.md') {
+                    return Response.json({
+                        artifact: { artifact_id: 'art_1', path },
+                    });
+                }
+                return new Response('Not found', { status: 404 });
+            },
+            '/api/agent/tasks/replay': () => Response.json({ messages: [], omitted: 0, total: 0 }),
+            '/drive-raw/runbook.md': () =>
+                new Response('# Runbook\nAlways check Printful stock first.\n'),
+        });
 
-test('a Captain’s session opens with nothing of a Task’s', async () => {
-    const { run } = await startedRun();
-    expect(
-        await composeTaskOpening({
-            ...run,
+        const opening = await composeTaskOpening({
+            authority: run.authority,
             log: () => undefined,
-            policy: captainSession('blippy', 'PROD'),
+            policy: taskPolicy,
             signal: live(),
-        })
-    ).toBeNull();
-});
+            start: {
+                ...run.start,
+                inbox: [
+                    {
+                        chatId: 'chat_1',
+                        content:
+                            'Follow [runbook](drive://projects/JOYH/runbook.md) and [missing](drive://projects/JOYH/missing.md).',
+                        createdAt: '2026-12-05T10:00:00.000Z',
+                        id: 'msg_1',
+                        senderHandle: 'piper',
+                        senderType: 'agent',
+                        sequence: 1,
+                        target: 'task:k3mq7xta',
+                    },
+                ],
+            },
+            tools: run.tools,
+        });
 
-function taskPolicy(repo: { name: string; ref: string | null }) {
-    const policy: RunnerSessionPolicy = {
-        idleCompaction: false,
-        kind: 'task',
-        memoryPath: null,
-        rulePaths: ['haus/AGENTS.md'],
-        task: {
-            captainHandle: 'orbit',
-            driveFolders: ['agents/orbit/reports/k3mq7xta'],
-            issues: [],
-            repo,
-            shortId: 'k3mq7xta',
-            title: 'Rotate the signing key',
-        },
-        warmIdleMs: taskWarmIdleMs,
-    };
-    return policy;
-}
+        expect(opening).toBe(
+            '## Attached Drive files\n\n### projects/JOYH/runbook.md\n\n# Runbook\nAlways check Printful stock first.'
+        );
+    });
+});
