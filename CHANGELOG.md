@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.15.2 - 2026-12-05
+
+- An agent's messages and `haus decision ask` count everything up to its read position as seen. A read that brings a chat current no longer leaves sends held behind days of older messages, and `haus decision ask` no longer fails with CHAT_VIEW_STALE after a read.
+- Server 30.11.2 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.15.1 - 2026-12-04
 
 - The desktop Inbox sits at the same distance from the window edge as other pages, its Decision cards sit closer together, and each option's number sits as far from the button's edge as its label does. The selected row's highlight in the Decision list no longer draws over the rows it slides past.
