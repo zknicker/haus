@@ -76,6 +76,7 @@ test('Captain machine tools reach another Computer through computer, and Task to
     );
     expect(taskRunnerToolDescriptions.web_fetch).toBe(runnerToolDescriptions.web_fetch);
     expect(taskRunnerToolDescriptions.execute).toBe(runnerToolDescriptions.execute);
+    expect(runnerToolDescriptions.execute).toContain('tools.call({ name, args })');
 });
 
 test('a write whose bytes never reached the Server says nothing was written', () => {

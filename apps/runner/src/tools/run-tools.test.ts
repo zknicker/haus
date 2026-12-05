@@ -199,4 +199,27 @@ describe('run tools', () => {
             },
         });
     });
+
+    test('execute reports the expected tools.call envelope and validation detail on invalid arguments', async () => {
+        const { run } = await startedRun();
+
+        const result = await run.tools.execute(
+            'toolu_5',
+            {
+                code: 'return await tools.call({ name: "browser", arguments: { args: ["tab"] } });',
+            },
+            live()
+        );
+
+        expect(
+            JSON.parse(result.content[0]?.type === 'text' ? result.content[0].text : '')
+        ).toMatchObject({
+            result: {
+                error: {
+                    code: 'INVALID_ARGUMENTS',
+                    message: expect.stringContaining('Expected tools.call({ name, args }).'),
+                },
+            },
+        });
+    });
 });

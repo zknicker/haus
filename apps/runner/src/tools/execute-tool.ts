@@ -45,7 +45,7 @@ export async function runExecute(input: {
                     return await invokePath(path, args, signal, input);
                 } catch (cause) {
                     signal.throwIfAborted();
-                    return { error: errorOf(cause) };
+                    return { error: errorOf(cause, path) };
                 }
             },
             signal: input.signal,
@@ -146,7 +146,7 @@ async function callMachine(
     };
 }
 
-function errorOf(cause: unknown) {
+function errorOf(cause: unknown, path: string) {
     if (cause instanceof McpToolError && cause.code === AGENT_DISPATCH_OUTCOME_UNKNOWN) {
         return {
             code: cause.code,
@@ -160,11 +160,35 @@ function errorOf(cause: unknown) {
     if (cause instanceof z.ZodError) {
         return {
             code: 'INVALID_ARGUMENTS',
-            message: 'Arguments must match the documented tool schema.',
+            message: formatArgumentError(path, cause),
         };
     }
     return {
         code: 'MCP_UNAVAILABLE',
         message: 'The MCP request failed. Try a narrower request or check the connection.',
     };
+}
+
+function formatArgumentError(path: string, error: z.ZodError) {
+    const expected = expectedShapeOf(path);
+    const detail = error.issues
+        .slice(0, 3)
+        .map((issue) =>
+            issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message
+        )
+        .join('; ');
+    return detail ? `${expected} ${detail}` : expected;
+}
+
+function expectedShapeOf(path: string) {
+    switch (path) {
+        case 'search':
+            return 'Expected tools.search({ query }).';
+        case 'describe':
+            return 'Expected tools.describe({ name }).';
+        case 'call':
+            return 'Expected tools.call({ name, args }).';
+        default:
+            return 'Arguments must match the documented tool schema.';
+    }
 }

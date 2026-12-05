@@ -63,6 +63,20 @@ export function createLedger(agentsRoot: string) {
         return path;
     }
 
+    async function writeRecord(path: string, record: LedgerRecord) {
+        const id = pathSegment(record.invocationId);
+        const temporary = join(path, `${id}.${randomUUID()}.tmp`);
+        const handle = await open(temporary, 'wx', 0o600);
+        try {
+            await handle.writeFile(JSON.stringify(record));
+            await handle.sync();
+        } finally {
+            await handle.close();
+        }
+        await rename(temporary, join(path, `${id}.json`));
+        await syncDirectory(path);
+    }
+
     return {
         list: async () => {
             const agentIds = await childDirectories(agentsRoot);
@@ -93,17 +107,15 @@ export function createLedger(agentsRoot: string) {
             await readRecord(join(directory(agentId), `${pathSegment(invocationId)}.json`)),
         write: async (record: LedgerRecord) => {
             const path = await ensureDirectory(record.agentId);
-            const id = pathSegment(record.invocationId);
-            const temporary = join(path, `${id}.${randomUUID()}.tmp`);
-            const handle = await open(temporary, 'wx', 0o600);
             try {
-                await handle.writeFile(JSON.stringify(record));
-                await handle.sync();
-            } finally {
-                await handle.close();
+                await writeRecord(path, record);
+            } catch (error) {
+                if (!isMissing(error)) {
+                    throw error;
+                }
+                durableDirectories.delete(path);
+                await writeRecord(await ensureDirectory(record.agentId), record);
             }
-            await rename(temporary, join(path, `${id}.json`));
-            await syncDirectory(path);
         },
     };
 }

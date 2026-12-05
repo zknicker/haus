@@ -102,6 +102,24 @@ test("an archive stops the older generation's running call and leaves other sess
     ]);
 });
 
+test('an unarchived session runs invocations on the same handler after archive and full reset clear runtime', async () => {
+    const sink = frameSink(agentsRoot);
+    const handler = await createInvocationHandler(sink.input);
+
+    handler.receive(invokeFrame(task, 'inv-1', bash('printf before'), 1));
+    await handler.settled();
+    handler.receive({ agentId: task, generation: 2, type: 'task-archive' });
+    await handler.settled();
+    await rm(join(agentsRoot, task, 'runtime'), { force: true, recursive: true });
+    handler.receive(invokeFrame(task, 'inv-2', bash('printf after'), 3));
+    await handler.settled();
+
+    expect(sink.results().sort((a, b) => a.invocationId.localeCompare(b.invocationId))).toEqual([
+        { invocationId: 'inv-1', outcome: 'completed', text: 'before' },
+        { invocationId: 'inv-2', outcome: 'completed', text: 'after' },
+    ]);
+});
+
 function bash(command: string) {
     return { command, kind: 'bash' };
 }

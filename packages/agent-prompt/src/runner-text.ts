@@ -25,7 +25,7 @@ export const runnerToolDescriptions = {
         'Edits files on your Machine, or the one `computer` names, with one patch between `*** Begin Patch` and `*** End Patch`: add, update, delete, or move files, with paths relative to your working directory.',
     bash: 'Runs one shell command on your Machine, or the one `computer` names, starting in your working directory with no state kept from the call before. A command that is exactly one `haus` invocation runs in Haus itself and works while that Computer is offline. Set `background` to start a long command and return at once with its process id.',
     execute:
-        'Runs a JavaScript program against your granted tools: `tools.search`, `tools.describe`, and `tools.call`.',
+        'Runs a JavaScript program against your granted tools: `await tools.search({ query })`, `await tools.describe({ name })`, and `await tools.call({ name, args })`.',
     process_kill:
         'Ends a background process you started, on your Machine or the one `computer` names. Ending it yourself sends no exit notice.',
     process_read:

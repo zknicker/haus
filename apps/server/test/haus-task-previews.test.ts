@@ -85,3 +85,36 @@ test('chat.message carries the Tasks started from that message, like chat.messag
     });
     expect(plain?.tasks).toEqual([]);
 });
+
+test('a peer Task posting into another Task gets its task:<shortId> authorLabel in previews', async () => {
+    const peer = await startTestTask(harness, owner, {
+        channelId,
+        serverId,
+        title: 'Peer Task',
+    });
+    const peerAgentId = 'agt_peer_task_author';
+    await harness.sql`
+        insert into agents (id, server_id, handle, display_name, kind, home_timezone, created_by_user_id)
+        values (${peerAgentId}, ${serverId}, ${`task-${peer.shortId}`}, ${'Peer Task'}, 'task', 'UTC', (select id from users limit 1))
+    `;
+    await harness.sql`
+        update tasks
+        set agent_id = ${peerAgentId}, model = 'gpt-6.1-sol', archived_at = now()
+        where id = ${peer.id}
+    `;
+    await harness.sql`
+        insert into chat_messages (id, server_id, chat_id, sequence, author_agent_id, content, nonce)
+        values ('msg_peer_preview', ${serverId}, ${task.chatId}, 99, ${peerAgentId}, 'Browser free now.', 'peer-preview-nonce')
+    `;
+
+    const after = await owner.trpc.chat.message.query({
+        chatId: channelId,
+        messageId: task.originMessageId,
+        serverId,
+    });
+    expect(after?.tasks[0]?.recentMessages.at(-1)).toMatchObject({
+        authorAgentId: peerAgentId,
+        authorLabel: `task:${peer.shortId}`,
+        content: 'Browser free now.',
+    });
+});
