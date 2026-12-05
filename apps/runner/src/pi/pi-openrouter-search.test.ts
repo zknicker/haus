@@ -148,6 +148,7 @@ describe('OpenRouter web search', () => {
             'function execute',
             'function process_read',
             'function process_kill',
+            'function subagent',
             'function web_fetch',
             'openrouter:web_search',
         ]);
@@ -184,6 +185,7 @@ describe('OpenRouter web search', () => {
             'function execute',
             'function process_read',
             'function process_kill',
+            'function subagent',
             'function web_fetch',
             'openrouter:web_search',
         ]);
@@ -233,6 +235,7 @@ describe('OpenRouter web search', () => {
             'function execute',
             'function process_read',
             'function process_kill',
+            'function subagent',
             'function web_fetch',
             'function web_search',
         ]);

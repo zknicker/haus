@@ -22,6 +22,7 @@ const familyTools = {
         'execute',
         'process_read',
         'process_kill',
+        'subagent',
     ],
     'text-editor': [
         'bash',
@@ -31,6 +32,7 @@ const familyTools = {
         'execute',
         'process_read',
         'process_kill',
+        'subagent',
     ],
 } as const satisfies Record<PiToolFamily, readonly RunnerToolName[]>;
 
@@ -191,6 +193,17 @@ export function piTools(
                 old_str: opt(str()),
                 path: str({ minLength: 1 }),
                 view_range: opt(tuple([int(), int()])),
+            }),
+        }),
+        subagent: defineTool({
+            ...shared('subagent', descriptions),
+            execute: (args, api, context) =>
+                binding.run(api.callId, context, (tools, signal) =>
+                    tools.subagent(api.callId, args, signal)
+                ),
+            parameters: obj({
+                description: str({ maxLength: 120, minLength: 1 }),
+                prompt: str({ maxLength: 32_000, minLength: 1 }),
             }),
         }),
         view_image: defineTool({

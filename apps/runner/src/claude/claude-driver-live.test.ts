@@ -82,6 +82,7 @@ liveTest(
             'mcp__haus__process_kill',
             'mcp__haus__process_read',
             'mcp__haus__str_replace_based_edit_tool',
+            'mcp__haus__subagent',
         ]);
         const second = await session.startTurn({
             prompt: 'Reply with the single word: ready.',
@@ -165,6 +166,7 @@ function localTools() {
                 visibleMessages: [],
             }),
         shell: () => Promise.resolve(refused),
+        subagent: () => Promise.resolve(refused),
         viewImage: () => Promise.resolve(refused),
     };
     return tools;

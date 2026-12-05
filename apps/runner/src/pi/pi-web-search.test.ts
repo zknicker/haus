@@ -289,5 +289,6 @@ const baseTools = [
     'function execute',
     'function process_read',
     'function process_kill',
+    'function subagent',
     'function web_fetch',
 ] as const;

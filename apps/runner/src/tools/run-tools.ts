@@ -226,6 +226,11 @@ export function createRunTools(input: {
                 signal
             );
         },
+        subagent: () =>
+            Promise.resolve({
+                content: [{ text: 'Subagent execution is not active for this run.', type: 'text' }],
+                isError: true,
+            } satisfies ToolOutcome),
         async viewImage(toolCallId, view, signal) {
             return invocationToolOutcome(
                 await invocations.invoke(

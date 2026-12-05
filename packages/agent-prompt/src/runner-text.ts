@@ -36,6 +36,8 @@ export const runnerToolDescriptions = {
     shell: 'Runs one command on your Machine, or the one `computer` names, given as an argv array, starting in your working directory or `workdir` with no state kept from the call before. A command that is exactly one `haus` invocation, alone or as the script of `bash -lc`, runs in Haus itself and works while that Computer is offline. Set `background` to start a long command and return at once with its process id.',
     str_replace_based_edit_tool:
         'Views, creates, and edits text files on your Machine, or the one `computer` names: `view` a file, a directory, or a PDF as its text plus images of its scanned and figure pages (on a PDF, `view_range` selects pages and shows each one as an image), `create` a file with `file_text`, `str_replace` an exact unique `old_str` with `new_str`, or `insert` `new_str` after `insert_line`.',
+    subagent:
+        'Runs an ephemeral subagent in a fresh short-lived context for one focused side-job (research, reading noisy output, or parallel checks) and returns its final text result to you. It shares your tools and read-only `haus` access, cannot message Haus chats or start Tasks, and leaves no Task in anyone’s sidebar. Pass a short `description` and a self-contained `prompt`.',
     view_image: 'Shows you an image file from your Machine, or the one `computer` names.',
     web_fetch:
         'Fetches one public http or https URL and returns the page as Markdown. It runs in Haus, not on your Machine, so it cannot reach private or local addresses.',

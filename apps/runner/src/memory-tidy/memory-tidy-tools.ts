@@ -46,6 +46,7 @@ export function memoryTidyTools(tools: RunTools, handle: string) {
         execute: () => refusal(refusals.command),
         processKill: () => refusal(refusals.command),
         processRead: () => refusal(refusals.command),
+        subagent: () => refusal(refusals.command),
         async shell(toolCallId, input, signal) {
             const { script } = shellCommandOf(input.command);
             const refused = input.background

@@ -51,6 +51,7 @@ export {
     webSearchNotConfigured,
 } from './runner-text.ts';
 export { renderSkillListing, type SkillListingEntry } from './skill-listing.ts';
+export { renderSubagentInstructions } from './subagent-instructions.ts';
 export {
     composeTurnContent,
     subagentWakeTurnLine,

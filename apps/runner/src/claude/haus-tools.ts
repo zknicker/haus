@@ -14,6 +14,7 @@ export const hausToolNames = [
     'execute',
     'process_read',
     'process_kill',
+    'subagent',
 ] as const;
 
 export const hausAllowedTools = [
@@ -122,6 +123,16 @@ export function createHausMcpServer(
                 { computer: computerField, processId: z.string().min(1) },
                 (input, extra) =>
                     binding.run(extra, (tools, id, signal) => tools.processKill(id, input, signal))
+            ),
+            tool(
+                'subagent',
+                descriptions.subagent,
+                {
+                    description: z.string().trim().min(1).max(120),
+                    prompt: z.string().trim().min(1).max(32_000),
+                },
+                (input, extra) =>
+                    binding.run(extra, (tools, id, signal) => tools.subagent(id, input, signal))
             ),
         ],
     });

@@ -73,6 +73,11 @@ export interface ProcessKillToolInput {
     readonly processId: string;
 }
 
+export interface SubagentToolInput {
+    readonly description: string;
+    readonly prompt: string;
+}
+
 export interface ViewImageToolInput {
     readonly computer?: string;
     readonly path: string;
@@ -111,6 +116,11 @@ export interface RunTools {
     ): Promise<ToolOutcome>;
     settle(): Promise<RunVisibility>;
     shell(toolCallId: string, input: ShellToolInput, signal: AbortSignal): Promise<ToolOutcome>;
+    subagent(
+        toolCallId: string,
+        input: SubagentToolInput,
+        signal: AbortSignal
+    ): Promise<ToolOutcome>;
     viewImage(
         toolCallId: string,
         input: ViewImageToolInput,

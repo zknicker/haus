@@ -153,6 +153,7 @@ describe('per-call Computer target', () => {
             process_read: computerTargetDescription,
             shell: computerTargetDescription,
             str_replace_based_edit_tool: computerTargetDescription,
+            subagent: null,
             view_image: computerTargetDescription,
             web_fetch: null,
             web_search: null,

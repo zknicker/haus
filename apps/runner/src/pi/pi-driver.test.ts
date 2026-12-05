@@ -95,6 +95,7 @@ describe('Pi Durable driver', () => {
             'execute',
             'process_read',
             'process_kill',
+            'subagent',
             'web_fetch',
             'web_search',
         ]);
@@ -232,6 +233,7 @@ describe('Pi Durable driver', () => {
             'execute',
             'process_read',
             'process_kill',
+            'subagent',
             'web_fetch',
             'web_search',
         ]);
