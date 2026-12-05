@@ -31,8 +31,7 @@ const revision = (await runGit(['rev-parse', '--verify', `${ref}^{commit}`])).st
 const journal = JSON.parse(await gitShow(`${migrationsPath}/meta/_journal.json`));
 const container = `haus-migration-rehearsal-${Date.now()}`;
 
-// A signal must not end the process before the cleanup below has run. Child ssh processes see the
-// same terminal signal and exit, so the current step fails and control reaches `finally`.
+// WARNING: a signal must not exit before `finally` removes the container and its volumes.
 const signalExitCodes = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
 let interrupted = null;
 for (const signal of Object.keys(signalExitCodes)) {

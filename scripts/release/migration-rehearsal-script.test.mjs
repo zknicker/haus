@@ -69,8 +69,6 @@ test('the rehearsal database lives on tmpfs, so the image VOLUME never gets an a
     assert.doesNotMatch(command, /--volume|(^| )-v /u);
 });
 
-// A stand-in `docker` that keeps containers and volumes as files, so the cleanup command runs for
-// real. `rm` without `--volumes` keeps the volumes, as Docker does when it races `--rm`.
 const fakeDocker = `#!/bin/bash
 state="$FAKE_DOCKER_STATE"
 case "$1 $2" in
