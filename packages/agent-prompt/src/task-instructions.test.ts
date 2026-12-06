@@ -34,7 +34,7 @@ test('the Captain acts directly for one-off work, uses subagent for side-work, a
     expect(crew).toContain('Handle one-off lookups, edits, and short multi-step requests directly');
     expect(crew).toContain('Use `subagent` for noisy reads, isolated research, or parallel checks');
     expect(crew).toContain(
-        'Reserve crew Tasks for substantial, longer-running work — coding and pull requests, larger data deep dives, reports, or multi-step workstreams'
+        'Reserve crew Tasks for substantial, longer-running work (coding and pull requests, larger data deep dives, reports, or multi-step workstreams)'
     );
     expect(crew).not.toContain('You think, and your crew builds');
     expect(crew).not.toContain("a Task's turn blocks no one");
