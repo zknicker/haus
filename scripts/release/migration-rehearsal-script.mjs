@@ -42,3 +42,28 @@ export function migrationRehearsalScript(migrations) {
 function terminated(statement) {
     return statement.endsWith(';') ? statement : `${statement}\n;`;
 }
+
+export const rehearsalDataDirectory = '/var/lib/postgresql/data';
+export const rehearsalTmpfsSize = '4g';
+export const rehearsalLabel = 'haus.migration-rehearsal=1';
+
+export function rehearsalRunCommand(container, image) {
+    return [
+        'docker run --detach --rm --network none',
+        `--name ${container}`,
+        `--label ${rehearsalLabel}`,
+        `--mount type=tmpfs,destination=${rehearsalDataDirectory},tmpfs-size=${rehearsalTmpfsSize}`,
+        '--env POSTGRES_HOST_AUTH_METHOD=trust',
+        image,
+    ].join(' ');
+}
+
+export function rehearsalCleanupCommand(container) {
+    const volumeNames = `{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}} {{end}}{{end}}`;
+    return [
+        `volumes=$(docker inspect --format '${volumeNames}' ${container} 2>/dev/null || true)`,
+        `docker rm --force --volumes ${container} >/dev/null 2>&1 || true`,
+        `if docker inspect ${container} >/dev/null 2>&1; then echo "container ${container} still exists" >&2; exit 1; fi`,
+        `for volume in $volumes; do if docker volume inspect "$volume" >/dev/null 2>&1; then docker volume rm --force "$volume" >/dev/null 2>&1 || true; if docker volume inspect "$volume" >/dev/null 2>&1; then echo "volume $volume survived" >&2; exit 1; fi; fi; done`,
+    ].join('; ');
+}
