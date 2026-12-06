@@ -1,4 +1,4 @@
-import { type TaskPreview, taskPreviewRecentMessageLimit } from '@haus/api';
+import { formatTaskTarget, type TaskPreview, taskPreviewRecentMessageLimit } from '@haus/api';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatMessagesTable, chatsTable, taskFollowsTable, tasksTable } from '../postgres/schema.ts';
@@ -72,7 +72,7 @@ export async function listTaskPreviews(
             messageCount: chat.messageCount,
             model: task.model,
             originMessageId: task.origin.messageId,
-            recentMessages: await readRecentMessages(db, input.serverId, chat.chatId),
+            recentMessages: await readRecentMessages(db, input.serverId, chat.chatId, task.agentId),
             shortId: task.shortId,
             taskId: task.id,
             title: task.title,
@@ -82,7 +82,12 @@ export async function listTaskPreviews(
     return previews;
 }
 
-async function readRecentMessages(db: Reader, serverId: string, chatId: string) {
+async function readRecentMessages(
+    db: Reader,
+    serverId: string,
+    chatId: string,
+    ownAgentId: string | null
+) {
     const rows = await db
         .select({
             authorAgentId: chatMessagesTable.authorAgentId,
@@ -95,5 +100,34 @@ async function readRecentMessages(db: Reader, serverId: string, chatId: string) 
         .where(and(eq(chatMessagesTable.serverId, serverId), eq(chatMessagesTable.chatId, chatId)))
         .orderBy(desc(chatMessagesTable.sequence))
         .limit(taskPreviewRecentMessageLimit);
-    return rows.reverse().map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+    const peerLabels = await readPeerTaskLabels(
+        db,
+        serverId,
+        rows
+            .map((row) => row.authorAgentId)
+            .filter((id): id is string => id !== null && id !== ownAgentId)
+    );
+    return rows.reverse().map((row) => {
+        const authorLabel = row.authorAgentId ? peerLabels.get(row.authorAgentId) : undefined;
+        return {
+            ...row,
+            ...(authorLabel ? { authorLabel } : {}),
+            createdAt: row.createdAt.toISOString(),
+        };
+    });
+}
+
+async function readPeerTaskLabels(db: Reader, serverId: string, agentIds: string[]) {
+    if (agentIds.length === 0) {
+        return new Map<string, string>();
+    }
+    const rows = await db
+        .select({ agentId: tasksTable.agentId, shortId: tasksTable.shortId })
+        .from(tasksTable)
+        .where(and(eq(tasksTable.serverId, serverId), inArray(tasksTable.agentId, agentIds)));
+    return new Map(
+        rows.flatMap((row) =>
+            row.agentId ? [[row.agentId, formatTaskTarget(row.shortId)] as const] : []
+        )
+    );
 }

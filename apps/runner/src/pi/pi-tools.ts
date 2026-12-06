@@ -13,13 +13,26 @@ import type { WebSearchRoute } from './pi-web-search.ts';
 type RunnerToolName = keyof typeof runnerToolDescriptions;
 
 const familyTools = {
-    gpt: ['shell', 'apply_patch', 'view_image', 'execute', 'process_read', 'process_kill'],
-    'text-editor': [
-        'bash',
-        'str_replace_based_edit_tool',
+    gpt: [
+        'shell',
+        'apply_patch',
+        'view_image',
+        'browser',
+        'desktop',
         'execute',
         'process_read',
         'process_kill',
+        'subagent',
+    ],
+    'text-editor': [
+        'bash',
+        'str_replace_based_edit_tool',
+        'browser',
+        'desktop',
+        'execute',
+        'process_read',
+        'process_kill',
+        'subagent',
     ],
 } as const satisfies Record<PiToolFamily, readonly RunnerToolName[]>;
 
@@ -101,6 +114,28 @@ export function piTools(
                 timeout: opt(int({ maximum: 600_000, minimum: 1 })),
             }),
         }),
+        browser: defineTool({
+            ...shared('browser', descriptions),
+            execute: (args, api, context) =>
+                binding.run(api.callId, context, (tools, signal) =>
+                    tools.browser(api.callId, args, signal)
+                ),
+            parameters: obj({
+                args: arr(str({ maxLength: 32_768 }), { maxItems: 100, minItems: 1 }),
+                computer: computerField(),
+            }),
+        }),
+        desktop: defineTool({
+            ...shared('desktop', descriptions),
+            execute: (args, api, context) =>
+                binding.run(api.callId, context, (tools, signal) =>
+                    tools.desktop(api.callId, args, signal)
+                ),
+            parameters: obj({
+                args: arr(str({ maxLength: 32_768 }), { maxItems: 100, minItems: 1 }),
+                computer: computerField(),
+            }),
+        }),
         execute: defineTool({
             ...shared('execute', descriptions),
             execute: (args, api, context) =>
@@ -158,6 +193,17 @@ export function piTools(
                 old_str: opt(str()),
                 path: str({ minLength: 1 }),
                 view_range: opt(tuple([int(), int()])),
+            }),
+        }),
+        subagent: defineTool({
+            ...shared('subagent', descriptions),
+            execute: (args, api, context) =>
+                binding.run(api.callId, context, (tools, signal) =>
+                    tools.subagent(api.callId, args, signal)
+                ),
+            parameters: obj({
+                description: str({ maxLength: 120, minLength: 1 }),
+                prompt: str({ maxLength: 32_000, minLength: 1 }),
             }),
         }),
         view_image: defineTool({

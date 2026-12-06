@@ -4,7 +4,7 @@ import { renderTaskInstructions } from './task-session-instructions.ts';
 
 const base = {
     agentId: 'agt_task_prompt',
-    machine: runnerMachineFacts.taskMachine,
+    machine: runnerMachineFacts.machine,
     runtimeVersion: 'test',
     workspacePath: '/workbench',
 };
@@ -21,15 +21,18 @@ const task = {
     title: 'Rotate the signing key',
 };
 
-test('a crew Task works in its one chat, on its one Machine, and its Captain reads it when a turn ends', () => {
+test('a crew Task works in its one chat, defaults to its Machine while reaching Shared Computers, and its Captain reads it when a turn ends', () => {
     const prompt = renderTaskInstructions({ ...base, task });
     expect(prompt).toContain(
         'You are a Haus Task: one agent session with its own chat, `task:k3mq7xta`, working on one piece of work, "Rotate the signing key". Your Captain @orbit started you as crew; its brief is the first message in your chat.'
     );
     expect(prompt).toContain(
-        '- Machine: your assigned Machine (all tool calls run on this one Machine)'
+        '- Machine: your default Computer (run `haus computer list` for names and status)'
     );
-    expect(prompt).toContain('- All of your tool calls run on your one Machine.');
+    expect(prompt).toContain(
+        '- Your Machine is your default Computer; pass `computer` on a tool call to run it on any Shared Computer you can reach (`haus computer list`).'
+    );
+    expect(prompt).toContain('- Computers: `haus computer list`');
     expect(prompt).toContain(
         'Post there with `haus message send --target task:k3mq7xta` using a quoted heredoc on stdin'
     );
@@ -118,5 +121,5 @@ test('a Task working an Issue carries its code, title and description, and its t
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4191);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4325);
 });

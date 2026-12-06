@@ -22,7 +22,7 @@ export const invocationComputerTargetSchema = z.string().trim().min(1).max(200);
  * Server, `no-access` is the Computer's Agent access list, `moved` is a call
  * that names no Computer from a run started before the Agent's Machine changed
  * (ADR 0057 decision 7), `desktop-busy` is another session's desktop lease,
- * `task-machine-only` is a Task agent naming a Computer other than its Machine, and the rest
+ * `task-machine-only` is retained for historical ledger rows (active Tasks can now target Shared Computers), and the rest
  * are the computer use causes of `desktop` calls.
  */
 export const invocationRefusalSchema = z.enum([

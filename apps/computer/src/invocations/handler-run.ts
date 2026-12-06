@@ -90,6 +90,10 @@ export function cancelledBeforeStart(invocationId: string, text?: string) {
     );
 }
 
+export function failedBeforeStart(invocationId: string, text: string) {
+    return invokeResult(invocationId, textResult('failed', text));
+}
+
 function invokeResult(invocationId: string, result: OperationResult) {
     return {
         invocationId,

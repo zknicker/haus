@@ -76,8 +76,13 @@ liveTest(
             'WebFetch',
             'WebSearch',
             'mcp__haus__bash',
+            'mcp__haus__browser',
+            'mcp__haus__desktop',
             'mcp__haus__execute',
+            'mcp__haus__process_kill',
+            'mcp__haus__process_read',
             'mcp__haus__str_replace_based_edit_tool',
+            'mcp__haus__subagent',
         ]);
         const second = await session.startTurn({
             prompt: 'Reply with the single word: ready.',
@@ -147,6 +152,8 @@ function localTools() {
             };
             return outcome;
         },
+        browser: () => Promise.resolve(refused),
+        desktop: () => Promise.resolve(refused),
         edit: () => Promise.resolve(refused),
         execute: () => Promise.resolve(refused),
         processKill: () => Promise.resolve(refused),
@@ -159,6 +166,7 @@ function localTools() {
                 visibleMessages: [],
             }),
         shell: () => Promise.resolve(refused),
+        subagent: () => Promise.resolve(refused),
         viewImage: () => Promise.resolve(refused),
     };
     return tools;

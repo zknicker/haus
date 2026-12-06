@@ -67,6 +67,49 @@ test('a write leaves only the record behind', async () => {
     );
 });
 
+test('a write recreates the ledger directory after runtime is removed', async () => {
+    const ledger = createLedger(agentsRoot);
+    await ledger.write(finished('inv-1', undefined));
+    await rm(join(agentsRoot, 'agent-1', 'runtime'), { force: true, recursive: true });
+
+    await ledger.write(finished('inv-2', undefined));
+
+    expect(await readdir(directory)).toEqual(['inv-2.json']);
+    expect(await ledger.read('agent-1', 'inv-2')).toEqual(finished('inv-2', undefined));
+});
+
+test('a handler fails fast when the ledger directory cannot be written', async () => {
+    const frames: unknown[] = [];
+    const handler = await createInvocationHandler(handlerInput(agentsRoot, frames));
+    await mkdir(join(agentsRoot, 'agent-1'), { recursive: true });
+    await writeFile(join(agentsRoot, 'agent-1', 'runtime'), 'not a directory');
+
+    handler.receive({
+        agentId: 'agent-1',
+        invocationId: 'inv-blocked',
+        notAfter: new Date(Date.now() + 30_000).toISOString(),
+        operation: { command: 'printf hi', kind: 'bash' },
+        runId: 'run-1',
+        sessionGeneration: 1,
+        timeoutMs: 5000,
+        type: 'invoke',
+    });
+    await handler.settled();
+
+    expect(frames).toEqual([
+        {
+            invocationId: 'inv-blocked',
+            outcome: 'failed',
+            output: {
+                kind: 'text',
+                text: 'The machine could not record this command in its local ledger, so nothing ran.',
+            },
+            truncated: false,
+            type: 'invoke-result',
+        },
+    ]);
+});
+
 function finished(invocationId: string, confirmedAt: string | undefined) {
     const record = finishedRecord(
         {

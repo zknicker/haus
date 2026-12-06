@@ -300,13 +300,15 @@ which prints a text file or saves any file on its Machine with `--output`, and w
 Capy's model: a crew Task works and talks in its own chat, and its Captain hears that it finished
 (`OVER-7 and OVER-8 finished`), then reads the chat if it wants to. There is no report command.
 
-- Every crew Task turn that settles `completed` or `failed` sends its Captain one `crew_finish`
-  inbox item naming the Task (short id, title, linked Issue codes) and how the turn ended:
-  `finished` or `failed` ([inbox.md](inbox.md#crew-finishes)). An interrupted turn sends nothing; its successor does.
+- Every crew Task turn that settles `failed`, or settles `completed` after posting at least one
+  message in its chat during that run, sends its Captain one `crew_finish` inbox item naming the
+  Task (short id, title, linked Issue codes), how the turn ended (`finished` or `failed`), and a
+  bounded non-consuming preview of the Task's latest message from that turn (up to 500 folded
+  characters) ([inbox.md](inbox.md#crew-finishes)). A completed turn that posted no message sends
+  nothing, and an interrupted turn sends nothing; its successor does.
 - It fires whoever drove the turn: the brief, a Captain's `task send`, a person's message, a pull
-  request or a reminder. The item carries no content, so a turn that needs nothing from the
-  Captain costs it one short read.
-- The Captain reads what the Task did with `haus message read --target task:<shortId> --unread`.
+  request or a reminder. The preview does not mark the Task chat read.
+- The Captain reads full unread history with `haus message read --target task:<shortId> --unread`.
 - A Task asks a person by @mentioning them in its chat, an ordinary message, and their answer
   wakes the Task. A question for its Captain is an ordinary message too; the Captain reads it after the
   turn ends.
@@ -322,20 +324,19 @@ Capy's model: a crew Task works and talks in its own chat, and its Captain hears
 - Its model is any model the Server's model logins can run
   ([model-connections.md](model-connections.md)), fixed for the Task's life. The harness follows
   the model, as for Captains.
-- **Access** (amended 2026-11-29). Access is a setting of the Device, Private or Shared
-  ([computer-use.md](computer-use.md#the-device-settings)). A Task runs only on its own Machine,
-  which must allow it: Private allows the Tasks whose Machine it is, and Shared allows any. So an
-  active Task always runs on its Machine and nowhere else
-  (`apps/server/src/computer-access/agent-access.ts`).
+- **Access** (amended 2026-12-05). Access is a setting of the Device, Private or Shared
+  ([computer-use.md](computer-use.md#the-device-settings)). An active Task's Machine is its default
+  Computer, and it can also target any Shared Computer on the Server via the per-call `computer`
+  field (`apps/server/src/computer-access/agent-access.ts`), matching Captains' universal device
+  access model.
   - The Machine is chosen at start, so the start is the check: a crew Task needs a Machine its
     Captain may use (the Captain's own Machine, or a Shared one), and a person's Task a Device
     the starter attached or a Shared one. Otherwise nothing starts.
   - Its Machine lives on the `tasks` row, keyed by the Task agent; the agent row repeats it as
     `computer_id` only because delivery dispatches a run to the agent's `computer_id`.
   - The invocation gate (`apps/server/src/agent-invocations/invocation-gate.ts`) checks this at
-    every dispatch, on request and on resend. An archived Task is refused `no-access`.
-  - A per-call `computer` target other than the Task's Machine is refused `TASK_MACHINE_ONLY`,
-    Shared or not.
+    every dispatch, on request and on resend. A target Computer that is Private and is not the
+    Task's Machine is refused `no-access`, and an archived Task is refused `no-access` everywhere.
 - **Removed.** Removing a Machine archives its active Tasks and clears every Task's
   `computer_id` there; such a Task stays archived, since a Task's Machine never changes.
 - **Offline.** A tool call to an offline Machine fails fast, as today. A Task whose Machine is

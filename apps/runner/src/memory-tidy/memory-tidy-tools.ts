@@ -37,6 +37,8 @@ export function memoryTidyTools(tools: RunTools, handle: string) {
                 : await command(input.command, '.', input.computer);
             return refused ? await refusal(refused) : await tools.bash(toolCallId, input, signal);
         },
+        browser: () => refusal(refusals.command),
+        desktop: () => refusal(refusals.command),
         edit: (toolCallId, input, signal) =>
             input.computer || !inside(input.path)
                 ? refusal(refusals.path)
@@ -44,6 +46,7 @@ export function memoryTidyTools(tools: RunTools, handle: string) {
         execute: () => refusal(refusals.command),
         processKill: () => refusal(refusals.command),
         processRead: () => refusal(refusals.command),
+        subagent: () => refusal(refusals.command),
         async shell(toolCallId, input, signal) {
             const { script } = shellCommandOf(input.command);
             const refused = input.background

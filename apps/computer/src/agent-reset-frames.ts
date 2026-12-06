@@ -3,6 +3,7 @@ import { agentConfigureCommandSchema } from '@haus/api';
 import { parseResetCommand } from './agent-command-frames.ts';
 import { applyResetGeneration } from './agent-reset-generation.ts';
 import { resetAgentState } from './agent-reset.ts';
+import { closeAgentBrowserSession } from './browser/agent-command.ts';
 import { discardDrivePushes } from './drive/turn-sync.ts';
 
 export interface AgentResetFrameContext {
@@ -43,6 +44,10 @@ async function clearAgent(context: AgentResetFrameContext, agentId: string, agen
     context.resettingAgents.add(agentId);
     const resumePushes = discardDrivePushes(agentRoot);
     try {
+        await closeAgentBrowserSession({
+            agentId,
+            browserRoot: join(context.dataRoot, 'servers', context.serverId, 'browser'),
+        });
         await resetAgentState({ agentId, dataRoot: context.dataRoot, serverId: context.serverId });
     } finally {
         context.resettingAgents.delete(agentId);

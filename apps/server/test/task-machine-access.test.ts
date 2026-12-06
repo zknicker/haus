@@ -68,26 +68,52 @@ test('a Private Mac runs the Tasks whose Machine it is and bars Captains homed e
     expect(barred).not.toContain(persons.agentId);
 });
 
-test('a Shared Mac runs every Captain', async () => {
+test('a Shared Mac runs every active Captain and Task', async () => {
+    const crew = await seedOnStudio({ captainId: fixture.peerAgentId });
     await setScope('shared');
     expect(await access(fixture.orbitAgentId, studioId)).toBe('allowed');
     expect(await access(fixture.peerAgentId, studioId)).toBe('allowed');
+    expect(await access(crew.agentId, studioId)).toBe('allowed');
     await setScope('private');
 });
 
-test('a Task never runs on a Mac other than its Machine, even a Shared one', async () => {
+test('an active Task reaches Shared Macs with computer and is refused no-access on other Private Macs', async () => {
     const crew = await seedOnStudio({ captainId: fixture.peerAgentId });
-    await fixture.harness
-        .sql`update computers set agent_access_scope = 'shared' where id = ${fixture.computerId}`;
-    expect(await access(crew.agentId, fixture.computerId)).toBe('task-machine-only');
-    const gate = await gateInvocation(connection.db, {
+    expect(await access(crew.agentId, fixture.computerId)).toBe('no-access');
+    const privateGate = await gateInvocation(connection.db, {
         agentId: crew.agentId,
         computerId: fixture.computerId,
         online: true,
         operation: { command: 'pwd', kind: 'bash' },
         serverId: fixture.serverId,
     });
-    expect(gate).toMatchObject({ kind: 'refuse', refusal: 'task-machine-only' });
+    expect(privateGate).toMatchObject({ kind: 'refuse', refusal: 'no-access' });
+    const barredPrivate = (await readAgentsBarredFrom(connection.db, fixture.computerId)).map(
+        ({ agentId }) => agentId
+    );
+    expect(barredPrivate).toContain(crew.agentId);
+
+    await fixture.harness
+        .sql`update computers set agent_access_scope = 'shared' where id = ${fixture.computerId}`;
+    expect(await access(crew.agentId, fixture.computerId)).toBe('allowed');
+    expect(
+        await readAccessibleComputerIds(connection.db, {
+            ...crew,
+            serverId: fixture.serverId,
+        })
+    ).toEqual(new Set([studioId, fixture.computerId]));
+    const sharedGate = await gateInvocation(connection.db, {
+        agentId: crew.agentId,
+        computerId: fixture.computerId,
+        online: true,
+        operation: { command: 'pwd', kind: 'bash' },
+        serverId: fixture.serverId,
+    });
+    expect(sharedGate).toEqual({ kind: 'send' });
+    const barredShared = (await readAgentsBarredFrom(connection.db, fixture.computerId)).map(
+        ({ agentId }) => agentId
+    );
+    expect(barredShared).not.toContain(crew.agentId);
     await fixture.harness
         .sql`update computers set agent_access_scope = 'private' where id = ${fixture.computerId}`;
 });

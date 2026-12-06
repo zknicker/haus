@@ -22,7 +22,7 @@ afterAll(async () => {
     await connection?.close();
 });
 
-test('a crew turn that settles sends its Captain one content-free finish', async () => {
+test('a crew turn that posts and settles sends its Captain one finish with a non-consuming preview', async () => {
     const crew = await startCrew('Audit the member directory copy.');
     const runId = await takeQueuedTurn(crew);
     await post(crew, runId, 'Audited it; two labels need a rename.');
@@ -35,6 +35,28 @@ test('a crew turn that settles sends its Captain one content-free finish', async
             ending: 'finished',
             id: `crew-finish:${crew.id}:${runId}`,
             issueCodes: [],
+            latestMessage: 'Audited it; two labels need a rename.',
+            latestMessageTruncated: false,
+            messageCount: 1,
+            taskShortId: crew.shortId,
+            title: expect.any(String),
+        },
+    ]);
+});
+
+test('a completed crew turn with zero messages skips crew_finish, while a failure still wakes its Captain', async () => {
+    const crew = await startCrew('Wait on a follow-up.');
+    const quietRun = await takeQueuedTurn(crew);
+    await connection.db.transaction(async (tx) => {
+        await settleCrewTurn(tx, { ...ids(crew), runId: quietRun, status: 'completed' });
+        await settleCrewTurn(tx, { ...ids(crew), runId: 'run_quiet_failed', status: 'failed' });
+    });
+    expect(await finishesOf(crew)).toEqual([
+        {
+            ending: 'failed',
+            id: `crew-finish:${crew.id}:run_quiet_failed`,
+            issueCodes: [],
+            messageCount: 0,
             taskShortId: crew.shortId,
             title: expect.any(String),
         },
@@ -51,6 +73,7 @@ test('a turn a person drove reaches the Captain too, and an interrupted turn doe
         serverId: fixture.serverId,
     });
     const personRun = await takeQueuedTurn(crew);
+    await post(crew, personRun, 'Checked the index; it is already covering.');
     await connection.db.transaction(async (tx) => {
         await settleCrewTurn(tx, { ...ids(crew), runId: personRun, status: 'completed' });
         await settleCrewTurn(tx, { ...ids(crew), runId: 'run_person_stop', status: 'interrupted' });
@@ -78,6 +101,7 @@ test('finishes from several Tasks of one Captain ride one run', async () => {
     const second = await startCrew('Patch the logout bug.');
     for (const crew of [first, second]) {
         const runId = await takeQueuedTurn(crew);
+        await post(crew, runId, `Done with ${crew.shortId}.`);
         await connection.db.transaction((tx) =>
             settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' })
         );
@@ -119,6 +143,7 @@ test('an Issue assigned to a Task wakes the Task agent; its own edits wake no on
     });
     expect(moved.status).toBe(200);
     expect(await issueItems(fixture.orbitAgentId)).toEqual([]);
+    await post(crew, runId, 'Started rotating the API key.');
     await connection.db.transaction((tx) =>
         settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' })
     );

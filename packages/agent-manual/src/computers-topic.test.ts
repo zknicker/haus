@@ -7,7 +7,7 @@ const body = getManualTopic('computers')?.body ?? '';
 test('the computers topic teaches a per-call target with no sticky switch', () => {
     expect(body).toContain('every tool call that names no Computer runs there');
     expect(body).toContain(
-        "`bash`, `str_replace_based_edit_tool`, `shell`, `apply_patch`, `view_image`, and `execute`'s `browser` and `desktop` built-ins, whose input is `{ args, computer }`"
+        '`bash`, `str_replace_based_edit_tool`, `shell`, `apply_patch`, `view_image`, `browser`, `desktop`, `process_read`, and `process_kill`'
     );
     expect(body).toContain('name the Computer on every call that should run there');
     expect(body).toContain('A named Computer never falls back to your Machine.');
@@ -16,11 +16,11 @@ test('the computers topic teaches a per-call target with no sticky switch', () =
 test('it explains haus computer list, the two device settings, and every refusal cause', () => {
     expect(body).toContain('`haus computer list`');
     expect(body).toContain(
-        'With Shared off (Private, the default), a Computer runs tools only for Captains and Tasks whose Machine it is; with Shared on, it also runs them for every Captain on the Server.'
+        'With Shared off (Private, the default), a Computer runs tools only for Captains and Tasks whose Machine it is; with Shared on, it also runs them for every active Captain and Task on the Server.'
     );
     expect(body).toContain('Computer use covers every agent that runs tools there.');
     expect(body).toContain('Owners and Admins can only turn them off');
-    for (const cause of ['not-found', 'no-access', 'task-machine-only', 'off', 'offline']) {
+    for (const cause of ['not-found', 'no-access', 'off', 'offline']) {
         expect(body).toContain(`\`${cause}\``);
     }
 });

@@ -2,12 +2,12 @@ import type { TaskPreview, TaskReplyPreview } from '@haus/api';
 import { taskStateLabels, taskStateOf } from '../task-state.ts';
 
 export function taskPreviewAuthorName(
-    message: Pick<TaskReplyPreview, 'authorAgentId'>,
+    message: Pick<TaskReplyPreview, 'authorAgentId' | 'authorLabel'>,
     taskAgentNames: ReadonlyMap<string, string> | undefined,
     profileName: string | undefined
 ) {
     const taskAgentName = message.authorAgentId
-        ? taskAgentNames?.get(message.authorAgentId)
+        ? (taskAgentNames?.get(message.authorAgentId) ?? message.authorLabel)
         : undefined;
     return { name: taskAgentName ?? profileName ?? 'Unknown', taskAgent: Boolean(taskAgentName) };
 }

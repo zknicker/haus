@@ -98,15 +98,7 @@ describe('native web search on Pi', () => {
         });
 
         expect(requests.map((request) => request.path)).toEqual(['/xai/v1/responses']);
-        expect(toolsOf(requests[0]?.body ?? {})).toEqual([
-            'function bash',
-            'function str_replace_based_edit_tool',
-            'function execute',
-            'function process_read',
-            'function process_kill',
-            'function web_fetch',
-            'web_search',
-        ]);
+        expect(toolsOf(requests[0]?.body ?? {})).toEqual([...baseTools, 'web_search']);
         expect(events.steps).toEqual(hostedEvents);
     });
 
@@ -171,15 +163,7 @@ describe('native web search on Pi', () => {
             webSearch: false,
         });
 
-        expect(toolsOf(requests[0]?.body ?? {})).toEqual([
-            'function bash',
-            'function str_replace_based_edit_tool',
-            'function execute',
-            'function process_read',
-            'function process_kill',
-            'function web_fetch',
-            'function web_search',
-        ]);
+        expect(toolsOf(requests[0]?.body ?? {})).toEqual([...baseTools, 'function web_search']);
         expect(requests[1]?.body.input).toContainEqual({
             call_id: 'call_1',
             output: webSearchNotConfigured,
@@ -296,3 +280,15 @@ describe('native web search on Pi', () => {
         expect(events.text).toBe('Tuesdays.');
     });
 });
+
+const baseTools = [
+    'function bash',
+    'function str_replace_based_edit_tool',
+    'function browser',
+    'function desktop',
+    'function execute',
+    'function process_read',
+    'function process_kill',
+    'function subagent',
+    'function web_fetch',
+] as const;
