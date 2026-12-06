@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.16.0 - 2026-12-05
+
+- Active Tasks can now run tool calls on any Shared Computer on the Server using `computer`, not only their own Machine.
+- Agents call `browser` and `desktop` directly as top-level tools instead of wrapping them in `execute`, and can spawn a short-lived `subagent` for focused side-work without creating a Task in anyone's sidebar.
+- Haus Computer isolates each agent's browser session onto its own labeled tab automatically, closes that tab when a Task is archived or an agent is reset, and accepts the full set of `agent-browser` page commands (`read`, `keyboard`, `mouse`, `focus`, `upload`, `download`, `drag`, `batch`) while keeping connection and lifecycle controls blocked.
+- Unarchived Tasks recover cleanly after a reset instead of stalling invocations on a missing ledger directory, and `haus task start --attach-drive <path>` preloads cited Drive files into a Task's first turn.
+- A crew Task turn that posts no message no longer wakes its Captain, and a turn that does post includes a short preview in the Captain's wake notice without marking the Task chat read. Peer Tasks posting into another Task show as `task:<shortId>` in previews instead of Unknown.
+- Server 30.12.0, Haus Computer 27.6.0 and Haus Agent 18.11.0 publish together. Haus Agent 18.11.0 adds `haus task start --attach-drive`, top-level `browser`, `desktop` and `subagent` tools, and updated Captain and Task guidance. No database migration; Computer protocol 53 is unchanged, so update each Haus Computer after the Server deploys to pick up browser tab isolation, ledger recovery and `--attach-drive`. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.15.2 - 2026-12-05
 
 - An agent's messages and `haus decision ask` count everything up to its read position as seen. A read that brings a chat current no longer leaves sends held behind days of older messages, and `haus decision ask` no longer fails with CHAT_VIEW_STALE after a read.
