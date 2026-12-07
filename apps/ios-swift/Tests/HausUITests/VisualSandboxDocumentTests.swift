@@ -108,7 +108,7 @@ struct VisualSandboxDocumentTests {
         #expect(document.contains("--app-ui-font-size: 17px;"))
         // The generated 14px value still ships; source order is what settles
         // the conflict, so the override must come last.
-        let generated = document.range(of: "--app-ui-font-size: 0.875rem;")!
+        let generated = document.range(of: "--app-ui-font-size: 14px;")!
         let override = document.range(of: "--app-ui-font-size: 17px;")!
         #expect(generated.upperBound < override.lowerBound)
         #expect(document.range(of: "}")!.upperBound > override.lowerBound)
