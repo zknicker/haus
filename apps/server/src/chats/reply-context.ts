@@ -3,7 +3,7 @@ import { and, eq, ilike, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { escapeLike } from '../agent-api/resolve-target.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentsTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
+import { agentsTable, chatMessagesTable, chatsTable, decisionsTable } from '../postgres/schema.ts';
 import { serverMembershipsTable } from '../postgres/schema/server-memberships.ts';
 import { usersTable } from '../postgres/schema/users.ts';
 import { readStoredAuthorProfile } from './message-shape.ts';
@@ -186,10 +186,18 @@ async function readReplyReferenceRows(
             chatId: chatMessagesTable.chatId,
             content: chatMessagesTable.content,
             createdAt: chatMessagesTable.createdAt,
+            decisionQuestion: decisionsTable.question,
             id: chatMessagesTable.id,
             sequence: chatMessagesTable.sequence,
         })
         .from(chatMessagesTable)
+        .leftJoin(
+            decisionsTable,
+            and(
+                eq(decisionsTable.serverId, chatMessagesTable.serverId),
+                eq(decisionsTable.messageId, chatMessagesTable.id)
+            )
+        )
         .leftJoin(
             agentsTable,
             and(
@@ -227,6 +235,7 @@ function toReplyReference(
         author,
         content: boundReplyExcerpt(row.content),
         createdAt: row.createdAt.toISOString(),
+        ...(row.decisionQuestion ? { decision: { question: row.decisionQuestion } } : {}),
         id: row.id,
         sequence: row.sequence,
     };

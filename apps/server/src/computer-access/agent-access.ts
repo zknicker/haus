@@ -5,7 +5,7 @@ import { readTaskSession } from './task-access.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-export type AgentAccess = 'allowed' | 'no-access' | 'task-machine-only';
+export type AgentAccess = 'allowed' | 'no-access';
 
 export async function isAgentAllowedOn(
     db: Reader,
@@ -19,11 +19,7 @@ export async function readAgentAccess(
     input: { agentId: string; computerId: string; serverId: string }
 ) {
     const task = await readTaskSession(db, input);
-    if (task && task.computerId !== input.computerId) {
-        const access: AgentAccess = 'task-machine-only';
-        return access;
-    }
-    const allowed = task ? !task.archived : await captainAllowedOn(db, input);
+    const allowed = task ? await taskAllowedOn(db, task, input) : await captainAllowedOn(db, input);
     const access: AgentAccess = allowed ? 'allowed' : 'no-access';
     return access;
 }
@@ -34,7 +30,21 @@ export async function readAccessibleComputerIds(
 ) {
     const task = await readTaskSession(db, input);
     if (task) {
-        return new Set(task.archived ? [] : [task.computerId]);
+        if (task.archived) {
+            return new Set<string>();
+        }
+        const rows = await db
+            .select({
+                computerId: computersTable.id,
+                scope: computersTable.agentAccessScope,
+            })
+            .from(computersTable)
+            .where(eq(computersTable.serverId, input.serverId));
+        return new Set(
+            rows
+                .filter((row) => reaches({ ...row, machineId: task.computerId }))
+                .map(({ computerId }) => computerId)
+        );
     }
     const rows = await db
         .select({
@@ -60,7 +70,6 @@ export async function readAgentsBarredFrom(db: Reader, computerId: string) {
     const rows = await db
         .select({
             agentId: agentsTable.id,
-            kind: agentsTable.kind,
             retiredAt: agentsTable.retiredAt,
             serverId: agentsTable.serverId,
         })
@@ -68,14 +77,37 @@ export async function readAgentsBarredFrom(db: Reader, computerId: string) {
         .innerJoin(agentsTable, eq(agentsTable.serverId, computersTable.serverId))
         .where(eq(computersTable.id, computerId));
     const barred: { agentId: string; serverId: string }[] = [];
-    for (const { agentId, kind, retiredAt, serverId } of rows) {
+    for (const { agentId, retiredAt, serverId } of rows) {
         const access = await readAgentAccess(db, { agentId, computerId, serverId });
-        const offMachine = kind === 'task' && access === 'task-machine-only';
-        if (!offMachine && (retiredAt !== null || access !== 'allowed')) {
+        if (retiredAt !== null || access !== 'allowed') {
             barred.push({ agentId, serverId });
         }
     }
     return barred;
+}
+
+async function taskAllowedOn(
+    db: Reader,
+    task: { archived: boolean; computerId: string },
+    input: { computerId: string; serverId: string }
+) {
+    if (task.archived) {
+        return false;
+    }
+    if (task.computerId === input.computerId) {
+        return true;
+    }
+    const [computer] = await db
+        .select({ scope: computersTable.agentAccessScope })
+        .from(computersTable)
+        .where(
+            and(
+                eq(computersTable.serverId, input.serverId),
+                eq(computersTable.id, input.computerId)
+            )
+        )
+        .limit(1);
+    return computer?.scope === 'shared';
 }
 
 async function captainAllowedOn(

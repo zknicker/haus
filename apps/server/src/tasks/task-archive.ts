@@ -1,6 +1,7 @@
 import type { TaskArchiveInput } from '@haus/api';
 import { and, eq, type SQL, sql } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
+import { closeOpenDecisions } from '../decisions/close-open-decisions.ts';
 import { handBackArchivedTaskIssues } from '../issues/issue-handback.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, tasksTable } from '../postgres/schema.ts';
@@ -51,6 +52,10 @@ export async function archiveLockedTask(
     await setArchivedAt(tx, current, sql`now()`);
     const reminderEvents = await cancelTaskReminders(tx, { chatId: current.chatId, serverId });
     const issues = await handBackArchivedTaskIssues(tx, { actor, serverId, taskId: current.id });
+    const decisionEvents = await closeOpenDecisions(tx, serverId, {
+        chatIds: [current.chatId],
+        reason: 'source_closed',
+    });
     const sessions = current.agentId
         ? [
               await rotateTaskSession(tx, {
@@ -63,7 +68,12 @@ export async function archiveLockedTask(
         : [];
     const task = await readTask(tx, serverId, current.id);
     const result: TaskWriteResult = {
-        events: [prepareTaskUpdatedEvent(task), ...reminderEvents, ...issues.events],
+        events: [
+            prepareTaskUpdatedEvent(task),
+            ...reminderEvents,
+            ...issues.events,
+            ...decisionEvents,
+        ],
         sessions,
         task,
         wakes: issues.agentWakes,

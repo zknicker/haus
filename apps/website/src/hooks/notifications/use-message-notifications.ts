@@ -93,9 +93,18 @@ export function useMessageNotifications(
 async function describeMessage(
     event: MessageCreatedEvent,
     reason: MessageNotificationReason,
-    context: { names: MessageNotificationNames; slug: string; utils: Utils }
+    context: {
+        names: MessageNotificationNames;
+        slug: string;
+        utils: Utils;
+        viewerUserId: string | undefined;
+    }
 ) {
     const { client } = context.utils;
+    const { viewerUserId } = context;
+    if (!viewerUserId) {
+        return null;
+    }
     const page = await client.chat.messages.query({
         aroundMessageId: event.messageId,
         chatId: event.chatId,
@@ -112,5 +121,6 @@ async function describeMessage(
         names: context.names,
         reason,
         slug: context.slug,
+        viewerUserId,
     });
 }

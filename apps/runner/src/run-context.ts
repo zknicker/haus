@@ -24,6 +24,16 @@ export interface BashToolInput {
     readonly timeout?: number;
 }
 
+export interface BrowserToolInput {
+    readonly args: readonly string[];
+    readonly computer?: string;
+}
+
+export interface DesktopToolInput {
+    readonly args: readonly string[];
+    readonly computer?: string;
+}
+
 export interface EditToolInput {
     readonly command: 'view' | 'create' | 'str_replace' | 'insert';
     readonly computer?: string;
@@ -63,6 +73,11 @@ export interface ProcessKillToolInput {
     readonly processId: string;
 }
 
+export interface SubagentToolInput {
+    readonly description: string;
+    readonly prompt: string;
+}
+
 export interface ViewImageToolInput {
     readonly computer?: string;
     readonly path: string;
@@ -85,6 +100,8 @@ export interface RunTools {
         signal: AbortSignal
     ): Promise<ToolOutcome>;
     bash(toolCallId: string, input: BashToolInput, signal: AbortSignal): Promise<ToolOutcome>;
+    browser(toolCallId: string, input: BrowserToolInput, signal: AbortSignal): Promise<ToolOutcome>;
+    desktop(toolCallId: string, input: DesktopToolInput, signal: AbortSignal): Promise<ToolOutcome>;
     edit(toolCallId: string, input: EditToolInput, signal: AbortSignal): Promise<ToolOutcome>;
     execute(toolCallId: string, input: ExecuteToolInput, signal: AbortSignal): Promise<ToolOutcome>;
     processKill(
@@ -99,6 +116,11 @@ export interface RunTools {
     ): Promise<ToolOutcome>;
     settle(): Promise<RunVisibility>;
     shell(toolCallId: string, input: ShellToolInput, signal: AbortSignal): Promise<ToolOutcome>;
+    subagent(
+        toolCallId: string,
+        input: SubagentToolInput,
+        signal: AbortSignal
+    ): Promise<ToolOutcome>;
     viewImage(
         toolCallId: string,
         input: ViewImageToolInput,

@@ -13,6 +13,7 @@ import {
 } from './agent-task-view.ts';
 
 const savedStartFlags = [
+    '--attach-drive',
     '--from',
     '--issue',
     '--machine',
@@ -22,6 +23,8 @@ const savedStartFlags = [
     '--request-id',
     '--title',
 ] as const;
+
+const maxAttachedDriveFiles = 5;
 
 export async function runTaskStart(args: ParsedArgs, deps: TaskDeps): Promise<number> {
     if (args.flags['--send-draft']) {
@@ -37,12 +40,14 @@ export async function runTaskStart(args: ParsedArgs, deps: TaskDeps): Promise<nu
             nextAction: 'haus task start --target "#security" --from 1a2b3c4d < brief.md',
         });
     }
-    const brief = (await deps.readStdin()).trim();
-    if (!brief) {
+    const rawBrief = (await deps.readStdin()).trim();
+    if (!rawBrief) {
         throw new AgentCliError('INVALID_ARG', 'Give the brief on stdin.', {
             nextAction: 'haus task start --title "Rotate the signing key" < brief.md',
         });
     }
+    const attachedDrive = parseAttachDrivePaths(args);
+    const brief = appendAttachedDriveFiles(rawBrief, attachedDrive);
     const issue = args.values['--issue'];
     const body = {
         brief,
@@ -166,4 +171,48 @@ export async function runTaskAttachPullRequest(args: ParsedArgs, deps: TaskDeps)
         ].join('\n')
     );
     return 0;
+}
+
+function parseAttachDrivePaths(args: ParsedArgs) {
+    const raw =
+        args.valueLists?.['--attach-drive'] ??
+        (args.values['--attach-drive'] ? [args.values['--attach-drive']] : []);
+    const unique: string[] = [];
+    const seen = new Set<string>();
+    for (const value of raw) {
+        const normalized = value
+            .trim()
+            .replace(/^drive:\/\//u, '')
+            .replace(/^drive\//u, '')
+            .replace(/^\/+/u, '');
+        if (
+            !normalized ||
+            normalized.split('/').some((segment) => segment === '' || segment === '..')
+        ) {
+            throw new AgentCliError(
+                'INVALID_ARG',
+                `Invalid --attach-drive path "${value}". Give a clean Drive path such as projects/GEN/runbook.md.`
+            );
+        }
+        if (!seen.has(normalized)) {
+            seen.add(normalized);
+            unique.push(normalized);
+        }
+    }
+    if (unique.length > maxAttachedDriveFiles) {
+        throw new AgentCliError(
+            'INVALID_ARG',
+            `--attach-drive takes at most ${maxAttachedDriveFiles} Drive paths.`
+        );
+    }
+    return unique;
+}
+
+function appendAttachedDriveFiles(brief: string, paths: readonly string[]) {
+    const missing = paths.filter((path) => !brief.includes(`drive://${path}`));
+    if (missing.length === 0) {
+        return brief;
+    }
+    const lines = missing.map((path) => `- [${path}](drive://${path})`);
+    return `${brief}\n\nAttached Drive files:\n${lines.join('\n')}`;
 }

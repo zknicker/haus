@@ -61,6 +61,9 @@ extension HausStore {
             if readsChatList { group.addTask { await self.refreshChatList(serverID: serverID) } }
             group.addTask { await self.tasks.apply(effects) }
             group.addTask { await self.applyTaskPlaceEffects(effects) }
+            if effects.decisionAddresseeIDs.contains(viewer.id) {
+                group.addTask { await self.decisions.refresh() }
+            }
         }
         // Mounted search reruns on new messages, after the Chat list it maps
         // results against is current.
@@ -121,6 +124,7 @@ extension HausStore {
                 group.addTask { await self.reloadServerList(serverID: serverID) }
             }
             group.addTask { await self.tasks.recover(projections) }
+            group.addTask { await self.decisions.recover(projections) }
             if projections.contains(.agentAvailability) {
                 group.addTask { await self.captains.reloadAvailability(serverID: serverID) }
             }

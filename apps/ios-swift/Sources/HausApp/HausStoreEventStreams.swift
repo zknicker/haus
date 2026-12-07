@@ -56,6 +56,10 @@ extension HausStore {
             streamTask(stream, serverID: serverID) { (store, event: ClaimChangedEvent) in
                 await store.receive(.claimChanged(event), serverID: serverID)
             }
+        case .decisionChanged:
+            streamTask(stream, serverID: serverID) { (store, event: DecisionChangedEvent) in
+                await store.receive(.decisionChanged(event), serverID: serverID)
+            }
         case .taskCreated, .taskUpdated:
             streamTask(stream, serverID: serverID) { (store, event: TaskChangedEvent) in
                 await store.receive(.taskChanged(event), serverID: serverID)
@@ -207,7 +211,7 @@ extension HausStore {
         leaveActiveServer()
         servers.removeAll { $0.id == serverID }
         await lifecycle.membershipLost(serverID)
-        await clearWidgetSnapshot(serverID: serverID)
+        await clearDecisionsSnapshot(serverID: serverID)
         state = .loading
         await loadLiveServer(attempt: 0)
     }

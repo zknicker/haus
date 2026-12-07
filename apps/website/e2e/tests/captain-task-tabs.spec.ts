@@ -40,7 +40,7 @@ test('a crew Task opens as a tab beside the Captain tab, with one side panel', a
     await expect(
         crew
             .getByRole('row', { name: new RegExp(title, 'u') })
-            .getByRole('img', { name: /^(Working|Waiting|Idle|Failed|Needs you)$/u })
+            .getByRole('img', { name: /^(Working|Waiting|Idle|Failed)$/u })
     ).toBeVisible();
 
     const card = ack.getByRole('button', { name: new RegExp(`^Open task ${title}`, 'u') });

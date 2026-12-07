@@ -19,7 +19,6 @@ export function taskListFilters(view: TaskView): TaskListFilters {
 }
 
 export const taskStatusFilters = [
-    { label: 'Needs you', value: 'needs-you' },
     { label: 'Working', value: 'working' },
     { label: 'Waiting', value: 'waiting' },
     { label: 'Idle', value: 'idle' },
@@ -52,15 +51,15 @@ export function filterTasks(tasks: readonly Task[], filters: TaskFilters) {
     );
 }
 
-function taskStatus(task: Pick<Task, 'activity' | 'needsYou'>) {
-    return task.needsYou ? 'needs-you' : task.activity;
+function taskStatus(task: Pick<Task, 'activity'>) {
+    return task.activity;
 }
 
 export function tasksForView(tasks: readonly Task[], view: TaskView) {
     return orderTasksForPage(view === 'mine' ? tasks.filter((task) => task.followed) : tasks);
 }
 
-export const taskGroupOrder = ['working', 'needs-you', 'waiting', 'idle', 'failed'] as const;
+export const taskGroupOrder = ['working', 'waiting', 'idle', 'failed'] as const;
 
 export type TaskGroupId = (typeof taskGroupOrder)[number] | 'archived';
 
@@ -68,7 +67,6 @@ export const taskGroupLabels: Record<TaskGroupId, string> = {
     archived: 'Archived',
     failed: 'Failed',
     idle: 'Idle',
-    'needs-you': 'Needs you',
     waiting: 'Waiting',
     working: 'Working',
 };

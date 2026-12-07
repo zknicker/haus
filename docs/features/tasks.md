@@ -52,8 +52,7 @@ the Task, which is what a message references), **Copy task id** (the short id), 
 **Restore**. On desktop there is no header band: the tab carries the Task's title (its short id
 while the title loads, and in the tab's tooltip); Follow and the menu sit in the page header row
 at the top of the Task, and the panel toggle ends the tab row. The Task's activity (Working,
-Waiting, Idle, Failed, or Needs you, or Archived) is the panel's Details → Status, not a header
-chip.
+Waiting, Idle, or Failed, or Archived) is the panel's Details → Status, not a header chip.
 
 The panel's Overview lists the linked Issue (code, title, state), the Task's pull requests with
 their state and checks, its Details (status, Machine and model, as plain text in one value column), any reminder an Agent set on it
@@ -86,13 +85,13 @@ archived.
 One page lists Tasks under three tabs, as Capy's Threads: **My tasks** (the Tasks you
 follow: ones you started, wrote in, or were mentioned in), **All tasks**, and **Archived**, newest first. The tab lives in the URL (`?view=`), and
 the tabs stay up on an empty tab, so Archived is always one click away. My tasks and All tasks
-group rows by activity under collapsible bars with counts, in the order Working, Needs you,
-Waiting, Idle, Failed; a group with no Tasks is left out. Archived lists one Archived group. A row
+group rows by activity under collapsible bars with counts, in the order Working, Waiting, Idle,
+Failed; a group with no Tasks is left out. Archived lists one Archived group. A row
 shows who started the Task (their avatar), a code (the code of the Issue linked to it, with "+N"
 for more, whose tooltip lists every linked Issue, or the Task's own short id when none is), the title, then badges for its Project and model (by the
 model's name, with its provider's logo), its Machine only when the list spans more than one
-Machine, and its age. In Archived a Failed or Needs you Task also shows that status. Needs you is
-yours alone: a Task waiting on someone else's answer reads Waiting. The Filter menu narrows by
+Machine, and its age. In Archived a Failed Task also shows that status. Waiting means a turn is
+due on an offline Machine; a Task that asked a person reads Idle. The Filter menu narrows by
 Captain, Machine, Model and Status, and the groups follow it. Captains are not listed here; they
 live in the sidebar. A person can archive or unarchive a Task from a row's menu;
 Tasks start from Home. "Copy reference" escapes brackets in the title, so `[Bug] Crash` still

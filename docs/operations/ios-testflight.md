@@ -12,7 +12,7 @@ Haus iOS uses bundle identifier `chat.haus.ios`, independent SemVer, and a posit
 build number that increases for every upload. The app embeds two extensions:
 `HausNotificationService` (`chat.haus.ios.NotificationService`), which presents pushes as
 communication notifications with the sender's avatar, and `HausWidgets`
-(`chat.haus.ios.Widgets`), the My Tasks widget ([iPhone widgets](../../specs/ios-widgets.md)),
+(`chat.haus.ios.Widgets`), the Decisions widget ([iPhone widgets](../../specs/ios-widgets.md)),
 which reads a snapshot the app writes to the App Group `group.chat.haus.ios`. All three bundles
 share one version and build:
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` are project-level settings. The checked-in XcodeGen project is canonical. The

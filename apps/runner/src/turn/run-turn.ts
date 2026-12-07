@@ -2,6 +2,7 @@ import { planRulesDelivery } from '@haus/agent-prompt';
 import type { AgentReasoningEffort, AgentStartCommand, RunnerModelConnection } from '@haus/api';
 import type { RunJournal } from '../journal/run-journal.ts';
 import type { RunAuthority, RunnerLink, RunTools } from '../run-context.ts';
+import { createSubagentRunner } from '../subagent/run-subagent.ts';
 import { createRunThoughts } from '../thoughts/run-thoughts.ts';
 import { turnKnownSecrets } from '../thoughts/thought-redaction.ts';
 import { readAgentContext } from './agent-context.ts';
@@ -92,7 +93,7 @@ export async function runTurn(input: RunTurnInput) {
         runtimeId: start.runtimeId,
         sessionGeneration: start.sessionGeneration,
         skillListing: composed.skillListing,
-        tools: input.tools,
+        tools: { ...input.tools, subagent: createSubagentRunner(input) },
     });
     const bootstrapFingerprint = await driver.bootstrapFingerprint(input.signal);
     input.timings.mark('harnessReadyMs');

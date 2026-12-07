@@ -21,7 +21,7 @@ enum ContractFixtures {
     {"activity":"working","agentId":"agt_task_12","archivedAt":null,"captainId":"agent_1",
      "chatId":"chat_task_12","computerId":"cmp_1","createdAt":"2026-11-20T10:00:00.000Z",
      "createdBy":{"kind":"agent","agentId":"agent_1"},"description":"","followed":false,"id":"task_12",
-     "model":"gpt-5.5","needsYou":false,"origin":{"chatId":"chat_sec","messageId":"msg_1"},"projectId":"project_sec",
+     "model":"gpt-5.5","origin":{"chatId":"chat_sec","messageId":"msg_1"},"projectId":"project_sec",
      "serverId":"server_1","shortId":"k3mq7xta","title":"Rate-limit webhooks","titleCustom":false,
      "updatedAt":"2026-11-20T11:00:00.000Z","version":3}
     """

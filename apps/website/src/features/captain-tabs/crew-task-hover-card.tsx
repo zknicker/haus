@@ -41,7 +41,7 @@ export function CrewTaskHoverCardView({
 }: {
     machine: string | null;
     model: string | null;
-    task: Pick<Task, 'activity' | 'archivedAt' | 'needsYou' | 'title'>;
+    task: Pick<Task, 'activity' | 'archivedAt' | 'title'>;
 }) {
     const facts = [machine, model].filter((fact) => fact !== null);
     return (

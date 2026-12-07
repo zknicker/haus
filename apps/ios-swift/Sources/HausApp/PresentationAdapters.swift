@@ -82,7 +82,9 @@ extension HausStore {
             // Resolved here so the body goes through the parser that knows the
             // Server's Agents and members, and the trimmed string and its
             // segments always describe each other.
-            let parsed = parsedBody(id: message.id, content: message.content, chatID: message.chatID)
+            let isDecisionReply = message.body?.decisionReply != nil
+            let content = isDecisionReply ? Self.decisionReplyContent(message.content) : message.content
+            let parsed = parsedBody(id: message.id, content: content, chatID: message.chatID)
             return MessagePresentation(
                 id: message.id,
                 author: author,
@@ -91,14 +93,15 @@ extension HausStore {
                 attachments: message.attachments.map(attachmentPresentation),
                 sequence: message.sequence,
                 inlineReply: message.reply.flatMap { reply in
-                    replyReferencePresentation(reply.parent)
+                    isDecisionReply ? decisionReplyParent(reply.parent, page: page) : replyReferencePresentation(reply.parent)
                 },
                 claim: message.claim.map(claimPresentation),
                 reactions: reactionPresentations(message.reactions),
                 richBlocks: parsed.richBlocks,
                 visualBody: parsed.visuals,
                 cause: message.cause.flatMap(MessageCausePresentation.init),
-                tasks: tasksByOrigin[message.id] ?? []
+                tasks: tasksByOrigin[message.id] ?? [],
+                decision: message.body?.decision.map { decisionCard($0, page: page) }
             )
         }
     }
@@ -134,7 +137,7 @@ extension HausStore {
         }
     }
 
-    private func attachmentPresentation(_ attachment: AttachmentMetadata) -> MessageAttachmentPresentation {
+    func attachmentPresentation(_ attachment: AttachmentMetadata) -> MessageAttachmentPresentation {
         MessageAttachmentPresentation(
             id: attachment.id,
             filename: attachment.filename,

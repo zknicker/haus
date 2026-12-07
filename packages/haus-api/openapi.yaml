@@ -799,6 +799,51 @@ paths:
                 $ref: '#/components/schemas/AgentMessageFollowResponse'
         default:
           $ref: '#/components/responses/AgentError'
+  /api/agent/decisions:
+    post:
+      operationId: createAgentDecision
+      tags: [Agent CLI]
+      summary: Ask one named person to decide something, as a Decision message in the target.
+      description: >-
+        The addressee is one human Server member who can read the target. Only they answer; the
+        answer arrives as an inline reply to the Decision message. Refused `INVALID_TARGET`,
+        `DECISION_ADDRESSEE_NOT_FOUND`, `INVALID_ARG`, `TARGET_READ_ONLY`, or
+        `DECISION_IDEMPOTENCY_CONFLICT`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentDecisionCreateRequest'
+      responses:
+        '200':
+          description: The posted Decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentDecisionCreateResponse'
+        default:
+          $ref: '#/components/responses/AgentError'
+  /api/agent/decisions/withdraw:
+    post:
+      operationId: withdrawAgentDecision
+      tags: [Agent CLI]
+      summary: Withdraw one of the caller's own open Decisions; nothing is posted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentDecisionWithdrawRequest'
+      responses:
+        '200':
+          description: The withdrawn Decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentDecisionWithdrawResponse'
+        default:
+          $ref: '#/components/responses/AgentError'
   /api/agent/server:
     get:
       operationId: getAgentServerInfo
@@ -3735,6 +3780,13 @@ components:
           maxLength: 280
         createdAt:
           $ref: '#/components/schemas/Timestamp'
+        decision:
+          description: Present when the referenced Message is a Decision.
+          type: object
+          additionalProperties: false
+          required: [question]
+          properties:
+            question: { type: string, minLength: 1, maxLength: 80, pattern: '^[^\r\n]+$' }
     ChatMessageReply:
       type: object
       additionalProperties: false
@@ -3782,7 +3834,7 @@ components:
           type: string
         body_kind:
           type: string
-          enum: [text, agent-created]
+          enum: [text, agent-created, decision, decision-reply]
         attachments:
           type: array
           items:
@@ -3808,6 +3860,10 @@ components:
         agent_created:
           oneOf:
             - $ref: '#/components/schemas/MessageAgentCreated'
+            - type: 'null'
+        decision:
+          oneOf:
+            - $ref: '#/components/schemas/MessageDecision'
             - type: 'null'
         reactions:
           type: array
@@ -3863,6 +3919,180 @@ components:
           type: [string, 'null']
         retired:
           type: boolean
+    MessageDecision:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - status
+        - addressee_handle
+        - question
+        - evidence
+        - options
+        - recommended_index
+        - due_at
+        - close_reason
+        - answer_option_index
+      properties:
+        id:
+          type: string
+          minLength: 1
+        status:
+          $ref: '#/components/schemas/DecisionStatus'
+        addressee_handle:
+          type: [string, 'null']
+        question:
+          type: string
+          minLength: 1
+          maxLength: 80
+        evidence:
+          type: string
+          minLength: 1
+          maxLength: 280
+        options:
+          $ref: '#/components/schemas/DecisionOptions'
+        recommended_index:
+          type: integer
+          minimum: 0
+          maximum: 3
+        due_at:
+          description: A label only; nothing happens when it passes.
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+        close_reason:
+          description: Set exactly when `status` is `closed`.
+          oneOf:
+            - $ref: '#/components/schemas/DecisionCloseReason'
+            - type: 'null'
+        answer_option_index:
+          description: The chosen option when answered by option; null for a free answer or no answer.
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 3
+    DecisionStatus:
+      type: string
+      enum: [open, answered, withdrawn, closed]
+    DecisionCloseReason:
+      type: string
+      enum: [addressee_left, asker_retired, source_closed]
+    DecisionOptions:
+      description: Two to four distinct one-line labels.
+      type: array
+      minItems: 2
+      maxItems: 4
+      uniqueItems: true
+      items:
+        type: string
+        minLength: 1
+        maxLength: 40
+        pattern: '^[^\r\n]+$'
+    Decision:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - status
+        - chatId
+        - messageId
+        - askerAgentId
+        - addresseeUserId
+        - question
+        - evidence
+        - options
+        - recommendedIndex
+        - dueAt
+        - createdAt
+      properties:
+        id: { type: string, minLength: 1 }
+        status:
+          $ref: '#/components/schemas/DecisionStatus'
+        chatId: { type: string, minLength: 1 }
+        messageId: { type: string, minLength: 1 }
+        askerAgentId: { type: string, minLength: 1 }
+        addresseeUserId: { type: string, minLength: 1 }
+        question: { type: string, minLength: 1, maxLength: 80 }
+        evidence: { type: string, minLength: 1, maxLength: 280 }
+        options:
+          $ref: '#/components/schemas/DecisionOptions'
+        recommendedIndex: { type: integer, minimum: 0, maximum: 3 }
+        dueAt:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+        createdAt:
+          $ref: '#/components/schemas/Timestamp'
+        closedAt:
+          description: Present on every status except `open`.
+          $ref: '#/components/schemas/Timestamp'
+        closeReason:
+          description: Present exactly when `status` is `closed`.
+          $ref: '#/components/schemas/DecisionCloseReason'
+        answerMessageId:
+          description: The answer reply; present exactly when `status` is `answered`.
+          type: string
+          minLength: 1
+        answerOptionIndex:
+          description: Present when `answered`; null for a free answer.
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 3
+    AgentDecisionCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [target, addresseeHandle, question, evidence, options, recommendedIndex, nonce]
+      properties:
+        target: { type: string, minLength: 1, maxLength: 200 }
+        addresseeHandle:
+          type: string
+          minLength: 1
+          description: The handle of one human Server member who can read the target.
+        question: { type: string, minLength: 1, maxLength: 80, pattern: '^[^\r\n]+$' }
+        evidence: { type: string, minLength: 1, maxLength: 280 }
+        options:
+          $ref: '#/components/schemas/DecisionOptions'
+        recommendedIndex:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: Zero-based index into `options`.
+        dueAt:
+          $ref: '#/components/schemas/Timestamp'
+        attachmentIds:
+          description: Uploaded images shown with the Decision.
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          items: { type: string, minLength: 1 }
+        replyToMessageId: { type: string, minLength: 1, maxLength: 200 }
+        nonce: { type: string, minLength: 1, maxLength: 128 }
+    AgentDecisionCreateResponse:
+      type: object
+      additionalProperties: false
+      required: [addresseeHandle, chatId, decision, idempotent, messageId, sequence, target]
+      properties:
+        addresseeHandle: { type: string, minLength: 1 }
+        chatId: { type: string, minLength: 1 }
+        decision:
+          $ref: '#/components/schemas/Decision'
+        idempotent: { type: boolean }
+        messageId: { type: string, minLength: 1 }
+        sequence: { type: integer, minimum: 1 }
+        target: { type: string, minLength: 1 }
+    AgentDecisionWithdrawRequest:
+      type: object
+      additionalProperties: false
+      required: [messageId]
+      properties:
+        messageId: { type: string, minLength: 1, maxLength: 200 }
+    AgentDecisionWithdrawResponse:
+      type: object
+      additionalProperties: false
+      required: [decision, target]
+      properties:
+        decision:
+          $ref: '#/components/schemas/Decision'
+        target: { type: string, minLength: 1 }
     MessageClaim:
       type: object
       additionalProperties: false

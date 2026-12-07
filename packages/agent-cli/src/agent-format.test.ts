@@ -140,3 +140,51 @@ test("read and check lines print explicit UTC and a human sender's saved zone", 
         '[target=#general msg=1a2b3c4d time=2026-09-03 12:00:00 UTC type=agent] orbit:'
     );
 });
+
+const openDecision = {
+    addressee_handle: 'ada',
+    answer_option_index: null,
+    close_reason: null,
+    due_at: null,
+    evidence: 'Friday ships without the reshot photos.',
+    id: 'dcs_1234567890abcdef',
+    options: ['Friday', 'Monday'],
+    question: 'Launch Friday or Monday?',
+    recommended_index: 1,
+    status: 'open' as const,
+};
+
+test('a Decision Message carries its state, its outcome once closed, and who decides', () => {
+    const asked = (decision: Partial<typeof openDecision> | object) =>
+        message({ body_kind: 'decision', decision: { ...openDecision, ...decision } });
+
+    expect(formatHistoryLine(asked({}))).toEndWith('[decision status=open to=@ada]');
+    expect(formatDeliveryEnvelope('#shop', asked({}))).toEndWith('[decision status=open to=@ada]');
+    expect(formatHistoryLine(asked({ answer_option_index: 1, status: 'answered' }))).toEndWith(
+        '[decision status=answered option=2 to=@ada]'
+    );
+    expect(formatHistoryLine(asked({ status: 'answered' }))).toEndWith(
+        '[decision status=answered text to=@ada]'
+    );
+    expect(formatHistoryLine(asked({ status: 'withdrawn' }))).toEndWith(
+        '[decision status=withdrawn to=@ada]'
+    );
+    expect(
+        formatHistoryLine(asked({ close_reason: 'addressee_left', status: 'closed' }))
+    ).toEndWith('[decision status=closed reason=addressee_left to=@ada]');
+    expect(formatHistoryLine(asked({ addressee_handle: null }))).toEndWith(
+        '[decision status=open to=-]'
+    );
+});
+
+test('an answer to a Decision reads as one, before any reactions', () => {
+    const answer = message({
+        body_kind: 'decision-reply',
+        content: 'Monday',
+        reactions: [{ actors: [blippy], emoji: '👍' }],
+        sender: { description: null, handle: 'ada', type: 'human' },
+    });
+    expect(formatHistoryLine(answer)).toEndWith(
+        'ada: Monday [decision answer] [reactions: 👍 @blippy]'
+    );
+});

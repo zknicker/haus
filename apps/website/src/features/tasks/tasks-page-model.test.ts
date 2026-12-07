@@ -85,11 +85,11 @@ test('a row ages in the largest whole unit', () => {
 
 test('active views group by activity in a fixed order and drop empty groups', () => {
     const tasks = [
-        { activity: 'idle', id: 'a', needsYou: false },
-        { activity: 'failed', id: 'b', needsYou: false },
-        { activity: 'idle', id: 'c', needsYou: true },
-        { activity: 'working', id: 'd', needsYou: false },
-        { activity: 'idle', id: 'e', needsYou: false },
+        { activity: 'idle', id: 'a' },
+        { activity: 'failed', id: 'b' },
+        { activity: 'idle', id: 'c' },
+        { activity: 'working', id: 'd' },
+        { activity: 'idle', id: 'e' },
     ] as unknown as Task[];
     const groups = groupTasks(tasks, 'all').map((group) => [
         group.id,
@@ -97,8 +97,7 @@ test('active views group by activity in a fixed order and drop empty groups', ()
     ]);
     expect(groups).toEqual([
         ['working', ['d']],
-        ['needs-you', ['c']],
-        ['idle', ['a', 'e']],
+        ['idle', ['a', 'c', 'e']],
         ['failed', ['b']],
     ]);
     expect(groupTasks([], 'mine')).toEqual([]);
@@ -106,8 +105,8 @@ test('active views group by activity in a fixed order and drop empty groups', ()
 
 test('Archived is one group whatever the activity, and absent when empty', () => {
     const tasks = [
-        { activity: 'failed', id: 'a', needsYou: false },
-        { activity: 'idle', id: 'b', needsYou: true },
+        { activity: 'failed', id: 'a' },
+        { activity: 'idle', id: 'b' },
     ] as unknown as Task[];
     expect(groupTasks(tasks, 'archived')).toEqual([{ id: 'archived', tasks }]);
     expect(groupTasks([], 'archived')).toEqual([]);
@@ -149,7 +148,6 @@ test('Captain, Machine, Model and Status filters read from the URL and narrow th
             computerId: 'cmp_1',
             id: 'a',
             model: 'm1',
-            needsYou: false,
         },
         {
             activity: 'idle',
@@ -157,7 +155,6 @@ test('Captain, Machine, Model and Status filters read from the URL and narrow th
             computerId: 'cmp_2',
             id: 'b',
             model: 'm2',
-            needsYou: true,
         },
     ] as unknown as Task[];
     const ids = (query: string) =>
@@ -166,6 +163,6 @@ test('Captain, Machine, Model and Status filters read from the URL and narrow th
     expect(ids('captain=agt_a')).toEqual(['a']);
     expect(ids('machine=cmp_2')).toEqual(['b']);
     expect(ids('model=m1')).toEqual(['a']);
-    expect(ids('status=needs-you')).toEqual(['b']);
-    expect(ids('status=idle')).toEqual([]);
+    expect(ids('status=failed')).toEqual([]);
+    expect(ids('status=idle')).toEqual(['b']);
 });

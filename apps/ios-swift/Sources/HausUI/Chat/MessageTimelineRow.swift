@@ -109,7 +109,14 @@ struct MessageTimelineRow: View {
             heights: visualHeights,
             topPadding: message.prose.isEmpty ? 0 : 3
         )
-        if !message.attachments.isEmpty {
+        if let decision = message.decision {
+            MessageDecisionCard(card: decision) {
+                if !message.attachments.isEmpty {
+                    attachmentGroup
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: frameAlignment)
+        } else if !message.attachments.isEmpty {
             MessageAttachmentGroup(
                 attachments: message.attachments,
                 isPending: message.isPending,
@@ -132,6 +139,16 @@ struct MessageTimelineRow: View {
         if !message.tasks.isEmpty {
             TaskPreviewStack(tasks: message.tasks)
         }
+    }
+
+    /// A Decision's media, inside its card.
+    private var attachmentGroup: some View {
+        MessageAttachmentGroup(
+            attachments: message.attachments,
+            preview: $attachmentPreview,
+            tiles: attachmentTiles,
+            onOpen: onOpenAttachment
+        )
     }
 
     /// Whether anything the message itself says sits above the cards below it.

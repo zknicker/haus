@@ -44,8 +44,8 @@ extension EnvironmentValues {
     @Entry public var liveTaskDisc = LiveTaskDisc { _ in nil }
 }
 
-/// A Task's disc: a half-filled ring while it works, an accent ring with a dot
-/// while it needs you, a critical ring after a failed turn, a plain ring while
+/// A Task's disc: a half-filled ring while it works, a critical ring after a
+/// failed turn, a plain ring while
 /// it idles or waits, and a closed disc once archived.
 ///
 /// Geometry is `TaskStatusDisc`'s 16pt viewBox scaled by `size`.
@@ -71,11 +71,6 @@ struct TaskActivityDisc: View {
                     .stroke(tint, style: StrokeStyle(lineWidth: 4 * unit, lineCap: .butt))
                     .frame(width: 4 * unit, height: 4 * unit)
                     .rotationEffect(.degrees(-90))
-            case .active(.needsYou):
-                ring
-                Circle()
-                    .fill(tint)
-                    .frame(width: 4.5 * unit, height: 4.5 * unit)
             case .active(.failed), .active(.waiting), .active(.idle), .active(nil):
                 ring
             }
@@ -86,13 +81,12 @@ struct TaskActivityDisc: View {
 
     private var unit: CGFloat { size / 16 }
 
-    /// The web App's activity chip colors: accent while working, warning
-    /// while it needs you, danger after a failure, muted otherwise.
+    /// The web App's activity chip colors: accent while working, danger
+    /// after a failure, muted otherwise.
     private var tint: Color {
         switch state {
         case .archived: HausPlatformColor.faintInk
         case .active(.working): HausPlatformColor.accentInk
-        case .active(.needsYou): HausPlatformColor.caution
         case .active(.failed): HausPlatformColor.critical
         case .active(.waiting), .active(.idle), .active(nil): HausPlatformColor.mutedInk
         }

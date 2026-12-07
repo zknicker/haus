@@ -65,23 +65,17 @@ export function useOpenTaskRow(serverId: string, taskId: string) {
         { serverId },
         { ...queryPolicy.syncedSnapshot, select: selectTask }
     ).data;
-    const viewer = useViewer(serverId);
     const chatId = task?.chatId ?? null;
     const selectUnread = React.useCallback(
         (list: ChatUnreadPreviewList) =>
-            taskUnread(
-                list.previews.find((preview) => preview.chatId === chatId),
-                viewer.viewerUserId
-            ),
-        [chatId, viewer.viewerUserId]
+            taskUnread(list.previews.find((preview) => preview.chatId === chatId)),
+        [chatId]
     );
     const unread = hausTrpc.chat.unreadPreviews.useQuery(
         { serverId },
         { ...queryPolicy.syncedSnapshot, select: selectUnread }
     ).data;
-    return task
-        ? openTaskRow({ task, unread: unread ?? { mentionsViewer: false, unreadCount: 0 } })
-        : undefined;
+    return task ? openTaskRow({ task, unread: unread ?? { unreadCount: 0 } }) : undefined;
 }
 
 export function useViewer(serverId: string) {

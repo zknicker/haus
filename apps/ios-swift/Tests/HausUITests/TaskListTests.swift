@@ -6,19 +6,18 @@ import Testing
 struct TaskListTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test func activeListsGroupByActivityWithTheTasksThatNeedYouFirst() {
+    @Test func activeListsGroupByActivityWorkingFirst() {
         let tasks = [
             task("idle", activity: .idle),
             task("working", activity: .working),
-            task("needs", activity: .waiting, needsYou: true),
             task("failed", activity: .failed),
             task("waiting", activity: .waiting),
         ]
 
         let sections = TaskListSections.sections(tasks, view: .all)
 
-        #expect(sections.map(\.title) == ["Needs you", "Working", "Waiting", "Failed", "Idle"])
-        #expect(sections.map { $0.tasks.map(\.id) } == [["needs"], ["working"], ["waiting"], ["failed"], ["idle"]])
+        #expect(sections.map(\.title) == ["Working", "Waiting", "Failed", "Idle"])
+        #expect(sections.map { $0.tasks.map(\.id) } == [["working"], ["waiting"], ["failed"], ["idle"]])
     }
 
     @Test func rowsRunNewestFirstLikeTheWebTasksPage() {
@@ -80,7 +79,7 @@ struct TaskListTests {
     @Test func aDiscSaysArchivedOrTheActivity() {
         #expect(TaskDiscState(task("a", archivedHoursAgo: 1)).label == "Archived")
         #expect(TaskDiscState(task("w", activity: .working)).label == "Working")
-        #expect(TaskDiscState(task("n", activity: .idle, needsYou: true)).label == "Needs you")
+        #expect(TaskDiscState(task("n", activity: .waiting)).label == "Waiting")
         #expect(TaskDiscState(isArchived: false, status: nil).label == "Active")
     }
 
@@ -89,7 +88,6 @@ struct TaskListTests {
         hoursAgo: Double = 1,
         archivedHoursAgo: Double? = nil,
         activity: TaskActivity = .idle,
-        needsYou: Bool = false,
         followed: Bool = false,
         createdBy: TaskActor = .user(userID: "user_me")
     ) -> TaskRecord {
@@ -99,7 +97,6 @@ struct TaskListTests {
             shortID: "k3mq7xta",
             title: id,
             activity: activity,
-            needsYou: needsYou,
             followed: followed,
             archivedAt: archivedHoursAgo.map { now.addingTimeInterval(-$0 * 3_600) },
             computerID: "cmp_1",

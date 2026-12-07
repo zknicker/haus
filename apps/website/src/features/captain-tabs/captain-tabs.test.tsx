@@ -23,7 +23,6 @@ test('a Task tab previews its status, Machine and model', () => {
             task={{
                 activity: 'working',
                 archivedAt: null,
-                needsYou: false,
                 title: 'Apply Michelle listing price',
             }}
         />
@@ -42,7 +41,6 @@ test('an archived Task tab says so in place of its activity', () => {
             task={{
                 activity: 'idle',
                 archivedAt: '2026-11-29T12:00:00.000Z',
-                needsYou: false,
                 title: 'Write the notes',
             }}
         />

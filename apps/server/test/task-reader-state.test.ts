@@ -30,18 +30,14 @@ beforeAll(async () => {
     });
 });
 
-test('a Task needs only the person it asked, and reads Waiting for everyone', async () => {
+test('a Task that @mentions a person reads Idle for everyone, and the person it mentioned follows it', async () => {
     const crew = await startCrew('Pick the launch date.');
     const runId = await takeQueuedTurn(crew);
     await post(crew, runId, '@bex Tuesday or Thursday?');
-    expect(await readTask(crew)).toMatchObject({
-        activity: 'waiting',
-        followed: false,
-        needsYou: false,
-    });
-    const asked = { activity: 'waiting', followed: true, needsYou: true };
-    expect(await readAsBex(crew.id)).toMatchObject(asked);
-    expect(await listAsBex(crew.id)).toMatchObject(asked);
+    expect(await readTask(crew)).toMatchObject({ activity: 'idle', followed: false });
+    const mentioned = { activity: 'idle', followed: true };
+    expect(await readAsBex(crew.id)).toMatchObject(mentioned);
+    expect(await listAsBex(crew.id)).toMatchObject(mentioned);
     await fixture.owner.trpc.chat.send.mutate({
         chatId: crew.chatId,
         content: 'Thursday.',
@@ -49,7 +45,6 @@ test('a Task needs only the person it asked, and reads Waiting for everyone', as
         serverId: fixture.serverId,
     });
     expect((await readTask(crew)).followed).toBe(true);
-    expect((await readAsBex(crew.id)).needsYou).toBe(false);
 });
 
 test('a filed Task is followed by the person who filed it', async () => {
@@ -58,7 +53,7 @@ test('a filed Task is followed by the person who filed it', async () => {
         serverId: fixture.serverId,
         title: 'Audit the billing exports',
     });
-    expect(task).toMatchObject({ followed: true, needsYou: false });
+    expect(task.followed).toBe(true);
     expect((await readAsBex(task.id)).followed).toBe(false);
     expect((await listAsBex(task.id))?.followed).toBe(false);
 });

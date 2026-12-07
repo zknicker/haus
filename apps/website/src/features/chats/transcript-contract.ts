@@ -2,6 +2,7 @@ import type {
     ChatMessage,
     DriveCitation,
     ImageGeneration,
+    MessageBody,
     MessageCause,
     TaskLink,
     TaskPreview,
@@ -75,6 +76,8 @@ export interface TranscriptMessageReaction {
 
 export interface TranscriptMessage {
     actor?: TranscriptActor | null;
+    /** The typed body the Server projected onto this Message, such as a Decision. */
+    body?: MessageBody;
     /**
      * The automation fire this message answers. A fire writes no transcript
      * row of its own, so this is what the cause line renders from.

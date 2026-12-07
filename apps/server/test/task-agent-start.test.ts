@@ -101,7 +101,6 @@ describe('a Captain starts crew', () => {
             captainId: fixture.orbitAgentId,
             computerId: fixture.computerId,
             model: 'gpt-5.6-sol',
-            needsYou: false,
             origin: { chatId: fixture.channelId, messageId: origin.message.id },
             projectId: fixture.channelId,
             title: 'Rotate the signing key',

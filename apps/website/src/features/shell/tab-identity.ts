@@ -21,7 +21,10 @@ export type TabMark =
     | { kind: 'avatar'; name: string; src: string | null }
     | { kind: 'channel'; color: string | null; icon: string | null }
     | { kind: 'favicon'; loading: boolean; url: string | null }
-    | { kind: 'glyph'; glyph: 'artifact' | 'files' | 'home' | 'newTab' | 'task' | AppSection }
+    | {
+          kind: 'glyph';
+          glyph: 'artifact' | 'files' | 'home' | 'inbox' | 'newTab' | 'task' | AppSection;
+      }
     | { kind: 'none' };
 
 /** What a location shows, before any record is looked up. */
@@ -38,6 +41,7 @@ export type TabPage =
     | { kind: 'captain'; agentId: string }
     | { kind: 'files'; chatId: string }
     | { kind: 'home' }
+    | { kind: 'inbox' }
     | { code: string; kind: 'issue' }
     | { kind: 'newTab' }
     | { kind: 'section'; section: AppSection }
@@ -66,8 +70,11 @@ export function parseTabPage(location: TabLocation): TabPage {
     const segments = pathname.split('/').map(decodeSegment);
     const slug = segments[2] ?? '';
     const [section = '', first = '', second = ''] = segments.slice(3);
-    if ((section === '' && segments.length <= 4) || section === 'inbox') {
+    if (section === '' && segments.length <= 4) {
         return { kind: 'home' };
+    }
+    if (section === 'inbox') {
+        return { kind: 'inbox' };
     }
     const idPage = first && Object.hasOwn(idPages, section) ? idPages[section as IdSection] : null;
     if (idPage && first) {
@@ -160,11 +167,13 @@ export function resolveTabIdentity(page: TabPage, records: TabIdentityRecords): 
 }
 
 function glyphIdentity(
-    page: Extract<TabPage, { kind: 'home' | 'newTab' | 'section' }>
+    page: Extract<TabPage, { kind: 'home' | 'inbox' | 'newTab' | 'section' }>
 ): TabIdentity {
     switch (page.kind) {
         case 'home':
             return { label: 'Home', mark: { kind: 'glyph', glyph: 'home' }, place: null };
+        case 'inbox':
+            return { label: 'Inbox', mark: { kind: 'glyph', glyph: 'inbox' }, place: null };
         case 'newTab':
             return fixedIdentities.newTab;
         case 'section':

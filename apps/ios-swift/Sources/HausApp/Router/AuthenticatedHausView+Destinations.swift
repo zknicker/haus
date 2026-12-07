@@ -34,6 +34,10 @@ extension AuthenticatedHausView {
             settingsDestination(settings)
         case .newTask:
             newTaskScreen
+        case .inbox:
+            inboxDestination
+        case .decision(let decisionID):
+            decisionDestination(decisionID)
         }
     }
 

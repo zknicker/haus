@@ -15,7 +15,7 @@ import {
 import { holdDriveFolder } from '../drive/turn-sync.ts';
 import { createKeyedQueue } from '../keyed-queue.ts';
 import { isRecord, recoverLedger, withParsed } from './handler-recovery.ts';
-import { cancelledBeforeStart, executeInvocation } from './handler-run.ts';
+import { cancelledBeforeStart, executeInvocation, failedBeforeStart } from './handler-run.ts';
 import { type AcceptedRecord, createLedger, finishedRecord } from './ledger.ts';
 import { createOfflineHold } from './offline-hold.ts';
 import type { InvocationHandler, InvocationHandlerInput } from './operation.ts';
@@ -32,6 +32,8 @@ interface ActiveInvocation {
 }
 
 const archivedText = 'This session was archived, so nothing ran.';
+const ledgerFailureText =
+    'The machine could not record this command in its local ledger, so nothing ran.';
 
 export async function createInvocationHandler(input: InvocationHandlerInput) {
     const ledger = createLedger(input.agentsRoot);
@@ -112,6 +114,7 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
         } catch (error) {
             active.delete(record.invocationId);
             console.error('Invocation was not accepted.', error);
+            input.send(failedBeforeStart(command.invocationId, ledgerFailureText));
             return null;
         }
         agentByInvocation.set(record.invocationId, record.agentId);
@@ -191,6 +194,7 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
     async function archive(command: SessionArchiveCommand) {
         await fences.archive(command.agentId, command.generation);
         await stopSessions(command.agentId, command.generation);
+        await input.releaseBrowser?.(command.agentId);
         const kept = (await input.releaseWorktrees?.(command.agentId, command.generation)) ?? [];
         for (const path of kept) {
             console.warn(`Kept ${path} for archived ${command.agentId}: it has unpushed work.`);

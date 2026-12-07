@@ -56,14 +56,15 @@ test('a Captain’s message after a failed turn reads Working once the backoff p
     expect((await readTask(crew)).activity).toBe('working');
 });
 
-test('a Task that asked a person before its turn failed waits on them', async () => {
+test('a Task whose newest message @mentions a person reads Idle, and Failed after a failed turn', async () => {
     const crew = await startCrew('Pick the launch date.');
     const runId = await takeQueuedTurn(crew);
     await post(crew, runId, '@ada Tuesday or Thursday?');
+    expect((await readTask(crew)).activity).toBe('idle');
     await fail(crew, { retryAfter: '5 minutes' });
-    expect(await readTask(crew)).toMatchObject({ activity: 'waiting', needsYou: true });
+    expect((await readTask(crew)).activity).toBe('failed');
     await fail(crew, { retryAfter: '-1 minute' });
-    expect(await readTask(crew)).toMatchObject({ activity: 'waiting', needsYou: true });
+    expect((await readTask(crew)).activity).toBe('failed');
 });
 
 async function fail(crew: Crew, hold: { paused?: boolean; retryAfter: string | null }) {

@@ -8,6 +8,7 @@ import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
 export const taskReplyPreviewSchema = z
     .object({
         authorAgentId: idSchema.nullable(),
+        authorLabel: z.string().min(1).optional(),
         authorUserId: idSchema.nullable(),
         content: z.string(),
         createdAt: timestampSchema,

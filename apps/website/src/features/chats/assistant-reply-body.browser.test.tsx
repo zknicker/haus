@@ -16,13 +16,24 @@ const proCss = readFileSync(
 );
 const themeCss = readFileSync(new URL('../../styles/default-theme.css', import.meta.url), 'utf8');
 const chatCss = readFileSync(new URL('./chat.css', import.meta.url), 'utf8');
+const pages = new Map<string, string>();
+// Chrome 158 crashes on a sandboxed srcdoc iframe in an about:blank page, so pages load from a real origin.
+const origin = Bun.serve({
+    fetch: (request) =>
+        new Response(pages.get(new URL(request.url).pathname) ?? '', {
+            headers: { 'content-type': 'text/html' },
+        }),
+    hostname: '127.0.0.1',
+    port: 0,
+});
 let browser: Browser;
 
 beforeAll(async () => {
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({ channel: 'chrome', headless: true });
 });
 afterAll(async () => {
     await browser.close();
+    await origin.stop();
 });
 
 for (const list of ['- One\n- Two', '1. One\n2. Two']) {
@@ -198,13 +209,18 @@ async function renderReply(content: string, attachments?: ReactNode) {
         </TranscriptRenderProvider>
     );
     const page = await browser.newPage();
-    await page.setContent(`<style>
+    const path = `/${pages.size}`;
+    pages.set(
+        path,
+        `<style>
         @layer theme, base, components, utilities;
         @layer base { * { margin: 0; box-sizing: border-box; } }
         ${proCss}
         ${themeCss}
         ${chatCss}
         :root { --spacing: 4px; }
-    </style>${markup}`);
+    </style>${markup}`
+    );
+    await page.goto(new URL(path, origin.url).href);
     return page;
 }

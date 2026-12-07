@@ -14,6 +14,7 @@ import { registerAgentChannelRoutes } from './channel-routes.ts';
 import { registerAgentClaimRoutes } from './claim-routes.ts';
 import { registerAgentComputerRoutes } from './computer-routes.ts';
 import { registerAgentConnectionRoutes } from './connection-routes.ts';
+import { registerAgentDecisionRoutes } from './decision-routes.ts';
 import { readAgentServerDirectory } from './directory.ts';
 import { registerAgentDispatchIds } from './dispatch-hooks.ts';
 import { registerAgentImageGenerationRoutes } from './image-generation-routes.ts';
@@ -109,6 +110,11 @@ export function registerAgentApiRoutes(
     registerAgentChannelRoutes(app, { db: options.db });
     registerAgentComputerRoutes(app, { computers: options.computers, db: options.db });
     registerAgentConnectionRoutes(app, options.db);
+    registerAgentDecisionRoutes(app, {
+        agentDelivery: options.agentDelivery,
+        db: options.db,
+        postCommitWork: options.postCommitWork,
+    });
     registerAgentImageGenerationRoutes(app, {
         db: options.db,
         imageGeneration: options.imageGeneration,

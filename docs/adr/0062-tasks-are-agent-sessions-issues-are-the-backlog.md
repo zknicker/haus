@@ -27,6 +27,8 @@ order below builds it. Supersedes [ADR 0056](0056-agents-run-quiet-workers-anywh
 [ADR 0060](0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md). The contracts are
 [specs/tasks.md](../../specs/tasks.md) and [specs/issues.md](../../specs/issues.md).
 
+Amended 2026-12-01 by [ADR 0066](0066-decisions-are-what-needs-you.md): Needs you and person-waiting are removed.
+
 ## Context
 
 A Haus Task today is three things at once. It is a place (a `task` Chat under its Project,

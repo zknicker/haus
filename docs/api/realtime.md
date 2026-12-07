@@ -34,6 +34,7 @@ ids and small facts, never rows.
 | `chat.onRead` (reader only) | `useChatReadStream` | Invalidate `chat.list` unless the settled list already shows zero; a Task read refreshes the Task's reads; any read that moves a list invalidates `chat.unreadPreviews` |
 | `chat.onLifecycle` | `useChatLifecycleStream` | Invalidate `chat.list`, `chat.listArchived`, `chat.get`, `agent.chats`, `chat.unreadPreviews`; `deleted` runs the Chat-loss purge |
 | `claim.onChanged` | `useClaimChangeStream` | Invalidate the claim Message's entity and `claim.list` |
+| `decision.onChanged` (Chat viewers, and always the addressee) | `useDecisionChangedStream` | Invalidate the Decision Message's entity; for the addressee, `decision.listOpen` |
 | `taskLabel.onUpdated` | `useTaskLabelStream` | Abort the Server's in-flight tail reads, then refetch its transcript lists and entities carrying the label; invalidate `taskLabel.list`, `claim.list` |
 | `task.onCreated` | `useTaskCreatedStream` | `task.list`, `task.listActive`, and the origin Channel's loaded pages so the new preview shows |
 | `task.onUpdated` | `useTaskUpdatedStream` | The Task's reads, `task.list`, `task.listActive` |

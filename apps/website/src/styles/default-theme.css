@@ -5247,6 +5247,92 @@
         box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 22%, transparent);
     }
 
+    /*
+     * A Decision card, in a chat and in the Inbox, leads with its question one
+     * step above body text and bold, so both surfaces read as the same object.
+     */
+    .decision-card .card__title {
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+        font-weight: 600;
+    }
+
+    .decision-card > .card__header {
+        gap: calc(var(--spacing) * 1);
+    }
+
+    .decision-card > .card__content {
+        gap: calc(var(--spacing) * 3);
+    }
+
+    /* The Inbox card holds its Captain band a hairline inside the card edge; body rows keep the stock inset. */
+    .card.decision-card--banded {
+        --decision-card-inset: calc(var(--spacing) * 1);
+        padding: var(--decision-card-inset);
+        padding-block-end: calc(var(--spacing) * 4);
+    }
+
+    .decision-card--banded > .card__header {
+        flex-direction: row;
+        align-items: center;
+        gap: calc(var(--spacing) * 2.5);
+        padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+        border-radius: calc(min(32px, var(--radius-3xl)) - var(--decision-card-inset));
+        background-color: var(--default);
+    }
+
+    /* Each Captain's band keeps one tint, so a stack of asks reads by who asked. */
+    .decision-card--banded > .card__header[data-tint="accent"] {
+        background-color: var(--accent-soft);
+    }
+
+    .decision-card--banded > .card__header[data-tint="success"] {
+        background-color: var(--success-soft);
+    }
+
+    .decision-card--banded > .card__content,
+    .decision-card--banded > .card__footer {
+        padding-inline: calc(var(--spacing) * 4 - var(--decision-card-inset));
+    }
+
+    /* An option's key number sits the button's own inset from its edge, matching the label's end. */
+    .decision-card .button > .kbd--light {
+        padding-inline-start: 0;
+    }
+
+    .decision-card--banded > .card__footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: calc(var(--spacing) * 3);
+    }
+
+    /*
+     * Someone other than the addressee reads a Decision's options as text, not
+     * a listbox (no tab stop for nothing to press), so the rows borrow the
+     * dense `.list-box` / `.list-box-item` box to line up with the answerable list.
+     */
+    .decision-options {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-dense);
+        padding: var(--spacing-dense);
+    }
+
+    .decision-options > li {
+        display: flex;
+        min-height: calc(var(--spacing-dense) * 9);
+        align-items: center;
+        gap: calc(var(--spacing-dense) * 3);
+        padding: calc(var(--spacing-dense) * 1.5) calc(var(--spacing-dense) * 2);
+    }
+
+    /* A settled Decision is one compact line: an icon, then its outcome. */
+    .decision-line > .card__content {
+        gap: calc(var(--spacing) * 2.5);
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
+    }
+
     .issue-board {
         padding-block-end: calc(var(--spacing) * 4);
     }

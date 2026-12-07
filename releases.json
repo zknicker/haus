@@ -2895,5 +2895,49 @@
             "computer": "27.4.0",
             "agent": "18.9.0"
         }
+    },
+    {
+        "version": "31.15.0",
+        "date": "2026-12-04",
+        "targets": {
+            "server": "30.11.0",
+            "app": null,
+            "ios": { "version": "14.4.0", "buildNumber": 88 },
+            "computer": "27.5.0",
+            "agent": "18.10.0"
+        }
+    },
+    {
+        "version": "31.15.1",
+        "date": "2026-12-04",
+        "targets": {
+            "server": "30.11.1",
+            "app": null,
+            "ios": null,
+            "computer": null,
+            "agent": null
+        }
+    },
+    {
+        "version": "31.15.2",
+        "date": "2026-12-05",
+        "targets": {
+            "server": "30.11.2",
+            "app": null,
+            "ios": null,
+            "computer": null,
+            "agent": null
+        }
+    },
+    {
+        "version": "31.16.0",
+        "date": "2026-12-05",
+        "targets": {
+            "server": "30.12.0",
+            "app": null,
+            "ios": null,
+            "computer": "27.6.0",
+            "agent": "18.11.0"
+        }
     }
 ]

@@ -300,6 +300,12 @@ Queued channel messages are not withdrawn when an Agent claims their request.
 Message reads include bounded parent/root excerpts and identities. Content-free notices remain
 content-free. Reading a reply creates no seen coverage for intervening channel messages.
 
+A Decision answer ([decisions](decisions.md#human-api-and-inbox)) is an ordinary human inline
+reply to the Decision Message, so it reaches the asker as a queued `human` item through the rules
+above: the Captain in its Captain chat, the Task agent in its Task chat, and in a Channel the
+asker, who joined the reply chain by posting the Decision. There is no Decision item kind; withdraw and Server closes
+enqueue nothing.
+
 ## Visibility ledger (I3)
 
 Transport debt is the exact queued set in `agent_inbox`; delivery never advances a scalar
@@ -520,26 +526,30 @@ Built in step 3 (`apps/server/src/issues/issue-inbox.ts`):
 
 ### Crew finishes
 
-`crew_finish` is how a Captain hears its crew. Every crew Task turn that settles `completed` or
-`failed` queues one for the Task's Captain, whoever drove the turn; an interrupted turn queues
-nothing, because its successor settles instead. Identity `crew-finish:<taskId>:<runId>`, so one per
-Task turn. Like every other inbox item it is a notice, not the content: its typed attention
-(`crewFinishSchema` in `packages/haus-api/src/crew-finish.ts`) carries the Task's short id, title
-and linked Issue codes, and how the turn ended, read from the Task's activity when it settled:
-`finished`, `failed`, or `waiting` (the Task asked any person in its chat). The Captain
-reads what the Task did with `haus message read --target task:<shortId> --unread`
-([tasks.md](tasks.md#crew-finishes)). Built in `apps/server/src/tasks/crew-finish.ts`.
+`crew_finish` is how a Captain hears its crew. Every crew Task turn that settles `failed`, or
+settles `completed` after authoring at least one message in its chat during that run, queues one
+for the Task's Captain, whoever drove the turn; a completed turn with zero messages and an
+interrupted turn queue nothing. Identity `crew-finish:<taskId>:<runId>`, so one per Task turn. Its
+typed attention (`crewFinishSchema` in `packages/haus-api/src/crew-finish.ts`) carries the Task's
+short id, title, linked Issue codes, how the turn ended (`finished` or `failed`), `messageCount`,
+and a bounded non-consuming preview of the Task's latest message from that turn (up to 500 folded
+characters, with `latestMessageTruncated`). The preview never advances the Captain's read state on
+the Task chat: the Captain pulls full unread history with
+`haus message read --target task:<shortId> --unread` ([tasks.md](tasks.md#crew-finishes)). Built in
+`apps/server/src/tasks/crew-finish.ts`.
 
 - **Batched across the whole crew.** Every queued `crew_finish` for one Captain rides one run, up
   to 50; the rest wait for the next run.
 - A busy Captain gets `N crew Tasks ended a turn` in its notice, and the items on its next run.
-- The formatter (`packages/agent-prompt/src/inbox-crew-finish-format.ts`) prints one line per item
-  and its own guidance, so the standing prompt only names the read command:
+- The formatter (`packages/agent-prompt/src/inbox-crew-finish-format.ts`) prints one header line
+  per item plus an indented `(preview; still unread, full text: ...)` line when the Task posted,
+  then its guidance, so the standing prompt only names the read command:
 
   ```text
   2 crew Tasks ended a turn:
   [Haus crew task:k3mq7xta GEN-12 finished] Rotate the signing key
-  [Haus crew task:p2r8ndvw waiting] Audit the copy
+    latest: "Rotated the key and updated the vault." (preview; still unread, full text: haus message read --target task:k3mq7xta --unread)
+  [Haus crew task:p2r8ndvw failed] Audit the copy
   ```
 - Spends the automation chain and waits at the ceiling, as `drive_conflict` does.
 

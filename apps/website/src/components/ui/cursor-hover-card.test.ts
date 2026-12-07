@@ -27,6 +27,18 @@ test("keeps cursor-following motion inside HeroUI's viewport boundary", () => {
     ).toEqual({ x: 0, y: -108 });
 });
 
+test('opens below the pointer when the card does not fit above it', () => {
+    expect(
+        getCursorHoverOffset({
+            bounds: { height: 44, left: 40, top: 90, width: 44 },
+            clientX: 62,
+            clientY: 112,
+            surfaceBounds: { bottom: 434, left: 40, right: 600, top: 144 },
+            viewport: { height: 900, width: 1400 },
+        })
+    ).toEqual({ x: 37, y: -17 });
+});
+
 test('anchors the bottom-left corner against the actual positioned surface', () => {
     expect(
         getCursorHoverOffset({

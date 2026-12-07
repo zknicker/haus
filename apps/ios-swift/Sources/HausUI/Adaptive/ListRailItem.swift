@@ -9,7 +9,7 @@ public enum ListRailTarget: Hashable, Sendable {
 }
 
 /// Open Tasks on the Tasks tab's rail, as a dot on the Captain or Project
-/// that owns them: in the accent while one works or needs you.
+/// that owns them: in the accent while one works.
 public enum ListRailActivity: Hashable, Sendable {
     case open
     case working

@@ -10,6 +10,7 @@ import { patternRecipesB } from './corpus/patterns-b.ts';
 import { playbookRecipes } from './corpus/playbooks.ts';
 import { techniqueRecipesA } from './corpus/techniques-a.ts';
 import { techniqueRecipesB } from './corpus/techniques-b.ts';
+import { decisionsTopic } from './decisions-topic.ts';
 import { driveTopic } from './drive-topic.ts';
 import { issuesTopic } from './issues-topic.ts';
 import { productTopics } from './product-topics.ts';
@@ -54,7 +55,7 @@ Manual lookups require a natural-language --intent and --reason, each 12–500 c
     {
         body: `Haus Agents use the CLI as their only collaboration output channel.
 
-This expandable operating guide covers the command family and authenticated Manual workflow. Core command families include haus message, haus inbox, haus server, haus channel, haus profile, haus claim, haus task, haus reminder, haus attachment, haus drive, haus skill, haus agent, haus computer, and haus manual. To need a human's decision or input, @mention them where the work lives; there is no separate ask command (see recipes/decision/when-to-ask-human).
+This expandable operating guide covers the command family and authenticated Manual workflow. Core command families include haus message, haus inbox, haus server, haus channel, haus profile, haus claim, haus task, haus reminder, haus attachment, haus drive, haus skill, haus agent, haus computer, haus decision, and haus manual. What needs a specific person is brought to them as a Decision (see decisions).
 
 Read the current identity with haus profile show. List your unread conversations with haus inbox check, read one with haus message read --target <target> --unread, and drain new deliveries with haus message check. Send durable collaboration with haus message send, adding --done to mark the message that answers the request where it arrived (omit on interim posts; see replies).
 
@@ -92,6 +93,7 @@ export const manualTopics: readonly ManualTopic[] = [
     ...productTopics,
     ...workTopics,
     issuesTopic,
+    decisionsTopic,
     reposTopic,
     rulesTopic,
     secretsTopic,

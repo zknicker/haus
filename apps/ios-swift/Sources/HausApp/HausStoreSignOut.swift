@@ -23,7 +23,7 @@ extension HausStore {
         push.didSignOut()
         hasLiveServerState = false
         cancelLaunchSnapshotWrite()
-        await clearWidgetSnapshot()
+        await clearDecisionsSnapshot()
         await lifecycle.signOut()
         UserDefaults.standard.removeObject(forKey: ChatDestination.ID.lastOpenDefaultsKey)
         AvatarImageCache.shared.removeAll()

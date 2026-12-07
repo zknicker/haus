@@ -50,11 +50,16 @@ extension AuthenticatedHausView {
     /// A push tap: switch Servers first when it is for another one, then route,
     /// and consume it only once it has routed.
     func routePendingPush() async {
+        if case .push(.message(let message))? = push.taps.pending,
+           message.serverID == store.activeServer?.id,
+           store.decisions.open == nil {
+            await store.decisions.refresh()
+        }
         let outcome = push.taps.route(
             into: router,
             activeServerID: store.activeServer?.id,
             memberServerIDs: store.servers.map(\.id),
-            captainOf: { store.chatsByID[$0]?.captainID }
+            lookups: pushRouteLookups
         )
         guard case .needsSwitch(let serverID) = outcome else { return }
         await switchServer(serverID)
@@ -63,7 +68,7 @@ extension AuthenticatedHausView {
             into: router,
             activeServerID: serverID,
             memberServerIDs: store.servers.map(\.id),
-            captainOf: { store.chatsByID[$0]?.captainID }
+            lookups: pushRouteLookups
         )
     }
 

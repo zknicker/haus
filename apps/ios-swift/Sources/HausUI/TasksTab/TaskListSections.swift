@@ -15,7 +15,7 @@ public struct TaskListSection: Identifiable, Hashable, Sendable {
 ///
 /// A list keeps the web App's Tasks page order: newest first by when each
 /// started, or for archived Tasks when each was archived. Active lists group
-/// by activity, the Tasks that need the reader first.
+/// by activity, working first.
 public enum TaskListSections {
     public static let statusOrder = TaskActivityStatus.listOrder
 

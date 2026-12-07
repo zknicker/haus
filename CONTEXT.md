@@ -262,9 +262,18 @@ orthogonal metadata.
 _Avoid_: chat entry, timeline item, post, card
 
 **Message body**:
-The typed Haus product act carried by a Message: text or a created Agent. It may project a
-separately mutable Server record but never replaces the Message's readable content.
+The typed Haus product act carried by a Message: text, a created Agent, a Decision, or a Decision's
+answer. It may project a separately mutable Server record but never replaces the Message's
+readable content.
 _Avoid_: generic action, card payload, arbitrary content block, provider event
+
+**Decision**:
+A Message body an Agent writes to bring one named person something that needs them (a request,
+approval, invite, sign-off, or choice), with a question, short evidence,
+two to four one-line options, and one recommended (ADR 0066). Only that person answers, once; the
+answer is an inline reply that wakes the asker. It waits in that person's Inbox until it is
+answered, withdrawn by its asker, or closed on its own.
+_Avoid_: Ask, approval card, Needs you
 
 **Card**:
 The Haus App presentation of a Message body or recognized reference. A card has no durable
@@ -272,8 +281,8 @@ identity, placement, lifecycle, or authorization of its own.
 _Avoid_: card record, Chat entry, Widget, artifact
 
 **Unread**:
-The Inbox section listing every Channel, DM, and followed Task with something one human has not
-read, newest activity first. Each counts only its own messages, and a Task counts only for its
+What one human has not read in a Channel, DM, or followed Task, shown on that Chat's sidebar row.
+Each counts only its own messages, and a Task counts only for its
 followers (ADR 0053). Viewing a Chat while Haus is in view clears it; **Mark read** clears it without opening it. There is no attention tier above
 unread (ADR 0038).
 _Avoid_: Needs you, attention, Done, notification center
@@ -282,13 +291,13 @@ _Avoid_: Needs you, attention, Done, notification center
 A platform alert (iPhone push, desktop or web notification) for a new message one human did not
 write: every message in their DMs, and in a Channel or Task one that @mentions them or
 inline-replies to their message. One shared rule decides it; it is
-independent of the Inbox. An @mention is how an Agent asks a person anything (ADR 0037).
+independent of the Inbox. An @mention or a Decision is how an Agent asks a person (ADR 0037,
+ADR 0066).
 _Avoid_: Needs you alert, attention, escalation
 
 **Inbox**:
-The Haus App page below Search where one human sees the week's active Agents, their Unread Chats
-and followed Tasks, and Agents running now. It is a lens over existing
-records; unread is the viewer's read marker.
+The Haus App page where one human reviews what needs them: the open Decisions addressed to them, oldest first, each
+with its source (ADR 0066). Its link carries their open count.
 _Avoid_: Agent inbox, notification center, activity feed, task list
 
 **Claim**:

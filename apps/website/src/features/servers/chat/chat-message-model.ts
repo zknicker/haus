@@ -43,6 +43,7 @@ export function projectChatMessage(
         kind: 'message',
         message: {
             actor,
+            body: message.body,
             ...(message.cause ? { cause: message.cause } : {}),
             content: message.content,
             driveCitations: message.driveCitations,

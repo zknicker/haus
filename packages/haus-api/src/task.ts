@@ -28,8 +28,8 @@ export type TaskOrigin = z.infer<typeof taskOriginSchema>;
 
 /**
  * Capy's thread status, derived from the Task's session and never written by hand: a turn is
- * running or starting, the Task waits on a person or on its offline Machine, its last turn
- * settled, or its last turn failed.
+ * running or starting, a turn is due on an offline Machine, its last turn settled, or its last
+ * turn failed.
  */
 export const taskActivitySchema = z.enum(['working', 'waiting', 'idle', 'failed']);
 
@@ -51,7 +51,6 @@ const taskFields = {
     followed: z.boolean(),
     id: idSchema,
     model: z.string().min(1).max(128).nullable(),
-    needsYou: z.boolean(),
     origin: taskOriginSchema.nullable(),
     projectId: idSchema,
     serverId: idSchema,
@@ -64,8 +63,7 @@ const taskFields = {
 
 /**
  * A Task as one reader sees it. `activity` is the Task's own; `followed` (the reader follows it,
- * which is My tasks) and `needsYou` (its newest message @mentions the reader and no person has
- * posted since; false for an Agent) are the reader's (specs/tasks.md#activity-status).
+ * which is My tasks) is the reader's (specs/tasks.md#activity-status).
  */
 export const taskSchema = z.object(taskFields).strict();
 

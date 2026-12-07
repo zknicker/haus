@@ -150,4 +150,10 @@ if [ "$(agent-browser --version 2>/dev/null || true)" != "agent-browser ${AGENT_
     npm_install_global "agent-browser@${AGENT_BROWSER_VERSION}"
 fi
 
+# Browser tests and App e2e run in installed Google Chrome (Playwright channel "chrome").
+echo "==> Ensuring Google Chrome for browser tests"
+if [ ! -x /opt/google/chrome/chrome ]; then
+    (cd apps/website && ${SUDO} env "PATH=$PATH" ./node_modules/.bin/playwright install chrome)
+fi
+
 echo "==> Install complete"

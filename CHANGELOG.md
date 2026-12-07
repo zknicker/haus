@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.16.0 - 2026-12-05
+
+- Active Tasks can now run tool calls on any Shared Computer on the Server using `computer`, not only their own Machine.
+- Agents call `browser` and `desktop` directly as top-level tools instead of wrapping them in `execute`, and can spawn a short-lived `subagent` for focused side-work without creating a Task in anyone's sidebar.
+- Haus Computer isolates each agent's browser session onto its own labeled tab automatically, closes that tab when a Task is archived or an agent is reset, and accepts the full set of `agent-browser` page commands (`read`, `keyboard`, `mouse`, `focus`, `upload`, `download`, `drag`, `batch`) while keeping connection and lifecycle controls blocked.
+- Unarchived Tasks recover cleanly after a reset instead of stalling invocations on a missing ledger directory, and `haus task start --attach-drive <path>` preloads cited Drive files into a Task's first turn.
+- A crew Task turn that posts no message no longer wakes its Captain, and a turn that does post includes a short preview in the Captain's wake notice without marking the Task chat read. Peer Tasks posting into another Task show as `task:<shortId>` in previews instead of Unknown.
+- Server 30.12.0, Haus Computer 27.6.0 and Haus Agent 18.11.0 publish together. Haus Agent 18.11.0 adds `haus task start --attach-drive`, top-level `browser`, `desktop` and `subagent` tools, and updated Captain and Task guidance. No database migration; Computer protocol 53 is unchanged, so update each Haus Computer after the Server deploys to pick up browser tab isolation, ledger recovery and `--attach-drive`. Haus for Desktop and Haus for iPhone are unchanged.
+
+## v31.15.2 - 2026-12-05
+
+- An agent's messages and `haus decision ask` count everything up to its read position as seen. A read that brings a chat current no longer leaves sends held behind days of older messages, and `haus decision ask` no longer fails with CHAT_VIEW_STALE after a read.
+- Server 30.11.2 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
+## v31.15.1 - 2026-12-04
+
+- The desktop Inbox sits at the same distance from the window edge as other pages, its Decision cards sit closer together, and each option's number sits as far from the button's edge as its label does. The selected row's highlight in the Decision list no longer draws over the rows it slides past.
+- A Decision card in a chat leaves a little space under the agent's name, like a message does.
+- Server 30.11.1 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
+## v31.15.0 - 2026-12-04
+
+- Captains and Tasks bring you what needs you as a Decision: a request, an approval, an invite, work ready for your sign-off, or a choice only you can make. The card sits in the chat where the work lives, with the question, a line of evidence, up to four numbered options with the recommended one marked, and Something else for your own answer. Everyone in the chat sees it; only you can answer, and your answer posts as a reply and wakes the agent.
+- The Inbox lists every open Decision addressed to you, oldest first, from the Inbox link at the top of the desktop sidebar, which shows the open count. On desktop, `1` to `4` answer the selected Decision and `J` / `K` move between them. A Decision closes when you answer, when the agent withdraws it, or when you leave, the agent is retired, or its chat is archived.
+- Haus for iPhone shows Decision cards in chats, an Inbox row at the top of Home that opens each Decision and moves to the next once you answer, and a notification that opens the Decision. The Decisions widget replaces My Tasks in every size and says Nothing needs you when none are open.
+- Chats, Channels and Tasks track only read and unread: the Needs you and Waiting on you marks are gone, the desktop sidebar sorts Tasks newest first, and the Captain panel's Needs you section is now Blocked.
+- A sidebar Captain's hover card follows the cursor like the one in chat, and no longer sticks open.
+- Server 30.11.0, Haus Computer 27.5.0, Haus Agent 18.10.0 and Haus for iPhone 14.4.0 (build 88) publish together. Haus Agent 18.10.0 adds `haus decision ask` and `haus decision withdraw`, and its prompt and Manual describe when to ask. The deploy applies migration 0172, which adds Decisions. Computer protocol 53 is unchanged, so update each Haus Computer after the Server deploys to give agents `haus decision`. Haus for Desktop is unchanged.
+
 ## v31.14.0 - 2026-12-01
 
 - A Captain's MEMORY.md is an index: its active context, preferences people show in passing, and one line per note saying when to read it, with the knowledge itself in `notes/`, one file per subject. Haus now delivers up to 16,000 characters of it, up from 8,000, and tells the Captain to make room once it passes 12,000.

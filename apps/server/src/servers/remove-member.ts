@@ -4,8 +4,10 @@ import {
     type ServerMemberAction,
 } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
+import { closeOpenDecisions } from '../decisions/close-open-decisions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { serverMembershipsTable } from '../postgres/schema.ts';
+import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { handCaptainsToServerOwner } from '../server-agents/captain-owner.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import {
@@ -22,6 +24,8 @@ import { lockServerRow } from './server-lock.ts';
 export interface RemovedServerMember {
     /** Chats the human just lost, so live surfaces can drop volatile state. */
     departedChatIds: string[];
+    /** decision.changed events for the Decisions addressed to them, published after commit. */
+    decisionEvents: PreparedRealtimeEvent[];
     serverId: string;
     userId: string;
 }
@@ -94,7 +98,11 @@ export async function removeServerMember(
 
         await handCaptainsToServerOwner(tx, { serverId: server.id, userId: target.userId });
         const departedChatIds = await clearPersonalWork(tx, server.id, target.userId);
+        const decisionEvents = await closeOpenDecisions(tx, server.id, {
+            addresseeUserId: target.userId,
+            reason: 'addressee_left',
+        });
 
-        return { departedChatIds, serverId: server.id, userId: target.userId };
+        return { decisionEvents, departedChatIds, serverId: server.id, userId: target.userId };
     });
 }

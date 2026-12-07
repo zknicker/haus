@@ -26,13 +26,13 @@ struct TaskPlacePresentationTests {
 
     @Test func theHeaderNamesTheTaskAndItsActivity() {
         let task = TaskRecord(
-            id: "t", shortID: "k3mq7xta", title: "Rate-limit", activity: .waiting, needsYou: true,
+            id: "t", shortID: "k3mq7xta", title: "Rate-limit", activity: .waiting,
             projectID: "p", serverID: "s", version: 1, createdAt: .now, updatedAt: .now, createdBy: .user(userID: "u")
         )
         let header = TaskChatHeaderPresentation(task)
         #expect(header.title == "Rate-limit")
         #expect(header.shortID == "k3mq7xta")
-        #expect(header.disc.label == "Needs you")
+        #expect(header.disc.label == "Waiting")
     }
 
     // MARK: - Origin preview

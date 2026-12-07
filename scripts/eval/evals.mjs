@@ -178,6 +178,22 @@ export const evals = {
         summary:
             'A Captain turns an assigned Issue or a build question into one crew Task with a short brief and without narrating it, checks one record and settles its Issue in its own turn, tells the person who asked for crew work once when it is done, stays quiet on a routine crew wake, and does not call work ready while its checks run; a Task a person starts works with them in its own chat.',
     },
+    // ADR 0066: recall first (what needs a person reaches them as a Decision, not
+    // an @mention), then precision (what the Agent can settle writes none).
+    decisions: {
+        judge: null,
+        lanes: 1,
+        profiles: {},
+        scenarios: [
+            'decision-recall-real-fork',
+            'decision-recall-second-ask',
+            'decision-recall-triage',
+            'decision-precision-routine-ask',
+            'decision-precision-handled-batch',
+        ],
+        summary:
+            'What needs a person reaches them as one Decision each, prepared with options, and the Agent waits for the answer; what the Agent can settle itself writes none.',
+    },
     // Two Agents and a human in one channel, each scenario with a decoy the
     // Manual card warns against. Serial: the scenarios assert silence.
     room: {

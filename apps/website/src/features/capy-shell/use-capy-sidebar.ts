@@ -1,4 +1,4 @@
-import type { Agent, Chat, ChatUnreadPreviewList } from '@haus/api';
+import type { Agent, Chat } from '@haus/api';
 import * as React from 'react';
 import { useChatListSelection } from '../../hooks/servers/use-chats.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
@@ -11,10 +11,7 @@ import {
     projectIds,
     teamRoomId,
     sortedOpenTaskSlots,
-    waitingChatIds,
-    waitingFirst,
 } from './sidebar-layout.ts';
-import { useViewer } from './use-capy-sidebar-rows.ts';
 
 export function useCapySidebarSections(serverId: string) {
     const agentIds = hausTrpc.agent.list.useQuery(
@@ -26,26 +23,16 @@ export function useCapySidebarSections(serverId: string) {
         { serverId },
         { ...queryPolicy.syncedSnapshot, select: sortedOpenTaskSlots }
     ).data;
-    const { viewerUserId } = useViewer(serverId);
-    const selectWaiting = React.useCallback(
-        (list: ChatUnreadPreviewList) => waitingChatIds(list.previews, viewerUserId),
-        [viewerUserId]
-    );
-    const waiting = hausTrpc.chat.unreadPreviews.useQuery(
-        { serverId },
-        { ...queryPolicy.syncedSnapshot, select: selectWaiting }
-    ).data;
-
     return React.useMemo(
         () =>
             agentIds && chatLayout
                 ? capySidebarSections({
                       ...chatLayout,
                       agentIds,
-                      openTasks: waitingFirst(openTasks ?? [], waiting ?? []),
+                      openTasks: openTasks ?? [],
                   })
                 : null,
-        [agentIds, chatLayout, openTasks, waiting]
+        [agentIds, chatLayout, openTasks]
     );
 }
 

@@ -32,6 +32,7 @@ export * from './schema/pull-request-readings.ts';
 export * from './schema/computer-login.ts';
 export * from './schema/computer-system-events.ts';
 export * from './schema/computers.ts';
+export * from './schema/decisions.ts';
 export * from './schema/drive.ts';
 export * from './schema/github.ts';
 export * from './schema/haus-auth.ts';

@@ -6,7 +6,7 @@ import { useRelativeNow } from '../../components/time/relative-time.tsx';
 import { useKeyColumnWidth } from '../../hooks/use-key-column-width.ts';
 import { useServerContext } from '../servers/server-context.ts';
 import { TaskActivityDisc } from './task-activity-glyph.tsx';
-import { TaskActivityChip, taskActivityView } from './task-activity.tsx';
+import { TaskActivityChip } from './task-activity.tsx';
 import {
     TaskMachineBadge,
     TaskModelBadge,
@@ -96,7 +96,7 @@ function TaskGroupSection({
                     {group.id === 'archived' ? (
                         <TaskStateDisc state="archived" />
                     ) : (
-                        <TaskActivityDisc view={group.id} />
+                        <TaskActivityDisc activity={group.id} />
                     )}
                     {label}
                     <span className="task-list__group-count">{group.tasks.length}</span>
@@ -144,7 +144,7 @@ function TaskListRow({
     const code = facts.issueCodes ? taskListCode(task, facts.issueCodes) : null;
     const machine =
         facts.showMachines && task.computerId ? facts.machines.get(task.computerId) : undefined;
-    const status = taskActivityView(task);
+    const status = task.activity;
     return (
         <ListView.Item id={task.id} textValue={task.title}>
             <ListView.ItemContent>
@@ -164,7 +164,7 @@ function TaskListRow({
                         ) : null}
                         {machine ? <TaskMachineBadge label={machine} /> : null}
                     </span>
-                    {showStatus && (status === 'failed' || status === 'needs-you') ? (
+                    {showStatus && status === 'failed' ? (
                         <TaskActivityChip task={task} />
                     ) : null}
                     <span

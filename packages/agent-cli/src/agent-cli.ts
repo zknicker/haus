@@ -5,6 +5,7 @@ import { ATTACHMENT_SUBCOMMANDS } from './commands/agent-attachment.ts';
 import { CLAIM_SUBCOMMANDS } from './commands/agent-claim.ts';
 import { COMPUTER_SUBCOMMANDS } from './commands/agent-computer.ts';
 import { CONNECTION_SUBCOMMANDS } from './commands/agent-connection.ts';
+import { DECISION_SUBCOMMANDS } from './commands/agent-decision.ts';
 import { CHANNEL_SUBCOMMANDS, SERVER_SUBCOMMANDS } from './commands/agent-directory.ts';
 import { DRIVE_SUBCOMMANDS } from './commands/agent-drive.ts';
 import { IMAGE_SUBCOMMANDS } from './commands/agent-image.ts';
@@ -29,6 +30,7 @@ export const commandGroups = {
     claim: CLAIM_SUBCOMMANDS,
     computer: COMPUTER_SUBCOMMANDS,
     connection: CONNECTION_SUBCOMMANDS,
+    decision: DECISION_SUBCOMMANDS,
     drive: DRIVE_SUBCOMMANDS,
     image: IMAGE_SUBCOMMANDS,
     inbox: INBOX_SUBCOMMANDS,

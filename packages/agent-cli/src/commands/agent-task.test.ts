@@ -42,6 +42,56 @@ test('start sends the brief from stdin and says who sees the Task, never that it
     );
 });
 
+test('start --attach-drive appends deduped Drive links and rejects invalid or >5 paths', async () => {
+    const { calls, run } = harness(() => started, 'Update the hoodie listing.');
+
+    await run(
+        runTaskStart,
+        args({
+            valueLists: {
+                '--attach-drive': [
+                    'drive/projects/JOYH/runbook.md',
+                    'projects/JOYH/runbook.md',
+                    'projects/JOYH/pricing.md',
+                ],
+            },
+            values: { ...startArgs, '--attach-drive': 'projects/JOYH/pricing.md' },
+        })
+    );
+
+    expect(calls[0]?.input?.body).toMatchObject({
+        brief: [
+            'Update the hoodie listing.',
+            '',
+            'Attached Drive files:',
+            '- [projects/JOYH/runbook.md](drive://projects/JOYH/runbook.md)',
+            '- [projects/JOYH/pricing.md](drive://projects/JOYH/pricing.md)',
+        ].join('\n'),
+    });
+
+    await expect(
+        run(
+            runTaskStart,
+            args({
+                valueLists: { '--attach-drive': ['../secret.md'] },
+                values: { '--attach-drive': '../secret.md' },
+            })
+        )
+    ).rejects.toThrow(AgentCliError);
+
+    await expect(
+        run(
+            runTaskStart,
+            args({
+                valueLists: {
+                    '--attach-drive': ['a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'f.md'],
+                },
+                values: { '--attach-drive': 'f.md' },
+            })
+        )
+    ).rejects.toThrow('at most 5');
+});
+
 test('a held start says its brief is saved and how to start it, revise it, or let it go', async () => {
     const { lines, run } = harness(() => ({
         formalMentionCount: 0,

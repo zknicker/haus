@@ -8,7 +8,7 @@ enum TaskPreviewFixtures {
          "createdAt":"2026-10-30T16:00:00Z","createdBy":{"agentId":"agent_zero","kind":"agent"},
          "description":"A leaked Trigger URL can be hammered with valid-looking deliveries.\\n\\n- Limit deliveries per Trigger secret, not per IP.\\n- Return `429` with `Retry-After`.",
          "descriptionContent":"A leaked Trigger URL can be hammered with valid-looking deliveries.\\n\\n- Limit deliveries per Trigger secret, not per IP.\\n- Return `429` with `Retry-After`.",
-         "descriptionTaskLinks":[],"followed":false,"id":"task_12","model":null,"needsYou":false,
+         "descriptionTaskLinks":[],"followed":false,"id":"task_12","model":null,
          "origin":null,"projectId":"chat_security","pullRequests":[],"serverId":"server_preview",
          "shortId":"k3mq7xta","title":"Rate-limit Trigger webhook endpoints per secret","titleCustom":false,
          "unreadCount":0,"updatedAt":"2026-11-03T16:00:00Z","version":3,

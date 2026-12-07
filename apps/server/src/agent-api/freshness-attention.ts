@@ -1,5 +1,6 @@
 import { and, eq, gt, ne, or, sql } from 'drizzle-orm';
 import { advanceSeenCursor, readAgentInboxCursor } from '../agent-delivery/cursors.ts';
+import { readAgentChatRead } from '../agent-reads/agent-chat-reads.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
@@ -11,14 +12,23 @@ import {
 
 /** One Agent run's freshness view of one Chat. */
 export interface FreshnessScope {
-    /** Where checks start: past the seen boundary and the newest message a hold showed. */
+    /**
+     * Where checks start: past the seen boundary, the Agent's read position,
+     * and the newest message a hold showed.
+     */
     after: number;
     chatId: string;
     generation: number;
     kind: string;
     latest: number;
     runner: ResolvedRunner;
+    /**
+     * Everything up to here counts as seen: the session's seen cursor or the
+     * Agent's durable read position (`agent_chat_reads`), whichever is further.
+     */
     seen: number;
+    /** This session's own seen cursor, which a clean check moves up to `seen` or past it. */
+    sessionSeen: number;
 }
 
 /** Reads the Chat head and this session's boundaries for a freshness check. */
@@ -36,14 +46,22 @@ export async function readFreshnessScope(
         return null;
     }
     const cursor = await readAgentInboxCursor(db, { ...runner, chatId });
+    // The read position is what `message read` and `inbox check` advance and
+    // report as read. A read only attests the page it printed, and exact
+    // visibility resets with each session, so without this floor every older
+    // delivered message counts as unseen again after a read the Agent was
+    // told brought it current (TECH2-8).
+    const read = await readAgentChatRead(db, { ...runner, chatId });
+    const seen = Math.max(cursor.seen, read);
     return {
-        after: Math.max(cursor.seen, cursor.heldThrough),
+        after: Math.max(seen, cursor.heldThrough),
         chatId,
         generation: cursor.generation,
         kind: chat.kind,
         latest: chat.latest,
         runner,
-        seen: cursor.seen,
+        seen,
+        sessionSeen: cursor.seen,
     };
 }
 

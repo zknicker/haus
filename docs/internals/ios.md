@@ -5,7 +5,8 @@ read_when:
   - changing how iPhone shows or opens a Task, its origin preview, its Home row, its chip, or a Task push
   - deciding whether mobile behavior belongs in shared logic, native UI, or an artifact web canvas
   - adding a dependency to apps/ios-swift
-  - changing the iPhone app's extensions (Notification Service, My Tasks widget) or what they share
+  - changing the iPhone app's extensions (Notification Service, Decisions widget) or what they share
+  - changing how iPhone reads, shows, or answers Decisions (Inbox, chat cards, push routing)
 ---
 
 # Haus for iPhone
@@ -32,10 +33,11 @@ The app is split into four focused layers:
   and presentation adapters.
 
 Two extensions ship inside the app. `HausNotificationService` presents pushes as communication
-notifications. `HausWidgets` is the My Tasks widget ([iPhone widgets](../../specs/ios-widgets.md)):
-it reads the `WidgetSnapshot` that `HausStoreWidgetSnapshot.swift` writes through
-`WidgetSnapshotStore` (both in `HausModels`) to the App Group `group.chat.haus.ios`, and it never
-reaches the network. The extension links only `HausModels`. It compiles a handful of
+notifications. `HausWidgets` is the Decisions widget ([iPhone widgets](../../specs/ios-widgets.md)):
+it reads the `DecisionsSnapshot` that `HausStoreDecisionsSnapshot.swift` writes through
+`DecisionsSnapshotStore` (both in `HausModels`) to the App Group `group.chat.haus.ios`, and it never
+reaches the network. The store is an actor that numbers each write before it reads the app's
+state, so a slow write never lands after a newer one or after a clear. The extension links only `HausModels`. It compiles a handful of
 self-contained `HausUI` files (the palette, Inter, the ghost paths, the Task disc, the Captain
 monogram, the compact age), listed in `project.yml`, rather than linking all of `HausUI`. A widget
 row or header opens through a `haus://servers/<serverId>/…` `HausLink`, which `PushTaps` queues
@@ -741,8 +743,9 @@ Search offers that Chat as a scope beside Everywhere, through `chat.search`'s ow
 a scoped search lists messages only. A message result opens its Chat and reveals the message through
 the transcript's existing jump-and-flash path.
 
-The shell is the stock tab bar (Home · Projects · Tasks · You · Search); the drawer, the Inbox page,
-and the Settings sheet are gone. Every Chat is a route pushed onto its tab's `NavigationStack`, so a
+The shell is the stock tab bar (Home · Projects · Tasks · You · Search); the drawer, the unread
+Inbox page, and the Settings sheet are gone. The Inbox is now the Decisions Inbox (ADR 0066),
+reached from Home's Inbox row. Every Chat is a route pushed onto its tab's `NavigationStack`, so a
 Chat switch mounts a fresh screen and no scroll offset or screen-local state crosses between Chats.
 Anything that must survive a switch — the composer draft, the staged attachments and their
 in-flight preparation, a pending message reveal — is owned by the Store per Server and destination
@@ -832,7 +835,7 @@ too, so they keep one place:
   17 pt monochrome glyphs (`ChannelMonochromeGlyph`), muted and ink when selected, `#all` first and
   the rest in the Server's order, as every Project list orders them (`projectRows`).
 - Tasks: the same Captains and Projects, with a 7 pt dot on each that owns an open Task in the list's
-  view, in the accent while one works or needs you (`ListRailActivity`).
+  view, in the accent while one works (`ListRailActivity`).
 - You: the Captains, the viewer, then the settings symbols in the hub's groups.
 
 Unread is a 7 pt accent dot. Long press shows a menu with the name, and pointer hover shows a tooltip.
@@ -1034,7 +1037,7 @@ title, capped before send (`ComposerControlLayout` proposes the leading controls
 send).
 
 `TaskPaneView` has no composer. Its 48 pt header shows the starter (the crew Captain, else the person)
-at 20 pt, the desktop's soft activity chip (24 pt: accent while it works, caution when it needs you,
+at 20 pt, the desktop's soft activity chip (24 pt: accent while it works,
 critical after a failure, neutral otherwise) and a plain Close (`closeSidePane`), then the 16 pt title
 (two lines at most) and the desktop agent panel's tabs: Activity | Files on a transparent strip, the
 shown tab on the default fill in a 28 pt rounded rectangle (`TaskPaneTabStrip`). Settled turns are
@@ -1161,9 +1164,8 @@ Channel or DM that numbers it (`claim.chatID`, revealing `claim.messageID`).
 
 A Task is an agent session with its own chat ([ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md)):
 a title, an 8-character short id, active or archived (`archivedAt`), and an activity (`working`,
-`waiting`, `idle`, `failed`, plus the reader's `needsYou` and `followed`). `TaskRecord` decodes `taskSchema` strictly, and
-`TaskActivityStatus` names the activity with the web App's words (Needs you, Working, Waiting,
-Failed, Idle); `TaskDiscState` adds Archived, and `TaskActivityDisc` draws it. A Task has no state,
+`waiting`, `idle`, `failed`, plus the reader's `followed`). `TaskRecord` decodes `taskSchema` strictly, and
+`TaskActivityStatus` names the activity with the web App's words (Working, Waiting, Failed, Idle); `TaskDiscState` adds Archived, and `TaskActivityDisc` draws it. A Task has no state,
 priority, labels, assignee, due day, or key; those are an Issue's, and the phone has no Issue screen.
 The phone holds Tasks apart from Chat state: `TasksModel` is its own observable on the Store,
 holding each opened Task's `task.get` (`TaskDetail`), the active Tasks (`task.listActive`), the Tasks
@@ -1174,7 +1176,7 @@ refreshes only what is held. `HausUI/Tasks` and `HausUI/TasksTab` own the screen
 seams.
 
 The Tasks tab (`TaskListScreen`) shows the web Tasks page's chips: My tasks (the Tasks the reader
-follows, `followed`), All tasks, and Archived. `TaskListSections` groups an active list by activity, Needs you
+follows, `followed`), All tasks, and Archived. `TaskListSections` groups an active list by activity, Working
 first, and lists Archived flat; rows run newest first with the Project, `Machine · model`, and age,
 and an unread Task chat wears a dot. In the dense list column a row is the title with its age on the
 title's line over the Project; the model is in the Task chat's header. Its `+` and Home's "Ask anything" accessory (a compose button
@@ -1244,16 +1246,39 @@ unread" is never confused with "not yet known". Captain tiles open each Captain'
 on a row's long press) and Tasks render from them; Recent fills with DMs and the Captain chats the
 person joined (`captainChat.member`). At regular width Home's list column drops Recent for the desktop
 sidebar's Projects, Tasks and People sections (`HomeSidebarSections`). Unread shows as row dots, never counts, and archived
-Projects restore from Projects. The Inbox page, its sidebar row, and the **Active this week** card
-(with its `stats.live` read) are retired. The app icon badge is the Server's cross-Server
+Projects restore from Projects. The unread Inbox page, its sidebar row, and the **Active this week**
+card (with its `stats.live` read) are retired; the Inbox now holds open Decisions (ADR 0066). The app icon badge is the Server's cross-Server
 `chat.unreadChatCount`, the number push puts on `aps.badge`.
+
+Decisions (ADR 0066) live in `DecisionsModel` (`HausAppModel`), which holds `decision.listOpen`
+(nil until read), answers through `decision.answer` with a fresh nonce, and on success drops the
+Decision at once and supersedes every list read begun before the answer, so a slow read cannot
+bring it back; a `CONFLICT` (closed meanwhile) reads as already closed. Home's first row is the
+Inbox row (`HomeInboxRow`): the tray mark, "Inbox", and the open count as an accent badge, shown
+once. Options are numbered from 1 on the card and the Decision screen, and "Something else" takes
+the next number. The `inbox` and `decision(decisionId)` routes draw
+`DecisionsInboxView` and `DecisionDetailView` (`HausUI/Decisions`) from
+`AuthenticatedHausView+Decisions.swift`; answering on the Decision screen replaces it with the next
+open Decision. In a transcript, a Message whose body is `decision` carries a
+`DecisionCardPresentation` on its `MessagePresentation` (built in `DecisionPresentationAdapters.swift`
+against the page, so an answered card can quote the free answer), drops its Markdown fallback prose,
+and draws `MessageDecisionCard` with its attachments inside the card. Transcript cells inherit no
+custom environment, so the card's answer and "Something else" go through `DecisionCardActions`,
+installed at the root beside `InAppReferenceRoutes`. A `decision-reply` body draws as
+"Answered: **…**" with a "Decision · <question>" reply line. `ChatMessageBody` decodes `decision`
+and `decision-reply` with `try?`, so a malformed or newer body falls back to the Message's text.
+`decision.onChanged` joins the live session: each event refreshes the Decision's message entity and,
+when the addressee is the viewer, `decision.listOpen`.
 
 A tapped notification is a `PushNotificationPayload` decoded from `userInfo`; keys this build does
 not know are ignored, and its `route` is the whole decision. A push for a Message in a Task's Chat
 carries `taskId` and `taskShortId`, routes to `.task`, and pushes the Task over whatever is showing,
 whatever its conversation ids say; one without opens its conversation: the Channel, the DM, or, for
 `conversation.kind: captain`, the Captain's chat by the Captain the Chat list names
-(`PushRouteTable.request(for:captainOf:)`, opening the Chat by id while the list does not hold it yet).
+(`PushRouteTable.request(for:lookups:)`, opening the Chat by id while the list does not hold it yet).
+A message push whose `messageId` is an open Decision `DecisionsModel` holds opens that Decision over
+the Inbox instead (`PushRouteLookups.decisionOf`); before routing a message push for the active
+Server, `routePendingPush` reads `decision.listOpen` once when it is not held yet.
 An Issue push (`issue_assignment`, `issue_comment`) decodes to `HausPush.issue` and opens Home on its
 Server, since the phone has no Issue screen.
 The rule is one pure function, `PushNotificationRoute.opening(chatID:conversationChatID:taskID:)`:

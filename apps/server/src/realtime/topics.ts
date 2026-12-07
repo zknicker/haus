@@ -6,6 +6,7 @@ import {
     chatReadEventSchema,
     claimChangedEventSchema,
     computerUpdatedEventSchema,
+    decisionChangedEventSchema,
     desktopActivityEventSchema,
     imageGenerationUpdatedEventSchema,
     invitationUpdatedEventSchema,
@@ -45,6 +46,7 @@ export const messageReactionUpdatedTopic = createTopic(
 export const chatReadTopic = createTopic('chat.read', chatReadEventSchema);
 export const chatLifecycleTopic = createTopic('chat.lifecycle', chatLifecycleEventSchema);
 export const claimChangedTopic = createTopic('claim.changed', claimChangedEventSchema);
+export const decisionChangedTopic = createTopic('decision.changed', decisionChangedEventSchema);
 export const taskLabelUpdatedTopic = createTopic('taskLabel.updated', taskLabelUpdatedEventSchema);
 export const imageGenerationUpdatedTopic = createTopic(
     'imageGeneration.updated',

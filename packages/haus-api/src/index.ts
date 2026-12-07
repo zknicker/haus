@@ -122,6 +122,7 @@ export * from './chat-search.ts';
 export * from './chat-unread-preview.ts';
 export * from './claim.ts';
 export * from './claim-shared.ts';
+export * from './decision.ts';
 export * from './pull-request.ts';
 export * from './computer-repos.ts';
 export * from './repo-folder-requests.ts';

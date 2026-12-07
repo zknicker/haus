@@ -23,6 +23,7 @@ export default defineConfig({
     timeout: 360_000,
     use: {
         baseURL: `http://localhost:${ports.websitePort}`,
+        channel: 'chrome',
         screenshot: 'only-on-failure',
         storageState: agentE2eAuthStatePath,
         trace: 'retain-on-failure',

@@ -75,13 +75,13 @@ read marker, the only Inbox state: a Chat is unread while it holds someone else'
 There is no Ask table and no Done marker.
 
 `agent_unpins` holds one person's unpinned Captains: (Server, User, Agent), cascading with the
-Agent and the membership (migration `0174_agent-unpins`). Every Captain is pinned for everyone by
+Agent and the membership (migration `0175_agent-unpins`). Every Captain is pinned for everyone by
 default, so a missing row means pinned and a new Captain needs no write. It is per person and
 synced across their devices; the App keeps only its React Query cache of it.
 
 `captain_folders` holds one person's Captain folders (id, name, `position`, keyed to the Server
 membership) and `captain_folder_agents` files a Captain in one of them, keyed by (Server, User,
-Agent) so a Captain is in at most one of that person's folders (migration `0175_captain-folders`).
+Agent) so a Captain is in at most one of that person's folders (migration `0176_captain-folders`).
 Deleting a folder, the Agent or the membership cascades. A Captain with no row is unfiled. Which
 folders are folded is App-local presentation state (`localStorage`), never stored here.
 
@@ -127,9 +127,9 @@ Migration 0161 slimmed Tasks: `tasks.short_id` (8 lowercase Crockford base32 cha
 per Server) names a Task, `tasks.archived_at` is its only archive state, and state, priority, due
 date, labels, assignee, key and number are gone (they live on Issues). Migration 0162 gave Tasks
 their own agents: `agents.kind` is `captain` or `task`, a Task agent has no home Project, and a
-Captain has `crew_computer_id` and `crew_model`. Migration `0172_agent-color` added
+Captain has `crew_computer_id` and `crew_model`. Migration `0173_agent-color` added
 `agents.color`: a preset hex from `agentColorSchema` or null (derived in the App), Captains only
-(`agents_color` check). Migration `0173_agent-avatar-color` added `agents.avatar_color`, the
+(`agents_color` check). Migration `0174_agent-avatar-color` added `agents.avatar_color`, the
 preset nearest the avatar's colour, written with every avatar change (`agents_avatar_color`
 check). `tasks.agent_id` (unique), `computer_id` and
 `model` are all set or all null (null only for a Task from before 0162), `tasks.captain_id` names a

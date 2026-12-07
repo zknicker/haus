@@ -77,6 +77,7 @@ again before each delivery; the audience column is the additional rule.
 | `chat.onRead` | `chatReadEventSchema` (`chat-events.ts`) | `serverId`, `chatId`, `parentChatId`, `sequence`, `taskId` (Task read only) | The reader only | **Invalidate** `chat.list`, skipped when the settled list already shows zero unread for the Chat. A Task read also refreshes the Task's reads (its unread count) |
 | `chat.onLifecycle` | `chatLifecycleEventSchema` (`chat-events.ts`) | `serverId`, `chatId`, `action` (`created`, `updated`, `archived`, `unarchived`, `deleted`) | Chat access, except `deleted`, which reaches every Server member (7a873a99e) | **Invalidate** `chat.list`, `chat.listArchived`, `chat.get` (chatId), `agent.chats`; `deleted` also runs the Chat-loss purge (Refusal classes) |
 | `claim.onChanged` | `claimChangedEventSchema` (`claim.ts`) | `serverId`, `chatId`, `messageId`, `kind` (`created`, `updated`) | Chat access of `chatId` | **Invalidate** the `chat.message` entry, `claim.list` |
+| `decision.onChanged` | `decisionChangedEventSchema` (`decision.ts`) | `serverId`, `chatId`, `messageId`, `decisionId`, `addresseeUserId`, `change` (`opened`, `closed`) | The addressee always (even when the Chat was deleted); everyone else by Chat access of `chatId`. Current members only, so a departed addressee gets nothing | **Invalidate** the Decision Message's `chat.message` entry; for the addressee, `decision.listOpen`. A close can name a row that no longer exists (a cascade delete); the invalidated reads simply return without it |
 | `taskLabel.onUpdated` | `taskLabelUpdatedEventSchema` (`task-labels.ts`) | `serverId`, `labelId` | Every member | **Invalidate** `taskLabel.list`; no message carries a label |
 | `imageGeneration.onUpdated` | `imageGenerationUpdatedEventSchema` (`image-generation.ts`) | `serverId`, `chatId`, `parentChatId`, `messageId`, `generationId`; one event per linking message in a live Chat, naming that message | Chat access | **Invalidate** the linking message's `chat.message` entry |
 | `reminder.onUpdated` | `reminderUpdatedEventSchema` (`reminders.ts`) | `serverId`, `reminderId`, `ownerAgentId`, `action` (`scheduled`, `updated`, `snoozed`, `canceled`, `fired`) | Owner/Admin (`requireReminderOperator`), rechecked per delivery | **Invalidate** `reminder.list` (agentId), `reminder.runs`, `reminder.history` (agentId) |
@@ -101,7 +102,7 @@ ids and the new version; React Query owns the reads.
 | `project.onUpdated` | `projectUpdatedEventSchema` (`project.ts`) | `serverId`, `projectId` (the channel's Chat id); one per `project.create` and per `project.update` that changed a setting | Every member | No App consumer yet; the Project query J4 adds owns it. `chat.onLifecycle` still refreshes the chat list |
 | `task.onUpdated` | `taskUpdatedEventSchema` (`task.ts`) | `serverId`, `chatId`, `taskId`, `version`; also one per Task a new Message references, at the same version | Every member | Refresh the Task's reads; **invalidate** `task.list`, `task.listActive` |
 | `task.onFollowUpdated` | `taskFollowUpdatedEventSchema` (`task.ts`) | `serverId`, `taskId`, `chatId`, `followed` | The follower only | Refresh the Task's reads (its `followed` and unread) |
-| `issue.onCreated` | `issueCreatedEventSchema` (`issue.ts`) | `serverId`, `issueId`, `projectId`, `version` | Every member | **Invalidate** `issue.list` (the Captain panel's Issues, Needs you, and Crew codes) |
+| `issue.onCreated` | `issueCreatedEventSchema` (`issue.ts`) | `serverId`, `issueId`, `projectId`, `version` | Every member | **Invalidate** `issue.list` (the Captain panel's Issues, Blocked, and Crew codes) |
 | `issue.onUpdated` | `issueUpdatedEventSchema` (`issue.ts`) | `serverId`, `issueId`, `projectId`, `version`; also one per parent whose sub-issues changed | Every member | **Invalidate** `issue.list` (a state, assignee, title or Task link change can move an Issue between lists) and that Issue's `issue.get` (the Captain panel's Issue drill-in) |
 | `issue.onCommented` | `issueCommentedEventSchema` (`issue.ts`) | `serverId`, `issueId`, `commentId` | Every member | No App consumer until step 6 |
 | `issue.onSubscriptionUpdated` | `issueSubscriptionUpdatedEventSchema` (`issue.ts`) | `serverId`, `issueId`, `subscribed` | The subscriber only | No App consumer until step 6 |
@@ -276,7 +277,7 @@ receives no realtime traffic.
   | Group | Streams | Count |
   | --- | --- | --- |
   | Every accessible Server | `server.onUpdated`, `member.onUpdated` | 2 × accessible Servers |
-  | Active Server, every role | `agent`, `computer`, `mcp`, `artifact` `.onUpdated`; `modelConnections`, `project`, `repo` `.onUpdated`; `agent.onContextUpdated`; `chat.onMessageCreated`, `chat.onMessageReactionUpdated`, `chat.onRead`, `chat.onLifecycle`, `claim.onChanged`, `taskLabel.onUpdated`, `imageGeneration.onUpdated`, `task.onCreated`, `task.onUpdated`, `task.onFollowUpdated`; `issue.onCreated`, `issue.onUpdated`, `issue.onCommented`, `issue.onSubscriptionUpdated` | 22 |
+  | Active Server, every role | `agent`, `computer`, `mcp`, `artifact` `.onUpdated`; `modelConnections`, `project`, `repo` `.onUpdated`; `agent.onContextUpdated`; `chat.onMessageCreated`, `chat.onMessageReactionUpdated`, `chat.onRead`, `chat.onLifecycle`, `claim.onChanged`, `taskLabel.onUpdated`, `imageGeneration.onUpdated`, `task.onCreated`, `task.onUpdated`, `task.onFollowUpdated`; `issue.onCreated`, `issue.onUpdated`, `issue.onCommented`, `issue.onSubscriptionUpdated`; `decision.onChanged` | 23 |
   | Active Server, Owner/Admin only | `reminder.onUpdated`, `invitation.onUpdated` | 2 |
   | Active Server, kept Server-rooted | `agent.onLifecycle`, `agent.onActivity` (one mount each per window; the slice hoists duplicates) | 2 |
   | Per mounted Chat view (shown or kept, at most 5 kept) | `chat.onEngagement`, `chat.onThought`, `chat.onComposition` | 3 × mounted Chat views |
@@ -289,7 +290,7 @@ receives no realtime traffic.
 
   A unit test mounts the shell with three Servers, one shown and one kept Chat view, as a member
   and as an Admin (`features/servers/realtime-budget.test.tsx`), and asserts the exact stream
-  count (6 + 22 + 2 + 6 = 36 as a member; 38 as an Admin), that the hidden kept view holds zero active `chat.message` observers, and that a
+  count (6 + 23 + 2 + 6 = 37 as a member; 39 as an Admin), that the hidden kept view holds zero active `chat.message` observers, and that a
   reconnect's starts reconcile owned reads through the coalescer only (no `chat.message`, no
   direct reads beyond the volatile projections).
 

@@ -17,7 +17,6 @@ const task: Task = {
     followed: true,
     id: 'tsk_12',
     model: 'claude-opus-4-7',
-    needsYou: false,
     origin: { chatId: 'cht_security', messageId: 'msg_origin' },
     projectId: 'cht_security',
     serverId: 'srv_1',

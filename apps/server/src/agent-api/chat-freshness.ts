@@ -23,6 +23,9 @@ export async function assertFreshAgentView(
         throw new Error('The target Chat no longer exists.');
     }
     if (scope.latest <= scope.after) {
+        // The read position may already cover the head; carry the session's
+        // seen cursor up to it as a clean check does.
+        await advanceSeenThroughVisible(db, scope);
         return;
     }
     const [unseen] = await db

@@ -11,5 +11,6 @@ export const archiveChannelProcedure = chatProcedure
         if (result.event) {
             publishRealtime(result.event);
         }
+        publishRealtime(result.decisionEvents);
         return result.receipt;
     });

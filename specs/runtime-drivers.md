@@ -153,12 +153,11 @@ agent's `sessionResetKind` at `full`, so the first run of a newer generation del
 an offline runner kept. Retire stays for deleted agents only. The `archive` scope is runner-only
 (`runnerAgentResetCommandSchema`); the Computer gets `task-archive` instead.
 
-**Task access (step 5).** The runner never decides access. The Server's invocation gate checks a
-Task agent's call against its Captain's current Agent access (crew) or its starter's (a person's
-Task) on the Task's one Machine, at every dispatch and resend; a Task agent never gets the own
-Machine pass (`apps/server/src/computer-access/agent-access.ts`), and a per-call `computer` target
-other than its Machine is refused `TASK_MACHINE_ONLY`, the ledger refusal `task-machine-only`
-([tasks.md](tasks.md#machine-and-model)).
+**Task access (step 5, amended 2026-12-05).** The runner never decides access. The Server's
+invocation gate checks an active Task agent's call against its own Machine or any Shared Computer on
+the Server (`apps/server/src/computer-access/agent-access.ts`), at every dispatch and resend. A
+Private Computer that is not the Task's Machine, or any call from an archived Task, is refused
+`no-access` ([tasks.md](tasks.md#machine-and-model)).
 
 **On the Computer (step 4).** Invocations, the ledger, working folders and worktrees already key on
 the agent id, so each Task session gets its own. The runner stamps every `invocation-request` with

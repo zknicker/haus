@@ -49,11 +49,15 @@ public enum HausRoute: Hashable, Sendable {
     /// A Task not started yet: the Project, Machine and model chips over the
     /// composer, beside a split tab's list.
     case newTask
+    /// The Inbox: the viewer's open Decisions.
+    case inbox
+    /// One open Decision, full screen, over the Inbox.
+    case decision(decisionID: String)
 
     /// The tab an outside open lands in. Nil opens in the current tab.
     public var homeTab: HausTab? {
         switch self {
-        case .captain, .dm: .home
+        case .captain, .dm, .inbox, .decision: .home
         case .channel, .projectSettings: .projects
         case .task: .tasks
         case .settings: .you
@@ -65,7 +69,8 @@ public enum HausRoute: Hashable, Sendable {
     public var isChat: Bool {
         switch self {
         case .captain, .channel, .dm, .task, .newTask: true
-        case .pullRequest, .work, .driveFile, .settings, .projectSettings: false
+        case .decision: true
+        case .pullRequest, .work, .driveFile, .settings, .projectSettings, .inbox: false
         }
     }
 
@@ -76,8 +81,14 @@ public enum HausRoute: Hashable, Sendable {
         case let .captain(agentID, _): .captain(agentID)
         case let .channel(chatID, _), let .dm(chatID, _): .chat(chatID)
         case let .task(taskID, _): .task(taskID)
-        case .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask: nil
+        case .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask, .inbox, .decision: nil
         }
+    }
+
+    /// The stack an outside open puts on its tab's root: a Decision sits over
+    /// the Inbox, so Back reaches the rest of what needs the person.
+    public var outsideStack: [HausRoute] {
+        if case .decision = self { [.inbox, self] } else { [self] }
     }
 
     /// The message the route reveals and highlights on arrival.

@@ -28,7 +28,7 @@ struct HausApp: App {
                 PushNotifications.shared.open(link)
             }
             #if DEBUG
-            .task { await WidgetFixture.writeIfRequested() }
+            .task { await DecisionsWidgetFixture.writeIfRequested() }
             #endif
         }
     }

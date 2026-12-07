@@ -3,7 +3,7 @@ import { Button, Tooltip } from '@heroui/react';
 import { Cancel01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { messagePreviewLine } from '../../chats/message-preview-line.ts';
+import { replyReferenceExcerpt } from '../../chats/inline-reply-preview.tsx';
 
 /** The app-local selection carried by the Channel/DM composer. */
 export interface ChatInlineReplyTarget {
@@ -19,6 +19,9 @@ export function toChatInlineReplyTarget(message: ChatMessage): ChatInlineReplyTa
         author: message.author,
         content: message.content.slice(0, 280),
         createdAt: message.createdAt,
+        ...(message.body.kind === 'decision'
+            ? { decision: { question: message.body.decision.question } }
+            : {}),
         id: message.id,
         sequence: message.sequence,
     } satisfies ChatMessageReplyReference;
@@ -76,7 +79,7 @@ function ReplyReferenceContent({
 }) {
     const isPresent = useIsPresent();
     const author = chatMessageAuthorName(target.parent.author);
-    const excerpt = messagePreviewLine(target.parent.content) || 'Attachment';
+    const excerpt = replyReferenceExcerpt(target.parent);
 
     return (
         <fieldset

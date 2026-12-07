@@ -65,8 +65,8 @@ section hides. Rows are one line: glyph, title, then muted right columns ending 
 | Section | Reads today | After ADR 0062 |
 | --- | --- | --- |
 | Alert | The Captain's runtime, model-connection, or wake-pause issue (`AgentRuntimeIssue`). | Same. |
-| Needs you | Open Issues this Captain created that are assigned to a person (`issue.list` by creator), then claims assigned to the Captain with no reply (dropped claims, ••• → Release). | Same, plus Task needs-you once Tasks report it. |
-| Crew | Unfinished Tasks this Captain created (`task.list`, filtered by `createdBy`). A glyph for the Task's activity (Working, Waiting, Needs you, Failed, Idle, drawn with the status disc), the title, then age. A Task linked from an Issue (`issue.taskIds`) reads "GEN-12 · title". No priority or key. | Active Tasks by `created_by_agent_id`, with the model when the record carries it. |
+| Blocked | Open Issues this Captain created that are assigned to a person (`issue.list` by creator), then claims assigned to the Captain with no reply (dropped claims, ••• → Release). | Same. Tasks never appear here (ADR 0066). |
+| Crew | Unfinished Tasks this Captain created (`task.list`, filtered by `createdBy`). A glyph for the Task's activity (Working, Waiting, Failed, Idle, drawn with the status disc), the title, then age. A Task linked from an Issue (`issue.taskIds`) reads "GEN-12 · title". No priority or key. | Active Tasks by `created_by_agent_id`, with the model when the record carries it. |
 | Setup | Runs on, Model, and All settings with counts (reminders, skills). | Same. |
 | Drive | AGENTS.md, WORKER.md and MEMORY.md with their age, and All files. | Same. |
 
@@ -147,7 +147,7 @@ row.
   same photo menu as before.
 - **Old DM history** is the Captain chat for now: the DM is the chat the panel sits beside.
 - **Issues tab scope**: Issues assigned to the Captain only.
-- **Needs you vs the alert**: connection problems are the alert; dropped claims stay rows.
+- **Blocked vs the alert**: connection problems are the alert; dropped claims stay rows.
 
 ## Deferred
 

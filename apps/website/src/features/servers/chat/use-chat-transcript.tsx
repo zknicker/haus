@@ -11,6 +11,8 @@ import { useChatAppearances } from '../../../hooks/servers/use-chats.ts';
 import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts';
 import type { TranscriptMessage } from '../../chats/chat-transcript-message.tsx';
 import type { TranscriptRenderContextValue } from '../../chats/chat-transcript-render-context.tsx';
+import { DecisionAnswerLine } from '../../decisions/decision-answer-line.tsx';
+import { MessageDecision } from '../../decisions/message-decision.tsx';
 import { useResolveActorProfile } from './chat-actor-profiles.ts';
 import {
     emptyChatMessageLayouts,
@@ -106,7 +108,13 @@ export function useChatTranscript({
         messages: messageList,
     });
     const openAgentProfile = useOpenCaptain();
-    const renderMessageAttachments = useRenderMessageMedia({ download, lookupRef, serverId });
+    const renderMessageMedia = useRenderMessageMedia({ download, lookupRef, serverId });
+    // A Decision's media renders inside its card, not below the Message.
+    const renderMessageAttachments = React.useCallback(
+        (message: TranscriptMessage) =>
+            message.body?.kind === 'decision' ? null : renderMessageMedia(message),
+        [renderMessageMedia]
+    );
     // A click reads the clicked message's entity from the cache: the row
     // rendered from it, so it is there.
     const readEntity = React.useCallback(
@@ -156,18 +164,36 @@ export function useChatTranscript({
                 ownerAgentId,
                 projectMessageEntity,
                 renderMessageAttachments,
-                renderMessageContent: (message) => (
-                    <ServerChatMessageContent
-                        agentsById={agentsById}
-                        chatsById={chatsById}
-                        humans={humans}
-                        message={message}
-                        onOpenArtifact={onOpenArtifact}
-                        onReferenceActivate={onReferenceActivate}
-                        serverId={serverId}
-                        slug={slug}
-                    />
-                ),
+                renderMessageContent: (message) => {
+                    if (message.body?.kind === 'decision') {
+                        return (
+                            <MessageDecision
+                                decision={message.body.decision}
+                                media={renderMessageMedia(message)}
+                                serverId={serverId}
+                                viewerUserId={viewerUserId}
+                            />
+                        );
+                    }
+                    if (
+                        message.body?.kind === 'decision-reply' &&
+                        message.body.reply.optionIndex !== null
+                    ) {
+                        return <DecisionAnswerLine answer={message.content} />;
+                    }
+                    return (
+                        <ServerChatMessageContent
+                            agentsById={agentsById}
+                            chatsById={chatsById}
+                            humans={humans}
+                            message={message}
+                            onOpenArtifact={onOpenArtifact}
+                            onReferenceActivate={onReferenceActivate}
+                            serverId={serverId}
+                            slug={slug}
+                        />
+                    );
+                },
                 repliedRunIds: new Set<string>(),
                 resolveActorProfile,
                 viewerUserId,
@@ -189,6 +215,7 @@ export function useChatTranscript({
             ownerAgentId,
             projectMessageEntity,
             renderMessageAttachments,
+            renderMessageMedia,
             replyTargetMessageId,
             resolveActorProfile,
             serverId,

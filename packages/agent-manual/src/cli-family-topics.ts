@@ -10,6 +10,7 @@ export const cliFamilyTopics = {
     claim: 'claims',
     computer: 'computers',
     connection: 'connection',
+    decision: 'decisions',
     drive: 'drive',
     image: 'images',
     inbox: 'inbox',

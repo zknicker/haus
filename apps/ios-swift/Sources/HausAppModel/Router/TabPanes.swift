@@ -122,6 +122,7 @@ extension HausRouter {
         case (.you, .settings), (.you, .driveFile(path: "")): true
         case (.you, _): false
         case (.home, .newTask), (.projects, .newTask), (.tasks, .newTask), (.search, .newTask): true
+        case (.home, .inbox): true
         case (.home, _), (.projects, _), (.tasks, _), (.search, _): route.conversation != nil
         }
     }
@@ -131,7 +132,7 @@ extension HausRouter {
         guard path.count >= 2, case .task = path[path.count - 1] else { return nil }
         switch path[path.count - 2] {
         case .captain, .dm, .channel: return path.last
-        case .task, .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask: return nil
+        case .task, .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask, .inbox, .decision: return nil
         }
     }
 }

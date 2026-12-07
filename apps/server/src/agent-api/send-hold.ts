@@ -122,7 +122,13 @@ export async function readFreshnessHold(db: HausDatabase, runner: ResolvedRunner
 
 async function resolveHold(db: HausDatabase, runner: ResolvedRunner, chatId: string) {
     const scope = await readFreshnessScope(db, runner, chatId);
-    if (!(scope && ['channel', 'task'].includes(scope.kind)) || scope.latest <= scope.after) {
+    if (!(scope && ['channel', 'task'].includes(scope.kind))) {
+        return null;
+    }
+    if (scope.latest <= scope.after) {
+        // The read position may already cover the head; carry the session's
+        // seen cursor up to it as a clean check does.
+        await advanceSeenThroughVisible(db, scope);
         return null;
     }
     const unseen = unseenAttention(scope, scope.after);

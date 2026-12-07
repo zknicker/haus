@@ -138,9 +138,9 @@ extension HausStore {
     private func loadDeferredServerState(serverID: String) async {
         async let badge: Void = refreshIconBadge()
         await loadComputers(serverID: serverID)
-        // The widget snapshot stands on the active Tasks even when Home,
-        // which reads them, never mounts.
-        if tasks.activeTasks == nil { await tasks.refreshActiveTasks() }
+        // The widget snapshot and the Inbox row stand on the open Decisions
+        // even when Home, which reads them, never mounts.
+        if decisions.open == nil { await decisions.refresh() }
         await badge
     }
 
@@ -198,6 +198,7 @@ extension HausStore {
         resetTranscripts()
         pendingMessagesByChatID = [:]
         tasks.reset()
+        decisions.reset()
         projects.reset()
         drive.reset()
         settingsModel.reset()

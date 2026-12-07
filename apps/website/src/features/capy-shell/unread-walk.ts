@@ -51,10 +51,8 @@ export function walkRows({
                 return section.tasks.map((task) => ({
                     href: taskRoute(slug, task.shortId),
                     unread:
-                        taskUnread(
-                            previews.find((preview) => preview.chatId === task.chatId),
-                            null
-                        ).unreadCount > 0,
+                        taskUnread(previews.find((preview) => preview.chatId === task.chatId))
+                            .unreadCount > 0,
                 }));
         }
     });

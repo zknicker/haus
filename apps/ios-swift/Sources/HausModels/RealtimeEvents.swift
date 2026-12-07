@@ -105,6 +105,7 @@ public enum ChatRealtimeEvent: Sendable, Equatable {
     case read(ChatReadEvent)
     case lifecycle(ChatLifecycleEvent)
     case claimChanged(ClaimChangedEvent)
+    case decisionChanged(DecisionChangedEvent)
     case taskChanged(TaskChangedEvent)
     case taskFollowUpdated(TaskFollowUpdatedEvent)
 
@@ -115,6 +116,7 @@ public enum ChatRealtimeEvent: Sendable, Equatable {
         case let .read(event): event.serverID
         case let .lifecycle(event): event.serverID
         case let .claimChanged(event): event.serverID
+        case let .decisionChanged(event): event.serverID
         case let .taskChanged(event): event.serverID
         case let .taskFollowUpdated(event): event.serverID
         }

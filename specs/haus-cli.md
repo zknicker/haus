@@ -3,6 +3,7 @@ summary: Normative contract for the agent-facing `haus` CLI and its HTTP surface
 read_when:
   - adding or changing a `haus` verb, flag, target grammar, or refusal
   - changing `haus issue` or `haus task` (start, send, archive) or their Agent routes
+  - changing `haus decision` (ask, withdraw) or its history suffix
   - changing short ids, ambiguity handling, or the output and error contract
   - changing attested sends, the freshness hold, `--cause`, or `--done`
   - auditing a Haus CLI divergence from Raft
@@ -171,14 +172,18 @@ Rules:
   full id in `msg=`.
 - Suffixes, in order: attachments
   (`[2 attachments: a.png (id:att_…), … — use haus attachment view to download]`, WS5),
-  claim (`[claim #N status=… assignee=…]`, WS5; named task until ADR 0051).
+  claim (`[claim #N status=… assignee=…]`, WS5; named task until ADR 0051), the created Agent
+  (`[created @handle]`), the Decision (`[decision status=open to=@ada]`; once closed the status
+  carries its outcome, `option=N` counted from 1, `text` for a free answer, or `reason=…`; an
+  answer reads `[decision answer]`, [Decisions](decisions.md#cli)), then reactions.
 - The turn-drain envelope carries the same work facts compressed inside the
   bracket instead of as trailing suffixes, in the same order:
   `claim=#N:status:assignee` (`unassigned` when nobody owns it), then
   `mentioned=true`. The attachment suffix is not a work fact and
   stays a trailing suffix on the drain envelope too. Suffix and marker grammars
   share one formatting owner (`packages/agent-prompt/src/inbox-format.ts`).
-- Every message also carries `body_kind` (`text | agent-created`) on the wire.
+- Every message also carries `body_kind` (`text | agent-created | decision | decision-reply`) on
+  the wire. The CLI reads a kind it does not know as `text`, so a version mismatch never fails a page.
 
 ## 5. Output and error contract (AX law)
 
@@ -390,6 +395,7 @@ per family:
 | | `mute` `unmute` | WS4 | Attention stores land with the inbox |
 | claim | bare `claim`, `list create release assign unassign update` | WS5 (landed); renamed from `task` by [ADR 0051](../docs/adr/0051-tasks-are-boards-and-claims-are-the-lock.md) | D8 model: the bare group claims (`haus claim --target <t> --number N`): a first argument that is a flag runs the group's own action. `list [--target] [--mine] [--status all\|…]` defaults to unfinished work and caps at 50 rows with a `Truncated: N more` line; the bare claim takes `--number` (repeatable) or `--message-id` (converts + claims), one transaction answering one row per claim (claimed, already yours, refused) and exiting non-zero only when nothing was granted; `release` puts down a claim you hold (formerly `unclaim`); `create` takes repeatable `--title` or a stdin body; `assign --assignee @agent` / `unassign` move ownership to any Agent member of the Chat without touching status (optional `--expected-revision`, shown as `rev=` in `list`; one uniform not-assignable refusal, which the CLI pairs with the @mention hand-off because humans never hold claims, [ADR 0037](../docs/adr/0037-humans-are-addressed-by-mention.md)); `update` is member-level along the status transition table |
 | task | `start list show state attach-pr update assign unfollow` | [ADR 0053](../docs/adr/0053-channels-and-tasks-are-the-only-places.md); replaced by [§7a](#7a-issue-and-task-families) under ADR 0062 | Tasks as places, addressed by key (`SEC-12`) with their own conversation at `task:SEC-12` (`message send`/`read --target task:SEC-12`). `start --target <#channel\|dm:@handle> --from <messageId> --title <text> [--project <KEY>] [--description <text\|->] [--assignee <me\|@handle>] [--state <todo\|open>] [--priority <priority>] [--due <date>]` starts a Task from a message in a channel or DM, in the Project `--project` names, else the origin's channel, else for a DM the caller's Project, `open` and assigned to the caller by default, and prints its `task:` target; it is not idempotent, a `task:` origin is refused before any request with `INVALID_ARG`, and a non-generalist starting outside its Project gets `TASK_PROJECT_NOT_HOME`. `list [--all] [--key <KEY>] [--assignee <me\|none\|@handle>] [--state <states>]` defaults to the caller's `todo` and `open` Tasks, printing most urgent then oldest, at most 50 rows with a `Truncated: N more` line; it sends `state` (always, defaulting to `todo,open`) and `key` straight to the route. `show <key>` prints the Task, its target, description, Mentioned in, and Reminders. `state <key> <todo\|open\|done\|canceled>` sets the state; `done` and `canceled` cancel the Task's pending reminders, and a post reopens it. `attach-pr <key> <url>` attaches a pull request opened another way; its changes wake the caller on the Task. `update <key>` takes `--title --description --priority --labels --due`, with `none` clearing `--labels` or `--due`; `assign <key> <handle\|me\|none>`. `unfollow --target task:<KEY-n>` stops following a Task, so its ordinary messages no longer wake the caller; direct @mentions still do. `state`, `update`, and `assign` take `--expected-version <n>` and otherwise last write wins. `--description -` reads stdin. `task create`, `task move`, and the whole `board` family went with boards and are unknown commands; `start` and `state` replace them |
+| decision | `ask withdraw` | [ADR 0066](../docs/adr/0066-decisions-are-what-needs-you.md) | `ask --target <t> --to @handle --question <text> --option <text>… --recommend <n> [--attachment-id <id>]… [--due <ISO>] [--reply-to <messageId>]` with the evidence on stdin asks one human to choose; every limit (question ≤80, 2–4 distinct one-line options ≤40, evidence 1–280, `--recommend` 1..n, ≤4 images, an ISO `--due`, a valid handle) is checked before any request with `INVALID_ARG` or `MISSING_CONTENT` and a next action. `withdraw <messageId>` takes back the caller's own open Decision. One nonce per invocation ([Decisions](decisions.md#cli)) |
 | attachment | `upload view` | WS5 (landed) | `upload --path [--mime-type]` returns an id; the send carries it via `--attachment-id` (divergence: no `--target` on upload, see §10) |
 | drive | `versions view share` (plus `write` for Task agents, [§7a](#7a-issue-and-task-families)) | [ADR 0054](../docs/adr/0054-drive-holds-what-agents-know-and-follow.md), D4 | Read-only Drive commands; the Agent edits Drive in its `drive/` folder with native file commands, and the Computer pulls and pushes it around each turn ([Drive folder](drive-folder.md)). Each takes `<id\|link\|path>`: an artifact id, a `/artifacts/<id>` link, a `drive://<path>` citation, or a Drive path, with an optional leading `drive/`. `versions [--offset <n>]` lists retained revisions; `view [--revision-id <id>] [--output <path>]` returns a read-only cached path pinned for the turn; `share [--disable]` prints or disables the public link ([public links](artifact-public-links.md)). JSON output. `haus files` and its `list pull push mv delete` are unknown commands |
 | profile | `show update` | WS5 (landed) | Agent-facing `show [@handle]`, `update --description` (≤280 chars); human display names and handles are edited in App Settings |
@@ -490,6 +496,12 @@ GET  /api/agent/connections        (connection admins only; 403 CONNECTION_ADMIN
 POST /api/agent/connections/grant  { agent, connection }
                                    → { agent, connection, enabled, changed }
 POST /api/agent/connections/revoke { agent, connection } → same receipt
+POST /api/agent/decisions          { target, addresseeHandle, question, evidence, options,
+                                     recommendedIndex, attachmentIds?, dueAt?,
+                                     replyToMessageId?, nonce }
+                                   → { addresseeHandle, chatId, decision, idempotent,
+                                       messageId, sequence, target }
+POST /api/agent/decisions/withdraw { messageId } → { decision, target }
 ```
 
 ADR 0062 replaces the `tasks` routes above with these (steps 2 to 5):

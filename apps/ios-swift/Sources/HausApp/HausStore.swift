@@ -28,6 +28,7 @@ final class HausStore {
     let lifecycle: ServerLifecycle<ComposerInteraction>
     let chatList: ChatsModel
     let tasks: TasksModel
+    let decisions: DecisionsModel
     let captains: CaptainsModel
     let projects: ProjectsModel
     let drive: DriveModel
@@ -73,10 +74,8 @@ final class HausStore {
     @ObservationIgnored var hasLiveServerState = false
     @ObservationIgnored var launchRetry: Task<Void, Never>?
     @ObservationIgnored var launchSnapshotWrite: Task<Void, Never>?
-    // The My Tasks widget's snapshot (`HausStoreWidgetSnapshot.swift`). Nil
-    // when this build carries no App Group.
-    @ObservationIgnored let widgetSnapshots = WidgetSnapshotStore.appGroup
-    @ObservationIgnored var widgetSnapshotWrite: Task<Void, Never>?
+    // The Decisions widget's snapshot (`HausStoreDecisionsSnapshot.swift`).
+    @ObservationIgnored var decisionsSnapshotWrite: Task<Void, Never>?
     @ObservationIgnored var chatListRefreshAgain = false
     /// The Chats on screen, the only ones that acknowledge reads: the
     /// selected tab's top route, and beside a Task its conversation too
@@ -140,6 +139,7 @@ final class HausStore {
         )
         chatList = ChatsModel()
         tasks = TasksModel(client: client, scope: scope)
+        decisions = DecisionsModel(client: client, scope: scope)
         captains = CaptainsModel(client: client, scope: scope)
         projects = ProjectsModel(client: client, scope: scope)
         drive = DriveModel(client: client, scope: scope)
@@ -166,7 +166,7 @@ final class HausStore {
             guard storedMembers != newValue else { return }
             storedMembers = newValue
             scheduleLaunchSnapshotWrite()
-            scheduleWidgetSnapshotWrite()
+            scheduleDecisionsSnapshotWrite()
             projections.retireMembers(newValue?.members ?? [])
         }
     }
@@ -210,14 +210,14 @@ final class HausStore {
             switch change {
             case let .agents(agents):
                 scheduleLaunchSnapshotWrite()
-                scheduleWidgetSnapshotWrite()
+                scheduleDecisionsSnapshotWrite()
                 projections.retireAgents(agents)
             case .presence:
                 projections.retirePresence()
             }
         }
-        tasks.onActiveTasksChange = { [weak self] in
-            self?.scheduleWidgetSnapshotWrite()
+        decisions.onOpenChange = { [weak self] in
+            self?.scheduleDecisionsSnapshotWrite()
         }
     }
 }

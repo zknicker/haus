@@ -12,6 +12,6 @@ fi
 source_dir="${SRCROOT}/../server/src/development/seed-avatars"
 destination="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/WidgetFixtureAvatars"
 mkdir -p "${destination}"
-for file in blippy.png tiny.png owner.jpg; do
+for file in blippy.png tiny.png; do
     cp "${source_dir}/${file}" "${destination}/${file}"
 done

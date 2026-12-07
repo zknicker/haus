@@ -47,3 +47,23 @@ test('the caption speaks from the viewer, DM-style', () => {
         'You replied to yourself'
     );
 });
+
+test('a reply to a Decision quotes its question, not the mention fallback', () => {
+    const markup = renderToStaticMarkup(
+        <InlineReplyQuote
+            caption="Orbit replied to you"
+            onPress={() => undefined}
+            reference={{
+                author: { agentId: 'agt_orbit', kind: 'agent' },
+                content: '[@Zach](user://usr_zach) Roll back the hoodie price?',
+                createdAt: '2026-08-22T12:00:00.000Z',
+                decision: { question: 'Roll back the hoodie price?' },
+                id: 'msg_decision',
+                sequence: 5,
+            }}
+        />
+    );
+
+    expect(markup).toContain('Decision · Roll back the hoodie price?');
+    expect(markup).not.toContain('@Zach');
+});

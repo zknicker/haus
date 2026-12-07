@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import {
     migrationRehearsalScript,
     pendingMigrationTags,
+    rehearsalCleanupCommand,
     rehearsalPsqlArgs,
+    rehearsalRunCommand,
 } from './migration-rehearsal-script.mjs';
 import { readFlagValue, runGit } from './release-utils.mjs';
 
@@ -29,15 +31,23 @@ const revision = (await runGit(['rev-parse', '--verify', `${ref}^{commit}`])).st
 const journal = JSON.parse(await gitShow(`${migrationsPath}/meta/_journal.json`));
 const container = `haus-migration-rehearsal-${Date.now()}`;
 
+// WARNING: a signal must not exit before `finally` removes the container and its volumes.
+const signalExitCodes = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
+let interrupted = null;
+for (const signal of Object.keys(signalExitCodes)) {
+    process.on(signal, () => {
+        interrupted ??= signal;
+        console.error(`Received ${signal}; cleaning up ${container} before exiting…`);
+    });
+}
+
 let exitCode = 1;
 try {
     const image = remote(`docker inspect --format '{{.Config.Image}}' ${productionContainer}`);
     if (!/^[\w./:@-]+$/u.test(image)) {
         throw new Error(`unexpected ${productionContainer} image ${JSON.stringify(image)}`);
     }
-    remote(
-        `docker run --detach --rm --network none --name ${container} --env POSTGRES_HOST_AUTH_METHOD=trust ${image}`
-    );
+    remote(rehearsalRunCommand(container, image));
     remote(
         `for attempt in $(seq 1 60); do docker exec ${container} pg_isready --host 127.0.0.1 --username postgres --quiet && exit 0; sleep 1; done; echo 'rehearsal database never became ready' >&2; exit 1`
     );
@@ -60,8 +70,10 @@ try {
         );
         const migrations = [];
         for (const tag of tags) {
+            throwIfInterrupted();
             migrations.push({ tag, sql: await gitShow(`${migrationsPath}/${tag}.sql`) });
         }
+        throwIfInterrupted();
         const result = ssh(
             `docker exec -i ${container} psql --username postgres --dbname ${rehearsalDatabase} ${rehearsalPsqlArgs.join(' ')}`,
             { input: migrationRehearsalScript(migrations), stdio: ['pipe', 'inherit', 'inherit'] }
@@ -76,18 +88,29 @@ try {
 } catch (error) {
     console.error(`Rehearsal could not run: ${error instanceof Error ? error.message : error}`);
 } finally {
-    const removed = ssh(
-        `docker rm --force ${container} >/dev/null 2>&1 || ! docker inspect ${container} >/dev/null 2>&1`,
-        { stdio: ['ignore', 'ignore', 'pipe'] }
-    );
+    const removed = ssh(`set -u; ${rehearsalCleanupCommand(container)}`, {
+        stdio: ['ignore', 'ignore', 'pipe'],
+    });
     if (removed.status !== 0) {
-        console.error(`Could not remove ${container} on ${host}; remove it by hand.`);
+        console.error(
+            `Could not remove ${container} and its volumes on ${host}: ${removed.stderr?.trim() || `exit ${removed.status}`}. Remove them by hand.`
+        );
         exitCode = 1;
     }
 }
+if (interrupted) {
+    exitCode = signalExitCodes[interrupted];
+}
 process.exit(exitCode);
 
+function throwIfInterrupted() {
+    if (interrupted) {
+        throw new Error(`interrupted by ${interrupted}`);
+    }
+}
+
 function remote(command) {
+    throwIfInterrupted();
     const result = ssh(`set -eu -o pipefail; ${command}`, { stdio: ['ignore', 'pipe', 'pipe'] });
     if (result.status !== 0) {
         throw new Error(result.stderr.trim() || `remote command exited ${result.status}`);

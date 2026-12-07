@@ -63,7 +63,7 @@ export function InlineReplyQuote({
     reference: TranscriptReplyReference;
 }) {
     const author = replyAuthorName(reference.author);
-    const excerpt = messagePreviewLine(reference.content) || 'Attachment';
+    const excerpt = replyReferenceExcerpt(reference);
 
     return (
         <div className="transcript-reply-quote">
@@ -95,6 +95,16 @@ export function replyCaption(
     const object = parentIsViewer ? (author.self ? 'yourself' : 'you') : replyAuthorName(parent);
 
     return `${subject} replied to ${object}`;
+}
+
+/** A Decision quotes its question, not the Markdown fallback that opens with the mention. */
+export function replyReferenceExcerpt(
+    reference: Pick<TranscriptReplyReference, 'content' | 'decision'>
+) {
+    if (reference.decision) {
+        return `Decision · ${reference.decision.question}`;
+    }
+    return messagePreviewLine(reference.content) || 'Attachment';
 }
 
 export function replyAuthorName(author: TranscriptReplyReference['author']) {

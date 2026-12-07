@@ -2,6 +2,7 @@ import type {
     AgentActivityEvent,
     AgentSendReceipt,
     HausAgentMessage,
+    MessageBodyKind,
     TaskDeliveryMode,
 } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
@@ -39,8 +40,11 @@ import {
     replayAgentMessage,
     toAgentCliMessage,
 } from './send-agent-message-replay.ts';
+import type { TypedSendBody } from './send-message.ts';
 
 const maxAgentMessageContentLength = 32_000;
+
+type AgentTypedBody = Pick<TypedSendBody, 'record'> & { body: { kind: MessageBodyKind } };
 
 export interface SendAgentMessageInput {
     agentId: string;
@@ -80,7 +84,8 @@ export interface SendAgentMessageResult {
 export async function sendAgentMessage(
     db: HausDatabase,
     input: SendAgentMessageInput,
-    agentDelivery: AgentDelivery
+    agentDelivery: AgentDelivery,
+    typedBody: AgentTypedBody = { body: { kind: 'text' }, record: async () => undefined }
 ): Promise<SendAgentMessageResult> {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
@@ -174,6 +179,7 @@ export async function sendAgentMessage(
             .insert(chatMessagesTable)
             .values({
                 authorAgentId: input.agentId,
+                bodyKind: typedBody.body.kind,
                 chatId: input.chatId,
                 completesReply: input.completesReply,
                 content,
@@ -188,6 +194,7 @@ export async function sendAgentMessage(
                 sessionGeneration: agent.sessionGeneration,
             })
             .returning();
+        await typedBody.record(tx, message.id);
         await associateMessageAttachments(tx, attachments, message.id, input.chatId);
         await recordMessageLinks(tx, {
             ...linked,

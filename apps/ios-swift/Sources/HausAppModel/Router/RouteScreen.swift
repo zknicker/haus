@@ -14,6 +14,8 @@ public enum RouteScreen: Hashable, Sendable {
     /// A settings screen as You's content pane shows it beside the list.
     case settings(SettingsRoute)
     case newTask
+    case inbox
+    case decision(decisionID: String)
 
     public init(_ route: HausRoute) {
         switch route {
@@ -25,6 +27,8 @@ public enum RouteScreen: Hashable, Sendable {
         case .projectSettings(let projectID): self = .projectSettings(projectID: projectID)
         case .settings(let settings): self = .settings(settings)
         case .newTask: self = .newTask
+        case .inbox: self = .inbox
+        case .decision(let decisionID): self = .decision(decisionID: decisionID)
         }
     }
 }

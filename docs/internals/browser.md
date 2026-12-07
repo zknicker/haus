@@ -48,12 +48,19 @@ Owner/Admin settings requests and relays them to the explicit Computer target;
 the App never connects directly to a Computer. The Browser protocol exposes only
 get and save operations. Browser failure does not block Computer startup.
 
-The `browser` host tool forwards page commands to a host-installed `agent-browser`
-CLI with the selected CDP endpoint and an Agent-specific session. Commands use one
-FIFO per connection. Connection overrides and browser-wide lifecycle commands are
-rejected. Other clients do not participate in Haus's FIFO; Agents must create and
-operate their own tabs. The tool resolves the current connection each time and
-rejects queued calls whose connection has changed.
+The top-level `browser` tool forwards page commands to a host-installed `agent-browser` CLI with
+the selected CDP endpoint and an Agent-specific session. Commands use one FIFO per connection.
+A safety blocklist rejects connection overrides (`--cdp`, `--profile`, `--session`, etc.), `--all`,
+and browser-wide lifecycle subcommands (`close`, `connect`, `daemon`, `mcp`, `install`, etc.) while
+allowing all page and interaction commands (`open`, `snapshot`, `read`, `click`, `keyboard`,
+`mouse`, `focus`, `upload`, `download`, `drag`, `batch`, `tab`, etc.).
+
+On an Agent's first mutating/reading command against a connection, Computer automatically isolates
+it onto its own labeled tab (`haus-<hash8>`): a cold `open <url>` runs as
+`tab new --label haus-<hash8> <url>`, and any other cold command opens a labeled tab first so it
+never hijacks Chrome's active tab from another Agent. Archiving a Task or resetting an Agent closes
+its owned tab best-effort. The tool resolves the current connection each time and rejects queued
+calls whose connection has changed.
 
 ## Saved settings
 

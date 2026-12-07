@@ -8,7 +8,7 @@ import {
     issuesWaitingOnPeople,
 } from './captain-model.ts';
 
-test('Needs you lists the open Issues a Captain filed that wait on a person', () => {
+test('Blocked lists the open Issues a Captain filed that wait on a person', () => {
     const waiting = issuesWaitingOnPeople([
         issue({ assignee: { kind: 'user', userId: 'usr_zach' }, number: 18 }),
         issue({ assignee: { kind: 'user', userId: 'usr_zach' }, number: 19, state: 'done' }),

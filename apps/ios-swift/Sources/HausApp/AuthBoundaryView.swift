@@ -26,7 +26,7 @@ struct AuthBoundaryView: View {
                 mountedSession = session
             case .signedOut:
                 guard let outgoingSession = mountedSession else {
-                    Task { await HausStore.removeWidgetSnapshot() }
+                    Task { await HausStore.removeDecisionsSnapshot() }
                     return
                 }
                 dismissPresentedScreens {
@@ -34,7 +34,7 @@ struct AuthBoundaryView: View {
                           mountedSession?.sessionId == outgoingSession.sessionId
                     else { return }
                     mountedSession = nil
-                    Task { await HausStore.removeWidgetSnapshot() }
+                    Task { await HausStore.removeDecisionsSnapshot() }
                 }
             case .loading, .failed:
                 break

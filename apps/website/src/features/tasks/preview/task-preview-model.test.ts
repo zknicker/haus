@@ -52,6 +52,16 @@ test('the Task agent is named as the Task page names it, other authors by profil
         name: 'Zach',
         taskAgent: false,
     });
+    expect(
+        taskPreviewAuthorName(
+            { authorAgentId: 'agt_peer', authorLabel: 'task:7zc2ty75' },
+            names,
+            undefined
+        )
+    ).toEqual({
+        name: 'task:7zc2ty75',
+        taskAgent: true,
+    });
     expect(taskPreviewAuthorName({ authorAgentId: 'agt_other' }, undefined, undefined)).toEqual({
         name: 'Unknown',
         taskAgent: false,

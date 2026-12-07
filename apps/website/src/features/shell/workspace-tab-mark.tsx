@@ -4,6 +4,7 @@ import {
     Folder01Icon,
     Globe02Icon,
     Home01Icon,
+    InboxIcon,
     Task01Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
@@ -83,6 +84,8 @@ function glyphIcon(glyph: Extract<TabMark, { kind: 'glyph' }>['glyph']) {
             return Folder01Icon;
         case 'home':
             return Home01Icon;
+        case 'inbox':
+            return InboxIcon;
         case 'newTab':
             return Globe02Icon;
         case 'task':

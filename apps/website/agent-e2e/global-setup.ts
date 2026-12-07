@@ -14,7 +14,7 @@ export const agentE2eAuthStatePath = path.join(
 
 export default async function globalSetup() {
     const ports = resolveDevPorts({ repositoryRoot });
-    const browser = await chromium.launch();
+    const browser = await chromium.launch({ channel: 'chrome' });
     const context = await browser.newContext();
     const page = await context.newPage();
 

@@ -9,7 +9,8 @@ read_when:
 
 The Capy shell is the App's shell, built toward the
 [Capy product model](../proposals/capy-product-model.md). It replaced the old sidebar and the
-Inbox page in J4; there is no flag.
+unread Inbox page in J4; there is no flag. The Inbox came back as the page of open Decisions
+([ADR 0066](../adr/0066-decisions-are-what-needs-you.md)).
 
 ## The shell
 
@@ -27,11 +28,17 @@ Inbox page in J4; there is no flag.
   under the traffic lights; on the web it runs the window's height on the old sidebar tint, the
   shell's one chrome step.
 - **Sidebar.** It shares the content's ground. Top to bottom: a header row with a Search field
-  (opens the command menu, ⌘K) and one "+" New menu, then Captains (pinned tiles, then rows), Projects (led
+  (opens the command menu, ⌘K), the Inbox link, and one "+" New menu, then Captains (pinned tiles, then rows), Projects (led
   by the #all team room, pinned first), Tasks, and People. The New menu holds every create the
   sidebar offers: New task (opens Home with its prompt focused; disabled with the reason while the
   Server has no Captain), New Captain (Owners and Admins), and New project. Sections carry no "+"
   of their own; the Captains label shows a "…" on hover holding New folder. On the web the Haus mark (opens Home) rides the titlebar strip above the header.
+  - The Inbox link opens `/s/<slug>/inbox`, the open Decisions addressed to you, oldest first
+    (ADR 0066). It is a real link (a modified or middle click opens a tab), reads as the current
+    page there, and carries an accent badge with your open Decision count while you have any.
+    On the page, 1–4 answer the selected Decision and J/K move between them, only while the Inbox
+    is shown in the pane you are using. A Decision notification opens the Inbox on that Decision
+    (`?d=<decisionId>`).
   - Section headers ("Captains", "Projects", "Tasks", "People") are quiet 13px muted labels
     whose caret shows on hover. Clicking a label folds its section, and a folded section keeps
     its caret. The section labels and the row icons share one left edge.
@@ -68,9 +75,8 @@ Inbox page in J4; there is no flag.
   - A Project row is its mark, its name and an unread dot. Projects
     reorder by drag or from the keyboard (Space picks a row up, the arrows move it, Space drops),
     through the old sidebar's `SortableChannelList` and its stored order.
-  - A Task row is one line: the state disc, the title and an unread dot. When an unread
-    message in it @mentions you, a small accent dot leads the title and the row reads and
-    tooltips "Waiting on you". Waiting Tasks sort first.
+  - A Task row is one line: the state disc, the title and an unread dot. Active Tasks sort
+    newest first; nothing moves a row ahead of that (ADR 0066).
   - Right-clicking a Task row opens it, opens it in a new tab on desktop, and offers the Tasks
     page's State (active or archived) and Copy reference sections
     (`features/tasks/task-menu-sections.tsx`).
@@ -81,11 +87,11 @@ Inbox page in J4; there is no flag.
     across Captains, the team room, Projects, open Tasks and People, wrapping at the ends.
 - **Footer.** Only the update status and the offline Device chip, when there is one; the
   section icons and the account moved to the rail.
-- **Removed.** The Inbox row and page, the Direct messages section, the Files row, and the top
-  Settings gear. `/inbox` redirects to Home, and nothing links there: the
-  breadcrumb's "Haus" opens Home, a new desktop window starts on Home, a desktop tab on Home reads
-  "Home" with a home glyph, and Cmd+K offers Home in place of Chat and Inbox. Every row carries its own
-  unread state, so ADR 0038's unread-only rule still holds.
+- **Removed.** The unread Inbox row and page, the Direct messages section, the Files row, and the
+  top Settings gear. The breadcrumb's "Haus" opens Home, a new desktop window starts on Home, a
+  desktop tab on Home reads "Home" with a home glyph, and Cmd+K offers Home in place of Chat.
+  Every row carries its own unread state, so ADR 0038's unread-only rule still holds; the Inbox
+  holds open Decisions, not unread chats.
 - **Home.** The Server's default route renders Home: a Project chip, left-aligned
   above a compact stock `PromptInput` (size `sm`, a `max-w-xl` measure) placed a little above the
   middle, as in Capy. The placeholder is "Start a Task", and Send sits in the card's bottom
@@ -124,7 +130,6 @@ projects its own entry through `features/capy-shell/sidebar-model.ts` from a nar
 | Captains, their working state, DM unread | Live (`agent.list`, `chat.list`) |
 | Projects and their unread counts | Live (channels in `chat.list`) |
 | Active Tasks | Live (`task.listActive`) |
-| "Waiting on you" | Live: an unread @mention of you in the Task (`chat.unreadPreviews`) |
 | People | Live (person DMs in `chat.list`, names from `member.list`) |
 
 ## Home's send path

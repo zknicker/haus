@@ -3,9 +3,8 @@ import type { Chat, ChatMessage, ChatUnreadPreview, Task } from '@haus/api';
 import {
     buildCapySidebar,
     type CapySidebarSources,
-    openTaskSlots,
     projectIds,
-    waitingChatIds,
+    sortedOpenTaskSlots,
 } from './sidebar-layout.ts';
 import { agentDm, captainTile, openTaskRow, taskUnread } from './sidebar-model.ts';
 
@@ -51,8 +50,6 @@ const sources = (fields: Partial<CapySidebarSources>) =>
         agentIds: ['forge', 'orbit'],
         chats: [],
         openTasks: [],
-        unreadPreviews: [],
-        viewerUserId: 'zach',
         ...fields,
     }) satisfies CapySidebarSources;
 
@@ -157,32 +154,27 @@ test('Projects list in Server order; the sortable list applies the stored order'
     expect(projectIds([eng, sec])).toEqual(['eng', 'sec']);
 });
 
-test('a Task that @mentions you in an unread message waits on you and sorts first', () => {
-    const previews = [
-        preview('c2', ['[@Zach](user://zach) can you approve the rotation?']),
-        preview('c3', ['[@Ada](user://ada) take a look']),
-    ];
+test('open Tasks sort newest first, whoever they mention', () => {
     const tasks = [
         task('t1', 'eng00001', '2026-11-18T12:00:00.000Z', 'c1'),
         task('t2', 'sec00002', '2026-11-18T09:00:00.000Z', 'c2'),
         task('t3', 'eng00003', '2026-11-18T11:00:00.000Z', 'c3'),
     ];
+    expect(sortedOpenTaskSlots(tasks).map((slot) => slot.shortId)).toEqual([
+        'eng00001',
+        'eng00003',
+        'sec00002',
+    ]);
     expect(
-        openTaskSlots(tasks, waitingChatIds(previews, 'zach')).map((slot) => slot.shortId)
-    ).toEqual(['sec00002', 'eng00001', 'eng00003']);
-    const waiting = openTaskRow({
-        task: tasks[1] as Task,
-        unread: taskUnread(previews[0], 'zach'),
-    });
-    expect([waiting.waitingOnYou, waiting.unreadCount]).toEqual([true, 2]);
-    expect(taskUnread(previews[1], 'zach')).toEqual({ mentionsViewer: false, unreadCount: 2 });
+        taskUnread(preview('c2', ['[@Zach](user://zach) can you approve the rotation?']))
+    ).toEqual({ unreadCount: 2 });
 });
 
-test('an active Task row is one line: title, unread, and whether it waits on you', () => {
+test('an active Task row is one line: title and unread', () => {
     expect(
         openTaskRow({
             task: task('t2', 'eng00002', '2026-11-18T12:00:00Z', 'c2'),
-            unread: taskUnread(undefined, 'zach'),
+            unread: taskUnread(undefined),
         })
     ).toEqual({
         chatId: 'c2',
@@ -191,6 +183,5 @@ test('an active Task row is one line: title, unread, and whether it waits on you
         taskId: 't2',
         title: 'Title eng00002',
         unreadCount: 0,
-        waitingOnYou: false,
     });
 });

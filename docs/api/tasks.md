@@ -2,7 +2,7 @@
 summary: The Task and Task key tRPC procedures (`task.*`, `taskKey.*`), their inputs, results, refusal codes, and realtime events. A Task has a short id, an archive time, its hidden agent, a Machine, a model and a derived activity, and no backlog fields (ADR 0062 steps 2 and 5).
 read_when:
   - calling or changing `task.start`, `task.create`, `task.list`, `task.listActive`, `task.get`, `task.update`, `task.archive`, `task.unarchive`, or `task.setFollow`
-  - reading a Task's `agentId`, `captainId`, `computerId`, `model`, `titleCustom`, `activity` or `needsYou`
+  - reading a Task's `agentId`, `captainId`, `computerId`, `model`, `titleCustom`, `activity` or `followed`
   - calling or changing `taskKey.list`
   - subscribing to `task.onCreated`, `task.onUpdated`, or `task.onFollowUpdated`
 ---
@@ -32,10 +32,9 @@ A started Task carries its hidden `task` agent (`agentId`), its Machine (`comput
 message, cut at a word to 80 characters, until someone renames it (`titleCustom`). `activity` is
 derived from the agent's delivery: `working` while a run is active or work waits for an online
 Machine, `waiting` while work waits for an offline Machine, `failed` after a failed turn, else
-`idle`. While the Task's newest message @mentions a person and no person has posted since, it
-reads `waiting`. `needsYou` and `followed` are the reader's: `needsYou` is true while that message
-@mentions the reader (false for an Agent), and `followed` is true while the reader follows the
-Task, which is what My tasks lists. A Task filed or started before
+`idle`. A Task that @mentions a person reads `idle`; there is no Needs you (ADR 0066).
+`followed` is the reader's: true while the reader follows the Task, which is what My tasks
+lists. A Task filed or started before
 step 5 has null `agentId`, `computerId` and `model`.
 
 ## Tasks
