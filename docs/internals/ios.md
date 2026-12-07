@@ -1009,13 +1009,13 @@ keep the phone look. The structure and treatments follow the desktop App (`apps/
 `tasks/preview`, `capy-shell/home-composer.tsx`); the Duo visual spec sets the sizes. Every transcript, a
 Captain DM's and a Task's included, is `TranscriptStyle.stream` (`TranscriptStyle.atWidth(isDense:)`,
 decided by `MessageTimelineView` and `TaskChatView` because table cells don't inherit the environment):
-the desktop roster, one left-aligned stream with the reader's own messages in it and no bubbles. A row
+one left-aligned stream with the reader's own messages in it and no bubbles. A row
 is a 24 pt avatar, the author (13.5 pt semibold) and time (12 pt, muted) 8 pt apart on one line, then
 the 14.5 pt body on 20.5 pt lines (`RichMessageTextAppearance.isDense`, `RichMessageLineHeight.denseBody`).
 Rows of one author within three minutes continue the block 4 pt apart; blocks are 14 pt apart. The
 avatar's presence dot shows only while that Captain works. An inline reply leads its row as one 20 pt
-`InlineReplyStrip` at the body column, with the desktop's elbow from the author's avatar to the
-parent's 14 pt mark. Mentions keep the desktop reference look: the mark, the label in its kind's ink
+`InlineReplyStrip` at the body column, with an elbow from the author's avatar to the parent's 14 pt
+mark. Mentions keep the desktop reference look: the mark, the label in its kind's ink
 (a Captain in accent, a person in ink), Medium, and the dotted rule. The row sets `\.denseTranscript`,
 which the cards under it read, all on the desktop's nested surface (`DenseCardSurface`: the card fill
 with a hairline): the Task card (`TaskPreviewCompactLabel`) is the desktop `TaskPreviewBlock`, the disc
@@ -1127,9 +1127,9 @@ carry `minSize` zero so continuation rows keep their tight rhythm, and a row's l
 table's own `UILongPressGestureRecognizer` rather than a context menu, because a context-menu lift
 of a flipped cell renders upside down; the screen answers it with the message drawer.
 
-An inline reply in a Channel or DM leads its identity block with one quiet parent line, the App's
-`InlineReplyPreview`: an elbow in the avatar rail curving toward the parent author's small avatar,
-name, and a one-line excerpt, with no card, bar, or icon. The whole line jumps to the parent.
+An inline reply in a Channel or DM leads its identity block with one quiet parent line: an elbow
+in the avatar rail curving toward the parent author's small avatar, name, and a one-line excerpt,
+with no card, bar, or icon. The whole line jumps to the parent.
 `TranscriptRowGrouping` also opens each calendar day with a quiet divider (`TranscriptDayDivider`:
 Today, Yesterday, a weekday within the week, then the date) and never lets an identity block run
 across one; a Task places the same divider between its messages as items of its own. Row timestamps

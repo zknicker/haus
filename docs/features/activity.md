@@ -13,9 +13,11 @@ turns interleaved, newest first, under day rows, with a pinned day bar and overv
 turn header names its Agent. An Agent's own profile has an Activity tab that is the same log
 filtered to that Agent.
 
-Every day from today through the oldest loaded turn has a heading, including the first day.
-Days without turns for the selected Agents show `No activity`. Loading older activity extends
-this calendar range; an entirely empty log still shows today's heading.
+Every day with turns from today through the oldest loaded turn has a heading. Consecutive days
+without turns for the selected Agents fold into one quiet line (`No activity · Dec 3 – Today`).
+The pinned day bar opens on the newest day with turns and follows the day with turns in view;
+quiet lines never take it over. Loading older activity extends this calendar range; an entirely
+empty log reads `No activity` for today.
 
 The Agent menu at the end of the day bar narrows the page to chosen Agents. The choice lives in
 the page address (`?agents=…`), so a narrowed view survives reload and can be shared. Older turns

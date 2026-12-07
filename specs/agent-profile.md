@@ -15,16 +15,16 @@ per-agent page and no second-pane tab.
 ## Editors
 
 Overview's Setup rows open Runs on and Model; All settings lists the rest. The header's `···`
-holds Edit profile, Profile, and the lifecycle verbs for Owners and Admins; a Member's menu holds
-only Profile.
+(tooltip "Actions") holds Profile and, for Owners and Admins, the lifecycle verbs; a Member's
+menu holds only Profile. Profile opens the Captain profile modal, the one profile editor
+([Agents](../docs/features/agents.md#product-surfaces)); the panel has no profile editor.
 
 - **Runs on** (`runs-on`). The Captain's Machine, with a change flow.
 - **Model** (`model`). The desired runtime, model, and effort beside what the Computer reports,
   with the Computer's health.
-- **Profile** (`profile`). Server-owned identity facts: name, handle, description, who created
-  the Agent and when, and its home Project. Editing lives in the Edit profile popover — name,
-  description (counted against 280), the private conversation style (counted against 2000), and
-  the signature emoji. The style and emoji are readable and writable only by Owners, Admins, and
+- **Profile** lives in the Captain profile modal, not a drill-in: name, handle, description
+  (counted against 280), the private conversation style (counted against 2000), the signature
+  emoji, Color, home Project, Machine, Model, and who created the Agent and when. The style and emoji are readable and writable only by Owners, Admins, and
   the Agent itself; other Agents never see them. The Agent edits its own only when an Owner or
   Admin asks, never at another Agent's or a member's request, and the style governs voice and
   banter only, never rules, permissions, or how it works.

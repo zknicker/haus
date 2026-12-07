@@ -5,6 +5,9 @@ read_when:
   - reading Agent turn records or the delivery ledger
   - changing the Agent inbox list, `message read --unread`, or the Agent read position
   - changing an Agent's conversation style, signature emoji, or self-profile update
+  - changing an Agent's colour (`agent.setColor`, `agentColorPresets`)
+  - changing per-person Captain pins (`agent.pins`, `agent.setPinned`)
+  - changing per-person Captain folders (`captainFolder.*`)
   - changing Agent homes (`agent.setHome`, creation's home Project) or the channel info routes
   - changing an Agent's Machine (`agent.machine`, `agent.setMachine`) or removing a Device's Captains
   - changing the Agent Task routes (`/api/agent/tasks/*`) or claim routes
@@ -50,6 +53,53 @@ the generation and conversation except for Grok Build, whose ACP adapter include
 resume compatibility identity and requires rotation. Computer stops a parked native process when its applied effort
 differs (or is unknown), then resumes its saved session with a newly configured adapter. The new
 effort remains fixed throughout that turn, including tool continuations.
+
+## Color
+
+Each Agent projection carries two presets from `agentColorPresets` (`@haus/api`, lowercase hex,
+validated by `agentColorSchema`):
+
+- `color`: the colour a person chose, or null. Owners and Admins set it with `agent.setColor`
+  (`{serverId, agentId, color}`); null returns it to derived. Only Captains take one; a new Agent
+  starts null, and a Task agent stays null.
+- `avatarColor`: the preset nearest the avatar's dominant colour, written by the Server whenever
+  the Agent's avatar is set, generated, or cleared (`apps/server/src/avatars/avatar-color.ts`).
+  Bun's image codec samples the avatar at 32×32; opaque pixels that are neither near-white,
+  near-black nor low-chroma vote for the preset nearest their OKLab hue, weighted by chroma. It is
+  null without an avatar or when too little of the avatar is coloured. An avatar upload whose bytes
+  do not decode is refused as `media_type`.
+
+The App shows `color`, then `avatarColor`, then a stable preset hashed from the Agent id
+(`resolveAgentColor` in `apps/website/src/features/agents/agent-color.ts`), so iOS and web agree
+and every Agent has a colour without a write. It colours the Agent's name above chat bubbles and
+tints a person's bubbles in its chat.
+
+## Pins
+
+Pins are each person's own, not the Agent's: whether a Captain sits in that person's sidebar
+avatar grid or as a row below it. Every Captain is pinned for everyone until that person unpins
+it. `agent.pins` (`{serverId}`) returns the viewer's `{unpinnedAgentIds}`; `agent.setPinned`
+(`{serverId, agentId, pinned}`) sets the viewer's pin on one Captain and returns the new list.
+Any member may pin; an unknown or retired Captain is `NOT_FOUND`. Schemas live in
+`packages/haus-api/src/agent-pins.ts`; storage is `agent_unpins`
+([data model](../internals/data-model.md)). No event announces a pin: the viewer's own devices
+pick it up on the next focus or mount refetch.
+
+## Captain Folders
+
+Folders, like pins, are each person's own and hold only Captains: the viewer's named groups of
+Captain rows in the sidebar. A Captain is in at most one of the viewer's folders; a pinned Captain
+stays a tile wherever it is filed. `captainFolder.list` (`{serverId}`) returns the viewer's
+`{folders: [{id, name, agentIds}]}` in creation order, listing only active Captains. Each write
+returns that same list: `captainFolder.create` (`{serverId, name, agentId?}`) adds a last folder
+and can file one Captain in it, `captainFolder.rename` (`{serverId, folderId, name}`),
+`captainFolder.delete` (`{serverId, folderId}`, which unfiles its Captains), and
+`captainFolder.move` (`{serverId, agentId, folderId}`, with `folderId: null` to unfile). Names are
+trimmed, 1 to 60 characters. Someone else's folder, an unknown folder, and an unknown or retired
+Captain are `NOT_FOUND`. Schemas live in `packages/haus-api/src/captain-folders.ts`; procedures in
+`apps/server/src/haus-api/captain-folder/`; storage is `captain_folders` and
+`captain_folder_agents` ([data model](../internals/data-model.md)). No event announces a folder
+change, as with pins.
 
 ## Description, Conversation Style, And Signature Emoji
 

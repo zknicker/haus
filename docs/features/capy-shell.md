@@ -1,7 +1,7 @@
 ---
-summary: The App's shell — a sidebar of Captain tiles, Projects led by the #all team room, Tasks and People, with Home as a prompt box; where each sidebar fact comes from.
+summary: The App's shell — an icon rail of sections, a sidebar of pinned Captain tiles and Captain rows, Projects led by the #all team room, Tasks and People, with Home as a prompt box; where each sidebar fact comes from.
 read_when:
-  - changing the sidebar, its footer, or Home (Home's background is in appearance.md)
+  - changing the icon rail, the sidebar, its header, or Home (Home's background is in appearance.md)
   - changing what a sidebar row reads or shows
 ---
 
@@ -13,21 +13,59 @@ Inbox page in J4; there is no flag.
 
 ## The shell
 
-- **Sidebar.** Top to bottom: the logo (opens Home) with Search and New task at the right, then
-  Captains as avatar tiles, Projects (led by the #all team room, pinned first), Tasks, and People. On the web the logo and actions ride
-  the titlebar strip; on the desktop they take the sidebar's first line, since the window band
-  holds the strip.
+- **Icon rail.** A narrow column left of the sidebar, as in OpenBot (`ShellRail`,
+  `features/shell/shell-rail.tsx`). At the top, icon-only with a tooltip each: Issues, Tasks,
+  Drive, and Activity (`capy-rail-sections.tsx`). Drive opens the Files route
+  (`/s/<slug>/artifacts`). All four are real links: a modified or middle click opens a tab, hover warms
+  the route, and the open one is the current page, wearing the sidebar row's fill. Each has a
+  shortcut its tooltip shows, also listed in Settings > Shortcuts and on its command-menu entry:
+  ⌥⌘1 Issues, ⌥⌘2 Tasks, ⌥⌘3 Drive, ⌥⌘4 Activity (Ctrl+Alt
+  off the Mac; `features/shortcuts/rail-shortcuts.ts`). ⌘1–9 stay with desktop tabs. On the
+  desktop they work while the App has focus, not while a web page in a tab does. At the bottom:
+  Settings (⌘, on the desktop) and your avatar menu (Sign out, the version). The rail is always
+  shown; hiding the sidebar hides only the sidebar. On the desktop it sits on the window canvas
+  under the traffic lights; on the web it runs the window's height on the old sidebar tint, the
+  shell's one chrome step.
+- **Sidebar.** It shares the content's ground. Top to bottom: a header row with a Search field
+  (opens the command menu, ⌘K) and one "+" New menu, then Captains (pinned tiles, then rows), Projects (led
+  by the #all team room, pinned first), Tasks, and People. The New menu holds every create the
+  sidebar offers: New task (opens Home with its prompt focused; disabled with the reason while the
+  Server has no Captain), New Captain (Owners and Admins), and New project. Sections carry no "+"
+  of their own; the Captains label shows a "…" on hover holding New folder. On the web the Haus mark (opens Home) rides the titlebar strip above the header.
   - Section headers ("Captains", "Projects", "Tasks", "People") are quiet 13px muted labels
-    whose caret and actions show on hover. Clicking a label folds its section, and a folded
-    section keeps its caret. The logo, the section labels and the row icons share one left edge.
-  - Captain tiles sit under their header, the face over the name. A tile shows a dot while the
-    Captain works, a danger dot when it needs attention, a muted dot while it is paused, and a
-    badge for unread DM messages. A click opens your DM with that Captain; hover warms the DM and
-    the Captain's record. Right-click opens the old sidebar's DM menu (open in a new tab or
-    pane, View agent profile, Attachments on desktop), and People rows carry the same menu. Owners and Admins get a + that opens New Captain.
+    whose caret shows on hover. Clicking a label folds its section, and a folded section keeps
+    its caret. The section labels and the row icons share one left edge.
+  - Captains are pinned or not, per person and synced across their devices (`agent.pins`,
+    Server-side; see [Agents → Pins](../api/agents.md#pins)). Every Captain starts pinned. A
+    pinned Captain is a tile, as in Capy's sidebar (`captain-tiles.tsx`): a 48px avatar on its
+    own with the name centred under it in the row name's type. The name is never wider than the
+    avatar; a longer name fades out at the trailing edge instead of ending in an ellipsis. Tiles
+    sit in a start-aligned, evenly spaced row, with no card behind them; the first avatar lines up
+    with the Captain row avatars and Project marks below. Hover and the current Captain show a
+    quiet rounded fill around the avatar only, starting on the row fills' edge, with the name
+    left plain below it. The avatar carries the unread count
+    badge and a presence dot (working, needs attention, paused), and hovering a tile opens the
+    Agent hover card right beside the hovered tile; its accessible name adds the presence and unread count. Unpinned Captains
+    follow as compact rows: a 24px avatar filling the row's mark box, the name, and an unread dot, with no age beside them.
+    Right-clicking a tile or row offers Pin or Unpin, applied optimistically.
+  - Captain folders, as in Capy, are each person's own and synced (`captainFolder.*`; see
+    [Agents → Captain Folders](../api/agents.md#captain-folders)). Pinned Captains stay tiles
+    whatever folder they are in. Below the tiles come the unpinned Captains in no folder, then
+    each folder in creation order: a quiet muted label (regular weight, unlike the section
+    labels) over its Captain rows. The first row or folder label sits a section's distance
+    (`--sidebar-section-gap`) from the tile names, text to text. A folder label folds its rows
+    like a section label, and the fold is remembered on that device only. Its right-click menu
+    and hover "…" offer Rename and Delete folder; deleting puts its Captains back among the loose
+    rows. A Captain row's right-click menu has Move to folder: each folder (the current one
+    ticked), New folder… (creates one with that Captain in it), and Remove from folder. Every
+    change applies optimistically. Rows cannot be dragged into folders: the sidebar's drag
+    reordering uses dnd-kit, not React Aria drag and drop.
+  - A click opens your DM with that Captain; hover warms the DM and the Captain's record.
+    Right-click opens the old sidebar's DM menu (open in a new tab or pane, Profile, which opens the Captain profile modal over the page,
+    Attachments on desktop), and People rows carry the same menu.
   - #all is the team room (ADR 0059): pinned as the first row under Projects, outside the
     drag order, never a Project, and never a choice in Home's Project picker.
-  - A Project row is its mark, its name and an unread dot. The + opens New project. Projects
+  - A Project row is its mark, its name and an unread dot. Projects
     reorder by drag or from the keyboard (Space picks a row up, the arrows move it, Space drops),
     through the old sidebar's `SortableChannelList` and its stored order.
   - A Task row is one line: the state disc, the title and an unread dot. When an unread
@@ -41,13 +79,8 @@ Inbox page in J4; there is no flag.
   - People lists person-to-person DMs and appears only when you have any.
   - Alt+Down and Alt+Up open the next or previous row with unread messages, in sidebar order
     across Captains, the team room, Projects, open Tasks and People, wrapping at the ends.
-- **Footer.** Your avatar menu (Settings, Sign out, the version) and icons for Tasks, Drive,
-  Automations (a menu of Captains, each opening its Automations), and Activity. Drive opens the
-  Files route (`/s/<slug>/artifacts`), which D5 turns into the Drive page. Tasks, Drive and
-  Activity are real links: a modified or middle click opens a tab, hover warms the route, and the
-  open one is the current page. Automations opens a Captain's chat with the panel on Automations through
-  `useOpenCaptain`. The update status
-  and the offline Device chip stay above them, as in the old sidebar.
+- **Footer.** Only the update status and the offline Device chip, when there is one; the
+  section icons and the account moved to the rail.
 - **Removed.** The Inbox row and page, the Direct messages section, the Files row, and the top
   Settings gear. `/inbox` redirects to Home, and nothing links there: the
   breadcrumb's "Haus" opens Home, a new desktop window starts on Home, a desktop tab on Home reads
@@ -55,9 +88,11 @@ Inbox page in J4; there is no flag.
   unread state, so ADR 0038's unread-only rule still holds.
 - **Home.** The Server's default route renders Home: a Project chip, left-aligned
   above a compact stock `PromptInput` (size `sm`, a `max-w-xl` measure) placed a little above the
-  middle, as in Capy. The placeholder is "Start a Task". The bottom row holds a Machine picker
-  (the Server's attached Computers; no Cloud in v1), a model picker (the runner's catalog, connected
-  providers first) and Send. There is no attachment action or mic. The Project chip lists only real
+  middle, as in Capy. The placeholder is "Start a Task", and Send sits in the card's bottom
+  corner. A quiet row under the card holds a Machine picker (the Server's attached Computers; no
+  Cloud in v1) and a model picker (the runner's catalog, connected providers first). The Project
+  chip and the pickers row start their marks on the placeholder's text edge. There is no
+  attachment action or mic. The Project chip lists only real
   Projects (`project.list`), and the Machine defaults to that Project's default Machine. Behind the composer sits the
   theme's Home background, a built-in pattern or an uploaded image picked in Settings >
   Appearance > Background (see [Appearance](appearance.md#home-backgrounds)); the content area
@@ -72,7 +107,7 @@ Inbox page in J4; there is no flag.
   sits behind it as it does behind the composer. Home draws nothing while the Captain or Project
   list loads. It reads the Device list (`computer.list`) only for an Owner or Admin with no
   Captains, waits for it only then, and treats a failed read as no Device. The sidebar keeps the
-  Captains and Projects headers with their "+" and nothing below them (`home-state.ts`).
+  Captains and Projects headers with nothing below them (`home-state.ts`).
 - **Activity.** The Captain activity strip (each Captain's 7-day tokens with the spike
   flag, and "N running" with its popover) heads the Activity page.
 

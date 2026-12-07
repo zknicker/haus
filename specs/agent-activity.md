@@ -286,14 +286,17 @@ older/newer day buttons, the day's label, a readout (`12 turns · 13m 12s workin
 the diagnostic copy action — over an overview strip of that day: every turn a block at its real
 time on a dotted lane, idle stretches longer than 12 minutes folded to a broken-axis mark, each
 block at least a pointable minimum width, today's axis running to `Now`. The band takes the page
-ground and shows a hairline edge only while the log scrolls under it, follows the day under it as
-the log scrolls, and below a 42rem log drops the strip, keeping the day bar. Pointing at a block
+ground and shows a hairline edge only while the log scrolls under it, follows the day with turns
+under it as the log scrolls (opening on the newest such day), and below a 42rem log drops the
+strip, keeping the day bar. The day buttons step between days with turns. A log with no turns at
+all reads `No activity` over an empty lane at the same height. Pointing at a block
 lights its turn in the log and names it in the readout; pointing at a turn or step lights its
 block and the step's span; pressing a block opens its turn and brings it into view.
 
 Under the band, turns sit under day rows (`Today`, `Yesterday`, `Oct 4`), including the first day.
-Every calendar day from today through the oldest loaded turn appears; a day without turns for
-the selected Agents says `No activity`. An empty log still shows today. Under each heading,
+Every calendar day from today through the oldest loaded turn is accounted for: consecutive days
+without turns for the selected Agents fold into one quiet line (`No activity · Dec 3 – Today`), so
+the newest work sits near the top. An empty log still shows today. Under each heading,
 turns run newest first as collapsible groups divided by hairlines. Rows run edge to edge — hover, linked,
 and failure tints included — while text keeps the shell's page gutter. A turn's header is one line
 on the log's columns: start time (tabular), a status glyph only when it is news — failed,
@@ -358,8 +361,10 @@ titles and journals read as in the Agent tab. Outlines are still one batched
 most three outline reads in flight, so a day with many Agents never bursts the Server.
 
 Every Server member may see the summarized history. Complete execution evidence is restricted to
-Server Owners and Admins and is stored on the Server for 30 days. Agent creation provenance grants no additional
-access.
+Server Owners and Admins and is stored on the Server for 30 days, with one exception: anyone who
+can read a Task's chat may read that Task agent's journal, outlines, and change notices, because
+the Task chat shows its run steps inline ([chat-timeline.md](chat-timeline.md#task-run-steps)).
+Captain journals stay Owner and Admin only. Agent creation provenance grants no additional access.
 
 This workstream adds no expiry or pruning to Server activity history. Any holistic retention change
 belongs to PRD-216.
@@ -371,9 +376,11 @@ shows the same turn summary and Server-persisted semantic timeline to members wh
 message. Owners and Admins may additionally read the run's synced execution journal, whether or
 not its Computer is online.
 
-A global turn may touch several private Chats. Ordinary members never receive global raw evidence
-through one Chat message. Opening a Chat never fetches detailed evidence until the user explicitly
-opens Turn Details.
+A global turn may touch several private Chats. Ordinary members never receive a Captain's raw
+evidence through one Chat message. Opening a Captain chat, Channel, or DM never fetches detailed
+evidence until the user explicitly opens Turn Details. A Task chat is the exception: its agent
+works only in that chat, so opening it reads the Task's run journals and renders their steps
+inline for every reader of the chat.
 
 ### Avatar status dots
 
@@ -414,7 +421,8 @@ reference still opens the full Agent profile.
 
 - Streaming model text or reasoning into Activity.
 - Guessing intent from arbitrary tool names, arguments, commands, or output.
-- Showing raw execution evidence in the Inbox or ordinary-member Activity views.
+- Showing raw execution evidence in the Inbox or ordinary-member Activity views. (A Task chat's
+  own run steps are the one place ordinary members see it.)
 - Treating activity as Chat history, typing state, or a promise that the Agent will reply. Typing
   is chat engagement (ADR 0035), derived from delivery visibility rather than activity.
 - Defining retention or cleanup policy.

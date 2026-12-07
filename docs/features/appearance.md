@@ -1,7 +1,7 @@
 ---
-summary: Settings > Appearance — Mode tiles (System/Light/Dark), the Theme gallery (Haus, OLED, open-license palettes, seasonal themes), custom themes with per-mode colors, each theme's Home background (patterns, uploads, effects, sliders), and the Christmas roofline's Snow, per device.
+summary: Settings > Appearance — Mode tiles (System/Light/Dark), Text size (scales chrome and reading text together), the Theme gallery (Haus, OLED, Charcoal, open-license palettes, seasonal themes), custom themes with per-mode colors, each theme's Home background (patterns, uploads, effects, sliders), and the Christmas roofline's Snow, per device.
 read_when:
-  - changing Settings > Appearance, the Mode tiles, the Theme gallery, custom themes, the Background section, or the Snow row, or their Cmd+K commands
+  - changing Settings > Appearance, the Mode tiles, the Text size row or the app's text scale, the Theme gallery, custom themes, the Background section, or the Snow row, or their Cmd+K commands
   - changing a Home background pattern, effect, slider, upload, or a preset's default background
   - adding or changing a color theme or a theme preview
 ---
@@ -16,10 +16,20 @@ the default palette.
 
 - **Mode**: three preview tiles, System (half light, half dark), Light, and Dark, each drawn in
   the active theme.
+- **Text size**: Small, Default, Large or Larger: chrome text (the sidebar row, menus, settings)
+  at 12, 13, 14 or 15px. Reading text (chat messages, the composers, documents) sits one step
+  above it, 14px at Default, and scales with it, along with the smaller metadata and the
+  headings; layout and spacing stay put. Stored under `haus.text-size` (`lib/text-size.ts`) and stamped on the root as
+  `data-text-size` (absent for Default), which sets `--text-scale` in `default-theme.css`.
 - **Theme**: a gallery of preview cards, each a miniature of the window drawn from that theme's
   real tokens (`theme-preview.tsx`), in the current mode. The presets:
   - **Haus**, the standard palette (id `default`).
-  - **OLED**, Haus with a true black dark ground; light is Haus light.
+  - **OLED**, Haus on near-black, after Capy's OLED theme: the window chrome (title band, icon
+    rail, window canvas) is true black, the content and the sidebar share #060606, and every
+    raised ground (cards, fields, menus, the agent bubble) climbs in tiny neutral steps above it;
+    light is Haus light.
+  - **Charcoal**, Haus with a soft charcoal dark ground (#1c1c1c) in place of near-black, every
+    raised ground a smaller step above it; light is Haus light.
   - Palettes with open licenses, each with a light and a dark variant: **Catppuccin** (Latte and
     Mocha, MIT), **Gruvbox** (MIT), **Everforest** (MIT), **Nord** (MIT), **One** (Atom's One
     Light and One Dark, MIT), and **Mauve** (the colors of HeroUI Pro's Mouve theme variant).
@@ -35,8 +45,6 @@ the default palette.
 - **Background**, last: what Home draws behind its composer under the selected theme. Home
   lives in the [Capy shell](capy-shell.md), so the section and its settings-search rows show
   only while that flag is on. See [Home backgrounds](#home-backgrounds).
-- **Window layout** (desktop only) stays in Settings > Preferences: see
-  [Desktop Window Layout](desktop-window-layout.md).
 
 The seasonal themes: **Halloween** is dark only: it swaps the accent for pumpkin orange, tints
 the window a faint midnight indigo, and adds a few seasonal touches: a moonlit, slowly clouding
@@ -53,7 +61,7 @@ Every theme is tokens on HeroUI's own theming, so every component stays stock. T
 theme is on; a theme preview carries the same three attributes, so it renders the real theme in
 place.
 
-- **Haus-ground themes** (Haus, OLED, the seasonal ones) layer token overrides over the default
+- **Haus-ground themes** (Haus, OLED, Charcoal, the seasonal ones) layer token overrides over the default
   ladder in `styles/themes/<name>-tokens.css`.
 - **Palette themes** (the open-license palettes, Mauve, and every custom theme) set base colors
   only. `styles/themes/palette-ground.css` derives the rest of the ladder from them (sidebar,
@@ -145,8 +153,8 @@ so each recolors with every theme in both modes, and nothing animates:
 - **Ghosts**: the Haus ghost silhouette (eyes cut out) tiled sparsely at a slight tilt, in the
   foreground at 7%.
 
-Preset defaults: Haus and OLED keep Home plain, since Haus is the plain app and OLED exists for
-true black. The other presets are already opt-in looks, so each brings a pattern that suits it:
+Preset defaults: Haus, OLED and Charcoal keep Home plain, since Haus is the plain app and OLED
+and Charcoal only change the dark ground. The other presets are already opt-in looks, so each brings a pattern that suits it:
 Catppuccin and Mauve Aurora, Gruvbox and One Dot grid, Everforest Contours, Nord and both
 Christmas themes Horizon, and Halloween Ghosts. A new custom theme copies the background of the
 theme it was created from.

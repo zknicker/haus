@@ -101,9 +101,10 @@ with at least one live artifact on the Server: `creator`, `artifact_count`, `lat
 procedure uses the same membership authorization as `list`.
 
 The App's Files section (`features/artifacts/`) is a Finder-style browser in the ordinary page
-column. Its band is the shared page band: the folder trail (Haus › Files ›
+column. Its band is the shared page band: the folder trail (Haus › Drive ›
 `starter-kit` › `scripts`, each folder above the open one a link; past three folders the middle
-folds into an ellipsis menu, keeping Files and the parent) and every control: search (fixed width,
+folds into an ellipsis menu, keeping Drive and the parent; a desktop tab's header row always shows
+it, from Drive down, "Drive" alone at the root) and every control: search (fixed width,
 placeholder "Search"), one Filter button (File type and Created by submenus, Created by listing
 Anyone, You, Agents, then other people with live files, from `artifact.creators`; it shows a count
 only while a filter is set), a sort menu in the grid only, list/grid, and Upload. When the band is

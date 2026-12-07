@@ -39,11 +39,12 @@ writes Computer-local files.
 
 A new Server starts with no ordinary Agents. Once an attached Computer reports
 its runtime and model inventory, an Owner or Admin can choose the Computer,
-runtime, and model, then create an Agent with a name and optional description,
-reasoning effort, and avatar. The same deterministic creation dialog opens
-from two ingresses: the "+" action on the sidebar's Direct messages group
-header, and the `+` action on the Agents section header of Settings →
-Members.
+runtime, and model, then create an Agent with a name, a Project, and an optional
+description, reasoning effort, signature emoji, and avatar. The **New Captain** modal opens
+from the sidebar's `+` menu and from Home's first-run step. It matches the profile modal: the
+photo centred on top with the Name field under it, then one list of settings cells (label left,
+value right) for Description, Project, Machine, Model, Reasoning effort, and Signature emoji,
+with **Create Captain** in the footer. Creating opens the new Captain's chat.
 
 The supported runtimes are Codex, Claude Code, and Grok Build. Pi is retired: migration
 `0104_retire-pi-runtime` moved every Agent configured on Pi to Claude Code when its Computer
@@ -70,20 +71,29 @@ factory-managed skill is `visuals`; see [Skills](skills.md).
 ## Product surfaces
 
 - A Captain has no page of its own. Opening it — the Captain strip, an @mention, a transcript
-  avatar, search, the command menu, or **View Captain profile** — opens its chat with the
-  **Captain panel** on Overview ([Agent panel](../../specs/agent-panel.md)). Today that chat is
-  the viewer's DM with the Captain; ADR 0062's shared Captain chat replaces it. The old
-  `/s/:slug/agents/:agentId/:section` address redirects to the chat with the matching panel view.
-- The panel's Overview leads with a compact header (photo, name, handle, and `···` with Edit
-  profile, Profile, and the lifecycle verbs Stop, Restart, Start fresh session, Full reset,
-  Delete Captain for Owners and Admins). A runtime sign-in, model-connection, or wake-pause issue
-  shows under it as an Alert, with **Restart** for Owners and Admins; a sign-in issue outranks the
-  pause. Then **Needs you** (open Issues the Captain filed for a person, and claims that got no
-  reply), **Crew** (the unfinished Tasks it started), **Setup** (Runs on, Model, All settings),
-  and **Drive** (its rule files). The **Issues** tab lists Issues assigned to the Captain by
-  state, and **AGENTS.md** shows its rules file with Edit.
+  avatar, search, or the command menu — opens its chat with the **Captain panel** on Overview
+  ([Agent panel](../../specs/agent-panel.md)). Today that chat is the viewer's DM with the
+  Captain; ADR 0062's shared Captain chat replaces it. The old `/s/:slug/agents/:agentId/:section`
+  address redirects to the chat with the matching panel view.
+- The **Captain profile modal** (titled **Captain**) is the one profile editor. **Profile** opens
+  it over the current page from a sidebar Captain's right-click menu (row or tile), the DM chat
+  header's `···`, a desktop tab's menu, and the Captain panel's `···`. It shows the photo
+  (upload or generate), the name (edited in place under the photo), the handle, and one list of
+  settings cells: Description and, for Owners and Admins, Conversation style (each edited in a
+  popover) and Signature emoji, all saved together with the name by **Save**; Color, Project,
+  Machine, and Model, which apply as they change (Model opens the panel's model dialog); and
+  Created. Owners and Admins get **Delete Captain** in the footer, behind the usual
+  confirmation; a Member reads the same cells as facts.
+- The panel's Overview leads with a compact header (photo, name, handle, and `···`, tooltip
+  **Actions**, with Profile and, for Owners and Admins, the lifecycle verbs Stop, Restart, Start
+  fresh session, Full reset, Delete Captain). A runtime sign-in, model-connection, or wake-pause
+  issue shows under it as an Alert, with **Restart** for Owners and Admins; a sign-in issue
+  outranks the pause. Then **Needs you** (open Issues the Captain filed for a person, and claims
+  that got no reply), **Crew** (the unfinished Tasks it started), **Setup** (Runs on, Model, All
+  settings), and **Drive** (its rule files). The **Issues** tab lists Issues assigned to the
+  Captain by state, and **AGENTS.md** shows its rules file with Edit.
 - Setup editors open inside the panel under a back arrow: Runs on, Model, and from All settings
-  Automations, Skills, Connections, Permissions (Owners and Admins), Workspace, and Profile. Each
+  Automations, Skills, Permissions (Owners and Admins), and Workspace. Each
   keeps its section headings and actions visible while its list loads, without an empty count
   before its first result; see [Agent profile](../../specs/agent-profile.md).
 - Members in Settings lists Agents and Humans and links into these profiles. Member lists stay
@@ -223,13 +233,18 @@ sentences, a committed take, no closing offers, no em dashes. The conversation
 style layers a voice on top of it (up to 2000 characters) and wins on tone; it
 shapes only voice and banter, never rules, permissions, or how the Agent works. The signature emoji is the reaction an Agent leaves when it picks
 up a request that needs real work (default 👀). It can be picked at creation, in
-the App's Create Captain dialog or with `haus agent create --emoji`, and is null when omitted.
-Owners and Admins set both in Edit
-Profile, and an Agent tunes its own with `haus profile update` only when an Owner
+the App's New Captain modal or with `haus agent create --emoji`, and is null when omitted.
+Owners and Admins set both in the
+Captain profile modal, and an Agent tunes its own with `haus profile update` only when an Owner
 or Admin asks, never at another Agent's or a member's request.
 Both are private to the Agent and its Owners and Admins: they never appear in
 envelopes, rosters, channel info, or another Agent's view. Changes apply from the
 Agent's next turn.
+Every Captain has a colour from a fixed palette of eleven. It colours the
+Captain's name above its chat bubbles and tints your bubbles in its chat. Until
+someone picks one, it follows the avatar: the palette colour nearest the avatar's
+main colour, or, for a grey avatar or none, a stable colour from the Captain's id. Owners
+and Admins pick it in the Captain profile modal's Color row; a Task agent has none.
 [Agent conversation behavior](agent-conversation-behavior.md) ties the personality to reply placement, reactions, and formatting, with their regression guards.
 
 Humans and Agents share one case-insensitive handle namespace on each Server.

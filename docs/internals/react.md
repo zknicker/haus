@@ -132,10 +132,13 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
 
 ## Shell
 
-* `ServerLayout` owns the stable `AppLayout` scaffold and one persistent
-  `ShellSidebar` — there is no icon rail. Every surface reserves a titlebar
-  strip at the top of the sidebar, held by `SidebarTitlebarStrip`, and where
-  the Haus ghost sits is the sidebar's one platform fork. On the web the mark
+* `ServerLayout` owns the stable `AppLayout` scaffold, the always-shown icon
+  rail beside it (`ShellRail`, filled by `CapyRailSections`, Settings and
+  `CapyAccountMenu`; hiding the sidebar never hides it), and one persistent
+  `ShellSidebar` led by `CapySidebarHeader` (Search, and the New menu that owns
+  the create dialogs). The web reserves a titlebar strip at the top of the
+  sidebar, held by `SidebarTitlebarStrip`; the desktop hides it under its window
+  band, and where the Haus ghost sits is the sidebar's one platform fork. On the web the mark
   leads that strip, where a product's wordmark would sit, and the Inbox row
   wears the inbox glyph like every other navigation row. On the macOS desktop
   the traffic lights already lead the strip, so the mark stays on the Inbox
@@ -153,19 +156,14 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   `ShellSidebar` resolves the surface once from the `macos-electron` class
   `main.tsx` stamps on the root (`resolveSidebarSurface`) and publishes it as
   context (`useSidebarSurface`); `shell.css` forks on the same class, and
-  nothing else reads it. The navigation below leads with the Inbox row, first
-  in the Inbox/Search/Tasks menu, and chat navigation follows; the footer holds
-  live Agent activity above the bottom-pinned desktop update status. The
-  Settings gear takes no row of its own: `ServerLayout` passes `settingsSlot`
-  — the footer's leading end wherever the desktop window band runs above (the
-  band keeps to tabs), the strip's trailing end on the web
-  — so the gear's DOM position matches where it is drawn.
+  nothing else reads it. The footer holds only the desktop update status;
+  Settings and the account live at the foot of the rail.
   A sidebar page's first navigation row is offset by half the shared
   `--app-shell-band-height` band — Inbox in chat navigation, the back-to-chat
   row elsewhere — so its midline meets the content topbar's across the divider
   while the menu's own pitch continues underneath; the row keeps HeroUI's own
   height, fill, and end padding. The column starts below the titlebar strip on
-  every surface — that is where the web's gear lands — and the strip plus that offset is the navigation's clearance under
+  every surface, and the strip plus that offset is the navigation's clearance under
   them, so the lead row's midline sits one strip below the content topbar's
   everywhere, by construction. Only the strip's value is declared per platform
   (`--app-shell-titlebar-inset`, `shell.css`); the web currently takes the same
@@ -186,20 +184,35 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   never enter the accessibility tree. Routes that add or remove the contextual
   left sidebar also reflow immediately; right-side chat panes retain their own
   open and close motion.
-* The web shell renders one `ShellTopbar`; on desktop each tab frame renders its
-  own. Every content surface fills it with one **page band**
+* Every content surface fills its topbar with one **page band**
   (`features/shell/page-band.tsx`), composed from slots:
-  `<PageBand><PageBand.Trail crumbs current /><PageBand.Controls>…</PageBand.Controls></PageBand>`
-  (plus `PageBand.Center` for Search's field). The trail always reads Haus › section › … ›
-  page: "Haus" links to the Inbox, every crumb but the last is a destination, the current page
-  is the unlinked end, and a trail deeper than three crumbs folds its middle into one menu
-  (`band-trail.ts`). Inbox, Tasks, Activity, Search, and Files are sections (Haus › Tasks);
-  a Settings record reads Haus › Settings › page › record, the member crumb wearing its face. A top-level Settings page draws no trail: the
-  rail's current row, the page title and the tab (named for the page) already say where you are.
-  The band carries no page glyph and no title apart from the trail: the trail is the one
-  representation of where you are, beside a desktop tab too. A chat is the one exception: on the
-  web its band is its identity row (`SectionHeader`), and on desktop it has none. Embedded
-  surfaces use `SectionBar`.
+  `<PageBand><PageBand.Trail crumbs current /><PageBand.Nav>…</PageBand.Nav><PageBand.Controls>…</PageBand.Controls></PageBand>`
+  (plus `PageBand.Center` for Search's field; `Nav` is the page's own views, Issues' and Tasks'
+  view tabs). Pages portal into the topbar through
+  `PageTopbar` (`shell-topbar.tsx`); raw `PageTopbar` users (a Device's, Project's or
+  connection's ••• menu) get the same placement as `PageBand.Controls`.
+  * **Web:** the shell renders one `ShellTopbar` band row over the main column. The trail always
+    reads Haus › section › … › page: "Haus" links to the front page, every crumb but the last is
+    a destination, the current page is the unlinked end, and a trail deeper than three crumbs
+    folds its middle into one menu (`band-trail.ts`). Inbox, Tasks, Activity, Search, and Files
+    are sections (Haus › Tasks); a Task reads Haus › Tasks › title; a Settings record reads
+    Haus › Settings › page › record, the member crumb wearing its face. A top-level Settings page
+    draws no trail: the rail's current row, the page title and the tab already say where you are.
+    The band carries no page glyph and no title apart from the trail.
+  * **Desktop:** the title bar is window chrome only (traffic lights, Back and Forward, the
+    sidebar toggle, tabs, New tab, the chat or Task panel toggle). Each tab frame renders its own
+    `TopbarProvider` and `ShellTopbar` at the top of its content: the **page header row**
+    (`.page-header`), the sidebar header row's height, so its midline meets the Search field's.
+    It collapses while its page leaves it empty, as on a chat. The tab names the page, so
+    `PageBand.Trail` renders nothing unless the page climbs its own hierarchy with it
+    (`navigates`, Drive's folders, a Drive file's area). A navigating trail always renders there,
+    even at the section itself, and starts at the section, not Haus (`BandBreadcrumbs`
+    `home={false}`): "Drive", "Drive › Captains › Tiny". `Nav` leads the row and `Center` and `Controls` follow. The web
+    has no room for `Nav` beside its trail, so there the page draws its view tabs at the top of
+    its body instead. Settings records drop their trail: the Settings rail's section rows are the
+    way back.
+  * A chat is the one exception: on the web its band is its identity row (`SectionHeader`), and
+    on desktop it has none. Embedded surfaces use `SectionBar`.
 * Back and Forward are the shell's, never a page's (`features/shell/history-buttons.tsx`). On
   the web they lead `ShellTopbar` on every surface, chat included, and step the browser's
   history (`useWebHistory`): each is enabled while the neighboring entry is an App page
@@ -394,7 +407,7 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   the reader. A failed action is `SettingsRowError` at the end of the body, not
   a boxed `Alert`: an Alert outweighs every row it sits under.
 * Controls sit at the altitude they act on. A page-level action goes in the
-  page band's `PageBand.Controls`; a control
+  page band's `PageBand.Controls` (the page header row on desktop); a control
   scoped to one section rides in that section's `ItemCardGroup.Header`; a
   control acting on one row lives in that row's `ItemCard.Action`.
   `SettingsPageHeader` carries identity only — a title, optionally an `info`
@@ -558,6 +571,11 @@ pass.
   host a `Trigger`; keeping it around a trigger-less dialog mounts an empty
   React Aria press responder and logs "A PressResponder was rendered without a
   pressable child" for every such dialog on screen.
+* A cluster of neighbouring icon triggers shares one tooltip: wrap it in
+  `TooltipGroup` (`components/ui/tooltip-group.tsx`) and label each stock HeroUI
+  `Tooltip` with `TooltipGroupContent`. React Aria keeps each trigger's delay,
+  Escape, and `aria-describedby`; the group only renders the open label in one
+  surface that glides between neighbours. See `.design/guidelines.md` (Tooltips).
 * Composer `@`/`$` autocomplete and transcript reference rendering belong to
   the mentions capability. See [Rich References](../features/rich-references.md).
 

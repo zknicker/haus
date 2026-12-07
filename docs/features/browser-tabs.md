@@ -28,7 +28,8 @@ Every tab shares one anatomy: a compact rounded tab holding a leading mark, a ti
 fade when cut off, and a close button that shows on the selected tab and on hover or keyboard
 focus. The whole tab selects it. A tab's mark and title follow its current page and borrow what the
 sidebar shows: a channel's icon and color, a DM's or Agent's avatar, a section's glyph, a Task's
-state mark, an Attachments page's chat mark (the tooltip adds `DM › attachments`), the file glyph
+mark and title (its short id stands in while the title loads, and the tooltip adds it; the Task's
+••• menu has Copy task id), an Attachments page's chat mark (the tooltip adds `DM › attachments`), the file glyph
 (titled with the authored title for a workspace page, else "Workspace", or the file's title once a shared file's
 record in Files loads), or a web page's favicon (a spinner while it loads, a globe when it has none). A tab whose
 record is still loading keeps an empty mark slot and title.
@@ -39,12 +40,13 @@ pane's selected tab (a web page's own history first, then the tab's), follow foc
 switches, and sit in the same place over every page, a chat included. With two panes the unfocused
 row's selected tab reads muted, so the focused pane is always evident. A row never scrolls: every tab holds one
 width basis and shrinks evenly down to mark-only tabs, the selected tab keeps its close button, and
-the row's plus button stays pinned after the last tab. Each page keeps its own band at the top of
-its pane, under the rows: the same page band the web shows (Haus › section › … › page, then the
-page's controls). A conversation shows no band, so it starts at the top of its pane: a Chat, DM,
-Attachments, or workspace page. The Agent Workspace draws its bar (breadcrumb, file
-controls, and "…" menu) over the content column in band chrome so the file rail reaches the top of
-the pane, and the band collapses. A Chat's actions live in its tab's
+the row's plus button stays pinned after the last tab. A page has no band row under the tabs: the
+tab names it, so the web's breadcrumb is dropped, and the page's controls sit at the end of its
+pane's row, after the plus button and before a chat's panel toggle. Each row shows its own selected
+tab's controls. Every page starts at the top of its pane. Drive keeps its folder path as a row at
+the top of the page while inside a folder, since that path is how you climb back up. The Agent
+Workspace draws its bar (breadcrumb, file controls, and "…" menu) over the content column so the
+file rail reaches the top of the pane. A Chat's actions live in its tab's
 context menu and in its sidebar row's context menu. A sidebar chat or DM row's menu offers Open,
 Open in new tab (the same background tab as Command-clicking the row, as Chrome's link and bookmark
 menus open one), and Open on the right (see [Where things open](#where-things-open)).
@@ -121,8 +123,9 @@ detached tab to where it started. Windows on another Server refuse the tab, and 
 shows up in Reopen Closed Tab. While a tab or the pane divider drags, every web page swaps to a
 still snapshot so its native view cannot swallow the drag. Right-clicking a
 tab offers Close tab, Close other tabs, and Move to right pane (left-pane tabs) or Move to left
-pane (right-pane tabs). Middle-click or the close button closes just that tab; closing a pane's last tab closes the pane, and closing the window's last tab closes the
-window.
+pane (right-pane tabs). Middle-click or the close button closes just that tab; closing a pane's last tab closes the pane, and closing the window's last tab leaves the
+window open on a fresh Home tab, as in Capy. Closing a lone Home tab does nothing; Command-Shift-W,
+the window's close button, and Command-Q still close the window.
 
 ## Where things open
 
@@ -135,7 +138,7 @@ Where a click lands depends on the surface you click, not on the destination
   a new tab and never jumps to a tab already showing that page.
 - **Open: anything inside a page.** A Task preview or chip, an Agent avatar, name, or chip, a chat
   chip, a `haus://` link, a page card, a chat's Attachments, a web link, an Inbox row (not an Unread card), a Search
-  result, an Activity row, a sidebar row's View profile, Attachments, or Tasks, a chat tab's menu
+  result, an Activity row, a sidebar row's Attachments or Tasks, a chat tab's menu
   actions, a notification, a deep link, and Command-F (Search) all open a new selected tab in the
   **right pane**, which appears if the window has one pane and becomes focused. Opens from inside
   the right pane stack there too. If a right-pane tab already shows that page, it is selected

@@ -1,6 +1,6 @@
 ---
 status: accepted
-summary: Computers sync each run's redacted execution journal to the Server while it runs; the Server stores it for 30 days and every reader (App, coding agents, cloud agents) reads only Server records. The Server-to-Computer evidence relay is deleted. Supersedes ADR 0023's Computer-local evidence decision.
+summary: Computers sync each run's redacted execution journal to the Server while it runs; the Server stores it for 30 days and every reader (App, coding agents, cloud agents) reads only Server records. The Server-to-Computer evidence relay is deleted. Supersedes ADR 0023's Computer-local evidence decision. Amended 2026-12-02: every reader of a Task chat may read that Task agent's journal, so the Task chat shows its run steps inline.
 read_when:
   - changing execution journal sync, storage, retention, redaction, or reads
   - changing `agent.executionJournal`, `agent.executionOutlines`, or `agent.onExecutionJournal`
@@ -86,7 +86,8 @@ runs. Semantic activity and turn summaries keep their own retention.
   A run that has not synced yet reads `missing` and is read again later.
 - **This is a deliberate divergence from Raft,** which keeps detailed evidence on the machine.
 - **Evidence now lives in Postgres.** Postgres holds redacted tool inputs, outputs and reasoning.
-  Redaction is best effort beyond the known values, and access stays Owner/Admin only.
+  Redaction is best effort beyond the known values, and access stays Owner/Admin only, except a
+  Task agent's journal, which every reader of its Task chat may read (amendment below).
 - **Older Computers show no detail until they update.** A protocol-31 Computer cannot attach as
   ordinary, so none of its runs have detail until it updates. After the update, the resend pass
   uploads their journals like any other unmarked journal.
@@ -96,6 +97,15 @@ runs. Semantic activity and turn summaries keep their own retention.
   protocol 32 keeps a protocol-31 Computer in update-required mode until it installs the
   protocol-32 release, and that release must be published for the Server to deploy
   (`computers/update.ts`). The upgraded Computer's first ordinary connect runs the resend pass.
+
+## Amendment: Task chats show their run steps (2026-12-02)
+
+A Task chat is a raw coding session ([ADR 0062](0062-tasks-are-agent-sessions-issues-are-the-backlog.md)),
+so it renders its own run steps inline. For that, anyone who can read a Task's chat may read that
+Task agent's journal, outlines and `agent.onExecutionJournal` notices, whatever their Server role.
+Tasks are as open as their Project, and privacy between users is not a concern. Captain journals
+stay Owner and Admin only, and Captain chats, Channels and DMs still show no execution rows
+([chat-timeline.md](../../specs/chat-timeline.md#task-run-steps)).
 
 ## Rejected alternatives
 
