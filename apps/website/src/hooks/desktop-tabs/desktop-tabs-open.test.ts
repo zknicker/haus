@@ -87,7 +87,7 @@ describe('Open: anything activated inside a page (ADR 0039)', () => {
     });
 
     test('an empty window opens the page as its first tab', () => {
-        const empty = run(start(), { kind: 'close', tabIds: ['t0'] });
+        const empty = run(start(), { kind: 'release', tabIds: ['t0'] });
         expect(describeTabs(run(empty, open(app('inbox'), null))).primary).toBe('inbox*');
     });
 });

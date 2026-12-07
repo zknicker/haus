@@ -23,3 +23,18 @@ export function planHomeTask(ask: HomeAsk) {
         serverId: ask.serverId,
     } satisfies TaskStartInput;
 }
+
+export const homeSendFailedMessage = "Couldn't start the task. Try again.";
+
+interface HomeSendError {
+    data?: { code?: string } | null;
+    message: string;
+}
+
+export function homeSendErrorMessage(error: HomeSendError) {
+    const code = error.data?.code;
+    if (code === undefined || code === 'INTERNAL_SERVER_ERROR') {
+        return homeSendFailedMessage;
+    }
+    return error.message;
+}

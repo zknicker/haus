@@ -110,7 +110,7 @@ function RecapBody({
                 {entry.stats.map((stat) => (
                     <div className="flex min-w-0 flex-col-reverse" key={stat.label}>
                         <dt className="text-muted text-xs leading-tight">{stat.label}</dt>
-                        <dd className="text-foreground truncate text-base font-semibold tracking-tight">
+                        <dd className="text-foreground truncate text-sm font-semibold tracking-tight">
                             {stat.value}
                         </dd>
                     </div>

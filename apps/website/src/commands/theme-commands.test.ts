@@ -9,6 +9,7 @@ import { getCommandSearchText } from './types.ts';
 const presetIds: ColorTheme[] = [
     'default',
     'oled',
+    'charcoal',
     'catppuccin',
     'gruvbox',
     'everforest',

@@ -2,6 +2,7 @@ import { Button, Kbd, ProgressBar, Toolbar, Tooltip, toast } from '@heroui/react
 import { LinkSquare02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
+import { TooltipGroup, TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import { browserAddressId, useBrowserViews } from '../../hooks/browser/browser-views-context.ts';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import type { BrowserTab } from '../../lib/desktop-browser.ts';
@@ -46,45 +47,47 @@ export function BrowserWorkspaceToolbar({ tab }: { tab: BrowserTab }) {
                 onNavigate={navigate}
                 onRest={() => setDraft(null)}
             />
-            <Toolbar aria-label="Page actions" className="justify-self-end">
-                {tab.zoomFactor === 1 ? null : (
-                    <Tooltip>
-                        <Button
-                            aria-label={`Zoom ${Math.round(tab.zoomFactor * 100)}%, reset zoom`}
-                            onPress={() =>
-                                workspace?.command({
-                                    kind: 'navigate',
-                                    action: 'zoom-reset',
-                                    id: tab.id,
-                                })
-                            }
-                            size="sm"
-                            variant="ghost"
-                        >
-                            <span className="tabular-nums">
-                                {Math.round(tab.zoomFactor * 100)}%
-                            </span>
-                        </Button>
-                        <Tooltip.Content placement="top">
-                            Reset zoom
-                            <Kbd>⌘0</Kbd>
-                        </Tooltip.Content>
-                    </Tooltip>
-                )}
-                <PageToolbarButton
-                    icon={<Icon icon={LinkSquare02Icon} size={16} />}
-                    label="Open in default browser"
-                    onPress={() => {
-                        void getDesktopBridge()
-                            ?.openExternal(tab.url)
-                            .catch((error: Error) =>
-                                toast.danger('Could not open the browser', {
-                                    description: error.message,
-                                })
-                            );
-                    }}
-                />
-            </Toolbar>
+            <TooltipGroup placement="top">
+                <Toolbar aria-label="Page actions" className="justify-self-end">
+                    {tab.zoomFactor === 1 ? null : (
+                        <Tooltip>
+                            <Button
+                                aria-label={`Zoom ${Math.round(tab.zoomFactor * 100)}%, reset zoom`}
+                                onPress={() =>
+                                    workspace?.command({
+                                        kind: 'navigate',
+                                        action: 'zoom-reset',
+                                        id: tab.id,
+                                    })
+                                }
+                                size="sm"
+                                variant="ghost"
+                            >
+                                <span className="tabular-nums">
+                                    {Math.round(tab.zoomFactor * 100)}%
+                                </span>
+                            </Button>
+                            <TooltipGroupContent placement="top">
+                                Reset zoom
+                                <Kbd>⌘0</Kbd>
+                            </TooltipGroupContent>
+                        </Tooltip>
+                    )}
+                    <PageToolbarButton
+                        icon={<Icon icon={LinkSquare02Icon} size={16} />}
+                        label="Open in default browser"
+                        onPress={() => {
+                            void getDesktopBridge()
+                                ?.openExternal(tab.url)
+                                .catch((error: Error) =>
+                                    toast.danger('Could not open the browser', {
+                                        description: error.message,
+                                    })
+                                );
+                        }}
+                    />
+                </Toolbar>
+            </TooltipGroup>
             <div
                 aria-hidden={!tab.loading}
                 className="browser-loading-line"

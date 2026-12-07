@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { SidebarNavigateProvider } from '../../hooks/shell/sidebar-navigate.tsx';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { CapyFooterSections } from './capy-footer-sections.tsx';
+import { CapyRailSections } from './capy-rail-sections.tsx';
 
 function render(path: string) {
     const queryClient = new QueryClient();
@@ -17,7 +17,7 @@ function render(path: string) {
             <hausTrpc.Provider client={client} queryClient={queryClient}>
                 <MemoryRouter initialEntries={[path]}>
                     <SidebarNavigateProvider>
-                        <CapyFooterSections serverId="srv_render" slug="render" />
+                        <CapyRailSections serverId="srv_render" slug="render" />
                     </SidebarNavigateProvider>
                 </MemoryRouter>
             </hausTrpc.Provider>
@@ -25,7 +25,7 @@ function render(path: string) {
     );
 }
 
-test('the footer sections are links a modified click can open in a new tab', () => {
+test('the rail sections are links a modified click can open in a new tab', () => {
     const links = [...render('/s/render').matchAll(/<a [^>]*href="([^"]+)"/gu)].map(
         (match) => match[1]
     );

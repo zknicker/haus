@@ -2,6 +2,7 @@ import { InputGroup, TextField, Toolbar } from '@heroui/react';
 import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
+import { TooltipGroup } from '../../components/ui/tooltip-group.tsx';
 import { useBrowserViews } from '../../hooks/browser/browser-views-context.ts';
 import type { BrowserFindResult, BrowserTab } from '../../lib/desktop-browser.ts';
 import { PageToolbarButton, pageToolbarClassName } from './page-toolbar.tsx';
@@ -56,28 +57,30 @@ export function BrowserFindBar({ tab }: { tab: BrowserTab }) {
                     </InputGroup.Suffix>
                 </InputGroup>
             </TextField>
-            <Toolbar aria-label="Find actions">
-                <PageToolbarButton
-                    icon={<Icon icon={ArrowUp01Icon} size={16} />}
-                    isDisabled={!tab.find?.matches}
-                    label="Previous match"
-                    onPress={() => find.step(false)}
-                    shortcut="⇧⌘G"
-                />
-                <PageToolbarButton
-                    icon={<Icon icon={ArrowDown01Icon} size={16} />}
-                    isDisabled={!tab.find?.matches}
-                    label="Next match"
-                    onPress={() => find.step(true)}
-                    shortcut="⌘G"
-                />
-                <PageToolbarButton
-                    icon={<Icon icon={Cancel01Icon} size={16} />}
-                    label="Close find"
-                    onPress={find.close}
-                    shortcut="Esc"
-                />
-            </Toolbar>
+            <TooltipGroup placement="top">
+                <Toolbar aria-label="Find actions">
+                    <PageToolbarButton
+                        icon={<Icon icon={ArrowUp01Icon} size={16} />}
+                        isDisabled={!tab.find?.matches}
+                        label="Previous match"
+                        onPress={() => find.step(false)}
+                        shortcut="⇧⌘G"
+                    />
+                    <PageToolbarButton
+                        icon={<Icon icon={ArrowDown01Icon} size={16} />}
+                        isDisabled={!tab.find?.matches}
+                        label="Next match"
+                        onPress={() => find.step(true)}
+                        shortcut="⌘G"
+                    />
+                    <PageToolbarButton
+                        icon={<Icon icon={Cancel01Icon} size={16} />}
+                        label="Close find"
+                        onPress={find.close}
+                        shortcut="Esc"
+                    />
+                </Toolbar>
+            </TooltipGroup>
         </div>
     );
 }

@@ -29,7 +29,8 @@ import { useTabScrollMemory } from './use-tab-scroll-memory.ts';
  * read, and takes no keys. `visible` drives the Activity (a drag may preview
  * a tab onto the screen); only a committed, `shown` tab counts as viewing.
  * The frame provides the tab's presence, its own router over the Server page
- * table, the page's topbar band, an error boundary, and scroll memory.
+ * table, its page header row (`ShellTopbar`, which a page fills through
+ * `PageBand`), an error boundary, and scroll memory.
  *
  * Memoized on primitive props: a pane divider drag re-renders the panes every
  * frame, and that must not re-render every tab's page under them. It reads
@@ -58,22 +59,25 @@ export const DesktopTabFrame = React.memo(function DesktopTabFrame({
         return null;
     }
     return (
-        <React.Activity mode={visible ? 'visible' : 'hidden'}>
-            <TabPresenceContext value={presence}>
-                <div
-                    className="desktop-tab-frame"
-                    data-desktop-tab-id={tabId}
-                    data-frame-pane={pane}
-                    onFocusCapture={focus}
-                    onPointerDownCapture={focus}
-                    ref={frame}
-                >
-                    <TabIdContext value={tabId}>
-                        <TabPage entry={entry} tabId={tabId} />
-                    </TabIdContext>
-                </div>
-            </TabPresenceContext>
-        </React.Activity>
+        <TopbarProvider>
+            <React.Activity mode={visible ? 'visible' : 'hidden'}>
+                <TabPresenceContext value={presence}>
+                    <div
+                        className="desktop-tab-frame"
+                        data-desktop-tab-id={tabId}
+                        data-frame-pane={pane}
+                        onFocusCapture={focus}
+                        onPointerDownCapture={focus}
+                        ref={frame}
+                    >
+                        <TabIdContext value={tabId}>
+                            <ShellTopbar />
+                            <TabPage entry={entry} tabId={tabId} />
+                        </TabIdContext>
+                    </div>
+                </TabPresenceContext>
+            </React.Activity>
+        </TopbarProvider>
     );
 });
 
@@ -121,18 +125,14 @@ const AppTabPage = React.memo(function AppTabPage({
     return (
         <IsolatedTabRouter entryKey={entryKey} location={path} navigator={navigator}>
             <TabLinkRouter>
-                {/* Each tab owns its topbar and side-pane slots, so a page's band
-                    content and panes never land in another tab. */}
-                <TopbarProvider>
-                    <ShellTopbar />
-                    <SidePaneProvider>
-                        <ShellFrame>
-                            <TabErrorBoundary resetKey={entryKey}>
-                                <TabRoutes />
-                            </TabErrorBoundary>
-                        </ShellFrame>
-                    </SidePaneProvider>
-                </TopbarProvider>
+                {/* Each tab owns its side-pane slot, so a page's panes never land in another tab. */}
+                <SidePaneProvider>
+                    <ShellFrame>
+                        <TabErrorBoundary resetKey={entryKey}>
+                            <TabRoutes />
+                        </TabErrorBoundary>
+                    </ShellFrame>
+                </SidePaneProvider>
             </TabLinkRouter>
         </IsolatedTabRouter>
     );

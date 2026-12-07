@@ -1,22 +1,23 @@
 import * as React from 'react';
+import { TooltipGroup } from '../../components/ui/tooltip-group.tsx';
 import {
     useDesktopTabs,
     useOptionalDesktopTabs,
 } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
-import { useAppSidebarOpen } from '../../hooks/shell/use-app-sidebar-open.ts';
 import { useAppSidebarWidth } from '../../hooks/shell/use-app-sidebar-width.ts';
 import { HalloweenSky } from './halloween-sky.tsx';
 import { WindowHistoryButtons } from './history-buttons.tsx';
+import { SidebarToggleButton } from './sidebar-toggle-button.tsx';
 import { TabRowsDrag } from './tab-drag/tab-rows-drag.tsx';
 import { ThemeRoofline } from './theme-roofline/theme-roofline.tsx';
 import { useSplitRowGeometry } from './use-split-row-geometry.ts';
 import { WorkspaceTabStrip } from './workspace-tab-strip.tsx';
 
 /**
- * The full-width window band of the Canvas and Band window layouts: a
- * leading segment exactly the sidebar's width that holds the traffic lights
- * and the window's Back and Forward, then the tab rows (DesktopTabBand) from the content column's edge
- * on. The web keeps its topbar inside the main column instead.
+ * The desktop window's full-width band: a leading segment over the icon rail
+ * and the sidebar that holds the traffic lights, the window's Back and
+ * Forward, and the sidebar toggle, then the tab rows (DesktopTabBand) from the
+ * sidebar's edge on. The web keeps its topbar inside the main column instead.
  */
 export function WindowBand({
     children,
@@ -30,7 +31,10 @@ export function WindowBand({
         <div className="shell-window-band" data-window-drag-region="">
             {/* Spans the whole band, behind the lead and the tab rows alike. */}
             <ThemeRoofline placement="band" />
-            <WindowBandLead>{desktop ? <WindowHistoryButtons /> : null}</WindowBandLead>
+            <WindowBandLead>
+                {desktop ? <WindowHistoryButtons /> : null}
+                {desktop ? <SidebarToggleButton /> : null}
+            </WindowBandLead>
             {desktop ? <DesktopTabBand /> : children}
         </div>
     );
@@ -63,21 +67,19 @@ function DesktopTabBand() {
 
 /**
  * The one band part that follows the sidebar width at pointer rate during a
- * resize: the traffic lights, then the window's Back and Forward at its end,
- * just left of the sidebar's edge. With the sidebar hidden it shrinks to the
- * traffic lights' room plus the chevrons, which keep their place beside them.
+ * resize: the traffic lights, Back and Forward beside them, and the sidebar
+ * toggle at its end, just left of the sidebar's edge. It keeps the sidebar's
+ * width while the sidebar is hidden, so nothing on it moves.
  */
 function WindowBandLead({ children }: { children: React.ReactNode }) {
     const sidebarWidth = useAppSidebarWidth();
-    const sidebarOpen = useAppSidebarOpen();
     return (
         <div
             className="shell-window-band__lead app-shell-band"
-            data-sidebar-hidden={sidebarOpen ? undefined : ''}
             style={{ '--app-sidebar-width': `${sidebarWidth.width}px` } as React.CSSProperties}
         >
             <HalloweenSky placement="band" />
-            {children}
+            <TooltipGroup placement="bottom">{children}</TooltipGroup>
         </div>
     );
 }

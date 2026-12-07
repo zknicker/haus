@@ -32,12 +32,7 @@ test('keeps shared footer presentation outside the active sidebar page', () => {
     const markup = renderToStaticMarkup(
         <MemoryRouter>
             <Sidebar.Provider>
-                <ShellSidebar
-                    activePage="tasks"
-                    footer="Working"
-                    settingsAction="Settings"
-                    slug="dev"
-                >
+                <ShellSidebar activePage="tasks" footer="Working" slug="dev">
                     <ShellSidebarPage ariaLabel="Server" value="server">
                         Server
                     </ShellSidebarPage>
@@ -50,82 +45,11 @@ test('keeps shared footer presentation outside the active sidebar page', () => {
     );
 
     expect(markup).toContain('Tasks');
-    expect(markup).toContain('Settings');
-    expect(markup).toContain('Working');
+    expect(markup.slice(markup.indexOf('data-slot="sidebar-footer"'))).toContain('Working');
 });
 
-test('seats Settings in the titlebar strip on a plain document, above the navigation', () => {
-    const markup = renderToStaticMarkup(
-        <MemoryRouter>
-            <Sidebar.Provider>
-                <ShellSidebar
-                    activePage="tasks"
-                    footer="Working"
-                    settingsAction="Settings"
-                    slug="dev"
-                >
-                    <ShellSidebarPage ariaLabel="Tasks" value="tasks">
-                        Tasks
-                    </ShellSidebarPage>
-                </ShellSidebar>
-            </Sidebar.Provider>
-        </MemoryRouter>
-    );
-
-    // No `macos-electron` root class here: the web reserves the same strip, so
-    // the gear rides in it there too, rendered where it is drawn — above the
-    // navigation and the footer, not inside either.
-    const footerStart = markup.indexOf('data-slot="sidebar-footer"');
-    expect(markup.indexOf('Settings')).toBeLessThan(footerStart);
-    const footer = markup.slice(footerStart);
-    expect(footer).toContain('Working');
-    expect(footer).not.toContain('Settings');
-});
-
-test('leads the footer with Settings where the desktop band runs above', () => {
-    const markup = renderToStaticMarkup(
-        <MemoryRouter>
-            <Sidebar.Provider>
-                <ShellSidebar
-                    activePage="tasks"
-                    footer="Working"
-                    settingsAction="Settings"
-                    settingsSlot="footer"
-                    slug="dev"
-                >
-                    <ShellSidebarPage ariaLabel="Tasks" value="tasks">
-                        Tasks
-                    </ShellSidebarPage>
-                </ShellSidebar>
-            </Sidebar.Provider>
-        </MemoryRouter>
-    );
-
-    const footer = markup.slice(markup.indexOf('data-slot="sidebar-footer"'));
-    // Leading, so the gear never moves as status marks come and go after it.
-    expect(footer.indexOf('Settings')).toBeGreaterThan(-1);
-    expect(footer.indexOf('Settings')).toBeLessThan(footer.indexOf('Working'));
-    // Nowhere else: the titlebar strip above the navigation stays empty of it.
-    expect(markup.slice(0, markup.indexOf('data-slot="sidebar-footer"'))).not.toContain('Settings');
-});
-
-test('leaves the footer to its own contents while the gear rides the strip', () => {
-    const markup = renderToStaticMarkup(
-        <MemoryRouter>
-            <Sidebar.Provider>
-                <ShellSidebar activePage="tasks" settingsAction="Settings" slug="dev">
-                    <ShellSidebarPage ariaLabel="Tasks" value="tasks">
-                        Tasks
-                    </ShellSidebarPage>
-                </ShellSidebar>
-            </Sidebar.Provider>
-        </MemoryRouter>
-    );
-
-    // The footer slot stays wired as the gear's other home, but nothing mounts
-    // a footer with nothing in it.
-    expect(markup).not.toContain('data-slot="sidebar-footer"');
-    expect(markup).toContain('Settings');
+test('mounts no footer with nothing in it', () => {
+    expect(sidebarMarkup()).not.toContain('data-slot="sidebar-footer"');
 });
 
 test('stands a sidebar page on its own navigation, with no header band', () => {
@@ -145,13 +69,11 @@ test('stands a sidebar page on its own navigation, with no header band', () => {
     expect(markup).not.toContain('data-slot="sidebar-header"');
 });
 
-test('leads the web strip with the Haus mark, ahead of the gear', () => {
+test('leads the web strip with the Haus mark', () => {
     const markup = sidebarMarkup();
     const strip = markup.slice(markup.indexOf('app-shell-titlebar-strip'));
 
-    // Leading end first, trailing end second: the strip is one line, so DOM
-    // order is reading order.
-    expect(strip.indexOf('app-shell-titlebar-mark')).toBeLessThan(strip.indexOf('Settings'));
+    expect(strip).toContain('app-shell-titlebar-mark');
     expect(markup).toContain('haus-ghost--iridescent');
     // Outside an activity provider the Server reads as quiet, so the mesh
     // still drifts but keeps the calm tempo.
@@ -163,9 +85,9 @@ test('leads the web strip with the Haus mark, ahead of the gear', () => {
     // The name is the product mark, not the destination: the Inbox navigation
     // row sits 40px below with the same href, and two adjacent tab stops both
     // called "Inbox" is one name too many.
-    const mark = strip.slice(0, strip.indexOf('Settings'));
+    const mark = strip.slice(0, strip.indexOf('</a>'));
     expect(mark).toMatch(/<a [^>]*aria-label="Haus"/);
-    expect(mark).toContain('href="/s/dev/inbox"');
+    expect(mark).toContain('href="/s/dev"');
     expect(mark).toContain('aria-hidden="true"');
     expect(mark).not.toContain('tabindex="-1"');
 });
@@ -236,29 +158,17 @@ test('renders back navigation with the shared sidebar menu anatomy', () => {
     expect(markup).not.toContain('Back to chat</span>');
 });
 
-test('floats Settings as the sidebar\u2019s only chrome, with no row of its own', () => {
+test('Settings is an icon-only rail item with no row of its own', () => {
     const markup = renderToStaticMarkup(
-        <MemoryRouter>
-            <Sidebar.Provider>
-                <Sidebar>
-                    <SidebarSettingsAction
-                        onOpenSettings={() => undefined}
-                        onPreloadSettings={() => undefined}
-                    />
-                </Sidebar>
-            </Sidebar.Provider>
-        </MemoryRouter>
+        <SidebarSettingsAction
+            onOpenSettings={() => undefined}
+            onPreloadSettings={() => undefined}
+        />
     );
 
     expect(markup).toContain('aria-label="Settings"');
-    // The action owns the button and none of its placement, so it carries no
-    // positioning class of its own — the strip or the footer places it.
-    expect(markup).not.toContain('app-shell-titlebar');
-    // No row of its own on any surface: the titlebar strip, or the footer line
-    // it would share with live Agent activity.
-    expect(markup).not.toContain('app-shell-settings-band');
+    expect(markup).toContain('shell-rail__item');
     expect(markup).not.toContain('data-slot="sidebar-menu-item"');
-    expect(markup).not.toContain('Switch Server');
 });
 
 /**
@@ -286,7 +196,7 @@ function sidebarMarkup() {
     return renderToStaticMarkup(
         <MemoryRouter>
             <Sidebar.Provider>
-                <ShellSidebar activePage="tasks" settingsAction="Settings" slug="dev">
+                <ShellSidebar activePage="tasks" slug="dev">
                     <ShellSidebarPage ariaLabel="Tasks" value="tasks">
                         Tasks
                     </ShellSidebarPage>

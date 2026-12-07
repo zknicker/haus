@@ -90,7 +90,6 @@ export const PersonNavigationRow = React.memo(function PersonNavigationRow({
                 chatName={row.name}
                 href={href}
                 peer="person"
-                slug={slug}
             >
                 <Sidebar.MenuIcon>
                     <EntityAvatar name={row.name} size={24} src={row.avatarUrl} />

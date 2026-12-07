@@ -8,7 +8,7 @@ import { isTabSelected } from '../../hooks/desktop-tabs/desktop-tabs-selection.t
 import { revealTab } from './tab-drag/tab-reveal.ts';
 import { useTabDragHandlers } from './tab-drag/tab-rows-drag.tsx';
 import { parseTabPage, type TabIdentity } from './tab-identity.ts';
-import { useSharedArtifactTabTitle, useTabIdentity } from './use-tab-identity.ts';
+import { useSharedArtifactTabTitle, useTabIdentity, useTaskTabTitle } from './use-tab-identity.ts';
 import { TabIdentityMark } from './workspace-tab-mark.tsx';
 import { WorkspaceTab, WorkspaceTabAction, WorkspaceTabLabel } from './workspace-tab.tsx';
 
@@ -43,6 +43,16 @@ export function PaneTab({
             />
         );
     }
+    if (page.kind === 'task') {
+        return (
+            <TaskPaneTab
+                dragging={dragging}
+                location={location}
+                shortId={page.shortId}
+                tabId={tabId}
+            />
+        );
+    }
     return <PlainPaneTab dragging={dragging} location={location} tabId={tabId} />;
 }
 
@@ -65,6 +75,12 @@ function SharedArtifactPaneTab({
 }) {
     const artifactTitle = useSharedArtifactTabTitle(shared);
     return <PaneTabView identity={useTabIdentity(props.location, { artifactTitle })} {...props} />;
+}
+
+/** A Task tab reads its Task's record for the title, as its page does. */
+function TaskPaneTab({ shortId, ...props }: PaneTabProps & { shortId: string }) {
+    const taskTitle = useTaskTabTitle(shortId);
+    return <PaneTabView identity={useTabIdentity(props.location, { taskTitle })} {...props} />;
 }
 
 function PaneTabView({

@@ -125,9 +125,11 @@ describe('closing and reopening a selection', () => {
         expect(describeTabs(all).primary).toBe('inbox a b c* d');
     });
 
-    test('closing every tab empties the window', () => {
+    test('closing every tab leaves one Home tab', () => {
         const state = run(five(), range('td'));
-        expect(run(state, { kind: 'close', tabIds: focusedSelection(state) }).primary).toBeNull();
+        const closed = run(state, { kind: 'close', tabIds: focusedSelection(state) });
+        expect(describeTabs(closed).primary).toBe('home*');
+        expect(closed.closed).toHaveLength(5);
     });
 
     test('closing a tab outside the selection keeps the selection', () => {

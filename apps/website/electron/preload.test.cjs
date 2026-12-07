@@ -123,11 +123,4 @@ describe('desktop preload bridge', () => {
             ['desktop:repo-folder:local-computer', 'srv_1'],
         ]);
     });
-
-    test('the window layout stays renderer-only: no bridge channel carries it', () => {
-        const bridge = exposeDesktopBridge().get('hausDesktop');
-
-        expect(bridge.setShellVariant).toBeUndefined();
-        expect(bridge.onShellVariantSelect).toBeUndefined();
-    });
 });

@@ -35,7 +35,6 @@ export function ChatNavigationContextMenu({
                 chatId={chat.id}
                 chatName={chat.peerAgentDisplayName ?? 'DM'}
                 href={serverChatRoute(slug, chat.id)}
-                slug={slug}
             >
                 {children}
             </DmNavigationContextMenu>

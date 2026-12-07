@@ -27,6 +27,7 @@ const records: TabIdentityRecords = {
             peerAgentId: 'ag1',
         },
     ],
+    taskTitle: null,
 };
 
 test('app paths parse to the page they show', () => {
@@ -110,7 +111,7 @@ test('a shared artifact tab shows its file title once the record loads', () => {
     expect(resolveTabIdentity(workspace, records).label).toBe('Workspace');
 });
 
-test('a Task tab reads its short id from the address alone', () => {
+test('a Task tab shows its title, with the short id standing in until it loads', () => {
     const task = parseTabPage(app('/s/acme/tasks/k3mq7xta'));
     expect(task).toEqual({ kind: 'task', shortId: 'k3mq7xta' });
     expect(parseTabPage(app('/s/acme/tasks/SEC-12'))).not.toMatchObject({ kind: 'task' });
@@ -118,6 +119,11 @@ test('a Task tab reads its short id from the address alone', () => {
         label: 'k3mq7xta',
         mark: { glyph: 'task', kind: 'glyph' },
         place: null,
+    });
+    expect(resolveTabIdentity(task, { ...records, taskTitle: 'Fulfillment audit' })).toEqual({
+        label: 'Fulfillment audit',
+        mark: { glyph: 'task', kind: 'glyph' },
+        place: 'k3mq7xta',
     });
     // An address that names no short id reads as the section it redirects to.
     expect(parseTabPage(app('/s/acme/tasks/SEC'))).toEqual({

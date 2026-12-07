@@ -3,22 +3,23 @@ import { AppLayout } from '@heroui-pro/react';
 import * as React from 'react';
 import { useLocation } from 'react-router-dom';
 import { AppShell, AppShellDragRegion } from '../../components/ui/app-shell.tsx';
-import { CapyFooterSections } from '../../features/capy-shell/capy-footer-sections.tsx';
-import { CapySidebarFooter } from '../../features/capy-shell/capy-sidebar-footer.tsx';
-import {
-    CapySidebarActions,
-    CapySidebarHeader,
-} from '../../features/capy-shell/capy-sidebar-header.tsx';
+import { CapyAccountMenu } from '../../features/capy-shell/capy-account-menu.tsx';
+import { CapyRailSections } from '../../features/capy-shell/capy-rail-sections.tsx';
+import { CapySidebarHeader } from '../../features/capy-shell/capy-sidebar-header.tsx';
 import { CapySidebar } from '../../features/capy-shell/capy-sidebar.tsx';
+import { CaptainProfileHost } from '../../features/members/agent-profile/captain-profile-host.tsx';
 import { AgentLifecycleProvider } from '../../features/servers/agent-lifecycle.tsx';
 import { readLastChatId, rememberLastChatId } from '../../features/servers/server-choice.ts';
 import { ServerRealtimeListeners } from '../../features/servers/server-realtime-listeners.tsx';
 import { serverRoute } from '../../features/servers/server-routes.ts';
 import { CommandMenu } from '../../features/shell/server-command-menu.tsx';
 import { SettingsSidebar } from '../../features/shell/settings-sidebar.tsx';
+import { ShellRail } from '../../features/shell/shell-rail.tsx';
 import { ShellSidebar, ShellSidebarPage } from '../../features/shell/shell-sidebar.tsx';
 import { ShellTopbar } from '../../features/shell/shell-topbar.tsx';
+import { SidebarSettingsAction } from '../../features/shell/sidebar-settings-action.tsx';
 import { WindowBand } from '../../features/shell/window-band.tsx';
+import { HausUpdateFooterContainer } from '../../features/updates/haus-update-footer-container.tsx';
 import { AgentActivityProvider } from '../../hooks/agents/use-current-agent-activity.tsx';
 import { SyncHumanIdentity } from '../../hooks/servers/sync-human-identity.tsx';
 import { useChatListSelection } from '../../hooks/servers/use-chats.ts';
@@ -32,6 +33,7 @@ import { useSettingsOpener } from '../../hooks/shell/use-settings-opener.ts';
 import { useStableNavigate } from '../../hooks/shell/use-stable-navigate.ts';
 import type { ServerDetail } from '../../lib/haus-server.tsx';
 import { cn } from '../../lib/utils.ts';
+import { preloadServerSection } from './server-route-modules.ts';
 import {
     resolveActiveSection,
     resolveChatSectionRoute,
@@ -87,9 +89,6 @@ export function ServerShell({
     const canOperate = server.role === 'owner' || server.role === 'admin';
     const activeSidebarPage = resolveSidebarPage(active);
     const openSettings = useSettingsOpener(slug, navigate);
-    const capyActions = topbarInWindow ? null : (
-        <CapySidebarActions canOperate={canOperate} serverId={server.id} slug={slug} />
-    );
     return (
         <AppShell className="w-full">
             <ServerRealtimeListeners server={server} />
@@ -105,47 +104,47 @@ export function ServerShell({
             <div className="app-shell-body flex min-h-0 flex-1">
                 <AgentLifecycleProvider serverId={server.id}>
                     <AgentActivityProvider serverId={server.id}>
+                        <CaptainProfileHost
+                            onDeleted={() => navigate(serverRoute(slug))}
+                            slug={slug}
+                        />
+                        <SidebarNavigateProvider>
+                            <ShellRail
+                                bottom={
+                                    <>
+                                        <SidebarSettingsAction
+                                            onOpenSettings={openSettings}
+                                            onPreloadSettings={preloadSettings}
+                                            shortcut={topbarInWindow ? '⌘,' : undefined}
+                                        />
+                                        <CapyAccountMenu serverId={server.id} />
+                                    </>
+                                }
+                                top={<CapyRailSections serverId={server.id} slug={slug} />}
+                            />
+                        </SidebarNavigateProvider>
                         <ResizableAppLayout
                             navigate={navigate}
                             sidebar={
                                 <SidebarNavigateProvider>
                                     <ShellSidebar
                                         activePage={activeSidebarPage}
-                                        footer={
-                                            <CapySidebarFooter
-                                                onOpenSettings={openSettings}
-                                                serverId={server.id}
-                                                slug={slug}
-                                            >
-                                                {/* The Settings rail keeps only the account control. */}
-                                                {activeSidebarPage === 'settings' ? null : (
-                                                    <CapyFooterSections
-                                                        serverId={server.id}
-                                                        slug={slug}
-                                                    />
-                                                )}
-                                            </CapySidebarFooter>
-                                        }
+                                        footer={<HausUpdateFooterContainer slug={slug} />}
                                         markHref={serverRoute(slug)}
-                                        settingsAction={capyActions}
-                                        settingsSlot={topbarInWindow ? 'footer' : 'titlebar'}
                                         slug={slug}
                                     >
                                         <ShellSidebarPage
                                             ariaLabel="Server"
                                             header={
-                                                topbarInWindow ? (
-                                                    <CapySidebarHeader
-                                                        canOperate={canOperate}
-                                                        serverId={server.id}
-                                                        slug={slug}
-                                                    />
-                                                ) : null
+                                                <CapySidebarHeader
+                                                    canOperate={canOperate}
+                                                    serverId={server.id}
+                                                    slug={slug}
+                                                />
                                             }
                                             value="server"
                                         >
                                             <CapySidebar
-                                                canManage={canOperate}
                                                 key={server.id}
                                                 serverId={server.id}
                                                 slug={slug}
@@ -173,6 +172,10 @@ export function ServerShell({
             </div>
         </AppShell>
     );
+}
+
+function preloadSettings() {
+    preloadServerSection('settings');
 }
 
 /**

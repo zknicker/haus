@@ -136,13 +136,9 @@ describe('window store', () => {
         expect(read(store())).toEqual(fallback);
     });
 
-    test('a closing window writes nothing', () => {
+    test('a window emptied by a move writes nothing', () => {
         const s = store();
-        writeWindowTabs(
-            s,
-            'srv',
-            run(split(), { kind: 'close', tabIds: ['t1'] }, { kind: 'close', tabIds: ['t0'] })
-        );
+        writeWindowTabs(s, 'srv', run(split(), { kind: 'release', tabIds: ['t0', 't1'] }));
         expect(read(s)).toEqual(fallback);
     });
 });

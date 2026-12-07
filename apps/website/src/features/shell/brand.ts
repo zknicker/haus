@@ -9,6 +9,6 @@ export function brandIconProps(isActive = true): BrandIconProps {
     return {
         disableSecondaryOpacity: true,
         primaryColor: isActive ? 'var(--accent)' : 'var(--muted)',
-        secondaryColor: isActive ? 'var(--focus)' : 'var(--muted)',
+        secondaryColor: isActive ? 'var(--accent)' : 'var(--muted)',
     };
 }

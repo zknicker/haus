@@ -53,7 +53,7 @@ export function useTabChatActions() {
         openSettings: (chatId) => openPath(settingsProjectRoute(server.slug, chatId)),
         slug: server.slug,
     });
-    const dm = useDmActions({ openFiles, openPath, slug: server.slug });
+    const dm = useDmActions({ openFiles });
     const beginAction = (tabId: string, key: React.Key) => {
         actionTab.current = tabId;
         if (key === 'delete') {
