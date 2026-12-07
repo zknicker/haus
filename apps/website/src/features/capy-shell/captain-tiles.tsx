@@ -1,25 +1,30 @@
+import { Sidebar } from '@heroui-pro/react';
 import { Badge } from '@heroui/react';
 import * as React from 'react';
 import { Link } from 'react-aria-components';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { showCaptainPanel } from '../../hooks/agents/use-open-captain.ts';
+import { useSetAgentPinned, useUnpinnedAgentIds } from '../../hooks/members/use-agent-pins.ts';
+import { useCaptainFolders } from '../../hooks/members/use-captain-folders.ts';
 import { usePreloadAgentRecord } from '../../hooks/members/use-preload-agent-profile.ts';
 import { usePreloadChat } from '../../hooks/servers/use-preload-chat.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.ts';
-import { cn } from '../../lib/utils.ts';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
 import { AgentHoverCard } from '../members/agent-hover-card.tsx';
 import { DmNavigationContextMenu } from '../shell/dm-navigation-context-menu.tsx';
+import { CaptainFolderGroup } from './captain-folder-group.tsx';
+import { CaptainFolderMenuContext, CaptainsSectionMenu } from './captain-folder-menu.tsx';
+import { groupCaptains } from './captain-groups.ts';
+import { CaptainNavigationRow } from './captain-rows.tsx';
 import { CapySection } from './capy-section.tsx';
 import type { CaptainPresence } from './sidebar-model.ts';
+import { useCaptainFolderMenu } from './use-captain-folder-menu.tsx';
 import { useCaptainTile } from './use-capy-sidebar-rows.ts';
 
-const tileAvatarSize = 38;
-const tileSize = tileAvatarSize + 6;
+const tileAvatarSize = 48;
 
 export function CaptainTiles({
-    action,
     agentDmChatIds,
     agentIds,
     selectedCaptainId,
@@ -27,7 +32,6 @@ export function CaptainTiles({
     serverId,
     slug,
 }: {
-    action?: React.ReactNode;
     agentDmChatIds: Readonly<Record<string, string>>;
     agentIds: readonly string[];
     selectedCaptainId: string | undefined;
@@ -35,24 +39,46 @@ export function CaptainTiles({
     serverId: string;
     slug: string;
 }) {
+    const unpinnedAgentIds = useUnpinnedAgentIds(serverId);
+    const storedFolders = useCaptainFolders(serverId)?.folders ?? null;
+    const { folders, loose, pinned } = React.useMemo(
+        () => groupCaptains(agentIds, unpinnedAgentIds, storedFolders),
+        [agentIds, storedFolders, unpinnedAgentIds]
+    );
+    const folderMenu = useCaptainFolderMenu(serverId, folders, storedFolders);
+    const setPinned = useSetAgentPinned(serverId);
+    const isCurrent = (agentId: string) =>
+        agentId === selectedCaptainId ||
+        (selectedChatId !== undefined && agentDmChatIds[agentId] === selectedChatId);
+    const rows = (ids: readonly string[], label: string) =>
+        ids.length > 0 ? (
+            <Sidebar.Menu aria-label={label}>
+                {ids.map((agentId) => (
+                    <CaptainNavigationRow
+                        agentId={agentId}
+                        isCurrent={isCurrent(agentId)}
+                        key={agentId}
+                        onSetPinned={setPinned}
+                        serverId={serverId}
+                        slug={slug}
+                    />
+                ))}
+            </Sidebar.Menu>
+        ) : null;
     return (
-        <CapySection action={action} label="Captains">
-            {agentIds.length > 0 ? (
-                <ul
-                    aria-label="Captains"
-                    className="grid grid-cols-[repeat(auto-fill,var(--captain-tile))] justify-between gap-y-0.5"
-                    style={{ '--captain-tile': `${tileSize}px` } as React.CSSProperties}
-                >
-                    {agentIds.map((agentId) => (
+        <CapySection
+            actions={<CaptainsSectionMenu onNewFolder={() => folderMenu.value.openCreate()} />}
+            label="Captains"
+        >
+            {pinned.length > 0 ? (
+                <ul aria-label="Pinned Captains" className="captain-tiles">
+                    {pinned.map((agentId) => (
                         <li key={agentId}>
                             <CaptainTileLink
                                 agentId={agentId}
-                                isCurrent={
-                                    agentId === selectedCaptainId ||
-                                    (selectedChatId !== undefined &&
-                                        agentDmChatIds[agentId] === selectedChatId)
-                                }
+                                isCurrent={isCurrent(agentId)}
                                 key={agentId}
+                                onSetPinned={setPinned}
                                 serverId={serverId}
                                 slug={slug}
                             />
@@ -60,18 +86,33 @@ export function CaptainTiles({
                     ))}
                 </ul>
             ) : null}
+            <CaptainFolderMenuContext value={folderMenu.value}>
+                {loose.length > 0 || folders.length > 0 ? (
+                    <div className="captain-rows">
+                        {rows(loose, 'Captains')}
+                        {folders.map((folder) => (
+                            <CaptainFolderGroup folder={folder} key={folder.id}>
+                                {rows(folder.agentIds, folder.name)}
+                            </CaptainFolderGroup>
+                        ))}
+                    </div>
+                ) : null}
+            </CaptainFolderMenuContext>
+            {folderMenu.dialog}
         </CapySection>
     );
 }
 
-const CaptainTileLink = React.memo(function CaptainTileLink({
+export const CaptainTileLink = React.memo(function CaptainTileLink({
     agentId,
     isCurrent,
+    onSetPinned,
     serverId,
     slug,
 }: {
     agentId: string;
     isCurrent: boolean;
+    onSetPinned: (agentId: string, pinned: boolean) => void;
     serverId: string;
     slug: string;
 }) {
@@ -107,7 +148,7 @@ const CaptainTileLink = React.memo(function CaptainTileLink({
             chatName={tile.name}
             href={href}
             layout="tile"
-            slug={slug}
+            pin={{ pinned: true, setPinned: (pinned) => onSetPinned(agentId, pinned) }}
         >
             <AgentHoverCard
                 agentId={agentId}
@@ -118,16 +159,13 @@ const CaptainTileLink = React.memo(function CaptainTileLink({
                 <Link
                     aria-current={isCurrent ? 'page' : undefined}
                     aria-label={label}
-                    className={cn(
-                        'hover:bg-default flex cursor-[var(--cursor-interactive)] flex-col items-center gap-1 rounded-xl pt-1.5 pb-1.25',
-                        isCurrent && 'bg-default'
-                    )}
+                    className="captain-tile"
+                    data-unread={tile.unreadCount > 0 || undefined}
                     href={href}
                     onFocus={preload}
                     onHoverStart={preload}
                     onPress={open}
                     ref={pressRef}
-                    style={{ width: tileSize }}
                 >
                     <Badge.Anchor style={{ height: tileAvatarSize, width: tileAvatarSize }}>
                         <EntityAvatar name={tile.name} size={tileAvatarSize} src={tile.avatarUrl} />
@@ -145,11 +183,8 @@ const CaptainTileLink = React.memo(function CaptainTileLink({
                             />
                         ) : null}
                     </Badge.Anchor>
-                    <span
-                        aria-hidden="true"
-                        className="text-muted w-full truncate px-0.5 text-center text-xs leading-tight"
-                    >
-                        {tile.name}
+                    <span aria-hidden="true" className="captain-tile__name">
+                        <span className="captain-tile__name-text">{tile.name}</span>
                     </span>
                 </Link>
             </AgentHoverCard>
