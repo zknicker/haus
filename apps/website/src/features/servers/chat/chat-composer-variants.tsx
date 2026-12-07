@@ -1,9 +1,10 @@
 import type { TaskDeliveryMode } from '@haus/api';
-import * as React from 'react';
-import { TaskDeliverySelect } from '../../tasks/conversation/task-delivery-select.tsx';
+import type * as React from 'react';
+import { useTaskDelivery } from '../../../hooks/tasks/task-delivery-preference.ts';
 import { type ChatComposerHandle, ServerChatComposer } from './chat-composer.tsx';
 import { chatDraftKey } from './chat-draft-store.ts';
 import type { ChatInlineReplyTarget } from './chat-inline-reply.tsx';
+import type { ChatComposerTarget } from './submit-chat-composer.ts';
 
 export function ChatComposer(props: {
     autoFocus?: boolean;
@@ -40,7 +41,7 @@ export function TaskComposer(props: {
     serverId: string;
     status?: React.ReactNode;
 }) {
-    const [delivery, setDelivery] = React.useState<TaskDeliveryMode>('steer');
+    const delivery = useTaskDelivery();
     const draftKey = chatDraftKey(props.serverId, props.chatId);
 
     return (
@@ -48,10 +49,13 @@ export function TaskComposer(props: {
             {...props}
             draftKey={draftKey}
             key={draftKey}
-            onSend={() => setDelivery('steer')}
             pendingChatId={props.chatId}
-            target={{ chatId: props.chatId, delivery, kind: 'chat' }}
-            toolbarEnd={<TaskDeliverySelect mode={delivery} onChange={setDelivery} />}
+            target={taskChatTarget(props.chatId, delivery)}
         />
     );
+}
+
+export function taskChatTarget(chatId: string, delivery: TaskDeliveryMode) {
+    const target: ChatComposerTarget = { chatId, delivery, kind: 'chat' };
+    return target;
 }

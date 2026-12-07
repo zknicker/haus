@@ -1,29 +1,5 @@
 import type { MessageCause } from '@haus/api';
-import { MessageCauseLine } from './automation/message-cause-line.tsx';
 import type { TranscriptItem, TranscriptTurnEntry } from './chat-transcript-model.ts';
-import { NavigableInlineReply, useTurnReplyReference } from './inline-reply-preview.tsx';
-
-/**
- * What a turn answers, above its identity, as one context line. An automation
- * fire wins over a reply parent: the fire is why the Agent spoke, so a turn
- * with a cause shows only the cause line and drops its reply line.
- */
-export function TurnContext({
-    cause,
-    entry,
-}: {
-    cause: MessageCause | null;
-    entry: TranscriptTurnEntry;
-}) {
-    const reply = useTurnReplyReference(entry);
-
-    if (cause) {
-        return <MessageCauseLine cause={cause} />;
-    }
-    return reply ? (
-        <NavigableInlineReply onOpen={reply.onOpen} reference={reply.reference} />
-    ) : null;
-}
 
 export function getTurnCause(items: TranscriptItem[]): MessageCause | null {
     for (const item of items) {
@@ -35,10 +11,15 @@ export function getTurnCause(items: TranscriptItem[]): MessageCause | null {
     return null;
 }
 
-export function readTurnContext(entry: TranscriptTurnEntry) {
+/**
+ * `continues`: the turn stacks under its author's previous bubble with no
+ * name or avatar of its own — a same-author follow-up, or a reply continuing
+ * its author's previous reply. A cause line always reopens the author.
+ */
+export function readTurnContext(entry: TranscriptTurnEntry, followsAuthor: boolean) {
     const cause = getTurnCause(entry.items);
     return {
         cause,
-        continues: entry.continuesPrevious && !cause,
+        continues: (followsAuthor || entry.continuesPrevious) && !cause,
     };
 }

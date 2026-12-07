@@ -46,7 +46,7 @@ export function ComposerDropOverlay({
                         <span className="bg-accent text-accent-foreground shadow-overlay mb-4 flex size-12 items-center justify-center rounded-full">
                             <Icon className="size-6" icon={ImageUpload01Icon} />
                         </span>
-                        <p className="text-foreground text-base font-semibold">
+                        <p className="text-foreground text-sm font-semibold">
                             Drop files to attach
                         </p>
                         <p className="text-muted mt-1 text-sm">Images and files up to 50 MB</p>

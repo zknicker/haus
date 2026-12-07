@@ -15,7 +15,8 @@ interface UserTurnItemProps {
  * One message in a person's turn. The transcript model wraps every row in a
  * fresh item on each build, but the rows keep their identity, so the item
  * compares by row: a new message in a run of sends renders itself, not every
- * message above it in the turn.
+ * message above it in the turn. The bubble reads the turn's hover actions
+ * from context, so moving them re-renders the turn's bubbles and nothing else.
  */
 export const UserTurnItem = React.memo(function UserTurnItem({ from, item }: UserTurnItemProps) {
     return <UserTurnItemView from={from} item={item} />;
@@ -68,6 +69,7 @@ function UserTurnItemView({ from, item }: UserTurnItemProps) {
                         : undefined
                 }
                 from={from}
+                messageId={message.id}
             >
                 {body}
             </TranscriptMessageBlock>

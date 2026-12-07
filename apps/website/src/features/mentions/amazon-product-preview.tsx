@@ -28,7 +28,7 @@ export function AmazonProductPreview({
                         <span className="text-muted truncate text-xs">{product.brand}</span>
                     ) : null}
                     {product?.price ? (
-                        <strong className="text-foreground text-base leading-snug font-semibold">
+                        <strong className="text-foreground text-sm leading-snug font-semibold">
                             {new Intl.NumberFormat('en-US', {
                                 style: 'currency',
                                 currency: product.price.currencyCode,

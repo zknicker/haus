@@ -28,7 +28,8 @@ export function areTranscriptRenderRowsEqual(
     }
 
     return (
-        previous.followsRuntimeNotice === next.followsRuntimeNotice &&
+        previous.followsAuthor === next.followsAuthor &&
+        previous.sharesQuote === next.sharesQuote &&
         previous.sessionNotice === next.sessionNotice &&
         previous.turnStartedAt === next.turnStartedAt &&
         areEntriesEqual(previous.entry, next.entry)

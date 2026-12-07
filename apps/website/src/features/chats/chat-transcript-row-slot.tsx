@@ -53,9 +53,10 @@ export const TranscriptRowSlot = React.memo(function TranscriptRowSlot({
             // Rows keep the scroller's `content-visibility: auto`, so off-screen
             // rows skip style, layout, and paint (and a revealed kept chat view
             // restyles only what is on screen). Its paint containment would clip
-            // what a turn draws past its row: the hover action island (-top-4)
-            // and the hover wash (-mx-5). The clip margin gives them that room.
-            className="[overflow-clip-margin:1.25rem]"
+            // what a turn draws past its row: hover actions rising above the
+            // bubble's top-right corner, reaction stickers fanning out, and the reply
+            // target's ring. The clip margin gives them that room.
+            className="[overflow-clip-margin:2rem]"
             // Names the row it holds, for probes that need rows outside the window.
             data-transcript-placeholder={rendered ? undefined : row.id}
             messageId={rendered && row.kind === 'entry' ? row.id : undefined}

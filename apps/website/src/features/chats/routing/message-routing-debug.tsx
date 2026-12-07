@@ -21,7 +21,7 @@ function SavedMessageRouting({ serverId, messageId }: { serverId: string; messag
     if (query.isError) {
         return (
             <Button
-                className="text-base"
+                className="text-sm"
                 onPress={() => void query.refetch()}
                 size="md"
                 variant="ghost"
@@ -34,7 +34,7 @@ function SavedMessageRouting({ serverId, messageId }: { serverId: string; messag
         return null;
     }
     if (!query.data.audit) {
-        return <p className="text-muted text-base">Routing not recorded</p>;
+        return <p className="text-muted text-sm">Routing not recorded</p>;
     }
     return <MessageRoutingDetails audit={query.data.audit} data={query.data} />;
 }
@@ -54,7 +54,7 @@ function MessageRoutingDetails({
     return (
         <div className="flex min-w-0 items-start" data-message-routing={audit.outcome}>
             <Popover>
-                <Button className="max-w-full text-base" size="md" variant="ghost">
+                <Button className="max-w-full text-sm" size="md" variant="ghost">
                     <span className="truncate">
                         → {recipients} · {routingOutcomeLabel(audit)}
                     </span>

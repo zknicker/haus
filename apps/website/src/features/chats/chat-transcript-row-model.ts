@@ -2,6 +2,7 @@ import { formatDayLabel } from '../../components/chats/day-divider.tsx';
 import type { TranscriptEntry, TranscriptItem, TranscriptRow } from './chat-transcript-model.ts';
 import { findTranscriptEntryActiveReply, getItemSessionKey } from './chat-transcript-model.ts';
 import { areTranscriptRenderRowsEqual } from './transcript-render-row-equality.ts';
+import { getEntryAdjacency, type TranscriptEntryAdjacency } from './transcript-row-adjacency.ts';
 
 export type SessionNoticeRow = Extract<
     TranscriptRow,
@@ -11,16 +12,15 @@ export type SessionNoticeRow = Extract<
 export type TranscriptRenderRow =
     | { id: 'hidden-count'; kind: 'hiddenCount' }
     | { id: string; kind: 'dayDivider'; label: string }
-    | {
+    | (TranscriptEntryAdjacency & {
           entry: TranscriptEntry;
-          followsRuntimeNotice: boolean;
           id: string;
           kind: 'entry';
           // The new-session notice this turn opened, surfaced as a hover
           // affordance on the turn instead of a standalone row.
           sessionNotice: SessionNoticeRow | null;
           turnStartedAt: string | null;
-      };
+      });
 
 export interface StableTranscriptRenderRowsState {
     byId: Map<string, TranscriptRenderRow>;
@@ -35,6 +35,7 @@ export function buildTranscriptRenderRows(entries: TranscriptEntry[], hiddenCoun
     }
 
     let previousDayKey: string | null = null;
+    let previousRendered: TranscriptEntry | null = null;
     // A new-session notice never renders standalone: it waits here for the
     // turn it opened — that agent's next rendered turn — and rides along as
     // that row's hover affordance.
@@ -67,16 +68,18 @@ export function buildTranscriptRenderRows(entries: TranscriptEntry[], hiddenCoun
                 kind: 'dayDivider',
                 label: formatDayLabel(timestamp),
             });
+            previousRendered = null;
         }
 
         rows.push({
+            ...getEntryAdjacency(previousRendered, entry),
             entry,
-            followsRuntimeNotice: isRuntimeNoticeEntry(previousEntry),
             id: entry.id,
             kind: 'entry',
             sessionNotice: takeSessionNoticeForEntry(pendingSessionNotices, entry),
             turnStartedAt: getAgentTurnStartedAt(previousEntry, entry),
         });
+        previousRendered = entry;
 
         if (dayKey !== null) {
             previousDayKey = dayKey;
@@ -220,18 +223,6 @@ function isActiveStatusOnlyAgentEntry(entry: TranscriptEntry) {
         entry.participant === 'agent' &&
         entry.items.length === 1 &&
         entry.items[0]?.kind === 'activeStatus'
-    );
-}
-
-// New-session notices never render standalone (they ride their turn's row),
-// so they don't count as a rendered notice above the next entry.
-function isRuntimeNoticeEntry(entry: TranscriptEntry | null) {
-    return (
-        entry?.kind === 'system' &&
-        entry.item.kind === 'row' &&
-        entry.item.row.kind === 'system' &&
-        entry.item.row.systemKind === 'runtimeNotice' &&
-        entry.item.row.runtimeNotice.kind !== 'new_session'
     );
 }
 

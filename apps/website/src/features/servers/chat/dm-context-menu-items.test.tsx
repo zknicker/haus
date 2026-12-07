@@ -11,7 +11,7 @@ function render(peer: 'agent' | 'person') {
     );
 }
 
-test("a person's DM offers no Captain profile; an Agent's DM keeps it", () => {
-    expect(render('person')).not.toContain('View Captain profile');
-    expect(render('agent')).toContain('View Captain profile');
+test("a person's DM offers no Profile; an Agent's DM keeps it", () => {
+    expect(render('person')).not.toContain('Profile');
+    expect(render('agent')).toContain('Profile');
 });

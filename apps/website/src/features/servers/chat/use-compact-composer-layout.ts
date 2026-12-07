@@ -1,7 +1,12 @@
 import * as React from 'react';
+import { flushSync } from 'react-dom';
+import {
+    cancelComposerLayoutMotion,
+    captureComposerLayout,
+    playComposerLayoutMotion,
+} from './composer-layout-motion.ts';
 
 const SINGLE_LINE_HEIGHT_MULTIPLIER = 1.5;
-const COMPOSER_LAYOUT_MOTION_DURATION_MS = 100;
 
 export function useCompactComposerLayout({
     content,
@@ -15,8 +20,6 @@ export function useCompactComposerLayout({
     const contentRef = React.useRef(content);
     const isForcedExpandedRef = React.useRef(isForcedExpanded);
     const isExpandedRef = React.useRef(isForcedExpanded);
-    const editorMotionOriginRef = React.useRef<DOMRect | null>(null);
-    const editorMotionRef = React.useRef<Animation | null>(null);
     const updateRef = React.useRef<
         ((nextContent: string, nextIsForcedExpanded: boolean) => void) | null
     >(null);
@@ -27,12 +30,14 @@ export function useCompactComposerLayout({
 
     React.useEffect(() => {
         let observer: ResizeObserver | null = null;
+        let shell: HTMLElement | null = null;
         const frame = requestAnimationFrame(() => {
             const editor = editorSlotRef.current?.querySelector<HTMLElement>('[role="textbox"]');
 
             if (!editor || typeof ResizeObserver !== 'function') {
                 return;
             }
+            shell = editor.closest<HTMLElement>('.prompt-input__shell');
 
             const update = (nextContent: string, nextIsForcedExpanded: boolean) => {
                 const current = isExpandedRef.current;
@@ -60,10 +65,12 @@ export function useCompactComposerLayout({
                     return;
                 }
 
-                editorMotionOriginRef.current =
-                    editorSlotRef.current?.getBoundingClientRect() ?? null;
+                const origin = shell ? captureComposerLayout(shell, { isExpanded: current }) : null;
                 isExpandedRef.current = next;
-                setIsExpanded(next);
+                flushSync(() => setIsExpanded(next));
+                if (shell && origin) {
+                    playComposerLayoutMotion(shell, origin);
+                }
             };
 
             updateRef.current = update;
@@ -78,6 +85,9 @@ export function useCompactComposerLayout({
             cancelAnimationFrame(frame);
             observer?.disconnect();
             updateRef.current = null;
+            if (shell) {
+                cancelComposerLayoutMotion(shell);
+            }
         };
     }, []);
 
@@ -87,67 +97,9 @@ export function useCompactComposerLayout({
         return () => cancelAnimationFrame(frame);
     }, [content, isForcedExpanded]);
 
-    React.useLayoutEffect(() => {
-        const editorSlot = editorSlotRef.current;
-        const origin = editorMotionOriginRef.current;
-        editorMotionOriginRef.current = null;
-
-        if (
-            !(editorSlot && origin) ||
-            isExpanded !== isExpandedRef.current ||
-            prefersReducedMotion()
-        ) {
-            return;
-        }
-
-        editorMotionRef.current?.cancel();
-        const destination = editorSlot.getBoundingClientRect();
-        const delta = composerEditorMotionDelta({ destination, origin });
-
-        if (delta.x === 0 && delta.y === 0) {
-            return;
-        }
-
-        const easing =
-            getComputedStyle(editorSlot).getPropertyValue('--ease-out').trim() ||
-            'cubic-bezier(0, 0, 0.2, 1)';
-        const motion = editorSlot.animate(
-            [
-                { transform: `translate3d(${delta.x}px, ${delta.y}px, 0)` },
-                { transform: 'translate3d(0, 0, 0)' },
-            ],
-            {
-                duration: COMPOSER_LAYOUT_MOTION_DURATION_MS,
-                easing,
-            }
-        );
-
-        editorMotionRef.current = motion;
-        motion.addEventListener('finish', () => {
-            if (editorMotionRef.current === motion) {
-                editorMotionRef.current = null;
-            }
-        });
-
-        return () => motion.cancel();
-    }, [isExpanded]);
-
     return {
         editorSlotRef,
         isExpanded,
-    };
-}
-
-export function composerEditorMotionDelta({
-    destination,
-    origin,
-}: {
-    destination: Pick<DOMRect, 'left' | 'top'>;
-    origin: Pick<DOMRect, 'left' | 'top'>;
-}) {
-    return {
-        x: origin.left - destination.left,
-        y: origin.top - destination.top,
     };
 }
 
@@ -200,8 +152,4 @@ function isComposerEditorMultilineAtWidth(editor: HTMLElement, width: number) {
         editor.style.minWidth = previousMinWidth;
         editor.style.maxWidth = previousMaxWidth;
     }
-}
-
-function prefersReducedMotion() {
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }

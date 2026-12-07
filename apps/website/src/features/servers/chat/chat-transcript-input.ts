@@ -6,6 +6,8 @@ import type { ReferenceActivation } from '../../mentions/mention-types.ts';
 import type { PendingChatMessage } from './use-pending-messages.ts';
 
 export interface ChatTranscriptInput {
+    /** A Task chat sets its Agent's messages as plain prose, without avatar, name or bubble. */
+    agentMessages?: 'bubble' | 'prose';
     agentNames?: ReadonlyMap<string, string>;
     chatId: string;
     /**
@@ -18,6 +20,8 @@ export interface ChatTranscriptInput {
     onReferenceActivate?: ReferenceActivation;
     onSelectInlineReply?: (message: ChatMessage) => void;
     onStartDm?: (userId: string) => void;
+    /** The Agent the chat belongs to, whose colour the viewer's own bubbles take. */
+    ownerAgentId?: string;
     pendingMessages?: readonly PendingChatMessage[];
     replyTargetMessageId?: string;
     serverId: string;

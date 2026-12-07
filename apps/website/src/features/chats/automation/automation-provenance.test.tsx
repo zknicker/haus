@@ -24,8 +24,6 @@ test('the cause line reads like a reply line: keycap, muted title, then a quiete
     expect(trigger + reminder).not.toMatch(
         new RegExp(classAttribute('font-medium', 'text-foreground'))
     );
-    // Only the key carries the ink; the elbow is a reply's.
-    expect(trigger + reminder).toContain('border-separator');
     // Neither borrows a status colour: a fired automation is not a warning.
     expect(trigger + reminder).not.toContain('text-warning');
     expect(trigger + reminder).not.toContain('text-danger');
@@ -41,8 +39,9 @@ test('a Trigger keycap prints a bolt; a Reminder keycap is a calendar page with 
     expect(reminder).toContain('data-automation-keycap="reminder"');
     expect(reminder).toContain('bg-reminder-mark');
     expect(reminder).toContain(`>${keycapHour(reminderCause().firedAt)}</span>`);
-    // The same bounds as the 20px EntityAvatar on a reply line.
-    expect(reminder).toMatch(/height:20px;width:20px/);
+    // A footnote-sized key under the bubble.
+    expect(reminder).toMatch(/height:15px;width:15px/);
+    expect(reminder).toContain('transcript-cause-footnote');
 });
 
 test('keycapHour prints the hour on a 12-hour clock, and nothing for a bad stamp', () => {

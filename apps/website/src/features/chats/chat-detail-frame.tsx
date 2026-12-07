@@ -129,6 +129,7 @@ export function ChatDetailFrame({
                                         <MessageScrollerButton
                                             aria-label="Jump to latest message"
                                             className="z-10 data-[direction=end]:bottom-[calc(var(--chat-footer-height,0px)+1rem)]"
+                                            data-shape="round"
                                             direction="end"
                                         />
                                     ) : null}

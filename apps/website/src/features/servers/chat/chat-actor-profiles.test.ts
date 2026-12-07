@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { derivedAgentColor } from '../../agents/agent-color.ts';
 import { testAgent } from '../../members/agent-fixtures.ts';
 import { liveAgentActorProfile, renamedAgentProfile } from './chat-actor-profiles.ts';
 
@@ -12,6 +13,7 @@ test('live Agent profiles point transcript avatars at live availability', () => 
     });
 
     expect(liveAgentActorProfile(agent)).toMatchObject({
+        color: derivedAgentColor('agt_blippy'),
         deleted: false,
         id: 'agt_blippy',
         kind: 'agent',
@@ -25,6 +27,7 @@ test('a Task agent reads by the name its chat gives it, even with no profile of 
     );
     expect(renamedAgentProfile('agt_task', captain, 'GPT-5.6 Sol')).toMatchObject({
         avatarUrl: null,
+        color: null,
         id: 'agt_task',
         kind: 'agent',
         name: 'GPT-5.6 Sol',
@@ -32,6 +35,7 @@ test('a Task agent reads by the name its chat gives it, even with no profile of 
     expect(renamedAgentProfile('agt_task', null, 'GPT-5.6 Sol')).toEqual({
         availability: { kind: 'none' },
         avatarUrl: null,
+        color: null,
         deleted: false,
         id: 'agt_task',
         isSelf: false,

@@ -122,12 +122,13 @@ function PendingPicture({ announce }: { announce: boolean }) {
 
 /**
  * The pending tile's neutral surface with a soft danger chip and the prompt
- * as a fading muted ghost. The reason is on hover and in the accessible name.
+ * as a fading muted ghost. The reason is on hover and in the accessible name;
+ * the tile is not a control, so it takes no tab stop.
  */
 function FailedPicture({ prompt, reason }: { prompt: string; reason: string }) {
     return (
         <Tooltip>
-            <Tooltip.Trigger>
+            <Tooltip.Trigger role="presentation" tabIndex={-1}>
                 <div
                     aria-label={`Couldn't generate: ${reason}`}
                     className="absolute inset-0 flex flex-col items-start gap-1.5 p-2.5"

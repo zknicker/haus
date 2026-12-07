@@ -9,6 +9,7 @@ import type {
 export type { TranscriptActor, TranscriptRow } from './transcript-contract.ts';
 
 export interface ConversationMessageLayout {
+    agentMessages?: 'bubble' | 'prose';
     showAgentIdentity: boolean;
     showHumanIdentity: boolean;
 }

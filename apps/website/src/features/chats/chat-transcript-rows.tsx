@@ -65,7 +65,8 @@ const TranscriptRenderRowView = React.memo(({ activeReply, row }: TranscriptRend
             currentSessionKey={currentSessionKey}
             defaultOpenWorkGroups={defaultOpenWorkGroups}
             entry={row.entry}
-            followsRuntimeNotice={row.followsRuntimeNotice}
+            followsAuthor={row.followsAuthor}
+            sharesQuote={row.sharesQuote}
             sessionNotice={row.sessionNotice}
             turnStartedAt={row.turnStartedAt}
         />

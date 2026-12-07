@@ -47,7 +47,6 @@ export function ServerChatComposer({
     serverId,
     status,
     target,
-    toolbarEnd,
 }: {
     /** Focus on mount and on a kept view's reveal; an Inbox row passes false and focuses via `ref`. */
     autoFocus?: boolean;
@@ -70,8 +69,6 @@ export function ServerChatComposer({
     /** The typing row; the composer reserves its height above the shell. */
     status?: React.ReactNode;
     target: ChatComposerTarget;
-    /** Controls beside Send, such as a Task chat's delivery mode. */
-    toolbarEnd?: React.ReactNode;
 }) {
     // Mentions read who each Agent is, never its availability.
     const agentList = useAgentAppearances(serverId);
@@ -158,7 +155,7 @@ export function ServerChatComposer({
     const canSubmit = hasPayload;
 
     return (
-        <div className="shrink-0 px-5 pb-4" ref={fileDrop.anchorRef}>
+        <div className="chat-composer-dock" ref={fileDrop.anchorRef}>
             <ComposerDropOverlay active={fileDrop.isFileDropActive} container={fileDrop.surface} />
             <ChatComposerRecovery
                 drafts={failedDrafts}
@@ -255,7 +252,6 @@ export function ServerChatComposer({
                             ) : null}
                         </PromptInput.ToolbarStart>
                         <PromptInput.ToolbarEnd>
-                            {toolbarEnd}
                             <PromptInput.Send aria-label="Send" isDisabled={!canSubmit} />
                         </PromptInput.ToolbarEnd>
                     </PromptInput.Toolbar>

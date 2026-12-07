@@ -31,6 +31,8 @@ export interface TranscriptActiveReply {
 
 interface TranscriptActorProfileBase {
     avatarUrl: string | null;
+    /** An Agent's resolved preset; null for a human and for a Task agent shown under its model. */
+    color: string | null;
     id: string;
     isSelf: boolean;
     name: string;

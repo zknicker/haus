@@ -7,7 +7,7 @@ import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useAgents } from '../../../hooks/members/use-agents.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
-import { ClosedAgentPanelToggle } from '../../agent-panel/agent-panel-toggle.tsx';
+import { AgentPanelToggle } from '../../agent-panel/agent-panel-toggle.tsx';
 import { SectionHeader, shellBandIconSize } from '../../shell/section-header.tsx';
 import { ChannelActions } from './channel-actions.tsx';
 import { DmActions } from './dm-actions.tsx';
@@ -53,7 +53,6 @@ export function ChatTopbar({
                 chatName={chatName}
                 content={{ chatId: chat.id, onOpenFiles }}
                 peerAgent={peerAgent}
-                slug={server.slug}
             />
         );
     return (
@@ -79,7 +78,7 @@ export function ChatTopbar({
             {/* Contextual actions first; the pane toggle keeps the far end. */}
             {actions}
             {panelKey ? (
-                <ClosedAgentPanelToggle panelKey={panelKey} />
+                <AgentPanelToggle panelKey={panelKey} />
             ) : (
                 <Tooltip>
                     <Button

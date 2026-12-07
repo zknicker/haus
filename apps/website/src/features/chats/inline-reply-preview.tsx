@@ -1,97 +1,100 @@
+import { ReplyIcon } from '@hugeicons-pro/core-stroke-rounded';
+import * as React from 'react';
 import { useMessageScroller } from '../../components/chats/message-scroller.tsx';
-import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
-import { cn } from '../../lib/utils.ts';
+import { Icon } from '../../components/ui/icon.tsx';
 import type { TranscriptTurnEntry } from './chat-transcript-model.ts';
 import { useTranscriptRenderContextOptional } from './chat-transcript-render-context.tsx';
 import { messagePreviewLine } from './message-preview-line.ts';
 import type { TranscriptReplyReference } from './transcript-reply-contract.ts';
-import {
-    TurnContextLine,
-    turnContextLineContentClassName,
-    turnContextMarkSize,
-} from './turn-context-line.tsx';
-
-type OpenInlineReply = (
-    reference: TranscriptReplyReference,
-    scrollToMessage: (id: string) => boolean
-) => void;
 
 /**
- * The parent this turn replies to, when its reference line should show. A
- * reply continuing its author's previous reply sits under that message's
- * header and skips it (markReplyContinuations).
+ * Who replied, as the reply's caption reads it: the reply's author, and
+ * whether that is the viewer.
  */
-export function useTurnReplyReference(
-    entry: TranscriptTurnEntry
-): { onOpen: OpenInlineReply; reference: TranscriptReplyReference } | null {
+export interface ReplyAuthor {
+    name: string;
+    self: boolean;
+}
+
+/**
+ * Every reply, wherever its parent sits, opens with a caption and a faded
+ * copy of the parent right above its first bubble, Messenger-style. The turn
+ * renders it between its name and its message row, so the avatar stays level
+ * with the bubble. A follow-up from the same author to the same parent
+ * (`sharesQuote`) stacks under the first one's quote instead of repeating it.
+ */
+export function useReplyQuote(
+    entry: TranscriptTurnEntry,
+    sharesQuote: boolean,
+    author: ReplyAuthor
+) {
     const context = useTranscriptRenderContextOptional();
-    const message = entry.items.find((item) => item.kind === 'row' && item.row.kind === 'message');
-    const reply =
-        message?.kind === 'row' && message.row.kind === 'message'
-            ? message.row.message.reply
-            : null;
-    if (!(reply && !entry.continuesPrevious && context?.onOpenInlineReply)) {
-        return null;
-    }
-    return { onOpen: context.onOpenInlineReply, reference: reply.parent };
-}
-
-export function NavigableInlineReply({
-    reference,
-    onOpen,
-}: {
-    reference: TranscriptReplyReference;
-    onOpen: OpenInlineReply;
-}) {
     const { scrollToMessage } = useMessageScroller();
-    return (
-        <InlineReplyPreview
-            onPress={() =>
-                onOpen(reference, (id) =>
-                    scrollToMessage(id, { align: 'center', behavior: 'instant' })
-                )
-            }
-            reference={reference}
-        />
-    );
+    const first = entry.items.find((item) => item.kind === 'row' && item.row.kind === 'message');
+    const message =
+        first?.kind === 'row' && first.row.kind === 'message' ? first.row.message : null;
+    const reference = message?.reply?.parent ?? null;
+    const messageId = message?.id ?? null;
+    const onOpen = context?.onOpenInlineReply;
+    const viewerUserId = context?.viewerUserId;
+    const { name, self } = author;
+
+    return React.useMemo(() => {
+        if (sharesQuote || !(messageId && reference && onOpen)) {
+            return null;
+        }
+        const open = () =>
+            onOpen(reference, (id) =>
+                scrollToMessage(id, { align: 'center', behavior: 'instant' })
+            );
+        const caption = replyCaption({ name, self }, reference.author, viewerUserId);
+
+        return <InlineReplyQuote caption={caption} onPress={open} reference={reference} />;
+    }, [messageId, name, onOpen, reference, scrollToMessage, self, sharesQuote, viewerUserId]);
 }
 
-export function InlineReplyPreview({
+export function InlineReplyQuote({
+    caption,
     onPress,
     reference,
 }: {
+    caption: string;
     onPress: () => void;
     reference: TranscriptReplyReference;
 }) {
     const author = replyAuthorName(reference.author);
     const excerpt = messagePreviewLine(reference.content) || 'Attachment';
+
     return (
-        <TurnContextLine>
+        <div className="transcript-reply-quote">
+            <button className="transcript-reply-quote__caption" onClick={onPress} type="button">
+                <Icon aria-hidden="true" icon={ReplyIcon} size={12} strokeWidth={2} />
+                {caption}
+            </button>
             <button
                 aria-label={`Jump to ${author}'s message: ${excerpt}`}
-                className={cn(
-                    turnContextLineContentClassName,
-                    'group text-muted hover:text-foreground w-full cursor-(--cursor-interactive)'
-                )}
+                className="transcript-reply-quote__parent"
                 data-inline-reply-preview=""
                 onClick={onPress}
+                title={excerpt}
                 type="button"
             >
-                <EntityAvatar
-                    name={author}
-                    size={turnContextMarkSize}
-                    src={reference.author.profile?.avatarUrl}
-                />
-                <span className="max-w-40 shrink-0 truncate font-medium">{author}</span>
-                <span
-                    className="text-context-line-quiet group-hover:text-muted min-w-0 truncate"
-                    title={excerpt}
-                >
-                    {excerpt}
-                </span>
+                <span className="transcript-reply-quote__excerpt">{excerpt}</span>
             </button>
-        </TurnContextLine>
+        </div>
     );
+}
+
+export function replyCaption(
+    author: ReplyAuthor,
+    parent: TranscriptReplyReference['author'],
+    viewerUserId: string | undefined
+) {
+    const parentIsViewer = parent.kind === 'human' && parent.userId === viewerUserId;
+    const subject = author.self ? 'You' : author.name;
+    const object = parentIsViewer ? (author.self ? 'yourself' : 'you') : replyAuthorName(parent);
+
+    return `${subject} replied to ${object}`;
 }
 
 export function replyAuthorName(author: TranscriptReplyReference['author']) {

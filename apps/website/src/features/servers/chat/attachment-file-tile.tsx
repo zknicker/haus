@@ -59,7 +59,7 @@ export function AttachmentFileTile({
             <ContextMenu.Trigger className="shrink-0 snap-start">
                 <button
                     aria-label={`Download ${attachment.filename}`}
-                    className={`${mediaStripTriggerClassName} cursor-pointer disabled:cursor-default`}
+                    className={`${mediaStripTriggerClassName} cursor-(--cursor-interactive) disabled:cursor-default`}
                     disabled={downloadDisabled}
                     onClick={onDownload}
                     type="button"

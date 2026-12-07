@@ -242,7 +242,8 @@ function turn(id: string, messageIds: string[]): TranscriptRenderRow {
     } as TranscriptEntry;
     return {
         entry,
-        followsRuntimeNotice: false,
+        followsAuthor: false,
+        sharesQuote: false,
         id,
         kind: 'entry',
         sessionNotice: null,

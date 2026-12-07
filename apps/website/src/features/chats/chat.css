@@ -65,16 +65,21 @@
        This must follow the editor's generated padding utilities in the cascade. */
     .chat-composer-editor [role='textbox'] {
         padding: 0;
-        line-height: 1.25rem;
+        line-height: var(--text-base--line-height);
     }
 
     .chat-composer-editor .mention-editor__placeholder {
         inset: 0;
-        line-height: 1.25rem;
+        line-height: var(--text-base--line-height);
     }
 
     /* Compact PromptInput vertically centers a native textarea with padding.
        Our rich editor replaces that control, so center its one-line box directly. */
+    /* The shell's layout motion moves the editor; the slot itself never tweens its box. */
+    .chat-composer-editor {
+        transition: none;
+    }
+
     .prompt-input[data-layout='compact']:not([data-expanded]) .chat-composer-editor {
         align-items: center;
         display: flex;
@@ -87,6 +92,193 @@
 }
 
 @layer components {
+    /* A bubble row: the bubble in a track that hugs it up to the bubble
+       measure, and an empty track that pushes it to its side. An Agent's
+       bubble sits at the start edge; a person's at the end edge. */
+    .transcript-bubble-row {
+        position: relative;
+        display: grid;
+        grid-template-areas: "bubble rest";
+        grid-template-columns: fit-content(var(--transcript-bubble-max-width)) minmax(0, 1fr);
+        width: 100%;
+        min-width: 0;
+    }
+
+    [data-from="user"] .transcript-bubble-row {
+        grid-template-areas: "rest bubble";
+        grid-template-columns: minmax(0, 1fr) fit-content(var(--transcript-bubble-max-width));
+    }
+
+    .transcript-bubble-row > .transcript-bubble {
+        grid-area: bubble;
+    }
+
+    /* An Agent's avatar sits in the rail beside its turn's first bubble,
+       centred on the bubble's first line: centred on a one-line bubble,
+       level with the opening line of a longer one. */
+    .transcript-bubble-row__avatar {
+        position: absolute;
+        grid-area: bubble;
+        left: calc(-1 * var(--transcript-rail));
+        top: calc(
+            var(--transcript-bubble-padding-block) + var(--transcript-bubble-line-height) / 2
+        );
+        display: flex;
+        translate: 0 -50%;
+    }
+
+    .transcript-bubble-row__actions {
+        display: contents;
+    }
+
+    /*
+     * The hover actions sit on the bubble's top-right corner, inset a little
+     * from its right edge, like a Slack hover bar. The frame spans the
+     * bubble's grid area and rises above it: its bottom edge rests inside the
+     * bubble's top padding, so the bar never covers the first line. A bar
+     * wider than a short bubble runs past the bubble's far edge, toward the
+     * column: rightward for an Agent (`safe` alignment falls back to the
+     * bubble's start), leftward for a person.
+     */
+    /*
+     * The hover pill: the frame covers the bubble, and the pill sits just
+     * above the bubble's top-right corner, nudged by `IslandFrame` (the
+     * `--island-shift-*` translate) so it never covers text above it. The
+     * time sits under the bubble's end.
+     */
+    .transcript-bubble-row__island {
+        position: absolute;
+        grid-area: bubble;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+    }
+
+    .transcript-bubble-row__island > [data-turn-actions] {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 4px);
+        translate: var(--island-shift-x, 0px) var(--island-shift-y, 0px);
+    }
+
+    .transcript-bubble-row__island .transcript-hover-time {
+        position: absolute;
+        top: calc(100% + 2px);
+        right: var(--transcript-bubble-padding-inline);
+        white-space: nowrap;
+    }
+
+    /* The author's name above a bubble, and a cause footnote under it,
+       start where the bubble's text starts: past the avatar rail and the
+       bubble's inline padding on an Agent's side, the padding alone on a
+       person's. */
+    .transcript-turn-lead {
+        padding-inline-start: calc(
+            var(--transcript-rail) + var(--transcript-bubble-padding-inline)
+        );
+    }
+
+    .chat-transcript-turn[data-side="end"] .transcript-turn-lead {
+        justify-content: flex-end;
+        padding-inline: 0 var(--transcript-bubble-padding-inline);
+    }
+
+    /* What woke an Agent, as a one-line footnote directly under its bubble,
+       where iMessage puts "Delivered", before any reactions. */
+    .transcript-cause-footnote {
+        display: flex;
+        min-width: 0;
+        max-width: 100%;
+        padding: var(--spacing) var(--transcript-bubble-padding-inline) 0;
+    }
+
+    .chat-transcript-turn[data-side="end"] .transcript-cause-footnote {
+        justify-content: flex-end;
+    }
+
+    /*
+     * A reply opens, on its own side and right above its first bubble, with
+     * a muted caption ("Tiny replied to Zach") in line with the bubble's text,
+     * then a faded copy of the parent: no fill, a hairline edge, muted text,
+     * the bubble's own radius, at most 70% of the bubble measure. The reply's
+     * message row overlaps it by 6px, bubble on top, so the pair reads as one
+     * stack. On an Agent's side it starts at the bubble's edge, past the
+     * avatar rail, so the avatar stays level with the bubble.
+     */
+    .transcript-reply-quote {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-width: 0;
+        padding-inline-start: var(--transcript-rail);
+    }
+
+    .chat-transcript-turn[data-side="end"] .transcript-reply-quote {
+        align-items: flex-end;
+        padding-inline-start: 0;
+    }
+
+    .transcript-reply-quote + :is(.chat-message--assistant, .chat-message--user) {
+        position: relative;
+        z-index: 1;
+        margin-top: -6px;
+    }
+
+    .transcript-reply-quote__caption {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing);
+        padding: 0 var(--transcript-bubble-padding-inline) var(--spacing);
+        color: var(--muted);
+        font-size: var(--text-xs);
+        line-height: var(--text-xs--line-height);
+        cursor: var(--cursor-interactive);
+    }
+
+    .transcript-reply-quote__caption:hover {
+        color: var(--foreground);
+    }
+
+    .transcript-reply-quote__parent {
+        display: block;
+        max-width: calc(var(--transcript-bubble-max-width) * 0.7);
+        min-width: 0;
+        overflow: hidden;
+        padding: var(--transcript-bubble-padding-block) var(--transcript-bubble-padding-inline)
+            calc(var(--transcript-bubble-padding-block) + 6px);
+        border: 1px solid var(--border);
+        border-radius: var(--transcript-bubble-radius);
+        corner-shape: round;
+        background: transparent;
+        color: var(--muted);
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
+        text-align: start;
+        overflow-wrap: anywhere;
+        cursor: var(--cursor-interactive);
+    }
+
+    /* The clamp lives on the text, not the padded box, so a third line never
+       shows through the bottom padding. */
+    .transcript-reply-quote__excerpt {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .transcript-reply-quote__parent:hover {
+        color: var(--foreground);
+    }
+
+    /* A turn with no message bubble keeps its actions at the turn's corner. */
+    .transcript-turn-actions-fallback {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: flex;
+    }
+
     /* Measured manually so the turn disclosure does not share the smaller
        tool drawers' auto/closed handoff. */
     .chat-turn-work-panel {
