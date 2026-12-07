@@ -164,9 +164,7 @@ function TaskListRow({
                         ) : null}
                         {machine ? <TaskMachineBadge label={machine} /> : null}
                     </span>
-                    {showStatus && status === 'failed' ? (
-                        <TaskActivityChip task={task} />
-                    ) : null}
+                    {showStatus && status === 'failed' ? <TaskActivityChip task={task} /> : null}
                     <span
                         className="task-list__age"
                         title={`Created ${createdFormat.format(new Date(task.createdAt))}`}
