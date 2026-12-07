@@ -21,7 +21,7 @@ test('the sidebar goes in the left pane, pages open on the right, and Settings i
     });
     const originId = await agent.send('Navigation task origin', 'navigation-task-origin');
     const title = 'Navigation task';
-    const { shortId: key } = await agent.startTask({ from: originId, title });
+    await agent.startTask({ from: originId, title });
     await openDesktopWindow(page, `/s/${server.slug}/chats/${agent.chatId}`);
     const left = tabRow(page, 'Left pane tabs').locator('.workspace-tab');
     const right = tabRow(page, 'Right pane tabs').locator('.workspace-tab');
@@ -31,14 +31,14 @@ test('the sidebar goes in the left pane, pages open on the right, and Settings i
 
     await openTask.click();
     await expect(right).toHaveCount(1);
-    await expect(right.first()).toContainText(key);
+    await expect(right.first()).toContainText(title);
 
     // Go: with the right pane focused, a sidebar row still navigates the left pane's tab.
     await openSection(page, 'Tasks');
     await expect(left).toHaveCount(1);
     await expect(left.first()).toContainText('Tasks');
     await expect(right).toHaveCount(1);
-    await expect(right.first()).toContainText(key);
+    await expect(right.first()).toContainText(title);
 
     // Back undoes Go in the left tab.
     await page.evaluate(() => window.dispatchEvent(new Event('test:desktop-history')));
@@ -49,7 +49,7 @@ test('the sidebar goes in the left pane, pages open on the right, and Settings i
     await openTask.click({ modifiers: ['Meta'] });
     await expect(left).toHaveCount(2);
     await expect(left.nth(0)).toHaveAttribute('data-active', 'true');
-    await expect(left.nth(1)).toContainText(key);
+    await expect(left.nth(1)).toContainText(title);
     await openTask.click({ button: 'middle' });
     await expect(left).toHaveCount(3);
     await expect(left.nth(0)).toHaveAttribute('data-active', 'true');

@@ -73,14 +73,44 @@ test('inline replies send, survive reload, and navigate to an off-page parent', 
     await rootRow.hover();
     await rootRow.getByLabel('Reply', { exact: true }).click();
     await expect(composer).toBeFocused();
+    await composer.fill('Only the top region.');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.locator('[data-inline-reply-reference]')).toHaveCount(0);
+    // Every reply shows its faded parent above its bubble, even right under it.
+    await expect(page.getByText('Only the top region.', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-inline-reply-preview]')).toHaveCount(1);
+    await expect(page.locator('[data-inline-reply-preview]')).toContainText('How are sales today?');
+    await expect(page.locator('.transcript-reply-quote__caption')).toContainText('replied to');
+    await expect
+        .poll(async () => {
+            const latest = await client.chat.messages.query({ chatId, serverId: server.id });
+            return latest.messages.find((message) => message.content === 'Only the top region.')
+                ?.reply?.parentMessageId;
+        })
+        .toBe(root.message.id);
+
+    await client.chat.send.mutate({
+        chatId,
+        serverId: server.id,
+        content: 'Sales are up four percent so far.',
+        nonce: 'reply-intervening',
+    });
+    await expect(
+        page.getByText('Sales are up four percent so far.', { exact: true })
+    ).toBeVisible();
+    await rootRow.hover();
+    await rootRow.getByLabel('Reply', { exact: true }).click();
+    await expect(composer).toBeFocused();
     await composer.fill('Use yesterday instead, please.');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.locator('[data-inline-reply-reference]')).toHaveCount(0);
-    await expect(page.locator('[data-inline-reply-preview]')).toContainText('How are sales today?');
-    const replyTurn = page.locator('.chat-transcript-turn').filter({
-        has: page.locator('[data-inline-reply-preview]'),
-    });
-    await expect(replyTurn).toContainText('Use yesterday instead, please.');
+    await expect(page.locator('[data-inline-reply-preview]')).toHaveCount(2);
+    const replyTurn = page
+        .locator('.chat-transcript-turn')
+        .filter({ hasText: 'Use yesterday instead, please.' });
+    await expect(replyTurn.locator('[data-inline-reply-preview]')).toContainText(
+        'How are sales today?'
+    );
     await replyTurn.locator('[data-inline-reply-preview]').hover();
     await expect(replyTurn.locator('[data-turn-actions]')).toHaveCSS('opacity', '1');
     await expect(page.locator('.chat-reply-target')).toHaveCount(0);
@@ -90,7 +120,7 @@ test('inline replies send, survive reload, and navigate to an off-page parent', 
     );
     expect(reply?.reply?.parentMessageId).toBe(root.message.id);
     await page.reload();
-    await expect(page.locator('[data-inline-reply-preview]')).toContainText('How are sales today?');
+    await expect(page.locator('[data-inline-reply-preview]')).toHaveCount(2);
     await page.screenshot({ path: testInfo.outputPath('inline-reply.png') });
 
     for (let index = 0; index < 55; index += 1) {

@@ -71,12 +71,15 @@ export async function openChannel(page: Page, name: string) {
 }
 
 /**
- * An Agent's lifecycle verbs live in one overflow menu on its profile header,
- * so every spec reaches Stop, Restart, Start fresh session, Full reset, and
- * Delete Agent the same way.
+ * An Agent's Profile and lifecycle verbs live in the Captain panel header's
+ * Actions menu, so every spec reaches Profile, Stop, Restart, Start fresh
+ * session, Full reset, and Delete Captain the same way.
  */
-export async function runAgentAction(page: Page, agentName: string, action: string) {
-    await page.getByRole('button', { name: `${agentName} — Captain actions` }).click();
+export async function runAgentAction(page: Page, action: string) {
+    await page
+        .getByRole('complementary', { name: 'Captain panel' })
+        .getByRole('button', { exact: true, name: 'Actions' })
+        .click();
     const item = page.getByRole('menuitem', { exact: true, name: action });
     // Every item is inert while a lifecycle mutation is still in flight.
     await expect(item).toBeEnabled();
@@ -103,7 +106,7 @@ export async function openSection(page: Page, name: string) {
     await sectionLink(page, name).click();
 }
 
-/** A sidebar place: a footer link, or the header's Search button. */
+/** A sidebar place: an icon rail link, or the header's Search button. */
 export function sectionLink(page: Page, name: string) {
     if (name === 'Search') {
         return page.getByRole('button', { exact: true, name: 'Search' });
@@ -115,8 +118,13 @@ export function sectionLink(page: Page, name: string) {
 }
 
 export async function openSettings(page: Page) {
-    await page.getByRole('button', { exact: true, name: 'Account' }).click();
-    await page.getByRole('menuitem', { exact: true, name: 'Settings' }).click();
+    await page.getByRole('button', { exact: true, name: 'Settings' }).click();
+}
+
+/** Picks a create from the sidebar header's New menu ("New task", "New Captain", "New project"). */
+export async function openNewMenuItem(page: Page, name: string) {
+    await page.getByRole('button', { exact: true, name: 'New' }).click();
+    await page.getByRole('menuitem', { exact: true, name }).click();
 }
 
 /** Opens the Inbox strip's Happening now popover; `page` must already be on the Inbox. */

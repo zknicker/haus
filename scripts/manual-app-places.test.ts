@@ -69,7 +69,7 @@ test('the app topic renders each place as one line with its role and caveat', ()
     expect(body).toContain(
         '- Connect a 1Password vault to a Computer: Settings → Devices → (your device) → Tools → 1Password → Connect (Server Owner). Desktop App only.\n'
     );
-    expect(body).toContain('## Channels\n\n- Create a channel: Projects → New project.');
+    expect(body).toContain('## Channels\n\n- Create a channel: New → New project.');
     expect(renderAppPlace(placeFor('Rename a channel or change its description'))).toBe(
         'Rename a channel or change its description: Project actions → Project settings → General.'
     );

@@ -42,7 +42,7 @@ test('web: idle, realtime messages, a warm switch, and opening a Captain stay wi
     expect(switchRenders.byName.MemberUpdateStream ?? 0).toBe(0);
     await budget.measure('open-captain', async () => {
         await captainTile(page, 'Orbit').click({ button: 'right' });
-        await page.getByRole('menuitem', { exact: true, name: 'View Captain profile' }).click();
+        await page.getByRole('menuitem', { exact: true, name: 'Open chat' }).click();
         await expect(
             page
                 .getByRole('complementary', { name: 'Captain panel' })
@@ -81,7 +81,7 @@ test('web Capy shell: idle, realtime messages, and a warm switch stay within the
     test.setTimeout(180_000);
     const budget = await installRenderBudget(page, testInfo, 'web');
     const app = await openKeptChannels(page, 'render-budget-capy', { capyShell: true });
-    await expect(page.getByRole('list', { exact: true, name: 'Captains' })).toBeVisible();
+    await expect(captainTile(page, 'Orbit')).toBeVisible();
 
     await budget.measure('idle-30s', async () => {
         await page.clock.fastForward(30_000);

@@ -46,7 +46,7 @@ test('a cold Captain panel keeps identity and navigation available before its co
     const panel = page.getByRole('complementary', { name: 'Captain panel' });
     try {
         await row.click({ button: 'right' });
-        await page.getByRole('menuitem', { name: 'View Captain profile', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Open chat', exact: true }).click();
         await expect(panel.getByRole('heading', { level: 2, name: /^Iris/u })).toBeVisible();
         await panel
             .getByRole('grid', { name: 'Setup' })

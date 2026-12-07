@@ -75,10 +75,14 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
     await desktopEvent(page, 'test:desktop-history');
     await expect(tabs.nth(0)).toContainText('Home');
 
-    // Closing the window's last tab closes the window.
+    // Closing the window's last tab leaves the window on a fresh Home tab; closing that does nothing.
     await desktopEvent(page, 'test:desktop-close');
     await desktopEvent(page, 'test:desktop-close');
-    await expect(page.locator('html')).toHaveAttribute('data-window-closed', 'true');
+    await expect(tabs).toHaveCount(1);
+    await expect(tabs.nth(0)).toContainText('Home');
+    await desktopEvent(page, 'test:desktop-close');
+    await expect(tabs).toHaveCount(1);
+    await expect(page.locator('html')).not.toHaveAttribute('data-window-closed', 'true');
 });
 
 test('panes: a Task opens in the right pane, Move to right pane splits, and an empty pane closes', async ({
@@ -98,7 +102,7 @@ test('panes: a Task opens in the right pane, Move to right pane splits, and an e
     });
     const originId = await agent.send('Pane task origin', 'pane-task-origin');
     const title = 'Pane task';
-    const { shortId: key } = await agent.startTask({ from: originId, title });
+    await agent.startTask({ from: originId, title });
     await openDesktopWindow(page, `/s/${server.slug}/chats/${agent.chatId}`);
     const left = tabRow(page, 'Left pane tabs').locator('.workspace-tab');
     const right = tabRow(page, 'Right pane tabs').locator('.workspace-tab');
@@ -110,7 +114,7 @@ test('panes: a Task opens in the right pane, Move to right pane splits, and an e
     await expect(left).toHaveCount(1);
     await expect(left).toContainText('all');
     await expect(right).toHaveCount(1);
-    await expect(right).toContainText(key);
+    await expect(right).toContainText(title);
     await expect(composer).toBeVisible();
 
     // The same link again selects that right-pane tab instead of duplicating it.
@@ -124,9 +128,9 @@ test('panes: a Task opens in the right pane, Move to right pane splits, and an e
     await expect(only).toHaveCount(2);
 
     // There is no body edge drop target (ADR 0039): Move to right pane opens the second pane.
-    await moveTabToRightPane(page, key);
+    await moveTabToRightPane(page, title);
     await expect(right).toHaveCount(1);
-    await expect(right).toContainText(key);
+    await expect(right).toContainText(title);
 
     // Closing a pane's last tab closes the pane, leaving one full-width pane.
     await right
