@@ -13,6 +13,7 @@
 @import "./themes/christmas-morning-tokens.css";
 @import "./themes/christmas-decorations.css";
 @import "./themes/oled-tokens.css";
+@import "./themes/charcoal-tokens.css";
 @import "./themes/palette-ground.css";
 @import "./themes/catppuccin-tokens.css";
 @import "./themes/gruvbox-tokens.css";
@@ -38,14 +39,14 @@
      * matches nothing in the product. This retargets that fallback to the
      * design system's focus token.
      *
-     * It cannot fight HeroUI: their rings live in the components and utilities
-     * layers and already declare `outline-none`, so they win on layer order.
-     * This only catches what they never claimed. Never suppress focus here —
-     * an invisible tab stop is worse than a mismatched one.
+     * The product's own focus rules ("Focus" at the end of default-theme.css)
+     * sit in the utilities layer and win on layer order; this only catches
+     * what they never claimed, with the same thin ring. Never suppress focus
+     * here — an invisible tab stop is worse than a mismatched one.
      */
     :focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
+        outline: var(--focus-ring-width) solid var(--focus);
+        outline-offset: var(--focus-ring-offset);
     }
 
     html,

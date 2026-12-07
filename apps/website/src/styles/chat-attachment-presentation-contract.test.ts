@@ -39,6 +39,6 @@ test('a file tile stacks its mark over a two-line name and its format', () => {
 test('tile focus draws inside the tile, where the strip cannot clip it', () => {
     const block = ruleBody('.chat-attachment-trigger:focus-visible > .chat-attachment');
 
-    expect(block).toContain('outline: 2px solid var(--focus)');
-    expect(block).toContain('outline-offset: -2px');
+    expect(block).toContain('outline: var(--focus-ring-width) solid var(--focus)');
+    expect(block).toContain('outline-offset: var(--focus-ring-inset)');
 });

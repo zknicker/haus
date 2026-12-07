@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { getColorTheme, useColorThemeSync } from '../hooks/shell/use-color-theme.ts';
 import { getCustomThemes, useCustomThemesSync } from '../hooks/shell/use-custom-themes.ts';
+import { stampStoredTextSize, useTextSize } from '../hooks/shell/use-text-size.ts';
 import { useThemeAppIcon } from '../hooks/shell/use-theme-app-icon.ts';
 import { usePresetBackgroundsSync } from '../hooks/shell/use-theme-background.ts';
 import {
@@ -48,6 +49,8 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     const colorTheme = useColorThemeSync();
     useCustomThemesSync();
     usePresetBackgroundsSync();
+    // Subscribed here so a pick in another window lands even while Settings is closed.
+    useTextSize();
     useThemeAppIcon();
     const forcedTheme = colorThemeDefinition(colorTheme).forcedMode;
     const resolvedTheme = resolveTheme(theme, colorTheme, systemTheme);
@@ -107,11 +110,12 @@ export function useResolvedThemeOptional(): ResolvedTheme {
 }
 
 /**
- * Called once in `main.tsx` before the first render: the stored mode, theme
- * and custom theme tokens land on the root before anything paints, so a
- * reload never flashes the default palette.
+ * Called once in `main.tsx` before the first render: the stored mode, theme,
+ * custom theme tokens and text size land on the root before anything paints,
+ * so a reload never flashes the default palette or size.
  */
 export function stampStoredAppearance() {
+    stampStoredTextSize();
     const themes = getCustomThemes();
     const colorTheme = resolveColorTheme(getColorTheme(), themes);
     installCustomThemeStyles(document, themes);

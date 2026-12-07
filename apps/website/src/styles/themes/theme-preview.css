@@ -31,7 +31,7 @@
         gap: 9%;
         padding: 14% 12%;
         border-inline-end: var(--hairline-width, 1px) solid var(--shell-band-divider);
-        background-color: var(--shell-band-sidebar);
+        background-color: var(--shell-card);
     }
 
     .theme-preview__main {

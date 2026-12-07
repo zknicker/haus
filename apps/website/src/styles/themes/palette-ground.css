@@ -32,11 +32,10 @@
     --surface-tertiary: color-mix(in oklab, var(--background) 92%, var(--foreground) 8%);
     --accent-foreground: oklch(from var(--accent) clamp(0.21, (0.7 - l) * 1000, 0.99) 0 0);
 
-    /* The shell: content on the palette's page, the sidebar on its panel, the canvas a step behind. */
+    /* The shell: content and sidebar on the palette's page, the canvas a step behind. */
     --shell-canvas: var(--sidebar-surface);
     --shell-card: var(--background);
     --shell-band-canvas: color-mix(in oklab, var(--sidebar-surface) 94%, var(--foreground) 6%);
-    --shell-band-sidebar: var(--sidebar-surface);
     --shell-card-border: color-mix(in oklab, var(--foreground) 10%, transparent);
     --shell-band-divider: color-mix(in oklab, var(--foreground) 6%, transparent);
 
@@ -68,7 +67,6 @@
     --shell-canvas: color-mix(in oklab, var(--sidebar-surface) 80%, black);
     --shell-card: var(--background);
     --shell-band-canvas: var(--shell-canvas);
-    --shell-band-sidebar: var(--sidebar-surface);
     --shell-tab-active-background: var(--surface);
     --shell-field-background: var(--field-background);
 
@@ -85,7 +83,7 @@
      * below the band shell's own sidebar re-seat (0,3,0).
      */
     html[data-palette]:where([data-theme="light"]) .sidebar,
-    html[data-palette]:where([data-theme="light"]) .shell-window-band {
+    html[data-palette]:where([data-theme="light"]) :is(.shell-window-band, .shell-rail) {
         --default: color-mix(in oklab, var(--sidebar-surface) 92%, var(--foreground) 8%);
         --default-hover: color-mix(
             in oklab,

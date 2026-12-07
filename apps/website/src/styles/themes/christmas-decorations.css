@@ -33,7 +33,7 @@
     }
 
     /*
-     * Desktop (Band and Canvas): the whole window band, from the window's left
+     * Desktop: the whole window band, from the window's left
      * edge across the sidebar lead and the tab rows. The band is the stacking
      * context and the roofline adds none of its own, so its canvases stack
      * among the band's controls one by one: the flurries and the bulbs sit

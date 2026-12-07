@@ -20,7 +20,7 @@ colors:
     warning: "#F7B750"
     border: "#292929"
     default: "#272727"
-    focus: "#0485F7"
+    focus: "#ADADAE"
     link: "#FCFCFC"
     scrollbar: "#A0A0A0"
     segment: "#474747"
@@ -28,7 +28,7 @@ colors:
     field-background: "#181818"
     field-background-hover: "#1C1C1C"
     field-border: "#292929"
-    field-border-focus: "#535353"
+    field-border-focus: "#ADADAE"
     field-border-hover: "#3B3B3B"
     field-foreground: "#FCFCFC"
     field-placeholder: "#A0A0A0"
@@ -95,7 +95,7 @@ colors:
     warning: "#F5A524"
     border: "#DEDEDE"
     default: "#EBEBEB"
-    focus: "#0485F7"
+    focus: "#4E4E51"
     link: "#18181B"
     scrollbar: "#D4D4D4"
     segment: "#FFFFFF"
@@ -103,7 +103,7 @@ colors:
     field-background: "#FFFFFF"
     field-background-hover: "#F9F9F9"
     field-border: "#DEDEDE"
-    field-border-focus: "#ABABAC"
+    field-border-focus: "#4E4E51"
     field-border-hover: "#C7C7C8"
     field-foreground: "#18181B"
     field-placeholder: "#727272"
@@ -282,18 +282,21 @@ it: `--sidebar-surface` is `oklch(8.5% 0.004 285.8)` under the 12% page, so the
 sidebar and the canvas never read as one plane. `--hairline` stays unset
 globally there; the rules that read it carry `var(…, fallback)` so dark
 resolves to HeroUI's own values. The desktop shell
-card is the exception: it keeps the same ladder in dark's own lightness range —
-`--shell-canvas` 10.5% under the tabs, `--shell-band-sidebar` 14%, `--shell-card`
-16.5% — and sets `--sidebar-surface` itself. Because the card is lifted, dark
+card is the exception: it keeps the ladder in dark's own lightness range —
+`--shell-canvas` 10.5% under the tabs and the icon rail, `--shell-card` 16.5% —
+and points `--sidebar-surface` at the card, so the sidebar and the content share
+one ground and the rail is the one chrome step (OpenBot's; Zach, 2026-12-03). The
+web does the same: its sidebar takes `--background`, and its rail keeps the
+theme's `--sidebar-surface` tint. Because the card is lifted, dark
 fields inside it take their own step (`--field-background` from `--shell-field-background`, 21%) and a 0.5px
 `--field-border` hairline. Shadows vanish on near-black, so the shown tab lifts by
-fill (21%, a step above the card) rather than by shadow. See "Shell variants" in `default-theme.css`.
+fill (21%, a step above the card) rather than by shadow. See "Desktop window shell" in `default-theme.css`.
 
 | Token | Light | Dark | Formula / source | HeroUI variable | Tailwind / component equivalent | Purpose |
 | --- | --- | --- | --- | --- | --- | --- |
 | `backdrop` | `rgba(0, 0, 0, 0.5)` | `rgba(0, 0, 0, 0.6)` | `Light: oklch(0% 0 0 / 0.5); Dark: oklch(0% 0 0 / 0.6)` | `--backdrop` | Modal, drawer, and overlay backdrops | Semi-transparent overlay rendered behind modals, drawers, and alert dialogs. |
 | `background` | `#F9F9FA` | `#060606` | `Light: oklch(98.24% 0.0013 286.4); Dark: oklch(12.00% 0.0000 253.83)` | `--background` | `bg-background` | The content plane. See "The light gray ramp" above. |
-| `sidebar surface` | `#EFEFF0` | `#020202` (shell card: `--shell-band-sidebar`) | `Light: oklch(95.24% 0.0013 286.4); Dark: oklch(8.5% 0.004 285.8)` | `--sidebar-surface` | Read by the `.sidebar` rule in `default-theme.css`; not a call-site utility. | The chrome plane, one step back from content. A notch below the page in dark too; the desktop shell card sets its own. |
+| `sidebar surface` | `#EFEFF0` | `#020202` (the Server shell sidebar takes the content ground: `--background` on the web, `--shell-card` on the desktop) | `Light: oklch(95.24% 0.0013 286.4); Dark: oklch(8.5% 0.004 285.8)` | `--sidebar-surface` | Read by the `.sidebar` rule in `default-theme.css`; not a call-site utility. | The chrome plane, one step back from content: the web icon rail and other secondary rails. The Server shell sidebar re-points it at the content ground. |
 | `side pane` | `transparent` | `snow / 2.5% + transparent` | `Light: transparent; Dark: color-mix(in oklab, var(--snow) 2.5%, transparent)` | `--side-pane` | Read by `.drive-tree` and `.artifact-info-panel` in `default-theme.css`; not a call-site utility. | A pane beside content (Drive's tree, file details). Light already steps chrome from content, so it stays on the page; dark lifts it by a faint ink wash so it steps from whatever plane it sits on. |
 | `foreground` | `#18181B` | `#FCFCFC` | `Light: = eclipse; Dark: = snow` | `--foreground` | `text-foreground` | Primary text and icon color. Optimized for readability on backgrounds and surfaces. |
 | `muted` | `#727272` | `#A0A0A0` | `Light: oklch(55.17% 0.0000 253.83); Dark: oklch(70.50% 0.0000 253.83)` | `--muted` | `text-muted` | Secondary text color for less prominent content like placeholders and captions. |
@@ -301,25 +304,25 @@ fill (21%, a step above the card) rather than by shadow. See "Shell variants" in
 | `surface` | `#FFFFFF` | `#181818` | `Light: = white; Dark: oklch(21.03% 0.0000 253.83)` | `--surface` | `bg-surface text-surface-foreground` for cards and panels | Container background for cards, panels, modals, and dropdowns. |
 | `surface-secondary` | `#EFEFEF` | `#232323` | `Light: oklch(95.24% 0.0000 253.83); Dark: oklch(25.70% 0.0000 253.83)` | `--surface-secondary` | `bg-surface-secondary` for subdued nested surfaces | Secondary surface for nested containers and layered panels. |
 | `surface-tertiary` | `#EAEAEA` | `#272727` | `Light: oklch(93.73% 0.0000 253.83); Dark: oklch(27.21% 0.0000 253.83)` | `--surface-tertiary` | `bg-surface-tertiary` for low-emphasis nested surfaces | Tertiary surface for deeper nesting levels. |
-| `accent` | `#0485F7` | `#0485F7` | `oklch(62.04% 0.1951 253.83)` | `--accent` | `Button variant="primary"` or `bg-accent text-accent-foreground` | The app's interactive and emphasis blue: key actions, selection, focus. Agent-authored visuals publish it as their one emphasis role — see "Agent-visual tokens". |
+| `accent` | `#0485F7` | `#0485F7` | `oklch(62.04% 0.1951 253.83)` | `--accent` | `Button variant="primary"` or `bg-accent text-accent-foreground` | The app's interactive and emphasis blue: key actions and links. Never selection or focus: a selected card, toggle, tag or row is neutral (`--focus` ring or `--default` fill), and an on switch, checkbox or radio fills in the ink (`--foreground`, with a `--background` thumb, check or dot). Agent-authored visuals publish it as their one emphasis role — see "Agent-visual tokens". |
 | `accent-foreground` | `#FCFCFC` | `#FCFCFC` | `= snow` | `--accent-foreground` | `text-accent-foreground` on accent surfaces | Text/icon color on accent backgrounds. Optimized for contrast and readability. |
 | `accent-hover` | `#3592F9` | `#3592F9` | `accent / 90% + accent-foreground / 10%` | `--accent-hover` | Prefer HeroUI hover states; use `bg-accent-hover` only for custom surfaces | Accent hover state. Derived automatically from accent and accent-foreground. |
-| `accent-soft` | `rgba(4, 133, 247, 0.15)` | `rgba(4, 133, 247, 0.12)` | `Light: accent / 15% + transparent; Dark: accent / 12% + transparent` | `--accent-soft` | `bg-accent-soft text-accent-soft-foreground` for selected or soft emphasis | Subtle accent background. A low-opacity tint for soft emphasis and selections. |
+| `accent-soft` | `rgba(4, 133, 247, 0.15)` | `rgba(4, 133, 247, 0.12)` | `Light: accent / 15% + transparent; Dark: accent / 12% + transparent` | `--accent-soft` | `bg-accent-soft text-accent-soft-foreground` for soft emphasis | Subtle accent background. A low-opacity tint for soft emphasis and drop targets, never selection. |
 | `accent-soft-foreground` | `#1E63AE` | `#61A8FC` | `Light: accent / 70% + foreground / 30%; Dark: accent / 80% + foreground / 30%` | `--accent-soft-foreground` | Prefer the HeroUI token for accent-soft-foreground. | Text color on accent-soft backgrounds. Mixed from accent and foreground for accessible contrast. |
 | `danger` | `#FF383C` | `#DB3B3E` | `Light: oklch(65.32% 0.2328 25.74); Dark: oklch(59.40% 0.1967 24.63)` | `--danger` | `Button variant="danger"` or `text-danger` for destructive states | Represents destructive, irreversible, or critical actions and states. |
 | `success` | `#17C964` | `#17C964` | `oklch(73.29% 0.1935 150.81)` | `--success` | `text-success` or HeroUI success status components | Communicates positive outcomes, confirmations, and completion states. |
 | `warning` | `#F5A524` | `#F7B750` | `Light: oklch(78.19% 0.1585 72.33); Dark: oklch(82.03% 0.1388 76.34)` | `--warning` | `text-warning` for caution states | Indicates caution or actions that require attention but are not destructive. |
 | `border` | `#DEDEDE` | `#292929` | `Light: oklch(90.06% 0.0000 286.4); Dark: oklch(28.00% 0.0000 253.83)` | `--border` | `border-border` | Default border color for containers and interactive elements. A line, so chroma 0. |
 | `default` | `#EBEBEC` | `#272727` | `Light: oklch(94.00% 0.0013 286.4); Dark: oklch(27.40% 0.0000 253.83)` | `--default` | `bg-default text-default-foreground` for neutral controls | Neutral interactive background. Used for chips, tags, and secondary controls. A fill, so it carries the cool trace. |
-| `focus` | `#0485F7` | `#0485F7` | `= accent` | `--focus` | Keyboard focus rings | Focus ring color for keyboard navigation indicators. |
+| `focus` | `#4e4e51` | `#adadae` | `foreground / 72% over background` | `--focus` | Keyboard focus rings | Focus ring color for keyboard navigation indicators: the theme's own ink, never the accent, so it adapts to every theme and mode (OpenBot's neutral ring). Clears 3:1 against the page in every theme. |
 | `link` | `#18181B` | `#FCFCFC` | `= foreground` | `--link` | Link text color | Text color for interactive links. |
 | `scrollbar` | `#D4D4D4` | `#A0A0A0` | `Light: oklch(87.10% 0.0000 253.83); Dark: oklch(70.50% 0.0000 253.83)` | `--scrollbar` | Scrollbar thumb color | Scrollbar thumb color. |
 | `segment` | `#FFFFFF` | `#474747` | `Light: = white; Dark: oklch(39.64% 0.0000 253.83)` | `--segment` | Segmented controls | Background for segmented controls. |
-| `separator` | `#DEDEDE` | `#222222` | `Light: oklch(90.06% 0.0000 286.4); Dark: oklch(25.00% 0.0000 253.83)` | `--separator` | `border-separator` for structural chrome lines | Chrome dividers — the band and sidebar edge. Dividers *inside* a surface use `--hairline` instead. |
+| `separator` | `#DEDEDE` | `#1F1F1F` on `#060606` | `Light: oklch(90.06% 0.0000 286.4); Dark: color-mix(in oklab, var(--foreground) 10%, transparent)` | `--separator` | `border-separator` for structural chrome lines | Chrome dividers — the band and sidebar edge. Dividers *inside* a surface use `--hairline` instead. |
 | `field-background` | `#FFFFFF` | `#181818` | `Light: = white; Dark: oklch(21.03% 0.0000 253.83)` | `--field-background` | Use HeroUI field components rather than custom backgrounds | Background for text inputs, selects, and interactive fields. |
 | `field-background-hover` | `#F9F9F9` | `#1C1C1C` | `field-background / 90% + field-foreground / 2%` | `--field-background-hover` | Prefer the HeroUI token for field-background-hover. | Hover state for form field backgrounds. |
 | `field-border` | `#DEDEDE` | `#292929` | `Light: oklch(90.00% 0.0000 253.83); Dark: oklch(28.00% 0.0000 253.83)` | `--field-border` | Use HeroUI field components or `border-field-border` for custom fields | Border color for form fields. Transparent by default. |
-| `field-border-focus` | `#ABABAC` | `#535353` | `field-border / 74% + field-foreground / 22%` | `--field-border-focus` | Prefer the HeroUI token for field-border-focus. | Focus state for form field borders. |
+| `field-border-focus` | `#4E4E51` | `#ADADAE` | `= focus` (a composer: field-border + 9% ink) | `--field-border-focus` | Prefer the HeroUI token for field-border-focus. | Focus state for form field borders. |
 | `field-border-hover` | `#C7C7C8` | `#3B3B3B` | `field-border / 88% + field-foreground / 10%` | `--field-border-hover` | Prefer the HeroUI token for field-border-hover. | Hover state for form field borders. |
 | `field-foreground` | `#18181B` | `#FCFCFC` | `var(--foreground)` | `--field-foreground` | Field text color | Text color inside form fields. |
 | `field-placeholder` | `#727272` | `#A0A0A0` | `= muted` | `--field-placeholder` | Field placeholder text color | Placeholder text color in form fields. |
@@ -460,8 +463,26 @@ root, once before the first render and then from `ThemeProvider`, on every route
 
 Themes come in two grounds (the definition's `ground`):
 
-- **`haus`**: Haus, OLED and the seasonal themes are thin token layers over the default
-  ladder, as described below.
+- **`haus`**: Haus, OLED, Charcoal and the seasonal themes are thin token layers over the default
+  ladder, as described below. OLED dark follows Capy's OLED: chrome (title band, icon rail,
+  window canvas) `#000`, content and sidebar one ground at `#060606`, then tiny neutral steps:
+  cards `#0b0b0b`, fields and the composer `#0d0d0d`, `--default` and selected rows `#0f0f0f`,
+  menus `#121212`, the shown tab `#151515`, borders `#141414`, the agent
+  bubble `#1a1a1a` (an 11% lift), tooltip `#1c1c1c`.
+- **Dark divider rule:** `--separator` is the ink at 10% over whatever ground it crosses, set
+  once in the dark block for every `haus` theme (Capy's and Codex's weight, about 1.23:1 on a
+  near-black ground, 1.35:1 on Charcoal). Opaque steps tuned to the page (`#101010` on OLED,
+  19% on Haus) measured 1.07–1.09:1 and vanished. Palette themes derive their own in
+  `palette-ground.css` (1.23–1.34:1), and light keeps HeroUI's (about 1.28:1).
+- **Dark hairlines** are tokens a theme sets: `--border`, `--field-edge` (a
+  field's and the composer's resting edge), `--sidebar-edge` (sidebar to content),
+  `--shell-card-border`, `--shell-band-divider`, `--shell-tab-separator`, and the popover rim in
+  `--overlay-shadow`. Haus, OLED and Charcoal keep each one a faint step above the ground it
+  divides (Capy's and OpenBot's weight); the seasonal and palette themes keep the stock
+  weights. Palette separators are tuned against the page ground, so rows on a raised `ItemCardGroup`
+  surface divide with `--surface-separator` instead: the ink at 8% over whatever surface it
+  sits on, set once in the dark block for every palette. A focused field's edge is
+  `--field-border-focus` (see "Focus"), a focus state, not a hairline.
 - **`palette`**: the open-license palettes (Catppuccin, Gruvbox, Everforest, Nord, One),
   Mauve (HeroUI Pro's Mouve colors, without its radius, shadows or component overrides), and
   every custom theme set base colors only: `--accent`, `--background`, `--foreground`, and
@@ -527,7 +548,7 @@ Halloween is dark only: a pumpkin `--accent` (`oklch(71% 0.17 50)`, dark ink on 
 **night tint** on every dark neutral ground. Two knobs at the top of `halloween-tokens.css`,
 `--halloween-night-hue` and `--halloween-night-chroma`, feed each ground as
 `oklch(<default dark lightness> var(--halloween-night-chroma) var(--halloween-night-hue))`:
-the page, the shell ladder (`--shell-canvas`, `--shell-band-sidebar`, `--shell-card`,
+the page, the shell ladder (`--shell-canvas`, `--shell-card`,
 `--shell-tab-active-background`, `--shell-field-background`), `--surface*`, `--overlay`,
 `--field-background`, `--default`, `--tooltip`, `--segment`, and the recalibrated
 `--nested-surface` wash, so they move as one and the ladder's lightness never changes.
@@ -544,7 +565,7 @@ with `--nested-surface` recalibrated to them, and a candle-gold `--accent`
 idea on the light ladder: `--christmas-morning-frost-hue` (235) and
 `--christmas-morning-frost-chroma` (0.01) in `christmas-morning-tokens.css` feed
 `--background`, `--sidebar-surface` (and through it `--shell-canvas`), `--shell-band-canvas`,
-`--shell-band-sidebar`, `--surface-secondary`, `--surface-tertiary`, `--default` (with its
+`--surface-secondary`, `--surface-tertiary`, `--default` (with its
 sidebar and band re-seats) and `--tooltip`, each at its default light lightness. The white
 grounds (`--surface`, `--overlay`, `--field-background`, `--segment`, so the desktop card and
 the shown tab) stay white: L 100% carries no chroma. Its `--accent` is candy-cane red
@@ -566,21 +587,31 @@ See [Appearance](../docs/features/appearance.md#home-backgrounds).
 Use the generated font and text scale through HeroUI components and Tailwind text utilities. The raw values below are normalized to px for design handoff.
 | Token | Font family | Font size | Line height | HeroUI variable | Tailwind equivalent |
 | --- | --- | --- | --- | --- | --- |
-| `xs` | Inter | `11px` | `16px` | `--text-xs` | `text-xs` |
+| `xs` | Inter | `12px` | `16px` | `--text-xs` | `text-xs` |
 | `sm` | Inter | `13px` | `20px` | `--text-sm` | `text-sm` |
-| `base` | Inter | `14px` | `22.4px` | `--text-base` | `text-base` |
-| `lg` | Inter | `17px` | `28px` | `--text-lg` | `text-lg` |
-| `xl` | Inter | `19px` | `28px` | `--text-xl` | `text-xl` |
-| `2xl` | Inter | `22px` | `32px` | `--text-2xl` | `text-2xl` |
-| `3xl` | Inter | `28px` | `36px` | `--text-3xl` | `text-3xl` |
-| `4xl` | Inter | `32px` | `40px` | `--text-4xl` | `text-4xl` |
-| `5xl` | Inter | `44px` | `44px` | `--text-5xl` | `text-5xl` |
-| `6xl` | Inter | `54px` | `54px` | `--text-6xl` | `text-6xl` |
-| `7xl` | Inter | `64px` | `64px` | `--text-7xl` | `text-7xl` |
-| `8xl` | Inter | `84px` | `84px` | `--text-8xl` | `text-8xl` |
-| `9xl` | Inter | `112px` | `112px` | `--text-9xl` | `text-9xl` |
+| `base` | Inter | `14px` | `21px` | `--text-base` | `text-base` |
+| `lg` | Inter | `18px` | `28px` | `--text-lg` | `text-lg` |
+| `xl` | Inter | `20px` | `28px` | `--text-xl` | `text-xl` |
+| `2xl` | Inter | `24px` | `32px` | `--text-2xl` | `text-2xl` |
+| `3xl` | Inter | `30px` | `36px` | `--text-3xl` | `text-3xl` |
+| `4xl` | Inter | `36px` | `40px` | `--text-4xl` | `text-4xl` |
+| `5xl`+ | Inter | Tailwind stock | `1` | Tailwind stock | `text-5xl`… |
 
-Product copy uses `base`; compact app chrome uses `sm`. Tooltips are globally promoted from
+**Stock steps, two tuned** (Zach 2026-12-07): the scale is Tailwind's own, which HeroUI sizes its
+components against, with two values tuned. `sm` is chrome at 13px: sidebar rows, tabs, headers,
+menus, buttons, settings rows, section headings, names and metadata lines. `base` is reading text
+at 14px on a 1.5 line, one step above chrome (as in Codex): chat messages (`.chat-message__content`,
+`chat-markdown`, Task prose), the chat and Home composers and their placeholders
+(`.prompt-input :is(.prompt-input__textarea, .prompt-input__token-input)`), document prose, file
+previews, and the inline-visual body (`--app-ui-font-size`). Chrome never sits on `text-base`;
+never set a literal px or rem font size. `xs` (12px) is component-owned metadata: Chip and Badge
+labels (the day divider's date), a row's compact age (`2d`), message timestamps and reply-quote
+captions, and trace evidence. `lg` and up are headings. Emoji glyphs (reaction pill, reaction
+picker, typing faces) are sized as pictures, not text. Settings > Appearance > Text size (Small
+12, Default 13, Large 14, Larger 15, counted at `sm`) sets `data-text-size` on the root, which
+scales `--text-scale` and with it every step from `xs` to `4xl`; boxes and spacing stay put.
+
+Tooltips are globally promoted from
 HeroUI's stock `xs` to `sm` in `default-theme.css` so action labels never read as fine print,
 and their stock `word-break: break-all` is relaxed to `overflow-wrap: anywhere` so a help
 sentence wraps between words while a long path can still break.
@@ -593,8 +624,23 @@ the theme turns it into a small `--tooltip-kbd` translucent-white chip — call 
 `{label}<Kbd>⇧⌘B</Kbd>`, never spacing or color classes. Rich previews built on Tooltip
 (`CursorHoverCard` and the update footer's status cards) carry the `tooltip--card` modifier and
 keep their own card material; the plain-tooltip rule skips them.
-Base text retains a 1.6 line-height ratio. HeroUI Markdown uses its own 1.625 ratio,
-giving chat messages a 22.75px line height at the shared 14px base size.
+
+Tooltip timing and motion (after OpenBot) live in `:root` tokens: `--tooltip-delay` 200ms,
+`--tooltip-close-delay` 120ms, `--tooltip-glide` 120ms (Fluid Functionalism's fast tier). React
+Aria's global warm-up opens any later tooltip instantly while one is open or just closed. A
+cluster of neighbouring icon triggers (the icon rail's two halves, the window band's Back /
+Forward / sidebar toggle, the web band's Back / Forward, the message hover-action bar, the
+browser page actions and find bar, the Drive selection bar, the Drive and Issues layout
+segments) wraps in one `TooltipGroup` (`components/ui/tooltip-group.tsx`) and labels its
+triggers with `TooltipGroupContent` inside a stock HeroUI `Tooltip`. The group renders one
+`.tooltip--group` surface: the first open uses HeroUI's stock enter, moving to a neighbour
+glides the same surface to the new trigger and morphs its size while the labels crossfade, and
+leaving closes with the stock exit. One group per cluster, never one spanning unrelated
+places, so a tooltip never flies across the window; a cluster of one stays a plain Tooltip.
+The group's `placement` decides the side for every trigger in it. Reduced motion swaps the
+label in place. Grouped labels do not wrap, so keep them to a short name and a shortcut.
+Base text sits on a 1.5 line (21px, `--text-base--line-height`); document prose
+(`.artifact-document__prose`) keeps a 1.6 ratio for long reading.
 Chat paragraphs and lists retain three spacing units between Markdown blocks.
 The theme corrects HeroUI’s last-child reset within its per-block wrappers; the
 reply layout uses the same gap around inline visuals.
@@ -620,9 +666,9 @@ carries the right step and a call site never sets its own size.
 
 | Role | Step | Weight | Carried by |
 | --- | --- | --- | --- |
-| Page title | `2xl` (22px), `tracking-tight` | 600 | `SettingsPageHeader`, `MemberProfileHeader` |
-| Dialog title | `lg` (17px) | 600 | `.modal__heading`, `.drawer__heading`, `.alert-dialog__heading` |
-| Section heading | `base` (14px) | 600 | `ItemCardGroup.Title`, `SettingsSection` |
+| Page title | `2xl` (24px), `tracking-tight` | 600 | `SettingsPageHeader`, `MemberProfileHeader` |
+| Dialog title | `lg` (18px) | 600 | `.modal__heading`, `.drawer__heading`, `.alert-dialog__heading` |
+| Section heading | `sm` (13px, stock) | 600 | `ItemCardGroup.Title`, `SettingsSection` |
 | Sub-section inside one | `sm` (13px) | 600 | `Widget.Title` |
 | Body: row titles, descriptions, table headers and cells, facts, errors | `sm` (13px) | 500 title / 400 rest | `ItemCard`, `DataGrid`, `SettingsFact` |
 
@@ -630,7 +676,7 @@ A settings page has no description under its title: the title is the page's
 identity, and guidance a reader needs rides an info tooltip beside it
 (`SettingsPageHeader`'s `info`).
 
-`xs` (11px) is not a body size. It belongs to Chip, Badge, and the other
+`xs` (12px) is not a body size. It belongs to Chip, Badge, and the other
 component-owned labels that set it themselves — not to prose, a table, or
 anything a reader has to read. HeroUI ships several parts at `xs` that are
 plainly body copy in our layouts (`.item-card__description`,
@@ -729,6 +775,12 @@ HeroUI's values untouched. Never put a themed value in the bare `:root` block �
 | `surface shadow` | `Light: hairline ring + elevation resting; Dark: 0 0 0 0 transparent inset` | Owned in `default-theme.css`, not HeroUI's default | `--surface-shadow` | Prefer HeroUI surfaces and `shadow-surface`; avoid stacking extra custom shadows. | The resting surface edge — see "The surface edge" above. |
 | `overlay shadow` | `Light: 0 2px 8px 0 rgba(0, 0, 0, 0.06), 0 -6px 12px 0 rgba(0, 0, 0, 0.03), 0 14px 28px 0 rgba(0, 0, 0, 0.08); Dark: 0 0 1px 0 rgba(255, 255, 255, 0.3) inset` |  | `--overlay-shadow` | Prefer HeroUI overlay components and `shadow-overlay`. | Elevation shadow for floating layers such as popovers, menus, modals, and sheets. |
 | `field shadow` | `Light: var(--elevation-resting); Dark: 0 0 0 0 transparent inset` | Owned in `default-theme.css` | `--field-shadow` | Prefer HeroUI field components. | A field is a surface: same resting lift, and `--field-border` draws the same hairline. |
+| `menu surface` | `--overlay at 80%`, backdrop `blur(24px) saturate(1.6)`; light adds the hairline rim (`--menu-rim`), dark's rim is `--overlay-shadow` | Owned in `default-theme.css` | `--menu-surface`, `--menu-backdrop`, `--menu-rim` | Context menus and Dropdown popovers; solid `--overlay` under `prefers-reduced-transparency` or without `backdrop-filter`. | A frosted pane, after OpenBot. |
+
+Menus read as context menus, after Capy: labels at full ink, item icons, submenu chevrons and
+shortcut `Kbd` hints muted (the hint plain text, right-aligned), danger items danger in icon
+and label, and `.menu-item` rows a step shorter than a list box (26px rows, an 8px icon gap,
+16px icons). Select, ComboBox and Autocomplete options keep the list-box row.
 
 ### Transcript edge blur
 
@@ -752,6 +804,14 @@ button and `.chat-footer-dock`, so the composer stays crisp and interactive. The
 viewport's bottom padding (`chatFooterClearanceClassName`) still lets the last
 message scroll clear of the composer.
 
+The floating composer hugs the window like OpenBot's. `.chat-composer-dock` (the
+theme layer) insets every Channel, DM, Captain and Task composer by the sidebar
+footer's own inline inset (`--spacing × 3`, ~11px) at the sides and `--spacing × 2`
+(~7.5px) at the bottom, which puts the resting 46px shell's midline on the sidebar
+footer's icon row (within half a pixel), so the two read as one baseline. The
+clearance is measured from the footer, so it follows the inset with no constant to
+retune.
+
 Never put a band inside a rounded clip: a `border-radius` or `clip-path`
 clipping ancestor makes Chromium drop the mask, leaving full-strength blur with
 a hard line. That was the desktop-only `.app-window-shell` rounding (redundant —
@@ -772,13 +832,19 @@ Use HeroUI's default rounded shape language and Tailwind radius utilities. Custo
 
 | Token | Raw value | Formula / source | HeroUI variable | Tailwind / component equivalent | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| `radius` | `6px` | `5.4px when superellipse corners are supported` | `--radius` | Prefer Tailwind radius utilities like `rounded-lg`, `rounded-xl`, and `rounded-2xl`. | Global corner radius basis for surfaces, buttons, and container shapes. |
-| `field radius` | `9px` | `radius x 1.5; 8.1px with superellipse support` | `--field-radius` | Prefer HeroUI field components so this radius is applied automatically. | Corner radius basis for inputs, selects, text areas, and other form controls. |
+| `radius` | `6px` | `5.4px when superellipse corners are supported` | `--radius` | Prefer Tailwind radius utilities like `rounded-lg`, `rounded-xl`, and `rounded-2xl`. | Global corner radius basis for surfaces, rows, and container shapes. |
+| `control radius` | `9999px` | full capsule | `--control-radius` | Every one-line field (through `--field-radius`), the composer's send and actions, and any Button with `data-shape="round"`. | Fields and standalone round actions are capsules; icon-only ones are circles. |
+| `button radius` | `10.8px` | `radius x 2` (the items tier) | `--button-radius` | Applied by the theme to Button, ToggleButton and Segment items (the Segment track is concentric around them). | Everyday buttons are rounded squares, OpenBot-style. |
+| `field radius` | `9999px` | `var(--control-radius)` | `--field-radius` | Prefer HeroUI field components so this radius is applied automatically. | Corner radius for inputs, search fields, selects, autocompletes, date and number fields. |
+| `multi-line field radius` | `16.2px` | `radius x 3` | `--field-radius-multiline` | `.textarea` reads it as its `--field-radius`. | A text area is a box of text: large, never a pill. |
 
 Rounded rectangles use `corner-shape: superellipse(1.5)` when the browser supports it, with
 ordinary rounded corners as the fallback. The rule is global because HeroUI expands many radius
 utilities into BEM component CSS; limiting the override to Tailwind class names would miss stock
-components. Intentional circles (`rounded-full`, status dots, and radio controls) stay circular.
+components. Intentional circles (`rounded-full`, status dots, and radio controls) and capsules
+(one-line fields, round-opted buttons, the composer's actions, transcript bubbles) take
+`corner-shape: round`: a superellipse at half the height is a squared-off stadium, not a capsule.
+Everyday buttons keep the squircle.
 
 ### Radius tiers
 
@@ -791,11 +857,16 @@ one radius drifts the moment the token moves.
 | --- | --- | --- |
 | Overlay and section shells | `min(32px, ×3)` | Card, Popover, Modal, Dropdown, Toast, Alert, Accordion, Select/ComboBox popovers. Product surfaces use the `.card-shell` class, which carries the cap. HeroUI Pro ships `ItemCardGroup` surfaces, `KPIGroup`, and `Widget` at `×2`; the theme lifts them to this tier so one page speaks one corner language. |
 | Grouped/secondary shells | `×2.5` | Tabs list, Table, date and color pickers. |
-| Interactive pill controls | `×3` | Button, ToggleButton, Pagination, Tab item, Toolbar. Reads as a pill only because ×3 exceeds half the control's height and the browser clamps it; it squares up as `--radius` drops. |
-| Prompt composer shell | Collapsed: half the row height; expanded: `×5` | Compact PromptInput is a true round capsule so its circular actions nest concentrically. Text expands the shell only while it needs more than one line at the stable compact width, so deleting the wrap shrinks it without letting the wider expanded layout reverse the measurement. Attachments force expansion. Shell height and radius move over a 100ms ease-out into the global ×5 squircle tier; a FLIP transform keeps the editor text and native caret spatially continuous across the layout handoff. Reduced motion keeps the geometry change instant. |
+| Everyday buttons | `--button-radius` (`×2`, the items tier) | Button and ToggleButton of every variant (ghost, tertiary, secondary, primary, text, toolbar), and Segment items, with the Segment track at `--button-radius` plus its padding so the two stay concentric. HeroUI ships buttons at `×3`, which read as a pill at row height. Rounded squares, as OpenBot draws its nav, toolbar, title-bar and text buttons. CloseButton keeps HeroUI's `×1.5`. Attached ButtonGroup/ToggleButtonGroup rules keep their joined inner edges. Workspace tab buttons keep their tab's own corner. |
+| Round actions and fields | `--control-radius` (full capsule) | Every one-line field through `--field-radius`; the composer's send and actions (by component); and a standalone round action that opts in with `data-shape="round"` on its Button: the sidebar's Search and "+", and the transcript's "Jump to latest". A capsule at every height, so no box/radius pair can drift; icon-only ones are circles and never flex-shrink (`.button--icon-only`), since a squeezed box turns the circle into a rounded rectangle. Opt in only for a standalone primary-style circle, never for an everyday button. |
+| Transcript bubbles | `--transcript-bubble-radius`: block padding plus half a line | A one-line bubble is a capsule; taller bubbles keep that corner rather than becoming pills. Derived from the bubble's own padding and its markdown line height, so it tracks both. |
+| Prompt composer shell | Collapsed: half the row height; expanded: `×5` | Compact PromptInput is a true round capsule so its circular actions nest concentrically. Text expands the shell only while it needs more than one line at the stable compact width, so deleting the wrap shrinks it without letting the wider expanded layout reverse the measurement. Attachments force expansion. Shell height, radius, editor text and actions move as one critically damped spring (`--composer-layout-*`, visual duration 0.15s, no bounce) into the global ×5 squircle tier; FLIP translates keep the text, native caret and actions continuous across the layout handoff, the switch lands before the wrapped line paints, and a reversal starts from the on-screen frame. Reduced motion keeps the geometry change instant. |
 | Items and chips | `×2` | `menu-item`, `list-box-item`, Chip, Avatar `sm`. Pro ships two parts below this tier and the theme lifts both: `ItemCard.Icon`'s 36px box (`×1` → `×2.25`, the identity-mark curve `×(box/16)` for that box) and `FileTree` item rows (`×1` → `×2`). |
 | Small adornments | `×1.5` and below | Tooltip (`×1.5` — *not* the shell tier), CloseButton, Tag, Switch; Kbd and Radio `×1`, Checkbox `×0.75`, Skeleton `×0.5`. |
-| Fields | `--field-radius`, defaulting to `×1.5` | Every input-family control via `rounded-field`. Decouple form controls by setting `--field-radius`, not by overriding call sites. |
+| Fields | `--field-radius` = `--control-radius`; text areas `--field-radius-multiline` (`×3`); OTP slots `×1.5` | Every input-family control via `rounded-field`. Retune a family by scoping `--field-radius` on its root (`.textarea`, `.input-otp`), not by overriding call sites. |
+
+Sidebar rows, tab rows, menu and list-box items, list rows, cards, popovers, and dialogs stay on
+the scale. Only fields and opted-in round actions are capsules.
 
 Two rules that are easy to get wrong:
 
@@ -806,13 +877,12 @@ Two rules that are easy to get wrong:
   normalizes where HeroUI itself is inconsistent (Avatar `md` is 40px at ×3, off the ratio
   its siblings share).
 - **A control's chrome follows its job, not its component.** HeroUI dresses a control by
-  component family: input-family controls get field chrome — the `×1.5` radius tier, a
-  `--field-border` hairline, `--field-shadow` — and buttons get pill chrome at `×3` with
-  neither. So a Select set beside a ToggleButtonGroup in a filter bar reads as the heavier,
-  larger control even at the same background and height, because an outline enlarges what
-  it wraps. Put the cluster in HeroUI's `Toolbar` and the mismatch becomes addressable in
-  the theme: `.toolbar .select__trigger` moves that Select onto the pill tier through the
-  variables HeroUI already exposes. Reach for `Toolbar` rather than a call-site override —
+  component family: input-family controls get field chrome — a `--field-border` hairline and
+  `--field-shadow` — and buttons get neither. A Select set beside a ToggleButtonGroup in a
+  filter bar reads as the heavier, larger control even at the same background and height,
+  because an outline enlarges what it wraps. Put the cluster in HeroUI's `Toolbar` and the mismatch becomes addressable in the
+  theme: `.toolbar .select__trigger` drops that Select's border through the variables
+  HeroUI already exposes. Reach for `Toolbar` rather than a call-site override —
   it is the component that says "these controls are a set", it carries the arrow-key
   navigation a filter cluster should have, and it gives the rule a class to hang on. Fields
   that take typed text keep field chrome wherever they sit.
@@ -841,6 +911,25 @@ track the scale.
 
 Before adding a radius rule here, check that the shape is genuinely semantic.
 A card, a button, or a field is not — those follow the tier table above.
+
+## Focus
+
+One rule set, at the end of `default-theme.css` in the utilities layer so it beats every stock
+ring (HeroUI and Pro draw theirs as Tailwind ring box-shadows, which it switches off) and every
+call-site `focus-visible:ring-*`. Never add a per-component focus style; join the set.
+
+| Kind | When | Treatment |
+| --- | --- | --- |
+| Composers (`.prompt-input`, Home's "Start a Task") | Any focus | No ring, no glow. The edge steps `--composer-focus-ink` (9%) toward the ink; the caret is the cue. |
+| Fields (inputs, text areas, search fields, selects, autocompletes) | Any focus | No ring. The edge turns `--field-border-focus` (= `--focus`), thickened to a full pixel by `--field-focus-edge`, an inner 0.5px line of the same colour. |
+| In-place fields (`HeadingField`, a document's source editor) | Any focus | No edge, no underline, no ring, hovered or focused (Capy's "Captain\|"). The caret, in the ink, is the cue: it shows only while the field has focus, so keyboard focus stays visible. Boxed fields keep the row above. |
+| Overlay containers (`role="dialog"` / `"alertdialog"`: Modal, Drawer, Sheet, Popover dialogs) | Never | React Aria focuses the dialog itself on open, and Chromium calls that `:focus-visible` after a keyboard or native-menu open, so a Modal opened from a context menu wore a ring round its whole box. A container is not a control; Tab inside rings each control as usual. A Select's root (`.select`) never rings either: its trigger does. |
+| Everything else (buttons, tabs, links, chips, inline selects) | `:focus-visible` only | A `--focus-ring-width` (1.5px) outline in `--focus`, `--focus-ring-offset` (1px) off the element's own corner. |
+| Rows an outer ring would clip (menu, list-box and ListView items, ItemCards, file-tree rows, artifact tiles, sidebar rows, attachment tiles) | `:focus-visible` only | The same outline at `--focus-ring-inset`, just inside the edge. Sidebar rows ring their content part; radios, checkboxes and switches ring their control. |
+
+`--focus` is the theme's own ink (foreground 72% over the page), so it clears 3:1 against the
+page in every theme and mode. `styles/global.css` keeps a `:focus-visible` fallback with the same
+thin ring for anything the set does not claim.
 
 ## Where a customization goes
 
@@ -883,45 +972,84 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
 
 ## Components
 
-- **Files:** The library has no page title. The shell band carries the folder trail ("Haus › Files › <folder> › <folder>") and every control (search, a file-type menu, a Created by menu, list/grid, then a secondary `sm` Upload menu), so the column below is only content. Each date group is a muted label over standalone secondary `ListView` rows (list: no rules, ×2 rounded hover and selected fills) or stock `Card` tiles (grid); rows keep their stock inline padding, and group labels, folder artwork, and grid card edges take that same inset (`--artifact-library-inset`), so every icon shares one edge and row fills grow outward from it to the column edge. Folder tiles stay boxless, Finder-style, with a hover fill that grows outward; pressing one opens the folder. Upload progress is a stock `sm` `ProgressBar` at the top of the column, and problems a danger `Alert`. While two or more items are selected, the band's controls give way to a stock `Toolbar` in the same place: a muted tabular summary ("4 selected · 120 MB"), ghost `sm` action buttons with their verb icons (labels fold to icon buttons with tooltips below 58rem; Delete… is `danger-soft`), and an icon-only Clear. Selected items take the accent-soft fill in both layouts. A file drag over the library washes the scroll area in the accent with an inset ring (`.artifact-library-drop`), never moving content; a drag of library items lights only the folder tile it can land in (`.artifact-tile[data-move-target]`, accent-soft with an inset accent ring) or the trail crumb under it (`.band-crumb-drop[data-drop-target]`). The viewer fills the remaining app height and keeps file details and revisions beside the asset.
+- **Files:** The library has no page title. The shell band carries the folder trail ("Haus › Files › <folder> › <folder>") and every control (search, a file-type menu, a Created by menu, list/grid, then a secondary `sm` Upload menu), so the column below is only content. On desktop the trail and the controls sit in the page header row, and the column header sits below it. The trail is always there and starts at the section, not Haus: "Drive" at the root, "Drive › Captains › Tiny" deeper, its middle folded into one ellipsis menu past three crumbs. Every linked crumb opens its folder and takes a drop of library items; the current crumb is plain text. It is stock `Breadcrumbs` at the view tabs' 13px, on the row's midline. Inside an area's workspace (an Agent's, a Project's, Haus) the header row keeps the trail to the area ("Drive › Captains › Tiny", also on an open file) and the workspace's own path row below it carries the path inside the area ("All files › specs") and the controls. Each date group is a muted label over standalone secondary `ListView` rows (list: no rules, ×2 rounded hover and selected fills) or stock `Card` tiles (grid); rows keep their stock inline padding, and group labels, folder artwork, and grid card edges take that same inset (`--artifact-library-inset`), so every icon shares one edge and row fills grow outward from it to the column edge. Folder tiles stay boxless, Finder-style, with a hover fill that grows outward; pressing one opens the folder. Upload progress is a stock `sm` `ProgressBar` at the top of the column, and problems a danger `Alert`. While two or more items are selected, the band's controls give way to a stock `Toolbar` in the same place: a muted tabular summary ("4 selected · 120 MB"), ghost `sm` action buttons with their verb icons (labels fold to icon buttons with tooltips below 58rem; Delete… is `danger-soft`), and an icon-only Clear. Selected items take the neutral selected fill (`--default`) in both layouts. A file drag over the library washes the scroll area in the accent with an inset ring (`.artifact-library-drop`), never moving content; a drag of library items lights only the folder tile it can land in (`.artifact-tile[data-move-target]`, accent-soft with an inset accent ring) or the trail crumb under it (`.band-crumb-drop[data-drop-target]`). The viewer fills the remaining app height and keeps file details and revisions beside the asset.
 - **Amazon references:** Product chips reuse the inline reference shell with an 18px transparent cutout thumbnail from RankWrangler and a short name (ASIN fallback) capped at 16rem. The image fits inside its box without cropping, zoom, or background blending. Missing or failed cutouts use the product icon. Their landscape hover card uses the shared hover-card material at 384px and shows a compact text surface with a two-line title, closely spaced brand, and price, with a 72px transparent cutout floating to its right at −5°. The text column opens with the ASIN in `font-mono text-muted text-xs` in every lookup state, the title line appears only when RankWrangler returns one, and the card is a pointer-following preview. Copy ASIN lives in the chip's right-click menu, since a following card cannot host controls. A 1.2-second pop-in with diminishing scale and rotation overshoot settles at −5°; a delayed sparkle fades out. Both respect reduced-motion preferences. Feature bullets are omitted.
-- **Chat message width:** The transcript pane owns the horizontal gutter. Message bodies have
-  no additional end padding, so text and Task previews use the space beside the avatar rail.
-  Human and Agent message bodies use the full available width, without an Agent-only width cap.
-- **Chat transcript rhythm:** Three steps, each clearly larger than the last: list items
-  (`--spacing` ×1), paragraphs and reply segments (×2, about half a line), and messages (×4,
-  the row's `py-2` on both sides). A turn's context line (cause or reply) takes the full message
-  gap above it and hugs the header it introduces (×1). Header to body stays flush.
+- **Chat message layout:** A messaging layout, after OpenBot. An Agent's turn sits at the start
+  edge: a 30px avatar with no presence dot, 12px from the bubble and centred on the first line of the
+  turn's first bubble (level with the opening line of a tall one), and its name above the bubble in `sm` weight 500, in line
+  with the bubble's text (indented by the bubble's inline padding), in the
+  Agent's colour lifted toward the ink (`--transcript-name-ink`, 82%: toward white in dark,
+  black in light). A person's turn sits at the end
+  edge with no avatar; the viewer's own bubbles carry no name, another person's carry their name
+  in muted `sm`, in line with the bubble's text on that side. Each message is a stock `ChatMessage.Bubble` at `--transcript-bubble-radius` (a capsule at one line)
+  and `--transcript-bubble-padding-*` that hugs its text up to `--transcript-bubble-max-width`
+  (`min(42rem, 75%)`). Bubble text is reading text (`--text-base`, 14px on its
+  21px line) with 8px/14px padding, so a one-line bubble is a 37px capsule (radius 18.5 = padding +
+  half the line); both follow the Text size setting. An Agent's bubble keeps the stock neutral fill in light; in
+  dark it is a soft step above the canvas (`--transcript-agent-bubble-lift`, 9% of the ink). The viewer's own bubble is
+  filled with `--transcript-tint`: the chat owner's colour in a Captain or Task chat, else the
+  accent, with black or white ink picked from the fill's lightness. Another person's bubble takes
+  `--transcript-peer-tint` of the same tint. A turn sets `--transcript-tint` inline from the hex;
+  every fill derives in `.chat-transcript-turn` in the theme layer. Cards, visual fences, media,
+  reactions, claims and Task previews stay in their side's column under the bubble; visual cards
+  keep `--chat-card-width` and split a reply into a bubble per prose run. System messages,
+  runtime notices and day dividers sit centred between turns; a day divider's date is a neutral
+  soft `sm` Chip, never the accent. No row hover wash.
+- **Chat layout: Task chats:** Session style, after Capy and Amp. The Task's own Agent writes plain
+  prose: no avatar, no name, no bubble, left-aligned at the bubble's text size and line, up to
+  a 42rem measure (`data-bubble-tone="prose"` zeroes the rail and inline padding and drops the
+  fill in the theme layer). Each run's steps sit directly above its prose on the same left edge,
+  folded to "Worked for 1m 4s · 6 steps" when settled ("Failed …" and "Stopped …" keep their
+  wording), live "Working · …" while it runs. Consecutive messages stack at the normal follow-up
+  gap. People stay as end-edge bubbles, a Captain writing in keeps its avatar, name and bubble,
+  and the origin line stays on top. The model and Machine show once, in the composer's footer in
+  muted ink (provider logo, model name · Machine), not per message. The hover pill and the
+  right-click menu work on prose as on a bubble.
+- **Chat transcript rhythm:** A new author opens a turn ×6 (about 22px) below the last one; a
+  follow-up from the same author within five minutes (`followsAuthor`) stacks ×1 (4px) under the
+  previous bubble with no repeated name or avatar. Inside a bubble, list items step `--spacing` ×1 and paragraphs ×2.
+  Name and context line each sit ×1 above the bubble.
+- **Turn hover actions:** One small pill per turn, shown on hover, on the overlay surface
+  (`bg-overlay`, hairline, overlay shadow) just above the hovered bubble's top-right corner (else
+  the turn's last), never on the bubble's fill: 👍 ❤️ 😂 💯, a thin vertical separator, Copy,
+  Reply (about 151px). Buttons are ~22px ghost rounded squares with 16px icons and emoji, the
+  arrow cursor and one `TooltipGroup`. The pill pads its buttons 3px inside a 1px rim, so every
+  hover fill sits 4px in on all sides and the end buttons' corners stay concentric with the pill.
+  The time shows in muted `xs` under the bubble's end. `IslandFrame` slides the pill sideways
+  clear of the author's name, a reply's caption and faded parent, and the previous message, and
+  only when the column has no room drops it toward the bubble. Everything else (turn details,
+  session details, more reactions, copy link) lives in the right-click message menu, where the
+  reaction strip and the items are split by a stock separator at the menu's 3px rhythm.
 - **Chat Markdown tables:** Columns size to content over a floor of
   `--chat-markdown-table-min-width` (`min(100%, 40rem)`), wrap up to the message column, then
   scroll. Row rules and the row hover tint end at the table edge.
-- **Inline replies:** A single muted line with a miniature author avatar and truncated excerpt sits
-  above the replying author. An elbow in the avatar rail connects the excerpt to the reply.
-  Each inline reply starts its own visual row; clicking the excerpt reveals its parent.
-  While composing, a compact “Replying to” header joins the editor into one rounded surface.
-- **Turn context lines:** A reply line and an automation's cause line share one geometry
-  (`TurnContextLine`): the avatar-rail indent, a 20px leading mark, `text-base` single-line text
-  (the message body's size), and an elbow from the row's midline toward the author's avatar that
-  stops ~3px short of both the 20px mark and the avatar, like a reply connector. The row under it
-  opens to `pt-3`, so the stem runs about as long as the arm. Both lines read in two tiers: the
-  lead (a reply's author, an automation's title) in `text-muted` `font-medium`, then the excerpt,
-  cadence, or trigger kind in `--context-line-quiet`, a step below `muted`, so every context line
-  stays behind the message it introduces. A cause line leads with a 20px raised keycap (the reply
-  avatar's bounds, `identityMarkRadius`; face, edge, highlight, and lip from
-  `--automation-keycap-*`). A Reminder's key is a calendar page: a `--reminder-mark` band over the
-  hour it fired. A Trigger's key carries a solid bolt in `--automation-keycap-ink-trigger`. Only
-  the key carries ink; the elbow is a reply's neutral one. A turn shows one context line: when it
-  has a cause, the cause line replaces its reply line.
-  The same key marks an automation everywhere: 20px on the cause line, 16px in the cause
-  line's hover card, and in the Automations list (Agent profile) the ItemCard icon slot itself
+- **Inline replies:** Every reply, whether its parent sits directly above or far away, opens
+  Messenger-style on its own side: a muted `xs` caption with a reply arrow ("You replied to
+  Blippy", "Tiny replied to Zach", "replied to you" when the parent is yours), in line with the
+  bubble's text, then a faded copy of the parent as a mini bubble: no fill, a hairline `--border`
+  edge, exactly the bubble's radius and corner shape, muted `sm` excerpt clamped to two lines, at
+  most 70% of the bubble measure, never the parent's tint. It sits above the message row, so an
+  Agent's avatar stays level with the reply bubble. The reply bubble sits on top of it, overlapping its bottom by 6px, so the pair
+  reads as one stack (`.transcript-reply-stack`). Above the bubble the order is name, caption, faded
+  parent. Clicking the caption or the faded parent reveals and flashes
+  the parent. While composing, a compact “Replying to” header joins the editor into one rounded
+  surface.
+- **Cause footnotes:** What woke an Agent sits as a one-line footnote directly under its bubble,
+  where iMessage puts "Delivered", before any reactions (`.transcript-cause-footnote`), in line
+  with the bubble's text: a 15px automation keycap, the title in `text-muted` `font-medium`, then
+  the cadence or trigger kind in `--context-line-quiet`, all `xs`, truncating. A Reminder's key is a
+  calendar page: a `--reminder-mark` band over the hour it fired. A Trigger's key carries a solid
+  bolt in `--automation-keycap-ink-trigger`. Only the key carries ink. Nothing sits above the
+  bubble for a cause, so the avatar stays level with it. A caused reply stacks caption and faded
+  parent, bubble, then the footnote.
+  The same key marks an automation everywhere: 15px in the cause footnote, 16px in its hover card, and in the Automations list (Agent profile) the ItemCard icon slot itself
   becomes the key (`automation-mark` in `default-theme.css`), keeping its stock box and radius. A
   listed Reminder's key shows its next hour in the viewer's zone; a listed Trigger's key shows its
   source glyph (GitHub or webhook) in the trigger ink instead of the bolt.
   The recipient and cancel action remain visible; the original excerpt is available on hover.
   The header uses the lighter background token, with cancel aligned above Send. The selected
-  message row, including its avatar and header, uses `--reply-highlight` (70% of accent-soft)
-  across the same area
-  as its hover background until the reply is canceled or sent.
+  message's bubble keeps a 2px `--transcript-reply-ring` (the accent) outline until the reply is
+  canceled or sent.
   The reply bar expands and fades in over 180ms and collapses over 120ms, without bounce.
   The input corners morph on the same curve and timing as the bar, starting immediately
   in both directions. Compact inputs keep a round curve throughout; reduced motion is instant.
@@ -932,12 +1060,31 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   Project's `sidebar` `ChannelIconBox`, a person's avatar) instead of HeroUI's spacing-scaled
   `size-5`, so marks, section labels and Captain tiles share one left edge. The old shell keeps
   the stock slot.
+- **Pinned Captain tiles (Capy shell):** Capy's sidebar tiles (`.captain-tiles`, `.captain-tile`
+  in `default-theme.css`): a 48px `EntityAvatar` (radius from `identityMarkRadius`, ×3) with the
+  unread count badge and presence dot, and the name centred 2px below it. Tiles wrap in a
+  start-aligned flex row with an even gap, so the first avatar shares the rows' mark edge.
+  Nothing rests behind a tile; hover and the current Captain get the rows' `--default` fill as a
+  plate (`.captain-tile::before`) padded `--sidebar-mark-inset` around the avatar only (the row
+  fills' inset, so tile and row fills share a left edge), its corner concentric to the avatar's
+  (`×3 +` the padding). The name sits below the plate with no fill; the whole tile stays the
+  click target and the inset keyboard ring. The name is the row name's type (`text-sm`,
+  foreground, medium when unread or current, as rows do) in a box exactly the avatar's width (`--captain-tile-avatar`):
+  short names stay centred, long ones run start-aligned and fade over the avatar's last quarter
+  (`mask-image` on `.captain-tile__name-text`), never an ellipsis. The fade is gated by
+  `@container scroll-state(scrollable: inline-end)`, so a name that fits is never dimmed. No `xs`
+  caption and no tooltip; the name is visible. Focus rings inset, like rows. Unpinned Captains
+  stay compact rows with 24px avatars.
 - **Home composer (Capy shell):** Capy's elevated card rather than a field. The stock `sm`
   `PromptInput` sits inside `.home-composer`, and one theme-layer rule gives its shell a `--surface`
   fill and `--surface-shadow` with no field border. Dark surfaces cast no shadow, so dark rims it with
   a `--border-width` ring in `--border`. `--home-input-opacity` (default 1, set by a Home background)
-  thins the fill, never the text. Focus anywhere in the editor draws the stock field focus, a 2px
-  `--focus` ring over the card's shadow, in both themes. Every other composer keeps the field look.
+  thins the fill, never the text. Focus anywhere in the editor only steps the card's own edge
+  `--composer-focus-ink` toward the ink, with no ring (see "Focus"). Every other composer keeps
+  the field look. Its chips are ghost triggers whose mark sits on the prompt's text edge, the hover
+  fill hanging into the margin: the Project chip above the card and the Machine and model row below
+  it start their marks where the placeholder starts (`--home-prompt-text-inset`, the field border
+  plus the stock textarea's inline padding).
 - **Composer file drop:** A file drag over a chat or Task recedes that surface behind a 90%
   `background` scrim and draws an inset dashed `accent` frame at the shell radius tier
   (`.card-shell`), with a filled accent icon, "Drop files to attach", and a muted limit line.
@@ -972,9 +1119,9 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
 - **Workspace tabs:** Desktop only, in the window band. One anatomy for the primary tab and every
   browser and workspace tab (`WorkspaceTab`, base rules on `.workspace-tab` and Codex's window-tab
   values on `.shell-window-band .workspace-tab…`, tokens `--shell-tab-*`, in `default-theme.css`).
-  It copies Codex's window tabs: a 32px box with a 10px corner, a 20px mark slot, a regular-weight
-  `text-sm` (13px) title 8px after it, a start inset equal to the slot's vertical inset (6px) and a
-  4px end inset. A cut-off title fades over its last 1rem instead of ending in an ellipsis. Identity
+  It copies Codex's window tabs, compressed to OpenBot's thin title bar: a 28px pill with a 10px
+  corner, a 20px mark slot, a regular-weight `text-sm` (13px) title 8px after it, a start inset
+  equal to the slot's vertical inset (4px) and a 4px end inset. A cut-off title fades over its last 1rem instead of ending in an ellipsis. Identity
   marks fill the slot and derive their radius from that box (the 20px `tab` ChannelIconBox, a 20px
   DM avatar) — a touch larger than a bare favicon because the box eats into the glyph — while 16px
   glyphs, favicons, and artifact icons center in it, so titles start at one inset across kinds. Resting tabs are bare 50%-foreground
@@ -987,15 +1134,22 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   while there is room, so switching chats never moves the strip, and all tabs shrink evenly together
   down to mark-only when the strip is crowded. The primary tab carries no trailing action and sorts
   with the other tabs in one draggable list. Browser and workspace tabs
-  show a 20px ghost close button (14px glyph, 7px from the end) on select, hover, or focus. Tabs
-  sit 4px apart; a 1 × 12px divider at 8% foreground centered in each gap (and before the new-tab
+  show a 20px ghost close button (14px glyph, 4px from the end, mirroring the mark) on select,
+  hover, or focus. Tabs sit 4px apart; a 1 × 16px divider at 8% foreground centered in each gap (and before the new-tab
   button) keeps adjacent resting tabs apart, and hides beside the selected, multi-selected, hovered, or dragged tab.
   The stock Button fills the tab, so the whole tab is the hit target and the focus ring follows its
   corner. Marks are identity, not decoration: a channel's own icon box, the DM Agent's avatar, the
-  section glyph, the page favicon, or the artifact file glyph. The layout controls sit as
-  icon-only ghost `sm` Buttons at the band's end
-  (`.workspace-band-end`), outside the window drag region. Settings is not in the band: on the
-  desktop its ghost `sm` gear leads the sidebar footer. Browser and workspace tabs share the
+  section glyph, the page favicon, or the artifact file glyph. A Task tab is titled with the
+  Task's title, never its short id (the id stands in only while the title loads, and sits in the
+  tooltip). The title bar is window chrome only: a page's `PageBand` (or raw `PageTopbar`
+  content) fills its page header row inside the content (see "Page header row"), and only the
+  panel toggle (`.workspace-tab-row-end`) ends the tab row. Every `sm` button on the band (Back,
+  Forward, New tab, panel toggle) drops to the tab's 28px height (`--shell-band-control-size`),
+  icon-only ones square with the chrome glyph (see **Chrome glyphs**); Back and Forward keep their
+  16px glyph (`--shell-history-glyph-size`), and a tab's own button and close button keep the
+  tab's anatomy. The whole band stays one window drag region; the
+  controls opt out on themselves. The web keeps its band row. Settings is not in the band: its
+  gear sits at the foot of the icon rail. Browser and workspace tabs share the
   closable-tab rules (`.workspace-tab:not([data-kind="primary"])`).
 - **Settings rows:** Settings pages are stock `ItemCardGroup` lists of `ItemCard` rows, following
   HeroUI Pro's anatomy: a group's `Header` carries its `Title` (and any group-wide
@@ -1022,13 +1176,18 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
      or default color. Never pull a `Badge` out of its anchor to make an inline dot.
   5. Keep instructions off settings pages. Never put multi-step how-tos, shortcuts, or app paths
      in row descriptions; show them inside the modal or popover opened by the row's action.
-  Every settings list row has a ×14 (~53px) floor (`.settings-frame` in `default-theme.css`):
-  the row's padding around the compact ×8 (30px) field, so a Switch or fact row matches a
+  Every settings list row has a ×6 + `--button-height-sm` (~49px) floor (`.settings-frame` in
+  `default-theme.css`): the row's padding around the compact `sm`-height (~26px) field, so a Switch or fact row matches a
   Select row beside it. Fields in a settings row or section header are that compact height,
   the height of the `sm` buttons beside them, set once in the theme because HeroUI 3.2 has no
   field `size`. A settings page reads in one of two measures (`SettingsPageColumn`): a ×153
   (~574px) form column, or a ×212 (~795px) column for pages led by a table or catalog.
-  Controls in one group share one width, and rows in one list box are divided by a stock
+  Every Select, field and search in a settings row takes the row's control slot,
+  `--settings-control-width` (×48, ~180px), set once in the theme, so control edges line up
+  down a page; never put a width class on a settings control. A control naming a machine,
+  project, model or browser, a page-level settings search, and a fact or tile row that lines
+  up with them take the wide step (`settings-control--wide`, ×64, ~240px). A short code
+  field (a Project's Task key) may stay narrower. Rows in one list box are divided by a stock
   `Separator`. A page is one list box where it can be (Preferences): split it into sections
   only when the groups mean something. The page title, section headings, page-level search
   fields, tables and card edges share the column's one left edge; row text keeps its inset
@@ -1063,7 +1222,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   trigger is a ghost `sm` Button with `slot="trigger"`; a settings row's picker is a
   `Select variant="secondary"` at its group's control width, never `InlineSelect`; a record
   page (a Device, a connection) titles itself with `SettingsPageHeader` and puts its •••
-  menu in the shell band through `PageTopbar`. Settings tables are read-only, with one
+  menu in the shell band through `PageTopbar` (the page header row on desktop). Settings tables are read-only, with one
   exception: Models › Connections is a `DataGrid` whose rows carry one ••• menu (Turn off
   lives there, and an Off chip marks an account that is off), because each account's plan windows (5h, 7d, resets) are compared down columns
   across accounts and an account expands into a details row; as `ItemCard` rows that
@@ -1078,12 +1237,101 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   75% of the box with `object-fit: contain`, preserving circular and irregular brand shapes
   without cropping them. Artwork inherits the tile's corner radius so square brand
   backgrounds have the same soft corners as the surrounding surface.
-- **Desktop window layout:** The desktop app has two layouts (Settings > Preferences > Window
-  layout), both with a 44px full-width grey window band holding the traffic lights over a
-  sidebar-width segment, then the tab strip from the content column's edge. **Band** (default) puts
-  the sidebar and content in one rounded, bordered card inset 3px from the window; **Canvas** sets
-  the sidebar on the grey and the content in its own card. The theme layer's "Shell variants"
-  section owns both; the web keeps its single-column topbar.
+- **Desktop window layout:** One layout, no setting (Canvas was retired, 2026-12-03). A 36px
+  full-width grey window band (OpenBot's thin title bar: 28px tabs with 4px above and below) holds
+  the traffic lights, Back and Forward, and the sidebar toggle over a segment as wide as the rail
+  and the sidebar, then the tab strip from the sidebar's edge. The toggle ends that segment and
+  never moves when the sidebar hides. `electron/main.cjs` centers the traffic lights on the band
+  (`trafficLightPosition` y = (36 − 12) / 2 = 12, x 16); a contract test keeps the two in step.
+  Under the band the icon rail sits on the grey canvas, then one rounded, bordered card inset 3px
+  from the window holds the sidebar and the content on one ground. The theme layer's "Desktop
+  window shell" section owns it; the web keeps its single-column topbar.
+- **Icon rail:** `ShellRail` (`.shell-rail`, `--shell-rail-width` 52px) left of the sidebar,
+  always shown: the Server's sections at the top (Issues, Tasks, Drive, Automations, Activity),
+  Settings and the account at the bottom. Items are stock ghost `sm` Buttons or links wearing
+  `.shell-rail__item`, at OpenBot's measure (2026-12-04): a 36px square (`--shell-rail-item-size`)
+  6px apart with an 18px muted glyph, on the Capy sidebar row's corner derived from the box (never
+  a pill), and the row's `--default` fill with label ink when current or open. Tooltips open to
+  the right and name the section's shortcut. On the desktop the rail also spans the card's 3px
+  window-side gutter, so its items center on the canvas column between the window edge and the
+  card.
+- **Page header row (desktop):** every page with a band gets one strip at the top of its content
+  (`.page-header`, `ShellTopbar` in the tab frame), `--shell-sidebar-header-height` tall from the
+  card's top so its midline meets the sidebar's Search field, with the content's `px-3` gutter and
+  a bottom border that splits a header space from the page (Capy's). It carries no page title (the
+  tab names the page; Zach chose this over a title row, 2026-12-04). Left: the page's view tabs
+  (`PageBand.Nav`), or a trail the page climbs (Drive's folders, always shown, from the section
+  down: "Drive", "Drive › Captains › Tiny"); a page with neither leaves the left empty. Right: the page's controls, ghost. A page with nothing for it (chats) leaves it
+  collapsed. Active filters sit in a row below. The web keeps its band row with the trail and
+  draws the view tabs at the top of the page body.
+- **View tabs:** Capy's button tabs, not underline tabs (`ViewTabs`, a stock detached
+  `ToggleButtonGroup`, `.view-tabs` in the theme): muted labels on a hairline at rest, the
+  selected one in the ghost fill and the ink with a stronger hairline. Never the accent.
+- **Header right side:** one order on every page: search (Drive), **Filter**,
+  **Display**, then the page's actions (New issue), then •••, all ghost icon buttons in one
+  `TooltipGroup` (`HeaderMenuButton`). Filter (funnel) is a menu of the filterable fields, each a
+  submenu of its values with the current one checked, plus Clear filters; it counts the filters
+  on. Display (sliders) holds the view options as checked menu sections: Issues' layout (List or
+  Board), Drive's layout (List or Grid), sort field and order. A page with no view options has no
+  Display (Tasks). No persistent view toggles sit in a header.
+- **Filter chips:** the filters that are on show as one row under the header (`FilterChipRow`), a
+  stock `TagGroup` of removable "Field is Value" tags; the row is absent while none are on.
+  State lives in the URL query. Issues: Project and Assignee narrow the
+  `issue.list` query; Status, Priority and Label filter in the App. Tasks: Captain, Machine,
+  Model and Status all filter in the App.
+- **List top gap:** a list page's content starts one gutter (spacing ×3, the column's `px-3`) below
+  whatever sits above it: the header strip, the filter-chip row, or on the web the view tabs. Issues,
+  Tasks and Drive use `PageColumn` `px-3 pt-3` with `gap-3`, so the first group bar's top gap
+  equals its side gutters.
+- **Group bars:** Issues and Tasks stack collapsible groups, each a stock `Disclosure` whose trigger
+  is a quiet filled full-width bar (`.issue-list__group .disclosure__trigger`): leading disc, `sm`
+  medium label, muted count, chevron at the end, spacing ×9 tall (Capy's group-bar proportion,
+  about 2.5× the label size).
+- **Tasks list rows (Capy's Threads, 2026-12-04):** grouped by activity in the order Working, Needs
+  you, Waiting, Idle, Failed, empty groups dropped; Archived is one "Archived" group. A row reads
+  the starter's 18px avatar (the person or Captain who started it; the model already has its own
+  badge, so a provider mark there would repeat it), then the code in the Issues key style (the
+  first linked Issue code plus a muted "+N" whose tooltip lists them all, else the Task's own short
+  id, so every row has one), then the title. The key column is as wide as the widest key the list
+  shows (`useKeyColumnWidth` measures it into `--task-list-key-width`; Issues' list does the same),
+  so every title starts on one edge. On hover the ••• takes the age's place: its glyph ends on the
+  age text's right edge (the row's content edge), the button reaching into the row's end padding
+  inside its fill (Issues rows share the rule). The
+  right side carries `.task-badge` chips at the row's `sm` text size: Project (its channel icon box
+  and name), then model (provider logo and the catalog's friendly label, never the raw id; an
+  unknown id falls back to the provider's name), then the Machine as a quiet badge only when the
+  listed Tasks span more than one Machine. The activity chip shows only in Archived and only for
+  Failed or Needs you, since the group already names it. Captains are never listed; there is no
+  multi-select.
+- **Chip leading marks:** a Chip that leads with a mark (a channel icon box via `ChannelIconBox`
+  `size="badge"`, a provider logo, a glyph) wraps it in `.chip-mark`. The theme gives the chip one
+  inset (spacing ×0.75) on top, bottom and start, sizes the mark at spacing ×5 (so the chip is the
+  mark plus two insets), and nests the mark's radius inside the chip's: chip radius (`--radius-2xl`)
+  less the inset. A bare logo sits centered in that same box, so every mark reads alike. Never size
+  a chip's mark with a fixed-pixel variant; its radius would stop being concentric.
+- **Header controls are ghost:** anything a page puts in its header (the desktop page header row
+  or the web band) or the title bar's panel toggle is drawn ghost whatever variant it asks for: ink text,
+  nothing at rest, the stock ghost hover; an icon-only one wears the chrome glyph (below); a
+  pressed toggle keeps that fill as its selected state. A `Segment` there drops its track and marks the selected item with the same fill.
+  Search fields keep the field look and status chips stay chips (`default-theme.css`, beside
+  `.page-header`).
+- **Sidebar header:** `CapySidebarHeader` (`.capy-sidebar-header`, 44px): a stock tertiary `sm`
+  Button laid out as a search field (glyph, muted "Search", ⌘K; it opens the command menu) and a
+  tertiary icon-only "+" whose Dropdown holds every create (New task, New Captain, New project).
+  Both are `--chrome-field-height` (30px), the height of every search field in chrome (a page
+  header's search, the Settings rail's, the Search page's band field), each with a 16px leading
+  glyph (`--chrome-field-glyph-size`) at the field's text rank; the "+" wears the chrome glyph.
+  Sections carry no add buttons.
+- **Chrome glyphs:** every icon-only control in chrome — the icon rail, the title bar (sidebar
+  toggle, New tab, panel toggle), the sidebar header's "+", a page header row's or web band's
+  actions (Filter, Display, •••) and the panel toggles — draws one glyph: `--chrome-glyph-size`
+  (18px, Codex's proportion, half the rail's 36px box; Zach, 2026-12-07: 20px read big) in `--chrome-glyph-ink` (`--muted`), turning to the ink on
+  hover and while current, pressed or open (Zach, 2026-12-06: the band's toggles read smaller
+  and brighter than the rail's). The rules live on `.shell-rail__item`, `.capy-sidebar-header`
+  (`default-theme.css`) and `.app-shell-band` (`shell.css`). Exceptions, each deliberate: Back
+  and Forward (`.shell-history`) keep their own 16px desktop / 18px web glyph and ink; a tab's
+  close button keeps the tab's 14px; a search field's leading glyph is 16px; a labelled button
+  keeps its glyph at its label's rank.
 - **New-tab page:** Recent sites are stock ghost Buttons stacked as 92px tiles (`.browser-start-site`
   in `default-theme.css`), centered a third of the way down: a 40px chip on the resting surface
   material (`--surface` + `--surface-shadow`, so it still reads on the ghost hover fill) at the
@@ -1106,10 +1354,27 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   ghost `sm` buttons in the same tight cluster. It shares the toolbar's bottom hairline. A page not at
   100% shows its zoom as a ghost `sm` text Button at the start of the page actions.
 - **Alerts:** Every `Alert` is a compact tinted callout (`default-theme.css`): the status's soft fill with no card or edge, ×2 by ×3 padding, 13px text, a 16px icon in the status color, and the title in the ink. A title with a short muted description runs on one line ("Computer use can't work on this Mac." "macOS hasn't given Haus Computer access.") and wraps when it can't fit; the longer explanation lives behind the action. The action is a stock `ghost` `sm` Button beside `Alert.Content`, centered on the right, which the theme colors in the alert's status (soft foreground, soft-hover fill).
-- **Buttons:** Use HeroUI Button semantic variants. Primary actions use `variant="primary"`; alternatives use `secondary`, `tertiary`, `outline`, or `ghost`; destructive actions use `danger` or `danger-soft`. The sidebar updater keeps its primary opacity while pending because pending blocks presses there but also represents live status. Each sidebar status button (updater, offline Computers) enters once when it first appears — a 6px rise and 85% scale on a 420ms spring with one small overshoot, opacity on the 180ms ease-out — and leaves with a 160ms shrink-and-fade; phase and progress changes never replay it, and reduced motion fades only.
-- **Cursors:** Keep the desktop arrow on buttons and other app controls. Reserve the pointer for
-  true hyperlinks and specialized cursors for an active manipulation such as dragging or resizing;
-  use `--cursor-interactive` instead of a call-site `cursor-pointer` utility.
+- **Buttons:** Use HeroUI Button semantic variants. Primary actions use `variant="primary"`, the only blue button; alternatives use `secondary`, `tertiary`, `outline`, or `ghost`, and the theme gives `secondary` the ink instead of stock's `--accent-soft-foreground`; destructive actions use `danger` or `danger-soft`. Sizes are Capy's dialog footer, not a web form (Zach, 2026-12-07): `md` is `--button-height-md` (×7.5, ~28px) with a ×2.75 (~10px) inset, `sm` is `--button-height-sm` (×7, ~26px) with ×2.25 (~8px), both at the 13px UI size, icon-only ones square on the height (stock is ×9/×8, ~34/30px, with ×4/×3, ~15/11px, insets). Toggle buttons share the steps. Parts that pin their own box keep it: the icon rail (36px), sidebar section actions, the sidebar header's 30px search and "+", the window band's 28px controls, and every control inside the composer (`.prompt-input`, so its 34px send stays). The sizes sit first in the theme's components layer, at HeroUI's own specificity, so a pinned part further down wins by order. `danger-soft` is Capy's quiet destructive: red text (`--danger-soft-foreground`) on the outline frame with no fill, the danger wash on hover; filled `danger` stays for an alert dialog's confirm. The outline frame (`outline` and `danger-soft`) is `--button-outline-edge`, the ink at 14%, so it reads on a dialog in every theme; `--border` vanished there in the dark themes. The sidebar updater keeps its primary opacity while pending because pending blocks presses there but also represents live status. Each sidebar status button (updater, offline Computers) enters once when it first appears — a 6px rise and 85% scale on a 420ms spring with one small overshoot, opacity on the 180ms ease-out — and leaves with a 160ms shrink-and-fade; phase and progress changes never replay it, and reduced motion fades only.
+- **Cell rows:** A profile-style list (Captain profile, New Captain) is built from
+  `components/ui/cell-row.tsx`, after Capy's Captain dialog (Zach, 2026-12-07). A row is static:
+  its label is plain `sm` medium ink on the start edge, and only the control on the end edge
+  hovers, presses, opens and rings. `CellPicker` is a stock `InlineSelect` rooted as the row,
+  its `Label` the row's label (so the trigger's name is label + value); `OptionCell` is a
+  `CellPicker` over a plain option list; `CellButton` drills in (a dialog or popover) with a
+  `›`; `CellFact` is muted text; `CellRow` is the bare row for any other control. The control
+  is a compact ghost trigger hugging the value and its chevron, at the `sm` button's height and
+  corner, hover and open fill an 8% ink wash; its fill hangs `--cell-row-trigger-pad` (×2) past
+  the row's end, so a trigger's value ends on a fact's edge. Never make the whole row the
+  trigger. In a dialog the rows sit flat on the dialog surface, `ItemCardGroup
+  variant="transparent"` with a stock `Separator` between rows: no box, no inset, hairlines on
+  `--surface-separator`. A dialog body's inline allowance is widened to the trigger's hang
+  (`.modal__body`), so the fill is never clipped and content stays put.
+- **Cursors:** Every interactive element keeps the desktop arrow, links included: sidebar rows,
+  rail sections, Captain tiles, tabs and breadcrumbs are app navigation (Zach, 2026-12-03).
+  `--cursor-interactive` is `default` and nothing re-points it; `shell.css` routes `a[href]` through
+  it so the browser's own pointer never shows (`styles/cursor-contract.test.ts`). Specialized
+  cursors are only for an active manipulation such as dragging or resizing; never use a call-site
+  `cursor-pointer` utility.
 - **Cards and surfaces:** Use HeroUI Card, Surface, overlays, and `bg-surface` tokens. Do not add extra custom shadows to components that already include surface elevation. For surfaces nested inside a turn, drawer, or pane — where Card's padding and shadow fight the layout — use `InlineCard` or the `.card-shell` class so the shell step stays in one place. Component
   overrides like these live in the `@layer components` block of `default-theme.css`, which is
   the shape HeroUI's own theme exports take — variables and BEM overrides in one file.
@@ -1128,7 +1393,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
 - **Forms:** Use HeroUI field components so `--field-background`, `--field-border`, `--field-foreground`, `--field-radius`, and field widths resolve consistently.
 - **Status:** Use semantic status tokens for actual meaning: success for positive outcomes, warning for caution, danger for destructive or critical states.
 - **Inline references:** Use the transparent HeroUI Chip shell with inherited font size, a tight internal line box, no outer padding, one `--spacing` gap, and an 18px identity mark, reduced to 16px for the compact three-sparkle Skill mark. Use a bold label with a dotted underline in the reference's identity color; reserve the underline space inside the label so truncation cannot clip it, and scale its dot size and spacing with the surrounding type. Optically raise the fixed-size mark by 1.5px to align it with the surrounding text. The three-sparkle glyph has extra inline-end whitespace in its official viewBox, so Skill chips alone pull that edge inward by half a spacing step; Agent and Channel spacing stays unchanged. Agent labels use accent, Skill labels use the mode-aware purple `--skill-reference` product token, and Channel labels use their configured Channel color; a colorless Channel falls back to foreground ink with a translucent foreground-wash mark, never `--default` or `--muted` — the sidebar row's hover and current fills are `--default`, so an opaque box built from it vanishes into the exact states meant to emphasize the row, and a wash composites over any fill. In the light theme only, the larger sidebar Channel mark uses a slightly quieter wash than compact reference and preview marks; dark uses one shared ground and one shared fill. The Channel mark, glyph, and label resolve per theme on `channel-icon-box` and `reference-chip--channel` in `default-theme.css`, with the always-dark preview keyed into the dark branch; Skill chips resolve on `reference-chip--skill`, and the contrast preview rebinds the Skill token to its dark value. Interactive references strengthen on hover and focus by moving away from their ground: light deepens, dark brightens. Pointer-following rich previews use non-interactive Tooltips. Their bottom-left corner tracks 15px right and 15px above the pointer without a travel cap (subject to viewport collision bounds), close when the trigger is left, and do not accept pointer input. A preview that hosts a copy control is an anchored interactive HoverCard: runtime help hosts its sign-in command, opens below its trigger after 250ms, stays open while the pointer travels into it, and takes focus on Tab. Prefer moving a reference's actions to its right-click menu over anchoring its preview, as product chips do for Copy ASIN. Pointer-following updates the individual `translate` property without replacing React Aria placement transforms. The Tooltip trigger itself is middle-aligned so its wrapper cannot move a reference off the paragraph baseline. Channel previews render participant identities below the header as an overlapping 20px `EntityAvatar` stack, each mark ringed in the card's opaque ground so the stack does not smear into one shape, with any remainder as a trailing muted count. The paragraph owns leading; references should read as enhanced text, not standalone badges. Preview anatomy is under **Hover cards**.
-- **Hover cards:** Every preview hover card — Agent, Channel, Skill, product, reference fallback, Trigger and Reminder cause lines, and runtime help — is one material: `haus-hover-card dark` (`hausHoverCardClassName`) in `default-theme.css`. It is always-dark glass in both app themes: an eclipse ground at 88% under a 20px backdrop blur, near-opaque so text contrast never depends on what sits behind it, a 9% snow hairline inner edge, and a compact three-step inset. The `dark` class scopes HeroUI's stock dark tokens so nested Alerts, Chips, and code snippets flip with the card; product tokens live on `:root` only, so the ones cards use (Skill, reasoning, Trigger, and Reminder inks) are rebound on the card; nested surfaces are a faint snow wash rather than a second slab. Reference and identity cards open with the shared `ReferencePreviewHeader`: an 18px identity mark (16px for the Skill sparkle and warning glyphs in their own ink, and for a Trigger's or Reminder's keycap), a semibold `text-sm` title, and one muted `text-xs` `·` clause carrying what that kind knows about itself — a Channel's activity, a Skill's kind, an Agent's availability, a Trigger's kind. Reminder cadence sits below the title to preserve its width. Shared preview prose is `text-sm` (13px) directly below, muted for descriptions or foreground for message excerpts. Metadata and captions stay `text-xs` (11px). Optically hang the mark columns — the identity row and the participant stack — one pixel toward the block/start edges. Widths come in three measures: compact cards size to content up to 288px, the Agent card is 320px, and the product card is 384px so a listing title fits two lines. Cards are previews, not settings panels: a fact line such as `Armed · Last fired 4m ago · 12 fires` replaces labelled rows, and they carry no management or navigation links. Their only control is runtime help's copyable sign-in command.
+- **Hover cards:** Every preview hover card — Agent, Channel, Skill, product, reference fallback, Trigger and Reminder cause footnotes, and runtime help — is one material: `haus-hover-card dark` (`hausHoverCardClassName`) in `default-theme.css`. It is always-dark glass in both app themes: an eclipse ground at 88% under a 20px backdrop blur, near-opaque so text contrast never depends on what sits behind it, a 9% snow hairline inner edge, and a compact three-step inset. The `dark` class scopes HeroUI's stock dark tokens so nested Alerts, Chips, and code snippets flip with the card; product tokens live on `:root` only, so the ones cards use (Skill, reasoning, Trigger, and Reminder inks) are rebound on the card; nested surfaces are a faint snow wash rather than a second slab. Reference and identity cards open with the shared `ReferencePreviewHeader`: an 18px identity mark (16px for the Skill sparkle and warning glyphs in their own ink, and for a Trigger's or Reminder's keycap), a semibold `text-sm` title, and one muted `text-xs` `·` clause carrying what that kind knows about itself — a Channel's activity, a Skill's kind, an Agent's availability, a Trigger's kind. Reminder cadence sits below the title to preserve its width. Shared preview prose is `text-sm` (13px) directly below, muted for descriptions or foreground for message excerpts. Metadata and captions stay `text-xs` (12px). Optically hang the mark columns — the identity row and the participant stack — one pixel toward the block/start edges. Widths come in three measures: compact cards size to content up to 288px, the Agent card is 320px, and the product card is 384px so a listing title fits two lines. Cards are previews, not settings panels: a fact line such as `Armed · Last fired 4m ago · 12 fires` replaces labelled rows, and they carry no management or navigation links. Their only control is runtime help's copyable sign-in command.
 - **Activity history:** The Activity tab is a full-bleed event log, not a document column: rows
   and their hover, linked, and danger tints run edge to edge while text keeps the shell's `px-3`
   gutter (`--trace-pad`). The day bar and overview strip are one band pinned to the tab's scroll
@@ -1189,10 +1454,10 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
 - **Claims in Chat:** A claim states itself as a chip beneath its
   message and nowhere else; a claim an Agent made for itself states nothing there at all unless
   the reader has turned **Show claims in chat** on.
-- **Turn headers:** The author line is the name and the time — nothing else; provenance sits on
-  the context lines above it. What an Agent is generally for belongs to its hover card and
-  profile, not to every message it writes, and what a message *is* states itself below the header,
-  where its lifecycle can be followed.
+- **Turn headers:** The author line is the name alone — the time waits in the hover actions;
+  provenance sits on the context line between the name and the bubble. What an Agent is generally
+  for belongs to its hover card and profile, not to every message it writes, and what a message
+  *is* states itself below the bubble, where its lifecycle can be followed.
 - **Charts:** A chart is hand-drawn inline SVG, never a charting library. Series take `--chart-1`
   through `--chart-4` in order (blue, orange, aqua, yellow) and the order never cycles; `--chart-5`
   is the neutral for baselines and de-emphasis. Independent series separate by hue rather than by
@@ -1204,7 +1469,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   agent-authored visuals share the same tokens.
 
 The desktop window band keeps one primary Chat tab and additional browser and workspace tabs in one
-sortable strip; the layout controls follow it at the band's end. A chat's actions live in its sidebar row's context menu (a flat list) and in its tab's context menu (one Channel or DM submenu, so the tab's own commands stay short), not in a band. Browser navigation sits in the browser toolbar below the tabs. Tabs float on the page
+sortable strip; the shown page's controls and a closed panel's toggle follow it at the row's end. A chat's actions live in its sidebar row's context menu (a flat list) and in its tab's context menu (one Channel or DM submenu, so the tab's own commands stay short), not in a band. Browser navigation sits in the browser toolbar below the tabs. Tabs float on the page
 ground without a background tray; their fill, corner, and selected material follow **Workspace tabs**
 above. Each tab's stock HeroUI Button and its trailing Close action are siblings inside the tab, so
 interactive controls are never nested. The primary

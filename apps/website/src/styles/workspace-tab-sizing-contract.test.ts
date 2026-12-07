@@ -119,6 +119,37 @@ describe('workspace tab sizing contract', () => {
         expect(dragged).toContain('var(--app-shell-ground)');
     });
 
+    test('the tab row is window chrome only: no page controls slot, the panel toggle ends it', () => {
+        expect(themeCss).not.toContain('.workspace-tab-row-controls');
+        expect(ruleBody('.workspace-tab-row-end')).toContain('margin-inline-start: auto;');
+    });
+
+    test('the window band is a thin 36px bar of 28px tabs', () => {
+        expect(themeCss).toContain('--app-shell-top-band-height: 2.25rem;');
+        expect(themeCss).toContain('--shell-tab-height: 1.75rem;');
+        expect(themeCss).toContain('--shell-tab-close-inset: var(--shell-tab-inset-start);');
+    });
+
+    test('band controls drop to the tab height without resizing a tab or its close button', () => {
+        expect(themeCss).toContain('--shell-band-control-size: var(--shell-tab-height);');
+        expect(ruleBody('.shell-window-band .button.button--sm:not(.workspace-tab *)')).toContain(
+            'height: var(--shell-band-control-size);'
+        );
+        expect(
+            ruleBody(
+                '.shell-window-band .button.button--sm.button--icon-only:not(.workspace-tab *)'
+            )
+        ).toContain('width: var(--shell-band-control-size);');
+    });
+
+    test('the traffic lights sit centered on the window band', () => {
+        const band = /--app-shell-top-band-height: ([\d.]+)rem;/u.exec(themeCss)?.[1];
+        const main = readFileSync(join(import.meta.dir, '../../electron/main.cjs'), 'utf8');
+        const y = /macosTrafficLightPosition = \{ x: \d+, y: (\d+) \}/u.exec(main)?.[1];
+        const trafficLightHeight = 12;
+        expect(Number(y)).toBe((Number(band) * 16 - trafficLightHeight) / 2);
+    });
+
     test('a cut-off title ends in an ellipsis', () => {
         expect(ruleBody('.workspace-tab__label')).toContain('text-overflow: ellipsis;');
     });

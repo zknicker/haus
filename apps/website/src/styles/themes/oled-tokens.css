@@ -1,27 +1,41 @@
 /*
- * OLED: the Haus palette with a true black dark ground, for OLED screens.
- * Light is the default light. Dark moves the page and the shell ladder to
- * black and keeps raised grounds just above it, so cards and menus still read
- * by value step on a screen that switches black pixels off. Lines and text
- * stay HeroUI's.
+ * OLED: the Haus palette on near-black, for OLED screens, after Capy's OLED
+ * theme. Light is the default light. Dark puts the window chrome (the title
+ * band, the icon rail, the window canvas) on true black and the content and
+ * the sidebar, which share a ground, one hair above it at #060606. Every
+ * raised ground climbs in the same tiny neutral steps Capy uses, so planes
+ * still separate on a screen that switches black pixels off. Text stays
+ * HeroUI's; the relative washes (hover, side pane, field and card
+ * hairlines) follow the new grounds on their own.
  */
 [data-color-theme="oled"][data-theme="dark"] {
-    --background: oklch(0% 0 0);
-    --shell-canvas: oklch(0% 0 0);
-    --shell-band-sidebar: oklch(0% 0 0);
-    --shell-card: oklch(0% 0 0);
-    --shell-tab-active-background: oklch(17% 0.004 286);
-    --shell-field-background: oklch(15% 0.004 286);
+    --shell-canvas: #000;
+    --shell-rail-background: var(--shell-canvas);
+    --background: #060606;
+    --sidebar-surface: var(--background);
+    --shell-card: var(--background);
+    --shell-band-sidebar: var(--background);
 
-    --surface: oklch(14% 0.004 286);
-    --overlay: oklch(17% 0.004 286);
-    --field-background: oklch(14% 0.004 286);
-    --surface-secondary: oklch(19% 0.004 286);
-    --surface-tertiary: oklch(21% 0.004 286);
-    --default: oklch(21% 0.005 286);
-    --tooltip: oklch(25% 0.005 286);
-    --segment: oklch(32% 0.008 286);
-    --border: oklch(22% 0.005 286);
-    --separator: oklch(19% 0.005 286);
-    --nested-surface: oklch(80% 0.01 286 / 9%);
+    --surface: #0b0b0b;
+    --field-background: #0d0d0d;
+    --shell-field-background: #0d0d0d;
+    --default: #0f0f0f;
+    --overlay: #121212;
+    --surface-secondary: #121212;
+    --shell-tab-active-background: #151515;
+    --surface-tertiary: #161616;
+    /* Hairlines at Capy's: about #0c0c0c–#121212 over #060606, the composer edge #121212–#161616. The divider rule is dark's own. */
+    --border: #141414;
+    --field-edge: #181818;
+    --sidebar-edge: #0f0f0f;
+    --shell-card-border: #121212;
+    --shell-band-divider: #0f0f0f;
+    --shell-tab-separator: #121212;
+    --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.16) inset;
+    --tooltip: #1c1c1c;
+    --segment: #262626;
+    --nested-surface: rgb(255 255 255 / 4%);
+
+    /* An agent's bubble: the content ground mixed 11% toward the ink, Capy's #1a1a1a. */
+    --transcript-agent-bubble-lift: 11%;
 }
