@@ -45,6 +45,7 @@ const focusRefetchAllowance: Record<string, { max: number; reason: string }> = {
     'trpc chat.list': { max: 1, reason: 'the sidebar Chat list' },
     'trpc chat.messages': { max: 2, reason: 'one loaded transcript page per mounted Chat view' },
     'trpc computer.list': { max: 1, reason: 'Computer status behind the sidebar' },
+    'trpc decision.listOpen': { max: 1, reason: 'the open Decisions behind the Inbox badge' },
     'trpc member.list': { max: 1, reason: 'the member directory' },
     'trpc server.bySlug': { max: 1, reason: 'the open Server' },
     'trpc server.list': { max: 1, reason: 'the Server switcher' },
