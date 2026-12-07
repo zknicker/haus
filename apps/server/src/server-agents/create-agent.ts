@@ -2,6 +2,7 @@ import type { AgentCreated, AvatarMediaType, CreateAgentInput } from '@haus/api'
 import { and, eq } from 'drizzle-orm';
 import { enqueueAgentGreeting } from '../agent-delivery/greeting.ts';
 import { type AvatarBytes, createAvatarId, readAvatarBytes } from '../avatars/avatar-bytes.ts';
+import { avatarColorFor } from '../avatars/avatar-color.ts';
 import { createCaptainChat } from '../chats/captain-chat.ts';
 import { prepareLifecycleEvent } from '../chats/lifecycle-events.ts';
 import { archiveRetiredAgentFolder } from '../drive/agent-folder.ts';
@@ -98,6 +99,7 @@ export async function createAgentInTransaction(
     await assertModelAvailable(db, catalog, inventory, input);
 
     const avatarId = avatar ? createAvatarId() : null;
+    const avatarColor = avatar ? await avatarColorFor(avatar.bytes) : null;
     if (avatar && avatarId) {
         await db.insert(avatarsTable).values({
             byteSize: avatar.bytes.byteLength,
@@ -116,6 +118,7 @@ export async function createAgentInTransaction(
     });
     try {
         await db.insert(agentsTable).values({
+            avatarColor,
             avatarId,
             brief: input.brief ?? null,
             computerId: input.computerId,
@@ -172,7 +175,9 @@ export async function createAgentInTransaction(
         homeProjectId,
         agent: toAgent({
             activeRunId: null,
+            avatarColor,
             avatarId,
+            color: null,
             computerId: input.computerId,
             computerHealth,
             consecutiveFailures: 0,

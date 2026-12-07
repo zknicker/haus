@@ -67,7 +67,7 @@ export async function seedDevelopmentServer(
         const auditTaskMessageId = createOpaqueId('msg');
         const sizeCapMessageId = createOpaqueId('msg');
         const polishMessageId = createOpaqueId('msg');
-        const avatarIds = await insertSeedAvatars(tx);
+        const avatars = await insertSeedAvatars(tx);
 
         await tx
             .insert(serversTable)
@@ -80,7 +80,7 @@ export async function seedDevelopmentServer(
         });
         await tx
             .update(usersTable)
-            .set({ avatarId: avatarIds.owner })
+            .set({ avatarId: avatars.owner.id })
             .where(eq(usersTable.id, userId));
         await tx.insert(chatsTable).values({
             description: allChannelDescription,
@@ -118,7 +118,7 @@ export async function seedDevelopmentServer(
         });
         await tx.insert(agentsTable).values([
             demoAgent({
-                avatarId: avatarIds.blippy,
+                avatar: avatars.blippy,
                 computerId,
                 createdByUserId: userId,
                 description: 'Keeps the plan tight and surfaces decisions early.',
@@ -131,7 +131,7 @@ export async function seedDevelopmentServer(
                 serverId,
             }),
             demoAgent({
-                avatarId: avatarIds.tiny,
+                avatar: avatars.tiny,
                 computerId,
                 createdByUserId: userId,
                 description: 'Pressure-tests the details and keeps the work grounded.',

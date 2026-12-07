@@ -1,6 +1,7 @@
 import {
     type Agent,
     type AgentAvailability,
+    type AgentColor,
     type AgentReasoningEffort,
     type AgentStatus,
     type HausAgentStatus,
@@ -19,7 +20,9 @@ export interface ConfiguredAgentRow extends Pick<
     | 'retryAfter'
 > {
     activeRunId: string | null;
+    avatarColor: AgentColor | null;
     avatarId: string | null;
+    color: AgentColor | null;
     computerHealth: 'degraded' | 'healthy' | 'offline' | 'update-required';
     computerId: string | null;
     connectionAdmin: boolean;
@@ -95,10 +98,12 @@ export function toAgent(row: ConfiguredAgentRow): Agent {
 
     return {
         availability: deriveAgentAvailability(row),
+        avatarColor: row.avatarColor,
         avatarUrl: avatarUrlFor(row.avatarId),
         // An offline Computer's last count is stale: its sub-agents may already be gone.
         backgroundSubagents:
             row.computerHealth === 'healthy' ? row.effectiveBackgroundSubagents : 0,
+        color: row.color,
         computerId: row.computerId,
         connectionAdmin: row.connectionAdmin,
         createdAt: row.createdAt.toISOString(),

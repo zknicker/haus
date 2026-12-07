@@ -1,4 +1,4 @@
-import type { AgentReasoningEffort } from '@haus/api';
+import { type AgentColor, type AgentReasoningEffort, agentColorPresets } from '@haus/api';
 import { sql } from 'drizzle-orm';
 import {
     boolean,
@@ -21,6 +21,8 @@ import { modelConnectionsTable } from './model-connections.ts';
 import { serverMembershipsTable } from './server-memberships.ts';
 import { serversTable } from './servers.ts';
 
+const presetList = agentColorPresets.map((preset) => `'${preset.color}'`).join(', ');
+
 /**
  * Hosted Agent identity plus Server-owned desired execution configuration and
  * the Computer's last-reported effective state. Desired config survives Computer
@@ -29,6 +31,8 @@ import { serversTable } from './servers.ts';
 export const agentsTable = pgTable(
     'agents',
     {
+        /** The preset nearest the avatar's dominant colour; null without an avatar or for a grey one. */
+        avatarColor: text('avatar_color').$type<AgentColor>(),
         avatarId: text('avatar_id').references(() => avatarsTable.id, { onDelete: 'set null' }),
         /**
          * The standing instruction the creating Agent wrote for this Agent. The
@@ -36,6 +40,8 @@ export const agentsTable = pgTable(
          * what survives a reprovision, not the seeded file.
          */
         brief: text('brief'),
+        /** A chosen preset hex (`agentColorSchema`); null lets the App derive one from the id. */
+        color: text('color').$type<AgentColor>(),
         /**
          * A Server Owner or Admin made this Agent a connection admin: it may turn connection
          * access on and off for any Agent on its Server, itself included. Only a human sets it.
@@ -171,6 +177,14 @@ export const agentsTable = pgTable(
         }),
         check('agents_owner_shape', sql`${table.kind} = 'captain' or ${table.ownerUserId} is null`),
         check('agents_kind', sql`${table.kind} in ('captain', 'task')`),
+        check(
+            'agents_color',
+            sql`${table.color} is null or (${table.kind} = 'captain' and ${table.color} in (${sql.raw(presetList)}))`
+        ),
+        check(
+            'agents_avatar_color',
+            sql`${table.avatarColor} is null or ${table.avatarColor} in (${sql.raw(presetList)})`
+        ),
         check(
             'agents_home_project_shape',
             sql`case when ${table.kind} = 'task'

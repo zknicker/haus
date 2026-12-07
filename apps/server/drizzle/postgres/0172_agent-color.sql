@@ -1,0 +1,2 @@
+ALTER TABLE "agents" ADD COLUMN "color" text;--> statement-breakpoint
+ALTER TABLE "agents" ADD CONSTRAINT "agents_color" CHECK ("agents"."color" is null or ("agents"."kind" = 'captain' and "agents"."color" in ('#64748b', '#ea580c', '#b8860b', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#2563eb', '#0284c7', '#0d9488', '#16a34a')));

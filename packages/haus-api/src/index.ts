@@ -67,6 +67,8 @@ export * from './agent-crew-defaults.ts';
 export * from './agent-deliveries.ts';
 export * from './agent-drive-sync.ts';
 export * from './agent-path-segment.ts';
+export * from './agent-pins.ts';
+export * from './captain-folders.ts';
 export * from './agent-execution.ts';
 export * from './agent-execution-journal-document.ts';
 export * from './agent-execution-journal-failure.ts';

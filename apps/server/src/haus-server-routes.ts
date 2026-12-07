@@ -15,6 +15,7 @@ import { type GithubRouteOptions, registerGithubRoutes } from './github/routes.t
 import { registerGithubSetupRoute } from './github/setup-route.ts';
 import type { createHausContextFactory, HausContextDependencies } from './haus-api/context.ts';
 import { hausRouter } from './haus-api/router.ts';
+import { reportHttpProcedureError } from './haus-api/unexpected-errors.ts';
 import type { HausReleaseIdentity } from './haus-release-identity.ts';
 import { registerHausReleaseRoute } from './haus-release-route.ts';
 import { registerAuthRoutes } from './identity/auth-routes.ts';
@@ -143,6 +144,7 @@ export async function registerHausServerRoutes(
         trpcOptions: {
             allowMethodOverride: true,
             createContext: dependencies.createContext,
+            onError: reportHttpProcedureError,
             router: hausRouter,
         },
     });

@@ -1,8 +1,9 @@
 import { hausAgentVersion } from '@haus/api';
+import type { SeededAvatar } from './seed-demo-avatars.ts';
 
 /** A dev-seed Agent, reported current on the seed Computer. */
 export function demoAgent(agent: {
-    avatarId: string;
+    avatar: SeededAvatar;
     computerId: string;
     createdByUserId: string;
     description: string;
@@ -15,7 +16,8 @@ export function demoAgent(agent: {
     serverId: string;
 }) {
     return {
-        avatarId: agent.avatarId,
+        avatarColor: agent.avatar.color,
+        avatarId: agent.avatar.id,
         computerId: agent.computerId,
         createdByUserId: agent.createdByUserId,
         desiredModelId: agent.modelId,

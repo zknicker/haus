@@ -1198,6 +1198,34 @@
       "when": 1796145388963,
       "tag": "0171_memory-tidy-source",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1796234798791,
+      "tag": "0172_agent-color",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1796236652237,
+      "tag": "0173_agent-avatar-color",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1796330948180,
+      "tag": "0174_agent-unpins",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1796618051120,
+      "tag": "0175_captain-folders",
+      "breakpoints": true
     }
   ]
 }

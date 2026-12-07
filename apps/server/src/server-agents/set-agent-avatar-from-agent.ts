@@ -1,6 +1,7 @@
 import type { AgentSetAgentAvatarReceipt } from '@haus/api';
 import type { NormalizedAvatarImage } from '../avatar-generation/normalization.ts';
 import { createAvatarId, hashAvatarBytes } from '../avatars/avatar-bytes.ts';
+import { avatarColorFor } from '../avatars/avatar-color.ts';
 import { assignAvatar } from '../avatars/set-avatar.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -20,6 +21,7 @@ export async function setAgentAvatarFromAgent(
     runner: ResolvedRunner,
     input: { agent: string; avatar: NormalizedAvatarImage }
 ): Promise<AgentSetAgentAvatarReceipt> {
+    const color = await avatarColorFor(input.avatar.bytes);
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, runner.serverId);
         const target = await resolveEditableAgent(tx, runner.serverId, input.agent);
@@ -35,7 +37,7 @@ export async function setAgentAvatarFromAgent(
         await assignAvatar(
             tx,
             { id: target.id, kind: 'agent', serverId: runner.serverId },
-            avatarId
+            { color, id: avatarId }
         );
 
         const agent = await readCreatedAgent(tx, runner.serverId, target.id);

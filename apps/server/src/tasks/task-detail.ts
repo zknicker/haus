@@ -2,7 +2,7 @@ import type { Task, TaskActor, TaskDetail } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import { pullRequestKey, readPullRequestReadings } from '../github/pull-request-readings.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { chatsTable, taskPullRequestsTable } from '../postgres/schema.ts';
+import { agentDeliveryTable, chatsTable, taskPullRequestsTable } from '../postgres/schema.ts';
 import { taskUnreadCount } from './task-unread.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
@@ -11,11 +11,29 @@ export async function readTaskPlaceDetail(
     db: Reader,
     actor: TaskActor,
     task: Task
-): Promise<Pick<TaskDetail, 'pullRequests' | 'unreadCount'>> {
+): Promise<Pick<TaskDetail, 'activeRunId' | 'pullRequests' | 'unreadCount'>> {
     return {
+        activeRunId: await readActiveRunId(db, task),
         pullRequests: await readAttachedPullRequests(db, task),
         unreadCount: await readUnreadCount(db, actor, task),
     };
+}
+
+async function readActiveRunId(db: Reader, task: Task) {
+    if (!task.agentId) {
+        return null;
+    }
+    const [delivery] = await db
+        .select({ activeRunId: agentDeliveryTable.activeRunId })
+        .from(agentDeliveryTable)
+        .where(
+            and(
+                eq(agentDeliveryTable.serverId, task.serverId),
+                eq(agentDeliveryTable.agentId, task.agentId)
+            )
+        )
+        .limit(1);
+    return delivery?.activeRunId ?? null;
 }
 
 async function readAttachedPullRequests(db: Reader, task: Task) {
