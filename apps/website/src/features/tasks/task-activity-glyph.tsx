@@ -7,9 +7,13 @@ export function TaskActivityGlyph({ task }: { task: Pick<Task, 'activity' | 'nee
     const view = taskActivityView(task);
     return (
         <span aria-label={taskActivityLabel(task)} className="flex" role="img">
-            <TaskStatusDisc className={activityTints[view]} status={activityDiscs[view]} />
+            <TaskActivityDisc view={view} />
         </span>
     );
+}
+
+export function TaskActivityDisc({ view }: { view: TaskActivityView }) {
+    return <TaskStatusDisc className={activityTints[view]} status={activityDiscs[view]} />;
 }
 
 const activityDiscs: Record<TaskActivityView, ClaimStatus> = {

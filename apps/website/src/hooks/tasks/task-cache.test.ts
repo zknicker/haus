@@ -72,6 +72,7 @@ function seed() {
     queryClient.setQueryData(openList, tasks);
     const detail: TaskDetail = {
         ...task('tsk_12', { description: 'Seen in #ops' }),
+        activeRunId: null,
         descriptionContent: 'Seen in [#ops](chat://cht_ops)',
         descriptionTaskLinks: [],
         mentions: [],

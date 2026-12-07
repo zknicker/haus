@@ -2,9 +2,14 @@ import { expect, test } from 'bun:test';
 import type { Task } from '@haus/api';
 import { isTaskState, taskStateLabels, taskStateOf, taskStateOrder } from './task-state.ts';
 import {
+    filterTasks,
+    groupTasks,
+    readTaskFilters,
     orderTasksForPage,
     readTaskView,
+    spansMachines,
     taskAge,
+    taskListCode,
     taskListFilters,
     tasksForView,
 } from './tasks-page-model.ts';
@@ -76,4 +81,91 @@ test('a row ages in the largest whole unit', () => {
     expect(age('2026-11-04T12:00:00Z')).toBe('3w');
     expect(age('2026-08-25T12:00:00Z')).toBe('3mo');
     expect(age('2024-11-01T12:00:00Z')).toBe('2y');
+});
+
+test('active views group by activity in a fixed order and drop empty groups', () => {
+    const tasks = [
+        { activity: 'idle', id: 'a', needsYou: false },
+        { activity: 'failed', id: 'b', needsYou: false },
+        { activity: 'idle', id: 'c', needsYou: true },
+        { activity: 'working', id: 'd', needsYou: false },
+        { activity: 'idle', id: 'e', needsYou: false },
+    ] as unknown as Task[];
+    const groups = groupTasks(tasks, 'all').map((group) => [
+        group.id,
+        group.tasks.map((entry) => entry.id),
+    ]);
+    expect(groups).toEqual([
+        ['working', ['d']],
+        ['needs-you', ['c']],
+        ['idle', ['a', 'e']],
+        ['failed', ['b']],
+    ]);
+    expect(groupTasks([], 'mine')).toEqual([]);
+});
+
+test('Archived is one group whatever the activity, and absent when empty', () => {
+    const tasks = [
+        { activity: 'failed', id: 'a', needsYou: false },
+        { activity: 'idle', id: 'b', needsYou: true },
+    ] as unknown as Task[];
+    expect(groupTasks(tasks, 'archived')).toEqual([{ id: 'archived', tasks }]);
+    expect(groupTasks([], 'archived')).toEqual([]);
+});
+
+test('a row shows its first linked Issue code and counts the rest, else its own short id', () => {
+    const codes = new Map([
+        ['tsk_a', ['GEN-1', 'GEN-7', 'GEN-9']],
+        ['tsk_c', ['GEN-4']],
+    ]);
+    expect(taskListCode({ id: 'tsk_a', shortId: 'k3mq7xta' }, codes)).toEqual({
+        all: ['GEN-1', 'GEN-7', 'GEN-9'],
+        label: 'GEN-1',
+        more: ['GEN-7', 'GEN-9'],
+    });
+    expect(taskListCode({ id: 'tsk_c', shortId: 'm2xq8bta' }, codes)).toEqual({
+        all: ['GEN-4'],
+        label: 'GEN-4',
+        more: [],
+    });
+    expect(taskListCode({ id: 'tsk_b', shortId: 'p9vz2b4c' }, codes)).toEqual({
+        all: [],
+        label: 'p9vz2b4c',
+        more: [],
+    });
+});
+
+test('a Machine badge is worth showing only when the rows span Machines', () => {
+    expect(spansMachines([{ computerId: 'cmp_1' }, { computerId: 'cmp_1' }])).toBe(false);
+    expect(spansMachines([{ computerId: 'cmp_1' }, { computerId: null }])).toBe(false);
+    expect(spansMachines([{ computerId: 'cmp_1' }, { computerId: 'cmp_2' }])).toBe(true);
+});
+
+test('Captain, Machine, Model and Status filters read from the URL and narrow the list', () => {
+    const tasks = [
+        {
+            activity: 'working',
+            captainId: 'agt_a',
+            computerId: 'cmp_1',
+            id: 'a',
+            model: 'm1',
+            needsYou: false,
+        },
+        {
+            activity: 'idle',
+            captainId: 'agt_b',
+            computerId: 'cmp_2',
+            id: 'b',
+            model: 'm2',
+            needsYou: true,
+        },
+    ] as unknown as Task[];
+    const ids = (query: string) =>
+        filterTasks(tasks, readTaskFilters(new URLSearchParams(query))).map((task) => task.id);
+    expect(ids('')).toEqual(['a', 'b']);
+    expect(ids('captain=agt_a')).toEqual(['a']);
+    expect(ids('machine=cmp_2')).toEqual(['b']);
+    expect(ids('model=m1')).toEqual(['a']);
+    expect(ids('status=needs-you')).toEqual(['b']);
+    expect(ids('status=idle')).toEqual([]);
 });

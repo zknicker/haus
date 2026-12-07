@@ -11,7 +11,6 @@ import {
     Folder01Icon,
     ShieldUserIcon,
     SparklesIcon,
-    UserCircleIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
@@ -139,7 +138,6 @@ export function useCaptainFacts(agent: Agent, server: ServerDetail) {
                 : undefined,
         },
         permissions: { drill: 'permissions', value: 'What it may manage' },
-        profile: { drill: 'profile', value: 'Who made it, and when' },
         'runs-on': {
             drill: 'runs-on',
             status: computerException(computer),
@@ -173,7 +171,6 @@ const drillIcons = {
     automations: AlarmClockIcon,
     model: Asterisk02Icon,
     permissions: ShieldUserIcon,
-    profile: UserCircleIcon,
     'runs-on': ComputerIcon,
     settings: FilterHorizontalIcon,
     skills: SparklesIcon,

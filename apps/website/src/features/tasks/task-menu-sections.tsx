@@ -4,12 +4,13 @@ import {
     Archive02Icon,
     ArrowTurnBackwardIcon,
     ArrowUpRight01Icon,
+    Copy01Icon,
     CopyLinkIcon,
     PencilEdit02Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useSetTaskArchived } from '../../hooks/tasks/use-set-task-archived.ts';
-import { copyTaskReference } from './copy-task-reference.ts';
+import { copyTaskId, copyTaskReference } from './copy-task-reference.ts';
 
 export function TaskMenuSections({
     onOpenPage,
@@ -45,6 +46,14 @@ export function TaskMenuSections({
                 >
                     <Icon aria-hidden="true" icon={CopyLinkIcon} size={16} />
                     <Label>Copy reference</Label>
+                </Dropdown.Item>
+                <Dropdown.Item
+                    id="copy-id"
+                    onAction={() => copyTaskId(task)}
+                    textValue="Copy task id"
+                >
+                    <Icon aria-hidden="true" icon={Copy01Icon} size={16} />
+                    <Label>Copy task id</Label>
                 </Dropdown.Item>
             </Dropdown.Section>
             <Separator />

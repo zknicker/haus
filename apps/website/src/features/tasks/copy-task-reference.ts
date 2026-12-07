@@ -8,6 +8,12 @@ export function copyTaskReference(task: Pick<Task, 'id' | 'shortId' | 'title'>) 
         .catch(() => toast.danger('Could not copy the reference'));
 }
 
+export function copyTaskId(task: Pick<Task, 'shortId'>) {
+    writeClipboardText(task.shortId)
+        .then(() => toast.success(`${task.shortId} copied`))
+        .catch(() => toast.danger('Could not copy the task id'));
+}
+
 export function taskReferenceMarkdown(task: Pick<Task, 'id' | 'title'>) {
     return `[${escapeLinkLabel(task.title)}](${formatTaskReferenceTarget(task.id)})`;
 }
