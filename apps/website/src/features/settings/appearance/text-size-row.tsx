@@ -1,29 +1,23 @@
 import { ItemCard } from '@heroui-pro/react';
 import { Label, ListBox, Select } from '@heroui/react';
-import { selectShellVariant } from '../../../hooks/shell/use-shell-variant.ts';
-import { parseShellVariant, type ShellVariant } from '../../../lib/shell-variant.ts';
+import { selectTextSize, useTextSize } from '../../../hooks/shell/use-text-size.ts';
+import { parseTextSize, type TextSize, textSizes } from '../../../lib/text-size.ts';
 
-export const windowLayoutOptions: Array<{ id: ShellVariant; label: string }> = [
-    { id: 'band', label: 'Band' },
-    { id: 'canvas', label: 'Canvas' },
-];
+export function TextSizeRow() {
+    return <TextSizeField size={useTextSize()} />;
+}
 
-/** Desktop only: how the window frames the sidebar, tabs, and content. Nothing on the web. */
-export function WindowLayoutField({ variant }: { variant: ShellVariant | null }) {
-    if (!variant) {
-        return null;
-    }
+export function TextSizeField({ size }: { size: TextSize }) {
     return (
         <ItemCard>
             <ItemCard.Content>
-                <ItemCard.Title>Window layout</ItemCard.Title>
+                <ItemCard.Title>Text size</ItemCard.Title>
             </ItemCard.Content>
             <ItemCard.Action>
                 <Select
-                    aria-label="Window layout"
-                    className="w-48"
-                    onChange={applyWindowLayout}
-                    value={variant}
+                    aria-label="Text size"
+                    onChange={applyTextSize}
+                    value={size}
                     variant="secondary"
                 >
                     <Select.Trigger>
@@ -32,7 +26,7 @@ export function WindowLayoutField({ variant }: { variant: ShellVariant | null })
                     </Select.Trigger>
                     <Select.Popover>
                         <ListBox>
-                            {windowLayoutOptions.map((option) => (
+                            {textSizes.map((option) => (
                                 <ListBox.Item
                                     id={option.id}
                                     key={option.id}
@@ -50,10 +44,9 @@ export function WindowLayoutField({ variant }: { variant: ShellVariant | null })
     );
 }
 
-/** The Select's change handler: ignores anything that is not a window layout. */
-export function applyWindowLayout(value: unknown) {
-    const next = parseShellVariant(value);
+export function applyTextSize(value: unknown) {
+    const next = parseTextSize(value);
     if (next) {
-        selectShellVariant(next);
+        selectTextSize(next);
     }
 }

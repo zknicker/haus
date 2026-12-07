@@ -44,7 +44,7 @@ export function DriveWorkspace({
     if (resolved && placeKey(resolved) !== placeKey(shown)) {
         setShown(resolved);
     }
-    const place = resolved ?? shown ?? contextPlace(context?.folder ?? null);
+    const place = artifactId === null ? resolved : (resolved ?? shown ?? contextPlace(context));
     const filters = artifactId === null ? library : (context ?? library);
     const openFolder = (folder: string) => navigate(libraryHref(slug, { ...filters, folder }));
     const target = place ? workingFolder(place.open) : null;
@@ -74,6 +74,7 @@ export function DriveWorkspace({
     };
     const addMenu =
         target !== null && driveAcceptsFiles(target) ? <DriveAddMenu add={add} /> : null;
+    const workspaceRoot = driveWorkspaceRoot(library.folder);
 
     return (
         <div className="drive-workspace @container/viewer flex min-h-0 flex-1">
@@ -106,13 +107,17 @@ export function DriveWorkspace({
                     <ArtifactLibrary
                         serverId={serverId}
                         slug={slug}
-                        workspace={{
-                            add,
-                            addMenu,
-                            creating: created.file.isPending,
-                            root: driveWorkspaceRoot(library.folder) ?? '',
-                            upload,
-                        }}
+                        workspace={
+                            workspaceRoot === null
+                                ? undefined
+                                : {
+                                      add,
+                                      addMenu,
+                                      creating: created.file.isPending,
+                                      root: workspaceRoot,
+                                      upload,
+                                  }
+                        }
                     />
                 </div>
             ) : (
@@ -170,7 +175,8 @@ function resolvePlace(
     return place;
 }
 
-function contextPlace(contextFolder: string | null) {
+function contextPlace(context: { folder: string } | null) {
+    const contextFolder = context?.folder ?? null;
     const root = contextFolder === null ? null : driveWorkspaceRoot(contextFolder);
     const place: WorkspacePlace | null =
         root === null || contextFolder === null

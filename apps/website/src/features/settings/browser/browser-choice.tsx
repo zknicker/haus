@@ -2,7 +2,7 @@ import { Description, Label, ListBox, Select } from '@heroui/react';
 
 /**
  * The browser selectors: the settings row's compact field Select, at the
- * width the group's facts share (`browserControlWidth`), with a descriptive menu.
+ * settings wide control width (`settings-control--wide`), with a descriptive menu.
  */
 export function BrowserChoice({
     label,
@@ -20,7 +20,7 @@ export function BrowserChoice({
     return (
         <Select
             aria-label={label}
-            className={browserControlWidth}
+            className="settings-control--wide"
             disabledKeys={options.filter((option) => option.disabled).map((option) => option.id)}
             isDisabled={isDisabled}
             onChange={(key) => {
@@ -54,6 +54,3 @@ export function BrowserChoice({
         </Select>
     );
 }
-
-/** One width for every control and fact in the Browser group. */
-export const browserControlWidth = 'w-64 max-w-full';

@@ -67,7 +67,7 @@ function ProjectNameRow({ chat, isDisabled }: { chat: Chat; isDisabled: boolean 
             <ItemCard.Action>
                 <TextField
                     aria-label="Project name"
-                    className="w-64 max-w-full"
+                    className="settings-control--wide"
                     isDisabled={isDisabled || update.isPending}
                     isInvalid={Boolean(issue ?? update.error)}
                     onBlur={save}
@@ -111,7 +111,7 @@ function ProjectDescriptionRow({ chat, isDisabled }: { chat: Chat; isDisabled: b
             <ItemCard.Action>
                 <TextField
                     aria-label="Project description"
-                    className="w-64 max-w-full"
+                    className="settings-control--wide"
                     isDisabled={isDisabled || update.isPending}
                     isInvalid={Boolean(update.error)}
                     maxLength={channelDescriptionMaxLength}

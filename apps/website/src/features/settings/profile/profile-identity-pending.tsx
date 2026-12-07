@@ -40,12 +40,7 @@ export function ProfileIdentityPending({ error }: { error?: string }) {
                                 {row.title === 'Photo' ? (
                                     <div aria-hidden="true" className="size-10" />
                                 ) : (
-                                    <TextField
-                                        aria-label={row.title}
-                                        className="w-56 max-w-full"
-                                        isDisabled
-                                        value=""
-                                    >
+                                    <TextField aria-label={row.title} isDisabled value="">
                                         <Input />
                                     </TextField>
                                 )}

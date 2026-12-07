@@ -1,20 +1,17 @@
 import type { ArtifactCreator } from '@haus/api';
 import { SearchField } from '@heroui/react';
 import type { ReactNode } from 'react';
+import { TooltipGroup } from '../../components/ui/tooltip-group.tsx';
+import { ArtifactDisplayMenu } from './artifact-display-menu.tsx';
 import { ArtifactFilterMenu, activeFilterCount } from './artifact-filter-menu.tsx';
-import { ArtifactLayoutToggle } from './artifact-layout-toggle.tsx';
-import { ArtifactSortMenu } from './artifact-sort-menu.tsx';
-import { useArtifactLibraryLayout } from './library-layout.ts';
 import type { ArtifactKindFilter } from './library-params.ts';
 
 /**
- * The library's controls: search (on the band only), one Filter button (File
- * type and Created by), Sort in the grid (the list sorts by its column
- * headers), list or grid, then Upload. On the band (the Drive root and its
- * shelves) they trail the drive trail; inside an area they sit on the open
- * folder's path row, and the area's tree filter is its search. A folder with
- * nothing in it and no filter set shows Upload alone, if that. On the band,
- * when it is too narrow, the layout switch and Sort fold into the Filter menu.
+ * The library's header controls, in the header order every page shares:
+ * search (on the band only), Filter (File type and Created by), Display
+ * (List or Grid, sort and order), then Upload. Inside an area they sit on the
+ * open folder's path row, and the area's tree filter is its search. A folder
+ * with nothing in it and no filter set shows Upload alone, if that.
  */
 export function ArtifactLibraryControls({
     creator,
@@ -23,7 +20,6 @@ export function ArtifactLibraryControls({
     onClearFilters,
     onCreatorChange,
     onKindChange,
-    placement,
     search,
     serverId,
     showView,
@@ -37,33 +33,15 @@ export function ArtifactLibraryControls({
     onClearFilters: () => void;
     onCreatorChange: (creator: ArtifactCreator | null) => void;
     onKindChange: (kind: ArtifactKindFilter) => void;
-    placement: 'band' | 'row';
     search: { label: string; onChange: (value: string) => void; value: string } | null;
     serverId: string;
     /** False on an empty, unfiltered folder: Filter and the layout have nothing to act on. */
     showView: boolean;
     uploadMenu: ReactNode;
 }) {
-    const layout = useArtifactLibraryLayout();
-    const filter = {
-        creator,
-        fileFilters,
-        kind,
-        onClearFilters,
-        onCreatorChange,
-        onKindChange,
-        serverId,
-    };
     const filtering = fileFilters || activeFilterCount(kind, creator) > 0;
-    const view = showView ? (
-        <>
-            {filtering ? <ArtifactFilterMenu {...filter} folded={false} /> : null}
-            {layout === 'grid' ? <ArtifactSortMenu /> : null}
-            <ArtifactLayoutToggle />
-        </>
-    ) : null;
     return (
-        <>
+        <TooltipGroup placement="bottom">
             {search ? (
                 <SearchField
                     aria-label={search.label}
@@ -78,19 +56,18 @@ export function ArtifactLibraryControls({
                     </SearchField.Group>
                 </SearchField>
             ) : null}
-            {placement === 'row' ? (
-                view
-            ) : (
-                <>
-                    <span className="hidden @min-[48rem]/band:contents">{view}</span>
-                    {showView ? (
-                        <span className="contents @min-[48rem]/band:hidden">
-                            <ArtifactFilterMenu {...filter} folded />
-                        </span>
-                    ) : null}
-                </>
-            )}
+            {showView && filtering ? (
+                <ArtifactFilterMenu
+                    creator={creator}
+                    kind={kind}
+                    onClearFilters={onClearFilters}
+                    onCreatorChange={onCreatorChange}
+                    onKindChange={onKindChange}
+                    serverId={serverId}
+                />
+            ) : null}
+            {showView ? <ArtifactDisplayMenu /> : null}
             {uploadMenu}
-        </>
+        </TooltipGroup>
     );
 }

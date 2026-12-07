@@ -1,14 +1,17 @@
 import { EmptyState } from '@heroui-pro/react';
-import { Tabs } from '@heroui/react';
 import { Alert02Icon, TaskDone01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
+import { useTabId } from '../../hooks/desktop-tabs/tab-presence.ts';
 import { useIssueList } from '../../hooks/issues/use-issue-list.ts';
 import { useMembers } from '../../hooks/servers/use-members.ts';
+import { FilterChipRow } from '../page-header/filter-chip-row.tsx';
+import { ViewTabs } from '../page-header/view-tabs.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { PageColumn } from '../shell/page-column.tsx';
 import { IssueBoard } from './issue-board.tsx';
+import { useIssueFilterFields } from './issue-filter-fields.ts';
 import { ClearFiltersButton, useSetSearchParam } from './issue-filter-select.tsx';
 import { IssueList } from './issue-list.tsx';
 import {
@@ -20,7 +23,6 @@ import {
     issueViews,
     readIssuesPageFilters,
 } from './issues-page-model.ts';
-import { IssuesToolbar } from './issues-toolbar.tsx';
 
 export { IssuesBandControls } from './issues-band-controls.tsx';
 
@@ -29,11 +31,12 @@ export function IssuesPage() {
     const [params] = useSearchParams();
     const filters = readIssuesPageFilters(params);
     const viewerUserId = useMembers(server.id).data?.viewerUserId ?? null;
+    const inTab = useTabId() !== null;
     return (
         <div className="min-h-0 flex-1 overflow-y-auto">
-            <PageColumn className="@container max-w-none gap-2 px-3 pt-1">
-                <IssueViewTabs view={filters.view} />
-                <IssuesToolbar filters={filters} />
+            <PageColumn className="@container max-w-none gap-3 px-3 pt-3">
+                {inTab ? null : <IssuesViewNav />}
+                <IssueFilters view={filters.view} />
                 {viewerUserId ? (
                     <IssuesBody
                         filters={filters}
@@ -46,26 +49,22 @@ export function IssuesPage() {
     );
 }
 
-function IssueViewTabs({ view }: { view: IssuesPageFilters['view'] }) {
+function IssueFilters({ view }: { view: IssuesPageFilters['view'] }) {
+    const { server } = useServerContext();
+    return <FilterChipRow fields={useIssueFilterFields(server.id, view)} label="Issue" />;
+}
+
+export function IssuesViewNav() {
+    const [params] = useSearchParams();
+    const { view } = readIssuesPageFilters(params);
     const setParam = useSetSearchParam();
     return (
-        <Tabs
-            className="view-tabs"
-            onSelectionChange={(key) => setParam('view', key === 'for-you' ? null : String(key))}
-            selectedKey={view}
-            variant="secondary"
-        >
-            <Tabs.ListContainer>
-                <Tabs.List aria-label="Issues">
-                    {issueViews.map((entry) => (
-                        <Tabs.Tab id={entry.id} key={entry.id}>
-                            {entry.label}
-                            <Tabs.Indicator />
-                        </Tabs.Tab>
-                    ))}
-                </Tabs.List>
-            </Tabs.ListContainer>
-        </Tabs>
+        <ViewTabs
+            items={issueViews}
+            label="Issues"
+            onChange={(next) => setParam('view', next === 'for-you' ? null : next)}
+            selected={view}
+        />
     );
 }
 
@@ -79,10 +78,10 @@ function IssuesBody({
     viewerUserId: string;
 }) {
     const list = useIssueList(serverId, issueListInput(filters, viewerUserId));
-    const { label } = filters;
+    const { label, priority, status } = filters;
     const issues = React.useMemo(
-        () => (list.data ? filterIssues(list.data, { label }) : null),
-        [list.data, label]
+        () => (list.data ? filterIssues(list.data, { label, priority, status }) : null),
+        [list.data, label, priority, status]
     );
     if (issues === null) {
         return list.error ? <IssuesEmpty filtered={false} unavailable /> : null;

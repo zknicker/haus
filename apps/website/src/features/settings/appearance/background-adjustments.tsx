@@ -27,7 +27,6 @@ export function BackgroundAdjustments({
                     <ItemCard.Action>
                         <Select
                             aria-label="Background effect"
-                            className="w-48"
                             onChange={(value) => {
                                 const effect = parseBackgroundEffect(value);
                                 if (effect) {

@@ -47,7 +47,7 @@ export function ModeField({
             <ItemCard.Action>
                 <RadioButtonGroup
                     aria-label="Mode"
-                    className="theme-gallery w-64 grid-cols-3"
+                    className="theme-gallery settings-control--wide grid-cols-3"
                     isDisabled={forcedTheme !== null}
                     layout="grid"
                     onChange={(value) => onChange(parseModeOption(value) ?? theme)}

@@ -122,12 +122,8 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
                     <SettingsRowError>{updateProfile.error?.message}</SettingsRowError>
                 </ItemCard.Content>
                 <ItemCard.Action>
-                    {/* The field is the row's control, so it carries a
-                                readable measure of its own rather than stretching
-                                to whatever the trailing slot allows. */}
                     <TextField
                         aria-label="Display name"
-                        className="w-56 max-w-full"
                         isDisabled={updateProfile.isPending}
                         isRequired
                         maxLength={80}
@@ -153,7 +149,6 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
                 <ItemCard.Action>
                     <TextField
                         aria-label="Handle"
-                        className="w-56 max-w-full"
                         isDisabled={updateProfile.isPending}
                         isInvalid={
                             handle.length > 0 && !participantHandleSchema.safeParse(handle).success

@@ -48,10 +48,11 @@ export interface LibraryWorkspace {
 /**
  * The Server's shared drive as a Finder-style library: the open folder's
  * child folders, then its own files in the viewer's sort, as one selectable
- * collection. At the Drive root the band carries the trail and every
- * control. Inside a workspace the band is only the trail,
- * identical for folders and files, and the controls sit on the folder's path
- * row. While several items are selected the controls give way to the
+ * collection. The band always carries the Drive trail ("Drive" at the root,
+ * "Drive › Captains › Tiny" deeper), on the web and in a desktop tab. At the
+ * Drive root it also carries every control. Inside a workspace the band is
+ * only the trail to the workspace, identical for folders and files, and the
+ * controls sit on the folder's path row. While several items are selected the controls give way to the
  * selection's actions. Folder, kind, and creator ride the URL; search and the
  * selection stay local to the folder. Files dropped anywhere, or picked from
  * Upload, land in the open folder; library items dragged onto a folder tile or
@@ -87,8 +88,8 @@ export function ArtifactLibrary({
     const folders = React.useMemo(() => {
         const sorted = sortLibraryFolders(library.folders, sort);
         // The Drive's fixed places stand even while empty; a search lists only what matches.
-        return searching ? sorted : driveFolderTiles(params.folder, sorted, agents);
-    }, [library.folders, sort, searching, params.folder, agents]);
+        return searching ? sorted : driveFolderTiles(library.folder, sorted, agents);
+    }, [library.folders, sort, searching, library.folder, agents]);
     const items = React.useMemo(
         () => libraryItems(folders, library.artifacts ?? [], library.publicLinks),
         [folders, library.artifacts, library.publicLinks]
@@ -97,7 +98,7 @@ export function ArtifactLibrary({
     const ownUpload = useDriveUpload(serverId, params.folder);
     const upload = workspace?.upload ?? ownUpload;
     const scrollRef = React.useRef<HTMLDivElement>(null);
-    const picked = useLibrarySelection(params.folder, scrollRef, library.artifacts);
+    const picked = useLibrarySelection(library.folder, scrollRef, library.artifacts);
     const selection = {
         ...picked,
         // Command-A selects every loaded item and loads the rest, up to one batch.
@@ -179,6 +180,7 @@ export function ArtifactLibrary({
                 <PageBand.Trail
                     crumbs={libraryTrail(slug, { ...filters, folder: bandFolder }, drag, agentName)}
                     current={driveFolderLabel(bandFolder, agentName)}
+                    navigates
                 />
                 {workspace ? null : <PageBand.Controls>{tools}</PageBand.Controls>}
             </PageBand>
@@ -216,7 +218,7 @@ export function ArtifactLibrary({
                 }}
             >
                 <PageColumn
-                    className="artifact-library @container min-h-full max-w-none gap-4 px-3 pt-1"
+                    className="artifact-library @container min-h-full max-w-none gap-4 px-3 pt-3"
                     ref={scrollRef}
                 >
                     {upload.status}
@@ -224,8 +226,8 @@ export function ArtifactLibrary({
                         dragAndDropHooks={drag.dragAndDropHooks}
                         dropTarget={drop.moveTarget}
                         filtered={filtered}
-                        filters={filters}
-                        folderName={driveFolderLabel(params.folder, agentName)}
+                        filters={{ ...filters, folder: library.folder }}
+                        folderName={driveFolderLabel(library.folder, agentName)}
                         folders={folders}
                         library={library}
                         create={

@@ -57,5 +57,21 @@ test('the list groups by state with work in progress first, and the board keeps 
             ['canceled', 0],
         ]
     );
-    expect(filterIssues(issues, { label: 'lbl_ui' }).map((entry) => entry.id)).toEqual(['b']);
+    expect(
+        filterIssues(issues, { label: 'lbl_ui', priority: null, status: null }).map(
+            (entry) => entry.id
+        )
+    ).toEqual(['b']);
+});
+
+test('status and priority filter the list in the App, from the URL', () => {
+    const filters = read('status=todo&priority=urgent&layout=board');
+    expect([filters.status, filters.priority]).toEqual(['todo', 'urgent']);
+    expect([read('status=nope').status, read('priority=nope').priority]).toEqual([null, null]);
+    const issues = [issue('a', 'done'), issue('c', 'todo')];
+    expect(
+        filterIssues(issues, { label: null, priority: null, status: 'todo' }).map(
+            (entry) => entry.id
+        )
+    ).toEqual(['c']);
 });

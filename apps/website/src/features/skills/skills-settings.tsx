@@ -34,7 +34,7 @@ export function SkillsSettings({ serverId }: { serverId: string }) {
             {installed.length > 0 ? (
                 <SearchField
                     aria-label="Search skills"
-                    className="w-64 max-w-full"
+                    className="settings-control--wide"
                     onChange={setQuery}
                     value={query}
                 >

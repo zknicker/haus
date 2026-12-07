@@ -3,23 +3,21 @@ import { Separator, Switch } from '@heroui/react';
 import { Fragment } from 'react';
 import { useOpenLinksIn } from '../../../hooks/browser/open-links-preference.ts';
 import { useIsDesktopApp } from '../../../hooks/shell/use-is-desktop-app.ts';
-import { useShellVariant } from '../../../hooks/shell/use-shell-variant.ts';
 import { setShowClaimsInChat, useShowClaimsInChat } from '../../claims/show-claims-in-chat.ts';
 import { HausVersionRow } from '../../updates/haus-version-summary.tsx';
 import { useHausUpdate } from '../../updates/use-haus-update.ts';
 import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
 import { SettingsPageHeader } from '../layout/settings-page-header.tsx';
 import { OpenLinksInRow } from './links-section.tsx';
-import { WindowLayoutField } from './window-layout-row.tsx';
+import { TaskDeliveryRow } from './task-delivery-row.tsx';
 
 export function PreferencesSettings() {
     const update = useHausUpdate();
-    const variant = useShellVariant();
     const desktop = useIsDesktopApp();
     const openLinksIn = useOpenLinksIn();
     const rows = [
-        variant ? { id: 'window', row: <WindowLayoutField variant={variant} /> } : null,
         { id: 'claims', row: <ShowClaimsRow /> },
+        { id: 'task-delivery', row: <TaskDeliveryRow /> },
         desktop ? { id: 'links', row: <OpenLinksInRow value={openLinksIn} /> } : null,
         { id: 'version', row: <HausVersionRow view={update.view} /> },
     ].filter((entry) => entry !== null);

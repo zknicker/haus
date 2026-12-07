@@ -37,7 +37,6 @@ export function TimezoneRow({
                 <ItemCard.Action>
                     <Autocomplete
                         aria-label="Timezone"
-                        className="w-56 max-w-full"
                         isDisabled={setTimezone.isPending}
                         onChange={(key) => {
                             if (typeof key === 'string' && key !== timezone) {

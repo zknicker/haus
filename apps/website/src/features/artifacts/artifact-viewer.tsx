@@ -82,7 +82,11 @@ export function ArtifactViewer({
     return (
         <ArtifactActionsContext value={actions}>
             <PageBand>
-                <PageBand.Trail crumbs={trail?.crumbs ?? []} current={trail?.current ?? ''} />
+                <PageBand.Trail
+                    crumbs={trail?.crumbs ?? []}
+                    current={trail?.current ?? ''}
+                    navigates={trail !== null}
+                />
             </PageBand>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 {query.error ? (
