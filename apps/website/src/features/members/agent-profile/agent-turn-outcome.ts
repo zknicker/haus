@@ -55,7 +55,7 @@ export function formatTurnOutcome(turn: AgentActivityTurn): string {
     return turn.status === 'completed' ? 'Stayed quiet' : 'Ended before any action';
 }
 
-const failureReasons: Readonly<Record<string, string>> = {
+export const failureReasons: Readonly<Record<string, string>> = {
     authentication: 'Needs sign-in',
     configuration: 'Configuration error',
     input: 'Invalid input',

@@ -9,7 +9,7 @@ import { AgentHoverCardContent } from './agent-hover-card-content.tsx';
 
 /**
  * Where the card opens: `cursor` follows the pointer over a mention or avatar;
- * `sidebar` opens beside the sidebar's Captain tiles after a short delay.
+ * `sidebar` opens beside the hovered Captain tile after a short delay.
  */
 export type AgentHoverCardAnchor = 'cursor' | 'sidebar';
 
@@ -57,21 +57,15 @@ function SidebarAgentHoverCard({
     content: React.ReactNode;
 }) {
     const [open, setOpen] = React.useState(false);
-    const [offset, setOffset] = React.useState(sidebarCardGap);
     useCloseWhenAppLeaves(open, () => setOpen(false));
 
     return (
         <HoverCard closeDelay={150} onOpenChange={setOpen} open={open} openDelay={400}>
-            <HoverCard.Trigger
-                className="block"
-                onPointerEnter={(event) => setOffset(offsetPastSidebar(event.currentTarget))}
-            >
-                {children}
-            </HoverCard.Trigger>
+            <HoverCard.Trigger className="block">{children}</HoverCard.Trigger>
             <HoverCard.Content
                 aria-label={agentName}
                 className={`${hausThemedHoverCardClassName} ${agentHoverCardClassName}`}
-                offset={offset}
+                offset={sidebarCardGap}
                 placement="right top"
             >
                 {content}
@@ -84,13 +78,3 @@ const agentHoverCardClassName =
     'haus-hover-card--sectioned w-max max-w-[min(42rem,calc(100vw-1.5rem))]';
 
 const sidebarCardGap = 8;
-
-function offsetPastSidebar(tile: HTMLElement) {
-    const grid = tile.closest('ul');
-    if (!grid) {
-        return sidebarCardGap;
-    }
-    return (
-        grid.getBoundingClientRect().right - tile.getBoundingClientRect().right + sidebarCardGap * 3
-    );
-}

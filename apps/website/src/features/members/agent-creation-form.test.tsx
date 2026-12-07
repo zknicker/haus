@@ -59,7 +59,8 @@ test('a fresh form starts empty on the setup the first Agent already runs on', (
     expect(markup).toContain('Reasoning effort');
     expect(markup).toContain('aria-label="Upload avatar"');
     expect(markup).toContain('value=""');
-    expect(markup).toContain('data-slot="label">Project</span>');
+    expect(markup).toContain('placeholder="Name"');
+    expect(markup).toContain('>Project</span>');
     expect(markup).toContain('Select a project');
     // The signature emoji is optional and shows the default until one is picked.
     expect(markup).toContain('Signature emoji');
@@ -115,6 +116,6 @@ test('with no device, New Captain offers a way to add one', () => {
         />
     );
 
-    expect(markup).toContain('Connect a device in Settings → Devices to create a Captain.');
+    expect(markup).toContain('>Machine</span>');
     expect(markup).toContain('Add a device');
 });

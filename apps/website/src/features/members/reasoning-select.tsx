@@ -5,7 +5,7 @@ import {
     modelDefaultReasoningEffort,
     modelReasoningEfforts,
 } from '@haus/api';
-import { InventorySelect } from './inventory-select.tsx';
+import { OptionCell } from '../../components/ui/cell-row.tsx';
 
 type Model = ComputerInventory['runtimes'][number]['models'][number];
 
@@ -20,7 +20,7 @@ export function supportedReasoningEffort(
     return efforts.includes(preferred) ? preferred : modelDefaultReasoningEffort(model);
 }
 
-export function ReasoningSelect({
+export function ReasoningCell({
     model,
     value,
     onChange,
@@ -31,8 +31,8 @@ export function ReasoningSelect({
 }) {
     const efforts = model ? modelReasoningEfforts(model) : [];
     return (
-        <InventorySelect
-            disabled={!model || efforts.length === 1}
+        <OptionCell
+            isDisabled={!model || efforts.length === 1}
             label="Reasoning effort"
             onChange={(next) => {
                 const effort = efforts.find((candidate) => candidate === next);

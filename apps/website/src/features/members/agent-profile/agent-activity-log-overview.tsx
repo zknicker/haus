@@ -83,7 +83,17 @@ export function ActivityLogOverview({
         <>
             {/* Scrolls out of view the moment the log scrolls under the band. */}
             <span aria-hidden className="h-px" ref={sentinel} />
-            <ActivityLogDayOutlines access={access} day={day} serverId={serverId} />
+            {/* The neighbours' outlines too, so a day switch lands with its steps drawn. */}
+            {[older, day, newer].map((outlined) =>
+                outlined ? (
+                    <ActivityLogDayOutlines
+                        access={access}
+                        day={outlined}
+                        key={outlined.key}
+                        serverId={serverId}
+                    />
+                ) : null
+            )}
             <section
                 aria-label={`${day.label} overview`}
                 className={cn(
@@ -122,11 +132,17 @@ export function ActivityLogOverview({
                         {day.label}
                     </h3>
                     <OverviewReadout day={day} showAgent={showAgent}>
-                        {turns.length === 1 ? '1 turn' : `${turns.length} turns`}
-                        {` · ${formatTurnDuration(workedMs)} working`}
-                        {failed > 0 ? (
-                            <span className="text-danger">{` · ${failed} failed`}</span>
-                        ) : null}
+                        {turns.length === 0 ? (
+                            'No activity'
+                        ) : (
+                            <>
+                                {turns.length === 1 ? '1 turn' : `${turns.length} turns`}
+                                {` · ${formatTurnDuration(workedMs)} working`}
+                                {failed > 0 ? (
+                                    <span className="text-danger">{` · ${failed} failed`}</span>
+                                ) : null}
+                            </>
+                        )}
                     </OverviewReadout>
                     {action ? (
                         <span className="-me-2 flex shrink-0 items-center">{action}</span>
@@ -137,6 +153,13 @@ export function ActivityLogOverview({
                     className="relative h-6 @max-2xl/activity-log:hidden"
                     onPointerLeave={() => hover.set(null)}
                 >
+                    {/* A quiet day keeps the lane, empty, so the band holds its shape. */}
+                    {turns.length === 0 ? (
+                        <span
+                            aria-hidden
+                            className="border-trace-axis absolute inset-x-0 top-1/2 border-t border-dotted"
+                        />
+                    ) : null}
                     {timeline.spans.map((span) => (
                         <span
                             aria-hidden

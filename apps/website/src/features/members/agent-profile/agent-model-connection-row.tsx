@@ -77,7 +77,7 @@ export function AgentConnectionControl({
     return (
         <Select
             aria-label={`${agent.displayName}'s ${choice.providerName} connection`}
-            className="w-56"
+            className="settings-control--wide"
             isDisabled={assignment.isPending}
             onChange={(key) => {
                 if (key !== choice.selectedKey) {

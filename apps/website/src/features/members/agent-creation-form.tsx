@@ -1,27 +1,20 @@
-import { AGENT_DESCRIPTION_MAX_LENGTH, type Agent, type AgentReasoningEffort } from '@haus/api';
-import {
-    Alert,
-    Button,
-    Description,
-    Form,
-    Input,
-    Label,
-    Modal,
-    TextArea,
-    TextField,
-} from '@heroui/react';
+import type { Agent, AgentReasoningEffort } from '@haus/api';
+import { ItemCardGroup } from '@heroui-pro/react';
+import { Alert, Button, Form, Modal, Separator } from '@heroui/react';
 import * as React from 'react';
+import { CellButton, OptionCell } from '../../components/ui/cell-row.tsx';
+import { HeadingField } from '../../components/ui/heading-field.tsx';
 import { AvatarPicker } from '../avatars/avatar-picker.tsx';
 import type { AvatarImage } from '../avatars/resize-avatar-image.ts';
-import { ProjectSelect } from '../chats/project-select.tsx';
+import { ProjectCell } from '../chats/project-cell.tsx';
 import type { AgentCreationSubmitValues, ReportedComputer } from './agent-creation-contract.ts';
 import { resolveAgentCreationDefaults } from './agent-creation-defaults.ts';
 import { createAgentHandle } from './agent-handle.ts';
+import { AgentModelCell } from './agent-model-cell.tsx';
 import { agentModelKey, agentModelOptions } from './agent-model-options.ts';
-import { AgentModelPicker } from './agent-model-picker.tsx';
-import { InventorySelect } from './inventory-select.tsx';
-import { ReasoningSelect, supportedReasoningEffort } from './reasoning-select.tsx';
-import { SignatureEmojiField } from './signature-emoji-field.tsx';
+import { DescriptionCell } from './description-cell.tsx';
+import { ReasoningCell, supportedReasoningEffort } from './reasoning-select.tsx';
+import { SignatureEmojiCell } from './signature-emoji-field.tsx';
 
 export type { AgentCreationSubmitValues, ReportedComputer } from './agent-creation-contract.ts';
 
@@ -131,96 +124,79 @@ export function AgentCreationForm({
     return (
         <>
             <Modal.Body>
-                <Form className="grid gap-4" id={formId} onSubmit={handleSubmit}>
-                    <div className="flex items-center gap-3">
+                <Form className="flex flex-col gap-4" id={formId} onSubmit={handleSubmit}>
+                    <div className="flex flex-col items-center gap-2">
                         <AvatarPicker
+                            isFlush
                             label="avatar"
                             name={name || 'New Captain'}
                             onError={setAvatarError}
                             onSelect={setAvatar}
-                            size={72}
+                            size={avatarSize}
                             src={avatarSrc}
                         />
-                        <div className="min-w-0">
-                            <p className="text-sm font-medium">Captain avatar</p>
-                            <p className="text-muted text-sm">
-                                {avatar
-                                    ? 'New image selected.'
-                                    : 'Optional — initials stand in until you choose one.'}
-                            </p>
-                        </div>
-                    </div>
-                    <InventorySelect
-                        description={
-                            reported.length === 0
-                                ? 'Connect a device in Settings → Devices to create a Captain.'
-                                : undefined
-                        }
-                        disabled={reported.length === 0}
-                        label="Machine"
-                        onChange={(nextId) => {
-                            const next = reported.find((entry) => entry.id === nextId);
-                            const firstRuntime = next?.inventory.runtimes[0];
-                            setComputerId(nextId);
-                            setRuntimeId(firstRuntime?.id ?? '');
-                            setModelId(firstRuntime?.models[0]?.id ?? '');
-                        }}
-                        options={reported}
-                        placeholder={
-                            reported.length === 0 ? 'No devices available' : 'Select a device'
-                        }
-                        value={computer?.id ?? ''}
-                    />
-                    {reported.length === 0 && onAddDevice ? (
-                        <Button onPress={onAddDevice} size="sm" variant="secondary">
-                            Add a device
-                        </Button>
-                    ) : null}
-                    <TextField
-                        fullWidth
-                        onChange={setDisplayName}
-                        value={displayName}
-                        variant="secondary"
-                    >
-                        <Label>Name</Label>
-                        <Input autoFocus maxLength={80} placeholder="e.g. Alice" />
-                    </TextField>
-                    <ProjectSelect
-                        fullWidth
-                        onSelect={setHomeProjectId}
-                        serverId={serverId}
-                        value={homeProjectId}
-                    >
-                        <Label>Project</Label>
-                    </ProjectSelect>
-                    <TextField
-                        fullWidth
-                        onChange={setDescription}
-                        value={description}
-                        variant="secondary"
-                    >
-                        <Label>Description</Label>
-                        <TextArea
-                            maxLength={AGENT_DESCRIPTION_MAX_LENGTH}
-                            placeholder="Leave blank for a general-purpose Captain, or describe a role…"
-                            rows={4}
+                        <HeadingField
+                            autoFocus
+                            label="Name"
+                            maxLength={80}
+                            onChange={setDisplayName}
+                            placeholder="Name"
+                            value={displayName}
                         />
-                        <Description>Optional</Description>
-                    </TextField>
-                    <SignatureEmojiField onChange={setSignatureEmoji} value={signatureEmoji} />
-                    <AgentModelPicker
-                        onPick={(option) => {
-                            setRuntimeId(option.runtimeId);
-                            setModelId(option.model.id);
-                        }}
-                        options={agentModelOptions(runtimes, null)}
-                        selectedKey={agentModelKey(runtime?.id ?? '', model?.id ?? '')}
-                    />
-                    <ReasoningSelect
-                        model={model}
-                        onChange={setReasoningEffort}
-                        value={supportedReasoningEffort(model, reasoningEffort)}
-                    />
+                    </div>
+                    <ItemCardGroup variant="transparent">
+                        <DescriptionCell
+                            onChange={setDescription}
+                            placeholder="Optional"
+                            value={description}
+                        />
+                        <Separator />
+                        <ProjectCell
+                            onSelect={setHomeProjectId}
+                            serverId={serverId}
+                            value={homeProjectId}
+                        />
+                        <Separator />
+                        {reported.length === 0 && onAddDevice ? (
+                            <CellButton
+                                label="Machine"
+                                onPress={onAddDevice}
+                                value="Add a device"
+                            />
+                        ) : (
+                            <OptionCell
+                                isDisabled={reported.length === 0}
+                                label="Machine"
+                                onChange={(nextId) => {
+                                    const next = reported.find((entry) => entry.id === nextId);
+                                    const firstRuntime = next?.inventory.runtimes[0];
+                                    setComputerId(nextId);
+                                    setRuntimeId(firstRuntime?.id ?? '');
+                                    setModelId(firstRuntime?.models[0]?.id ?? '');
+                                }}
+                                options={reported}
+                                placeholder="No devices available"
+                                value={computer?.id ?? null}
+                            />
+                        )}
+                        <Separator />
+                        <AgentModelCell
+                            onPick={(option) => {
+                                setRuntimeId(option.runtimeId);
+                                setModelId(option.model.id);
+                            }}
+                            options={agentModelOptions(runtimes, null)}
+                            selectedKey={agentModelKey(runtime?.id ?? '', model?.id ?? '')}
+                        />
+                        <Separator />
+                        <ReasoningCell
+                            model={model}
+                            onChange={setReasoningEffort}
+                            value={supportedReasoningEffort(model, reasoningEffort)}
+                        />
+                        <Separator />
+                        <SignatureEmojiCell onChange={setSignatureEmoji} value={signatureEmoji} />
+                    </ItemCardGroup>
                     {avatarError || error ? (
                         <Alert status="danger">
                             <Alert.Indicator />
@@ -234,9 +210,6 @@ export function AgentCreationForm({
                 </Form>
             </Modal.Body>
             <Modal.Footer>
-                <Button slot="close" type="button" variant="secondary">
-                    Cancel
-                </Button>
                 <Button form={formId} isDisabled={!canSubmit} isPending={isPending} type="submit">
                     Create Captain
                 </Button>
@@ -244,3 +217,5 @@ export function AgentCreationForm({
         </>
     );
 }
+
+const avatarSize = 84;

@@ -22,7 +22,7 @@ function renderMenu(role: ServerDetail['role'], onOpenProfile?: () => void) {
                     onOpenProfile={onOpenProfile}
                     server={{ ...server, role }}
                 >
-                    <Dropdown.Menu aria-label="Captain actions">
+                    <Dropdown.Menu aria-label="Actions">
                         <AgentActionsSections />
                     </Dropdown.Menu>
                 </AgentActions>

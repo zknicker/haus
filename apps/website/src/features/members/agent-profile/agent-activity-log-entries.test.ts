@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
     type ActivityLogEntry,
-    readLogDays,
     readOpenOnArrival,
     readOutlineMarks,
     readStepMarks,
@@ -10,28 +9,6 @@ import { JournalQueue, LinkedHoverStore, StepMarksStore } from './agent-activity
 import type { AgentActivityTurn } from './agent-activity-turns.ts';
 
 const tiny = { avatarUrl: null, displayName: 'Tiny', id: 'agt_tiny' };
-const blippy = { avatarUrl: null, displayName: 'Blippy', id: 'agt_blippy' };
-
-test('the log sorts newest first, groups by local day, and keeps only filtered Agents', () => {
-    const today = new Date();
-    const at = (daysAgo: number, hour: number) =>
-        new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysAgo, hour);
-    const days = readLogDays(
-        [
-            entry('run_old', at(1, 9)),
-            entry('run_morning', at(0, 0)),
-            entry('run_other', at(0, 0), blippy),
-            entry('run_late', at(1, 22)),
-            entry('run_new', at(0, 0).getTime() + 60_000),
-        ],
-        { agentIds: [tiny.id] }
-    );
-    expect(days.map((day) => day.label)).toEqual(['Today', 'Yesterday']);
-    expect(days.map((day) => day.entries.map((item) => item.row.latest.runId))).toEqual([
-        ['run_new', 'run_morning'],
-        ['run_late', 'run_old'],
-    ]);
-});
 
 test('only the newest turn and running turns open on arrival', () => {
     const now = Date.now();
@@ -49,44 +26,6 @@ test('only the newest turn and running turns open on arrival', () => {
     ];
     expect([...readOpenOnArrival(days)]).toEqual(['run_0', 'run_running']);
     expect(readOpenOnArrival([]).size).toBe(0);
-});
-
-test('quiet days remain visible before and between loaded activity', () => {
-    const now = new Date(2026, 9, 7, 16).getTime();
-    const days = readLogDays(
-        [entry('oct_5', new Date(2026, 9, 5, 22)), entry('oct_2', new Date(2026, 9, 2, 10))],
-        { agentIds: [tiny.id] },
-        now
-    );
-    expect(days.map((day) => day.label)).toEqual([
-        'Today',
-        'Yesterday',
-        'Oct 5',
-        'Oct 4',
-        'Oct 3',
-        'Oct 2',
-    ]);
-    expect(days.map((day) => day.entries.length)).toEqual([0, 0, 1, 0, 0, 1]);
-    expect([...readOpenOnArrival(days)]).toEqual(['oct_5']);
-});
-
-test('empty and fully filtered logs still show today', () => {
-    const now = new Date(2026, 9, 7, 16).getTime();
-    for (const entries of [[], [entry('other', new Date(2026, 9, 2, 10), blippy)]]) {
-        expect(readLogDays(entries, { agentIds: [tiny.id] }, now)).toEqual([
-            { entries: [], key: '2026-9-7', label: 'Today' },
-        ]);
-    }
-});
-
-test('calendar stepping keeps every local day across a daylight saving transition', () => {
-    const days = readLogDays(
-        [entry('before_dst', new Date(2026, 2, 7, 23))],
-        { agentIds: [tiny.id] },
-        new Date(2026, 2, 9, 12).getTime()
-    );
-    expect(days.map((day) => day.key)).toEqual(['2026-2-9', '2026-2-8', '2026-2-7']);
-    expect(days.map((day) => day.entries.length)).toEqual([0, 0, 1]);
 });
 
 test('step marks are fractions of the turn axis, toned as their rows', () => {

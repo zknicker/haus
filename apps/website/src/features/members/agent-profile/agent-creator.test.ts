@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Agent } from '@haus/api';
-import { agentCreatorName } from './agent-profile-card.tsx';
+import { agentCreatorName } from './agent-creator.ts';
 
 test('the profile names the Agent that created this one, or the human who did', () => {
     const cove = { displayName: 'Cove', id: 'agt_cove' } as Agent;
@@ -15,7 +15,6 @@ test('the profile names the Agent that created this one, or the human who did', 
     expect(
         agentCreatorName({ createdByAgentId: null, createdByUserId: null }, [cove], humanName)
     ).toBeNull();
-    // A retired creator is gone from the directory; the line just says when.
     expect(
         agentCreatorName({ createdByAgentId: 'agt_gone', createdByUserId: null }, [cove], humanName)
     ).toBeNull();
