@@ -3,7 +3,7 @@ summary: The Project tRPC procedures (`project.create`, `project.update`, `proje
 read_when:
   - calling or changing `project.create`, `project.update`, `project.list`, or `project.onUpdated`
   - creating or renaming a channel, or changing its description, icon, color, or key
-  - handling `TASK_KEY_TAKEN`, `PROJECT_KEY_FIXED`, `PROJECT_HAS_AGENTS`, `PROJECT_NAME_FIXED`, or `COVE_HOME_FIXED`
+  - handling `TASK_KEY_TAKEN`, `PROJECT_KEY_FIXED`, `PROJECT_HAS_AGENTS`, or `PROJECT_NAME_FIXED`
   - reading a Project's home Agents or moving an Agent's home (`agent.setHome`)
   - calling or changing `repo.list`, `repo.add`, `repo.remove` or `repo.reachable`
   - calling or changing `computer.repos`, `setReposFolder`, `scanRepoFolders`, `linkRepoFolders`, `changeRepoFolder`, `removeRepoFolder`, `repoFolderStates`, or `/computer/repos/*`
@@ -17,33 +17,20 @@ A Project is its channel ([specs/projects.md](../../specs/projects.md)). The con
 product logic in `apps/server/src/projects/`. Every procedure runs for an active member of
 `serverId`. Agents never create or edit Projects.
 
-| Procedure | Input | Result |
-| --- | --- | --- |
-| `project.create` | `projectCreateInputSchema`: `serverId`, `name`, `key?`, `description?`, `icon?`, `color?` | `{ chat, project }` |
-| `project.update` | `projectUpdateInputSchema`: `serverId`, `chatId`, and any of `name`, `description`, `icon`, `color`, `key`; `null` clears a description, icon, or color | `{ chat, project }` |
-| `chat.updateAllChannel` | `allChannelUpdateInputSchema`: `project.update`'s input without `key`, on the `#all` chat | `{ chat }` |
-| `project.list` (query) | `projectListInputSchema`: `serverId` | Every live or archived Project, by name |
-| `project.onUpdated` (subscription) | `serverId` | `{ serverId, projectId }` on create and on every update that changed something |
+`project.create`, `project.update`, `project.list`, `project.setDefaultMachine`, and
+`project.setConnection` ([Connections API](connections.md)) take the schemas in `project.ts`, and
+`project.onUpdated` announces `{ serverId, projectId }` after any of them changes something.
+`keyEditable` is true while no Issue carries the key yet. `homeAgentIds` are the non-retired Agents
+whose home it is, oldest first; the channel's `Chat.participantAgentIds` is the same set.
+`agent.setHome` moves an Agent between Projects and publishes `project.onUpdated` for both
+([Agents API](agents.md)). `defaultMachine` is the Machine the Project's Tasks run on when their
+starter names none. A Project carries no repos ([Repos and repo folders](#repos-and-repo-folders)).
 
-`project` carries `chatId`, `serverId`, `name`, `key`, `taskKeyId`, `keyEditable` (no Task holds
-the key yet), `isHaus` (the channel's `isAll`, the Haus project), and `homeAgentIds` (the
-non-retired Agents whose home it is, oldest first). The channel's `Chat.participantAgentIds` is the
-same set, ordered by id. `agent.setHome` moves an Agent between Projects and publishes
-`project.onUpdated` for both ([Agents API](agents.md)). A Project also carries `defaultMachine`,
-`{ computerId, computerName }` or null, the Machine its Tasks run on when their starter names none.
-`project.setDefaultMachine { serverId, projectId, computerId | null }` sets it, refuses a Computer
-that is not this Server's, and publishes `project.onUpdated`. `project.setConnection` adds an MCP
-connection to a Project or removes it ([Connections API](connections.md)). A Project carries no repos
-([Repos and repo folders](#repos-and-repo-folders)).
-
-- `project.create` makes the channel, its creator's membership, its ledger entry, and its
+- `project.create` makes the channel, its creator's membership, its key ledger entry, and its
   `projects` row in one transaction. A new Project has no Agents. Without `key` the Server
-  allocates one by the key rule: `suggestProjectKey(name)` from `project-key.ts` (the name's
-  letters and digits uppercased, a `P` before a leading digit, padded with `X` to 2, cut to 4),
-  then `2`, `3`, ... appended on a collision, trimming the base to stay within 5 characters; a
-  name with no letter or digit takes the next free `P2`, `P3`, .... Migration 0130 follows the
-  same rule.
-- `project.update` renames the Project's ledger entry in place while no Task holds it. It
+  allocates one from the name (`suggestProjectKey` in `project-key.ts`), appending `2`, `3`, ...
+  on a collision.
+- `project.update` renames the Project's key ledger entry in place while no Issue holds it. It
   needs the same access as a channel write: a member outside the channel gets `FORBIDDEN`, and an
   archived channel `CONFLICT`, before anything commits.
 - `#all` has no `projects` row, so `project.update` answers it `NOT_FOUND`. The App's channel
@@ -133,10 +120,9 @@ Project refusals carry `data.project.code` on the tRPC error.
 
 | Code | When |
 | --- | --- |
-| `TASK_KEY_TAKEN` (`CONFLICT`) | The key is already a ledger entry on the Server: another Project's, or one held by Tasks |
-| `PROJECT_KEY_FIXED` (`CONFLICT`) | A Task already carries this Project's key |
-| `PROJECT_NAME_FIXED` (`CONFLICT`) | Renaming the Haus project's channel, which is always `haus` |
+| `TASK_KEY_TAKEN` (`CONFLICT`) | The key is already a ledger entry on the Server: another Project's, or one Issues hold |
+| `PROJECT_KEY_FIXED` (`CONFLICT`) | An Issue already carries this Project's key |
+| `PROJECT_NAME_FIXED` (`CONFLICT`) | Renaming `#all`, whose name is always `all` |
 | `PROJECT_HAS_AGENTS` (`CONFLICT`) | `chat.archiveChannel` or `chat.deleteChannel` on a Project that is still some Agent's home; the message names them |
-| `COVE_HOME_FIXED` (`CONFLICT`) | `agent.setHome` moving Cove, whose home is always the Haus project |
 | `CONFLICT` "A channel already uses that name." | The name is taken by any channel, archived or deleted included |
 | `NOT_FOUND` | The chat is not a Project on the Server |

@@ -1,7 +1,7 @@
 ---
-summary: Tasks in the App — a Task as a place an Agent starts from a message, named by a short id, active or archived; its page with its chat and the Task panel, the Channel preview under its origin message, the sidebar's active Tasks, the Tasks page grouped by activity, and following.
+summary: Tasks in the App. A Task as a place for one piece of work, named by a short id, active or archived; the Task page and panel, the Channel preview under its origin message, Task tabs beside a Captain chat, the sidebar's active Tasks, the Tasks page, following, and the iPhone widget.
 read_when:
-  - changing the Task page, its started-from element, its header, its composer, the Task delivery setting, or its panel
+  - changing the Task page, its Started by row, its composer, the Task messages setting, or its panel
   - changing how a Task opens as a tab beside its Captain chat
   - changing the Channel's Task previews under an origin message
   - changing the sidebar's Task rows or the Tasks page and its filter
@@ -11,106 +11,72 @@ read_when:
 
 # Tasks
 
-[ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md) is the decision and
-[specs/tasks.md](../../specs/tasks.md) the rules the Server enforces. This page is what a person
-sees. Haus has two kinds of place: Channels and DMs for conversation, and Tasks for work. A claim
-is a different thing: an Agent's lock on a message ([Claims](claims.md)).
+A Task is a place for one piece of work: a fresh agent session with its own chat
+([ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md),
+[Tasks](../../specs/tasks.md)). Channels and DMs hold conversation. A claim is a different thing,
+an Agent's lock on a message ([Claims](claims.md)), and waiting work is an [Issue](issues.md).
 
 ## Where a Task comes from
 
-An Agent starts a Task when its reply will not finish the work: the work needs more steps or more
-time. A person can also start one from Home's composer, in a Project; it wakes
-nobody. One message can carry several Tasks.
+A Captain starts a crew Task for substantial work, from a message
+([Agent conversation behavior](agent-conversation-behavior.md#start-a-crew-task-only-for-substantial-work)).
+A person starts one from Home's composer in a Project. One message can carry several Tasks.
 
-A Task is named by a short id, eight lowercase letters and digits like `k3mq7xta`. It has a
-title, a description, and no state, priority, due date, labels, or assignee; those belong to an
-Issue. A Task is active or archived. Archiving it cancels its pending reminders; a merged pull request
-never does. Unarchiving it makes it active again.
+A Task is named by a short id like `k3mq7xta` (`taskShortIdSchema`). It has a title and a
+description, and no state, priority, due date, labels, or assignee; those belong to an Issue. A
+Task is active or archived. Archiving cancels its pending reminders and hands its open Issues back
+to the Captain.
 
 ## In the Channel
 
-Under the message it started from, each Task shows a preview: its title and its newest messages,
-shaped like a reply preview. The Task's own agent is on no roster, so its messages carry the
-name the Task page gives them, the Task's model. Pressing it opens the Task.
+Under the message it started from, each Task shows a preview shaped like a reply preview: its title
+and newest messages. Its messages carry the Task's model as their name. Pressing the preview opens
+the Task.
 
 ## The Task page
 
-`/tasks/k3mq7xta`. The page is the Task's chat with the Task panel beside it
-([specs/agent-panel.md](../../specs/agent-panel.md#task-panel)). Where the Task came from is one
-row in the panel's Details, **Started by**: the origin message's author and its place ("Zach ·
-#product", "DM", "Blippy’s Captain chat"), and pressing it opens that message in its chat. A Task
-with no origin message (filed, or its chat was deleted) names only whoever created it. The
-conversation works like a Channel:
-messages, mentions, unread, and a composer that sits flush like a Channel's, with nothing under
-it. What a message does to a working Task is a setting, **When a Task is working, new messages**
-(Settings → Preferences, per device): **Steer** (the default) reaches the Task at its next step,
-**Interrupt** stops the current turn and starts with the message, **Queue** sends it after the
-current turn finishes. Every Task composer sends with it.
+`/tasks/<shortId>` is the Task's chat with the Task panel beside it
+([Task panel](../../specs/agent-panel.md#task-panel)). The conversation works like a Channel. The
+Settings → Preferences row **Task messages** decides what a message does to a working Task:
+**Steer** (the default) reaches it at its next step, **Interrupt** stops the current turn, and
+**Queue** waits for the turn to end.
 
-The header band holds the trail (Tasks › title), Follow, and the Task menu: **Rename**, **Copy reference** (a Markdown link to
-the Task, which is what a message references), **Copy task id** (the short id), and **Archive** or
-**Restore**. On desktop there is no header band: the tab carries the Task's title (its short id
-while the title loads, and in the tab's tooltip); Follow and the menu sit in the page header row
-at the top of the Task, and the panel toggle ends the tab row. The Task's activity (Working,
-Waiting, Idle, or Failed, or Archived) is the panel's Details → Status, not a header chip.
-
-The panel's Overview lists the linked Issue (code, title, state), the Task's pull requests with
-their state and checks, its Details (status, Machine and model, as plain text in one value column), any reminder an Agent set on it
-("checks back at 7:35"), and Archive or Restore. It opens
-the first time, toggles from its header or with ⌘., and remembers its state per Task.
-
-A Task from before Tasks were places has no conversation and reads as history. An address that no
-longer resolves says **Task not found**.
+- The panel's Overview lists the linked Issues, the Task's pull requests with their checks, its
+  Details (Status, Machine, and model), any reminder set on it, and Archive or Restore. Status is
+  Working, Waiting, Idle, Failed, or Archived. It toggles with ⌘.
+- **Started by** names the origin message's author and place and opens that message.
+- The Task menu has **Rename**, **Copy reference** (a `task://` Markdown link), **Copy task id**,
+  and **Archive** or **Restore**. On desktop the tab carries the title.
+- An address that no longer resolves says **Task not found**.
 
 ## Beside its Captain
 
-Inside a Captain chat, pressing a Task (its preview, a Task chip, or a row in the Captain panel's
-Overview → Crew) opens it as a tab in the chat column, beside a tab named for the Captain, as Capy
-opens crew threads. The tab row shows only while a Task tab is open, and the right panel stays the
-Captain's. A Task tab shows its activity glyph. Hovering it, or focusing it from the keyboard,
-shows its status, Machine and model. The selected Task tab's ••• menu (with Open Task page) and
-close button sit at the row's end. Closing the last Task tab returns to the plain Captain chat.
-The open tabs are remembered per Captain on this device, and a tab closes itself once its Task is
-archived or gone. A link to a Captain chat message switches back to the Captain tab. Each Crew row
-shows its Task's activity. Command-, Shift- or middle-click, and every other surface, still open
-the Task page.
+Inside a Captain chat, pressing a Task opens it as a tab in the chat column, beside a tab named for
+the Captain, as Capy opens crew threads. The tab row shows only while a Task tab is open, and the
+right panel stays the Captain's. Open tabs are remembered per Captain on this device, and a tab
+closes once its Task is archived. A modified click, and every other surface, opens the Task page.
 
-## Sidebar
+## Sidebar and the Tasks page
 
-The sidebar lists every active Task on the Server. A Task leaves the sidebar as soon as it is
-archived.
+The sidebar lists every active Task on the Server and drops a Task once it is archived.
 
-## The Tasks page
-
-One page lists Tasks under three tabs, as Capy's Threads: **My tasks** (the Tasks you
-follow: ones you started, wrote in, or were mentioned in), **All tasks**, and **Archived**, newest first. The tab lives in the URL (`?view=`), and
-the tabs stay up on an empty tab, so Archived is always one click away. My tasks and All tasks
-group rows by activity under collapsible bars with counts, in the order Working, Waiting, Idle,
-Failed; a group with no Tasks is left out. Archived lists one Archived group. A row
-shows who started the Task (their avatar), a code (the code of the Issue linked to it, with "+N"
-for more, whose tooltip lists every linked Issue, or the Task's own short id when none is), the title, then badges for its Project and model (by the
-model's name, with its provider's logo), its Machine only when the list spans more than one
-Machine, and its age. In Archived a Failed Task also shows that status. Waiting means a turn is
-due on an offline Machine; a Task that asked a person reads Idle. The Filter menu narrows by
-Captain, Machine, Model and Status, and the groups follow it. Captains are not listed here; they
-live in the sidebar. A person can archive or unarchive a Task from a row's menu;
-Tasks start from Home. "Copy reference" escapes brackets in the title, so `[Bug] Crash` still
-pastes as one `task://` link. Nothing paints until the list answers.
+The Tasks page has three tabs: **My tasks** (Tasks you follow), **All tasks**, and **Archived**,
+newest first. The tab lives in the URL. My tasks and All tasks group rows by activity in the order
+Working, Waiting, Idle, Failed. Waiting means a turn is due on an offline Machine; a Task that
+asked a person reads Idle. A row shows who started it, its Issue code or short id, the title, its
+Project and model, its Machine when the list spans several, and its age. The Filter menu narrows
+by Captain, Machine, Model, and Status. Nothing paints until the list answers.
 
 ## Following and unread
 
-A Task is unread only for its followers: whoever started it, the author of the origin message,
-anyone mentioned in it, and anyone who has posted in the Task. Anyone can follow or unfollow a
-Task by hand; following puts a Task in My tasks, and unfollowing takes it out. An unread Task shows its unread state on a follower's sidebar row the way an unread
-Channel does, and counts toward the desktop dock badge. For everyone else a Task is a quiet
-sidebar row.
+A Task is unread only for its followers: whoever started it, the origin message's author, anyone
+mentioned in it, and anyone who posted in it. Anyone can follow or unfollow by hand. An unread
+Task marks the follower's sidebar row and counts toward the desktop dock badge. For everyone else
+it is a quiet row.
 
 ## iPhone
 
-iPhone opens a Task as a chat with a small attached-work header, and Channels show the Task
-previews. Its Tasks tab lists My tasks, All tasks, and Archived, grouped by activity.
-
-The **My Tasks** widget puts My tasks on the iPhone Home Screen and Lock Screen: one line per
-Task with its Captain's face, the ones that need you first, and a tap opens the Task. It shows
-what the app last saw, so it catches up when Haus next runs
-([iPhone widgets](../../specs/ios-widgets.md)).
+The iPhone opens a Task as a chat with a small attached-work header, and Channels show Task
+previews. Its Tasks tab lists My tasks, All tasks, and Archived. The **My Tasks** widget shows
+followed Tasks on the Home Screen and Lock Screen, the ones that need you first, as of the app's
+last run ([iPhone widgets](../../specs/ios-widgets.md)).

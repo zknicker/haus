@@ -1,7 +1,8 @@
 ---
-summary: Server Agent contracts, Computer execution reports, turn and delivery observability, and managed Agent API routing.
+summary: Server Agent contracts, the runner's model catalog, turn and delivery observability, execution journals and outlines, and the managed Agent API routes (inbox, claims, Tasks, reminders, Agent creation).
 read_when:
-  - changing Agent CRUD, execution configuration, Computer reports, or managed Agent routes
+  - changing Agent CRUD, execution configuration, the model catalog, or managed Agent routes
+  - changing execution journals, outlines, or `agent.executionJournal`
   - reading Agent turn records or the delivery ledger
   - changing the Agent inbox list, `message read --unread`, or the Agent read position
   - changing an Agent's conversation style, signature emoji, or self-profile update
@@ -11,32 +12,22 @@ read_when:
   - changing Agent homes (`agent.setHome`, creation's home Project) or the channel info routes
   - changing an Agent's Machine (`agent.machine`, `agent.setMachine`) or removing a Device's Captains
   - changing the Agent Task routes (`/api/agent/tasks/*`) or claim routes
-  - changing the per-model effort and feature lists a Computer reports
+  - changing the per-model effort list the runner reports
 ---
 
 # Agents API
 
-Server owns each Agent's identity, Server membership, Computer assignment, desired execution
-configuration (runtime, model, and reasoning effort), lifecycle state, Chat participation, and bounded turn summaries. Computer owns the
-Agent's workspace, skills, queue, session process, execution runtime, model access, and effective
-execution state. Each Computer report carries the applied runtime, model, and reasoning effort;
-Server keeps that effective snapshot separate from the operator's desired configuration.
+The Server owns each Agent's identity, membership, Machine, desired execution configuration
+(runtime, model, reasoning effort, and model connection), lifecycle, Chat participation, and
+bounded turn summaries. The runner runs every turn; the Machine holds the Agent's workspace and
+runs its tools. Schemas live in `packages/haus-api/src/agent.ts`, and the App uses the Server
+`agent` tRPC router.
 
-The App uses the Server `agent` tRPC router for Agent reads and mutations. Server validates that
-runtime and model references came from the assigned Computer's reported inventory. Changes can be
-recorded while Computer is offline and are applied after reconnect; Computer reports degraded state
-instead of silently substituting another runtime or model.
-
-Each Agent projection includes `hausAgent`: the release's `currentVersion`, the Computer-reported
-`appliedVersion` and `appliedAt`, and `status` (`pending`, `current`, or `failed`). Computer carries
-the applied version receipt in a separate additive snapshot frame, so an older Server can safely
-ignore it and an older Computer simply leaves the new Server pending. Each snapshot replaces that
-Computer's prior receipts; an omitted assigned Agent returns to pending instead of remaining
-incorrectly current. Server derives **current**
-only from an exact version match, so a newer Server deployment cannot claim that an older Computer
-or an idle Agent has applied the release. A Computer reconnect clears the Server projection until
-that connection reports its durable receipt, preventing a rollback to an older Computer from
-leaving a stale Current label.
+`agent.configure` accepts only a runtime and model the runner's model catalog offers
+(`apps/server/src/server-agents/agent-model-catalog.ts`), and never substitutes another. The
+`effective*` fields record the configuration the last dispatched run was frozen onto
+(`record-agent-effective-state.ts`), so a change made during a run reads as pending until the next
+run starts.
 
 Each Agent projection also carries `wakePause`, null unless the Server has paused automatic wakes
 after repeated failures. A pause reports `failureCount` (counted failures in a row),
@@ -48,11 +39,10 @@ session reset, or runtime/model change lifts it. See
 
 When runtime, model, or reasoning effort changes during an active turn, Server preserves that turn's
 frozen configuration through settlement, then applies the latest saved configuration before the
-next turn starts. Runtime or model changes rotate the Agent session; effort-only changes preserve
-the generation and conversation except for Grok Build, whose ACP adapter includes effort in its
-resume compatibility identity and requires rotation. Computer stops a parked native process when its applied effort
-differs (or is unknown), then resumes its saved session with a newly configured adapter. The new
-effort remains fixed throughout that turn, including tool continuations.
+next turn starts. Runtime or model changes rotate the Agent session; an effort-only change keeps the
+session unless `reasoningChangeResetsSession` (`packages/haus-api/src/agent-execution.ts`) says the
+runtime needs a rotation. The new effort stays fixed for the whole turn, tool continuations
+included.
 
 ## Color
 
@@ -63,11 +53,9 @@ validated by `agentColorSchema`):
   (`{serverId, agentId, color}`); null returns it to derived. Only Captains take one; a new Agent
   starts null, and a Task agent stays null.
 - `avatarColor`: the preset nearest the avatar's dominant colour, written by the Server whenever
-  the Agent's avatar is set, generated, or cleared (`apps/server/src/avatars/avatar-color.ts`).
-  Bun's image codec samples the avatar at 32×32; opaque pixels that are neither near-white,
-  near-black nor low-chroma vote for the preset nearest their OKLab hue, weighted by chroma. It is
-  null without an avatar or when too little of the avatar is coloured. An avatar upload whose bytes
-  do not decode is refused as `media_type`.
+  the Agent's avatar is set, generated, or cleared (`apps/server/src/avatars/avatar-color.ts`). It
+  is null without an avatar or when too little of the avatar is coloured. An avatar upload whose
+  bytes do not decode is refused as `media_type`.
 
 The App shows `color`, then `avatarColor`, then a stable preset hashed from the Agent id
 (`resolveAgentColor` in `apps/website/src/features/agents/agent-color.ts`), so iOS and web agree
@@ -103,8 +91,8 @@ change, as with pins.
 
 ## Description, Conversation Style, And Signature Emoji
 
-Every description write — `agent.create`, `agent.updateProfile`, `haus agent create`,
-`haus agent update`, and `haus profile update` — is capped at 280 characters after trimming
+Every description write (`agent.create`, `agent.updateProfile`, `haus agent create`,
+`haus agent update`, and `haus profile update`) is capped at 280 characters after trimming
 (`AGENT_DESCRIPTION_MAX_LENGTH`). The Agent routes refuse a longer one with `INVALID_ARG` and a
 message that names the limit and points longer context at the standing brief. Reads keep the
 500-character stored bound, so descriptions written before the cap still load and can be
@@ -129,7 +117,7 @@ Neither field appears in the `Agent` projection, rosters, envelopes, `agent-conf
 another Agent's profile view. The own-profile read also carries `projectKey`, the home Project's
 key, from which the runner reads `projects/<key>/AGENTS.md` as a rule layer.
 
-They reach the assigned Computer only on the `start` frame, as `agentConversationStyle` and
+They leave the Server only with a run's start, as `agentConversationStyle` and
 `agentSignatureEmoji`. The prompt renders the house `## Personality` right after `## Who you are`,
 then `## Conversation style` when one is set, and names the signature emoji in the pickup rule.
 
@@ -151,16 +139,8 @@ quiet, not evidence of a lost run.
 
 `trigger` names the inbox work the Server chose when it dispatched the run, recorded
 once at dispatch in `agent_run_triggers` so it survives a failed run requeueing its
-rows: `{ kind: 'message', author: 'human' | 'agent', chatId, messageId, preview }`,
-`{ kind: 'claim', chatId, messageId, preview }` (the claim's message), or
-`{ kind: 'reminder' | 'trigger' | 'pull_request' | 'onboarding' | 'greeting', chatId }` (`greeting`
-is a new Agent's one-time `#all` wake when it led the run alone; `onboarding` is a past turn of
-the retired Server onboarding flow that nothing writes anymore), or one of the chatless
-sources, whose runs need no Chat visibility to read:
-
-- `{ kind: 'subagent' }`: a wake for background work the Agent started that finished or stopped
-  ([runtime drivers](../../specs/runtime-drivers.md#background-work)).
-- `{ kind: 'task', taskId, key, title, more? }`: a board Task assigned to the Agent.
+rows. Its kinds are `agentTurnTriggerSchema` in `packages/haus-api/src/agent-turn-trigger.ts`.
+Chatless kinds (`subagent`, `issue`, `memory_tidy`) need no Chat visibility to read.
 
 `preview` quotes the waking message so a turn row is titled from the same read:
 `{ content, attachmentCount }`, where `content` is the head of the message's raw
@@ -190,11 +170,6 @@ ids naming no Agent simply match nothing. `limit` is 1–50 (default 30). It ret
 `{ turns, nextBefore }`, where `nextBefore` is the `{ startedAt, runId }` keyset cursor
 for the next page, or null at the end. Like `agent.turns`, each page is one joined query.
 
-A turn's `startedAt` is the run's first launch. When the Server resends an accepted
-run after the Computer restarts, the relaunch resumes a Computer-local turn ledger
-(`runtime/turns/<runId>.json`) holding that first start and every operation total the
-lost launch settled, so the summary spans the whole run rather than its tail.
-
 `agent.deliveries` returns that Agent's delivery ledger, newest first by
 `createdAt`, with `limit` between 1 and 100 (default 50). Each record carries
 `chatId`, `source`, `workId`, `messageId`, `state` (`queued`,
@@ -207,9 +182,9 @@ settlement rather than deleted, so
 `turnId` is the run that consumed the row; it stays null when the seen cursor
 subsumed the row instead of a turn settling it.
 
-Managed Agent commands use `/api/agent/*`. The injected `haus` wrapper calls a per-launch
-Computer loopback proxy. Computer serves eligible inbox reads locally or forwards the request with
-the scoped runner credential. The Agent process never receives a Server-valid credential.
+Managed Agent commands use `/api/agent/*`. The `haus` CLI calls the runner's per-run loopback
+proxy (`apps/runner/src/haus/haus-proxy.ts`) with a one-call token, and the proxy forwards with the
+run's credential. The Agent's commands never hold a Server-valid credential.
 
 A DM is between one human and one Agent, so an Agent-authored `dm:@<handle>` resolves only against
 human Server members. `dm:@<agent-handle>` is `404 INVALID_TARGET`. Agents address each other in the
@@ -326,8 +301,8 @@ Every claim projection carries `origin`, which says how the row came to exist:
 
 The hosted claim wire shape adds two derived fields on top of that. `tier` is `background` or
 `tracked`: a background claim is a `claimed` claim in `in_progress` or `done` whose status never
-left that pair — review, closure, or a reopen stamps it tracked for good — and whose claiming run
-has not settled leaving the work open — an Agent's own orchestration lock, excluded from
+left that pair (review, closure, or a reopen stamps it tracked for good) and whose claiming run
+has not settled leaving the work open. It is an Agent's own orchestration lock, excluded from
 `claim.list` by default. Everything else is `tracked`. `live` is true while the assignee Agent's
 in-flight run holds that claim's message; a run beginning and a run settling both emit
 `claim.updated`, so it is never polled. Both are computed per read and neither is a stored claim
@@ -338,48 +313,20 @@ A claim runs in one transaction and answers `200` with one `results` row per req
 work), or `refused` with a `reason`. Only the holder decides a claim: a status edit since the Agent
 last read the claim never refuses it. Every granted claim commits and emits its `claim.updated`
 event together, so a refusal on one claim never strands another. A row
-refused because someone else holds the claim also carries a **`claimConflict`** object:
+refused because someone else holds the claim also carries a `claimConflict` object
+(`claimConflictSchema` in `packages/haus-api`) naming the holder, status, and blocked actions.
 
-```json
-{
-  "number": 4,
-  "outcome": "refused",
-  "reason": "That claim is already owned by another assignee.",
-  "claim": { "number": 4, "status": "in_progress" },
-  "claimConflict": {
-    "kind": "claim_conflict",
-    "conflictScope": "implementation_execution",
-    "blockedActions": ["start_conflicting_execution"],
-    "unblockedActionExamples": ["…"],
-    "currentAssignee": { "type": "agent", "name": "sage" },
-    "status": "in_progress",
-    "claimedAt": "2026-09-08T17:04:11.000Z",
-    "observedAt": "2026-09-08T17:09:52.000Z"
-  }
-}
-```
-
-`blockedActions` is an authoritative closed set — an action absent from it is not blocked by this
-conflict, though it remains subject to its own authority and policy — while
-`unblockedActionExamples` (`apps/server/src/claims/claim-conflict.ts`) is illustrative and never a
-permission table. `observedAt` is a snapshot,
-not a standing ruling. `packages/haus-api` owns the schema (`claimConflictSchema`) and the
-rendering copy: `claimConflictBlockedActionCopy` maps each blocked action id to its prose, and
-`CLAIM_CONFLICT_ROUTING_NOTE` is the closing sentence the CLI prints — a claim conflict is a
+`blockedActions` is an authoritative closed set: an action absent from it is not blocked by this
+conflict, though it remains subject to its own authority and policy. `unblockedActionExamples`
+(`apps/server/src/claims/claim-conflict.ts`) is illustrative and never a permission table.
+`observedAt` is a snapshot, not a standing ruling. `packages/haus-api` owns the rendering copy, and
+`CLAIM_CONFLICT_ROUTING_NOTE` is the closing sentence the CLI prints: a claim conflict is a
 concurrency lock, not a ruling on who owns or leads the lane, and a misroute is corrected in the
 original conversation. Haus has no reassignment-request command, so no clause names one.
 `haus claim` prints every row, with each granted claim's inline-reply command and each
-refusal's holder or reason:
-
-```
-Claim results (1 claimed, 1 refused):
-#3 (msg:b0Q8lLWk): claimed · inline reply --target "#all" --reply-to b0Q8lLWk
-#4 (msg:c1R9mMXl): refused — held by @sage
-```
-
-It exits non-zero only when no row was granted. A lone refused claim with a `claimConflict`
-renders the structured block in place of the generic error line —
-`packages/agent-cli/src/agent-claim-conflict.ts` is the only place that prose is composed —
+refusal's holder or reason. It exits non-zero only when no row was granted. A lone refused claim
+with a `claimConflict` renders the structured block in place of the generic error line
+(`packages/agent-cli/src/agent-claim-conflict.ts` is the only place that prose is composed),
 and a batch refusal repeats one line per refused claim. A granted row names the inline reply to
 the claim's message as a fact of the claim; the receipt carries no routing advice. Where posts
 are seen is taught once by the Manual `replies` topic (ADR 0029).
@@ -393,10 +340,6 @@ Both answer `{ claim }`, never change status, and clear the claim stamp. Claims 
 a human handle, like a missing or retired one or another Agent's in a DM, answers one uniform `409 TASK_CONFLICT` "not assignable in this chat", and a stale
 `expectedRevision` answers `409` naming both revisions. Assigning another Agent delivers the same
 `claim_assignment` inbox item an App assignment does.
-
-The managed CLI ships inside Computer, so these claim, list, and Agent-only assignee shapes require
-Computer protocol 25: an older Computer reports `update-required` and runs no Agent turns instead of failing to parse
-a claim or list response.
 
 ### Task routes
 
@@ -492,8 +435,8 @@ the route creates lives in its creator's home Project, and the route refuses whe
 an open Project. The Server resolves the
 request's conversation from the scoped runner, verifies the Agent's current Chat view, derives an
 available handle under the Server row lock, and creates the Agent in its home atomically.
-It writes no Message or inbox delivery. Runtime, model, reasoning effort, and Computer
-are inherited from the caller and revalidated against the Computer's inventory. The receipt carries
+It writes no Message or inbox delivery. Runtime, model, reasoning effort, and Machine
+are inherited from the caller and revalidated against the runner's model catalog. The receipt carries
 the confirmed Agent identity, home Project key, execution configuration, avatar outcome, and retry status.
 The CLI receipt says the new Agent introduces itself in `#all` on its first turn and tells the
 creator to answer the human in the requesting conversation rather than post an introduction.
@@ -507,8 +450,8 @@ The nonce is the idempotency key, and the Agent CLI derives it from the request 
 one: a SHA-256 over the calling Agent, target, display name, description, avatar
 concept, brief, and Project key. Re-issuing the identical command therefore
 replays the original creation instead of creating a second Agent, and changing any field asks for a
-different Agent and gets one. On a request that never got an answer — a timeout or a dropped
-connection, never an answered refusal — the CLI retries once on that same nonce.
+different Agent and gets one. On a request that never got an answer (a timeout or a dropped
+connection, never an answered refusal), the CLI retries once on that same nonce.
 
 The same `(Server, creating Agent, nonce)` with identical values returns the original
 receipt; reusing that nonce for different values returns `AGENT_CREATE_IDEMPOTENCY_CONFLICT`. The
@@ -526,11 +469,11 @@ is the Server-scoped alias that mentions, targets, and history all key on.
 Creation nonces and request hashes live on `agents`; announcements are not retry anchors.
 A request that changes any creation input under an existing nonce is refused before avatar generation.
 Creation emits `server.updated{scope:'agent'}`, `project.updated` and channel lifecycle events for the home, and
-`chat.lifecycle{action:'created'}` for the owner DM it opens, never `message.created`. Historical `agent-created` bodies remain readable; new introductions are ordinary text.
+`chat.lifecycle{action:'created'}` for the owner DM it opens, never `message.created`.
 Creating an Agent wakes only the new Agent, once: both creation paths queue one bodiless,
-noticeless `greeting` inbox attention in `#all` (identity `greeting:<agentId>`) and dispatch after
-`agent-configure`. The run that carries it sets the start frame's `greets: true`, and the Computer
-adds the one-time `#all` greeting to that run's prompt, warm or cold. Nothing DMs it.
+noticeless `greeting` inbox attention in `#all` (identity `greeting:<agentId>`). The run that
+carries it sets the start frame's `greets: true`, and the runner adds the one-time `#all` greeting
+to that run's prompt. Nothing DMs it.
 
 ### Asking a human
 
@@ -544,75 +487,52 @@ reply wakes it through ordinary delivery
 
 ### Model capabilities
 
-Computer protocol 23 adds per-model `reasoningEfforts` and `defaultReasoningEffort` to inventory and supports `default`,
-`low`, `medium`, `high`, `xhigh`, and `max`. Computer maintains the capability list beside its
-model inventory; each runtime's CLI defines its accepted vocabulary, but none provides a
-per-model discovery API. Claude Haiku has only `default`. Inventories predating this
-field retain the original low/medium/high contract. Server validates explicit creation and
-configuration choices against the assigned Computer's report. Configurable models report a concrete
-default (currently Haus's Medium), which the App selects when a prior choice is unsupported.
-`default` is reserved for models without an effort control, shown as Not configurable; it omits
-the effort setting at the adapter boundary. An applied value records the requested policy, not measured thinking.
-
-Computer protocol 28 adds per-model `features`: the core abilities an Agent gets on that model as
-Haus launches its runtime, from `subagents` and `image-generation`. Computer declares them beside
-the effort list in `apps/computer/src/inventory.ts`, following the harness settings: Claude Code
-has sub-agents; Codex and Grok Build keep native image generation with sub-agents switched off.
-Codex image generation needs a paid ChatGPT plan and drops silently otherwise.
-Web search is not a reported feature. An absent list means an older Computer, not "none". The
-App shows these facts in the Agent model picker and Settings -> Models.
+The runner reports its model catalog in its `runner-inventory` frame
+(`apps/runner/src/model-catalog.ts`): the curated runtimes and models, each model's context window,
+and its reasoning efforts (`low` through `max`) as Pi's model metadata gives them. A model with no
+effort levels takes `default`, shown as Not configurable, and the effort setting is omitted for it.
+Creation and `agent.configure` are checked against that catalog. An applied effort records the
+requested policy, not measured thinking.
 
 The Agent profile is the human's canonical edit surface. `agent.update`, `agent.configure`, and
 the avatar mutations on the Server `agent` tRPC router remain the Owner/Admin path for every field,
 including runtime, model, and reasoning effort, which no Agent-facing route exposes.
 
 Each settled turn summary includes its runtime and model plus normalized input,
-output, cache-read, and cache-write counts when the runtime reports them. Server
-persists those bounded counters for usage aggregation; raw usage payloads and
-execution traces remain Computer-local. A failed summary may also carry
-`failureCode`, the stable cause (for example `compaction-failed` or
+output, cache-read, and cache-write counts when the provider reports them. The Server
+persists those bounded counters for usage aggregation; raw usage payloads stay with the runner. A
+failed summary may also carry `failureCode`, the stable cause (for example `compaction-failed` or
 `turn-stalled`) that Server policy and App copy use instead of error text, and
-`failureFingerprint`, a 16-hex hash the Computer computes from the normalized raw
-error so the Server can tell the same failure repeating without receiving it.
+`failureFingerprint`, a 16-hex hash of the normalized raw error, so the Server can tell the same
+failure repeating without receiving it.
 
 Wire schemas live in `packages/haus-api`; Server handlers live in `apps/server/src/agent-api/`
-and `apps/server/src/haus-api/agent/`; Computer proxy and launch behavior live in
-`apps/computer/src/`.
+and `apps/server/src/haus-api/agent/`; turn execution lives in `apps/runner/src/`.
 
 Hosted Agent execution detail is a separate, explicit `agent.executionJournal` query. It accepts
-one `serverId`, `agentId`, and `runId`; Server authorizes only Owners/Admins and answers from the
-journal the Agent's Computer, or the runner for a runner run, synced
+one `serverId`, `agentId`, and `runId`; the Server authorizes only Owners/Admins and answers from
+the journal the runner synced
 ([ADR 0048](../adr/0048-execution-journals-sync-to-the-server.md)): `{ status: 'available',
 agentId, runId, journal }`, or `{ status: 'missing', agentId, runId }` when nothing is stored yet
-or the run is past the 30-day retention. The Server never asks a Computer for evidence, so the
-answer does not depend on the Computer being online. Ordinary members never receive it.
+or the run is past the 30-day retention. Ordinary members never receive it.
 
-An available journal carries `runId`, `status`, timestamps, a `tools` array (tool-call id, observed
-identity, input, `output`, `error`, `preliminary`, `final`, interruptions, and timings), and an
-optional `reasoning` array of `{ id, startedAt, endedAt?, text, truncated? }` blocks capped at
-64,000 characters each and 1,000 blocks per turn. A tool a runtime sub-agent made carries
-`parentToolCallId`, the delegating tool call it ran under. That delegating tool carries an optional
-`subagent` record: `{ label, subagentType?, status, startedAt, endedAt?, latestAction?, usage?,
-failedToolCount? }`,
-where `label` and `latestAction` are at most 128 characters, `status` is `running`, `completed`,
-`failed`, or `interrupted`, `usage` is `{ totalTokens, toolUses, durationMs }`, and
-`failedToolCount` counts the sub-agent's own failed calls so a sub-agent that completed
-with failures can read as a warning. Sub-agent token
-totals live only here; they are not yet part of turn token usage or daily usage. Reasoning exists only in this response. Every
-other string leaf the journal carries is capped at 256,000 characters and ends with
-`…[truncated N more characters]` when clipped, so one oversized tool output cannot dominate the
-response.
+The journal's shape is `packages/haus-api/src/agent-execution-journal-document.ts`: tools with
+their inputs, outputs, errors, and timings, optional reasoning blocks (64,000 characters each,
+1,000 per turn), and a `subagent` record on each delegating tool call, whose children carry its
+`parentToolCallId`. Sub-agent token totals live only here; they are not part of turn or daily
+usage. Reasoning exists only in this response. Every other string leaf is capped at 256,000
+characters and ends with `…[truncated N more characters]` when clipped, so one oversized tool
+output cannot dominate the response.
 
-Computer shapes each record as it uploads it; the file on disk stays raw. It redacts known
+The runner shapes each record as it uploads it; the file on disk stays raw. It redacts known
 secret values, token shapes, credentials, and secret-named keys first (see
 [Agent Activity](../../specs/agent-activity.md#computer-projection-and-execution-journal)). Paths
 under the Agent workspace read workspace-relative (the workspace itself reads
 `<workspace>`) and paths under the Agent home read `~/…`, in tool inputs, outputs,
 errors, sub-agent progress lines, and reasoning, so host usernames and Server and Agent
 ids never reach the App. A failed tool carries `failure: { message, exitCode? }` beside
-its raw `error`: Codex's `{ formatted_output, exit_code }`, Claude's
-`<tool_use_error>…</tool_use_error>` wrapper, an `Exit code N` first line, and the
-Computer's own codes (`missing_result`, `stream_failed`) all normalize there. A failed
+its raw `error`, normalized from each harness's error shape and the runner's own codes
+(`missing_result`, `stream_failed`). A failed
 turn carries the same `failure` with the first line of its terminal error, so a turn that
 failed before any tool ran still says why. Raw provider error text stays out of the
 Server turn record; only `failureKind` crosses there.
@@ -620,26 +540,21 @@ Server turn record; only `failureKind` crosses there.
 `agent.executionOutlines` is the batched, compact companion: one `serverId` and `agentId`, and
 1–50 distinct `runIds`, under the same Owner/Admin authorization. Server answers every run from
 its store, in request order, each as `{ status: 'available', runId, outline }` or
-`{ status: 'missing', runId }`. The Computer computes a run's outline when the run settles (or when
-it resends the run whole) and uploads it with the run's last frame. An outline is `{ runId, status, startedAt, durationMs, steps, omittedSteps? }`:
-each step is `{ id, kind, label, depth, parentId?, startOffsetMs, durationMs?, status, subagent?, toolKind? }`
-with `kind` one of `tool`, `bookkeeping`, `reasoning`, or `subagent`, `subagent` as
-`{ label, failedToolCount }`, and offsets from the outline's `startedAt`, its earliest evidence.
-Exactly the `tool` steps carry `toolKind`, the call kind `readExecutionToolKind` in
-`@haus/api` reads from the tool's wire name (`shell`, `file-read`, `web`, `image`, `mcp`,
-`generic`, …). The App's turn trace classifies a read journal with the same function, so an unread
-turn's overview colors its calls with the same kind palette a read trace uses.
+`{ status: 'missing', runId }`. The runner computes a run's outline when the run settles (or when
+it resends the run whole) and uploads it with the run's last frame. The outline's shape is
+`packages/haus-api/src/agent-execution-outline.ts`. Each `tool` step carries `toolKind` from
+`readExecutionToolKind`, and the App's turn trace classifies a read journal with the same
+function, so an unread turn's overview colors its calls with the same palette a read trace uses.
 Labels are the scrubbed action descriptions used for thoughts (ADR 0036), at most 96
 characters; a shell call's label stops before any heredoc. An outline never carries tool inputs
 or outputs, errors, reports, reasoning text, message bodies, or images. It keeps at most 200
 steps, top-level first, and counts the rest in `omittedSteps`.
 
-On the Computer a running turn writes an append-only `<runId>.ndjson` log and a settled one a
-consolidated `<runId>.json` snapshot under the Agent's `runtime/execution-journal/` directory; a
-`<runId>.uploaded` marker beside them records that the Server stored the settled run. The upload
-frames (`agent-execution-journal-records`) and acks (`agent-execution-journal-ack`) are defined in
-`packages/haus-api/src/agent-execution-journal-upload.ts`.
+On the runner a running turn writes an append-only `<runId>.ndjson` log and a settled one a
+consolidated `<runId>.json` snapshot; a `<runId>.uploaded` marker beside them records that the
+Server stored the settled run (`apps/runner/src/journal/execution-journal/`). The upload frames
+and acks are defined in `packages/haus-api/src/agent-execution-journal-upload.ts`.
 
-Computer flushes ongoing reasoning at most every 250 ms as deltas arrive, in addition to block,
+The runner flushes ongoing reasoning at most every 250 ms as deltas arrive, in addition to block,
 tool, and turn boundaries, and each flush uploads. An authorized open activity view can therefore
 inspect reasoning before the first tool call or completed reasoning block.

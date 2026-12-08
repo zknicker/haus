@@ -1,9 +1,9 @@
 ---
-summary: "Files, the Server-wide shared files (wire name: artifacts), with immutable revisions, explicit publication, and bounded Computer caching."
+summary: "Files, the Server-wide shared files (wire name: artifacts): the Agent actions, Drive pushes and Task writes, revisions and retention, thumbnails, public links, zip downloads, `haus drive`, and R2 storage."
 read_when:
   - "changing Files (the shared artifact library), media or text previews, or revision viewer"
   - "changing shared artifact APIs, revision storage, `haus drive`, or Agent file sharing"
-  - "changing shared file caching or R2 authorization"
+  - "changing R2 authorization or storage limits"
   - "changing shared artifact paths, folders, or compare-and-set writes (see specs/artifact-drive.md)"
   - "changing Drive areas, revision attribution, the change counter, pushes, merges, kept-both conflict copies, citations by revision, or the Drive page (see specs/artifact-drive.md)"
   - "changing the drive/ folder on a machine, turn-start pull, or the push after a turn (see specs/drive-folder.md)"
@@ -66,10 +66,10 @@ Path routes beside the actions: `GET /api/agent/artifacts` lists a folder (`pref
 resolves one file, and `POST /api/agent/artifacts/move` moves a file or folder (`from`, `to`,
 optional `base_revision_id` for a file).
 
-The native `artifact` tRPC router supplies App reads, moves, deletion, their batches (`moveMany`, `deleteMany`), and zip links (`zip`, below). Computer uses the scoped native
-Agent artifact HTTP routes for authenticated download resolution. All routes call the same product
-logic; no Raft source code is included. Comments, GitHub publishing, and JSON/base64 publication
-are outside this MVP. Public links are opt-in per file (below).
+The native `artifact` tRPC router supplies App reads, moves, deletion, their batches (`moveMany`,
+`deleteMany`), and zip links (`zip`, below). The Agent HTTP routes and the App router call the same
+product logic. Comments, GitHub publishing, and JSON/base64 publication do not exist. Public links
+are opt-in per file (below).
 
 Artifact metadata carries `creator`, exactly one of `{ type: 'agent', agent_id }` or
 `{ type: 'user', user_id }`: whoever created the artifact identity, not the author of later
@@ -315,7 +315,7 @@ links answer a plain-text 404.
 Captains edit shared files in their `drive/` folder with native file commands (`ls`, `cat`, `rg`,
 edits, `mv`, `rm`). The Computer pulls the folder when a turn starts and pushes it after the turn
 ([Drive folder](../../specs/drive-folder.md)). A Task has no folder and reads with `haus drive view`.
-`haus drive` keeps the read commands. `view` prints a text file, or saves any file with
+`haus drive` holds the read commands, plus `write` for a Task (above). `view` prints a text file, or saves any file with
 `--output` (on the Agent's machine, when the runner runs it); `versions` and `share` print JSON.
 
 ```
@@ -332,13 +332,10 @@ print bytes that are not UTF-8 text. `versions` pages the retained revisions.
 `share` prints `{ artifact_id, url }` (`POST /api/agent/artifacts/:id/public-link`); `--disable`
 prints `{ artifact_id, disabled: true }` (`…/public-link/disable`).
 
-`haus files pull` and `push`, their `.haus-artifacts.json` manifests and `.haus-theirs` copies,
-and `haus files list`, `mv`, and `delete` are gone: the `drive/` folder replaces them.
-
 The managed prompt's Drive family entry points at the `drive/` folder and the `drive` Manual
 topic. The topic carries when to share versus attach or use a workbench `page` fence, the three
 areas and who writes them, the conflict copy and `drive-refused/` outcomes, citing a file with
-`[label](drive://<path>)`, and the three `haus drive` commands.
+`[label](drive://<path>)`, and the `haus drive` commands.
 
 Lists have 50 entries per offset page. Every path sits in a Drive area (`haus/`, `projects/<key>/`,
 `agents/<handle>/`); any other path is `INVALID_PATH`, and the area prefix is stored in its canonical
@@ -383,12 +380,8 @@ the cap is a product guard, not a cost limit). Production uploads are
 limited to 100 MB to match Cloudflare ingress for haus.chat. Larger uploads require direct or chunked transfer before
 promising the full 256 MiB through the Tunnel.
 
-`view` returns a read-only local path pinned for the current turn. The Computer's shared cache lives
-outside workspaces, isolates Server namespaces, verifies size and SHA-256, reuses revisions, and
-evicts unused files to stay within 2 GiB. Every resolve checks current Server access, including cache
-hits. `--output` explicitly creates a writable personal copy. Cached paths are temporary and must
-not be modified. Issued signed download links expire after five minutes; deletion or membership
-loss cannot retract bytes or links already delivered.
+Issued signed download links expire after five minutes; deletion or membership loss cannot retract
+bytes or links already delivered.
 
 ## Provisioning
 
@@ -406,4 +399,3 @@ e2e leave storage off; e2e seeds Files rows and intercepts the publish route and
 `artifact` responses, so it needs no gateway.
 
 Without storage configuration, metadata reads remain available and file transfer fails explicitly.
-See [workspace capacity and migration](../../specs/workspace.md) for Computer-local storage.

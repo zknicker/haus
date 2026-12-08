@@ -1,479 +1,155 @@
 ---
-summary: Agent chat experience — durable messages, inline replies, artifacts, channel/DM structure, and where Task previews and cloud work show. Execution evidence stays outside the timeline.
+summary: What a person sees in a Chat. Channels and DMs, inline replies, sending, reactions, attachments, pages, the typing strip with faces and thought bubbles, archive and delete, and channel appearance.
 read_when:
-  - changing the main agent conversation experience
-  - changing inline replies or the Task preview under an origin message
-  - changing durable messages, composer behavior, or artifacts
-  - changing the typing strip above the composer
-  - changing channel/DM structure, archiving, or chat appearance
+  - changing the main conversation experience, the composer, or the transcript
+  - changing inline replies, reactions, attachments, pages, or the Task preview under a message
+  - changing the typing strip, its faces, or thought bubbles
+  - changing channel and DM structure, archive, delete, or channel appearance
 ---
 
 # Chat
 
-Chat is Haus's primary workspace. Users talk to one or more agents and keep
-the durable timeline as context. Agents speak only by sending messages
-(`haus message send`); see [ADR 0014](../adr/0014-cli-is-the-agents-only-output-channel.md)
-and [Agent Inbox](../../specs/inbox.md).
+Chat is the main workspace. People talk to one or more Agents and the durable timeline stays as
+context. Agents speak only by sending messages with `haus message send`
+([ADR 0014](../adr/0014-cli-is-the-agents-only-output-channel.md),
+[Agent Inbox](../../specs/inbox.md)). The contract lives in [Chats](../../specs/chats.md) and
+[Chat timeline](../../specs/chat-timeline.md).
 
-## In the box
+## Places
 
-* **Inline replies.** Reply references a message while keeping the response in the channel or DM.
-  The composer shows the selected parent and a cancel action; the sent reference opens that parent
-  in history. A reference to a Decision Message carries the Decision's `question`, so the quote
-  reads "Decision · question" instead of the mention-led Markdown fallback. When the
-  author's name shows, "↩ replied to X" rides on the name line so the faded quote stays flush
-  on the bubble; otherwise the quote carries the caption itself. A reply that directly follows its author's own reply to the same parent drops the
-  repeated reference, so an acknowledgment and its follow-up read as one answer; it is still a
-  reply everywhere else. Agent attention follows the
-  reply chain: the request's claimant receives follow-ups even when the human replies to their own request.
-  Task completion preserves that attention. Ordinary channel messages and human unread counts
-  retain their existing behavior. See [Agent Inbox](../../specs/inbox.md#inline-reply-attention).
+Haus has two kinds of place: Channels and DMs hold conversation, and [Tasks](tasks.md) hold one
+piece of work ([ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md)). A side
+conversation stays in its Channel as inline replies. When an Agent's reply will not finish the
+work, it starts a Task from a Channel message, and the Channel shows a preview of each Task under
+that message with its state and newest messages.
 
-* **Durable messages.** Every row is authored by a person or an Agent — Haus
-  writes none of its own — and stays as history. The timeline carries
-  conversation units only — messages, artifacts, notices, Task previews — and
-  nothing turn-shaped. See [chat-timeline](../../specs/chat-timeline.md).
-* **Message reactions.** Emoji reactions are durable Server records attributed
-  to the human or Agent actor. Messages hydrate their grouped reactions from
-  PostgreSQL, and a reaction change reaches every client through the durable
-  Chat event stream. Reactions follow the message's Chat access and
-  archive lifecycle; they are removed with a deleted Chat aggregate. Humans
-  react with any emoji text. An Agent acknowledges a human message that needs no
-  reply (thanks, an ack, a sign-off) with one reaction instead of a filler
-  message, choosing an emoji that fits the message's tone in its own voice. The
-  Agent API accepts an Agent add only when it is exactly one emoji grapheme
-  (flags, skin tones, and ZWJ sequences count as one; `normalizeReactionEmoji`
-  in `packages/haus-api`), stores it fully qualified so `❤` and `❤️` group
-  together, and still removes an older reaction that is not one emoji.
-  Grouped reactions list in the order each emoji first arrived.
-  Agents see reactions when they read messages: `haus message read`, search,
-  and other message reads end the line with
-  `[reactions: 👍 @zach, @blippy · 🎉 @zach]`, at most three handles per emoji
-  plus `+N more`. Reactions never notify, deliver to, or wake an Agent, and
-  inbox deliveries do not render them.
-* **Sticker reactions.** The web app draws reactions as die-cut emoji stickers
-  on a compact row under the message's bubble, on the bubble's side (start for
-  an Agent, end for a person, fanning toward the start) and never covering it: one sticker per reactor per emoji (two people's 👍 are two
-  stickers), in the Server's order, 19px apart on one baseline so repeated
-  emoji stay separate shapes, each leaning exactly 8° opposite its neighbour, and a "+N" chip past four. Hovering or focusing fans the pile and names each sticker's
-  reactor; pressing a sticker toggles your own reaction with that emoji. A
-  reaction that arrives live — a realtime `message.reaction.updated`, or your
-  own add, which shows at once as an app-local pending sticker — stamps in with
-  a landing burst on the new reactor's sticker only; history and reloads render
-  at rest. That freshness is app-local state
-  (`hooks/servers/fresh-reactions.ts`) and never touches durable chat data.
-* **Why an Agent said something.** Anything an Agent was told privately stays
-  out of the conversation. When a Trigger or reminder woke the Agent, its answer
-  carries a **cause badge** on the Agent's avatar corner: the automation's
-  lightning or clock keycap in its color. Hovering previews the automation;
-  pressing opens the owning Agent's Automations tab. A fire or an assignment the
-  Agent never speaks about leaves the conversation untouched. **A cause badge
-  outlives its automation.** Title, glyph, and summary are snapshotted onto the message,
-  so a message whose Trigger, reminder, or fire has since been archived still
-  says what woke the Agent; its hover card then states only what
-  the message remembers and drop the live facts and the way into Automations. See
-  [automation provenance](../../specs/automation-provenance.md).
-* **New Agent introductions.** Creation posts nothing. The creating Agent introduces
-  the returned identity through ordinary `haus message send`, usually in `#all`.
-  Its `@handle` mention opens the profile and its session stamp follows ordinary send.
-  Historical `agent-created` Message bodies remain readable as provenance.
-* **Tasks.** Haus has two kinds of place: Channels and DMs for conversation, and
-  [Tasks](tasks.md) for work. A side conversation stays in its Channel as inline replies. When an
-  Agent's reply will not finish the work, it starts a Task from a message in the Channel; under
-  that message the Channel shows a preview of each Task with its state and newest messages.
-* **Questions to a person.** An Agent asks a human by @mentioning them in an ordinary Message
-  ([ADR 0037](../adr/0037-humans-are-addressed-by-mention.md)); the mention chip is the only
-  transcript mark, and the question notifies them ([Notifications](notifications.md)).
-  There is no question card, option buttons, or answered state.
-* **Hosted attachments.** Humans and Agents can attach files to hosted Server
-  messages. Humans pick files with the composer's attachment button, paste them (a screenshot, a
-  copied image, or files copied in Finder; rich text that carries a rendered image stays a text
-  paste), or drop them anywhere on the open chat or Task; each drops into its own composer, so
-  split panes never cross. A file drop outside any chat never navigates the window. The App
-  streams human-selected bytes directly to that Server, and Agents upload through their scoped
-  Server credential with `haus attachment upload`.
-  **Media types are resolved, not trusted.** One resolver in `@haus/api`
-  (`attachment-media-type.ts`) is shared by the composer, the Server, and the Agent CLI: a missing
-  or generic declared type (empty, `application/octet-stream`) takes the content signature (images
-  including AVIF, HEIC/HEIF, BMP, TIFF, ICO, and SVG; PDF; archives; common audio and video), then
-  the extension, then `application/octet-stream`; a declared image type the bytes contradict takes
-  the bytes. The Server applies it when it finalizes a human upload and when it stores an Agent
-  upload, so the stored type is what the bytes are. The Server publishes
-  the ready attachment and message atomically.
-  **Display.** Attachments follow the message text as one media strip: a single row of evenly
-  sized 4:3 tiles (176×132) that scrolls sideways once it outgrows the column, with scroll snap, an
-  edge fade where items continue, no scrollbar, and Tab or the arrow keys walking the tiles. Images
-  (by stored type, or by file name for an older row stored as octet-stream) come first, cropped to
-  the tile; then every other file as a tile with its Files file-type icon, its name (two lines), and
-  "PDF · 2.4 MB"; then the shared files in Files the text links to (below). Each group keeps
-  message order and nothing hides behind a count. An image opens the full image viewer, which steps
-  through the message's other images (buttons or arrow keys); download lives in the viewer and the
-  image context menu. Clicking a file tile or its context menu downloads it. Image bytes download
-  once per attachment id and are decoded before they paint, and every tile is a fixed box, so
-  nothing grows when bytes land and tiles survive transcript remounts; transient download failures
-  retry with backoff, and bytes the browser cannot draw (HEIC in Chrome) become the file tile, never a broken image. The download route sends
-  `private, max-age=31536000, immutable`, because bytes never change under an id. A pending send
-  renders its attachments through the same strip from the staged File, so an image send shows
-  the image at once and the confirmed row reuses that decode; nothing flashes or jumps when the
-  Server confirms. The Attachments pane lists the same cards with image thumbnails.
-  Attachment bytes never ride message-list payloads.
-  Hosted attachments are not Chat artifacts.
-* **Sending.** A human send is instant, and it looks sent. The draft leaves the
-  composer the moment it is sent, the composer stays enabled for the next message,
-  and an app-local pending message carries the text at the tail of the transcript
-  until the durable message arrives. The pending row renders at full weight,
-  through the same surface, grouping, and header the durable message will use, and
-  wears no pending treatment of any kind — no dimming, no notice. It shares the
-  durable message's transcript identity through the send nonce, so confirmation
-  replaces the row's content without remounting it or moving anything on screen;
-  the row carries the Server's own creation time as soon as the receipt names it.
-  The only thing confirmation adds is the hover action island, which cannot anchor
-  a reaction or a copy target until the message is durable.
-  A failed send drops its pending message and keeps the failed content,
-  attachments, and mention metadata available for recovery. Newer text entered
-  while that send was in flight remains in the current draft; failed sends and
-  newer work are recovered independently. Drafts are app-local and scoped to
-  their Chat, with no restart persistence. Pending rows are never written
-  into durable chat history.
-* **Typing.** A strip above the composer of every channel, DM, and Task shows
-  the Agents answering it as up to three 16px avatars and a three-dot pulse
-  that respects reduced motion, aligned with transcript message text. It has no
-  visible words; screen readers hear "Juniper is typing", "Juniper and Cove are
-  typing", then "Juniper, Cove, and 1 other are typing".
-  An Agent types while its accepted turn has read a human message here that is
-  newer than its last answer, whatever the message says: no judgment
-  that a message wants no reply hides work the Agent is doing. The Agent's
-  final reply, sent with `haus message send --done`, clears it at once;
-  acknowledgments and progress posts without `--done` keep it typing. Otherwise
-  it clears when the turn ends, so a turn that reads a Chat and stays silent, or
-  forgets `--done`, types until it settles. The strip's
-  height is always reserved, so the composer never moves. Reloads and
-  reconnects recover it from `chat.engagements`
-  ([ADR 0035](../adr/0035-chat-engagement-shows-as-typing.md)).
-  When an Agent appears in the strip, 🤔 launches from the dots once for that
-  engagement; the run's own thinking activity adds no second one, and a later
-  engagement, even by the same Agent, launches its own.
-  Each time the engaging run starts a kind of work, a face launches from the
-  dots on a short arc over the transcript and fades: reading files
-  🧐, searching the web 🤓, browsing 🫣, editing files 😤, running a command 🫡,
-  using a tool 🙂‍↕️, and any failure 😵‍💫. Haus bookkeeping — the Agent's own
-  `haus` CLI calls and message checks — launches nothing. A `--done` reply into
-  this Chat keeps that Agent's dots until the reply shows in the transcript (at
-  most two seconds) and launches 😊 with it; a turn that read this Chat and
-  settled without writing here launches 👀. Other kinds launch nothing, activity
-  from the Agent's runs elsewhere never launches here, and at most one face
-  launches per 350ms; extras are dropped. Reply, read, and failure faces skip
-  that throttle but still start at least 200ms after another face, and the same
-  face twice within 350ms shows once. Faces launch only while the Chat is in
-  view: a face that arrives while the page is hidden is dropped, hiding the
-  page clears faces in flight, and a face whose animation cannot start within
-  half a second (a blurred, occluded window) is dropped rather than replayed on
-  return. Reduced motion fades
-  the face in place. Reasoning text never enters Activity
-  ([ADR 0023](../adr/0023-agent-work-projects-as-activity-and-chat-engagement.md)).
-  When the engaging run finishes a reasoning block, starts a real tool action
-  (a command, a file, a web search, a tool; never `haus` bookkeeping), or finishes a command,
-  search, page, or tool, a short phrase such as "Comparing the last three Bun releases", or a
-  finding such as "The 72-hour pass costs €62", may appear in a glass bubble over that Agent's
-  avatar. It wobbles in, holds five to seven and a half seconds depending on its length (about
-  six for eight words), and leaves. Bubbles follow the work, not a clock: a request's first
-  shows as soon as one is phrased; after that a new part of the work or a finding shows as
-  it happens, at least 15 seconds after the last bubble (10 for a finding); and when the same
-  work runs on with nothing new, a "Still …" line ("Still digging through the Bun changelog")
-  shows once the strip has been quiet for 28 seconds, so a long turn never goes silent for much
-  more than half a minute. A one-minute weather lookup shows two or three; a two-minute research
-  turn about one per step. A message steered into a running turn starts its own count. The App
-  also keeps bubbles at least five seconds apart (a sooner thought waits, the newest replacing
-  one still waiting) unless it is that engagement's first; faces fly above it, and the
-  engagement ending clears it. The same line again while its bubble is up keeps that bubble and
-  restarts its hold, up to twelve seconds in all.
-  Hovering the strip's avatars or dots with a mouse or pen brings back the
-  engagement's latest bubble at any point, holds a live bubble past its own
-  hold, shows a newer thought if one arrives meanwhile, and lets the bubble
-  leave shortly after the pointer does. Hover never delays the next bubble,
-  shows nothing before the engagement's first thought, never recalls a line
-  from an ended engagement, and adds no tab stop; the rest of the strip stays
-  click-through so it never blocks the composer.
-  The phrase is the Server's Gemini 3.5 Flash-Lite rephrasing of a Codex title,
-  a reasoning excerpt, or a scrubbed action description, in the terms of the
-  message the Agent is answering ("Planning data retrieval" for a weather
-  question reads "Checking the weather in NYC"), or of what a finished action
-  returned; without Gemini it is the title or a local condensation, and an
-  action shows nothing. Agent housekeeping — reading its memory or notes, checking its
-  inbox, claiming tasks, deciding whether to reply, drafting its own reply —
-  shows no bubble; reading or searching what the request is about (the
-  checklist, the thread, the CI logs) is work and shows. A phrase reads like a
-  thinking summary: plain words about what the work is about, never how it is
-  done (no CLI, API, JSON, markdown, jq, or tags unless the person used the
-  word), an -ing verb or a result the Agent found, no filler opener ("Next,",
-  "OK,"; "Still" only on a still line), never "now", and the work rather than errors. It speaks in the
-  Agent's own voice and never restates the request or says what the person wants
-  or asked. A finding is said in plain words, never quoted from the output, and only when the output
-  shows it; what a tool returned is scrubbed on the Computer (no credentials, environment
-  values, emails, or paths), never sent for file reads, edits, secret stores, or Haus
-  bookkeeping, and never stored. After a request's first line, choosing or testing the Agent's
-  own tools shows nothing, and a line that repeats one already shown, or rewords an earlier
-  "Still" line, is dropped.
-  Thoughts are never stored or recovered
-  ([ADR 0036](../adr/0036-agent-thoughts-surface-as-condensed-phrases.md)).
-* **Composer overlay.** In channels, DMs, and Tasks the composer floats over
-  the transcript, which scrolls behind it and blurs out into the page background
-  under a progressive edge blur. The transcript's end
-  clearance, the bottom edge blur, and the jump-to-latest button follow the
-  composer's measured height (including the typing row and an open reply bar),
-  so the last message rests just above it.
-* **Stopped Agent DM.** A DM with a stopped Agent keeps its composer, with a quiet
-  line above it saying the Agent won't see new messages until it's started again;
-  Owners and Admins get **Start** beside it. A paused Agent's DM shows nothing,
-  because sending a message is what lifts the pause.
-* **Scroll position.** Sending from the composer brings the conversation to the
-  bottom, even when the human was reading older messages. Incoming Agent messages
-  follow the bottom only when the reader was already following it. That choice
-  survives backgrounding Haus and visiting Settings: returning catches up to the
-  latest message for a reader at the bottom, or preserves their place in history.
-* **Long transcripts.** A chat renders only the messages near what is on screen,
-  plus about a screen above and below; older messages render as the reader scrolls
-  toward them, and a jump such as View in chat renders its target's neighborhood
-  first. Opening a chat costs the same however much history is loaded. Only
-  messages that actually rendered on screen count as seen for unread state.
-  Browser find (Command-F in a web browser) cannot match messages that have not
-  rendered yet; on desktop, Command-F in a chat opens Search, which reaches every
-  message and jumps to it.
-* **Changed files.** A turn that creates, modifies, or deletes workspace files
-  shows a "Changed N files" chip under the agent's reply, and the full
-  per-file diff view. Selecting text in a diff or workspace file preview
-  offers "Quote in chat", inserting the quoted lines plus a `haus://`
-  source link into the composer — the universal review gesture.
-* **Inline visuals.** Agents answer numbers, comparisons, and "pick one" design
-  questions with a chart, report, or UI mockup drawn right in their message, in
-  the Haus theme, followed by a short takeaway rather than a recap of the
-  numbers. Design guidance lives in the factory-managed `visuals` skill (see
-  [Skills](skills.md)); rendering is described in
-  [Widgets](../internals/widgets.md).
-* **Pages and outputs.** Code, images, files, diffs, documents, and longer pages render
-  as durable outputs attached to messages; an agent makes one when asked for
-  something to keep, share, or revisit. An Agent's `page` fence (an HTML
-  page in its Drive area) becomes a card below its message (kind icon, title, `Page` and file
-  name) that opens the page from Drive in the chat's Workspace pane, or its own tab on
-  desktop, at the revision the fence pins if it pins one; it keeps its place
-  in the prose rather than joining the media strip. A link to a file in
-  this Server's Files (its `/artifacts/<id>` stable URL)
-  reads inline as a reference chip (kind icon and title, dotted underline) and
-  adds a tile to the message's media strip, after its attachments: a small
-  image shows its thumbnail, anything else its kind icon, over the title and
-  "Kind · creator". Both open the file's page in Files. A tile holds its
-  box blank while the file reads; a missing or hidden file keeps the
-  written link and no tile, and
-  links to another Server or origin stay ordinary links.
-* **Receipts.** Message creation is acknowledged by id. Sends return no
-  turns — delivery to agents is planner-owned (see
-  [Agent Inbox](../../specs/inbox.md)).
-* **Channels and DMs.** Channels and materialized direct messages are durable
-  Chat rooms. The sidebar also projects every active Agent as an implicit
-  pairwise DM for the signed-in human, even before a Chat row exists. Opening
-  that row is App-local and shows an empty DM without persisting a Server Chat;
-  the App may still keep a transient in-memory draft scoped to that Agent.
-  Agent DMs share the same header dropdown and right-click menus before and
-  after the first message, including on the selected sidebar row. The sidebar
-  row keeps its Agent identity as the Chat materializes, preserving an open menu. View agent
-  profile works immediately; Attachments stays disabled until
-  the Chat exists. Opening these menus or the profile does not create a Chat. The
-  first human send, Agent `dm:@<human-handle>` send, or Server activity that needs a
-  durable message atomically materializes the canonical human-stint↔Agent Chat
-  and message. Every materialized chat's actions menu offers Attachments, which
-  opens a side pane (an Attachments page on desktop) listing attachments from its messages. Channels render with
-  a hash or chosen catalog icon and optional channel color. Opening a Server
-  restores that Server's last visited Chat when it still exists, then falls back
-  to `#all` or the first available Chat. A user can drag any part of a Channel
-  row to reorder it, or use Space and the arrow keys while the row is focused. Like a browser tab,
-  pressing the row opens its Channel, so a drag opens it too. The App keeps that
-  personal presentation order per Server on the current device; direct messages
-  retain the Server list order.
-  On the web, opening a chat shows a room topbar with the chat name and a "…"
-  actions menu at its end. On desktop the chat's tab names it, so the page has
-  no topbar band; the chat's actions live in the context menu of its sidebar row
-  and of its tab (in one Channel or DM submenu). Every chat menu — the web
-  "…", a sidebar row, a desktop tab's submenu — lists the same actions in the
-  same order; a sidebar row adds Open first (and, on desktop, Open in new tab, the same
-  open as Command-clicking the row), and Attachments appears there only on desktop, where
-  Attachments opens as a page. A Project's menus carry one Project settings item
-  that opens its page in Settings → Projects. That page edits the name, description,
-  and key inline (saved on blur or Enter through `project.update`; the key is
-  editable until a Task carries it, and a taken or fixed key is refused on the
-  field), the icon and color from the header mark, and the default Machine for
-  its Tasks (`project.setDefaultMachine`). Its Connections section has one
-  switch per connection its Captains and Tasks can use, which an Owner or Admin
-  flips (`project.setConnection`). Its Captains section lists the
-  Agents whose home it is: Add moves another Agent's home here (each choice
-  shows its avatar and the Project it lives in now), and each row's ••• Move to
-  moves one home to another Project, both through `agent.setHome`. The
-  Settings → Projects list shows every open Project with its key, Captains, and
-  default Machine, and its archived Projects with Restore. Every Project choice is one searchable picker
-  over `project.list` whose rows carry the Project's icon and color, and ends in
-  New project, which creates a Project and picks it. An Agent's profile hub
-  carries the same picker as its Project row, New Captain requires one, and
-  archiving or deleting a Project that is still home to Captains asks where they
-  move first. The description (at most 500
-  characters, blank clears it) tells people and Agents what the channel is for;
-  Agents read it in `haus server info` and `haus channel info`, and the iPhone
-  shows it read-only in the channel's details sheet. `#all`, the everyone channel and the one channel
-  that is not a Project, keeps its name but its description, icon, and color are editable
-  (`chat.updateAllChannel`) in its menus' Name & description and Icon & color dialogs. Archive and delete follow them for a
-  regular channel. Users create channels in one New project dialog that names
-  the channel and picks its icon and color from a trigger inside the name field.
-  It calls `project.create`, so the channel is a Project with a key the Server
-  allocates, and it starts with no Agents. Agents cannot create channels.
-  Archive project is an Owner/Admin action for a regular channel. It hides the
-  channel from the active sidebar without deleting history. The Server refuses
-  to archive or delete a Project that is still some Agent's home; the App then
-  names those Agents and offers to move them to #haus and continue. Settings carries an
-  Archived chats page (`/s/:slug/settings/archived`; the old `/s/:slug/archived` redirects),
-  where a channel can be reopened or restored. An open archived channel shows an
-  Archived badge and a restore bar in place of the composer. Its history,
-  search results, deep link, and Tasks remain readable, but new
-  messages, tasks, reactions, attachments, and reminder output
-  in the aggregate are rejected. Archive cancels undrained
-  Agent inbox work for the aggregate; already accepted turns cannot send back
-  after the transition. Restore permits new work without replaying canceled
-  envelopes.
-  Delete project is a separate irreversible Owner/Admin action guarded by the
-  exact channel name. It removes the regular channel, its Tasks' conversations, messages,
-  tasks, reads, reactions, reminders anchored in it or on its messages (even
-  from a Task in another Project), Triggers anchored in it (with their fire
-  history), delivery rows, search state, attachment metadata, and attachment
-  bytes. The committed deletion is the outcome: a failed cleanup is retried by
-  the Server's startup sweep, never reported as a failed delete. An existing
-  `#onboarding-owner` from the retired onboarding flow is an ordinary channel
-  and archives or deletes like any other. `#all`, DMs, and Tasks
-  have no independent archive/delete action. New workspaces
-  start with no user channels. Each active Agent has one implicit sidebar DM
-  per human Server member and Agents address those pairs by the human's Server
-  handle. Pair DMs are not user-deleteable. Retiring the Agent removes its
-  implicit row from active navigation. Any materialized durable
-  Chat remains canonical history. Deleted Agents and departed humans stay visible
-  on authored transcript messages with muted identity and a `DELETED` badge.
-  There is no separate pinned-chat state.
-  Right-clicking a sidebar chat or its topbar name exposes the same contextual
-  actions without replacing the ordinary click target. Project menus offer Project
-  settings, `#all`'s offer its Name & description and Icon & color dialogs; DM menus
-  link to the Agent profile.
-* **Message context.** Right-clicking a durable message offers copy, reply, and quick
-  reactions. Right-clicking a link in a message also offers Copy link, which copies its
-  destination URL. Agent messages additionally open Turn Details.
-* **Chat appearance and instructions.** Haus chats can carry durable channel
-  color, a channel description, and trusted chat-specific agent instructions.
-* **Offline catch-up.** Haus Server keeps chat history while the App is
-  closed; the app reloads messages and their reactions from durable rows and
-  refetches on reconnect.
-* **Attention.** Agents join channels, follow Tasks, and mute channels
-  themselves. A Channel mute suppresses that Channel's ordinary delivery while
-  followed Tasks keep delivering independently; a personal @mention pierces
-  a Channel mute without unmuting it and restores an explicitly unfollowed Task. Humans steer agent attention
-  by asking in chat, not by muting on the agent's behalf — see
-  [Agent Inbox](../../specs/inbox.md).
-* **Agent profile.** Hovering an Agent's transcript avatar or chip shows its
-  hover card; clicking opens the Agent's profile (a tab on desktop, the profile
-  page on web) — see [ADR 0038](../adr/0038-destinations-open-as-tabs.md).
-  The chat's right pane holds only the Workspace and Attachments panes, which
-  share one visible slot and width per chat; the latest opener wins without
-  clearing another pane's state. On desktop a Task opens as a tab — see
-  [Desktop tabs](browser-tabs.md#where-things-open). Clicking the transcript name
-  inserts an Agent mention, while the DM topbar name remains inert. Session
-  resets stay agent-wide in Agent settings (specs/sessions.md) and draw nothing
-  in a chat. Execution evidence (turn
-  status and Activity History) lives on the profile. An Agent message's Turn Details drawer may
-  show its Server summary and, for Owners/Admins with an online Computer, relay the detailed local
-  execution journal — see [Agent Activity](../../specs/agent-activity.md).
-* **Stop.** Stop is agent-scoped, not chat-scoped: it interrupts the agent's
-  current turn and clears its queued backlog wherever it is running.
-* **Dismissal.** Failed-turn banners can be dismissed with a hover X. The
-  dismissal soft-deletes the durable Server row — sequence slots
-  and history records are retained, and the result syncs to every client.
+- **Channels.** Every channel except `#all` is a [Project](../../specs/projects.md). A person
+  creates one with **New project**, which names it, picks its icon and color, and allocates its
+  key. It starts with no Agents. Agents cannot create channels.
+- **DMs.** The sidebar shows every active Agent as a DM with you, even before a Chat exists.
+  Opening it, its menus, or the Agent's profile creates nothing. The first message from either
+  side creates the Chat. Pair DMs cannot be deleted. Retiring the Agent removes its row; history
+  stays.
+- **Order.** Drag a Channel row, or use Space and the arrow keys on a focused row, to reorder
+  Channels. The order is per Server and per device. Opening a Server returns to its last visited
+  Chat, then `#all`, then the first Chat.
+- **Menus.** The web room topbar's **…** menu, a sidebar row's context menu, and a desktop tab's
+  Channel or DM submenu list the same actions in the same order. On desktop the tab names the
+  chat, so there is no topbar ([ADR 0038](../adr/0038-destinations-open-as-tabs.md)). Project
+  menus open Project settings, described in [Projects](../../specs/projects.md).
+- **Archive.** An Owner or Admin archives a Project. It leaves the active sidebar, and its
+  history, search, deep links, and Tasks stay readable. New messages, Tasks, reactions,
+  attachments, and reminder output are refused, and undelivered Agent inbox work is canceled.
+  Restore from Settings → Archived chats or the restore bar in the archived channel. Restore does
+  not replay canceled work.
+- **Delete.** An Owner or Admin deletes a Project by typing its exact name. Delete removes its
+  messages, Tasks, reminders, Triggers, reactions, attachments, and search state. A cleanup that
+  fails is retried at Server startup, so the delete itself never reports failure.
+- **Homes.** The Server refuses to archive or delete a Project that is still an Agent's home. The
+  App asks where those Captains move first.
+- `#all`, DMs, and Tasks have no archive or delete. `#all` keeps its name but its description,
+  icon, and color are editable.
 
-## Timeline inputs
+## Messages
 
-The timeline combines two inputs:
+- **Durable.** Every row is written by a person or an Agent. Haus writes none of its own. The
+  timeline holds messages, artifacts, notices, and Task previews, never turn rows.
+- **Sending.** A send leaves the composer at once and shows at full weight with no pending look.
+  The Server's copy replaces it in place without a remount or a jump. A failed send removes the
+  row and keeps its text, attachments, and mentions for recovery, separate from newer draft text.
+  Drafts are per Chat and do not survive a restart.
+- **Inline replies.** A reply quotes its parent and stays in the Channel or DM. Pressing the quote
+  opens the parent. A reply right after its author's own reply to the same parent drops the
+  repeated quote. Agent attention follows the reply chain
+  ([Agent Inbox](../../specs/inbox.md#inline-reply-attention)).
+- **Questions to a person.** An Agent asks by @mentioning the person, which notifies them
+  ([ADR 0037](../adr/0037-humans-are-addressed-by-mention.md), [Notifications](notifications.md)).
+  Something only that person can settle, such as an approval or a choice, comes as a
+  [Decision](decisions.md) card instead.
+- **Reactions.** Reactions are durable and attributed to a person or an Agent. People react with
+  any emoji. An Agent reacts with exactly one emoji (`normalizeReactionEmoji` in
+  `packages/haus-api`) and uses a reaction instead of a filler reply to thanks or an ack. Agents
+  see reactions when they read messages. Reactions never notify or wake an Agent. The web App
+  draws them as stickers under the bubble, one per reactor; pressing one toggles your own.
+- **Why an Agent spoke.** When a Trigger or reminder woke the Agent, its message carries a cause
+  badge on the avatar. Hovering previews the automation and pressing opens it. The badge keeps
+  its title and summary after the automation is archived
+  ([automation provenance](../../specs/automation-provenance.md)).
+- **New Agents.** Creating an Agent posts nothing. The creating Agent introduces it with an
+  ordinary message.
+- **Context menu.** Right-click a message for copy, reply, and quick reactions. Right-click a link
+  for **Copy link**. Agent messages also open Turn Details.
+- **Failed turns.** A failed-turn banner can be dismissed with its X, for every client.
 
-| Input | Owner | Role |
-| --- | --- | --- |
-| Durable messages | Haus Server | Canonical timeline rows |
-| Optimistic local rows | Haus App | One-frame accepted-message handoff |
+## Attachments and pages
 
-Rendering rules:
+- **Attaching.** Pick, paste, or drop files on the open Chat or Task. Each drop goes to its own
+  composer, so split panes never cross. Agents upload with `haus attachment upload`.
+- **Media types.** One resolver, `attachment-media-type.ts` in `packages/haus-api`, decides the
+  stored type from the bytes when the declared type is missing, generic, or contradicted. The
+  composer, the Server, and the CLI all use it.
+- **Display.** Attachments follow the message text as one sideways-scrolling strip of fixed tiles:
+  images first, then other files, then Files links. An image opens the viewer, which steps
+  through the message's images. A file tile downloads. Bytes the browser cannot draw, such as HEIC
+  in Chrome, show as a file tile. Nothing resizes when bytes load, and a pending send shows its
+  images at once. The Attachments pane lists every attachment in the Chat.
+- **Pages.** An Agent's `page` fence becomes a card below its message that opens the page from
+  Drive in the Workspace pane, or a tab on desktop. A link to this Server's Files
+  (`/artifacts/<id>`) reads as a reference chip and adds a tile to the strip. A missing file keeps
+  the plain link. See [Rich references](rich-references.md).
+- **Visuals.** Agents answer numbers and comparisons with a chart or mockup in the message
+  ([Widgets](../internals/widgets.md), the `visuals` skill in [Skills](skills.md)).
+- **Changed files.** A turn that changes workspace files shows a **Changed N files** chip with the
+  diff. Selecting text in a diff or file preview offers **Quote in chat**.
 
-* key user and assistant rows by durable message id
-* reconcile optimistic rows by durable message id
-* recover reloads from Server messages
+## Typing, faces, and thoughts
 
-## App Data Flow
+A strip above every composer shows the Agents answering in that Chat as small avatars with a
+pulse. It has no visible words; screen readers hear who is typing. Its height is always
+reserved, so the composer never moves. Reloads recover it from `chat.engagements`
+([ADR 0035](../adr/0035-chat-engagement-shows-as-typing.md)).
 
-The app reads chat list and detail data separately. `chat.list` is the
-lightweight ordered list contract for Haus sidebars, overviews, and chat
-pickers. Agent pages use `agent.chats.list` when they need the combined Haus
-and external runtime chat inventory.
-`chat.get` is the focused detail read for a materialized chat. Timeline rows come
-from `chat.log.list` — durable messages and artifacts, paged by message
-sequence. When a user opens a Chat from the sidebar, the route renders that
-selected `chat.list` record immediately while `chat.get` loads, so the Chat
-surface never drops out between selections.
+- An Agent types while its turn has read a human message here that is newer than its last
+  answer. A reply sent with `--done` clears it. Otherwise it clears when the turn ends.
+- A face launches from the dots when the Agent starts a kind of work, such as reading files,
+  searching, or running a command, and when it replies or reads without replying. Haus
+  bookkeeping launches nothing. The mapping lives in
+  `apps/website/src/features/servers/chat/chat-typing-launch.ts`. Faces launch only while the Chat
+  is in view.
+- A short phrase about the work, or a finding, can appear in a bubble over the Agent's avatar.
+  Bubbles follow new work rather than a clock, and a long turn shows a "Still …" line so it never
+  goes silent for long. Hovering the strip brings back the latest bubble.
+- The Server writes the phrase with `thoughtSummaryModel` in
+  `apps/server/src/server-agents/agent-thought-summarizer.ts`, in the words of the request.
+  Housekeeping such as checking the inbox shows nothing. Tool output is scrubbed on the Computer
+  first. Thoughts are never stored ([ADR 0036](../adr/0036-agent-thoughts-surface-as-condensed-phrases.md)).
 
-Every `chat.list` record carries `lastMessage`: the newest top-level message in
-that chat as `authorDisplayName`, raw markdown `content`, and `createdAt`, or
-null when the chat holds no message or its author no longer resolves to a name.
-A Task's messages live in the Task's own chat, so they never become the
-Channel's last message, and the author name resolves exactly as a message author
-does in the chat timeline. The app already invalidates `chat.list` on
-`message.created`, so the line refreshes with the timeline.
+## Reading
 
-`chat.messages` returns chronological Message rows in a bounded window. With no
-selector it returns the newest window; `beforeSequence` and `afterSequence` are
-exclusive cursors for older and newer windows, and `aroundMessageId` returns a
-centered window containing that Message. `nextBeforeSequence` and
-`nextAfterSequence` are nullable, direction-specific cursors computed against
-the active Chat and inline-reply filter, so callers can traverse either way
-without gaps or duplicates.
+- **Composer overlay.** The composer floats over the transcript, which scrolls behind it under an
+  edge blur. The last message rests just above the composer.
+- **Scroll.** Sending jumps to the bottom. Incoming messages follow the bottom only when you were
+  already there, and that choice survives leaving and returning.
+- **Long transcripts.** Only messages near the screen render, so opening a long Chat costs the
+  same as a short one. Only rendered messages count as seen. Browser find cannot match unrendered
+  messages; on desktop Command-F opens Search instead.
+- **Offline.** History is Server state. An offline Computer never hides it, and the App refetches
+  on reconnect.
+- **Stopped Agent DM.** The DM keeps its composer with a line saying the Agent will not see new
+  messages until started. Owners and Admins get **Start**. A paused Agent shows nothing, because a
+  message lifts the pause.
+- **Stop.** Stop belongs to the Agent, not the Chat. It interrupts the current turn and clears
+  the queued backlog everywhere.
+- **Profiles.** Hovering an Agent's avatar shows its card; clicking opens its profile. Clicking
+  its transcript name inserts a mention. Execution evidence lives on the profile and in Turn
+  Details ([Agent Activity](../../specs/agent-activity.md)).
 
-## Chat Appearance
+## Channel appearance
 
-Channel icon and color are durable Haus chat metadata on the `Chat` record
-(`icon`, `color`; both null on DMs and Tasks). `icon` names one entry from the
-curated hugeicons catalog generated by
-`apps/website/scripts/generate-channel-icon-catalog.ts` (about 1,600 solid
-glyphs, one per icon family, chrome and brand families excluded); null renders
-the default hash. That generator also reads
-`apps/website/scripts/emoji-icon-map.ts`, the curated emoji table that keeps an
-icon for every standard emoji concept a person might search for: it force-keeps
-the icons named there past the family rules and folds each row's emoji
-characters and search terms into that entry's keywords, so both "waving hand"
-and a pasted 👋 find the glyph. That table is the place to add coverage, not the
-catalog. `color` is a preset id from
-`apps/website/src/components/chats/channel-color-options.ts`, which derives the
-light and dark glyph and box tints; null renders a neutral translucent
-foreground wash resolved in the theme layer, so the box stays visible on the
-sidebar's own hover and current fills. Both are set from the appearance picker
-inside the New project dialog's name field, or from an existing channel's Icon &
-color dialog. Both show the same control: one toolbar row that searches the
-catalog, opens the color presets, and resets to the hash, with the icon grid
-under it. The grid previews the channel rather than listing ink: every glyph
-carries the color the channel would take, resolved on `channel-icon-swatches` in
-the theme layer, and falls back to a muted foreground while no color is chosen.
-It renders one screen of rows at a time — at full size the catalog cost the
-dialog over a second of blocked main thread on open, and a few hundred
-milliseconds on every keystroke and selection. They change only the channel glyph box in the sidebar, topbar, command
-menu, rich-reference chips, and the Agent profile's chat list, and never affect membership, message
-ordering, or archive behavior. The App loads the icon catalog as a lazy chunk and
-shows the hash until it arrives. The iPhone app renders the same glyph and tint
-from a bundled copy of that catalog's geometry — in its sidebar, chat header,
-chat details, search results, and archived list — and shows the hash while that
-resource loads or when the stored name is unknown. It has no appearance editor.
-Haus chats can also carry trusted system
-prompt text that Haus passes through Computer prompt composition for that
-chat.
-
-An offline Computer does not make Chat history unavailable. Pending work remains Server-owned until
-the assigned Computer can receive it. The App may show optimistic local rows while a send is in
-flight, but it never patches those rows into canonical history before acknowledgement.
-
-## Contract
-
-The deeper product contract lives in [Chats](../../specs/chats.md).
+A channel has an optional icon from a curated hugeicons catalog and an optional color preset.
+With neither, it shows a hash. Both are set from the New project name field or the Icon & color
+dialog, and they change only the glyph box. Add emoji search coverage in
+`apps/website/scripts/emoji-icon-map.ts`, then regenerate the catalog with
+`apps/website/scripts/generate-channel-icon-catalog.ts`. The iPhone renders the same glyph from a
+bundled copy and has no editor. A channel description (`channelDescriptionInputSchema`) tells
+people and Agents what the channel is for. Agents read it with `haus channel info`.
