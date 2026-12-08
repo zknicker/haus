@@ -1,5 +1,5 @@
 import { ItemCard } from '@heroui-pro/react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
     SettingsCardGrid,
     SettingsCardGridMore,
@@ -13,13 +13,19 @@ const collapsedCount = 6;
 
 /** One section of installed skills, collapsed to its first rows until asked. */
 export function HostSkillSection({
+    action,
     isFiltered,
     onSelect,
     section,
+    status,
 }: {
+    /** The page's search, carried by the first section's header. */
+    action?: ReactNode;
     isFiltered: boolean;
     onSelect: (entry: HostSkill) => void;
     section: Section;
+    /** Replaces the grid, such as when a search matches nothing. */
+    status?: ReactNode;
 }) {
     const [expanded, setExpanded] = useState(false);
     const visible =
@@ -30,7 +36,9 @@ export function HostSkillSection({
 
     return (
         <SettingsCardGrid
+            action={action}
             count={section.skills.length}
+            status={status}
             footer={
                 <SettingsCardGridMore hiddenNames={hiddenNames} onPress={() => setExpanded(true)} />
             }

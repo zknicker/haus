@@ -34,6 +34,9 @@ export function ServerSettings({ server }: { server: ServerSummary }) {
                     <ItemCard>
                         <ItemCard.Content>
                             <ItemCard.Title>Name</ItemCard.Title>
+                            <ItemCard.Description>
+                                Shown to everyone on this Server.
+                            </ItemCard.Description>
                         </ItemCard.Content>
                         <ItemCard.Action>
                             <SettingsFact>{server.displayName}</SettingsFact>
@@ -55,6 +58,7 @@ export function ServerSettings({ server }: { server: ServerSummary }) {
                     <ItemCard>
                         <ItemCard.Content>
                             <ItemCard.Title>Server ID</ItemCard.Title>
+                            <ItemCard.Description>For the API and support.</ItemCard.Description>
                         </ItemCard.Content>
                         <ItemCard.Action className="flex items-center gap-1">
                             <SettingsFact className="font-mono">{server.id}</SettingsFact>

@@ -49,16 +49,15 @@ export function NotificationsSection() {
                                 ) : null
                             }
                         >
-                            Notify me when I'm needed
+                            Notify when needed
                         </SettingsStatusTitle>
                         <ItemCard.Description className="whitespace-normal">
-                            Alerts you to DMs, @mentions, and replies while Haus is in the
-                            background.
+                            DMs, @mentions and replies while Haus is in the background.
                         </ItemCard.Description>
                     </ItemCard.Content>
                     <ItemCard.Action>
                         <Switch
-                            aria-label="Notify me when I'm needed"
+                            aria-label="Notify when needed"
                             isDisabled={isRequesting || blocked !== null}
                             isSelected={isOn}
                             onChange={onChange}
@@ -94,6 +93,9 @@ export function TestNotificationRow({ isOn }: { isOn: boolean }) {
         <ItemCard>
             <ItemCard.Content>
                 <ItemCard.Title>Test notification</ItemCard.Title>
+                <ItemCard.Description className="whitespace-normal">
+                    Sends a sample alert now.
+                </ItemCard.Description>
                 <SettingsRowError>{error}</SettingsRowError>
             </ItemCard.Content>
             <ItemCard.Action>

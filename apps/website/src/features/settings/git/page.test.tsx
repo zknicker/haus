@@ -20,7 +20,7 @@ test('Git states what Captains commit and push as, with nothing to change', () =
     expect(html).not.toContain('Workers');
     expect(html).not.toMatch(/<input|role="switch"|data-slot="select"/u);
     expect(html).not.toContain('<button');
-    expect(html).toContain('Each Captain works on its own branch under this prefix.');
+    expect(html).toContain('Each Captain’s branches start with this.');
     expect(html).toMatch(/<a[^>]*href="\/s\/haus\/settings\/github"/u);
     expect(html).not.toContain('settings/repos');
 });

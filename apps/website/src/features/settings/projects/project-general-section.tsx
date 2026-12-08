@@ -62,6 +62,7 @@ function ProjectNameRow({ chat, isDisabled }: { chat: Chat; isDisabled: boolean 
         <ItemCard>
             <ItemCard.Content>
                 <ItemCard.Title>Name</ItemCard.Title>
+                <ItemCard.Description>The project channel’s name.</ItemCard.Description>
                 <SettingsRowError>{issue ?? update.error?.message}</SettingsRowError>
             </ItemCard.Content>
             <ItemCard.Action>

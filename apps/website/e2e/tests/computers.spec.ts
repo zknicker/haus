@@ -83,8 +83,8 @@ test('an Owner updates one Computer from Settings through isolated progress', as
 
     await page.goto('/s/computer-hq/computers');
     await expect(page).toHaveURL(/\/s\/computer-hq\/settings\/computers$/u);
-    await expect(page.getByRole('heading', { name: 'Your devices', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Other devices', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /^Attached by you/u })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Attached by others/u })).toHaveCount(0);
     const device = page.getByRole('link', { name: /^Device\b/u });
     await expect(device).toHaveCount(1);
     await device.click();

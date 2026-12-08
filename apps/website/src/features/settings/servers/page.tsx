@@ -30,7 +30,15 @@ export function ServersSettingsView({ servers }: { servers: ServerSummary[] | un
             <SettingsPageHeader title="Servers" />
             <ItemCardGroup variant="transparent">
                 <ItemCardGroup.Header>
-                    <ItemCardGroup.Title>Your Servers</ItemCardGroup.Title>
+                    <ItemCardGroup.Title>
+                        Joined
+                        {servers && servers.length > 0 ? (
+                            <span className="text-muted ms-2 tabular-nums">
+                                <span className="sr-only"> </span>
+                                {servers.length}
+                            </span>
+                        ) : null}
+                    </ItemCardGroup.Title>
                     <AddServerMenu onChoose={setDialog} />
                 </ItemCardGroup.Header>
                 {servers ? <ServerList servers={servers} /> : null}

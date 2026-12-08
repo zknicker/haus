@@ -1,6 +1,6 @@
 import type { ServerMember, ServerMemberDirectory } from '@haus/api/membership';
 import { canManageServerInvitations } from '@haus/api/membership';
-import { DataGrid } from '@heroui-pro/react';
+import { DataGrid, ItemCardGroup } from '@heroui-pro/react';
 import { Label, ListBox, SearchField, Select } from '@heroui/react';
 import * as React from 'react';
 import { useMembershipActions } from '../../hooks/servers/use-membership-actions.ts';
@@ -76,35 +76,40 @@ export function MembersPage({
     return (
         <SettingsPageColumn>
             <SettingsPageHeader title="Members" />
-            <div className="flex flex-wrap items-center gap-2">
-                <SearchField
-                    aria-label="Search members"
-                    className="w-64 max-w-full"
-                    onChange={setQuery}
-                    value={query}
-                >
-                    <SearchField.Group>
-                        <SearchField.SearchIcon />
-                        <SearchField.Input placeholder="Search by name or email" />
-                        <SearchField.ClearButton />
-                    </SearchField.Group>
-                </SearchField>
-                <RoleFilter onChange={setRole} role={role} withPending={canInvite} />
-                {canInvite ? (
-                    <div className="ms-auto">
-                        <InvitePopover serverId={serverId} />
-                    </div>
-                ) : null}
-            </div>
-            <DataGrid
-                aria-label="Members"
-                columns={columns}
-                data={rows}
-                getRowId={(row) => row.id}
-                renderEmptyState={() => (
-                    <p className="text-muted py-8 text-center text-sm">No members match.</p>
-                )}
-            />
+            <ItemCardGroup variant="transparent">
+                <ItemCardGroup.Header>
+                    <ItemCardGroup.Title>
+                        People
+                        <span className="text-muted ms-2 tabular-nums">
+                            <span className="sr-only"> </span>
+                            {rows.length}
+                        </span>
+                    </ItemCardGroup.Title>
+                    <SearchField
+                        aria-label="Search members"
+                        className="settings-control--wide"
+                        onChange={setQuery}
+                        value={query}
+                    >
+                        <SearchField.Group>
+                            <SearchField.SearchIcon />
+                            <SearchField.Input placeholder="Search by name or email" />
+                            <SearchField.ClearButton />
+                        </SearchField.Group>
+                    </SearchField>
+                    <RoleFilter onChange={setRole} role={role} withPending={canInvite} />
+                    {canInvite ? <InvitePopover serverId={serverId} /> : null}
+                </ItemCardGroup.Header>
+                <DataGrid
+                    aria-label="Members"
+                    columns={columns}
+                    data={rows}
+                    getRowId={(row) => row.id}
+                    renderEmptyState={() => (
+                        <p className="text-muted py-8 text-center text-sm">No members match.</p>
+                    )}
+                />
+            </ItemCardGroup>
             {commandError ? (
                 <p className="text-danger text-sm" role="alert">
                     {commandError}
@@ -136,7 +141,7 @@ function RoleFilter({
     return (
         <Select
             aria-label="Filter by role"
-            className="w-36"
+            className="settings-control"
             onChange={(value) => {
                 const next = options.find((option) => option.id === value);
                 if (next) {

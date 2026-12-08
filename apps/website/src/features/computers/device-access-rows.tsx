@@ -26,8 +26,7 @@ export function SharedAccessRow({
             <ItemCard.Content>
                 <ItemCard.Title>Shared</ItemCard.Title>
                 <ItemCard.Description className="whitespace-normal">
-                    Lets every Captain on this Server run tools on this {deviceKind}, not only those
-                    whose Machine it is.
+                    Every Captain on this Server can run tools on this {deviceKind}.
                 </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>
@@ -73,7 +72,7 @@ export function ComputerUseRow({
             <ItemCard.Content>
                 <ItemCard.Title>Computer use</ItemCard.Title>
                 <ItemCard.Description className="whitespace-normal">
-                    Lets agents that run tools here see the screen and use apps.
+                    Captains here can see the screen and use apps.
                 </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>

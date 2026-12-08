@@ -55,14 +55,14 @@ export function DevicesPage({ serverId, serverSlug }: { serverId: string; server
                         devices={groups.yours}
                         serverId={serverId}
                         serverSlug={serverSlug}
-                        title="Your devices"
+                        title="Attached by you"
                     />
                     {groups.others.length > 0 ? (
                         <DeviceGroup
                             devices={groups.others}
                             serverId={serverId}
                             serverSlug={serverSlug}
-                            title="Other devices"
+                            title="Attached by others"
                         />
                     ) : null}
                 </>
@@ -94,7 +94,15 @@ function DeviceGroup({
         <section>
             <ItemCardGroup variant="transparent">
                 <ItemCardGroup.Header>
-                    <ItemCardGroup.Title>{title}</ItemCardGroup.Title>
+                    <ItemCardGroup.Title>
+                        {title}
+                        {devices.length > 0 ? (
+                            <span className="text-muted ms-2 tabular-nums">
+                                <span className="sr-only"> </span>
+                                {devices.length}
+                            </span>
+                        ) : null}
+                    </ItemCardGroup.Title>
                     {action}
                 </ItemCardGroup.Header>
                 <ItemCardGroup>

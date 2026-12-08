@@ -1,4 +1,4 @@
-import { ListView } from '@heroui-pro/react';
+import { ItemCardGroup, ListView } from '@heroui-pro/react';
 import { Button } from '@heroui/react';
 import { ArchiveIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { useNavigate } from 'react-router-dom';
@@ -36,46 +36,61 @@ export function ArchivedChatsPage({
                     title="No archived chats"
                 />
             ) : (
-                <ListView
-                    aria-label="Archived chats"
-                    items={items}
-                    onAction={(key) => navigate(serverChatRoute(server.slug, String(key)))}
-                    variant="secondary"
-                >
-                    {(chat) => (
-                        <ListView.Item id={chat.id} textValue={chat.name ?? 'channel'}>
-                            <ListView.ItemContent>
-                                <ChannelIconBox color={chat.color} icon={chat.icon} size="topbar" />
-                                <div className="flex min-w-0 flex-col">
-                                    <ListView.Title>#{chat.name}</ListView.Title>
-                                    <ListView.Description>
-                                        Archived {formatArchivedAt(chat.archivedAt)}
-                                    </ListView.Description>
-                                </div>
-                            </ListView.ItemContent>
-                            {canManage ? (
-                                <ListView.ItemAction>
-                                    <Button
-                                        isPending={
-                                            unarchive.isPending &&
-                                            unarchive.variables?.chatId === chat.id
-                                        }
-                                        onPress={() =>
-                                            unarchive.mutate({
-                                                chatId: chat.id,
-                                                serverId: chat.serverId,
-                                            })
-                                        }
-                                        size="sm"
-                                        variant="secondary"
-                                    >
-                                        Restore
-                                    </Button>
-                                </ListView.ItemAction>
-                            ) : null}
-                        </ListView.Item>
-                    )}
-                </ListView>
+                <ItemCardGroup variant="transparent">
+                    <ItemCardGroup.Header>
+                        <ItemCardGroup.Title>
+                            Channels
+                            <span className="text-muted ms-2 tabular-nums">
+                                <span className="sr-only"> </span>
+                                {items.length}
+                            </span>
+                        </ItemCardGroup.Title>
+                    </ItemCardGroup.Header>
+                    <ListView
+                        aria-label="Archived chats"
+                        items={items}
+                        onAction={(key) => navigate(serverChatRoute(server.slug, String(key)))}
+                        variant="secondary"
+                    >
+                        {(chat) => (
+                            <ListView.Item id={chat.id} textValue={chat.name ?? 'channel'}>
+                                <ListView.ItemContent>
+                                    <ChannelIconBox
+                                        color={chat.color}
+                                        icon={chat.icon}
+                                        size="topbar"
+                                    />
+                                    <div className="flex min-w-0 flex-col">
+                                        <ListView.Title>#{chat.name}</ListView.Title>
+                                        <ListView.Description>
+                                            Archived {formatArchivedAt(chat.archivedAt)}
+                                        </ListView.Description>
+                                    </div>
+                                </ListView.ItemContent>
+                                {canManage ? (
+                                    <ListView.ItemAction>
+                                        <Button
+                                            isPending={
+                                                unarchive.isPending &&
+                                                unarchive.variables?.chatId === chat.id
+                                            }
+                                            onPress={() =>
+                                                unarchive.mutate({
+                                                    chatId: chat.id,
+                                                    serverId: chat.serverId,
+                                                })
+                                            }
+                                            size="sm"
+                                            variant="secondary"
+                                        >
+                                            Restore
+                                        </Button>
+                                    </ListView.ItemAction>
+                                ) : null}
+                            </ListView.Item>
+                        )}
+                    </ListView>
+                </ItemCardGroup>
             )}
             {chats.error || unarchive.error ? (
                 <p className="text-danger text-sm" role="alert">

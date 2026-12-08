@@ -12,7 +12,12 @@ import { humanDisplayName } from '../../servers/human-identity.ts';
 import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
 import { SettingsPageHeader } from '../layout/settings-page-header.tsx';
 import { SettingsRowError } from '../layout/settings-text.tsx';
-import { handleDescription, ProfileIdentityPending } from './profile-identity-pending.tsx';
+import {
+    displayNameDescription,
+    handleDescription,
+    photoDescription,
+    ProfileIdentityPending,
+} from './profile-identity-pending.tsx';
 import { TimezoneRow } from './timezone-row.tsx';
 
 export function ProfileSettings({ serverId }: { serverId: string }) {
@@ -92,6 +97,9 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
             <ItemCard>
                 <ItemCard.Content>
                     <ItemCard.Title>Photo</ItemCard.Title>
+                    <ItemCard.Description className="whitespace-normal">
+                        {photoDescription}
+                    </ItemCard.Description>
                     <SettingsRowError>{avatarError ?? setAvatar.error?.message}</SettingsRowError>
                 </ItemCard.Content>
                 {/* The picker's edit badge overhangs its own box by 8px,
@@ -119,6 +127,9 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
             <ItemCard>
                 <ItemCard.Content>
                     <ItemCard.Title>Display name</ItemCard.Title>
+                    <ItemCard.Description className="whitespace-normal">
+                        {displayNameDescription}
+                    </ItemCard.Description>
                     <SettingsRowError>{updateProfile.error?.message}</SettingsRowError>
                 </ItemCard.Content>
                 <ItemCard.Action>

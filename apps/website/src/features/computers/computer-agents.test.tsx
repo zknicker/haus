@@ -23,7 +23,7 @@ test('a Captain that is not online shows its state under its name', () => {
     expect(html).toContain('chip--default');
 });
 
-test('Captains using this device by default are quiet rows with a model fact, and no data grid', () => {
+test('Default Captains are quiet rows with a model fact, and no data grid', () => {
     const html = renderToStaticMarkup(
         <HomeCaptainList
             onOpenAgent={() => undefined}

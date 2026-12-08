@@ -1170,8 +1170,12 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
      menu; never place two controls side by side.
   2. Use `Switch` for booleans. Reserve `Select` for three or more choices; on/off settings use
      a stock `Switch`.
-  3. One short sentence or none. A description says what the setting does and never changes
-     with its value; omit descriptions and section subtitles that only restate the row's title.
+  3. Titles are plain names, one to four words ("Task messages", not "When a Task is working,
+     new messages"). Rows in one card match: every row has a description or none does, so a
+     card never alternates one- and two-line rows (Zach 2026-12-08). A description is one short
+     sentence, as few words as it can be, that adds clarity, or that evens out a card whose
+     other rows need one. It says what the setting does and never changes with its value; omit
+     section subtitles that only restate the row's title.
   4. Show exceptions, not health, and only when something needs attention; leave healthy rows
      quiet. A row with an action states its state as plain text in its `ItemCard.Description`
      ("Not granted", "Not signed in") beside its one button, with no color or marker. A row with
@@ -1189,11 +1193,14 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   `--settings-control-width` (×48, ~180px), set once in the theme, so control edges line up
   down a page; never put a width class on a settings control. A control naming a machine,
   project, model or browser, a page-level settings search, and a fact or tile row that lines
-  up with them take the wide step (`settings-control--wide`, ×64, ~240px). A short code
+  up with them take the wide step (`settings-control--wide`, ×64, ~240px). A filter Select
+  beside that search takes the plain slot by class (`settings-control`). A short code
   field (a Project's Task key) may stay narrower. Rows in one list box are divided by a stock
-  `Separator`. A page is one list box where it can be (Preferences): split it into sections
-  only when the groups mean something. The page title, section headings, page-level search
-  fields, tables and card edges share the column's one left edge; row text keeps its inset
+  `Separator`. Every settings page leads with a section label under its title, so the first
+  label and the first card start at one height on every page (Zach 2026-12-08). A page's
+  search, filters and Add button sit on that first label's row, at the `sm` height, never in
+  a toolbar above it. The page title, section headings, tables and card edges share the
+  column's one left edge; row text keeps its inset
   inside the card. The Settings rail runs OpenBot's roomier rhythm, ~32px rows with air above
   each group label: one `.settings-rail` override in `default-theme.css` sizes its rows and group
   gaps, while its search field keeps the app's field height (the earlier ~26px pitch read

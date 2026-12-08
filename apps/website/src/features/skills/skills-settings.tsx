@@ -28,40 +28,54 @@ export function SkillsSettings({ serverId }: { serverId: string }) {
         ])
     );
 
+    const search = (
+        <SearchField
+            aria-label="Search skills"
+            className="settings-control--wide"
+            onChange={setQuery}
+            value={query}
+        >
+            <SearchField.Group>
+                <SearchField.SearchIcon />
+                <SearchField.Input placeholder="Search skills" />
+                <SearchField.ClearButton />
+            </SearchField.Group>
+        </SearchField>
+    );
+
     return (
         <SettingsPageColumn>
             <SettingsPageHeader title="Skills" />
-            {installed.length > 0 ? (
-                <SearchField
-                    aria-label="Search skills"
-                    className="settings-control--wide"
-                    onChange={setQuery}
-                    value={query}
-                >
-                    <SearchField.Group>
-                        <SearchField.SearchIcon />
-                        <SearchField.Input placeholder="Search skills" />
-                        <SearchField.ClearButton />
-                    </SearchField.Group>
-                </SearchField>
-            ) : null}
             {computers.error && !computers.data ? (
                 <SettingsEmptyState
                     description="Haus couldn’t load the device skill inventory. Try opening this page again."
                     title="Skills unavailable"
                 />
             ) : computers.data ? (
-                sections.length > 0 ? (
-                    sections.map((section) => (
-                        <HostSkillSection
-                            isFiltered={query.trim().length > 0}
-                            key={section.id}
-                            onSelect={setSelected}
-                            section={section}
-                        />
-                    ))
-                ) : installed.length > 0 ? (
-                    <SettingsEmptyState role="status" title="No skills match your search" />
+                installed.length > 0 ? (
+                    // The first section carries the search, so it keeps one
+                    // key while results change and the field never remounts
+                    // mid-typing. A search that matches nothing keeps the
+                    // section, empty, rather than dropping its header.
+                    (sections.length > 0 ? sections : [{ ...installed[0], skills: [] }]).map(
+                        (section, index) => (
+                            <HostSkillSection
+                                action={index === 0 ? search : undefined}
+                                isFiltered={query.trim().length > 0}
+                                key={index === 0 ? 'first' : section.id}
+                                onSelect={setSelected}
+                                section={section}
+                                status={
+                                    sections.length === 0 ? (
+                                        <SettingsEmptyState
+                                            role="status"
+                                            title="No skills match your search"
+                                        />
+                                    ) : undefined
+                                }
+                            />
+                        )
+                    )
                 ) : (
                     <SettingsEmptyState
                         description="Skills installed on a device appear here once it reports them."

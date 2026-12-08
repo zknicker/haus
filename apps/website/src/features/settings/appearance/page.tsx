@@ -1,4 +1,5 @@
 import { ItemCardGroup } from '@heroui-pro/react';
+import { Separator } from '@heroui/react';
 import { useColorTheme } from '../../../hooks/shell/use-color-theme.ts';
 import { useCustomTheme } from '../../../hooks/shell/use-custom-themes.ts';
 import { isCustomTheme } from '../../../lib/color-theme.ts';
@@ -19,9 +20,15 @@ export function AppearanceSettings() {
     return (
         <SettingsPageColumn>
             <SettingsPageHeader title="Appearance" />
-            <ItemCardGroup>
-                <ModeRow />
-                <TextSizeRow />
+            <ItemCardGroup variant="transparent">
+                <ItemCardGroup.Header>
+                    <ItemCardGroup.Title>Display</ItemCardGroup.Title>
+                </ItemCardGroup.Header>
+                <ItemCardGroup>
+                    <ModeRow />
+                    <Separator />
+                    <TextSizeRow />
+                </ItemCardGroup>
             </ItemCardGroup>
             <ThemeGallery />
             <SnowRow />

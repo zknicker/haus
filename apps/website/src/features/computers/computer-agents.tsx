@@ -38,7 +38,7 @@ export function ComputerAgents({ computerId, serverId }: { computerId: string; s
         <section>
             <ItemCardGroup variant="transparent">
                 <ItemCardGroup.Header>
-                    <ItemCardGroup.Title>Captains using this device by default</ItemCardGroup.Title>
+                    <ItemCardGroup.Title>Default Captains</ItemCardGroup.Title>
                 </ItemCardGroup.Header>
                 {agents.data ? (
                     <HomeCaptainList

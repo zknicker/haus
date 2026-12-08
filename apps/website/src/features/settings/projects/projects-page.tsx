@@ -31,23 +31,6 @@ export function ProjectsPage() {
     return (
         <SettingsPageColumn>
             <SettingsPageHeader title="Projects" />
-            <div className="flex items-center justify-between gap-3">
-                <SearchField
-                    aria-label="Search projects"
-                    className="settings-control--wide"
-                    onChange={setQuery}
-                    value={query}
-                >
-                    <SearchField.Group>
-                        <SearchField.SearchIcon />
-                        <SearchField.Input placeholder="Search projects" />
-                        <SearchField.ClearButton />
-                    </SearchField.Group>
-                </SearchField>
-                <Button onPress={() => setCreating(true)} size="sm" variant="secondary">
-                    New project
-                </Button>
-            </div>
             <ItemCardGroup variant="transparent">
                 <ItemCardGroup.Header>
                     <ItemCardGroup.Title>
@@ -56,6 +39,21 @@ export function ProjectsPage() {
                             <span className="text-muted ms-2 tabular-nums">{active.length}</span>
                         ) : null}
                     </ItemCardGroup.Title>
+                    <SearchField
+                        aria-label="Search projects"
+                        className="settings-control--wide"
+                        onChange={setQuery}
+                        value={query}
+                    >
+                        <SearchField.Group>
+                            <SearchField.SearchIcon />
+                            <SearchField.Input placeholder="Search projects" />
+                            <SearchField.ClearButton />
+                        </SearchField.Group>
+                    </SearchField>
+                    <Button onPress={() => setCreating(true)} size="sm" variant="secondary">
+                        New project
+                    </Button>
                 </ItemCardGroup.Header>
                 {projects.error && !projects.data ? (
                     <p className="text-danger text-sm" role="alert">

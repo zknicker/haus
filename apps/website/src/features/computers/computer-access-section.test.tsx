@@ -12,9 +12,8 @@ import { ComputerUsePermissions } from './computer-use-permissions.tsx';
 
 const serverId = 'srv_devices';
 const computerId = 'cmp_devicestudio0000';
-const sharedSentence =
-    'Lets every Captain on this Server run tools on this Mac, not only those whose Machine it is.';
-const computerUseSentence = 'Lets agents that run tools here see the screen and use apps.';
+const sharedSentence = 'Every Captain on this Server can run tools on this Mac.';
+const computerUseSentence = 'Captains here can see the screen and use apps.';
 
 test('Access is the #access target with a Shared and a Computer use switch, and never says home', () => {
     const html = render(<Access />, {});
@@ -71,9 +70,7 @@ test('only the attacher can turn Shared or computer use on; a steward can turn b
 
 test('a device that is not a Mac has Shared but no computer use', () => {
     const html = render(<Access />, { operatingSystem: 'linux' });
-    expect(html).toContain(
-        'Lets every Captain on this Server run tools on this device, not only those whose Machine it is.'
-    );
+    expect(html).toContain('Every Captain on this Server can run tools on this device.');
     expect(html).not.toContain('Computer use');
 });
 

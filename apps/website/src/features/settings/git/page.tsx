@@ -59,12 +59,13 @@ const gitSections: ReadonlyArray<{
     {
         facts: [
             {
-                description: 'Each Captain works on its own branch under this prefix.',
+                description: 'Each Captain’s branches start with this.',
                 mono: true,
                 title: 'Branch prefix',
                 value: 'haus/',
             },
             {
+                description: 'Credited on Captains’ commits.',
                 title: 'Commit author',
                 value: 'Haus bot, requester co-author',
             },

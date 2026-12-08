@@ -2571,15 +2571,29 @@
     }
 
     /*
+     * A page toolbar field (search, filter) keeps the stock field height, but
+     * the stock Select trigger pads its text past that height and stands ~2px
+     * taller than the search box beside it. Centering inside the field height
+     * lines the two up.
+     */
+    .settings-frame .select__trigger {
+        padding-block: 0;
+        align-items: center;
+    }
+
+    /*
      * The settings control slot (`--settings-control-width`). A row's control
-     * takes the slot's width whatever the control is; a page-level search, a
-     * fact or a tile row that should line up with the wide step opts in by
-     * class. Utility widths stay off settings controls so this is the one rule.
+     * takes the slot's width whatever the control is; a page toolbar filter
+     * opts in with `settings-control`, and a page-level search, a fact or a
+     * tile row that should line up with the wide step with
+     * `settings-control--wide`. Utility widths stay off settings controls so
+     * this is the one rule.
      */
     .settings-frame
         :is(
             .item-card__action
                 > :is(.select, .autocomplete, .textfield, .input, .search-field),
+            .settings-control,
             .settings-control--wide
         ) {
         inline-size: var(--settings-control-width);
@@ -2598,6 +2612,18 @@
      */
     .settings-frame .item-card-group--transparent > .item-card-group__header {
         padding-inline: 0;
+    }
+
+    /*
+     * Every settings page leads with a section label, and its search, filters
+     * and Add button sit on that label's row at the `sm` height. The title row
+     * takes that height whether or not a control is there, so the first label
+     * and the first card start at one height on every page.
+     */
+    .settings-frame .item-card-group--transparent > .item-card-group__header > .item-card-group__title {
+        display: flex;
+        align-items: center;
+        min-block-size: var(--button-height-sm);
     }
 
     /*
@@ -3115,6 +3141,8 @@
      * with no action slot, so fourteen call sites each hand-built the row,
      * four different ways. A header holding only its title and description
      * keeps stock's stack. Wraps so a narrow column drops the control below.
+     * Several controls (a page's search beside its Add button) cluster at the
+     * trailing edge: the title takes the free space, not the gaps between.
      */
     .item-card-group__header:has(> :not(.item-card-group__title, .item-card-group__description)) {
         display: flex;
@@ -3122,6 +3150,11 @@
         align-items: center;
         justify-content: space-between;
         gap: calc(var(--spacing) * 3);
+    }
+
+    .item-card-group__header:has(> :not(.item-card-group__title, .item-card-group__description))
+        > .item-card-group__title {
+        margin-inline-end: auto;
     }
 
     /*
@@ -3180,17 +3213,11 @@
     }
 
     /*
-     * A section of a record page (an MCP connection's page): an unruled
-     * title, set flush with the page's column so the mark, the name, each
-     * section title and the bordered cards all start on one edge. Bare rows
-     * (transparent cards) sit on that edge too; rows inside a bordered card
-     * keep their inset.
+     * A section of a record page (an MCP connection's page) or GitHub: an
+     * unruled title on the page's one left edge, spaced like every other
+     * settings section heading. Bare rows (transparent cards) sit on that
+     * edge too; rows inside a bordered card keep their inset.
      */
-    .item-card-group--section > .item-card-group__header {
-        padding: 0;
-        margin-block-end: calc(var(--spacing) * 3);
-    }
-
     .item-card-group--section .item-card--transparent:not(.item-card-group--outline *) {
         padding-inline: 0;
     }

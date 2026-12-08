@@ -1,4 +1,4 @@
-import { Tabs } from '@heroui/react';
+import { ItemCardGroup, Segment } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
 import { TokenConfigurationGrid } from './token-configuration-grid.tsx';
 import { TokenTotalKpis } from './token-total-kpis.tsx';
@@ -8,16 +8,15 @@ import type { TokenUsageRange, TokenUsageView } from './token-usage-view.ts';
 const ranges: TokenUsageRange[] = [7, 30, 90];
 
 /**
- * The dashboard body, general to specific: filters, range totals, the daily
- * trend, then the per-configuration breakdown as its own titled section.
- * Controls, totals, and chart share the tight grid-card gap so they read as
- * one cluster rather than equally spaced islands. A fragment, so the hosting
+ * The dashboard body, general to specific: a titled section of range totals
+ * and the daily trend, then the per-configuration breakdown as its own titled
+ * section. Totals and chart share the tight grid-card gap so they read as one
+ * cluster rather than equally spaced islands. A fragment, so the hosting
  * column's own rhythm separates cluster from breakdown.
  *
- * The filters sit on the cluster, not in the shell band: the band's 3rem
- * chrome fits compact actions, and Select has no compact size, so a
- * field-height control up there crowds the window edge instead of aligning
- * with the cards it filters.
+ * The filters sit on the cluster's section header, like every settings
+ * page's search and filters, not in the shell band: the band's 3rem chrome
+ * fits compact actions only.
  */
 export function TokenUsageDashboard({
     controls,
@@ -28,14 +27,13 @@ export function TokenUsageDashboard({
 }) {
     return (
         <>
-            <div className="grid gap-3">
-                {controls ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        {controls}
-                    </div>
-                ) : null}
+            <ItemCardGroup variant="transparent">
+                <ItemCardGroup.Header>
+                    <ItemCardGroup.Title>Token usage</ItemCardGroup.Title>
+                    {controls}
+                </ItemCardGroup.Header>
                 <TokenUsageCluster view={view} />
-            </div>
+            </ItemCardGroup>
             <TokenConfigurationGrid rows={view.configurations} />
         </>
     );
@@ -58,7 +56,8 @@ export function TokenUsageRangePicker({
     onChange: (days: TokenUsageRange) => void;
 }) {
     return (
-        <Tabs
+        <Segment
+            aria-label="Token usage range"
             onSelectionChange={(key) => {
                 const selected = ranges.find((range) => String(range) === String(key));
                 if (selected) {
@@ -66,17 +65,13 @@ export function TokenUsageRangePicker({
                 }
             }}
             selectedKey={String(days)}
+            size="sm"
         >
-            <Tabs.ListContainer>
-                <Tabs.List aria-label="Token usage range">
-                    {ranges.map((range) => (
-                        <Tabs.Tab aria-label={`${range} days`} id={String(range)} key={range}>
-                            {range}d
-                            <Tabs.Indicator />
-                        </Tabs.Tab>
-                    ))}
-                </Tabs.List>
-            </Tabs.ListContainer>
-        </Tabs>
+            {ranges.map((range) => (
+                <Segment.Item aria-label={`${range} days`} id={String(range)} key={range}>
+                    {range}d
+                </Segment.Item>
+            ))}
+        </Segment>
     );
 }

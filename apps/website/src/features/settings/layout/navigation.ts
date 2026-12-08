@@ -34,9 +34,12 @@ export const settingsNavItems = [
         id: 'preferences',
         label: 'Preferences',
         rows: [
+            'Chat',
             'Show claims in chat',
-            'When a Task is working, new messages',
+            'Task messages',
             'Open links in your browser',
+            'About',
+            'Version',
         ],
     },
     {
@@ -45,6 +48,7 @@ export const settingsNavItems = [
         id: 'appearance',
         label: 'Appearance',
         rows: [
+            'Display',
             'Mode',
             'Text size',
             'Theme',
@@ -66,7 +70,7 @@ export const settingsNavItems = [
         icon: Notification03Icon,
         id: 'notifications',
         label: 'Notifications',
-        rows: ['System notifications', "Notify me when I'm needed", 'Test notification'],
+        rows: ['System notifications', 'Notify when needed', 'Test notification'],
     },
     {
         access: 'everyone',
@@ -80,7 +84,7 @@ export const settingsNavItems = [
         icon: Layers01Icon,
         id: 'servers',
         label: 'Servers',
-        rows: ['Your Servers', 'Switch Server', 'Create Server', 'Join Server'],
+        rows: ['Joined Servers', 'Switch Server', 'Create Server', 'Join Server'],
     },
     {
         access: 'everyone',

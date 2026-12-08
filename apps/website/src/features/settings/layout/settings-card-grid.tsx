@@ -3,8 +3,7 @@ import { Button } from '@heroui/react';
 import type React from 'react';
 
 /**
- * A browsable catalog section on a Settings page — Skills and Connections
- * share it so the two catalogs read as one look: a titled, stock
+ * A browsable catalog section on a Settings page (Skills): a titled, stock
  * `ItemCardGroup` in its grid layout, two calm rows per line.
  *
  * Composition, not configuration: the section owns the header and the grid,
@@ -21,7 +20,6 @@ export function SettingsCardGrid({
     children,
     count,
     footer,
-    layout = 'grid',
     status,
     title,
 }: {
@@ -31,8 +29,6 @@ export function SettingsCardGrid({
     count?: number;
     /** Under the grid — `SettingsCardGridMore` when the section is collapsed. */
     footer?: React.ReactNode;
-    /** `list` stacks one row per line, for a section read top to bottom. */
-    layout?: 'grid' | 'list';
     /** Replaces the grid while there is nothing to list: loading, error, or empty. */
     status?: React.ReactNode;
     title: React.ReactNode;
@@ -53,16 +49,13 @@ export function SettingsCardGrid({
                 </ItemCardGroup.Title>
                 {action}
             </ItemCardGroup.Header>
-            {status ??
-                (layout === 'list' ? (
-                    <ItemCardGroup variant="transparent">{children}</ItemCardGroup>
-                ) : (
-                    // Stock grid is a fixed two columns; a narrow column takes one
-                    // so titles keep room to read before they truncate.
-                    <ItemCardGroup className="max-sm:grid-cols-1" columns={2} layout="grid">
-                        {children}
-                    </ItemCardGroup>
-                ))}
+            {status ?? (
+                // Stock grid is a fixed two columns; a narrow column takes one
+                // so titles keep room to read before they truncate.
+                <ItemCardGroup className="max-sm:grid-cols-1" columns={2} layout="grid">
+                    {children}
+                </ItemCardGroup>
+            )}
             {footer}
         </ItemCardGroup>
     );

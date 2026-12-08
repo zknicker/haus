@@ -6,7 +6,7 @@ import { NotificationsSection, TestNotificationRow } from './notifications-secti
 describe('notifications settings', () => {
     test('marks the row Not supported where notifications cannot show', () => {
         const markup = renderToStaticMarkup(<NotificationsSection />);
-        expect(markup).toContain('Notify me when I&#x27;m needed');
+        expect(markup).toContain('Notify when needed');
         expect(markup).toContain('Not supported');
         expect(markup).not.toContain('text-warning');
     });

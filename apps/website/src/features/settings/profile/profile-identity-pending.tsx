@@ -3,6 +3,8 @@ import { Alert, Input, Separator, TextField } from '@heroui/react';
 import { Fragment } from 'react';
 import { timezoneDescription } from './timezone-row.tsx';
 
+export const photoDescription = 'Shown beside your messages.';
+export const displayNameDescription = 'How people see you in chat.';
 export const handleDescription = 'Your unique @name on this Server.';
 
 /** Reserve the identity rows without inventing an editable member. */
@@ -20,8 +22,8 @@ export function ProfileIdentityPending({ error }: { error?: string }) {
             ) : null}
             <ItemCardGroup aria-busy={!error}>
                 {[
-                    { title: 'Photo' },
-                    { title: 'Display name' },
+                    { description: photoDescription, title: 'Photo' },
+                    { description: displayNameDescription, title: 'Display name' },
                     { description: handleDescription, title: 'Handle' },
                     { description: timezoneDescription, title: 'Timezone' },
                 ].map((row, index) => (

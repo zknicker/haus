@@ -15,23 +15,35 @@ export function PreferencesSettings() {
     const update = useHausUpdate();
     const desktop = useIsDesktopApp();
     const openLinksIn = useOpenLinksIn();
-    const rows = [
+    const chatRows = [
         { id: 'claims', row: <ShowClaimsRow /> },
         { id: 'task-delivery', row: <TaskDeliveryRow /> },
         desktop ? { id: 'links', row: <OpenLinksInRow value={openLinksIn} /> } : null,
-        { id: 'version', row: <HausVersionRow view={update.view} /> },
     ].filter((entry) => entry !== null);
 
     return (
         <SettingsPageColumn>
             <SettingsPageHeader title="Preferences" />
-            <ItemCardGroup>
-                {rows.map(({ id, row }, index) => (
-                    <Fragment key={id}>
-                        {index > 0 ? <Separator /> : null}
-                        {row}
-                    </Fragment>
-                ))}
+            <ItemCardGroup variant="transparent">
+                <ItemCardGroup.Header>
+                    <ItemCardGroup.Title>Chat</ItemCardGroup.Title>
+                </ItemCardGroup.Header>
+                <ItemCardGroup>
+                    {chatRows.map(({ id, row }, index) => (
+                        <Fragment key={id}>
+                            {index > 0 ? <Separator /> : null}
+                            {row}
+                        </Fragment>
+                    ))}
+                </ItemCardGroup>
+            </ItemCardGroup>
+            <ItemCardGroup variant="transparent">
+                <ItemCardGroup.Header>
+                    <ItemCardGroup.Title>About</ItemCardGroup.Title>
+                </ItemCardGroup.Header>
+                <ItemCardGroup>
+                    <HausVersionRow view={update.view} />
+                </ItemCardGroup>
             </ItemCardGroup>
         </SettingsPageColumn>
     );

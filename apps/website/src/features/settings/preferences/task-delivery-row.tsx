@@ -12,11 +12,14 @@ export function TaskDeliveryRow() {
     return (
         <ItemCard>
             <ItemCard.Content>
-                <ItemCard.Title>When a Task is working, new messages</ItemCard.Title>
+                <ItemCard.Title>Task messages</ItemCard.Title>
+                <ItemCard.Description className="whitespace-normal">
+                    What a new message does while a Task works.
+                </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>
                 <Select
-                    aria-label="When a Task is working, new messages"
+                    aria-label="Task messages"
                     onChange={applyTaskDelivery}
                     value={delivery}
                     variant="secondary"

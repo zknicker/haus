@@ -1,4 +1,4 @@
-import { DataGrid, type DataGridColumn } from '@heroui-pro/react';
+import { DataGrid, type DataGridColumn, ItemCardGroup } from '@heroui-pro/react';
 import { SearchField } from '@heroui/react';
 import * as React from 'react';
 import { isMacPlatform } from '../../../hooks/browser/browser-shortcut-keys.ts';
@@ -17,28 +17,39 @@ export function ShortcutsSettings() {
     return (
         <SettingsPageColumn>
             <SettingsPageHeader title="Shortcuts" />
-            <SearchField
-                aria-label="Search shortcuts"
-                className="settings-control--wide"
-                onChange={setQuery}
-                value={query}
-            >
-                <SearchField.Group>
-                    <SearchField.SearchIcon />
-                    <SearchField.Input placeholder="Search shortcuts" />
-                    <SearchField.ClearButton />
-                </SearchField.Group>
-            </SearchField>
-            <DataGrid
-                aria-label="Keyboard shortcuts"
-                columns={columns}
-                contentClassName="min-w-[560px]"
-                data={rows}
-                getRowId={(row) => row.id}
-                renderEmptyState={() => (
-                    <SettingsEmptyState role="status" title="No shortcuts match" />
-                )}
-            />
+            <ItemCardGroup variant="transparent">
+                <ItemCardGroup.Header>
+                    <ItemCardGroup.Title>
+                        Commands
+                        <span className="text-muted ms-2 tabular-nums">
+                            <span className="sr-only"> </span>
+                            {rows.length}
+                        </span>
+                    </ItemCardGroup.Title>
+                    <SearchField
+                        aria-label="Search shortcuts"
+                        className="settings-control--wide"
+                        onChange={setQuery}
+                        value={query}
+                    >
+                        <SearchField.Group>
+                            <SearchField.SearchIcon />
+                            <SearchField.Input placeholder="Search shortcuts" />
+                            <SearchField.ClearButton />
+                        </SearchField.Group>
+                    </SearchField>
+                </ItemCardGroup.Header>
+                <DataGrid
+                    aria-label="Keyboard shortcuts"
+                    columns={columns}
+                    contentClassName="min-w-[560px]"
+                    data={rows}
+                    getRowId={(row) => row.id}
+                    renderEmptyState={() => (
+                        <SettingsEmptyState role="status" title="No shortcuts match" />
+                    )}
+                />
+            </ItemCardGroup>
         </SettingsPageColumn>
     );
 }
