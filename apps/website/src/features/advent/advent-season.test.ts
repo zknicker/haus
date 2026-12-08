@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import {
     adventDoors,
     adventSeason,
@@ -9,86 +9,48 @@ import {
 } from './advent-season.ts';
 import { parseDebugToday, readLocalToday } from './local-today.ts';
 
-describe('adventSeason', () => {
-    test('is off before December and after Twelfth Night', () => {
-        expect(adventSeason({ day: 30, month: 11, year: 2026 })).toBeNull();
-        expect(adventSeason({ day: 7, month: 1, year: 2027 })).toBeNull();
-        expect(adventSeason({ day: 15, month: 7, year: 2026 })).toBeNull();
-    });
+test('the season runs a door a day through Dec 24, then every door until Jan 6', () => {
+    const season = (month: number, day: number, year = 2026) => adventSeason({ day, month, year });
 
-    test('runs a door a day from Dec 1 to Dec 24', () => {
-        expect(adventSeason({ day: 1, month: 12, year: 2026 })).toEqual({ today: 1, year: 2026 });
-        expect(adventSeason({ day: 24, month: 12, year: 2026 })).toEqual({ today: 24, year: 2026 });
-    });
-
-    test('opens every door from Christmas Day', () => {
-        expect(adventSeason({ day: 25, month: 12, year: 2026 })).toEqual({
-            today: allDoorsOpen,
-            year: 2026,
-        });
-        expect(adventSeason({ day: 31, month: 12, year: 2026 })?.today).toBe(allDoorsOpen);
-    });
-
-    test('keeps last December up through Jan 6', () => {
-        expect(adventSeason({ day: 1, month: 1, year: 2027 })).toEqual({
-            today: allDoorsOpen,
-            year: 2026,
-        });
-        expect(adventSeason({ day: 6, month: 1, year: 2027 })).toEqual({
-            today: allDoorsOpen,
-            year: 2026,
-        });
-    });
+    expect(season(11, 30)).toBeNull();
+    expect(season(7, 15)).toBeNull();
+    expect(season(12, 1)).toEqual({ today: 1, year: 2026 });
+    expect(season(12, 24)).toEqual({ today: 24, year: 2026 });
+    expect(season(12, 25)).toEqual({ today: allDoorsOpen, year: 2026 });
+    expect(season(12, 31)).toEqual({ today: allDoorsOpen, year: 2026 });
+    expect(season(1, 1, 2027)).toEqual({ today: allDoorsOpen, year: 2026 });
+    expect(season(1, 6, 2027)).toEqual({ today: allDoorsOpen, year: 2026 });
+    expect(season(1, 7, 2027)).toBeNull();
 });
 
-describe('doorState', () => {
+test('past doors are open, today waits to be opened, the rest are locked', () => {
     const none: ReadonlySet<number> = new Set();
 
-    test('past doors are open, today waits to be opened, the rest are locked', () => {
-        expect(doorState(3, 12, none)).toBe('past');
-        expect(doorState(12, 12, none)).toBe('today-closed');
-        expect(doorState(12, 12, new Set([12]))).toBe('today-open');
-        expect(doorState(13, 12, none)).toBe('locked');
-    });
-
-    test('from Christmas Day every door is past', () => {
-        expect(adventDoors.map((day) => doorState(day, allDoorsOpen, none))).toEqual(
-            adventDoors.map(() => 'past')
-        );
-    });
-
-    test("the chip's dot shows only while today's door is shut", () => {
-        expect(isTodayUnopened({ today: 5, year: 2026 }, none)).toBe(true);
-        expect(isTodayUnopened({ today: 5, year: 2026 }, new Set([5]))).toBe(false);
-        expect(isTodayUnopened({ today: allDoorsOpen, year: 2026 }, none)).toBe(false);
-    });
-
-    test('doors run red, green and gold in turn', () => {
-        expect([1, 2, 3, 4, 24].map(doorColor)).toEqual(['red', 'green', 'gold', 'red', 'gold']);
-    });
+    expect(doorState(3, 12, none)).toBe('past');
+    expect(doorState(12, 12, none)).toBe('today-closed');
+    expect(doorState(12, 12, new Set([12]))).toBe('today-open');
+    expect(doorState(13, 12, none)).toBe('locked');
+    expect(new Set(adventDoors.map((day) => doorState(day, allDoorsOpen, none)))).toEqual(
+        new Set(['past'])
+    );
+    expect(isTodayUnopened({ today: 5, year: 2026 }, none)).toBe(true);
+    expect(isTodayUnopened({ today: 5, year: 2026 }, new Set([5]))).toBe(false);
+    expect(isTodayUnopened({ today: allDoorsOpen, year: 2026 }, none)).toBe(false);
+    expect([1, 2, 3, 4, 24].map(doorColor)).toEqual(['red', 'green', 'gold', 'red', 'gold']);
 });
 
-describe('local today', () => {
-    test('reads the local calendar date', () => {
-        expect(readLocalToday(new Date(2026, 10, 2, 23, 59), null)).toEqual({
-            day: 2,
-            month: 11,
-            year: 2026,
-        });
+test('today is the local calendar date unless a valid debug date stands in', () => {
+    expect(readLocalToday(new Date(2026, 10, 2, 23, 59), null)).toEqual({
+        day: 2,
+        month: 11,
+        year: 2026,
     });
-
-    test('a valid debug date stands in for today', () => {
-        expect(readLocalToday(new Date(2026, 10, 2), '2026-12-12')).toEqual({
-            day: 12,
-            month: 12,
-            year: 2026,
-        });
+    expect(readLocalToday(new Date(2026, 10, 2), '2026-12-12')).toEqual({
+        day: 12,
+        month: 12,
+        year: 2026,
     });
-
-    test('a malformed or impossible debug date is ignored', () => {
-        for (const value of ['2026-12-32', '2026-02-30', '12/12/2026', 'tomorrow', '']) {
-            expect(parseDebugToday(value)).toBeNull();
-        }
-        expect(parseDebugToday(null)).toBeNull();
-    });
+    expect(
+        ['2026-12-32', '2026-02-30', '12/12/2026', 'tomorrow', '', null].map(parseDebugToday)
+    ).toEqual([null, null, null, null, null, null]);
 });
