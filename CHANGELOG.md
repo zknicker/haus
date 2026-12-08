@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.17.0 - 2026-12-07
+
+- Pinned Captains show in the sidebar as avatar tiles, and each person can pin, unpin and group the rest into their own folders with New folder, Move to folder and Remove from folder. Each Captain has a color, and its avatar can have a background color.
+- One Captain profile replaces the old profile card and edit screens. Open it with Profile from a Captain's tile or row menu, the DM header, a desktop tab's menu or the Captain panel to change its photo, name, description, conversation style, signature emoji, color, Project, Machine and Model. Owners and Admins can delete the Captain there.
+- An icon rail holds Issues, Tasks, Drive and Activity (⌥⌘1 to ⌥⌘4), Settings and your account. The sidebar header has Search, the Inbox and one New menu for New task, New Captain and New project. Pages open with a header strip that has Back and Forward, and closing the last desktop tab goes Home.
+- Chats show turns as bubbles, with a turn's actions grouped in one bar. A Task's panel shows who started it, the Tasks list groups rows by activity with Captain, Machine, Model and Status filters, and how a message reaches a busy Task (steer, interrupt or queue) moves from the composer to Settings → Preferences.
+- Settings → Appearance adds a Text size setting and a Charcoal theme, and Drive gets a Display menu.
+- Haus for iPhone opens to a grid of your Captains, adds Inbox and Activity tabs, opens a Captain's profile as a sheet, and shows chats as bubbles. The Captain's name and avatar float above its chat, a long press on a row previews the chat, and a long press on a message lifts it for actions.
+- Haus for Desktop places the window buttons on the new, shorter title band.
+- Server 30.13.0, Haus for Desktop 7.4.2, Haus for iPhone 14.5.0 (build 89), Haus Computer 27.6.1 and Haus Agent 18.11.1 publish together. Haus Agent 18.11.1's Manual points agents at the New menu and Profile. The deploy applies migrations 0173 to 0176, which add Captain colors, per-person unpins and Captain folders. Computer protocol 53 is unchanged, so update each Haus Computer after the Server deploys.
+
 ## v31.16.0 - 2026-12-05
 
 - Active Tasks can now run tool calls on any Shared Computer on the Server using `computer`, not only their own Machine.
