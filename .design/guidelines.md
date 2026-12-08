@@ -818,7 +818,7 @@ Never put a band inside a rounded clip: a `border-radius` or `clip-path`
 clipping ancestor makes Chromium drop the mask, leaving full-strength blur with
 a hard line. That was the desktop-only `.app-window-shell` rounding (redundant —
 macOS already clips the titled window to its corner), which is why the web
-never showed it; a contract test guards it. `--color-background` is re-pointed
+never showed it. `--color-background` is re-pointed
 inside shell cards, so the wash matches every shell variant. The top band shows
 while the root's `data-scrollable` includes `start`, which the scroller
 primitive writes without a re-render; it switches on by visibility. The bottom
@@ -970,7 +970,7 @@ traces too), `SettingsFact`/`SettingsRowError` values, trace sections and failur
 image prompts. Rows, tiles, labels, bands, tabs, menus, badges, and empty states stay
 unselectable, so click-drag, double-click, and Shift-click on them never highlight text. Mark a
 new content region with the attribute; never add `select-text`/`select-none` at a call site to
-fix a single surface. `styles/text-selection-contract.test.ts` guards the default and opt-ins.
+fix a single surface.
 
 ## Components
 
@@ -1252,7 +1252,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   the traffic lights, Back and Forward, and the sidebar toggle over a segment as wide as the rail
   and the sidebar, then the tab strip from the sidebar's edge. The toggle ends that segment and
   never moves when the sidebar hides. `electron/main.cjs` centers the traffic lights on the band
-  (`trafficLightPosition` y = (36 − 12) / 2 = 12, x 16); a contract test keeps the two in step.
+  (`trafficLightPosition` y = (36 − 12) / 2 = 12, x 16); change the two together.
   Under the band the icon rail sits on the grey canvas, then one rounded, bordered card inset 3px
   from the window holds the sidebar and the content on one ground. The theme layer's "Desktop
   window shell" section owns it; the web keeps its single-column topbar.
@@ -1382,7 +1382,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
 - **Cursors:** Every interactive element keeps the desktop arrow, links included: sidebar rows,
   rail sections, Captain tiles, tabs and breadcrumbs are app navigation (Zach, 2026-12-03).
   `--cursor-interactive` is `default` and nothing re-points it; `shell.css` routes `a[href]` through
-  it so the browser's own pointer never shows (`styles/cursor-contract.test.ts`). Specialized
+  it so the browser's own pointer never shows. Specialized
   cursors are only for an active manipulation such as dragging or resizing; never use a call-site
   `cursor-pointer` utility.
 - **Cards and surfaces:** Use HeroUI Card, Surface, overlays, and `bg-surface` tokens. Do not add extra custom shadows to components that already include surface elevation. For surfaces nested inside a turn, drawer, or pane — where Card's padding and shadow fight the layout — use `InlineCard` or the `.card-shell` class so the shell step stays in one place. Component

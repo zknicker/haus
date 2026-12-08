@@ -65,7 +65,7 @@ Presentation contracts belong to the App capability that renders them. Server ad
   own tab with no call-site changes. Frames render in one layer keyed by tab id and are never
   reparented; panes are geometry only. Hidden tabs render in `<Activity mode="hidden">`, so a
   component whose effect builds DOM from props must rebuild from the latest props.
-- **Navigation verbs** follow [ADR 0046](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md):
+- **Navigation verbs** follow [ADR 0039](../adr/0039-desktop-tabs-are-equal-pages.md):
   inside a page, a push to another page opens to the right; window chrome navigates the left
   pane's tab in place. Capture a modified click's intent at click time and pass it explicitly, so
   it survives an `await`.
@@ -115,8 +115,8 @@ Server events own cache invalidation. `staleTime` is only the fallback floor.
   `syncedSnapshot` (30 seconds) is the floor for event-covered reads. The `chat.message` entity
   family is the one `staleTime: Infinity` exception, kept fresh by targeted invalidation.
 - An idle App sends only justified requests. Every poll, focus or reconnect refetch, and keyless
-  invalidation needs an allowlist entry with its reason in
-  `apps/website/src/lib/query-policy-contract.test.ts` or `query-polling-contract.test.ts`. App e2e
+  invalidation needs an exception with its reason for the `haus/query-policy` or
+  `haus/query-polling` lint rule in `scripts/lint/app-contracts.mts`. App e2e
   `idle-silence.spec.ts` checks the same promise on the wire.
 - A read recovers on every start of the stream that owns it, on focus past the stale window, and
   on mount when stale. Never replay or cursor events in the client.

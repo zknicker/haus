@@ -9,18 +9,20 @@ read_when:
 
 # Agent workspace
 
-Haus Computer keeps one local root per assigned Agent:
+An Agent's loop and session run on the runner beside the Server
+([ADR 0057](../docs/adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md)). Its
+Machine, a Haus Computer, keeps one local root for it, where its tool calls run:
 
 ```text
 agents/<agent-id>/
   workspace/
     drive/              the Agent's Drive folder (drive-folder.md)
     drive-refused/      files Drive refused, kept by their Drive path
-  home/                 harness credentials and CLI state
-  runtime/              Haus bookkeeping
+  home/                 HOME for the Agent's tool calls
+  runtime/              Haus bookkeeping and the invocation ledger
 ```
 
-The Server owns identity, configuration, membership, and Computer assignment. What the Agent knows
+The Server owns identity, configuration, membership, and each Agent's Machine. What the Agent knows
 lives in Drive ([ADR 0054](../docs/adr/0054-drive-holds-what-agents-know-and-follow.md)). The rest
 of `workspace/` is local scratch and the harness working directory. It is organization, not a
 security boundary.
@@ -76,8 +78,7 @@ Creating a Server writes `haus/AGENTS.md` the same way. Nothing seeds files afte
 ### Memory
 
 `MEMORY.md` is the Agent's memory
-([ADR 0052](../docs/adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md),
-[ADR 0065](../docs/adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)): an index of role,
+([ADR 0065](../docs/adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)): an index of role,
 standing preferences, Active Context, and one-line pointers to notes. Rules people set live in
 `AGENTS.md` and `WORKER.md`. History stays in Haus chats and Tasks.
 
@@ -103,10 +104,10 @@ other Agents cannot read them.
 
 ## Skills and credentials
 
-- Installed skills live in the area's `skills/`. The runtime-native homes (`home/.agents/skills`,
-  `home/.claude/skills`) link to it, and imports create independent copies there.
-- Harness credentials and CLI state live under the Agent's `home/`. The Computer never copies broad
-  host configuration into the Agent root.
+- Installed skills live in the area's `skills/`. The runner lists them each turn, and host imports
+  copy into the Drive folder's `skills/` ([skills](skills.md)).
+- Model logins stay on the Server and the runner; a Computer holds none. The Computer never copies
+  broad host configuration into the Agent root.
 - Owners and Admins may read, edit, or delete an Agent's skill through the Server-to-Computer
   relay. The Server never persists `SKILL.md` bytes; edits are guarded by the reported bundle hash.
 - Managed skills are reseeded by comparing held bytes with the release: a missing skill is written

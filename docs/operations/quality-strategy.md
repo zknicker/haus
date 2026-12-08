@@ -48,11 +48,11 @@ CI. A rule that only lives in a heavy test lane or in prose is not enforced on e
   file of valid and invalid cases.
 - A lint message names the root cause and the supported path, so the agent fixes the cause
   instead of working around the rule.
-- Old violations sit in `scripts/lint/grandfathered.json`. The list only shrinks:
-  `bun scripts/lint/grandfather.ts` drops files that are clean now and lowers counts. A new
-  violation in a listed file is still an error, because exemptions are per-file counts, never a
-  rule turned off for a file.
-- Adopt a new rule with `--adopt` or `--ratchet`, then burn the list down.
+- Old violations sit in `scripts/lint/grandfathered.json` as per-file counts, never a rule turned
+  off for a file. `bun scripts/lint/grandfather.ts --check` is the lint gate: a new violation in a
+  listed file fails, and so does a stale count higher than the file's violations.
+- The list only shrinks. `bun scripts/lint/grandfather.ts` lowers counts and drops clean files.
+- Adopt a new rule with `bun scripts/lint/grandfather.ts --adopt <rule>`, then burn the list down.
 
 ## Tests
 

@@ -59,7 +59,7 @@ For a change that matches several rows, run the union.
 | App copy, tokens, or CSS only | `bun run lint`; typecheck if TS or TSX changed | An App e2e spec covers the changed behavior. |
 | iPhone app | `swift test`; Simulator build | Text layout or rendering performance: the [HausRenderingTests target](../../apps/ios-swift/README.md#local-checks). A gesture, layout, or chrome change: drive the Simulator. |
 | React presentation or local interaction | Focused behavior test; website typecheck | Shared primitives or several features: the website gate. Context or providers every transcript row reads: `transcript-render-isolation.test.tsx` and `render-budget.spec.ts`. |
-| React query, cache, realtime, optimistic UI, or shared state | Focused regression; website gate | Reload, reconnect, or navigation: scoped App e2e. Polls, refetch, or socket recovery: `idle-silence.spec.ts`. A subscription or `select` on a kept view: `render-budget.spec.ts`. A realtime stream or its recovery: `realtime-server-restart.spec.ts` and `server-restart-harness.spec.ts`. |
+| React query, cache, realtime, optimistic UI, or shared state | Focused regression; website gate | Reload, reconnect, or navigation: scoped App e2e. Polls, refetch, or socket recovery: `idle-silence.spec.ts`. A subscription or `select` on a kept view: `render-budget.spec.ts`. A realtime stream or its recovery: `realtime-server-restart.spec.ts`. |
 | Route tree, shell, navigation, side pane, or layout | Website gate; scoped App e2e | Broad shell changes: the full App e2e suite. Kept views or router hooks: `render-budget.spec.ts`. Large App changes: the [perf sweep](../../.agents/skills/perf-haus-app/SKILL.md#perf-sweep). |
 | Server API, authorization, PostgreSQL state, or realtime | Focused regression; server gate | The browser flow or reconnect behavior changed: App e2e. |
 | A PostgreSQL migration added or edited | Seeded migration test; server gate; `bun run release:rehearse-migrations -- --ref <PR head SHA>` before merge, result in the PR ([Migration rehearsal](haus-server-deploy.md#migration-rehearsal)) | A merge from `main` brings more migrations: rehearse again. |
@@ -77,9 +77,12 @@ CI runs only `bun run check:fast`, on `pull_request` and on `push` to `main`. `b
 
 | Lane | Contents | Runs in |
 | --- | --- | --- |
-| `check:fast` | `env:check`, `env:contract`, `lint`, `typecheck:fast` (api, agent-prompt, agent-cli, sdk, usage packages, Server, runner), `test:fast` (`packages`, `scripts`, `apps/website/electron`) | Quality CI, and `check` |
-| `check:heavy` | `typecheck:licensed` (App, Computer), `test:licensed`, `test:app-unit`, `test:server`, `test:runner`, `test:computer`, `build` | `check` only |
+| `check:fast` | `env:check`, `env:contract`, `lint`, `typecheck:fast` (api, agent-prompt, agent-cli, sdk, usage packages, Server, runner), `test:fast` (`packages`, `scripts`, `apps/website/electron`), `test:runner` | Quality CI, and `check` |
+| `check:heavy` | `typecheck:licensed` (App, Computer), `test:licensed`, `test:app-unit`, `test:server`, `test:computer`, `build` | `check` only |
 | Opt-in | `test:app`, `test:tracer`, `test:agents`, `eval`, `eval:sessions`, `eval:design`, live runner tests | By hand |
+
+`lint` is `oxfmt --check`, then Oxlint through `bun scripts/lint/grandfather.ts --check`, then the
+source-size, migration-constraint, and Effect migration checks.
 
 A lane belongs in `check:heavy` when it needs something Quality CI must not do:
 

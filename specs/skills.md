@@ -13,11 +13,12 @@ tool, a host capability, or an MCP connection.
 
 ## Library
 
-- An Agent's library is its Drive area's `agents/<handle>/skills/` (`agentDrive` in
-  `apps/computer/src/drive/agent-drive.ts`). The harness reads only that library.
-- Another Agent's library and the operator's host skill folders are never ambient inputs. Each
-  executor gets an isolated `HOME`, and the Claude harness loads no setting sources
-  (`settingSources: []`), so no `.claude/skills` above the workspace is read.
+- An Agent's library is its Drive area's `agents/<handle>/skills/`. Each turn the runner lists it
+  through the Server (`readSkillListing` in `apps/runner/src/turn/agent-drive.ts`) and gives the
+  Agent each skill's name and description. The Agent sees no other skills.
+- Another Agent's library and the operator's host skill folders are never ambient inputs. The
+  Claude harness loads no setting sources (`settingSources: []` in
+  `apps/runner/src/claude/claude-launch.ts`), so no `.claude/skills` is read.
 - Agents view, create, patch, and delete their own skills with `haus skill`.
 
 ## Host imports
