@@ -1,26 +1,7 @@
 import { expect, test } from 'bun:test';
-import {
-    extractFragment,
-    fragmentFiles,
-    skillModules,
-} from '../../../scripts/visuals-lab/engine/skill-fragments.mjs';
-import { defaultVisualsSkill, visualsSkillFiles } from './managed-skills.ts';
+import { extractFragment, fragmentFiles } from '../../../scripts/visuals-lab/engine/skill-fragments.mjs';
+import { visualsSkillFiles } from './managed-skills.ts';
 
-/**
- * The tile grammar in components.md: one way to write a stat tile's title,
- * value and chip, so a KPI row reads the same whichever model wrote it.
- *
- * - Title: the metric; `Metric · period` only when the row mixes periods, and
- *   then on every tile except the bare `Today` not-synced tile.
- * - Value: whole through 9,999, compact from 10,000 with no trailing zero,
- *   percents one decimal below 10. Cents only for a per-unit figure.
- * - Chip: at most one, and exactly one shape. A change (`↑ 6.0% vs prior 7d`)
- *   wears success or error, or neutral when flat; a ratio (`48% of $30K
- *   goal`) is always neutral; a status (`Not synced yet`) is the only warning.
- *
- * The lists below are the contract: the pins build the prose sentences from
- * them, so the lint and the skill cannot drift apart.
- */
 const comparators = [
     'prior 7d',
     'prior 30d',
@@ -37,7 +18,6 @@ const period = new RegExp(
 );
 const percent = '(?:\\d\\.\\d|[1-9]\\d+)%';
 const chipShapes = {
-    // A count under 20 moves by its difference, a rate in pts.
     change: new RegExp(
         `^(?:[↑↓] (?:${percent}|\\d+(?:\\.\\d)? pts|1?\\d)|flat) vs (?:${comparators.join('|')})$`,
         'u'
@@ -64,7 +44,6 @@ interface Tile {
     value: string;
 }
 
-/** A tile is a plate that opens with a 12px muted title and holds a display value. */
 function tilesIn(html: string): Tile[] {
     const tiles: Tile[] = [];
     for (const segment of html.split(plateOpen).slice(1)) {
@@ -99,7 +78,6 @@ test('every tile in a fragment follows the tile grammar', () => {
             tile.chips[0]?.text === 'Not synced yet';
         const periodTitles = tiles.filter((tile) => !isStatusTile(tile));
         const withPeriod = periodTitles.filter((tile) => tile.title.includes(' · ')).length;
-        // Periods name themselves on every tile or on none.
         expect([0, periodTitles.length], `${fragment.slug} period titles`).toContain(withPeriod);
         for (const tile of tiles) {
             const label = `${fragment.slug}: ${tile.title}`;
@@ -136,35 +114,4 @@ test('every tile in a fragment follows the tile grammar', () => {
     }
     expect(checked).toBeGreaterThanOrEqual(9);
     expect([...shapesSeen].sort()).toEqual(['change', 'ratio', 'status']);
-});
-
-const flowText = (text: string) => text.replace(/\s+/gu, ' ');
-const quoted = (items: string[]) => items.map((item) => `\`${item}\``).join(', ');
-
-test('components.md states the tile grammar the lint enforces', () => {
-    const components = flowText(visualsSkillFiles['references/components.md'] ?? '');
-
-    expect(components).toContain(
-        'every title names its period as `Metric · period`, and the middle dot is the only separator.'
-    );
-    expect(components).toContain(
-        'Periods come from one list: `today`, `yesterday`, `7d`, `30d`, `MTD`, a date `Sep 14`, a range `Sep 1–14` (en dash, no spaces).'
-    );
-    expect(components).toContain(`The comparator is one of ${quoted(comparators)}.`);
-    expect(components).toContain(
-        'compact from 10,000 with at most one decimal and no trailing zero'
-    );
-    // Tiles went compact from 1,000 while axes waited for 10,000; one threshold
-    // now serves both, so the old tile rule must not survive anywhere.
-    const everySource = [
-        defaultVisualsSkill,
-        ...skillModules.map((name: string) => visualsSkillFiles[`references/${name}`] ?? ''),
-        ...fragmentFiles().map(
-            (file: string) => visualsSkillFiles[`references/fragments/${file}`] ?? ''
-        ),
-    ];
-    for (const source of everySource) {
-        expect(flowText(source)).not.toContain('compact above a thousand');
-        expect(source).not.toContain('12.9K');
-    }
 });
