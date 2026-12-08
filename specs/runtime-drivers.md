@@ -109,7 +109,9 @@ still open.
 runner. Haus tools are the one in-process MCP server `haus` (`strictMcpConfig`), seen as
 `mcp__haus__<name>`. The system prompt is the Haus composed prompt alone, not the `claude_code`
 preset. No setting sources load from disk. Busy delivery writes a user message into the live
-query, which Claude queues to its next safe boundary.
+query, which Claude queues to its next safe boundary. The runner acks a steer once Claude reports
+it `queued`. A stop after `queued` both acks the steer and returns its notice. A steer whose
+receipt times out stays tracked but is not acked, so the model may see it twice.
 
 **Pi Durable.** Pi's own tools are never installed; Haus tools are Pi custom tools. The system
 prompt is the Haus prompt as one untagged section. The harness builds `TurnEvent`s by observing
