@@ -5,6 +5,13 @@ import { createOpaqueId } from '../postgres/opaque-id.ts';
 
 type Runtimes = ComputerInventory['runtimes'];
 
+export class InventoryRefreshError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'InventoryRefreshError';
+    }
+}
+
 export class InventoryRefreshReplies {
     private readonly pending = new Map<
         string,
@@ -37,7 +44,7 @@ export class InventoryRefreshReplies {
                 Effect.sleep(this.options.timeoutMs ?? 30_000).pipe(
                     Effect.andThen(
                         Effect.fail(
-                            new Error(
+                            new InventoryRefreshError(
                                 'The Computer did not answer. Update Haus Computer and try again.'
                             )
                         )
@@ -73,7 +80,7 @@ export class InventoryRefreshReplies {
         this.options.runtime.runSync(
             reply.status === 'refreshed'
                 ? Deferred.succeed(pending.deferred, reply.runtimes)
-                : Deferred.fail(pending.deferred, new Error(reply.error))
+                : Deferred.fail(pending.deferred, new InventoryRefreshError(reply.error))
         );
         return true;
     }
@@ -83,7 +90,10 @@ export class InventoryRefreshReplies {
         if (pending) {
             this.pending.delete(computerId);
             this.options.runtime.runSync(
-                Deferred.fail(pending.deferred, new Error('The selected Computer is offline.'))
+                Deferred.fail(
+                    pending.deferred,
+                    new InventoryRefreshError('The selected Computer is offline.')
+                )
             );
         }
     }

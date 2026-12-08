@@ -46,6 +46,13 @@ export class ReminderNotFoundError extends Error {
     }
 }
 
+export class ReminderAlreadyCanceledError extends Error {
+    constructor() {
+        super('The reminder is already canceled.');
+        this.name = 'ReminderAlreadyCanceledError';
+    }
+}
+
 export async function requireReminderOperator(
     db: Pick<HausDatabase, 'select'>,
     member: HausUser | null,
@@ -186,7 +193,7 @@ export async function cancelOperatorReminder(
             throw new ReminderVersionConflictError(reminder.version);
         }
         if (reminder.status === 'canceled') {
-            throw new Error('The reminder is already canceled.');
+            throw new ReminderAlreadyCanceledError();
         }
         const now = clock.now();
         const [updated] = await tx

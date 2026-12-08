@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { and, eq } from 'drizzle-orm';
 import { computerUpdateInputSchema } from '../../computers/contracts.ts';
+import { InventoryRefreshError } from '../../computers/inventory-refresh-replies.ts';
 import { recordComputerRuntimeInventory } from '../../computers/record-inventory.ts';
 import { computersTable } from '../../postgres/schema.ts';
 import { computerUpdatedTopic } from '../../realtime/topics.ts';
@@ -33,7 +34,14 @@ export const refreshComputerInventoryProcedure = memberProcedure
                 message: 'That Computer is not attached to this Server.',
             });
         }
-        const runtimes = await ctx.computerConnections.inventoryRefresh.request(computer.id);
+        const runtimes = await ctx.computerConnections.inventoryRefresh
+            .request(computer.id)
+            .catch((cause: unknown) => {
+                if (cause instanceof InventoryRefreshError) {
+                    throw new TRPCError({ cause, code: 'BAD_GATEWAY', message: cause.message });
+                }
+                throw cause;
+            });
         await recordComputerRuntimeInventory(ctx.hausDb, computer.id, runtimes);
         computerUpdatedTopic.announce({ computerId: computer.id, serverId: input.serverId });
         return { runtimeCount: runtimes.length };

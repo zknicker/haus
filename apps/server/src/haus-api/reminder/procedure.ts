@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { ReminderVersionConflictError } from '../../reminders/mutations.ts';
 import {
+    ReminderAlreadyCanceledError,
     ReminderNotFoundError,
     ReminderOperatorAccessDeniedError,
 } from '../../reminders/operator-reminders.ts';
@@ -20,6 +21,7 @@ export const reminderProcedure = memberProcedure.use(async ({ next }) => {
         throw new TRPCError({ cause, code: 'NOT_FOUND', message: cause.message });
     }
     if (
+        cause instanceof ReminderAlreadyCanceledError ||
         cause instanceof ReminderCommandConflictError ||
         cause instanceof ReminderVersionConflictError
     ) {
