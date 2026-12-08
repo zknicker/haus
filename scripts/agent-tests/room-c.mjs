@@ -1,6 +1,3 @@
-// Shared moves for the room scenarios that place a reminder answer and draw a
-
-/** Owner send through the same hosted contract the App composer uses. */
 export function ownerSend(kit, chatId, content, { replyToMessageId } = {}) {
     return kit.trpc('chat.send', {
         attachmentIds: [],
@@ -24,12 +21,6 @@ export async function postsAcrossChannel(kit, channelId, agentId, head = 0) {
     );
 }
 
-/**
- * `haus message send` commands across the Agent's recent runs. Journals sync
- * asynchronously, so each unavailable journal is retried; a run whose journal
- * never syncs is reported, so a caller can refuse to pass a gate on an empty
- * read.
- */
 export async function journaledSends(kit, agentId, { attempts = 10, delayMs = 3000 } = {}) {
     const turns = await kit.turns.listTurns(agentId);
     const sends = [];

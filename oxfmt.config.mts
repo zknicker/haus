@@ -25,7 +25,6 @@ export default defineConfig({
         'assets/halloween-icon.icon',
         'assets/ios-icon/manifest.json',
         'assets/mac-icon.icon',
-        // The formatter's scope stays scripts and JSON.
         '**/*.css',
         '**/*.html',
         '**/*.md',

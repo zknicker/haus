@@ -1,4 +1,3 @@
-// Electron and sender plumbing for render-audit.mjs (see its header).
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -19,7 +18,6 @@ const contentTypes = {
     '.woff2': 'font/woff2',
 };
 
-/** Real Electron on the dev origin, signed in, running the render-count prod bundle. */
 export async function launchAuditedElectron({ base, dist, serverPort, source }) {
     const app = await _electron.launch({
         args: ['electron/main.cjs', '--disable-features=LocalNetworkAccessChecks'],
@@ -29,7 +27,6 @@ export async function launchAuditedElectron({ base, dist, serverPort, source }) 
             HAUS_DEV_STACK_ID: process.env.HAUS_RENDER_AUDIT_PROFILE ?? 'perf-render-audit',
             HAUS_ELECTRON_DEV_URL: base,
         },
-        // The electron package exports its binary path (run its install.js if missing).
         executablePath: websiteRequire('electron'),
         timeout: 60_000,
     });
@@ -44,7 +41,6 @@ export async function launchAuditedElectron({ base, dist, serverPort, source }) 
         `globalThis.__hausAuditServerPort = ${serverPort}; globalThis.__hausAuditSource = ${JSON.stringify(source ?? null)};`
     );
     await page.addInitScript(installRenderCounter);
-    // Dev bundle first: the local session signs in; then serve the prod bundle.
     await page.waitForSelector('[data-slot="sidebar-menu-item"]', { timeout: 90_000 });
     await serveDist(page, base, dist);
     await page.reload();
@@ -59,7 +55,6 @@ export async function launchAuditedElectron({ base, dist, serverPort, source }) 
     return { app, page };
 }
 
-/** browser-session.mjs's serveDist, through CDP Fetch on Electron's webContents. */
 async function serveDist(page, base, dist) {
     if (!existsSync(path.join(dist, 'index.html'))) {
         throw new Error(`${dist} has no index.html`);
@@ -101,10 +96,6 @@ async function serveDist(page, base, dist) {
     });
 }
 
-/**
- * A headless dev-bundle session (same human, another device) that posts
- * messages over HTTP tRPC, so the audited renderer sees only realtime events.
- */
 export async function openSender(base) {
     const headers = {
         'x-haus-app-protocol-version': String(readAppProtocolVersion()),
@@ -140,7 +131,6 @@ export async function openSender(base) {
     };
 }
 
-// In page: channels by name, Agent DMs by Agent name.
 async function readTargets(headers) {
     const sessionResponse = await fetch('/auth/dev/session', {
         credentials: 'include',
@@ -171,7 +161,6 @@ async function readTargets(headers) {
     return { byName, serverId };
 }
 
-// In page: one `chat.send`.
 async function postMessage({ headers, input }) {
     const sessionResponse = await fetch('/auth/dev/session', {
         credentials: 'include',

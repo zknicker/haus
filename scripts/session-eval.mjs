@@ -1,8 +1,3 @@
-// Hosted long-running Agent behavior battery. It proves only behavior visible
-// through the public Server contract; generation bookkeeping remains covered
-// by focused Computer tests.
-//
-// Usage: bun run eval:sessions [--server URL] [--server-id id] [--only substring]
 import { assert, createEvalHarness, sleep } from './eval-harness.mjs';
 
 const harness = await createEvalHarness({ evalName: 'sessioneval' });

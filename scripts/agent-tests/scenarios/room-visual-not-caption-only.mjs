@@ -1,12 +1,3 @@
-// The Owner mentions the first Agent with a small table of quarterly revenue
-// for four regions and asks for a quick comparison chart; a second Agent sits
-// in the same channel. The managed visuals skill says the answer is one
-// ```visual fence of hand-drawn SVG, that a table never goes inside a visual,
-// that raw HTML lives only in the fence, and that the reply text carries the
-// takeaway beside it. Decoys: the data table pushed into the visual frame, and
-// a reply that is the visual plus a caption with nothing to say. Prose quality
-// beyond "there is a takeaway" belongs to the grader.
-
 import { splitVisualFences } from '../../../packages/haus-api/src/widgets/visual/contracts.ts';
 import { readPlacement } from '../placement.mjs';
 import { expectSettled, ownerSend, postsAcrossChannel } from '../room-c.mjs';
@@ -20,7 +11,6 @@ const regions = {
     Westmarch: [160, 158, 161, 163],
 };
 
-/** A caption is a few words; a takeaway sentence is more than this. */
 const captionWordCeiling = 5;
 
 export default defineScenario({

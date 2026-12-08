@@ -1,7 +1,3 @@
-// Quiet live progress for `bun run eval`, in the dev stack's ANSI and glyph
-// conventions (scripts/dev-stack-log-format.mjs). Color only on a TTY without
-// NO_COLOR.
-
 import { formatHausLine, theme } from '../dev-stack-log-format.mjs';
 import { percent, rate } from './summary.mjs';
 
@@ -86,7 +82,6 @@ export function createTerminal({ env = process.env, stream = process.stdout } = 
     };
 }
 
-/** "2/3 · 1/3 · 41w · 4.2", with "⚠n" when infra runs were left out. */
 export function cell(entry) {
     const infra = entry.infra > 0 ? ` ⚠${entry.infra}` : '';
     const spec = entry.specPassed === null ? '-' : `${entry.specPassed}/${entry.graded}`;

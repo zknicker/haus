@@ -3,13 +3,6 @@ import { isSemver } from './release-utils.mjs';
 
 export const IOS_APP_GROUP = 'group.chat.haus.ios';
 
-/**
- * Every signed bundle the exported IPA must carry, by its path inside the
- * app, with the entitlements it must be signed with. Avatar banners need the
- * Notification Service and the app's communication entitlement; the widget
- * reads the snapshot the app writes to the shared App Group. A profile
- * regenerated without a capability strips it silently at export.
- */
 export const IOS_SIGNED_BUNDLES = Object.freeze([
     Object.freeze({
         appGroups: [IOS_APP_GROUP],
@@ -20,10 +13,6 @@ export const IOS_SIGNED_BUNDLES = Object.freeze([
     Object.freeze({ appGroups: [IOS_APP_GROUP], booleans: [], path: 'PlugIns/HausWidgets.appex' }),
 ]);
 
-/**
- * Throws unless `entitlementsXML`, the `codesign -d --entitlements - --xml`
- * output for `bundle.path`, grants each boolean and lists each App Group.
- */
 export function assertSignedEntitlements(entitlementsXML, bundle) {
     for (const key of bundle.booleans) {
         const granted = new RegExp(`<key>${escapeRegExp(key)}</key>\\s*<true/>`, 'u');
@@ -106,11 +95,6 @@ export function appStoreConnectAuthenticationArgs(environment = process.env) {
     ];
 }
 
-/**
- * @param profilesByBundleId every signed bundle in the IPA mapped to its
- *   provisioning profile UUID; manual signing fails export for a bundle
- *   without one.
- */
 export function appStoreConnectExportOptions(teamId, profilesByBundleId) {
     assertPlistToken('team ID', teamId);
     const entries = Object.entries(profilesByBundleId ?? {}).sort(([left], [right]) =>

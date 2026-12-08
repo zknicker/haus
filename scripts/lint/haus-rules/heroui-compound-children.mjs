@@ -1,16 +1,5 @@
 import { jsxName } from './jsx-name.mjs';
 
-/**
- * A HeroUI compound header or footer lays its own children out. Dropping a
- * layout element straight into one replaces that layout instead of composing
- * with it: Modal.Header stacks Icon over Heading over one muted line, so a
- * flex row inside it strands the icon on its own row. Direct children only;
- * a Body slot is exactly where custom layout belongs.
- *
- * That muted line is a plain `<p>`: the theme styles a header's paragraph
- * (`default-theme.css`, "A dialog's description"), so a class on it restyles
- * the one description every dialog shares.
- */
 const compoundSlots = new Set([
     'AlertDialog.Footer',
     'AlertDialog.Header',

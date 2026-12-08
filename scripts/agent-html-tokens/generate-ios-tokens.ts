@@ -1,13 +1,3 @@
-/**
- * Snapshot the published agent-HTML token contract for iOS.
- *
- * The web reads these values off `getComputedStyle(document.documentElement)`;
- * iOS has no browser to read from, so this resolves the same names statically
- * out of the stylesheets the web app imports and writes them into the Swift
- * package. Run it with `bun run gen:ios-tokens`; the checked-in file is
- * drift-tested, so a theme change that is not regenerated fails CI.
- */
-
 import { agentHtmlTokenNames } from '../../apps/website/src/agent-html/tokens.ts';
 import { type Cascade, collectCascade, type Scheme } from './css-cascade.ts';
 import { resolveExpression, resolveVariable } from './resolve-token.ts';
@@ -16,23 +6,6 @@ const REPO = new URL('../..', import.meta.url).pathname;
 
 const WEB = `${REPO}apps/website`;
 
-/**
- * The token-declaring subset of the `@import` order in
- * `apps/website/src/styles/global.css`, in that order.
- * `artifact-tokens.css` is `layer(theme)` like Pro's chart block and imported
- * after it, so equal-specificity declarations there win on source order.
- *
- * Three of that file's imports are deliberately left out: `slot-text/style.css`,
- * `features/chats/chat.css`, and `features/shell/shell.css`. They are feature
- * stylesheets — component rules and their own private variables — and declare no
- * name in the published contract (`apps/website/src/agent-html/tokens.ts`), so
- * reading them could only change a resolved value by accident. Adding a
- * published token to one of them is what would make it belong here.
- *
- * The color-theme layers under `styles/themes/` are left out too, and on purpose:
- * they do override published tokens, but only under `data-color-theme`, and iOS
- * bakes the Default theme (.design/guidelines.md → Color themes).
- */
 export const TOKEN_SOURCES = [
     `${WEB}/node_modules/tailwindcss/theme.css`,
     `${WEB}/node_modules/@heroui/styles/dist/themes/shared/theme.css`,
@@ -45,7 +18,6 @@ export const TOKEN_SOURCES = [
 
 export const OUTPUT_PATH = `${REPO}apps/ios-swift/Sources/HausUI/Visuals/AgentHtmlTokens.generated.swift`;
 
-/** Mirrors `hostRoleOverrides` in `apps/website/src/agent-html/tokens.ts`. */
 const HOST_ROLES: Record<string, string> = {
     '--accent-foreground': '--accent-soft-foreground',
     '--radius': '--radius-control',
@@ -53,10 +25,6 @@ const HOST_ROLES: Record<string, string> = {
     '--warning-foreground': '--warning-soft-foreground',
 };
 
-/**
- * Chart chrome the web derives rather than snapshots, resolved here so the
- * Swift table needs no runtime `var()` support.
- */
 const DERIVED: Record<string, string> = {
     '--chart-grid': 'color-mix(in srgb, var(--border-strong) 58%, transparent)',
     '--chart-label': 'color-mix(in srgb, var(--muted-foreground) 86%, transparent)',
@@ -69,10 +37,6 @@ export interface ResolvedToken {
     value: string;
 }
 
-/**
- * Every name the web snapshot emits — the taught vocabulary plus the derived
- * chart chrome — in contract order.
- */
 export function resolveTokens(scheme: Scheme): ResolvedToken[] {
     const cascade: Cascade = collectCascade(TOKEN_SOURCES, scheme);
     const published = agentHtmlTokenNames.map((name) => ({

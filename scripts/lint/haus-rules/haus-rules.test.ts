@@ -16,10 +16,6 @@ test('every registered haus rule has a cases file and every cases file a rule', 
     );
 });
 
-/**
- * Oxlint's RuleTester refuses to run under Bun, so the valid and invalid
- * cases for each repo rule (`*.cases.mjs`) run through `node --test`.
- */
 test(
     'every haus Oxlint rule passes its valid and invalid cases',
     () => {

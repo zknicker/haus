@@ -1,12 +1,3 @@
-/**
- * The arithmetic half of CSS value work: read a length or bare number,
- * evaluate the expression inside a `calc()`, compare the arguments of a
- * `min()` / `max()`, and print the answer back as a literal.
- *
- * `rem` folds to pixels on the way out, because the frame a snapshot lands in
- * has no app root font size to resolve against.
- */
-
 import { matchingParen } from './css-syntax.ts';
 
 const PIXELS_PER_REM = 16;
@@ -16,12 +7,10 @@ export interface Quantity {
     unit: string;
 }
 
-/** The value of a `calc()` body, or null when the arithmetic is undecidable. */
 export function evaluate(expression: string): Quantity | null {
     return sum(expression.trim());
 }
 
-/** One `min()` / `max()` argument, or null when it is not a plain quantity. */
 export function factor(text: string): Quantity | null {
     const trimmed = text.trim();
 
@@ -36,7 +25,6 @@ export function factor(text: string): Quantity | null {
     return matched ? { amount: Number.parseFloat(matched[1]), unit: matched[2] } : null;
 }
 
-/** The winning argument of `min(...)` / `max(...)`, printed. */
 export function pick(name: string, args: (Quantity | null)[]): string | null {
     const first = args[0];
 
@@ -52,7 +40,6 @@ export function pick(name: string, args: (Quantity | null)[]): string | null {
     });
 }
 
-/** A quantity as CSS text, with `rem` converted to pixels. */
 export function format(quantity: Quantity | null): string | null {
     if (quantity === null) {
         return null;
@@ -96,7 +83,6 @@ function product(expression: string): Quantity | null {
     return total;
 }
 
-/** `a * b / c` -> `['a', '*', 'b', '/', 'c']`, at paren depth zero. */
 function splitFactors(expression: string): string[] {
     const parts: string[] = [];
     let depth = 0;

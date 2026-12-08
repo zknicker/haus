@@ -1,21 +1,9 @@
-// The visuals lab: one page for judging what the agents actually render.
-//
-//     bun run visuals:lab      # http://localhost:4390
-//
-// It is a developer tool and nothing else — not part of `check`, not part of
-// CI, not part of any agent workflow. Pressing Run spends real money: each cell
-// is a real model turn on this machine's own logins.
-//
-// Bun.serve plus static files, no build step. This file routes and serializes;
-// the queue lives in jobs.mjs and reading finished runs lives in run-reader.mjs.
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { columnById, readColumns, readSkills } from './columns.mjs';
 import { visualsBattery } from './engine/prompts.mjs';
-// The real frame, straight from the product: the card's srcdoc builder, the
-// sandbox capability list, the height clamp, and the resolved theme tokens.
 import {
     agentHtmlSandbox,
     buildVisualDocument,
@@ -23,8 +11,6 @@ import {
     visualHeights,
     visualSizeMessageType,
 } from './engine/render.mjs';
-// The skill's own copy-ready fences, read off the working tree at request time
-// so an edit to a module shows up on reload without restarting the server.
 import { readSkillFragments, skillDir, skillModules } from './engine/skill-fragments.mjs';
 import { enqueue, fragmentCheck, recentJobs, startFragmentCheck } from './jobs.mjs';
 import { efforts, models } from './models.mjs';
@@ -35,8 +21,6 @@ const lab = path.dirname(fileURLToPath(import.meta.url));
 const schemes = ['light', 'dark'];
 const port = Number(process.env.PORT ?? 4390);
 
-// The page selects models and skills separately and keys every cell off the
-// column id where they cross (columns.mjs).
 const readState = async () => {
     const skills = readSkills();
     const columns = readColumns();
@@ -51,8 +35,6 @@ const readState = async () => {
         },
         jobs: recentJobs(),
         models: models.map(({ id, label, reasoning }) => ({ id, label, reasoning })),
-        // The module names the read-chips are drawn from, without the extension,
-        // so the page never keeps its own copy of the skill's index.
         modules: skillModules.map(withoutExtension),
         prompts: visualsBattery.map((item) => ({ ask: item.ask, slug: item.slug })),
         results: await readResults(columns),
@@ -60,9 +42,6 @@ const readState = async () => {
     };
 };
 
-// A fragment belongs to whichever module's index points at it — the gallery
-// groups by that rather than by the one directory they all share. Read at call
-// time so an edit to a module regroups on reload.
 const moduleIndex = () => {
     const index = new Map();
     for (const module of skillModules) {
@@ -87,8 +66,6 @@ const html = (body) =>
         headers: { 'cache-control': 'no-store', 'content-type': 'text/html; charset=utf-8' },
     });
 
-// Every results path the server hands out goes through here: anything that
-// escapes results/ is refused rather than read.
 const insideResults = (rel) => {
     if (path.isAbsolute(rel) || rel.split(/[\\/]/u).includes('..')) {
         return null;
@@ -114,8 +91,6 @@ const renderReply = async (request) => {
         : html(replyToHtml(markdown));
 };
 
-// The srcdoc the chat card would build for this visual, so the page can render
-// it live instead of showing a screenshot of it.
 const renderVisual = async (request) => {
     const params = new URL(request.url).searchParams;
     const scheme = params.get('scheme') ?? 'dark';
@@ -161,7 +136,6 @@ const serveResult = async (pathname) => {
         : new Response('not found', { status: 404 });
 };
 
-/** The effort a run request asked for, defaulting to the model's own. Efforts are per model. */
 const effortFor = (spec, requested) => (efforts.includes(requested) ? requested : spec.reasoning);
 
 Bun.serve({
@@ -170,13 +144,9 @@ Bun.serve({
     routes: {
         '/': () => new Response(Bun.file(path.join(lab, 'index.html'))),
         '/api/fragment': renderFragment,
-        // The skill's own fragments, module by module: the house style as it is
-        // actually written, beside what the models produce from it.
         '/api/fragments': () => {
             const owners = moduleIndex();
             return json({
-                // The gallery groups by module, in the skill's own reading
-                // order rather than alphabetically.
                 modules: skillModules,
                 fragments: readSkillFragments().map((fragment) => ({
                     kind: fragment.kind,
@@ -192,10 +162,7 @@ Bun.serve({
                 return json({ fragmentCheck });
             },
         },
-        // The prose around the visual, as HTML: the whole message gets judged,
-        // not just the frame.
         '/api/reply': renderReply,
-        // One cell: a column id, as the page's panel names it.
         '/api/run': {
             POST: async (request) => {
                 const body = await request.json();
@@ -206,8 +173,6 @@ Bun.serve({
                 return json({ job: enqueue(column, body.only, effortFor(column, body.effort)) });
             },
         },
-        // The page's selected cells, named explicitly. There is no "everything"
-        // default: a run never reaches a pair the page did not select.
         '/api/run-all': {
             POST: async (request) => {
                 const body = await request.json().catch(() => ({}));
@@ -231,8 +196,6 @@ Bun.serve({
             },
         },
         '/api/state': async () => json(await readState()),
-        // The same token declarations the frame gets, so the page can paint the
-        // ground behind the visual with the app's own values.
         '/api/tokens': (request) => {
             const scheme = new URL(request.url).searchParams.get('scheme') ?? 'dark';
             return schemes.includes(scheme)

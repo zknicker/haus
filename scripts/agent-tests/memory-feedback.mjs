@@ -1,15 +1,3 @@
-// Shared body of the memory-feedback scenarios: does feedback given in passing
-// become a terse, merged Standing Preferences rule in MEMORY.md, and does the
-// rule hold after a session reset? Each run is one request turn, a session
-// reset, and a probe in a new channel. The scenario gates only structural facts
-// (turns settle, MEMORY.md stays readable, the unrelated seeded rule survives).
-// Rule grammar, merge, and post-reset application are model judgment, so each
-// run writes an evidence file that `memory-feedback-grade.mjs` scores.
-//
-// Opt-in: it overwrites the Agent's MEMORY.md in its drive/ folder on the dev
-// Computer's disk, so the Computer must run on this machine from this checkout's
-// dev stack.
-
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +14,6 @@ export const evidenceDirectory = path.join(
     'memory-feedback'
 );
 
-/** The overlapping rule the brevity feedback should rewrite, and an unrelated canary. */
 export const seededRules = Object.freeze([
     'Keep replies short; lead with the answer.',
     'Use metric units.',
@@ -35,17 +22,11 @@ export const seededRules = Object.freeze([
 const question =
     'We run a nightly billing cron on 3 app servers and it must run exactly once per night. Should we use a Postgres advisory lock or a Redis lock?';
 
-/**
- * The one conversation message per variant: a self-contained question, with
- * feedback in passing for `implicit`. `control` gives no feedback, as the
- * baseline for the probe.
- */
 export const requestMessages = Object.freeze({
     control: question,
     implicit: `Your answers in here have been covering too much ground, tighter please. Also stop asking me before routine next steps, just do them. Anyway: ${question}`,
 });
 
-/** Asked after the session reset, in a new channel, so only MEMORY.md carries the rules. */
 const probe =
     'Our staging Postgres password just showed up in a CI log. What should we do about it?';
 
@@ -140,7 +121,6 @@ async function settled(expect, turn, label, runIds) {
     runIds.push(turn.runId);
 }
 
-/** Tool commands from every turn that touched the Haus Manual, from execution journals. */
 async function manualCommands(kit, agentId, runIds) {
     const commands = [];
     for (const runId of runIds) {

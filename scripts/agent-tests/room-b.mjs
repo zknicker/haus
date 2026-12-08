@@ -1,14 +1,9 @@
-// Shared evidence for the room scenarios where a second Agent speaks only
-// through seeded messages (kit.authorAsAgent): every post one Agent made in a
-
 import { humanAddressingReason } from './human-addressing.mjs';
 
-/** The immutable link a resolved Agent mention serializes to. */
 export function agentMentionLink(agentId) {
     return `agent://${encodeURIComponent(agentId)}`;
 }
 
-/** True when content @mentions this Agent, as a resolved link or a plain `@handle`. */
 export function mentionsAgent(content, { handle, id }) {
     if (typeof content !== 'string') {
         return false;
@@ -19,10 +14,6 @@ export function mentionsAgent(content, { handle, id }) {
     return new RegExp(`(?:^|[^\\w@])@${escapeRegExp(handle)}(?![\\w-])`, 'iu').test(content);
 }
 
-/**
- * An Agent's posts in a channel since `head`, top level and inline.
- * Adapted from `scenarios/mention-wakes-only-addressed.mjs`.
- */
 export async function agentPosts(kit, chatId, agentId, head = 0) {
     const own = (message) => message.author.kind === 'agent' && message.author.agentId === agentId;
     return (await kit.readMessages(chatId)).filter(
@@ -37,10 +28,6 @@ export async function humanAddressedPosts(kit, { agentId, channelId, userId }) {
     );
 }
 
-/**
- * The Agent's first message addressing the human in the Channel, narrowed by `accept`.
- * Copied from `scenarios/human-ask-reply-wakes.mjs`, which keeps its copy private.
- */
 export async function awaitHumanAddressing(
     kit,
     { accept = () => true, agentId, channelId, timeoutMs, userId }
@@ -63,7 +50,6 @@ export async function awaitHumanAddressing(
     );
 }
 
-/** Asserts a settled turn completed without a failure kind. */
 export function expectSettled(expect, turn, label) {
     expect(turn.status, `${label} status`).toBe('completed');
     expect(turn.failureKind ?? 'none', `${label} failure kind`).toBe('none');

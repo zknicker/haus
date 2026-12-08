@@ -1,17 +1,3 @@
-// One agent turn per battery prompt, rendered through the real visual frame.
-//
-// This is the visuals lab's engine: `scripts/visuals-lab/server.mjs` spawns it.
-// It has no package script and is not meant to be driven by hand, because every
-// run is a real model turn on a real Model connection and costs real money.
-//
-// Unlike `eval:design` it drives no Agent through the Server: no chat, no
-// inbox, no haus CLI. It runs the Agent runner's own harness in process on a
-// Model connection the dev Server holds, so the dev stack must be up (see
-// lab-connection.mjs). The lab machine is a temp Computer agents root with the
-// seeded visuals skill in the Agent's Drive folder; the sales data rides the
-// prompt inline, and whatever ```visual fence comes back is captured. What it
-// measures is therefore the skill text and the model, with the product's
-// plumbing held constant.
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -182,8 +168,6 @@ try {
                 });
             }
         }
-        // The objective read on every column: what the shipped fences do in the
-        // real frame.
         const findingsFile = findingsFileFor(item.slug);
         await writeFile(path.join(outDir, findingsFile), `${JSON.stringify(quality, null, 2)}\n`);
         process.stdout.write(
@@ -218,11 +202,6 @@ for (const failure of failures) {
 }
 process.exit(failures.length > 0 ? 1 : 0);
 
-/**
- * The trace file, one JSON object per line, with any stderr as a final record:
- * a refused flag or an expired login shows up nowhere else, and a turn that
- * produced no visual is usually explained there.
- */
 function traceLines(turn) {
     const lines = turn.trace.map((entry) => `${JSON.stringify(entry)}\n`);
     if (turn.stderr.trim()) {
@@ -231,7 +210,6 @@ function traceLines(turn) {
     return lines.join('');
 }
 
-/** The skill listing's entries, read from each seeded `SKILL.md` as the runner reads Drive. */
 async function readSkills(dir) {
     const folders = (await readdir(dir, { withFileTypes: true })).filter((entry) =>
         entry.isDirectory()

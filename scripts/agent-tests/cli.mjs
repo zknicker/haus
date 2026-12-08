@@ -1,10 +1,3 @@
-// bun run test:agents — headless agent-behavior tests against the running dev
-// stack. No browser, no Playwright: scenarios drive the same hosted tRPC and
-// Agent API contracts the App uses.
-//
-//   bun scripts/agent-tests/cli.mjs [--only <substring>] [--list] [--json]
-//                                   [--include-opt-in] [--lanes <n>]
-
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -23,11 +16,6 @@ import { createExpect, isScenario } from './scenario.mjs';
 import { describeSweep, sweepAgentTestLeftovers } from './sweep.mjs';
 import { collectScenarioMessages, expectAgentVoice } from './voice-gate.mjs';
 
-/**
- * Agents are per scenario, so machine + provider throughput caps the lanes:
- * measured on a dev Mac, 3 lanes (≈6-10 concurrent codex sessions) holds
- * ~90% pass; 8 lanes wedges turns en masse. Override with --lanes.
- */
 const defaultLaneCeiling = 3;
 
 const scenariosDirectory = fileURLToPath(new URL('./scenarios/', import.meta.url));
@@ -49,8 +37,6 @@ if (options.list) {
     process.exit(0);
 }
 
-// An empty scenario set is a failure, not a clean run — and it is decided
-// before anything reaches the dev stack, so a typo costs no live agent time.
 if (scenarios.length === 0) {
     process.stderr.write(
         options.only.length > 0
@@ -106,8 +92,6 @@ async function runScenarios() {
             })
         );
     } finally {
-        // Retirement is bounded inside itself and never gates a lane; the run
-        // still waits for it here so the ledger is settled before exit.
         await Promise.all(retirements);
         await harness.cleanup();
     }
@@ -144,16 +128,11 @@ async function runScenario(harness, { index, scenario }, retirements) {
                     ...settleOptions,
                 }),
         });
-        // Shared gate over every model-authored message the scenario produced.
         expectAgentVoice(expect, await collectScenarioMessages(kit));
     } catch (cause) {
         error = cause;
     }
 
-    // The verdict clock stops here: teardown is not scenario time. Cleanup is
-    // bounded — a chat delete stalled behind a still-active turn defers its
-    // ids to the next run via the crash ledger instead of stretching this one;
-    // the ledger only forgets ids the delete confirmed.
     const seconds = Math.round((Date.now() - startedAtScenario) / 1000);
     const diagnostics = error ? await captureAgentDiagnostics(kit, agents) : [];
     const result = {
@@ -176,15 +155,12 @@ async function runScenario(harness, { index, scenario }, retirements) {
     if (!cleanedUp) {
         process.stderr.write(`\ncleanup for ${key} exceeded 60s; deferring to the next run.\n`);
     }
-    // Retirement is started, not awaited: this lane takes the next scenario
-    // while these Agents are deleted, and the run awaits them at the end.
     retirements.push(retire(kit, key));
 
     renderer.finish(key, { error, ok: result.ok, seconds });
     return result;
 }
 
-/** Retiring never fails a settled verdict; unconfirmed deletes are swept next run. */
 async function retire(kit, key) {
     const { failures } = await kit.retire().catch((cause) => ({ failures: [{ error: cause }] }));
     if (failures.length > 0) {
@@ -194,7 +170,6 @@ async function retire(kit, key) {
     }
 }
 
-/** Setup failures are the whole run failing, not one scenario failing. */
 function reportInfraFailure(error) {
     renderer.stop();
     process.stderr.write(
@@ -224,7 +199,6 @@ function filterScenarios(loaded, only, includeOptIn) {
         : eligible;
 }
 
-/** Unknown args abort: a typo must never quietly become a full live-agent run. */
 function parseArgv(argv) {
     const parsed = { includeOptIn: false, json: false, lanes: null, list: false, only: [] };
     const rest = [...argv];
@@ -242,8 +216,6 @@ function parseArgv(argv) {
             }
             parsed.only.push(filter);
         } else if (arg === '--lanes') {
-            // Lanes are not clamped: Agents are created per scenario, so the
-            // only real ceiling is what the provider and Computer will take.
             const requested = rest.shift();
             const lanes = Math.trunc(Number(requested));
             if (!(Number.isFinite(lanes) && lanes >= 1)) {

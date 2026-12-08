@@ -1,7 +1,3 @@
-// Runs one build of an eval: boots its isolated stack, runs N passes of the
-// eval's scenarios serially through the agent-test runner, and stops the stack.
-// Never two runners on one stack: passes are strictly sequential.
-
 import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -13,10 +9,6 @@ import { runnerCause } from './summary.mjs';
 
 const runStampPattern = /^\d{8}T\d{6}$/u;
 
-/**
- * `{ runs: [{ pass, stamp }], infra: [reason], leftovers: [..] }`. A boot
- * failure or a pass that leaves no run report is infra; the build stops there.
- */
 export async function runBuild({
     build,
     lanes,
@@ -89,7 +81,6 @@ export async function runBuild({
     return result;
 }
 
-/** One `cli.mjs` run over every scenario; settles print as they land. */
 async function runPass({ build, lanes, model, outDir, pass, root, scenarios, stackId, terminal }) {
     const before = new Set(await listStamps(root));
     const args = [
@@ -136,10 +127,6 @@ async function runPass({ build, lanes, model, outDir, pass, root, scenarios, sta
     return { stamp };
 }
 
-/**
- * Parses the runner's non-TTY lines: "▶ 01 name … settled · 12s" (or
- * "failed") followed by "  ✓ pass (12s)" or "  ✗ fail (12s) — reason".
- */
 export function createSettleParser(onSettled) {
     let buffer = '';
     let pending = null;
@@ -149,7 +136,6 @@ export function createSettleParser(onSettled) {
             const lines = buffer.split('\n');
             buffer = lines.pop() ?? '';
             for (const line of lines) {
-                // Names past the runner's 26-column pad run straight into the phase.
                 const settled = line.match(/^▶ \d+ (\S+?)\s*(settled|failed) · (\d+)s$/u);
                 if (settled) {
                     pending = { name: settled[1], seconds: Number(settled[3]) };

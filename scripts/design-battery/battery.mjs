@@ -1,14 +1,3 @@
-// The fixed design battery (PRD-86): ten prompts that exercise the visuals
-// skill across chart, diagram, interactive, and page output. Slugs name the
-// screenshot files; kind steers how the runner captures the result.
-//
-// Prompts are deliberately loose and data-free — phrased the way a user
-// actually asks, with the model inventing the numbers. The goal is a broad
-// read on unaided capability, not reproducing a reference output; the skill
-// text, not the prompt, carries every design decision. A model may route a
-// plain chart ask to a catalog widget — that is correct product behavior,
-// and the runner captures whatever rendered.
-
 export const designBattery = [
     {
         kind: 'visual',

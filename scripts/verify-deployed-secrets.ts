@@ -1,24 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Post-deploy guard over the delivered runtime copy.
- *
- * Reads back the `config/server.env` the deploy job rendered and compares its
- * NAMES against the delivered name set — the same derivation
- * `render-server-env.ts` renders from, so the guard can only ever ask for what
- * the renderer writes. Never reads a value, never contacts 1Password.
- *
- * Two failures it exists to catch: a name the platform still delivers that the
- * delivered set no longer contains (stale delivery outliving a rename, or a
- * deploy-time credential that leaked into the Server's copy), and a
- * production-required name of that set arriving missing or empty (a Server
- * about to boot without a credential it needs).
- *
- * A deploy-time credential — the migration login, the container admin password
- * — is production-required in `.env.schema` and deliberately absent here. The
- * deploy job resolves it for itself; the running Server never sees it. Judging
- * delivery against the whole schema instead of the delivered set is what made
- * this guard fail an otherwise healthy deploy.
- */
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {

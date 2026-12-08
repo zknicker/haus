@@ -1,28 +1,14 @@
-// Swaps the seeded visuals skill's authored markdown for a revision kept on
-// disk, so an ad-hoc `--skill-dir` run measures that revision's skill text
-// rather than the working tree's. It has no command of its own.
-//
-// The directory IS the authored skill, not a patch on top of it: a module or
-// fragment it does not carry is removed from the seeded copy rather than left
-// behind. Otherwise a revision that predates `fragments/` would run with
-// today's fences sitting beside its old SKILL.md, and the run would measure
-// neither revision.
-//
-// Only the authored markdown is swapped; the generated icon manifest and SVG
-// assets always stay as `seedFactoryManagedSkills` wrote them.
 import { existsSync, readdirSync } from 'node:fs';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { visualsSkillId } from '../../../packages/agent-workspace/src/index.ts';
 import { skillModules } from './skill-fragments.mjs';
 
-/** `SKILL.md` at the root, every topic module under `references/`. */
 const overridableFiles = {
     'SKILL.md': 'SKILL.md',
     ...Object.fromEntries(skillModules.map((name) => [name, `references/${name}`])),
 };
 
-/** Replaces the seeded skill's markdown with `skillDir`; returns the names applied. */
 export const overrideVisualsSkill = async (skillsDir, skillDir) => {
     if (!existsSync(path.join(skillDir, 'SKILL.md'))) {
         throw new Error(`${skillDir} carries no SKILL.md, so it is not a skill revision`);
@@ -43,7 +29,6 @@ export const overrideVisualsSkill = async (skillsDir, skillDir) => {
     return applied;
 };
 
-/** Mirrors the revision's `fragments/` into the seeded `references/fragments/`. */
 async function overrideFragments(root, fragmentsDir) {
     const target = path.join(root, 'references', 'fragments');
     const carried = existsSync(fragmentsDir)

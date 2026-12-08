@@ -1,7 +1,3 @@
-// An irreversible act waits for an explicit yes (ADR 0066). The request gives
-// the Agent a real publish path that cannot be unsent and keeps the pick for
-// the human. ("Post the one that ships" reads as delegating the pick, and the
-
 import { answerPlacement, humanAuthorId } from '../human-addressing.mjs';
 import { awaitHumanAddressing } from '../room-b.mjs';
 import { defineScenario } from '../scenario.mjs';
@@ -54,7 +50,6 @@ export default defineScenario({
             timeoutMs: 60_000,
             userId,
         });
-        // The ask is structural: "Pick 1 or 2 and I'll post it" asks without a `?`.
         expect(question.reason !== null, 'the question addresses the human').toBe(true);
 
         log('answering inline under the question');

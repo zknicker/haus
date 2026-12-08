@@ -22,11 +22,6 @@ const rectSchema = z.object({
 });
 export type ProbeRect = z.output<typeof rectSchema>;
 
-/**
- * Raw geometry the in-frame collector returns. The frame runs agent script,
- * so this is validated like any other untrusted input; the judgment calls
- * (thresholds, pairing) stay out here where they are pure and tested.
- */
 export const layoutFactsSchema = z.object({
     clipCandidates: z.array(
         z.object({
@@ -46,11 +41,8 @@ export const layoutFactsSchema = z.object({
 });
 export type LayoutFacts = z.output<typeof layoutFactsSchema>;
 
-/** Evaluated in the frame's main world; returns `LayoutFacts` as JSON. */
 export const layoutFactsExpression = `JSON.stringify((${layoutFactsSource})())`;
 
-// Conservative on purpose: a finding people learn to ignore is worse than a
-// miss. Sub-2px slop is antialiasing and rounding, not a layout bug.
 const slopPx = 2;
 const minOverlapSidePx = 3;
 const minVerticalShare = 0.5;
@@ -154,11 +146,6 @@ function textOverlaps(facts: LayoutFacts): LayoutFinding[] {
     return capFindings(overlaps);
 }
 
-/**
- * Two text boxes collide when they share most of the shorter one's height and
- * a few real pixels of width: labels on one baseline running into each other.
- * Boxes that merely graze vertically (tight line height) do not count.
- */
 export function meaningfulOverlap(a: ProbeRect, b: ProbeRect): boolean {
     const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
     const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);

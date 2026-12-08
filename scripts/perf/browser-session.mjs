@@ -1,12 +1,3 @@
-// Shared browser plumbing for the scripts/perf tools: CLI flags, defaults,
-// installed-Chrome launch, and the prod-bundle trick.
-//
-// A production bundle runs on the development origin. The harness forwards
-// its session requests to the loopback-only fixture; production code carries
-// no fixture bypass. Other Server paths pass through the Vite proxy.
-//
-// Installed Google Chrome (channel 'chrome') is required: Playwright's bundled
-// headless shell gets SIGKILLed in agent sandboxes. Run these tools unsandboxed.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -31,7 +22,6 @@ const contentTypes = {
     '.woff2': 'font/woff2',
 };
 
-// `--flag value` or bare `--flag` (true). A bare flag never swallows the next `--flag`.
 export function parseArgs(list) {
     const options = {};
     for (let i = 0; i < list.length; i++) {
@@ -42,8 +32,6 @@ export function parseArgs(list) {
     return options;
 }
 
-// Default website origin: HAUS_PERF_BASE, else the dev port group this checkout
-// resolves (honors HAUS_DEV_PORT_BASE / HAUS_DEV_STACK_ID like the dev stack).
 export function defaultBase() {
     if (process.env.HAUS_PERF_BASE) {
         return process.env.HAUS_PERF_BASE;
@@ -52,9 +40,6 @@ export function defaultBase() {
     return `http://localhost:${websitePort}`;
 }
 
-// Chrome's Local Network Access check blocks a route-fulfilled page's WebSocket to
-// localhost (net::ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS), which left prod-bundle
-// runs with no realtime at all. The served bundle is the dev origin's own code.
 export function launchChrome({ headed = false } = {}) {
     return chromium.launch({
         args: ['--disable-features=LocalNetworkAccessChecks'],
@@ -67,8 +52,6 @@ export function sidebarRow(name) {
     return `[data-slot="sidebar-menu-item"][aria-label="${name}"]`;
 }
 
-// Signs in through the dev bundle (auto sign-in is DEV-only) and returns the
-// storage state for prod-bundle contexts on the same origin.
 export async function captureAuth(browser, base) {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -80,8 +63,6 @@ export async function captureAuth(browser, base) {
     return state;
 }
 
-// Serves distDir for same-origin requests; unknown paths get index.html (SPA
-// fallback, like `vite preview`). Server paths fall through to the Vite proxy.
 export async function serveDist(context, base, distDir) {
     const root = path.resolve(distDir);
     if (!existsSync(path.join(root, 'index.html'))) {

@@ -1,7 +1,3 @@
-// The same no-response contract in the Agent's own chat, where every message
-// is addressed by definition. The DM belongs to the Agent, so this scenario
-// anchors on its head and lets Agent retirement carry it away.
-
 import { defineScenario } from '../scenario.mjs';
 
 export default defineScenario({

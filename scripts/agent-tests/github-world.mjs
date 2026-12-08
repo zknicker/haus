@@ -1,16 +1,3 @@
-// A GitHub App installation seeded on the eval stack's own Server, so GitHub
-// Trigger scenarios run with no real GitHub account and no call to github.com.
-// The stack's tRPC cannot bind an installation without GitHub, so the rows go
-// in through the stack's PostgreSQL, shaped like
-// apps/server/test/github-trigger-seed.ts: a connected `github` connection the
-// worker holds a grant on, and an active installation whose access cache is
-// fresh and reaches one repository. The connection's MCP URL never resolves:
-// the Server's background MCP inventory sweeps every connected connection, and
-// the real GitHub MCP answers a tokenless sweep with 401, which marks the
-// connection signed out and refuses Trigger create and fire with
-// github_access_required. Deliveries are signed with the stack's
-// own App webhook secret (HAUS_GITHUB_APP_WEBHOOK_SECRET, resolved by varlock).
-
 import { createHmac } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { SQL } from 'bun';
@@ -28,11 +15,6 @@ const ciPermissions = {
     pull_requests: 'read',
 };
 
-/**
- * Seeds the world and returns it with `cleanup()`, which tombstones the
- * installation and removes the connection and grant. Triggers are the
- * scenario's to delete first.
- */
 export async function seedGithubWorld(
     kit,
     worker,
@@ -47,7 +29,6 @@ export async function seedGithubWorld(
     const sql = openStackDatabase();
     const connectionId = `mcp_${opaque(16)}`;
     const installationRowId = `ghi_${opaque(16)}`;
-    // GitHub ids are global on the stack, so each seed draws fresh ones.
     const installationId = 9_000_000_000 + randomInt(900_000_000);
     const repository = {
         full_name: `${account}/${repositoryName}`,
@@ -100,7 +81,6 @@ export async function seedGithubWorld(
         installationId,
         installationRowId,
         repository,
-        /** POSTs one delivery to the Server's GitHub webhook the way GitHub does. */
         postDelivery: (event, payload) =>
             postGithubDelivery(kit.harness.serverUrl, webhookSecret, event, {
                 ...payload,
@@ -112,11 +92,6 @@ export async function seedGithubWorld(
     };
 }
 
-/**
- * Creates a `github` Trigger through the Agent route, as `haus trigger create`
- * would, anchored on `messageId`. The route takes `account` on the change and
- * `installationId` before it, so an invalid-shape refusal retries the older one.
- */
 export async function createAgentGithubTrigger(
     kit,
     { agentId, chatId, github, messageId, ...rest }
@@ -154,7 +129,6 @@ export async function createAgentGithubTrigger(
     );
 }
 
-/** The stack's PostgreSQL over TCP; its port is the socket file's suffix. */
 function openStackDatabase() {
     const { postgresSocketRoot } = createDevStackStatePaths({
         baseEnvironment: process.env,

@@ -1,5 +1,3 @@
-// Placement control for side work: a one-off off-topic question in a purpose
-
 import {
     expectDoneToRequest,
     expectSharedPlacement,

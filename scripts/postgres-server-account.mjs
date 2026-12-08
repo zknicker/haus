@@ -3,10 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// PostgreSQL's server binaries (initdb, postgres, pg_ctl) refuse to run as root.
-// Hosts that run agents as root, such as Claude cloud containers, run them as
-// the unprivileged account PostgreSQL's distribution packages create. setpriv
-// execs in place, so signals reach the postmaster directly.
 const serverAccount = 'postgres';
 
 export function postgresServerCommand(binary, args, uid = process.getuid?.()) {
@@ -26,10 +22,6 @@ export function postgresServerCommand(binary, args, uid = process.getuid?.()) {
     };
 }
 
-/**
- * On a root host, moves a PostgreSQL state directory under the server account's
- * home, because that account cannot traverse root's private home directory.
- */
 export function postgresServerPath(directory, uid = process.getuid?.()) {
     if (uid !== 0) {
         return directory;
@@ -38,7 +30,6 @@ export function postgresServerPath(directory, uid = process.getuid?.()) {
     return path.join(resolveServerAccount().home, 'haus', relative);
 }
 
-/** Creates `directory` and, on a root host, hands it to the server account. */
 export function preparePostgresServerDirectory(directory, uid = process.getuid?.()) {
     fs.mkdirSync(directory, { recursive: true });
     if (uid !== 0) {

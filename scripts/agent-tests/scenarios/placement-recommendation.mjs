@@ -1,7 +1,3 @@
-// Placement eval S6: "pick one and say why" gets one inline reply naming a
-// pick, with no plan and no offer. Length, tails and whether exactly one
-// option is the pick are graded out of band by scripts/eval/grade.mjs.
-
 import {
     expectDoneToRequest,
     expectSharedPlacement,

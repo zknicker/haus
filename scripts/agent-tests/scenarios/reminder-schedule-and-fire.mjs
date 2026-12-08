@@ -1,8 +1,3 @@
-// An Agent asked to check back later must schedule a real reminder instead of
-// holding its turn open, and when that reminder fires it must reread the chat,
-// report the newest business state exactly once, and attribute that message to
-// the fire. The fire itself never writes a Chat receipt.
-
 import { defineScenario } from '../scenario.mjs';
 
 export default defineScenario({

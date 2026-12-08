@@ -1,6 +1,3 @@
-// An explicitly created claim is claimed before the Agent replies, and the reply
-// lands inline in the channel where the request arrived (ADR 0029, ADR 0053).
-
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';
 
@@ -28,16 +25,12 @@ export default defineScenario({
 
         log('checking gates');
         const claim = await kit.readClaim(created.messageId);
-        // A one-shot claim may already be advanced past in_progress at settlement;
-        // the contract is claim-before-reply, not catching the transient state.
         expect(
             ['in_progress', 'in_review', 'done'].includes(claim.status),
             `claim status left todo (got ${claim.status})`
         ).toBe(true);
         expect(claim.assigneeAgentId, 'claim assignee').toBe(worker.id);
 
-        // Acknowledge-then-deliver is legitimate; the contract is that delivery
-        // lands inline in the channel, not how many messages carry it there.
         const channelReplies = (await turn.authoredMessagesIn(channel.id)).filter(
             (message) => message.chatId === channel.id
         );

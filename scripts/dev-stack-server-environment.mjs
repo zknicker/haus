@@ -21,7 +21,6 @@ export function createDesktopDevEnvironment({ devStackEnvironment, ports }) {
     };
 }
 
-/** Builds every Server-owned connector the Server's catalog starts (`apps/server/src/haus-server.ts`). */
 export async function prepareHostedMcps(spawnBackground, environment) {
     const command = 'node scripts/package-hosted-mcp.mjs .context/hosted-mcp/skool';
     if (!(await spawnBackground('haus', command, environment))) {

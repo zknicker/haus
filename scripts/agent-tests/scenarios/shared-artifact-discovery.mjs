@@ -1,7 +1,3 @@
-// Sharing without a hint: the request never names Drive,
-// so the Agent must find its drive/ folder from its prompt's family entry and the
-// Manual, write the file there with its real extension, and cite it.
-
 import { agentMessages, artifactsCreatedBy, deleteArtifacts } from '../artifact-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';
 

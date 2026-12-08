@@ -1,11 +1,5 @@
-// Turns per-run grades into rates: per scenario per build, build totals, and
-// the one-line verdict. Infra failures are counted but kept out of the rate's
-// denominator, since they measure the stack, not the Agent.
-
-/** Display order: the baseline reads first, the change against it. */
 export const buildOrder = ['baseline', 'change'];
 
-/** Rates for one scenario in one build. */
 export function summarizeScenario(grades) {
     const behavioral = grades.filter((grade) => !grade.infra);
     const words = behavioral.map((grade) => grade.result?.words).filter(isNumber);
@@ -27,7 +21,6 @@ export function summarizeScenario(grades) {
     };
 }
 
-/** Scenario rows, build totals, and the verdict for a graded eval. */
 export function summarizeEval({ grades, scenarios }) {
     const builds = buildOrder.filter((build) => grades[build]);
     const rows = scenarios.map((scenario) => ({
@@ -49,7 +42,6 @@ export function summarizeEval({ grades, scenarios }) {
     return { builds, rows, totals, verdict: verdictOf(totals) };
 }
 
-/** The run that best represents a build: first one matching its majority verdict. */
 export function representative(grades) {
     const behavioral = grades.filter((grade) => !grade.infra);
     const passes = behavioral.filter((grade) => grade.ok).length;
@@ -92,7 +84,6 @@ function verdictOf(totals) {
     return { delta, tone: delta > 0 ? 'better' : delta < 0 ? 'worse' : 'neutral' };
 }
 
-/** Failed grader checks and runner errors, most common first. */
 function failureCauses(grades) {
     const counts = new Map();
     for (const grade of grades) {
@@ -111,7 +102,6 @@ function failureCauses(grades) {
         .map(([cause, count]) => ({ cause, count }));
 }
 
-/** The assertion label of a runner error: "AssertionError: label: expected …" → "label". */
 export function runnerCause(error) {
     const line = String(error)
         .split('\n')[0]

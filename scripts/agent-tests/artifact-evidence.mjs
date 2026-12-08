@@ -1,13 +1,8 @@
-// Shared evidence readers for the shared-artifact scenarios: what an Agent
-// published and what it wrote in chat.
-
-/** Live shared artifacts the Agent created in any folder, newest first. */
 export async function artifactsCreatedBy(kit, agentId) {
     const listed = await kit.trpc('artifact.list', {
         serverId: kit.serverId,
         creator: { type: 'agent', agent_id: agentId },
         limit: 200,
-        // Drive lists one folder level by default; every Agent file sits inside an area folder.
         recursive: true,
     });
     return listed.artifacts;
@@ -19,11 +14,6 @@ export async function agentMessages(kit, agentId, chatId, sinceSequence) {
     return page.messages.filter((message) => own(message) && message.sequence > sinceSequence);
 }
 
-/**
- * Publishes a shared file as the signed-in human member through the App's raw
- * write path (`PUT /artifacts/:serverId/publish`), replacing any leftover at
- * the same path. Needs enabled development artifact storage.
- */
 export async function publishArtifactAsMember(kit, { content, path, title }) {
     const query = new URLSearchParams({
         content_type: 'text/markdown',
@@ -52,7 +42,6 @@ export async function publishArtifactAsMember(kit, { content, path, title }) {
     return payload.artifact;
 }
 
-/** Best-effort cleanup for artifacts a scenario caused. */
 export async function deleteArtifacts(kit, artifacts) {
     for (const artifact of artifacts) {
         await kit.trpc('artifact.delete', {

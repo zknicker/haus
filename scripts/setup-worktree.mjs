@@ -4,20 +4,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHeroUiArtifacts, heroUiPackageRoot } from './heroui-artifacts.mjs';
 
-// Pinned so this resolves identically before node_modules exists.
 const varlockSpec = 'varlock@1.16.1';
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const heroUiRoot = heroUiPackageRoot(repositoryRoot);
 
-// Two licensed registry credentials gate this step: the @hugeicons-pro scope
-// 401s without its key, and the HeroUI Pro artifact download needs its token.
-// Both are @internal schema items, so `varlock run` deliberately does not
-// export them — they are fetched explicitly, under the install switch. A venue
-// that already supplies them short-circuits the lookup.
 resolveInstallToken('MERCHBASE_HUGEICONS_LICENSE_KEY');
-// The HeroUI Pro installer reads its own literal name; the schema owns the
-// canonical one.
 process.env.HEROUI_AUTH_TOKEN ||= resolveInstallToken('HEROUI_PRO_CICD_TOKEN');
 
 run('bun', ['install', '--frozen-lockfile'], repositoryRoot);
@@ -43,8 +35,7 @@ if (!hasHeroUiArtifacts(heroUiRoot)) {
     );
 }
 
-// A dev server started before this download caches a broken resolution for
-// @heroui-pro/react, and that cache outlives a restart. Drop it with the fix.
+// WARNING: A dev server started before this download caches a broken @heroui-pro/react resolution that outlives a restart.
 rmSync(join(repositoryRoot, 'apps/website/node_modules/.vite'), {
     force: true,
     recursive: true,

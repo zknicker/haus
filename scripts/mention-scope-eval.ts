@@ -1,10 +1,3 @@
-// Mention-scope eval (ADR 0030). Sends every labeled case in
-// apps/server/src/message-routing/evals/mention-scope-cases.json to Jev with the
-// production mention-scope question and reports per-case answers, the confusion
-// matrix at the routing threshold, and accuracy/coverage across thresholds.
-//
-// This is a dev tool, not CI: each case is a real TypeSafe call.
-// Usage: agent-varlock -- bunx varlock run -- bun scripts/mention-scope-eval.ts [--only <id>]
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { RoutingState } from '../apps/server/src/message-routing/jev.ts';
@@ -156,7 +149,6 @@ function caseState(item: EvalCase): RoutingState {
     };
 }
 
-/** Mirrors `decodeMentionScopeDecision`: confidence alone gates; probability is diagnostic. */
 function narrows(outcome: Outcome, threshold: number) {
     return outcome.choice === 'mentioned' && (outcome.confidence ?? 0) >= threshold;
 }

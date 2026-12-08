@@ -1,7 +1,3 @@
-// The eval report's stylesheet: one reading column, result bars, and
-// side-by-side chat panes, with light and dark tokens. Kept apart from the
-// renderer so the markup stays readable.
-
 export const reportFonts =
     'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap';
 

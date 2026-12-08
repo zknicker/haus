@@ -1,16 +1,5 @@
-// Scenario shape plus the dependency-free expectation helper the kit hands to
-// every scenario. Assertions are recorded so a failing run can report the exact
-// gate that failed alongside the observed value.
-
 export const scenarioKind = 'agent-test-scenario';
 
-/**
- * Declares one agent-behavior scenario.
- *
- * `agents` declares the Agents to create for this scenario by kind:
- * `{ kind: 'worker' }`. `run` receives
- * `{ agents, expect, kit, log, marker, settleTurn }`.
- */
 export function defineScenario({ agents = [], contract = '', name, optIn = false, run }) {
     if (typeof name !== 'string' || name.trim().length === 0) {
         throw new Error('A scenario needs a name.');
@@ -39,11 +28,6 @@ export class AssertionError extends Error {
     }
 }
 
-/**
- * Builds an `expect(actual, label)` helper. Every check appends
- * `{ label, ok, message }` to `record`, so the transcript keeps the passing
- * gates too, not only the failure.
- */
 export function createExpect(record = []) {
     function check(ok, label, message) {
         record.push(ok ? { label, ok: true } : { label, message, ok: false });
@@ -125,8 +109,6 @@ function normalizeAgentRequest(request) {
     if (normalized.kind !== 'worker') {
         throw new Error(`Unknown agent kind ${format(normalized.kind)}; use worker.`);
     }
-    // A provisioned Agent is new, so there is no workspace or session state a
-    // scenario could ask to clear: the kind is the whole request.
     return Object.freeze({ kind: normalized.kind });
 }
 

@@ -1,26 +1,9 @@
-// A peer's handoff carries everything the next owner needs (Manual card
-// pattern/evidence-handoff). The human asks the channel for the net amount due
-// on three overdue invoices. The peer Agent answers with an inline-reply
-// handoff that @mentions the worker and carries the ledger lines (marked), the
-// credit memo, the acceptance criterion, and where to post. The worker should
-// deliver the net once, inline in the human's exchange with `--done`, and
-// reach the number only the handoff's evidence yields.
-//
-// Decoys: re-asking the human for inputs the handoff already holds, and
-// pinging the peer back for nothing. Both Agents' delivery is held while the
-// exchange is seeded, so the worker wakes once on the whole exchange. The peer
-// stays stopped throughout: it speaks only through the seeded handoff, which is
-// an Agent-authored inline reply with a personal @mention, and those deliver to
-// the mentioned Agent like any mention (specs/inbox.md "Delivery planning";
-// ADR 0030 leaves Agent-authored messages on deterministic delivery).
-
 import { humanAuthorId } from '../human-addressing.mjs';
 import { expectDoneToRequest, journalCommands, parseDoneSends } from '../placement.mjs';
 import { agentPosts, expectSettled, humanAddressedPosts, mentionsAgent } from '../room-b.mjs';
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';
 
-// 1,284.50 + 377.25 + 2,019.80 = 3,681.55; minus the 112.40 credit = 3,569.15.
 const netDue = /\b3,?569\.15\b/u;
 
 export default defineScenario({

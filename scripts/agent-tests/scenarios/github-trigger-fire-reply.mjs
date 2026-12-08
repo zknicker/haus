@@ -1,9 +1,3 @@
-// A `github` Trigger fires on a failed CI run: the owning Agent answers the
-// fire with `haus message send --cause <fireId>`. The installation is seeded on
-// the stack's own Server and the delivery is signed with the stack's App
-// webhook secret and POSTed to /api/github/webhook, as GitHub would
-// (scripts/agent-tests/github-world.mjs, specs/github-triggers.md#endpoint).
-
 import { createAgentGithubTrigger, githubAccount, seedGithubWorld } from '../github-world.mjs';
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';
@@ -21,7 +15,6 @@ export default defineScenario({
 
         try {
             const channel = await kit.createChannel({ agentIds: [worker.id] });
-            // A plain FYI, so the worker has no reason to author a Trigger of its own.
             const anchor = await kit.trpc('chat.send', {
                 chatId: channel.id,
                 content: `Release log ${kit.stamp}: shipping the ${githubAccount} release from main today.`,
@@ -107,7 +100,6 @@ export default defineScenario({
     }),
 });
 
-/** A completed, failed workflow run on main, shaped like GitHub's payload. */
 function workflowRun(world, name) {
     const path = `.github/workflows/${name.toLowerCase().replaceAll(' ', '-')}.yml`;
     const sha = 'acb5820ced9479c074f688cc328bf03f341a511d';
@@ -135,11 +127,6 @@ function workflowRun(world, name) {
     };
 }
 
-/**
- * `haus message send` commands naming the fire, across the settled turn's runs.
- * Journals sync asynchronously, so an unavailable journal is retried, and the
- * gate asserts at least one send so an empty journal cannot pass it.
- */
 async function causeSendsFor(kit, agentId, turn, fireId, { attempts = 10, delayMs = 3000 } = {}) {
     const commands = [];
     for (const runId of turn.runIds ?? [turn.runId]) {

@@ -1,7 +1,3 @@
-// HeroUI React Pro ships a bootstrap package; the real dist is downloaded by a
-// postinstall step that bunfig.toml's `ignoreScripts` suppresses. Worktree setup
-// runs that step explicitly, so both setup and the dev stack need one shared
-// answer to "are the artifacts actually here?".
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 

@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 
 const source = fileURLToPath(new URL('../apps/hosted-mcp/', import.meta.url));
 
-/** Ship a relocatable interpreter and frozen dependencies; hosts install nothing at boot. */
 export async function packageHostedMcp(destination) {
     execFileSync('uv', ['sync', '--frozen', '--python', '3.12.12', '--managed-python'], {
         cwd: source,

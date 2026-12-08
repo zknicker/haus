@@ -1,19 +1,9 @@
-// The turn runner: the Agent runner's own harnesses, the lane Haus ships.
-//
-// Claude models run on the Claude Agent SDK and every other model on Pi,
-// picked by `harnessFor` exactly as the runner picks them, on a Model
-// connection the dev Server holds (lab-connection.mjs). Tools run on the
-// Computer's invocation runners in process (lab-tools.mjs). So a lab result is
-// a judgement about the product: the same harness options, tool bridge, and
-// model login an Agent turn gets, with only the instructions swapped for the
-// lab's (instructions.mjs).
 import path from 'node:path';
 import { createHarnesses } from '../../../apps/runner/src/turn/harnesses.ts';
 import { harnessFor } from '../../../apps/runner/src/turn/runtime-driver.ts';
 import { openLabConnection } from './lab-connection.mjs';
 import { createLabTools } from './lab-tools.mjs';
 
-/** Builds the runner one lab run drives: one `runTurn` per battery prompt. */
 export async function createHarnessRunner({
     agentId,
     agentsRoot,
@@ -60,7 +50,6 @@ export async function createHarnessRunner({
 
 async function runTurn({ driver, prompt, timeoutMs }) {
     const signal = AbortSignal.timeout(timeoutMs);
-    // A fresh session per prompt, so no battery item sees another's conversation.
     const session = await driver.openSession({
         resumeFrom: undefined,
         sessionId: crypto.randomUUID(),
@@ -99,8 +88,6 @@ async function runTurn({ driver, prompt, timeoutMs }) {
         if (streamError) {
             throw streamError;
         }
-        // Session failures that did not end the turn, such as a capacity warning,
-        // show up nowhere else, so they ride the trace file's stderr record.
         return { costUsd: null, stderr: failures.join('\n'), text, trace, usage };
     } finally {
         await session.destroy();

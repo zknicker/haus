@@ -1,12 +1,5 @@
 import { jsxName } from './jsx-name.mjs';
 
-/**
- * HeroUI components carry their own padding and gap. Cancelling that spacing
- * at a call site is how a component gets neutralized so hand-drawn layout can
- * take its place. Options: `{ allow: { "<path>": "<reason>" } }` names the
- * call sites that host a full-bleed surface; an entry that no longer
- * overrides anything is reported so the list only names real exceptions.
- */
 const spacingOwners = new Set([
     'AlertDialog',
     'Card',

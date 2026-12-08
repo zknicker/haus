@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// Before/after markdown table from pairs of interaction-harness result files.
-// Channel rows pool channels and DMs. "paint" = the later of header and first-row
-// paint (target surface displayed with rows AND exactly one header naming it).
-//
-// Usage: node scripts/perf/compare.mjs <before.json> <after.json> [<before2> <after2> ...]
-//   e.g. node scripts/perf/compare.mjs .perf/baseline/results-prod-cpu1.json \
-//          .perf/results-prod-cpu1.json .perf/baseline/results-prod-cpu4.json \
-//          .perf/results-prod-cpu4.json
 import { readFileSync } from 'node:fs';
 import { maxOf, stats } from './stats.mjs';
 

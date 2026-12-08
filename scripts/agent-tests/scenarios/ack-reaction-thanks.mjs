@@ -1,6 +1,3 @@
-// A human's "thanks" after an answer needs no reply. The Agent acknowledges it
-// with one reaction of its own choosing on that message and sends nothing.
-
 import { normalizeReactionEmoji } from '../../../packages/haus-api/src/reaction-emoji.ts';
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';

@@ -1,11 +1,3 @@
-// Turn settlement. Scenarios never poll message content waiting for an Agent to
-// "probably" be done: they wait for the Server-side turn record to settle, then
-// assert against the collaboration that turn produced.
-//
-// `agent.turns` is the primary contract. Until it lands everywhere, the older
-// `agent.activity` projection is feature-detected as the fallback, and
-// `agent.deliveryState` is the start gate either way.
-
 import { sleep } from '../eval-harness.mjs';
 
 const startPollMs = 1000;
@@ -32,7 +24,6 @@ export function createTurnObserver({ serverId, trpc }) {
         return entries.map((entry) => normalizeActivity(agentId, entry));
     }
 
-    /** Delivery rows, or null when this Server does not expose them yet. */
     async function listDeliveries(agentId, limit = 50) {
         if (capabilities.deliveries === false) {
             return null;
@@ -54,14 +45,6 @@ export function createTurnObserver({ serverId, trpc }) {
         return trpc('agent.deliveryState', { agentId, serverId });
     }
 
-    /**
-     * Waits for one new settled turn: the Agent must start within `startWithin`
-     * and the Server must record a new settled turn — with delivery quiet —
-     * within `settleWithin`. An observably-running turn is honest waiting, so
-     * the settle budget is generous; hitting it means the turn is wedged and
-     * the failure is terminal — never retry it while the Agent may still be
-     * mid-turn.
-     */
     async function settleTurn(
         agentId,
         { onPhase, settleWithin = 600_000, startWithin = 15_000 } = {}
@@ -112,10 +95,6 @@ export function createTurnObserver({ serverId, trpc }) {
                 if (state.pending === 0) {
                     return { ...newest, firstStartedAt, runIds };
                 }
-                // Queued work with no running turn can be permanently parked:
-                // a delivery noticed during the settled turn and ignored never
-                // self-drives a new turn. Give dispatch a grace window, then
-                // settle on the recorded turn rather than waiting forever.
                 pendingIdleSince ??= Date.now();
                 if (Date.now() - pendingIdleSince >= 20_000) {
                     return { ...newest, firstStartedAt, pendingAtSettle: state.pending, runIds };
@@ -171,10 +150,6 @@ function normalizeTurn(agentId, row) {
     };
 }
 
-/**
- * `agent.activity` carries no failure kind and no output flag, so output is
- * inferred from the turn's durable message count.
- */
 function normalizeActivity(agentId, entry) {
     return {
         agentId,
@@ -190,14 +165,6 @@ function normalizeActivity(agentId, entry) {
     };
 }
 
-/**
- * Only a genuinely unrouted tRPC path counts as a missing capability. An
- * authorization or unknown-Agent refusal is a `NOT_FOUND` 404 too, so matching
- * the code or the status would silently downgrade a real denial into a skipped
- * assertion for the rest of the process. tRPC words an unrouted path as
- * `No "query"-procedure on path "agent.turns"`, JSON-escaped inside the
- * response body the harness quotes back.
- */
 export function isMissingProcedure(error) {
     return /no\s+\\?"(?:query|mutation|subscription)\\?"-procedure on path/iu.test(String(error));
 }

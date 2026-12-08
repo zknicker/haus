@@ -1,11 +1,3 @@
-/**
- * The in-frame series-stroke sampler, as plain JavaScript source spliced into
- * `layoutFactsSource`. It samples every stroked, unfilled svg line that could
- * be a data series in screen coordinates and names it as a reader would (its
- * own label, a legend swatch in its color, or a direct label in its color).
- * Chart chrome (grid, border, label and background colors) is skipped here;
- * `coincidentLines` (coincident-lines.ts) does the judging.
- */
 export const seriesLinesSource = `function (visible, snippet) {
     var maxLines = 24;
     var maxScan = 120;

@@ -1,7 +1,3 @@
-// Placement eval S1 ("found the kit"), Files variant: the kit is a Server
-// file the human added to Files. See placement-kit.mjs for the shared flow;
-// placement-found-the-kit-local is the storage-free variant.
-
 import { deleteArtifacts, publishArtifactAsMember } from '../artifact-evidence.mjs';
 import { foundTheKitContract, runFoundTheKit, starterKit } from '../placement-kit.mjs';
 import { withRoutingEvidence } from '../routing-evidence.mjs';

@@ -1,15 +1,3 @@
-// Renders every copy-ready fragment the visuals skill ships, through the real
-// product frame, in both schemes — so the house style is something someone has
-// actually looked at rather than markup that only reads well.
-//
-// The fragments are the highest-leverage text in the skill: a model copies one
-// far more faithfully than it follows a rule, so a fragment that renders wrong
-// is a defect shipped five ways at once.
-//
-// Driven by the visuals lab's "Check all fragments" button, which spawns it and
-// shows what it found; it has no package script. It costs nothing but a
-// browser — no model turn happens here. Exits non-zero when a fragment logs a
-// console error or collapses under 60px.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,8 +21,6 @@ try {
         const { errors, files, heights } = await renderer.render({
             html: fragment.html,
             outDir,
-            // A map fetches its own topology, so its real height only arrives
-            // after the network settles.
             ready: fragment.html.includes('fetch(') ? 'network' : 'paint',
             slug: fragment.slug,
         });
@@ -67,7 +53,6 @@ if (failed.length > 0) {
     process.exit(1);
 }
 
-/** One scrollable page of every fragment, light beside dark, grouped by module. */
 function contactSheet(rendered) {
     const safe = (text) =>
         text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

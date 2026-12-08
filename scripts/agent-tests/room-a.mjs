@@ -1,7 +1,3 @@
-// Shared seams for the room scenarios: one Agent's reactions on a message, and
-// a peer claim made through the same runner contract the Computer uses, so a
-// seeded claim is indistinguishable from one a real `haus claim` made.
-
 import { createAgentAuthor } from './author.mjs';
 
 export async function agentPostsSince(kit, chatId, agentId, head) {
@@ -11,18 +7,12 @@ export async function agentPostsSince(kit, chatId, agentId, head) {
     );
 }
 
-/** The reactions `agentId` left on `message`. */
 export function agentReactions(message, agentId) {
     return (message?.reactions ?? []).filter((reaction) =>
         reaction.actors.some((actor) => actor.kind === 'agent' && actor.id === agentId)
     );
 }
 
-/**
- * Claims the top-level message `messageId` as `agentId` (promoting it to a
- * claim), exactly like `haus claim --message-id`. Throws unless the Server
- * granted the claim, so a scenario never runs on an unseeded lock.
- */
 export async function claimMessageAsAgent(kit, { agentId, channel, messageId }) {
     const author = createAgentAuthor({
         serverId: kit.serverId,

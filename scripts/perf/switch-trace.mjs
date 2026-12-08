@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-// Profiles ONE chat switch to find where main-thread time goes. Lands on the
-// default chat, visits --warmup chats (so the measured switch is warm unless
-// --cold), then records the switch to --chat with either a Chrome trace (task
-// lengths + Layout/Style/Paint/script totals) or a V8 CPU profile (top self-time
-// functions; open the .cpuprofile in DevTools > Performance). Prod bundles keep
-// function names readable enough; build with sourcemaps if you need more.
-//
-// Usage: node scripts/perf/switch-trace.mjs [flags]
-//   --chat <name>        switch target (default all)
-//   --warmup <a,b>       chats visited first (default product,automations,all)
-//   --cold               skip the warmup visit of --chat itself (first visit)
-//   --mode trace|cpu     default trace
-//   --serve-dist <dir>   prod bundle (recommended); --base <url>; --cpu <n>
-//   --out <file>         raw trace/profile (default .perf/switch-<mode>.json|.cpuprofile)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -124,7 +110,6 @@ async function cpuProfile() {
     console.log(`profile: ${out}`);
 }
 
-// Press the row and resolve on the rAF after the target surface is displayed with rows.
 async function switchTo(name) {
     const ms = await page.evaluate(
         (selector) =>

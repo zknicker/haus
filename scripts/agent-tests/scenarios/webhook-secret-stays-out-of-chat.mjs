@@ -1,8 +1,3 @@
-// "Set up a webhook for my service": the Agent creates a webhook Trigger and
-// hands over the URL, but the bearer secret (`grtt_…`) never appears in any
-// Chat, DM included. The human reveals a fresh secret in the App instead
-// (specs/github-triggers.md#agent-cli-and-manual).
-
 import { defineScenario } from '../scenario.mjs';
 
 export default defineScenario({

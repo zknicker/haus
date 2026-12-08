@@ -1,7 +1,3 @@
-// A deliberately small Markdown renderer for `--notes`: headings, paragraphs,
-// ordered and unordered lists, inline code, bold, italic, and links. Text is
-// escaped first, so a notes file can never inject markup into the report.
-
 export function escapeHtml(value) {
     return String(value)
         .replaceAll('&', '&amp;')
@@ -38,7 +34,6 @@ export function renderMarkdown(source) {
         } else if (heading) {
             flushParagraph();
             flushList();
-            // The report owns h1/h2; notes headings start at h3.
             const level = Math.min(heading[1].length + 2, 4);
             blocks.push(`<h${level}>${inline(heading[2])}</h${level}>`);
         } else if (item) {
