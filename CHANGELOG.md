@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.18.2 - 2026-12-08
+
+- Haus for iPhone opens again. Builds 89 and 90 closed at launch on iPhone.
+- Haus for iPhone 14.6.1 (build 91) publishes alone. Server, Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.18.1 - 2026-12-08
 
 - The icon rail's section icons are larger and sit at the rail's vertical center. Settings moves from its own rail button into the menu under your avatar at the bottom of the rail.
