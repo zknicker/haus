@@ -8,6 +8,7 @@ export const SCHEME_MESSAGE = 'Remote MCP and OAuth URLs must use HTTPS.';
 
 export interface SafeFetchOptions {
     allowPrivateNetworks: boolean;
+    lookupHost?: (hostname: string) => Promise<string[]>;
 }
 
 export interface PinnedRequestTarget {
@@ -73,16 +74,23 @@ export class CrossOriginRedirectError extends Error {
     }
 }
 
-export async function resolveConnectAddresses(hostname: string): Promise<string[]> {
+async function resolveConnectAddresses(
+    hostname: string,
+    lookupHost: (hostname: string) => Promise<string[]>
+) {
     if (net.isIP(hostname)) {
         return [hostname];
     }
     try {
-        const records = await dns.promises.lookup(hostname, { all: true });
-        return records.map((record) => record.address);
+        return await lookupHost(hostname);
     } catch {
         return [];
     }
+}
+
+async function lookupDns(hostname: string) {
+    const records = await dns.promises.lookup(hostname, { all: true });
+    return records.map((record) => record.address);
 }
 
 export async function assertAllowedFetchTarget(
@@ -99,7 +107,10 @@ export async function assertAllowedFetchTarget(
     if (url.username || url.password) {
         throw new Error(`${label}: ${BLOCKED_MESSAGE}`);
     }
-    const addresses = await resolveConnectAddresses(stripBrackets(url.hostname));
+    const addresses = await resolveConnectAddresses(
+        stripBrackets(url.hostname),
+        options.lookupHost ?? lookupDns
+    );
     if (
         addresses.length === 0 ||
         (!options.allowPrivateNetworks && addresses.some(isBlockedNetworkAddress))

@@ -1,164 +1,84 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import dns from 'node:dns';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { safeFetch } from './safe-remote-fetch.ts';
+import { createTestCertificates, opensslAvailable } from './safe-remote-fetch-test-certificates.ts';
 
-const opensslAvailable = spawnSync('openssl', ['version']).status === 0;
 const describeIfOpenssl = opensslAvailable ? describe : describe.skip;
+const label = 'tls pinning proof';
 
 describeIfOpenssl('safeFetch TLS pinning', () => {
-    let dir: string;
-    let key: Buffer;
-    let cert: Buffer;
-    let ca: Buffer;
-    const originalLookup = dns.promises.lookup;
+    let certificates: Awaited<ReturnType<typeof createTestCertificates>>;
+    const servers: Array<ReturnType<typeof Bun.serve>> = [];
 
     beforeAll(async () => {
-        dir = await mkdtemp(join(tmpdir(), 'haus-tls-pin-'));
-        const run = (args: string[]) => {
-            const result = spawnSync('openssl', args, { cwd: dir });
-            if (result.status !== 0) {
-                throw new Error(`openssl ${args.join(' ')} failed: ${result.stderr}`);
-            }
-        };
-        run([
-            'req',
-            '-x509',
-            '-newkey',
-            'rsa:2048',
-            '-nodes',
-            '-keyout',
-            'ca.key',
-            '-out',
-            'ca.crt',
-            '-days',
-            '2',
-            '-subj',
-            '/CN=Haus Test Root CA',
-        ]);
-        run([
-            'req',
-            '-newkey',
-            'rsa:2048',
-            '-nodes',
-            '-keyout',
-            'leaf.key',
-            '-out',
-            'leaf.csr',
-            '-subj',
-            '/CN=pinned.example.test',
-        ]);
-        await import('node:fs/promises').then((fs) =>
-            fs.writeFile(join(dir, 'ext.cnf'), '[v3]\nsubjectAltName = DNS:pinned.example.test\n')
-        );
-        run([
-            'x509',
-            '-req',
-            '-in',
-            'leaf.csr',
-            '-CA',
-            'ca.crt',
-            '-CAkey',
-            'ca.key',
-            '-CAcreateserial',
-            '-out',
-            'leaf.crt',
-            '-days',
-            '2',
-            '-extfile',
-            'ext.cnf',
-            '-extensions',
-            'v3',
-        ]);
-        [key, cert, ca] = await Promise.all([
-            readFile(join(dir, 'leaf.key')),
-            readFile(join(dir, 'leaf.crt')),
-            readFile(join(dir, 'ca.crt')),
-        ]);
+        certificates = await createTestCertificates();
     });
 
     afterAll(async () => {
-        await rm(dir, { recursive: true, force: true });
+        await certificates.remove();
     });
 
-    afterEach(() => {
-        dns.promises.lookup = originalLookup;
+    afterEach(async () => {
+        await Promise.all(servers.splice(0).map((server) => server.stop(true)));
     });
 
-    test('connects to the resolved (pinned) IP while validating the certificate against the original hostname', async () => {
-        let receivedHost = '';
+    function listen(hostname: string, port: number, text: string, tls = certificates.leaf) {
+        const hosts: string[] = [];
         const server = Bun.serve({
-            fetch(req) {
-                receivedHost = req.headers.get('host') ?? '';
-                return new Response('pinned-ok');
+            fetch(request) {
+                hosts.push(request.headers.get('host') ?? '');
+                return new Response(text);
             },
-            hostname: '127.0.0.1',
-            port: 0,
-            tls: { cert, key },
+            hostname,
+            port,
+            tls,
         });
-        dns.promises.lookup = (() =>
-            Promise.resolve([
-                { address: '127.0.0.1', family: 4 },
-            ])) as unknown as typeof dns.promises.lookup;
+        servers.push(server);
+        return { hosts, port: server.port as number };
+    }
 
-        try {
-            const response = await safeFetch(
-                `https://pinned.example.test:${server.port}/`,
-                { tls: { ca } } as RequestInit,
-                'tls pinning proof',
-                { allowPrivateNetworks: true }
-            );
-            expect(response.status).toBe(200);
-            expect(await response.text()).toBe('pinned-ok');
-            expect(receivedHost).toBe(`pinned.example.test:${server.port}`);
-        } finally {
-            server.stop(true);
-        }
-    });
+    function pinnedTo(...addresses: string[]) {
+        return { allowPrivateNetworks: true, lookupHost: async () => addresses };
+    }
 
-    test('negative control: connecting straight to the IP without the serverName override fails certificate verification', async () => {
-        const server = Bun.serve({
-            fetch: () => new Response('should not be reached'),
-            hostname: '127.0.0.1',
-            port: 0,
-            tls: { cert, key },
-        });
-        try {
-            await expect(
-                fetch(`https://127.0.0.1:${server.port}/`, { tls: { ca } } as RequestInit)
-            ).rejects.toThrow();
-        } finally {
-            server.stop(true);
-        }
+    test('connects to the resolved IP while validating the certificate against the original hostname', async () => {
+        const v4 = listen('127.0.0.1', 0, 'pinned-ok');
+
+        const response = await safeFetch(
+            `https://pinned.example.test:${v4.port}/`,
+            { tls: { ca: certificates.ca } } as RequestInit,
+            label,
+            pinnedTo('127.0.0.1')
+        );
+
+        expect(await response.text()).toBe('pinned-ok');
+        expect(v4.hosts).toEqual([`pinned.example.test:${v4.port}`]);
     });
 
     test('falls back to the next validated address when the first refuses the connection', async () => {
-        const server = Bun.serve({
-            fetch: () => new Response('fallback-ok'),
-            hostname: '::1',
-            port: 0,
-            tls: { cert, key },
-        });
-        dns.promises.lookup = (() =>
-            Promise.resolve([
-                { address: '127.0.0.1', family: 4 },
-                { address: '::1', family: 6 },
-            ])) as unknown as typeof dns.promises.lookup;
+        const v6 = listen('::1', 0, 'fallback-ok');
 
-        try {
-            const response = await safeFetch(
-                `https://pinned.example.test:${server.port}/`,
-                { body: '{}', method: 'POST', tls: { ca } } as RequestInit,
-                'tls pinning proof',
-                { allowPrivateNetworks: true }
-            );
-            expect(response.status).toBe(200);
-            expect(await response.text()).toBe('fallback-ok');
-        } finally {
-            server.stop(true);
-        }
+        const response = await safeFetch(
+            `https://pinned.example.test:${v6.port}/`,
+            { body: '{}', method: 'POST', tls: { ca: certificates.ca } } as RequestInit,
+            label,
+            pinnedTo('127.0.0.1', '::1')
+        );
+
+        expect(await response.text()).toBe('fallback-ok');
+    });
+
+    test('surfaces a certificate failure without trying the next address', async () => {
+        const v4 = listen('127.0.0.1', 0, 'wrong-name', certificates.mismatchedName);
+        const v6 = listen('::1', v4.port, 'v6');
+
+        await expect(
+            safeFetch(
+                `https://pinned.example.test:${v4.port}/`,
+                { tls: { ca: certificates.ca } } as RequestInit,
+                label,
+                pinnedTo('127.0.0.1', '::1')
+            )
+        ).rejects.toMatchObject({ code: 'ERR_TLS_CERT_ALTNAME_INVALID' });
+        expect(v6.hosts).toEqual([]);
     });
 });
