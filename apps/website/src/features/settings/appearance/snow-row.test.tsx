@@ -19,10 +19,7 @@ describe('snow setting', () => {
             })
             .map((theme) => theme.id);
 
-        expect(shownFor).toEqual(
-            colorThemes.filter((theme) => theme.scene === 'snowy-roofline').map((theme) => theme.id)
-        );
-        expect(shownFor.length).toBeGreaterThan(0);
+        expect(shownFor).toEqual(['christmas-eve', 'christmas-morning']);
     });
 
     test('is nothing without a roofline, and shows the live snow with one', () => {

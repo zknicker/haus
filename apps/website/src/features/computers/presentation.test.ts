@@ -77,8 +77,11 @@ test('does not silently substitute another runtime or model', () => {
 test('tolerates an inventory payload without runtimes', () => {
     const malformed = {} as Parameters<typeof computerRuntimePresentations>[0];
     const runtimes = computerRuntimePresentations(malformed);
-    expect(runtimes.length).toBeGreaterThan(0);
-    expect(runtimes.every((runtime) => runtime.detected === false)).toBe(true);
+    expect(runtimes.map((runtime) => [runtime.id, runtime.detected])).toEqual([
+        ['codex', false],
+        ['claude-code', false],
+        ['grok-build', false],
+    ]);
     expect(
         agentExecutionLabels(
             { desiredModelId: 'model-x', desiredRuntimeId: 'runtime-y' },
