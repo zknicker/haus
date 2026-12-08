@@ -11,7 +11,13 @@ import SwiftUI
 /// over the tabs instead, and each tab's content clears it through the bottom
 /// safe area.
 extension AuthenticatedHausView {
-    var tabShell: some View {
+    /// Erased so `loadedContent`'s modifiers never stack on the tab shell's
+    /// own type (see `adaptiveStack`).
+    var tabShell: AnyView {
+        AnyView(tabView)
+    }
+
+    private var tabView: some View {
         TabView(selection: $router.selectedTab) {
             Tab("Home", systemImage: "house", value: HausTab.home) {
                 adaptiveStack(.home) { homeRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)

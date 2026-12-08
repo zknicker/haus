@@ -8,9 +8,10 @@ import SwiftUI
 /// route whose record has not arrived yet stays blank until it does.
 extension AuthenticatedHausView {
     /// `besideTaskID`: the Task beside this conversation, which its composer
-    /// sends to until the chip is let go.
-    func routeDestination(_ route: HausRoute, besideTaskID: String? = nil) -> some View {
-        routeScreen(route, besideTaskID: besideTaskID).poseScope(String(describing: route))
+    /// sends to until the chip is let go. Erased like `adaptiveStack`, so a
+    /// stack or split pane never nests every route's screen in its own type.
+    func routeDestination(_ route: HausRoute, besideTaskID: String? = nil) -> AnyView {
+        AnyView(routeScreen(route, besideTaskID: besideTaskID).poseScope(String(describing: route)))
     }
 
     @ViewBuilder

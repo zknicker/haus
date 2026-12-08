@@ -91,7 +91,13 @@ struct AuthenticatedHausView: View {
         }
     }
 
-    private var loadedContent: some View {
+    /// Erased so `body`'s modifiers never stack on this one's (see
+    /// `adaptiveStack`).
+    private var loadedContent: AnyView {
+        AnyView(loadedShell)
+    }
+
+    private var loadedShell: some View {
         tabShell
             .environment(\.chatPeek, store.chatPeekSource)
             .onChange(of: store.activeServer?.id, initial: true) { _, serverID in
