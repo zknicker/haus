@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.19.0 - 2026-12-08
+
+- New task on Home picks a repo, a branch and a reasoning effort alongside the model. The Task checks the repo out on its own `haus/<short-id>-<slug>` branch before its first turn, and that first checkout hands the agent the repo's root AGENTS.md (or CLAUDE.md).
+- A Task's page folds its work into collapsible stretches, and a failed run names the disconnected model with a Connect button. The composer has Stop, and a new message to a stopped Task wakes it. Anyone who can write in an active Task can Stop or Start its agent; Restart and Reset stay with Owners and Admins.
+- Opening a chat, Agent or Task from inside a page opens it as a tab beside the page in the same pane. Web links, artifacts and a chat's Files still open on the right, and Open on the Right in the sidebar menu still splits the window.
+- Sidebar rows lead with their status mark and end with last activity, unread rows show in bold instead of with a dot, and the light theme's background and dividers are a shade deeper.
+- Server 30.15.0, Haus Computer 27.7.0 and Haus Agent 18.12.0 publish together. Haus Agent 18.12.0 tells Task agents they can work in any repo `haus repo list` names, on the Task's own branch. No database migration. Computer protocol 53 is unchanged, but repo checkouts through the new Server need Haus Computer 27.7.0, so update each Haus Computer after the Server deploys. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.18.4 - 2026-12-08
 
 - Every Settings page uses the same wide column and opens with a section label, so the first card starts at the same height on every page. Search, filters and buttons such as Invite and New project sit on that label's row instead of a toolbar above it.
