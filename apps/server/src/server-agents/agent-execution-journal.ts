@@ -79,11 +79,6 @@ export async function readAgentExecutionOutlines(
     };
 }
 
-/**
- * Owners and Admins, for any Agent of this Server. Anyone who can read a
- * Task's chat, for that Task's own agent: its run steps render in the Task
- * chat (ADR 0048 amendment, ADR 0062).
- */
 export async function requireExecutionEvidenceAccess(
     db: HausDatabase,
     member: HausUser | null,

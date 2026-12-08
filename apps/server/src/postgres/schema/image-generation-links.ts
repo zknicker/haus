@@ -12,12 +12,6 @@ import {
 import { chatMessagesTable } from './chat-messages.ts';
 import { imageGenerationsTable } from './image-generations.ts';
 
-/**
- * One Message's link to an image generation (ADR 0047 pattern), recorded in the
- * Message's insert transaction only when the author could already see the
- * generation. Links decide who may see it and which Chats hear its updates.
- * Losing the Message or the generation loses the link, never the other side.
- */
 export const imageGenerationLinksTable = pgTable(
     'image_generation_links',
     {

@@ -2,11 +2,6 @@ import type { GithubTriggerEventName } from '@haus/api';
 import type { TriggerSourceLines } from '../triggers/trigger-envelope.ts';
 import { count, field, type Payload, text } from './event-projection/payload.ts';
 
-// The Server-built lines a `github` fire adds to the `type=trigger` envelope
-// (specs/github-triggers.md#envelope). The `GitHub:` line carries only
-// enumerated values, repository names, and numbers; every author-written
-// field (titles, bodies, names) stays in the indented, untrusted excerpt.
-
 const summaryMaxChars = 200;
 const separator = ' · ';
 

@@ -24,11 +24,6 @@ import { syncGithubTriggerProblems } from './trigger-problem-sync.ts';
 import type { GithubTriggerProblemEntered } from './trigger-problems.ts';
 import { withGithubUserToken } from './user-token.ts';
 
-// Installation binding (specs/github-app-connection.md#binding). Both sides
-// prove authority: a Server Owner or Admin on the Haus side, and on GitHub the
-// connection user's ownership of the installation's account. Account facts
-// come from the App JWT read, never from a redirect.
-
 export interface GithubBindingDependencies {
     app: GithubApp;
     clock: { now(): Date };

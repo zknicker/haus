@@ -29,7 +29,6 @@ interface ThoughtFrameInput {
     serverId: string;
 }
 
-/** Computer thought frames (ADR 0036): admitted, phrased, announced, never stored. */
 export interface AgentThoughts {
     endRun(runId: string): void;
     ingest(

@@ -3,13 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { HausAuthError, type HausSessionIdentity } from '../../identity/haus-sessions.ts';
 import { publicProcedure, unauthorized } from '../trpc.ts';
 
-/**
- * Swaps a rotated Haus access token into the open App socket, so token rotation
- * never costs a reconnect (docs/api/auth.md, "Socket sessions"). Deliberately
- * not a human procedure: the socket's current token may be the expiring one
- * this call replaces. The new token is verified on its own and must name the
- * Haus user and session the socket is already bound to.
- */
+// WARNING: Stays public: the socket's current token may be the expiring one this call replaces.
 export const refreshSocketSessionProcedure = publicProcedure
     .input(socketSessionRefreshInputSchema)
     .output(socketSessionRefreshResultSchema)

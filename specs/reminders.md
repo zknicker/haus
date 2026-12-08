@@ -116,7 +116,8 @@ A fire is answered with `haus message send --cause <fireId>`
   the only place every fire is observable. A fire records whether it ran a script, so a later
   edit never relabels it.
 - History expires after `REMINDER_HISTORY_RETENTION_DAYS`: each fire that long after `fired_at`,
-  and a fired one-shot or canceled reminder that long after it settled.
+  and a fired one-shot or canceled reminder that long after it settled. A fire whose wake is still
+  queued for its Agent is not history: the sweep keeps it and its reminder until the Agent sees it.
 - Scheduler health reports only `healthy`, `degraded`, or `stopped` with safe timestamps. One
   malformed reminder degrades the tick without blocking others. Shutdown waits for an in-flight
   transaction.

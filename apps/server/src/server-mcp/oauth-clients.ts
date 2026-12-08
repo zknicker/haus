@@ -12,11 +12,7 @@ export interface ConfiguredOAuthClient {
 }
 
 const configuredOAuthClients: Partial<Record<McpPreset, ConfiguredOAuthClient>> = {
-    // The Haus GitHub App's user sign-in (specs/github-app-connection.md#sign-in).
-    // GitHub's metadata lists no token endpoint auth methods, so the MCP client
-    // posts the secret in the form body, which GitHub's token endpoint expects.
-    // A GitHub App's user token is the App's permissions intersected with the
-    // user's access; GitHub ignores any `scope` the MCP client forwards.
+    // WARNING: GitHub lists no token auth methods; its token endpoint wants the secret in the form body.
     github: {
         authorizationServerOrigins: ['https://github.com'],
         clientIdVariable: 'HAUS_GITHUB_APP_CLIENT_ID',

@@ -14,11 +14,7 @@ import type { ArtifactThumbnails } from './thumbnails.ts';
 
 type TokenRequest = FastifyRequest<{ Params: { token: string } }>;
 
-/**
- * Public links (specs/artifact-public-links.md): `GET /f/<token>` streams a shared file's current
- * revision and `GET /f/<token>/thumbnail` its WebP thumbnail, to anyone. Every miss is the same
- * bare 404, so a response never reveals whether some other file exists.
- */
+// WARNING: Every miss is the same bare 404 so a response never reveals whether a file exists.
 export function registerArtifactPublicRoutes(
     app: FastifyInstance,
     options: {

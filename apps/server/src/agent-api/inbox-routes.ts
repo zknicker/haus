@@ -30,7 +30,6 @@ export function registerAgentInboxRoutes(
     options: { db: HausDatabase; postCommitWork: ServerPostCommitWork }
 ) {
     const { db, postCommitWork } = options;
-    // Engagement starts on these reads and ends on the lifecycle facts (ADR 0035).
     const uninstallProjector = installChatEngagementProjector(db, postCommitWork);
     const uninstallTaskActivity = installTaskActivityEvents(db, postCommitWork);
     app.addHook('onClose', async () => {

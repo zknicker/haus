@@ -32,14 +32,6 @@ type ChatlessFrameConfig = Pick<
 
 type ChatlessRow = Pick<store.InboxItemRow, 'content' | 'createdAt' | 'dedupeKey' | 'source'>;
 
-/**
- * Starts the run a queued sub-agent wake, Drive conflict, process exit, memory tidy, or batch of
- * Issue items or crew finishes leads. Each
- * is concrete work with no Chat, so its run carries its attention alone: no inbox
- * items, no Chat lifecycle event. Busy notices, settlement, failure, and Stop treat
- * it like any concrete run. Each resumes the main session, except a memory tidy, which the
- * runner runs in a throwaway session of its own (ADR 0065).
- */
 export async function planChatlessRun(
     tx: HausDatabase,
     input: {

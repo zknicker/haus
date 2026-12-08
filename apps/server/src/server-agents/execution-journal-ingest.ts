@@ -24,13 +24,6 @@ export type ExecutionJournalIngestOutcome =
     | { readonly serverId: string; readonly status: 'stored' }
     | { readonly status: 'refused' };
 
-/**
- * Stores one uploaded frame of a run's execution journal (ADR 0048). A Computer
- * writes the journals of the Agents assigned to it; the runner writes the
- * journals of runs the Server minted it a run credential for. Inserts are
- * idempotent by sequence, so a resent frame changes nothing; an `open` record
- * drops every stored record of the run sequenced before it, which it replaces.
- */
 export async function ingestExecutionJournalFrame(
     db: HausDatabase,
     input: { frame: RecordsEnvelope; writer: ExecutionJournalWriter }

@@ -15,11 +15,6 @@ import { syncGithubTriggerProblems } from './trigger-problem-sync.ts';
 import type { GithubTriggerProblemEntered } from './trigger-problems.ts';
 import { withGithubUserToken } from './user-token.ts';
 
-// The accessible repository cache (specs/github-app-connection.md#repository-access):
-// the repositories the connection's GitHub user can reach inside one
-// installation. A Trigger only ever sees these. A transient failure keeps the
-// cache; staleness past 24 hours is `sign_in_required` (trigger-problem-sync.ts).
-
 export interface GithubAccessDependencies {
     clock: { now(): Date };
     db: HausDatabase;

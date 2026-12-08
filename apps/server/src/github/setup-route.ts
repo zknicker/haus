@@ -32,14 +32,7 @@ const querySchema = z.object({
     state: z.string().min(1).max(200).optional(),
 });
 
-/**
- * GitHub's setup URL (specs/github-app-connection.md#binding). A valid
- * install state is consumed exactly once, the owner check and App-JWT facts
- * run, and the browser returns to the connection page with
- * `?github_setup=<outcome>`. Missing, expired, or used state binds nothing.
- * An update redirect carries no state and only prompts a reconcile, because
- * a redirect's `installation_id` is never trusted on its own.
- */
+// WARNING: Never trust a redirect's `installation_id` alone: a stateless update only reconciles.
 export function registerGithubSetupRoute(
     app: FastifyInstance,
     dependencies: GithubSetupRouteDependencies

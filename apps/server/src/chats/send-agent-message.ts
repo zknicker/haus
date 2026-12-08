@@ -51,7 +51,6 @@ export interface SendAgentMessageInput {
     attachmentIds: string[];
     cause?: AttributedMessageCause;
     chatId: string;
-    /** `--done`: this message completes the run's reply in the Chat (ADR 0035). */
     completesReply: boolean;
     content: string;
     delivery?: TaskDeliveryMode;

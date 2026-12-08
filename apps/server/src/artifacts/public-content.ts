@@ -1,8 +1,3 @@
-/**
- * How a public link serves a stored content type (specs/artifact-public-links.md). The stored
- * type is whatever the publisher declared, so it is mapped onto a short allowlist and never
- * served as HTML: markup becomes plain text, and anything unknown downloads.
- */
 export interface PublicContent {
     contentType: string;
     disposition: 'inline' | 'attachment';
@@ -33,6 +28,7 @@ const textTypes = new Set([
     'application/x-ndjson',
 ]);
 
+// WARNING: Never serve a stored type as HTML: the publisher declared it.
 export function publicContent(storedType: string): PublicContent {
     const mime = storedType.split(';')[0]?.trim().toLowerCase() ?? '';
     if (inlineMedia.has(mime)) {

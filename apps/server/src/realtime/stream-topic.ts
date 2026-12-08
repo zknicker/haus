@@ -12,13 +12,6 @@ export interface TopicStreamOptions<Event extends { serverId: string }, Viewer> 
     viewerId: string | null;
 }
 
-/**
- * The delivery loop behind every Server-rooted stream (specs/realtime-events.md,
- * "Subscription factory"). Filters by Server and audience, rechecks access per
- * event, and applies the stream's visibility rule. A refusal ends the stream
- * with its code; any other error ends only this stream, is logged, and
- * surfaces as `INTERNAL_SERVER_ERROR` so the App restarts it.
- */
 export async function* streamTopic<Event extends { serverId: string }, Viewer>(
     options: TopicStreamOptions<Event, Viewer>
 ): AsyncGenerator<Event> {

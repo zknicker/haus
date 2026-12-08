@@ -17,13 +17,7 @@ interface Refusal {
     status: number;
 }
 
-/**
- * `POST /api/github/webhook`: every installation's deliveries
- * (specs/github-triggers.md#endpoint). The body is read raw so the signature
- * covers the exact bytes GitHub signed; it is parsed only once it verifies.
- * Every accepted delivery answers the same `202`, so the endpoint never
- * reveals whether an installation is bound here.
- */
+// WARNING: The body stays raw until the signature verifies over the exact bytes GitHub signed.
 export function registerGithubWebhookRoute(
     app: FastifyInstance,
     options: GithubWebhookRouteOptions

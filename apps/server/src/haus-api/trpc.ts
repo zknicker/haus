@@ -16,10 +16,6 @@ export const sseKeepalive = {
 
 const t = initTRPC.context<HausContext>().create({
     sse: sseKeepalive,
-    // Realtime refusals carry their class so the App can tell a membership loss
-    // from a role refusal or a transient failure (specs/realtime-events.md).
-    // An unexpected failure reaches the client as a generic message with no
-    // stack; its text is logged by the transport's `onError`.
     errorFormatter: ({ error, shape }) => {
         const data = {
             ...shape.data,

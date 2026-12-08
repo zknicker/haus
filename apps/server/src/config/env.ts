@@ -89,8 +89,6 @@ const envSchema = z
                 }
             })
             .optional(),
-        // The Haus GitHub App (specs/github-app-connection.md#environment). Each
-        // is optional; `readGithubAppConfig` treats a partial set as unconfigured.
         HAUS_GITHUB_APP_CLIENT_ID: z.string().min(1).optional(),
         HAUS_GITHUB_APP_CLIENT_SECRET: z.string().min(1).optional(),
         HAUS_GITHUB_APP_ID: z.string().regex(/^\d+$/u).optional(),

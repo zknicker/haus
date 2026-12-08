@@ -23,12 +23,6 @@ const pricedQualityFor: Record<string, 'high' | 'medium'> = {
 };
 const resolutions = ['1K', '2K', '4K'] as const;
 
-/**
- * The curated registry (specs/image-generation.md, "Model registry"): one model
- * per job per provider and no superseded models. Adding or removing a model is
- * a change here only. Prices are estimates; OpenAI models are billed from the
- * provider's reported usage when it is present.
- */
 const registry: readonly ImageGenerationModel[] = [
     {
         displayName: 'Nano Banana 2.1',

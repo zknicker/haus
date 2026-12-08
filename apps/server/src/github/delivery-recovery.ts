@@ -20,12 +20,6 @@ import {
 import { githubNextPage, githubRequest } from './github-api.ts';
 import type { GithubApp } from './github-app.ts';
 
-// Recovery reads the App's own delivery log (GET /app/hook/deliveries) with the
-// App JWT and ingests every delivery Haus has not finished, whatever GitHub's
-// status says: `status=failure` covers only HTTP 400–599 and misses timeouts.
-// Authenticity comes from the authenticated API, so no HMAC is checked here.
-// (specs/github-triggers.md#recovery-and-the-development-pull)
-
 const hourMs = 60 * 60 * 1000;
 const retentionMs = 3 * 24 * hourMs;
 const overlapMs = hourMs;

@@ -1,10 +1,3 @@
-/**
- * The local stand-in for the summarizer's SKIP (ADR 0036): true when a title,
- * or the first sentence of a reasoning excerpt, is about the Agent's own
- * process — its memory, notes, inbox, tasks, manual, instructions, or skills,
- * whether to reply, or drafting its own reply — rather than the person's request. Deliberately narrow
- * nouns ("my memory", not "memory"), so a memory leak or release notes shows.
- */
 export function isHousekeepingThought(text: string): boolean {
     const lead = leadingSentence(text);
     if (/,? (?:and )?then\b/iu.test(lead)) {

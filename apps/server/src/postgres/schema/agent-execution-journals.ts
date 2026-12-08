@@ -12,12 +12,6 @@ import { agentsTable } from './agents.ts';
 import { bunJsonb } from './bun-jsonb.ts';
 import { serversTable } from './servers.ts';
 
-/**
- * One run's synced execution journal (ADR 0048): detailed tool evidence the
- * Computer uploads while the run executes, readable by Server Owners and Admins.
- * `run_started_at` drives retention; `outline` is the Computer-built skeleton
- * that arrives with the run's settling records.
- */
 export const agentExecutionJournalsTable = pgTable(
     'agent_execution_journals',
     {

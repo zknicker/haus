@@ -20,14 +20,7 @@ export interface InboxConversationsQuery {
     view: AgentInboxView;
 }
 
-/**
- * `haus inbox check` (Raft's `listAgentInbox`): every conversation that reaches
- * the Agent (specs/inbox.md#hearing) with someone else's message past its read
- * position: its home Project's channel, the Tasks it follows,
- * its DMs, and another channel while what reached the Agent there, a mention or
- * a followed reply chain, is unread. Such a channel counts only those messages.
- * One statement, so the list, its paging, and its totals share one snapshot.
- */
+// WARNING: Keep this one statement so the list, paging, and totals share one snapshot.
 export async function listAgentInboxConversations(
     db: Pick<HausDatabase, 'execute'>,
     runner: ResolvedRunner,

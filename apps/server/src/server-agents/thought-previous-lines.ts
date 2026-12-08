@@ -8,11 +8,6 @@ export interface ThoughtLineScope {
     runId: string;
 }
 
-/**
- * The last lines each run showed for each request in each Chat (ADR 0036), so the summarizer can
- * say what is new instead of repeating itself. In memory only, like the
- * Server's spacing guard: nothing is persisted, and a restart forgets them.
- */
 export interface ThoughtPreviousLines {
     read(scope: ThoughtLineScope): readonly string[];
     remember(scope: ThoughtLineScope, text: string): void;

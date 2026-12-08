@@ -106,8 +106,6 @@ export function registerAgentMessageSendRoute(
                 return committed.response;
             }
             const { chatId, result } = committed;
-            // Only a `--done` send ends engagement early; interim posts leave the
-            // Chat typing until this send or the end of the turn (ADR 0035).
             if (input.done) {
                 endChatEngagement(runner, chatId);
             }

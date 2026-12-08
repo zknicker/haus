@@ -10,12 +10,6 @@ import { taskFollowedSql } from './task-followed.ts';
 
 type TaskReader = Pick<HausDatabase, 'select'>;
 
-/**
- * Tasks on one Server matching `where`, oldest first, as the contract shapes
- * them. With a `viewer`, a DM origin shows only to a reader of that DM
- * (specs/tasks.md, "The Task target"), and `followed` is that reader's;
- * without one it is false.
- */
 export async function readTasks(
     db: TaskReader,
     input: { serverId: string; viewer?: TaskActor; where?: SQL }

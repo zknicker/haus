@@ -33,8 +33,6 @@ export function demoTokenUsage(
             );
 
             const onLegacyStack = agentIndex === 1 && dayOffset >= USAGE_DAYS - 14;
-            // Input includes cached input: cache read and write break it down,
-            // and a turn's total is input plus output (docs/features/usage.md).
             const cacheReadTokens = turnCount * 2100;
             const cacheWriteTokens = turnCount * 260;
             const inputTokens = turnCount * 1450 + cacheReadTokens + cacheWriteTokens;

@@ -14,15 +14,6 @@ export interface ImageGenerationFailureWake {
     serverId: string;
 }
 
-/**
- * Enqueues the one inbox notice a failed generation sends its requesting Agent
- * (specs/image-generation.md, "Failure notice"). It goes to the earliest live
- * Chat whose Message links the generation, where people saw the card fail. A
- * generation no live Message links yet notifies nobody: a chatless inbox item
- * would need its own lane, and the Agent that never posted the link either is
- * waiting on the generation or nobody saw the card. The dedupe key is the
- * generation, so a repeat settle never notifies twice. Success never calls this.
- */
 export async function enqueueImageGenerationFailureNotice(
     db: HausDatabase,
     row: Pick<

@@ -1,11 +1,3 @@
-/**
- * The deterministic checks on a phrased thought before it shows (ADR 0036): a
- * line that names the machinery instead of the work is dropped, and a line
- * that rewords one the run already showed continues that work rather than
- * starting a new one. The summarizer is asked for both; these catch what it
- * lets through.
- */
-
 import { agentThoughtTextMaxLength } from '@haus/api';
 import type { ThoughtStream } from './agent-thought-summarizer.ts';
 

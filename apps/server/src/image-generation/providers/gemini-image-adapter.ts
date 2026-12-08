@@ -11,10 +11,6 @@ import {
     toProviderResult,
 } from './image-provider.ts';
 
-/*
- * Gemini generateContent boundary. Endpoint, field names, and the registry-id
- * to provider-model-id map live only in this file (specs/image-generation.md).
- */
 const baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
 const providerModelIds: Record<string, string> = {
     'gemini-3-pro-image': 'gemini-3-pro-image',

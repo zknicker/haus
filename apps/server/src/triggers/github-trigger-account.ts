@@ -9,10 +9,6 @@ import {
 import { agentProjectId } from '../server-mcp/project-grants.ts';
 import { TriggerRequestRefusedError } from './trigger-model.ts';
 
-// An Agent names the GitHub account it watches; the Server picks the
-// installation (specs/github-triggers.md#agent-cli-and-manual). Grant,
-// suspension, and sign-in refusals stay with authoring, behind the Server lock.
-
 export async function resolveAgentGithubConfig(
     db: HausDatabase,
     input: { agentId: string; config: AgentGithubTriggerConfigInput; serverId: string }

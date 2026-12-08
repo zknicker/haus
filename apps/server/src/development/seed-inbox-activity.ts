@@ -88,10 +88,6 @@ async function seedAllChannelActivity(
     return claimAnchorMessageId;
 }
 
-/**
- * Blippy asks the owner by @mention where the work lives (ADR 0038). There is no
- * question record; the reply is the answer.
- */
 async function ownerMention(tx: HausDatabase, context: InboxSeedContext) {
     const [owner] = await tx
         .select({ handle: serverMembershipsTable.handle })

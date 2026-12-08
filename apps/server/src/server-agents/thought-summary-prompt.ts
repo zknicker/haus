@@ -1,11 +1,6 @@
 import type { ThoughtSource } from './agent-thought-summarizer.ts';
 
-/**
- * The thought summarizer's prompt (ADR 0036): the base instructions every
- * source gets, and the request, action, result, and previous-line notes added
- * only when those ride along, so each input is judged by exactly the text it
- * needs. Bump `thoughtSummaryPromptVersion` with any change here.
- */
+// WARNING: Bump `thoughtSummaryPromptVersion` with any change here; evals are filed under it.
 
 export const skipAnswer = 'SKIP';
 const firstCue = `Reply with the status line, or ${skipAnswer} if this is only housekeeping.`;

@@ -7,12 +7,6 @@ import type { HausUser } from '../users/haus-user.ts';
 import { GithubRefusedError } from './github-errors.ts';
 import { type GithubTriggerProblemEntered, markGithubTriggersProblem } from './trigger-problems.ts';
 
-// Removal and deletion (specs/github-app-connection.md#removal-and-deletion).
-// Unbinding, deleting the GitHub connection, and reconciliation to `removed`
-// share one shape: every dependent armed Trigger enters
-// `installation_removed` with one notice, then the installation becomes a
-// tombstone with no connection. The caller commits, then wakes the owners.
-
 export async function tombstoneGithubInstallations(
     tx: HausDatabase,
     input: {

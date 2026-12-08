@@ -7,11 +7,6 @@ import { artifactUpdatedTopic } from '../realtime/topics.ts';
 import { type ArtifactAccess, type ArtifactActor, artifactAccess } from './access.ts';
 import { ArtifactError } from './storage.ts';
 
-/**
- * Public links (specs/artifact-public-links.md). Any reader may create a file's link; the link's
- * creator or a human Owner/Admin may disable it. Enabling reuses a live token; disabling clears
- * it, so re-enabling always issues a new one.
- */
 export async function shareArtifact(
     db: HausDatabase,
     actor: ArtifactActor,

@@ -7,13 +7,6 @@ import { noticeable, queuedFor } from './store.ts';
 
 const maxUnreadElsewhereChats = 50;
 
-/**
- * Raft's per-wake digest of queued work this frame does not carry. The two
- * exclusions are not symmetric: a notice row states its target's whole pending
- * count, so that chat is represented and drops out entirely, while a drained
- * item represents only itself — which is what keeps same-chat work past the
- * drain budget visible instead of silently queued (specs/inbox.md).
- */
 export async function readUnreadElsewhere(
     db: HausDatabase,
     input: {

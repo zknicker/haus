@@ -11,11 +11,6 @@ import {
 } from '../postgres/schema.ts';
 import type { RoutingState } from './jev.ts';
 
-/**
- * The Agents Jev sees in a channel: its hearers, the only ones a
- * judgment may narrow (ADR 0030), plus any Agent the message @mentions, who
- * receives it whatever Jev decides.
- */
 export async function readRoutingAgents(
     db: HausDatabase,
     serverId: string,

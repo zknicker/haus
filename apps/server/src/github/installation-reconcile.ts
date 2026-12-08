@@ -29,13 +29,6 @@ export type GithubReconcileOutcome =
     | { kind: 'retry' }
     | { kind: 'unbound' };
 
-/**
- * Fetches `GET /app/installations/{id}` with the App JWT and derives the
- * installation's state from the answer, committing every status change with
- * its Trigger problems in one transaction
- * (specs/github-app-connection.md#lifecycle-reconciliation). Lifecycle
- * deliveries and the hourly sweep call this; neither is trusted on its own.
- */
 export async function reconcileGithubInstallation(
     dependencies: GithubReconcileDependencies,
     input: { githubInstallationId: number }

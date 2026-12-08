@@ -1,16 +1,6 @@
 import { type RealtimeRefusal, realtimeRefusalDataKey } from '@haus/api';
 import { TRPCError } from '@trpc/server';
 
-/**
- * A coded realtime refusal (specs/realtime-events.md, "Refusal classes"). The
- * tRPC `errorFormatter` exposes `refusal` under `realtimeRefusalDataKey`, so the
- * App can tell a final membership loss from a role refusal, a missing Chat, or
- * a transient failure. Only membership, role, and Chat-existence checks raise
- * one.
- *
- * `serverProcedure` passes a refusal through before its cause-class remap, so
- * the code survives even when the refusal keeps its domain `cause`.
- */
 export class RealtimeRefusalError extends TRPCError {
     readonly refusal: RealtimeRefusal;
 

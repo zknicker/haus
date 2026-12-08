@@ -7,11 +7,6 @@ interface SettingsTransport {
     sendToServer(serverId: string, frame: AgentCommand): number;
 }
 
-/**
- * Orders every `server-runtime-settings` send of one Server. Each send reads the stored settings
- * inside a per-Server queue, so an attach read that started before a change can never reach a
- * Computer after that change's frame (specs/runtime-drivers.md "Idle compaction").
- */
 export class RuntimeSettingsSends {
     private readonly queues = new Map<string, Promise<void>>();
 

@@ -27,20 +27,13 @@ export const chatMessagesTable = pgTable(
     {
         authorAgentId: text('author_agent_id'),
         authorUserId: text('author_user_id'),
-        // The Message body discriminator (ADR 0025). Optional feature fields
-        // never define a Message's type.
         bodyKind: text('body_kind').notNull().default('text').$type<MessageBodyKind>(),
         chatId: text('chat_id').notNull(),
-        /** An Agent's `--done` send: it ends that run's engagement in this Chat (ADR 0035). */
         completesReply: boolean('completes_reply').notNull().default(false),
         content: text('content').notNull(),
         deliveryRouting: bunJsonb('delivery_routing').$type<MessageRoutingAudit>(),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         id: text('id').primaryKey(),
-        /**
-         * Human user ids this Message's content `user://` mentions (ADR 0038),
-         * written on every send path from `mentionedUserIds`.
-         */
         mentionedUserIds: text('mentioned_user_ids')
             .array()
             .notNull()

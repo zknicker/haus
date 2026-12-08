@@ -50,7 +50,6 @@ export function startComputerAttachmentSocket(
     liveness: ComputerSocketLivenessTiming = defaultComputerSocketLiveness
 ) {
     const thoughts = createAgentThoughts({ summarizer: thoughtSummarizer });
-    // A settled turn drops its held and waiting thoughts (ADR 0036).
     const stopThoughtsOnSettle = onAgentLifecycle((event) => {
         if (event.phase === 'settled') {
             thoughts.endRun(event.runId);

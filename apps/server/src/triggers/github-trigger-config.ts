@@ -20,9 +20,6 @@ import {
 import { agentHasConnection } from '../server-mcp/project-grants.ts';
 import { TriggerRequestRefusedError } from './trigger-model.ts';
 
-// Authoring checks for a `github` Trigger (specs/github-triggers.md#authoring).
-// Each refusal is a BAD_REQUEST whose message names the fix.
-
 type Installation = typeof githubInstallationsTable.$inferSelect;
 
 export type GithubTriggerConfigRow = Omit<

@@ -5,12 +5,6 @@ import { chatsTable, imageGenerationLinksTable } from '../postgres/schema.ts';
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { imageGenerationUpdatedTopic } from '../realtime/topics.ts';
 
-/**
- * Prepares `imageGeneration.onUpdated` for generations about to change or be
- * linked: one event per linking Message in a live Chat (ADR 0047 pattern), so
- * every conversation showing the card hears it. Ids only; delivery stays
- * Chat-access scoped.
- */
 export async function prepareImageGenerationEvents(
     db: Pick<HausDatabase, 'select'>,
     input: { generationIds: string[]; serverId: string }

@@ -3,10 +3,6 @@ import { githubTriggerEventNameSchema } from '@haus/api';
 import { field, labelNames, type Payload, text } from './event-projection/payload.ts';
 import { matchesSelection } from './trigger-pattern.ts';
 
-// Which `github` Triggers a delivery wakes (specs/github-triggers.md#events).
-// Entries are OR'd; within one entry every present filter must pass, and a
-// filter passes when any of its values matches. Absent filters match anything.
-
 const collaboratorAssociations = new Set(['COLLABORATOR', 'MEMBER', 'OWNER']);
 
 export function triggerEventName(event: string): GithubTriggerEventName | null {
@@ -217,17 +213,6 @@ function sameRepository(headFullName: string | null, baseFullName: string | null
 // WARNING: A fork PR's `workflow_job` carries a real non-null `head_branch`, so nothing in its payload can mark it trusted.
 const workflowJobTrusted = false;
 
-/**
- * `check_suite`/`check_run` report a null `head_branch` when their commit
- * lives only in a fork (GitHub's own documented behavior), but the same null
- * also shows up for a tag push and a detached-commit check — GitHub has no
- * per-event field that tells these apart. So a default-gated `check_suite` or
- * `check_run` Trigger also misses tag- and detached-commit-triggered checks,
- * not only fork ones; `authors: anyone` or a matching `actors` entry gets
- * them back. Documented in specs/github-triggers.md#events and the website's
- * Authors hint rather than solved here, since nothing in the payload
- * distinguishes the two.
- */
 function checkTrusted(headBranch: string | null): boolean {
     return headBranch !== null;
 }

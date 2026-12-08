@@ -11,10 +11,6 @@ import {
     toProviderResult,
 } from './image-provider.ts';
 
-/*
- * OpenAI Images API boundary. Endpoint, field names, and the registry-id to
- * provider-model-id map live only in this file (specs/image-generation.md).
- */
 const generationsUrl = 'https://api.openai.com/v1/images/generations';
 const editsUrl = 'https://api.openai.com/v1/images/edits';
 const providerModelIds: Record<string, string> = {

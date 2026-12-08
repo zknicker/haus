@@ -20,12 +20,6 @@ export interface RealtimeSubscriptionOptions<Event extends { serverId: string }>
     topic: RealtimeTopic<Event>;
 }
 
-/**
- * Builds one Server-rooted realtime stream (specs/realtime-events.md,
- * "Subscription factory"): authorize at start, filter per event, recheck
- * membership and role before every delivery, code the two refusals, and end
- * only this stream (logged) on any unexpected error.
- */
 export function realtimeSubscription<Event extends { serverId: string }>(
     options: RealtimeSubscriptionOptions<Event>
 ) {

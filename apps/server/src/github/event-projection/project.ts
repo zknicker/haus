@@ -16,11 +16,6 @@ import {
 import { field, login, type Payload, text } from './payload.ts';
 import { serializeProjection } from './text-limits.ts';
 
-/**
- * The trimmed, event-specific record a `github` fire stores instead of the raw
- * body (specs/github-triggers.md#projection). It is serialized once, capped at
- * the stored payload ceiling, and shared by every Trigger the delivery wakes.
- */
 export interface GithubProjection {
     action: string | null;
     event: GithubTriggerEventName;

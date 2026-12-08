@@ -42,7 +42,6 @@ export async function unfollowAgentTask(db: HausDatabase, runner: ResolvedRunner
                     agentTaskFollowsTable.taskChatId,
                 ],
             });
-        // No agent hears a Task ambiently (ADR 0062), so an unfollow withdraws its queued work.
         await deleteQueuedOrdinaryItems(tx, {
             agentId: runner.agentId,
             chatIds: [taskChatId],

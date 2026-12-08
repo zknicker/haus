@@ -5,12 +5,6 @@ import { findTaskByChatId } from '../tasks/task-chat.ts';
 
 type MessageEventReader = Pick<HausDatabase, 'execute' | 'select'>;
 
-/**
- * Builds and validates `message.created` from the row a send is about to
- * commit (specs/realtime-events.md). The caller publishes it after commit.
- * The author, kind, reply author, and Task origin author are the facts
- * `messageNotificationReason` reads.
- */
 export async function prepareMessageCreatedEvent(
     db: MessageEventReader,
     message: {

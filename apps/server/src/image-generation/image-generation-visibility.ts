@@ -13,11 +13,6 @@ import {
 
 export type ImageGenerationViewer = LinkViewer;
 
-/**
- * The one "may this viewer see this generation?" predicate over
- * `imageGenerationsTable` (ADR 0047 pattern): some link lives in a Chat the
- * viewer can read. The requesting Agent always sees its own generation.
- */
 export function imageGenerationVisibleSql(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,

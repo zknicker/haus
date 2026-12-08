@@ -7,11 +7,6 @@ import type { HausUser } from '../users/haus-user.ts';
 
 export type { TaskActor } from '@haus/api';
 
-/**
- * The actor of a board or Task write. Every human member and every Agent of
- * the Server reads and writes every board (ADR 0051), so the only check is
- * standing on the Server: an active membership, or a non-retired Agent.
- */
 export async function requireTaskActor(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,

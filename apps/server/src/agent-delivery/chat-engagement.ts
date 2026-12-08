@@ -8,14 +8,6 @@ import {
     agentInboxExactVisibilityTable as visibility,
 } from '../postgres/schema.ts';
 
-/**
- * Chat engagement (ADR 0035), derived only from durable delivery state so a
- * reload, reconnect, or resent turn reproduces it exactly. Agent A's run R
- * engages Chat C while R is accepted and unsettled and holds exact visibility
- * of a human message in C that is newer than A's last message in C. No
- * judgment of the message suppresses it: work an Agent has read must show. R's
- * `--done` send into C, or R's settlement, ends it; R's interim posts do not.
- */
 export async function readChatEngagements(
     db: HausDatabase,
     input: { chatId: string; serverId: string }
@@ -44,12 +36,6 @@ export async function readSettledRunEngagements(
     return await selectEngagements(db, runFilter(input));
 }
 
-/**
- * The newest human message an accepted, unsettled run engages on, in any Chat
- * it engages: the request its thoughts are about (ADR 0036). A run engaged in
- * several Chats gets its most recent one, with its author's display name
- * (null until they set one). Null when it engages nothing.
- */
 export async function readActiveRunRequest(
     db: HausDatabase,
     input: { agentId: string; runId: string; serverId: string }

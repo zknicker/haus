@@ -15,7 +15,6 @@ import { type ArtifactActor, artifactAccess } from './access.ts';
 import { liveArtifactAtPath } from './path.ts';
 import { ArtifactError, type ArtifactStorage, requireArtifactStorage } from './storage.ts';
 
-/** The author key of a revision Haus wrote itself (specs/artifact-drive.md). */
 export const hausAuthorKey = 'haus';
 
 export async function getArtifact(

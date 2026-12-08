@@ -18,13 +18,6 @@ export interface GithubTriggerProblemEntered {
     triggerId: string;
 }
 
-/**
- * Puts Triggers into `problem` inside the caller's transaction: sets
- * `problem` and `problem_since`, bumps `version`, and enqueues one
- * `trigger_problem` notice per Trigger that newly entered it
- * (specs/github-triggers.md#failure-modes). A Trigger already in that problem
- * is left alone. Notices dispatch after the caller commits.
- */
 export async function markGithubTriggersProblem(
     tx: HausDatabase,
     mark: GithubTriggerProblemMark

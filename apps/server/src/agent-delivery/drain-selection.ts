@@ -135,14 +135,6 @@ export async function readDrainCandidates(tx: HausDatabase, agentId: string) {
     return { candidates, lead: preferredDrainLead(candidates), mayLead };
 }
 
-/**
- * The row a drain prefers to lead with. Concrete work leads its own run: its
- * envelope exists nowhere but the inbox, so it enters the first prompt instead
- * of waiting behind a notice the Agent may never pull. A greeting leads only
- * when nothing else waits; otherwise it rides whatever run does lead. A memory
- * tidy leads only when nothing else waits at all, so real work always goes first
- * (ADR 0065).
- */
 function preferredDrainLead(rows: store.InboxItemRow[]): store.InboxItemRow | undefined {
     const work = rows.filter((row) => row.source !== memoryTidySource);
     return (
@@ -161,12 +153,6 @@ export function drainRowsFor(rows: store.InboxItemRow[], lead: store.InboxItemRo
     return boundedCompatibleRows(rows, lead.source);
 }
 
-/**
- * One drain never mixes the lanes, and a concrete drain never mixes kinds: a
- * fire, a claim assignment, and Cove's bootstrap each earn
- * their own dedicated wake, which is also what keeps the sole-fire cause
- * inference readable (specs/inbox.md).
- */
 export function boundedCompatibleRows(
     rows: store.InboxItemRow[],
     source: string,
@@ -201,12 +187,6 @@ export async function humanDrainSets(db: HausDatabase, noticeRows: store.InboxIt
     };
 }
 
-/**
- * A human item this Agent was named in: a DM, an @mention, or a Jev routing
- * that committed the message to it alone (ADR 0030). Raft wakes an alive Agent
- * with every human body; Haus additionally drains these on a cold start, where
- * a notice would otherwise leave a direct question unanswered (ADR 0034).
- */
 export function isAddressedHumanRow(row: store.InboxItemRow): boolean {
     return row.source === 'human' && row.addressedReason !== null;
 }

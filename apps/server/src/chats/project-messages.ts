@@ -12,11 +12,6 @@ import { readStoredAuthorProfile, toChatMessage } from './message-shape.ts';
 import { readInlineReplyContexts } from './reply-context.ts';
 import type { SelectedMessageRow } from './select-message-page.ts';
 
-/**
- * The one canonical transcript projection (specs/realtime-events.md): every
- * `chat.messages` page and every `chat.message` entity goes through here, so a
- * message reads the same from either.
- */
 export async function projectChatMessages(
     db: HausDatabase,
     input: { chatId: string; serverId: string },

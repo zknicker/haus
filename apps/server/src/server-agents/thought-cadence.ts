@@ -19,17 +19,6 @@ export interface ThoughtJob {
     run(task: () => Promise<void>): void;
 }
 
-/**
- * How one request's thoughts pace themselves (ADR 0036): by workstream, not by
- * a clock. The first frame phrases at once; after a bubble, the next frame
- * waits out a short floor, one waiting at a time (the highest rank, then the
- * newest). A new workstream or finding shows as soon as it is phrased; a line
- * that continues the shown work shows only once the request has been quiet for
- * `thoughtStillAfterMs`, and the freshest such line is held until then.
- * Nothing outlives its request: a frame is phrased and announced only while
- * its request is current, a newer request on the run drops the older one's
- * held and waiting frames, and `endRun` drops the run's. In memory only.
- */
 export interface ThoughtCadence {
     endRun(run: string): void;
     offer(key: ThoughtCadenceKey, job: ThoughtJob): void;

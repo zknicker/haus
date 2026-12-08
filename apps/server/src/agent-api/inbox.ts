@@ -78,14 +78,6 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
     });
 }
 
-/**
- * Attests exact bodies the Computer put in front of the model to the active
- * turn. A pull receipt — the Computer-local `message check` cache — also serves
- * the rows it returned, as a Server pull does. A composed receipt covers a drain
- * the turn prompt itself carried and records exact visibility only, before the
- * model streams: its rows stay offered to the run so a resend recomputes the
- * same drain sets (ADR 0034), and settlement attaches and sees them.
- */
 export async function attestAgentEvents(
     db: HausDatabase,
     runner: ResolvedRunner,

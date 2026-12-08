@@ -90,7 +90,6 @@ export async function planAgentMessageRecipients(
     return [...taskAgent, ...heardAgents];
 }
 
-/** Every message in a Task's chat reaches its own Task agent, addressed (ADR 0062). */
 async function readTaskAgentRecipient(db: HausDatabase, input: PlanInput) {
     const [task] = await db
         .select({ agentId: tasksTable.agentId })

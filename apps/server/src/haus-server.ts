@@ -129,11 +129,6 @@ async function start() {
     logStartupComplete('Haus Server is ready');
 }
 
-/**
- * A development stack has no public webhook URL: the dev App posts to the
- * Haus sink, and every stack pulls the App's delivery log instead
- * (specs/github-triggers.md#recovery-and-the-development-pull).
- */
 function githubRecoveryInterval() {
     return process.env.HAUS_DEV_STACK === '1' ? 10_000 : 10 * 60_000;
 }

@@ -23,8 +23,6 @@ import { serversTable } from './servers.ts';
 export const tasksTable = pgTable(
     'tasks',
     {
-        /** The only archive state (ADR 0062); the Task's Chat stays unarchived. */
-        /** The Task's hidden `task` agent (ADR 0062), one to one; null only on a Task older than step 5. */
         agentId: text('agent_id'),
         archivedAt: timestamp('archived_at', { withTimezone: true }),
         captainId: text('captain_id'),

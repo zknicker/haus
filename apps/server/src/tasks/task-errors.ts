@@ -1,4 +1,3 @@
-/** A typed Task refusal the Agent API names by its code (ADR 0062). */
 export class TaskRefusalError extends Error {
     constructor(
         readonly code: 'TASK_ARCHIVED' | 'TASK_START_DRAFT_NOT_FOUND' | 'TASK_START_NOT_CAPTAIN',
@@ -30,7 +29,6 @@ export class TaskInvariantError extends Error {
     }
 }
 
-/** An Agent starts Tasks only in its home Project (ADR 0055). */
 export class TaskProjectNotHomeError extends Error {
     readonly nextAction: string;
 
@@ -47,7 +45,6 @@ export class TaskProjectNotHomeError extends Error {
     }
 }
 
-/** An archived Project's Tasks stay archived until the Project is restored (ADR 0062). */
 export class TaskProjectArchivedError extends Error {
     constructor() {
         super(

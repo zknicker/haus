@@ -33,7 +33,6 @@ export interface CreatedAgentFromApp extends AgentCreated {
     events: PreparedRealtimeEvent[];
 }
 
-/** Creates one Captain with its one shared Captain chat (ADR 0062). */
 export async function createAgent(
     db: HausDatabase,
     member: HausUser | null,
@@ -227,10 +226,6 @@ async function requireAgentCreationAuthority(
     return member;
 }
 
-/**
- * ADR 0057 decision 7: a new Agent's Machine needs its attacher's consent, given
- * by creating the Agent themselves or by making the Computer Shared.
- */
 async function requireMachineConsent(
     db: Pick<HausDatabase, 'select'>,
     creator: HausUser,

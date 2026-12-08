@@ -64,21 +64,14 @@ export const agentsTable = pgTable(
         effectiveReportedAt: timestamp('effective_reported_at', { withTimezone: true }),
         effectiveRuntimeId: text('effective_runtime_id'),
         handle: text('handle').notNull(),
-        /** The Agent's one home Project (specs/projects.md#agents); only a retired Agent has none. */
-        // Migration 0131 adds `agents_home_project_fk`; importing `projects` here would close a schema import cycle.
+        // WARNING: Importing `projects` closes a schema import cycle; migration 0131 adds the FK.
         homeProjectId: text('home_project_id'),
         homeTimezone: text('home_timezone').notNull(),
         id: text('id').primaryKey(),
-        /** A Captain, or the hidden agent of one Task (ADR 0062), which no roster lists. */
         kind: text('kind').notNull().default('captain').$type<'captain' | 'task'>(),
         conversationStyle: text('personality'),
         modelConnectionId: text('model_connection_id'),
-        /** A Captain's active human owner (ADR 0062); a Task agent has none. */
         ownerUserId: text('owner_user_id'),
-        /**
-         * Counts Machine changes (ADR 0057 decision 7). Work started under an older generation
-         * (a Drive push, a call routed to the default Machine) is refused.
-         */
         placementGeneration: integer('placement_generation').notNull().default(0),
         resetGeneration: integer('reset_generation').notNull().default(0),
         retiredAt: timestamp('retired_at', { withTimezone: true }),

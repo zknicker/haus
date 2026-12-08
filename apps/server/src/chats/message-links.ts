@@ -20,14 +20,7 @@ export interface ResolvedMessageLinks {
     taskLinks: TaskMessageLink[];
 }
 
-/**
- * The Message-boundary link check for every kind of linked record (ADR 0047's
- * pattern): image generation links survive only when the author can already
- * see the record. Task references
- * (ADR 0051) resolve against the final content and never rewrite it: every
- * Task is visible to every member and Agent. Run inside the Message's insert
- * transaction.
- */
+// WARNING: Call inside the Message's insert transaction so the check commits with the links.
 export async function resolveMessageLinks(
     db: Pick<HausDatabase, 'select'>,
     input: {

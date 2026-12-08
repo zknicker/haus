@@ -1,14 +1,6 @@
 import EventEmitter, { on } from 'node:events';
 import type * as z from 'zod';
 
-/**
- * One typed in-process topic per realtime event type (specs/realtime-events.md,
- * "Topics"). A mutation `prepare`s its event from the rows it is about to
- * commit, so a malformed event fails the write before anything durable
- * happens, and `publish`es it only after commit. Publishing never throws: a
- * committed write always returns its receipt, and a lost notification heals
- * through the App's read recovery.
- */
 export interface RealtimeTopic<Event> {
     announce(event: Event, options?: RealtimePrepareOptions): void;
     readonly name: string;

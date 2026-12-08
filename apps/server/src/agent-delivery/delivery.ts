@@ -104,7 +104,6 @@ export interface DispatchPlan {
     computerId: string;
     configuration?: DeferredConfiguration;
     frame: LoopFrame;
-    /** A Captain's placement generation, set when its run's start is bound for the runner so its Machine pulls its `drive/` folder. A Task agent has no folder (ADR 0062). */
     placementGeneration?: number;
     serverId: string;
     stoppedRun?: { agentId: string; runId: string };
@@ -129,7 +128,6 @@ export class AgentDelivery {
         this.route = new AgentLoopRoute(transport, runner);
     }
 
-    /** Moves the Agent's pending Machine change a step (ADR 0057 decision 7). */
     async advanceMachineChange(agentId: string) {
         await advanceAgentMachine(this.machineDeps(), { agentId });
     }
@@ -197,7 +195,6 @@ export class AgentDelivery {
         await this.advanceMachineChange(input.agentId);
     }
 
-    /** A Task message sent with `interrupt` (ADR 0062): kill the live turn and run again. */
     async interrupt(input: { agentId: string; serverId: string }): Promise<void> {
         await this.killActiveRun(input);
         await this.dispatchAgent(input.agentId, input.serverId);

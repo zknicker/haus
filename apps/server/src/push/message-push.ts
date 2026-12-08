@@ -23,15 +23,6 @@ const rememberedMessages = 1000;
 const pushConcurrency = 4;
 const pushBacklog = 1000;
 
-/**
- * iPhone push for new messages (ADR 0038). It subscribes to the same post-commit
- * `message.created` topic realtime clients hear, and for each message pushes
- * every human the shared notification rule names: one alert per device per message,
- * sent off the send path after `pushReadGraceMs`, to humans who have not read it
- * by then. Failures are logged and recorded on the device;
- * they never reach the sender of the message. Issue assignments and subscribed
- * comments share this queue and sender; see `issue-push.ts`.
- */
 export function startMessagePush(
     db: HausDatabase,
     sender: PushSender,

@@ -15,15 +15,6 @@ import * as store from './store.ts';
 
 type WakeOutcome = AgentSubagentWakeResult['outcome'];
 
-/**
- * Admits a sub-agent wake its Computer asked for: background work the Agent started finished
- * or stopped after the turn that started it (specs/runtime-drivers.md "Background work"). It
- * queues only for a configured, running Agent assigned to that Computer, in the session
- * generation the work ran in, so a wake that crosses a session reset is refused. One queued
- * wake covers every report: several finishing at once share one turn. At the automation chain
- * ceiling, with no reset work queued to lead, the wake is refused rather than held, so the
- * Computer stops the turn the runtime started on its own. A resent request is answered again.
- */
 export async function requestSubagentWake(
     db: HausDatabase,
     delivery: AgentDelivery,

@@ -31,12 +31,6 @@ import {
 } from '@haus/api';
 import { createTopic } from './topic.ts';
 
-/**
- * Every realtime topic the Server publishes, one per event type
- * (specs/realtime-events.md, "Subscription table"). Each has exactly one
- * subscription procedure.
- */
-
 export const messageCreatedTopic = createTopic('message.created', messageCreatedEventSchema);
 export const messageReactionUpdatedTopic = createTopic(
     'message.reaction.updated',

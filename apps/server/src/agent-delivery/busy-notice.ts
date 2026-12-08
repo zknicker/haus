@@ -9,12 +9,6 @@ import { readQueueDeliveryIds } from './queue-delivery.ts';
 import * as store from './store.ts';
 import { readUnreadElsewhere } from './unread-elsewhere.ts';
 
-/**
- * The content-free notice for a busy Agent, when the active run has work it has
- * not been told about: the window of Chat rows, plus a count of queued Issue
- * items and of crew finishes. Neither has its bodies
- * in a notice; they wait for the Agent's next turn (specs/inbox.md).
- */
 export async function planBusyNotice(
     tx: HausDatabase,
     input: { agentId: string; runId: string; serverId: string }

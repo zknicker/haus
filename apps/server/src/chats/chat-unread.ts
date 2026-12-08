@@ -53,7 +53,6 @@ function unreadMessages(userId: string): SQL {
     `;
 }
 
-/** A Captain chat is unread only for its subscribed members (ADR 0062). */
 function captainChatSubscribed(userId: string): SQL {
     return sql`(
         ${chatsTable.kind} <> 'captain'

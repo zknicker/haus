@@ -6,11 +6,6 @@ import { agentsTable } from '../postgres/schema.ts';
 
 type AgentReader = Pick<HausDatabase, 'select'>;
 
-/**
- * Projects the `agent-created` Message body. Agents are retired, never deleted
- * (`delete-agent.ts`), so a created Agent's row always survives its Message and
- * the ADR 0025 "no body kind without its record" invariant always holds.
- */
 export async function readCreatedAgentsForMessages(
     db: AgentReader,
     serverId: string,

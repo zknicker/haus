@@ -6,14 +6,6 @@ import { agentDeliveryTable, agentInboxTable } from '../postgres/schema.ts';
 import { concreteInboxSources } from './inbox-lanes.ts';
 import { type InboxItemRow, inboxItemColumns, inboxOrder, queuedFor } from './store.ts';
 
-// The automation chain budget (specs/github-triggers.md#automation-chain-budget).
-// A drain made only of automation-authored work (Agent messages, Trigger fires,
-// Trigger problem notices, Issue items an agent caused) spends one turn; any
-// other work (a human message, a Reminder, a claim assignment, a person's Issue
-// change) resets the chain. At the ceiling the drain
-// holds until a human speaks. A chain that has sat idle for half an hour below
-// the ceiling restarts, so spaced, legitimate fires never accumulate.
-
 export const maxAgentChainTurns = 16;
 export const agentChainIdleResetMs = 30 * 60 * 1000;
 

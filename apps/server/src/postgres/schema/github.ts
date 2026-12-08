@@ -25,9 +25,6 @@ import { serversTable } from './servers.ts';
 import { triggersTable } from './triggers.ts';
 import { usersTable } from './users.ts';
 
-// GitHub App state (specs/github-app-connection.md, specs/github-triggers.md).
-// GitHub's own ids are bigints; Haus row ids are opaque text.
-
 export const githubInstallationsTable = pgTable(
     'github_installations',
     {

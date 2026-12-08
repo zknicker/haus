@@ -90,7 +90,6 @@ export const agentInboxExactVisibilityTable = pgTable(
             foreignColumns: [chatMessagesTable.serverId, chatMessagesTable.id],
             name: 'agent_inbox_exact_visibility_message_fk',
         }).onDelete('cascade'),
-        // Chat engagement reads one run's visibility at a time (ADR 0035).
         index('agent_inbox_exact_visibility_run_idx').on(table.agentId, table.servedRunId),
         check('agent_inbox_exact_visibility_generation', sql`${table.sessionGeneration} > 0`),
     ]
@@ -149,11 +148,6 @@ export const agentInboxTable = pgTable(
         content: text('content').notNull(),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         dedupeKey: text('dedupe_key').notNull(),
-        /**
-         * How a message reaches a Task agent (ADR 0062): `steer` at its next tool boundary,
-         * `interrupt` aborting the live turn, or `queue` after the turn settles. Every other
-         * row is `steer`, which is today's busy notice.
-         */
         delivery: text('delivery').notNull().default('steer').$type<TaskDeliveryMode>(),
         id: text('id').primaryKey(),
         mentioned: boolean('mentioned').notNull().default(false),

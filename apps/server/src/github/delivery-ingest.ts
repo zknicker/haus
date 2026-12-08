@@ -51,13 +51,6 @@ export interface GithubIngestDependencies {
     runtime: EffectRuntime<never>;
 }
 
-/**
- * Ingests one GitHub delivery, from the webhook or from recovery
- * (specs/github-triggers.md#ingest). The guid is claimed first so a redelivery
- * dedupes; every matching Trigger then fires in one transaction that also
- * marks the delivery done. A failure rolls all of it back and leaves the claim
- * for recovery to retry once it is stale.
- */
 export async function ingestGithubDelivery(
     dependencies: GithubIngestDependencies,
     delivery: GithubDelivery

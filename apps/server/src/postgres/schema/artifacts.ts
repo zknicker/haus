@@ -26,10 +26,8 @@ export const artifactsTable = pgTable(
         deletedBy: text('deleted_by'),
         id: text('id').primaryKey(),
         nextRevision: integer('next_revision').notNull().default(1),
-        /** Canonical drive path, NFC-normalized (specs/artifact-drive.md). */
         path: text('path').notNull(),
         pathKey: text('path_key').notNull(),
-        /** Public link (specs/artifact-public-links.md): all four columns are null together. */
         publicLinkCreatedAt: timestamp('public_link_created_at', { withTimezone: true }),
         publicLinkCreatorAgentId: text('public_link_creator_agent_id'),
         publicLinkCreatorUserId: text('public_link_creator_user_id'),

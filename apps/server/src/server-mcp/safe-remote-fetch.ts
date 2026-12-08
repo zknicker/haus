@@ -14,7 +14,6 @@ export interface SafeFetchOptions {
 export interface PinnedRequestTarget {
     hostHeader: string;
     tls?: { serverName: string };
-    /** One pinned URL per validated address, in connection-attempt order. */
     urls: URL[];
 }
 
@@ -22,13 +21,7 @@ const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 const replayStatuses = new Set([307, 308]);
 const maxHops = 5;
 
-// Errors that mean the socket never connected, so nothing was sent and the
-// next validated address is safe to try. Anything else (an HTTP response,
-// a TLS/certificate failure, a reset mid-request, the caller's own abort)
-// is surfaced as-is. The first set is what Bun's fetch reports; the second
-// is older Bun's spelling of the same failures. ETIMEDOUT is deliberately
-// absent: it can fire after the request went out, and replaying a POST to
-// another address could run an MCP tool call twice.
+// WARNING: ETIMEDOUT can fire after sending; replaying a POST could run an MCP tool call twice.
 const CONNECT_FAILURE_CODES = new Set([
     'EADDRNOTAVAIL',
     'ECONNREFUSED',
@@ -38,11 +31,7 @@ const CONNECT_FAILURE_CODES = new Set([
     'FailedToOpenSocket',
 ]);
 
-// Native fetch/XHR redirect handling strips Authorization on a cross-origin
-// hop; this module's manual redirect loop must too, but it is a generic
-// primitive shared by MCP, OAuth, and icon fetches with no way to know by
-// name which caller-supplied header carries a secret, so anything not on
-// this allowlist is presumed sensitive and dropped instead.
+// WARNING: Cross-origin hops drop every other header: any of them may carry a secret.
 const SAFE_CROSS_ORIGIN_HEADERS = new Set([
     'accept',
     'accept-encoding',
@@ -52,12 +41,7 @@ const SAFE_CROSS_ORIGIN_HEADERS = new Set([
     'user-agent',
 ]);
 
-/**
- * A 307/308 resends the method and body. Followed across origins, an OAuth
- * token exchange would hand its client secret and code to the new host, so
- * safeFetch refuses instead. The message names origins only: paths and
- * queries can carry secrets.
- */
+// WARNING: Name origins only in this message: redirect paths and queries can carry secrets.
 export class CrossOriginRedirectError extends Error {
     readonly fromOrigin: string;
     readonly status: number;
@@ -126,8 +110,6 @@ export async function buildPinnedRequestTarget(
     options: SafeFetchOptions
 ): Promise<PinnedRequestTarget> {
     const addresses = await assertAllowedFetchTarget(url, label, options);
-    // IPv4 first: hosts without an IPv6 route fail fast on a v6 address, but
-    // trying v4 first means the common case never pays for that attempt.
     const ordered = [
         ...addresses.filter((address) => net.isIP(address) !== 6),
         ...addresses.filter((address) => net.isIP(address) === 6),
@@ -147,6 +129,7 @@ export async function safeFetch(
 ): Promise<Response> {
     let { requestInit, url } = normalizeInput(input, init);
     for (let hop = 0; hop < maxHops; hop += 1) {
+        // WARNING: Every hop re-resolves and re-checks its address: a redirect can point inward.
         const target = await buildPinnedRequestTarget(url, label, options);
         const headers = new Headers(requestInit.headers);
         headers.set('Host', target.hostHeader);
@@ -155,8 +138,7 @@ export async function safeFetch(
             ...requestInit,
             headers,
             redirect: 'manual',
-            // serverName wins over any caller-supplied tls options: it is what
-            // makes the connection pin safe, not optional caller input.
+            // WARNING: `target.tls` spreads last: its serverName is what makes the address pin safe.
             ...(target.tls || callerTls ? { tls: { ...callerTls, ...target.tls } } : {}),
         });
         if (!redirectStatuses.has(response.status)) {
@@ -179,9 +161,6 @@ export async function safeFetch(
 }
 
 async function fetchFirstReachable(urls: URL[], init: RequestInit): Promise<Response> {
-    // A stream body may be partly consumed by a failed attempt, so it gets
-    // exactly one; string and URLSearchParams bodies (what MCP and OAuth
-    // send) are safe to replay because a connect failure sent nothing.
     const canRetry = !(init.body instanceof ReadableStream);
     for (const [index, url] of urls.entries()) {
         try {
@@ -202,8 +181,7 @@ function isConnectFailure(error: unknown): boolean {
 
 function pinnedUrl(url: URL, address: string): URL {
     const pinned = new URL(url.toString());
-    // The WHATWG URL setter silently drops a bare (unbracketed) IPv6 literal,
-    // so the resolved address has to be bracketed by hand before assignment.
+    // WARNING: The WHATWG URL hostname setter silently drops an unbracketed IPv6 literal.
     pinned.hostname = net.isIP(address) === 6 ? `[${address}]` : address;
     return pinned;
 }
@@ -226,9 +204,6 @@ function normalizeInput(
     return { requestInit: { ...init }, url: new URL(input.toString()) };
 }
 
-// Replicates the WHATWG fetch redirect-method rule: 303 always demotes to
-// GET, as does 301/302 when the current method is not already GET/HEAD;
-// 307/308 (and 301/302 already on GET/HEAD) keep method, body and headers.
 function nextRequestInit(
     requestInit: RequestInit,
     status: number,

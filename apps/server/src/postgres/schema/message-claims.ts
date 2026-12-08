@@ -18,7 +18,6 @@ import { serverMembershipsTable } from './server-memberships.ts';
 export const messageClaimsTable = pgTable(
     'message_claims',
     {
-        /** Claims are Agent work (ADR 0051): only an Agent ever holds one. */
         assigneeAgentId: text('assignee_agent_id'),
         chatId: text('chat_id').notNull(),
         claimedAt: timestamp('claimed_at', { withTimezone: true }),

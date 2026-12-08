@@ -2,11 +2,6 @@ import type { GithubAccount } from '@haus/api';
 import * as z from 'zod';
 import { GithubApiError, type GithubApiTransport, githubRequest } from './github-api.ts';
 
-// GitHub-side binding authority (specs/github-app-connection.md#binding): the
-// connection user owns the installation's account. An organization needs an
-// active admin membership; a user account must be the user. Ordinary members
-// and collaborators can see an installation, so seeing it proves nothing.
-
 export interface GithubUser {
     id: number;
     login: string;
@@ -26,6 +21,7 @@ export async function readGithubUser(
     return userSchema.parse(response.body);
 }
 
+// WARNING: Seeing an installation proves nothing: members and collaborators can see it too.
 export async function ownsGithubAccount(
     transport: GithubApiTransport | undefined,
     token: string,
