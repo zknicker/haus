@@ -1,29 +1,38 @@
+---
+summary: Tools and tool access. What an Agent's tools are, how settings (never prompts) grant them, what the Server keeps of a tool call, and where each tool family's contract lives.
+read_when:
+  - adding an Agent tool or changing how a tool is granted
+  - deciding whether a tool result may appear in a chat
+---
+
 # Tools
 
-Tools are actions available to an Agent through its selected execution runtime or through
-Server-owned MCP connections. Tool calls are Computer-local execution evidence. Server may retain a
-bounded set of tool names in a turn summary, but not arguments, command contents, model reasoning,
-or arbitrary results.
+A tool is an action an Agent takes. A skill teaches; owning one grants no tool
+([skills](skills.md)).
 
-Durable product effects use typed Server APIs such as Messages, Tasks, Reminders, skills, and MCP
-invocation. Renderable output becomes a Message visual or Computer-local artifact reference through
-an explicit product contract; raw tool protocol fragments do not become Chat rows.
+## Where tools come from
 
-Web reach is the model provider's own, with no per-Agent gate and no prompt section. On a
-Computer each runtime brings its own tools (Claude Code `WebSearch` and `WebFetch`, Codex
-`web_search = "live"`, Grok Build's builtins). On the runner, Claude Agents keep the SDK's native
-`WebSearch` and `WebFetch`, and Pi Agents get a runner `web_fetch` plus their provider's search:
-hosted in the request for the ChatGPT plan, xAI, and OpenRouter (its `openrouter:web_search`
-server tool), and a `web_search` tool over Gemini's Google Search grounding. Search goes through
-the model's own connection, never a separate search key, and is on for every connection by
-default ([Web reach](runtime-drivers.md#web-reach)).
+- Haus tools run on the runner: the harness tool set, `execute` over granted Server MCP tools, and
+  the top-level `browser` and `desktop` tools ([Runtime drivers](runtime-drivers.md#the-agents-tools)).
+- Web search and fetch run on the runner through the model's own connection
+  ([Web reach](runtime-drivers.md#web-reach)).
+- Native harness tools that would bypass Haus or wait on a host answer stay off. Agents ask people
+  in a Haus message and schedule with reminders.
 
-Native builtins that would bypass Haus or wait on a host answer stay off
-(`CLAUDE_DISALLOWED_TOOLS` in `apps/runner/src/claude/claude-launch.ts`, and
-the runner's Pi harness): Claude Code runs without plan mode, `ScheduleWakeup`,
-and the `Cron*` tools (Raft's disallowed set; Haus Reminders own scheduling), without
-`RemoteTrigger` and `PushNotification` (the same bypass through Claude's cloud), without
-`AskUserQuestion`, and without `Monitor` (it streams output into the conversation, a wake source
-Haus does not surface; background sub-agents and shells stay on, see
-[Runtime drivers](runtime-drivers.md#background-work)); Grok Build runs without
-`ask_user_question`. Agents ask humans in a Haus message.
+## Access
+
+- Haus has no interactive tool approval prompts. Settings grant; conversations only ask questions.
+- MCP tools follow a Project's connection grant, rechecked by the Server immediately before every
+  upstream call. Discovery adds no permission layer, and new upstream tools follow the grant
+  ([MCP](mcp.md#agent-access)). Credentials stay at the Server and never enter prompts or tool
+  arguments.
+- `desktop` needs the per-Device Computer use switch, which is consent, not a sandbox: a Captain's
+  `bash` on its Machine already has the machine user's full power
+  ([Computer use](computer-use.md#what-the-setting-guards)).
+
+## Results
+
+- Durable product effects go through typed Server APIs (messages, Tasks, reminders, skills, MCP
+  calls). A raw tool result never becomes a chat row.
+- The Server may keep a bounded list of tool names in a turn summary, never arguments, command
+  contents, reasoning, or arbitrary results ([Agent activity](agent-activity.md)).
