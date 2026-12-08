@@ -1,15 +1,16 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { computerBootstrapProtocolVersion, computerProtocolVersion } from '@haus/api';
+import { computerUpdatedTopic } from '../src/realtime/topics.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { openSilentComputerSocket } from './raw-computer-socket.ts';
+import { captureTopic } from './realtime-capture.ts';
 
 const silentUpdateComputerId = 'cmp_probesilentupd00';
 const credentials: Record<string, string> = {
     [silentUpdateComputerId]: 'probe-silent-update-credential-00000',
 };
-// Routine liveness is far slower than the update's probe, so only the probe can reap.
 const liveness = { intervalMs: 60_000, probeTimeoutMs: 200, timeoutMs: 120_000 };
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -38,11 +39,12 @@ afterAll(async () => {
 });
 
 test('an update for a silent but still attached Computer is rejected as unreachable', async () => {
+    const updates = captureTopic(computerUpdatedTopic);
     const silent = await openSilentComputerSocket(computerSocketUrl());
     silent.send(bootstrap(silentUpdateComputerId));
-    await eventually(async () => {
-        expect(await listedHealth(silentUpdateComputerId)).toBe('healthy');
-    });
+    await updates.next((event) => event.computerId === silentUpdateComputerId);
+    updates.stop();
+    expect(await listedHealth(silentUpdateComputerId)).toBe('healthy');
 
     await expect(
         owner.trpc.computer.update.mutate({ computerId: silentUpdateComputerId, serverId })
@@ -89,14 +91,3 @@ function computerSocketUrl() {
     return url;
 }
 
-async function eventually(assertion: () => Promise<void>) {
-    for (let attempt = 0; attempt < 200; attempt += 1) {
-        try {
-            await assertion();
-            return;
-        } catch {
-            await Bun.sleep(10);
-        }
-    }
-    await assertion();
-}

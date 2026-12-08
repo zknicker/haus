@@ -1,16 +1,11 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import {
-    type ComputerUpdatedEvent,
-    computerBootstrapProtocolVersion,
-    computerProtocolVersion,
-} from '@haus/api';
+import { computerBootstrapProtocolVersion, computerProtocolVersion } from '@haus/api';
 import { computerUpdatedTopic } from '../src/realtime/topics.ts';
 import { testSqlAgentHome } from './agent-home.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { captureTopic, settleRealtime } from './realtime-capture.ts';
 
-// A Computer re-sends its whole state after every turn and on a timer. Only a
-// report that changes what a read shows may wake every viewer's App.
 let harness: HausServerHarness;
 let socket: WebSocket;
 const userId = 'usr_quietreports0000';
@@ -18,8 +13,8 @@ const serverId = 'srv_quietreports0000';
 const computerId = 'cmp_quietreports0000';
 const agentId = 'agt_quietreports0000';
 const credential = 'quiet-computer-reports-credential-00';
-const announced: ComputerUpdatedEvent[] = [];
-const stopWatching = new AbortController();
+const updates = captureTopic(computerUpdatedTopic);
+let drains = 0;
 
 beforeAll(async () => {
     harness = await startHausServerHarness();
@@ -45,48 +40,37 @@ beforeAll(async () => {
             ${computerId}, 'codex', 'gpt-5.6-sol', ${await testSqlAgentHome(harness.sql, serverId)}
         )
     `;
-    void (async () => {
-        try {
-            for await (const { event } of computerUpdatedTopic.subscribe(stopWatching.signal)) {
-                if (event.serverId === serverId) {
-                    announced.push(event);
-                }
-            }
-        } catch {
-            // Aborted at teardown.
-        }
-    })();
     socket = new WebSocket(computerSocketUrl());
     await opened(socket);
     const accepted = message(socket);
     socket.send(JSON.stringify(bootstrapFrame()));
     expect(await accepted).toEqual({ mode: 'ordinary', type: 'bootstrap-accepted' });
-    // The attachment itself is a real presence change.
-    await waitForAnnouncements(1);
+    await drained();
+    expect(announcedCount()).toBe(1);
 });
 
 afterAll(async () => {
-    stopWatching.abort();
+    updates.stop();
     socket?.close();
     await harness?.close();
 });
 
 test('a repeated state report announces nothing; a changed one announces once', async () => {
-    const before = announced.length;
+    const before = announcedCount();
     socket.send(JSON.stringify(stateReport('gpt-5.6-sol', 'Studio')));
-    await waitForAnnouncements(before + 1);
+    await drained();
+    expect(announcedCount()).toBe(before + 1);
 
-    // The same inventory and effective state, re-sent after a turn.
     socket.send(JSON.stringify(stateReport('gpt-5.6-sol', 'Studio')));
     socket.send(JSON.stringify(hausAgentReport('1.0.0')));
-    await waitForAnnouncements(before + 2);
+    await drained();
+    expect(announcedCount()).toBe(before + 2);
+
     socket.send(JSON.stringify(hausAgentReport('1.0.0')));
-    // A changed name is the only change below; a no-op above would make this three.
     socket.send(JSON.stringify(stateReport('gpt-5.6-sol', 'Studio Mac')));
-    await waitForAnnouncements(before + 3);
-    await Bun.sleep(100);
-    expect(announced.length).toBe(before + 3);
-    expect(announced.slice(before).every((event) => event.computerId === computerId)).toBeTrue();
+    await drained();
+    const event = { computerId, serverId };
+    expect(announced().slice(before)).toEqual([event, event, event]);
 
     const [row] = (await harness.sql`
         select reported_inventory->>'name' as name, effective_model_id
@@ -96,18 +80,60 @@ test('a repeated state report announces nothing; a changed one announces once', 
 });
 
 test('a repeated usage snapshot and replayed system events announce nothing', async () => {
-    const before = announced.length;
+    const before = announcedCount();
     socket.send(JSON.stringify(usageReport('2026-10-09T12:00:00.000Z')));
     socket.send(JSON.stringify(systemEvents()));
-    await waitForAnnouncements(before + 2);
+    await drained();
+    expect(announcedCount()).toBe(before + 2);
 
     socket.send(JSON.stringify(usageReport('2026-10-09T12:00:00.000Z')));
     socket.send(JSON.stringify(systemEvents()));
     socket.send(JSON.stringify(usageReport('2026-10-09T12:15:00.000Z')));
-    await waitForAnnouncements(before + 3);
-    await Bun.sleep(100);
-    expect(announced.length).toBe(before + 3);
+    await drained();
+    expect(announcedCount()).toBe(before + 3);
 });
+
+function announced() {
+    return updates.events.filter((event) => event.serverId === serverId);
+}
+
+function announcedCount() {
+    return announced().length;
+}
+
+async function drained() {
+    drains += 1;
+    const processId = `prc_quietdrain${String(drains).padStart(6, '0')}`;
+    const acknowledged = reply(socket, { processId, type: 'process-exit-ack' });
+    socket.send(
+        JSON.stringify({
+            agentId: 'agt_quietreportsnone',
+            cursor: 0,
+            exitCode: 0,
+            exitedAt: '2026-10-09T12:00:00.000Z',
+            processId,
+            sessionGeneration: 1,
+            startedAt: '2026-10-09T12:00:00.000Z',
+            tail: '',
+            type: 'process-exit',
+        })
+    );
+    await acknowledged;
+    await settleRealtime();
+}
+
+function reply(target: WebSocket, expected: Record<string, unknown>) {
+    return new Promise<void>((resolve) => {
+        const listener = (event: MessageEvent) => {
+            const frame = JSON.parse(String(event.data)) as Record<string, unknown>;
+            if (Object.entries(expected).every(([key, value]) => frame[key] === value)) {
+                target.removeEventListener('message', listener);
+                resolve();
+            }
+        };
+        target.addEventListener('message', listener);
+    });
+}
 
 function stateReport(modelId: string, name: string) {
     return {
@@ -200,13 +226,6 @@ function bootstrapFrame() {
             updatedAt: '2026-10-09T12:00:00.000Z',
         },
     };
-}
-
-async function waitForAnnouncements(count: number) {
-    for (let attempt = 0; attempt < 300 && announced.length < count; attempt += 1) {
-        await Bun.sleep(10);
-    }
-    expect(announced.length).toBe(count);
 }
 
 function digest(value: string) {

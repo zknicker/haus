@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { computerBootstrapProtocolVersion, computerProtocolVersion } from '@haus/api';
+import { computerUpdatedTopic } from '../src/realtime/topics.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { captureTopic } from './realtime-capture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -106,49 +108,29 @@ function message(connection: WebSocket) {
 }
 
 test('actual disk reports reach authorized readers and clear on failure or disconnect', async () => {
-    expect((await owner.trpc.computer.list.query({ serverId }))[0]?.diskStatus).toBeNull();
+    const updates = captureTopic(computerUpdatedTopic);
+    const announced = () => updates.next((event) => event.computerId === computerId);
+    const ownerDisk = async () =>
+        (await owner.trpc.computer.list.query({ serverId }))[0]?.diskStatus;
+    expect(await ownerDisk()).toBeNull();
     const disk = { availableBytes: 4 * 1024 ** 3, totalBytes: 100 * 1024 ** 3 };
     socket.send(
         JSON.stringify({ type: 'disk-report', disk: { availableBytes: -1, totalBytes: 1 } })
     );
     socket.send(JSON.stringify({ type: 'disk-report', disk }));
-    await expectEventually(
-        async () => (await owner.trpc.computer.list.query({ serverId }))[0]?.diskStatus
-    ).toEqual(disk);
+    await announced();
+    expect(await ownerDisk()).toEqual(disk);
     const computer = (await owner.trpc.computer.list.query({ serverId }))[0];
     expect(computer?.attachedByCurrentUser).toBe(true);
     expect(await member.trpc.computer.list.query({ serverId })).toEqual([]);
     socket.send(JSON.stringify({ type: 'disk-report', disk: null }));
-    await expectEventually(
-        async () => (await owner.trpc.computer.list.query({ serverId }))[0]?.diskStatus
-    ).toBeNull();
+    await announced();
+    expect(await ownerDisk()).toBeNull();
     socket.send(JSON.stringify({ type: 'disk-report', disk }));
-    await expectEventually(
-        async () => (await owner.trpc.computer.list.query({ serverId }))[0]?.diskStatus
-    ).toEqual(disk);
+    await announced();
+    expect(await ownerDisk()).toEqual(disk);
     socket.close();
-    await expectEventually(
-        async () => (await owner.trpc.computer.list.query({ serverId }))[0]?.diskStatus
-    ).toBeNull();
+    await announced();
+    expect(await ownerDisk()).toBeNull();
+    updates.stop();
 });
-
-function expectEventually(read: () => Promise<unknown>) {
-    return {
-        async toEqual(expected: unknown) {
-            await until(read, (value) => JSON.stringify(value) === JSON.stringify(expected));
-        },
-        async toBeNull() {
-            await until(read, (value) => value === null);
-        },
-    };
-}
-
-async function until(read: () => Promise<unknown>, matches: (value: unknown) => boolean) {
-    const deadline = Date.now() + 3000;
-    let actual = await read();
-    while (!matches(actual) && Date.now() < deadline) {
-        await Bun.sleep(10);
-        actual = await read();
-    }
-    expect(matches(actual)).toBe(true);
-}
