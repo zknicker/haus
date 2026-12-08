@@ -16,12 +16,16 @@ extension AuthenticatedHausView {
     /// settings screens as themselves, so the settings screen it starts from
     /// draws the ones it pushes. Both name their screens by tab and route, so
     /// a fold carries what each held (`PoseCarry`).
+    ///
+    /// Erased so the tab shell's type stays shallow: six tabs of panes nested
+    /// in one generic type overflowed the main-thread stack on device while
+    /// the Swift runtime demangled it at launch (build 89).
     func adaptiveStack<Root: View, Stacked: View>(
         _ tab: HausTab,
         @ViewBuilder root: () -> Root,
         @ViewBuilder stacked: () -> Stacked
-    ) -> some View {
-        panes(tab, root: root, stacked: stacked).poseScope(String(describing: tab))
+    ) -> AnyView {
+        AnyView(panes(tab, root: root, stacked: stacked).poseScope(String(describing: tab)))
     }
 
     @ViewBuilder
