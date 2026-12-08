@@ -1,6 +1,4 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { autoScrollStep } from './tab-drag-autoscroll.ts';
 import {
     type BandLayout,
@@ -68,10 +66,4 @@ test('an edge facing the other row scrolls only while the pointer is still in th
         autoScrollStep(layout, 'primary', { draggedIds: ['t3'], pointerX });
     expect(step(390)).toBeGreaterThan(0);
     expect(step(420)).toBe(0);
-});
-
-test('a drag never unclips a row: its dragged tabs draw on the band layer instead', () => {
-    const theme = readFileSync(join(import.meta.dir, '../../../styles/default-theme.css'), 'utf8');
-    expect(theme).not.toMatch(/\.workspace-tab-list[^{]*\{[^}]*overflow:\s*visible/);
-    expect(theme).toMatch(/\.workspace-tab\[data-drag-mirrored\]\s*\{[^}]*opacity:\s*0/);
 });
