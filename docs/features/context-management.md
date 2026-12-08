@@ -1,187 +1,84 @@
 ---
-summary: Fresh-session instruction composition, MEMORY.md and AGENTS.md rule delivery in the turn input, and persistent Agent context.
+summary: What an Agent's model sees and when its session changes. Composed instructions, MEMORY.md and AGENTS.md rule delivery in the turn input, session rotation, compaction, and the Context section on the hover card.
 read_when:
-  - changing generated Agent instructions
-  - changing session resume, reset, model switching, or recovery
-  - changing runtime launch config, Agent HOME setup, or what a runtime loads from disk (AGENTS.md, CLAUDE.md, settings)
-  - changing how MEMORY.md reaches the turn input, its 16,000-character cap and 12,000-character warning, or the memory receipt
-  - changing how the AGENTS.md rule layers reach the turn input on a Computer, or their receipts
-  - changing compaction, idle compaction, or the Idle compaction Server setting
+  - changing composed Agent instructions or what reaches the turn input
+  - changing how MEMORY.md or the AGENTS.md rule layers reach a turn, or their receipts
+  - changing session resume, reset, rotation, model switching, or recovery
+  - changing compaction or the Idle compaction Server setting
   - changing the hover card's Context section or what it counts
 ---
 
-# Context Management
+# Context management
 
-Context management composes the instructions for an Agent's single global
-model session. Per-turn message delivery is an inbox concern; see
-[Agent Inbox](../../specs/inbox.md).
+Every Agent has one global model session that spans every Chat it is in
+([Sessions](../../specs/sessions.md)). Per-turn message delivery is an inbox concern; see
+[Agent Inbox](../../specs/inbox.md). The runner composes and runs turns; see
+[Runtime drivers](../../specs/runtime-drivers.md).
 
-## Contract
+## What the model sees
 
-- Computer composes managed product instructions, the Agent description, the house
-  `## Personality` (every Agent, right after `## Who you are`), the Agent's private
-  `## Conversation style` directly after it when set, its signature emoji in the pickup rule, assigned skills, and tool guidance for every accepted turn. It persists the
-  delivered instruction and Harness bootstrap fingerprints with the resumed session.
-- Computer does not append Haus-specific model-family steering. Every model receives the same
-  managed product contract; executor-native instructions remain owned by that executor.
-- Instructions include current time, home timezone, and the rule that old
-  context and prior data reads must be rechecked.
-- The model session spans every Chat the Agent participates in and resumes
-  between deliveries and Computer restarts.
-- `MEMORY.md` in the Agent's Drive area (`drive/agents/<handle>/MEMORY.md` from its working
-  directory) is the Agent's memory, and the Computer delivers it: at turn
-  start it reads the file and puts it in the turn input when its content differs from what this
-  session last received. An unchanged file adds nothing to the turn; a missing file delivers
-  nothing. Past 12,000 characters (`memoryWarningCharacters`) the file arrives whole with a
-  one-line notice naming the moves: detail into a note, stale lines merged or dropped, words left
-  whole. Delivery is capped at 16,000 characters (`memoryCharacterCap`): a longer file is cut at a
-  line boundary under the cap as a last safety, with a notice saying so and asking for a rewrite
-  now ([ADR 0065](../adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)). A memory receipt (content digest) advances
-  only after a turn that carried the file or whose own edits produced the current content, and it
-  resets on a fresh session or a compacted turn, so the next turn carries the file again
-  ([ADR 0052](../adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md),
-  [Agent Workspace](../../specs/workspace.md#memory)). The Agent reads any other notes it needs
-  itself.
-- The rule layers arrive the same way, ahead of `MEMORY.md`: `drive/haus/AGENTS.md`, then its
-  home Project's `drive/projects/<key>/AGENTS.md`, then the Agent's own
-  `drive/agents/<handle>/AGENTS.md`, each in a `<haus-rules>` block when its content
-  differs from what this session last received, and a deleted layer is announced once
-  ([ADR 0054](../adr/0054-drive-holds-what-agents-know-and-follow.md) decision 7). The change test
-  is `planRulesDelivery` in `@haus/agent-prompt`, shared with the runner; the Computer reads the
-  files from the drive/ folder (`apps/computer/src/harness/rules-delivery.ts`) and keeps one
-  digest per layer in the session record. The receipts behave like the memory receipt: a
-  completed turn holds the files as it left them, a sub-agent wake defers a change, and a fresh
-  session or a compaction (in a turn or idle) clears them.
-- Every turn runs in the Agent's one main session. Haus runs no scheduled, unprompted turns:
-  heartbeats and the nightly dream retired with ADR 0052.
-- Explicit MCP requests use the fixed `execute` tool to discover and invoke currently granted
-  Server tools. MCP grants and discovery results never change the host-tool catalog.
-  Missing tools call for the specific connection or grant to be repaired; local configuration
-  searches do not establish Server-owned MCP access. General capability selection still considers
-  other authorized execution methods, and requested setup troubleshooting can inspect local state.
-- Ordinary requests continue in the Chat where they were asked, from acknowledgment to result,
-  following the human's lead across turns. Work a Captain hands to crew
-  goes in a Task, which holds its progress and result
-  ([ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md)). Questions to a person are @mentions where the work lives, and automation placement follows its own contract.
-- Sessions never rotate because of age or idle time.
-- The current composed instructions are launch state, as in Raft: every turn's request carries
-  them as the one system prompt, and a changed prompt replaces the old one on the next turn
-  without session rotation and without any copy in the conversation
-  ([sessions spec](../../specs/sessions.md#instruction-updates)). Bootstrap drift (a changed
-  runtime CLI pin) or Restart parks the session at the turn boundary, refreshes the driver's
-  install, and resumes that conversation.
-- A bootstrap or turn failure keeps the session generation so a later delivery can retry. Only
-  rejection of the stored native resume state enters Server-authorized session recovery; Computer
-  never silently discards conversation context.
-- The independently released Haus Agent version is the public receipt for this managed behavior,
-  including instructions, actions, recipes and Manual content, runtime bootstrap, and factory
-  guidance. Version drift uses the same next-turn refresh path. Computer marks the version current
-  only after a successful turn, preserves the previous applied version on failure, and reports the
-  pending/current/failed state to Server for the Agent profile. Exact fingerprints remain
-  Computer-local implementation evidence.
-- A fresh session starts only for initial creation, a runtime, model, or reasoning-effort switch,
-  manual session reset, or one automatic recovery after the runtime rejects a stored resume state.
-- A rotation posts no message in any chat and draws nothing in the transcript. It is recorded
-  durably and stamped on the Agent's messages (`sessionGeneration`).
-- An execution-configuration change never interrupts an active turn. The active turn finishes
-  with its frozen runtime, model, and reasoning effort; Server then rotates the session, applies
-  the new configuration, and uses it for the next turn.
-- A fresh session with pending work uses its notice or typed attention as the
-  first prompt. `Start.` is used only when no delivery is pending. Later
-  deliveries resume the same session without replaying that marker.
-- Creating an Agent schedules no continuation for its creator. The create receipt
-  is returned in the same command, and the new Agent is woken once for its
-  greeting — by then its standing brief, if any, is already in the workspace
-  memory the Computer seeded. The run that carries the greeting opens with Raft's
-  one-time instruction to post one short self-introduction in `#all`, its only
-  introduction; a delivery already waiting, such as the creator's @mention, rides
-  the same turn. The instruction shows on whichever run carries the greeting,
-  warm or cold, and once that run settles no later turn repeats it.
-- Restart recreates the Agent runner and resumes the same native conversation.
-  Its next delivery uses the same refresh path without rotating the session generation or
-  replaying `Start.`.
-- Session reset preserves workspace, memory, skills, identity, and Server
-  history. Full reset deletes the Agent's Drive area (restorable from Recently deleted for 30
-  days), clears its local state, and reseeds a starter `MEMORY.md`, `AGENTS.md`, `WORKER.md` and
-  the factory-managed skills.
+- **Composed instructions.** The product contract from `packages/agent-prompt`, the Agent's
+  description, personality, optional conversation style, assigned skills, and tool guidance.
+  Every model gets the same contract, with no per-model steering. The instructions are the one
+  system prompt of every turn, so a changed prompt takes effect on the next turn without rotating
+  the session ([Sessions](../../specs/sessions.md#instruction-updates)).
+- **Rule layers.** `drive/haus/AGENTS.md`, then the home Project's
+  `drive/projects/<key>/AGENTS.md`, then the Agent's own `drive/agents/<handle>/AGENTS.md`. Each
+  layer arrives in the turn input only when its content changed since this session last received
+  it. A deleted layer is announced once
+  ([ADR 0054](../adr/0054-drive-holds-what-agents-know-and-follow.md)). `planRulesDelivery` in
+  `packages/agent-prompt/src/rules-delivery.ts` decides.
+- **Memory.** `drive/agents/<handle>/MEMORY.md` arrives after the rules, again only when it
+  changed. Past `memoryWarningCharacters` it carries a notice asking for a tidy. Past
+  `memoryCharacterCap` it is cut at a line and the notice asks for a rewrite now
+  (`packages/agent-prompt/src/memory-block.ts`,
+  [ADR 0065](../adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)).
+- **Everything else** the Agent reads itself: other Drive notes, workspace files, and older Chat
+  history through the `haus` CLI. No runtime loads `AGENTS.md`, `CLAUDE.md`, or settings from the
+  workspace or the operator's home. The Claude harness launches with `settingSources: []`
+  (`apps/runner/src/claude/claude-launch.ts`).
 
-The composed instructions are bounded by a size cap asserted in
-`packages/agent-prompt/src/managed-instructions.test.ts`. It is a ratchet that forces a deliberate
-decision, not a hard or runtime limit: a justified addition raises the cap with a recorded reason,
-and other prompt text is never cut just to make room. See
-AGENTS.md, "Agent System Prompt Changes".
+Rule and memory receipts advance only after a turn that carried the file or whose own edits
+produced it. A fresh session or a compaction clears them, so the next turn carries every file
+again.
 
-Durable Agent knowledge lives in the Agent's Drive area (`MEMORY.md`, notes and
-skills). Only `MEMORY.md` and the three `AGENTS.md` rule layers reach the turn input, and only
-when they changed. Agents
-read older canonical Chat history through the `haus` CLI when inbox delivery is
-insufficient.
+## When the session changes
 
-A model's context is the composed instructions, `MEMORY.md` and the rule layers as the
-Computer delivers them, the workspace files the Agent chooses to read, and its isolated
-`HOME` (skill links and runtime state). No runtime auto-loads `AGENTS.md`,
-`CLAUDE.md`, or an equivalent from the workspace, its ancestors, or the
-operator's home. Computer enforces this per runtime:
+- A fresh session starts only at creation, on a runtime, model, or reasoning-effort switch, on a
+  manual session reset, or once after the runtime rejects a stored resume state. Age and idle time
+  never rotate it.
+- A configuration change never interrupts a running turn. The turn finishes with its old settings,
+  then the next turn uses the new ones.
+- A rotation posts nothing in any Chat. It is stamped on the Agent's messages as
+  `sessionGeneration`.
+- A bootstrap or turn failure keeps the session so a later delivery can retry. Computer never
+  silently discards conversation context.
+- A fresh session with pending work opens with that work. `Start.` opens it only when nothing is
+  pending.
+- A new Agent's first run carries a one-time instruction to introduce itself in `#all`.
+- **Session reset** keeps Drive, skills, identity, and history. **Full reset** moves the Agent's
+  Drive area to Recently deleted, clears local state, and reseeds starter `MEMORY.md`,
+  `AGENTS.md`, `WORKER.md`, and the factory-managed skills.
+- Haus runs no scheduled, unprompted turns
+  ([ADR 0052](../adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md)).
 
-| Runtime | Ambient instruction loading | Haus setting |
-| --- | --- | --- |
-| Claude Code | `project`/`local` settings (`CLAUDE.md`, `.claude/`) in the workspace and every ancestor | `--setting-sources user` and `--strict-mcp-config`; Agent `HOME` keeps its own `.claude.json`, never a link to the operator's (login resolves from host credentials) |
-| Codex | `AGENTS.md` in the workspace and every directory up to its git root | `project_doc_max_bytes = 0` on every thread request; isolated `CODEX_HOME` |
-| Grok Build | Claude/Cursor files (`.claude/CLAUDE.md`, `.claude/rules/`, `~/.claude/`), plus generic names below | `GROK_{CLAUDE,CURSOR}_{AGENTS,RULES}_ENABLED=false`; isolated `GROK_HOME` |
+## Compaction
 
-Known gap: Grok Build 1.0.13 has no switch for generic `AGENTS.md`,
-`CLAUDE.md`, `AGENT.md`, `CLAUDE.local.md`, or `.grok/rules/` in the workspace
-and every directory up to its git root, and its binary cannot be patched. Outside a git repository
-(the shipped `~/.haus/computer` layout) it reads only the workspace itself, so a
-Grok Agent still sees such files it or a repository puts in its workspace. Haus instructions reach Grok through `$GROK_HOME/AGENTS.md`. This table
-describes the Computer Agent drivers, whose launch and isolation tests left with them when Agents
-moved to the runner
-([specs/runtime-drivers.md](../../specs/runtime-drivers.md#deleted-with-workers)).
-
-Sub-agents run on Claude Code only, in the foreground or the background, as in Raft. A
-background sub-agent or shell outlives the turn that starts it: that turn ends, the Agent stays
-reachable for new messages, and when the work finishes Claude Code starts a turn of its own to
-report it, which Haus runs as a sub-agent wake (specs/runtime-drivers.md "Background work"). The
-one long-lived `claude` process per Agent session carries the work between turns, so the warm
-pool never closes it for idleness while work runs. Since Claude Code 2.1.317 an Agent call that
-does not set `run_in_background` runs in the background. Every sub-agent starts blank-slate: fork
-sub-agents, which would inherit the whole global session, are off
-(`CLAUDE_CODE_FORK_SUBAGENT=0`). At most four sub-agents run at once
-(`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`). `Monitor` stays in the disallowed tools
-(`CLAUDE_DISALLOWED_TOOLS`). Codex launches with `agents.enabled = false`
-and `features.multi_agent = false` in its thread config (`codexThreadConfig`), and Grok Build with
-`GROK_SUBAGENTS=0`, so neither offers a spawn tool.
-
-Compaction is the runtime's own. Claude Code compacts a session that nears its context window
-during a turn, and the turn reports it as the synthetic `compaction` tool pair. A parked `claude`
-process closes after an hour idle, matching its one-hour prompt cache; the next turn resumes the
-same conversation in a new process.
-
-Claude Code's idle compaction (2.1.299+, a session over 200K tokens idle for about 54 minutes)
-never arms for the `sdk-ts` entrypoint Haus launches, so Haus runs it: with the Owner's Server
-setting **Idle compaction** on (Settings → General → Captains; off by default), the Computer
-compacts a parked Claude Code session at Claude Code's own time and thresholds, with Claude Code's
-own `/compact`, so the next turn resumes a short summary instead of re-writing a cold 200K-950K
-token prefix. Because Claude Code records its system prompt once (`--system-prompt-snapshot on`)
-and refreshes it only at a compaction, it is also how updated Haus instructions reach a
-long-running session. A turn that arrives mid-compaction waits for it; the compaction is
-journaled and counted in Usage as the Agent's own turn (specs/runtime-drivers.md "Idle
-compaction"). A compaction keeps what the summary keeps: facts stated plainly and the current task
-survive; details buried in bulk tool output or pasted filler may not, and the summary points the
-Agent to the full transcript on disk to recover them.
-
-The Server stores desired configuration and canonical history. Computer stores
-effective runtime session state and resume evidence. The App reports that distinction
-instead of inferring session health from process presence.
+The runtime compacts a session that nears its context window during a turn. With the Server
+setting **Idle compaction** on (Settings → General, off by default), the runner also compacts a
+parked Claude session after it idles, so the next turn resumes from a short summary instead of
+paying for a cold, very long prefix
+([Idle compaction](../../specs/runtime-drivers.md#idle-compaction)). A turn that
+arrives mid-compaction waits for it. The compaction counts in [Usage](usage.md) as the Agent's
+own turn. Facts stated plainly survive a summary; detail buried in bulk tool output may not.
 
 ## What people see
 
-A Captain's hover card carries its **Context** as a section below its identity: hover the Captain's sidebar
-tile, its avatar on a message, or an @mention of it. The section shows tokens used over the
-session's compaction threshold with a percentage, a stacked bar, one row each for System prompt,
-Tools, Skills, Rules and memory, and Conversation, and **Compact at** the threshold over the
-model's window. Agents keep one global session, so every view of the same Captain shows the same
-numbers. An idle compaction updates the section as soon as it finishes, without waiting for the
-next turn. The section hides until the current session reports its first snapshot. How the runner
-counts each row is in [specs/sessions.md](../../specs/sessions.md#context).
+A Captain's hover card has a **Context** section: tokens used over the compaction threshold, a
+stacked bar, a row each for System prompt, Tools, Skills, Rules and memory, and Conversation, and
+**Compact at** over the model's window. One global session means every view shows the same
+numbers. An idle compaction updates it at once. The section hides until the session reports its
+first snapshot. How each row is counted is in [Sessions](../../specs/sessions.md#context).
 
+The Server stores desired configuration and history. Computer stores effective session state.
+The App shows that distinction instead of guessing session health from process presence.
