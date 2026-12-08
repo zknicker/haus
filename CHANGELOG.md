@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.18.4 - 2026-12-08
+
+- Every Settings page uses the same wide column and opens with a section label, so the first card starts at the same height on every page. Search, filters and buttons such as Invite and New project sit on that label's row instead of a toolbar above it.
+- Settings rows in one card either all carry a short description or none do, and row titles are shorter: Notify when needed, Task messages, Default Captains.
+- Server 30.14.2 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.18.3 - 2026-12-08
 
 - Haus for iPhone opens again. Builds 89 and 90 closed at launch on iPhone. 31.18.2 carried this fix, but its iPhone build never uploaded.
