@@ -1,8 +1,3 @@
-/**
- * Journal tool calls with the bookkeeping verdict both readers must agree on:
- * the App's turn trace (`isBookkeeping`) and the Computer's execution outline
- * (step kind `bookkeeping`). Each side's tests run every case.
- */
 export interface ExecutionBookkeepingCase {
     readonly bookkeeping: boolean;
     readonly input: unknown;

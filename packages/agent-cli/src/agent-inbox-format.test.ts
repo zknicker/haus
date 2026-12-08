@@ -173,7 +173,6 @@ test('pending rows annotate listed targets and lead the first page when the list
         ].join('\n')
     );
 
-    // Pending-only rows belong to the newest page, not to older pages.
     const older = render({
         before: 'OTAw',
         list: list({ items: [dmRow], totals: { conversations: 1, mentions: 0 } }),
@@ -181,7 +180,6 @@ test('pending rows annotate listed targets and lead the first page when the list
     });
     expect(older).not.toContain('#ops');
 
-    // An older Server sends no firstSequence: the open command has no --after.
     expect(
         render({ list: list(), pendingRows: [pending({ firstSequence: undefined })] })
     ).toContain('  open: haus message read --target "#ops"\n');

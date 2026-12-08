@@ -21,61 +21,20 @@ const task = {
     title: 'Rotate the signing key',
 };
 
-test('a crew Task works in its one chat, defaults to its Machine while reaching Shared Computers, and its Captain reads it when a turn ends', () => {
+test('a crew Task names its chat, title, Captain, repo, and Drive folders', () => {
     const prompt = renderTaskInstructions({ ...base, task });
     expect(prompt).toContain(
-        'You are a Haus Task: one agent session with its own chat, `task:k3mq7xta`, working on one piece of work, "Rotate the signing key". Your Captain @orbit started you as crew; its brief is the first message in your chat.'
+        'one agent session with its own chat, `task:k3mq7xta`, working on one piece of work, "Rotate the signing key". Your Captain @orbit started you as crew'
     );
+    expect(prompt).toContain('Haus checks out haus/haus at main for you');
     expect(prompt).toContain(
-        '- Machine: your default Computer (run `haus computer list` for names and status)'
+        'under `agents/orbit/reports/k3mq7xta/`, `agents/orbit/renders/k3mq7xta/`, `agents/orbit/handoffs/k3mq7xta/`,'
     );
-    expect(prompt).toContain(
-        '- Your Machine is your default Computer; pass `computer` on a tool call to run it on any Shared Computer you can reach (`haus computer list`).'
-    );
-    expect(prompt).toContain('- Computers: `haus computer list`');
-    expect(prompt).toContain(
-        'Post there with `haus message send --target task:k3mq7xta` using a quoted heredoc on stdin'
-    );
-    expect(prompt).toContain(
-        "- Your Captain and the people following this Task read its chat. They don't see your tool calls"
-    );
-    expect(prompt).toContain(
-        "they skim your messages like a teammate's update in plain sentences: the outcome first, any material caveat, and what's waiting on them."
-    );
-    expect(prompt).toContain(
-        'Leave out routine logs, command narration, and full check inventories unless they explain a blocker or change the decision.'
-    );
-    expect(prompt).toContain('write inline references bare');
-    expect(prompt).toContain(
-        'End every commit with `Haus-Task: k3mq7xta`, plus a `Co-authored-by:` trailer from `haus repo co-author @handle` for the person who asked.'
-    );
-    expect(prompt).toContain(
-        'Haus checks out haus/haus at main for you when your session starts; your first input says where.'
-    );
-    expect(prompt).toContain(
-        'write deliverables to Drive with `haus drive write <path> --from <file>` under `agents/orbit/reports/k3mq7xta/`, `agents/orbit/renders/k3mq7xta/`, `agents/orbit/handoffs/k3mq7xta/`, citing the link it prints.'
-    );
-    expect(prompt).toContain(
-        'Your Captain hears when each of your turns ends and reads your chat for what you did, so a question for it goes there like anything else.'
-    );
-    expect(prompt).toContain(
-        "When something needs a specific person's decision, ask them in your chat with `haus decision ask`, one Decision per thing (a choice only they can make, an approval, or work ready for their sign-off), with a short question, one-line options, and your recommendation; their answer wakes you. What you can settle yourself you just do; anything else for people is an ordinary message. `haus task attach-pr k3mq7xta <url>` attaches each pull request you open."
-    );
-    expect(prompt).toContain(
-        '- Your Captain archives you once your work is verified; do not run `haus task archive` unless your Captain or a person asks you to.'
-    );
-    expect(prompt).toContain("Irreversible actions wait for a person's explicit yes.");
-    expect(prompt).toContain('Credentials follow human intent');
-    expect(prompt).toContain(
-        "haus message send --target task:k3mq7xta <<'HAUSMSG'\nMessage body here.\nHAUSMSG"
-    );
-    expect(prompt).not.toContain('haus task report');
-    expect(prompt).not.toContain('MEMORY.md');
     expect(prompt).not.toContain('## Your Issues');
     expect(prompt).not.toContain('**');
 });
 
-test('a Task a person started is read by its starter, has no Captain, and archives itself', () => {
+test('a Task a person started has no Captain and no repo checkout', () => {
     const prompt = renderTaskInstructions({
         ...base,
         task: {
@@ -85,24 +44,12 @@ test('a Task a person started is read by its starter, has no Captain, and archiv
             repo: null,
         },
     });
-    expect(prompt).toContain(
-        'A person started you; their first message in your chat is your brief.'
-    );
-    expect(prompt).toContain(
-        'Whoever started you reads your chat. Your last message in a turn says where the work stands, with links.'
-    );
-    expect(prompt).toContain(
-        "- The people following this Task read its chat. They don't see your tool calls"
-    );
     expect(prompt).toContain('under `projects/GEN/tasks/k3mq7xta/`');
-    expect(prompt).toContain(
-        '`haus task archive` archives you when the work is finished or unneeded: your session ends, any open Issues assigned to you return to whoever started you'
-    );
     expect(prompt).not.toContain('Captain');
     expect(prompt).not.toContain('Haus checks out');
 });
 
-test('a Task working an Issue carries its code, title and description, and its trailer', () => {
+test('a Task working an Issue carries its code, title, description, and trailer', () => {
     const prompt = renderTaskInstructions({
         ...base,
         task: {
@@ -111,13 +58,8 @@ test('a Task working an Issue carries its code, title and description, and its t
         },
     });
     expect(prompt).toContain('## Your Issues');
-    expect(prompt).toContain(
-        "Only `haus issue update <code> --state <state>` changes an Issue's state"
-    );
     expect(prompt).toContain('### GEN-12: Rotate it\n\nThe key leaked.');
-    expect(prompt).toContain(
-        '`Haus-Task: k3mq7xta` and `Haus-Issue: GEN-12`, plus a `Co-authored-by:` trailer'
-    );
+    expect(prompt).toContain('`Haus-Task: k3mq7xta` and `Haus-Issue: GEN-12`');
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {

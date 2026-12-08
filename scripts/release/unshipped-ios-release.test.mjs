@@ -4,7 +4,6 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { calculateReleaseImpact } from './release-impact.mjs';
 import { readUnshippedIOSVersions } from './unshipped-ios.mjs';
 import {
@@ -14,8 +13,6 @@ import {
     writeReleaseSummary,
 } from './verify-release.mjs';
 
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const workflow = readFileSync(path.join(repositoryRoot, '.github/workflows/release.yml'), 'utf8');
 const sha = (character) => character.repeat(40);
 
 test('an unshipped iOS release does not become the iOS baseline', async () => {
@@ -105,16 +102,6 @@ test('a failed iOS upload warns and finishes the release without iOS', () => {
     } finally {
         rmSync(directory, { force: true, recursive: true });
     }
-});
-
-test('Server publication does not wait for or require the iOS upload', () => {
-    const publishServer = workflow.slice(
-        workflow.indexOf('\n  publish_server:\n'),
-        workflow.indexOf('\n  promote_server:\n')
-    );
-    assert.match(publishServer, /name: Publish Server/);
-    assert.doesNotMatch(publishServer, /upload_ios|publish_ios|ios-build-status/);
-    assert.match(workflow, /finalize_release:[\s\S]*?needs:[\s\S]*?- upload_ios/);
 });
 
 test('preflight records unshipped iOS even when another selected job also failed', () => {

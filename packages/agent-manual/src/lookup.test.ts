@@ -16,7 +16,6 @@ const topIds = (query: string, scope: 'all' | 'recipes' = 'all') =>
     searchManualTopics(query, { limit: 5, scope }).map(({ id }) => id);
 
 test('search ranks partial matches instead of requiring every term', () => {
-    // Observed misses: both returned "No Manual topics matched" under all-terms search.
     expect(topIds('schedule a follow up')).toContain('reminder');
     expect(topIds('upload a file').slice(0, 2)).toEqual(['attachment', 'drive']);
 });
@@ -26,8 +25,57 @@ test('search weights ids, titles, and triggers above body mentions', () => {
         'recipes/technique/task-claim-lock'
     );
     expect(topIds('webhook')[0]).toBe('recipes/technique/trigger-webhook');
-    // Every topic mentions agents; a one-word family query still finds its own topic first.
     expect(topIds('reminders')[0]).toBe('reminder');
+});
+
+test.each([
+    ['computer', 'computers'],
+    ['home computer', 'computers'],
+    ['connections', 'connection'],
+    ['image', 'images'],
+    ['secret', 'secrets'],
+    ['repo', 'repos'],
+    ['worktree', 'repos'],
+    ['what agents can see', 'app'],
+    ['privacy', 'app'],
+    ['security', 'app'],
+    ['agent not responding', 'app'],
+    ['iphone app', 'app'],
+    ['mobile app', 'app'],
+    ['product help', 'app'],
+])('get "%s" resolves to %s', (query, id) => {
+    expect(resolveManualTopic(query)?.id).toBe(id);
+});
+
+test('get "files" resolves to nothing', () => {
+    expect(resolveManualTopic('files')).toBeNull();
+});
+
+test.each([
+    ['screenshot my macbook', 'computers'],
+    ['run on another computer', 'computers'],
+    ['computer list', 'computers'],
+    ['standing rules AGENTS.md WORKER.md', 'rules'],
+    ['share file stable link versions', 'drive'],
+    ['add a connection to a project', 'connection'],
+    ['Amazon ASIN RankWrangler', 'amazon-product-references'],
+    ['inline replies', 'replies'],
+    ['acknowledge thanks with a reaction', 'replies'],
+    ['create a new agent', 'agent'],
+    ['ask a human for a decision', 'recipes/decision/when-to-ask-human'],
+    ['claim create assignee', 'claims'],
+    ['generate image picture', 'images'],
+    ['API key', 'secrets'],
+    ['haus-secrets', 'secrets'],
+    ['API key environment variable', 'secrets'],
+    ['use a secret token', 'secrets'],
+    ['1password vault', 'secrets'],
+    ['credentials', 'secrets'],
+    ['repo checkout worktree', 'repos'],
+    ['product help', 'app'],
+    ['mobile app', 'app'],
+])('search "%s" finds %s in the top five', (query, id) => {
+    expect(topIds(query)).toContain(id);
 });
 
 test('search keeps a term-coverage floor and recipe scope', () => {
@@ -47,7 +95,6 @@ test('the phrase bonus matches whole words, not substrings across words', () => 
     const lookup = createManualLookup([topic('a', 'Task message'), topic('b', 'Ask mess first')]);
     const score = (id: string) =>
         lookup.rank('ask mess', 'all').find(({ topic: candidate }) => candidate.id === id)?.score;
-    // a: both terms hit its summary (4 + 4) and no bonus; b: its title (6 + 6) plus the bonus.
     expect(score('a')).toBe(8);
     expect(score('b')).toBe(22);
 });
@@ -55,7 +102,6 @@ test('the phrase bonus matches whole words, not substrings across words', () => 
 test('search tolerates a one-letter typo in a word the corpus lacks', () => {
     expect(topIds('remindr')).toContain('reminder');
     expect(topIds('attachmnt')[0]).toBe('attachment');
-    // Terms under five letters never fuzz.
     expect(topIds('zq')).toEqual([]);
 });
 
@@ -69,7 +115,6 @@ test('get resolves normalized ids, titles, plurals, and observed aliases', () =>
     expect(resolveManualTopic('Tasks')?.id).toBe('tasks');
     expect(resolveManualTopic('task')?.id).toBe('tasks');
     expect(resolveManualTopic('merchbase')).toBeNull();
-    // Stable-id get stays exact for seeded callers.
     expect(getManualTopic('Tasks')).toBeNull();
 });
 

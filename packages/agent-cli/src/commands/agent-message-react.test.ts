@@ -10,6 +10,5 @@ test('react help teaches acknowledgement without anchoring on one emoji', () => 
     expect(react?.flags.find((flag) => flag.name === '--emoji')?.description).toBe(
         'Exactly one emoji that fits the message'
     );
-    // A literal emoji in help becomes every Agent's default reaction.
     expect(JSON.stringify(react)).not.toMatch(/\p{Extended_Pictographic}/u);
 });

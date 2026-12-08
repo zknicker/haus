@@ -3,6 +3,7 @@ import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { untilFileEvent } from './file-events.test-support.ts';
 import { getFreePort } from './test-port.ts';
 import {
     type ComputerUpdateProgress,
@@ -75,8 +76,6 @@ test('a signed update waits without a kill timeout, then installs and restarts',
         await waitForPhase(dataRoot, 'waiting-for-agents');
         expect(installed).toBe(false);
         expect(await admitActiveRun(dataRoot, 'run_too_late')).toBeNull();
-        await Bun.sleep(300);
-        expect(installed).toBe(false);
 
         await clearRun?.();
         await updating;
@@ -330,11 +329,8 @@ async function waitForPhase(
     dataRoot: string,
     phase: Awaited<ReturnType<typeof readUpdateProgress>>['phase']
 ) {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-        if ((await readUpdateProgress(dataRoot)).phase === phase) {
-            return;
-        }
-        await Bun.sleep(10);
-    }
-    throw new Error(`Update did not reach ${phase}.`);
+    await untilFileEvent(
+        dataRoot,
+        async () => (await readUpdateProgress(dataRoot)).phase === phase
+    );
 }

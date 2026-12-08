@@ -4,13 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { renderSecretsSchema, secretBindings } from './render.ts';
 
-/**
- * Proves masking against the real Varlock binary this Computer ships, not a
- * description of it. A fake `op://` reference never needs to resolve: a
- * `.env.local` override resolves first, with no 1Password or network
- * dependency, so the child process gets real values while piped stdout only
- * ever sees the mask.
- */
 const varlockBin = join(import.meta.dir, '../../../../node_modules/.bin/varlock');
 const vaultId = 'vaultid0000000000000000001';
 const itemId = 'item0000000000000000000001';

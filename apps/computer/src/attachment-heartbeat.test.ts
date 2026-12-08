@@ -8,39 +8,28 @@ afterEach(async () => {
     await Promise.all(runtimes.splice(0).map((runtime) => runtime.dispose()));
 });
 
-function fixture() {
-    const sent: string[] = [];
-    let terminated = 0;
-    const socket = {
-        readyState: WebSocket.OPEN,
-        send: (frame: string) => sent.push(frame),
-        terminate: () => {
-            terminated += 1;
-        },
-    } as unknown as WebSocket;
-    return {
-        get terminated() {
-            return terminated;
-        },
-        sent,
-        socket,
-    };
-}
-
 test('the Effect-owned heartbeat stops emitting after disposal', async () => {
     const runtime = makeDaemonRuntime();
     runtimes.push(runtime);
     const target = fixture();
     const heartbeat = startAttachmentHeartbeat({
-        configuration: { intervalMs: 5, timeoutMs: 100, type: 'heartbeat-configuration' },
+        configuration: { intervalMs: 5, timeoutMs: 1000, type: 'heartbeat-configuration' },
         runtime,
         socket: target.socket,
     });
-    await Bun.sleep(16);
-    expect(target.sent.length).toBeGreaterThan(1);
+    await target.sentFrames(2);
     heartbeat.dispose();
     const settledCount = target.sent.length;
-    await Bun.sleep(12);
+
+    const witness = fixture();
+    const witnessHeartbeat = startAttachmentHeartbeat({
+        configuration: { intervalMs: 5, timeoutMs: 1000, type: 'heartbeat-configuration' },
+        runtime,
+        socket: witness.socket,
+    });
+    await witness.sentFrames(3);
+    witnessHeartbeat.dispose();
+
     expect(target.sent).toHaveLength(settledCount);
     expect(target.terminated).toBe(0);
 });
@@ -54,6 +43,42 @@ test('a missing acknowledgement terminates the socket at the deadline', async ()
         runtime,
         socket: target.socket,
     });
-    await Bun.sleep(30);
+    await target.termination;
     expect(target.terminated).toBe(1);
 });
+
+function fixture() {
+    const sent: string[] = [];
+    const waiters: { count: number; resolve: () => void }[] = [];
+    let terminated = 0;
+    const { promise: termination, resolve: terminatedSignal } = Promise.withResolvers<void>();
+    const socket = {
+        readyState: WebSocket.OPEN,
+        send: (frame: string) => {
+            sent.push(frame);
+            for (const waiter of waiters.filter(({ count }) => sent.length >= count)) {
+                waiter.resolve();
+            }
+        },
+        terminate: () => {
+            terminated += 1;
+            terminatedSignal();
+        },
+    } as unknown as WebSocket;
+    return {
+        sent,
+        sentFrames: (count: number) =>
+            new Promise<void>((resolve) => {
+                if (sent.length >= count) {
+                    resolve();
+                    return;
+                }
+                waiters.push({ count, resolve });
+            }),
+        socket,
+        get terminated() {
+            return terminated;
+        },
+        termination,
+    };
+}

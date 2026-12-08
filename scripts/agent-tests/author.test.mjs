@@ -15,7 +15,6 @@ describe('agentSendAttempts', () => {
             sendDraft: false,
             target: '#product',
         });
-        // The Server refuses a draft send with content (SEND_DRAFT_STDIN_UNSUPPORTED).
         expect(retry).toEqual({ nonce: 'agenttests_1', sendDraft: true, target: '#product' });
         expect(retry).not.toHaveProperty('content');
     });
@@ -28,7 +27,6 @@ describe('agentSendAttempts', () => {
             target: '#product',
         });
         expect(first.replyToMessageId).toBe('msg_parent');
-        // The Server refuses --reply-to on a draft send; the saved draft keeps it.
         expect(retry).not.toHaveProperty('replyToMessageId');
     });
 });

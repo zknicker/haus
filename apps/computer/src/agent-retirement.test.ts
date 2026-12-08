@@ -1,8 +1,9 @@
-import { expect, spyOn, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parseAgentRetireCommand, purgeRetiredAgent } from './agent-retirement.ts';
+import { untilFileEvent } from './file-events.test-support.ts';
 import { removeTree } from './remove-tree.ts';
 import { fakeHdiutil, holderListing } from './workspace-volumes/disk-fixtures.ts';
 import { withStorageLock } from './workspace-volumes/storage-ledger.ts';
@@ -41,7 +42,9 @@ test('retirement cleanup is idempotent and preserves standing Agent partitions',
         await purgeRetiredAgent({ agentId: retiredId, dataRoot, serverId });
 
         await expect(stat(retiredRoot)).rejects.toThrow();
-        await expect(stat(join(standingRoot, 'workspace', 'MEMORY.md'))).resolves.toBeTruthy();
+        expect(await readFile(join(standingRoot, 'workspace', 'MEMORY.md'), 'utf8')).toBe(
+            '# standing'
+        );
     } finally {
         await rm(dataRoot, { force: true, recursive: true });
     }
@@ -68,7 +71,6 @@ test("retirement removes other Agents' read-only Drive folders", async () => {
 test('retirement detaches a manifest-less mount before removing the partition', async () => {
     const dataRoot = await realpath(await mkdtemp(join(tmpdir(), 'haus-retirement-stray-')));
     const agentRoot = join(dataRoot, 'servers', serverId, 'agents', agentId);
-    const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
         await mkdir(join(agentRoot, 'workspace'), { recursive: true });
         await writeLedger(dataRoot, { [agentRoot]: 1024 });
@@ -80,7 +82,6 @@ test('retirement detaches a manifest-less mount before removing the partition', 
         await expect(stat(agentRoot)).rejects.toThrow();
         expect(await readAllocations(dataRoot)).toEqual({});
     } finally {
-        warn.mockRestore();
         await rm(dataRoot, { force: true, recursive: true });
     }
 });
@@ -90,7 +91,6 @@ test('retirement replay releases a reservation leaked after its partition was re
     const agentRoot = join(dataRoot, 'servers', serverId, 'agents', agentId);
     const standing = join(dataRoot, 'servers', serverId, 'agents', 'agt_abcdef1234567890');
     try {
-        // An earlier purge removed the partition, then failed to release the ledger.
         await writeLedger(dataRoot, { [agentRoot]: 1024, [standing]: 1024 });
 
         await purgeRetiredAgent({ agentId, dataRoot, disk: null, serverId });
@@ -136,11 +136,10 @@ test('retirement waits for volume holders outside the storage lock', async () =>
             pacing: host.pacing,
             serverId,
         });
-        const deadline = Date.now() + 5000;
-        while (host.mounted.size > 0 || (await exists(agentRoot))) {
-            expect(Date.now()).toBeLessThan(deadline);
-            await Bun.sleep(5);
-        }
+        await untilFileEvent(
+            dirname(agentRoot),
+            async () => host.mounted.size === 0 && !(await exists(agentRoot))
+        );
 
         expect(await readAllocations(dataRoot)).toEqual({ [agentRoot]: 1024 });
         unlock();
@@ -156,7 +155,6 @@ for (const scenario of ['busy then detached', 'never detaches'] as const) {
         const dataRoot = await realpath(await mkdtemp(join(tmpdir(), 'haus-retirement-volume-')));
         const agentRoot = join(dataRoot, 'servers', serverId, 'agents', agentId);
         const ledger = join(dataRoot, 'workspace-storage.json');
-        const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
         try {
             await mkdir(join(agentRoot, 'workspace'), { recursive: true });
             await writeFile(
@@ -189,13 +187,12 @@ for (const scenario of ['busy then detached', 'never detaches'] as const) {
             } else {
                 await expect(purge).rejects.toThrow('still mounted');
                 expect(host.calls.some((call) => call.includes('-force'))).toBe(true);
-                await expect(stat(join(agentRoot, 'workspace-volume.json'))).resolves.toBeTruthy();
+                expect(await exists(join(agentRoot, 'workspace-volume.json'))).toBe(true);
                 expect(JSON.parse(await readFile(ledger, 'utf8')).allocations).toEqual({
                     [agentRoot]: 1024,
                 });
             }
         } finally {
-            warn.mockRestore();
             await rm(dataRoot, { force: true, recursive: true });
         }
     });

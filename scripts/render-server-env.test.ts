@@ -30,9 +30,6 @@ describe('the delivered Server environment', () => {
         for (const name of names) {
             expect(deliverable.has(name)).toBe(true);
         }
-        // The migration credential is the deploy job's alone; delivering it to
-        // the running Server would hand it schema-owner rights on its own
-        // database.
         expect(names).not.toContain('HAUS_DATABASE_MIGRATION_URL');
         expect(names).not.toContain('HAUS_POSTGRES_ADMIN_PASSWORD');
     });
@@ -79,8 +76,6 @@ describe('the released contract guard', () => {
         expect(() => assertContractsAgree(released, [...released], 'a'.repeat(40))).not.toThrow();
     });
 
-    // Delivering the current names to an older Server contract would leave it
-    // falling back to defaults for names it expects, silently, in production.
     test('refuses a release whose Server reads a different name set', () => {
         expect(() =>
             assertContractsAgree(['APP_ORIGIN', 'LEGACY_AUTH_SECRET'], released, 'b'.repeat(40))

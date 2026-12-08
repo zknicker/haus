@@ -36,7 +36,6 @@ function args(flags: Record<string, boolean> = {}): ParsedArgs {
     };
 }
 
-/** Answers each request with the next response, recording every body. */
 function scriptedClient(
     bodies: unknown[],
     responses: Array<'sent' | AgentCliError>,

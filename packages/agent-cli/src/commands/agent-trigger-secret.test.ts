@@ -21,10 +21,6 @@ import { AgentCliError, renderAgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 import { runTriggerCreate, runTriggerRotate } from './agent-trigger.ts';
 
-// Raft's rotate-secret contract (v1.21.23 app.test.ts, adapted): --output is
-// required, the file is created before the Server is contacted, and the secret
-// reaches only that file.
-
 const secret = 'grtt_must_never_reach_output';
 const trigger = {
     anchorChatId: 'cht_test',

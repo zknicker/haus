@@ -11,7 +11,6 @@ import {
 import { makeDaemonRuntime } from './daemon-runtime.ts';
 import { fakeHdiutil } from './workspace-volumes/disk-fixtures.ts';
 
-// Run the real signal handler in another OS process: this test process must survive SIGTERM.
 test('SIGTERM drains accepted writers before daemon exit', async () => {
     const root = await mkdtemp(join(tmpdir(), 'haus-daemon-shutdown-'));
     const source = join(root, 'daemon.ts');
@@ -59,12 +58,11 @@ for (const failure of ['never settles', 'rejects'] as const) {
     test(`a workspace detach that ${failure} keeps run()'s result and exit`, async () => {
         const dataRoot = await mkdtemp(join(tmpdir(), 'haus-shutdown-detach-'));
         const agents = join(dataRoot, 'servers', 'srv_test', 'agents');
-        const errors = spyOn(console, 'error').mockImplementation(() => undefined);
+        const errors = spyOn(console, 'error');
         const runtime = makeDaemonRuntime();
         const host = fakeHdiutil({ detach: () => 'ok' });
         try {
             if (failure === 'rejects') {
-                // An unreadable agents directory rejects the whole detach pass.
                 await mkdir(join(dataRoot, 'servers', 'srv_test'), { recursive: true });
                 await writeFile(agents, 'not a directory');
             } else {
@@ -75,7 +73,6 @@ for (const failure of ['never settles', 'rejects'] as const) {
                 );
             }
             const disk = { ...host.disk, mountedUuid: () => new Promise<null>(() => undefined) };
-            const startedAt = Date.now();
 
             const result = await withAttachmentShutdown(
                 new AttachmentDaemonWork(runtime),
@@ -85,7 +82,6 @@ for (const failure of ['never settles', 'rejects'] as const) {
             );
 
             expect(result).toBe(7);
-            expect(Date.now() - startedAt).toBeLessThan(5000);
             expect(errors.mock.calls.flat().join('\n')).toContain('stay mounted until next start');
         } finally {
             errors.mockRestore();

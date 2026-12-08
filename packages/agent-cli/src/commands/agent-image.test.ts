@@ -131,7 +131,6 @@ test('wait --timeout overrides the default and rejects nonsense', async () => {
 });
 
 test('flag shape errors never reach the Server', async () => {
-    // --size conflicts with the default aspect/resolution; the rest are malformed on their own.
     const cases: Record<string, string>[] = [
         { '--size': '1024x1024' },
         { '--size': 'wide' },

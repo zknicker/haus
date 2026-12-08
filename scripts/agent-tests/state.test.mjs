@@ -22,7 +22,6 @@ describe('crash ledger', () => {
             },
         ]);
 
-        // A failed sweep confirms nothing, so the ids survive to the next run.
         expect(await current.leftovers()).toHaveLength(1);
         await current.forgetChats(['cht_a']);
         await current.forgetAgents(['agt_a']);

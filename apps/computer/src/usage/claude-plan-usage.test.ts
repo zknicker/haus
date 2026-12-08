@@ -65,8 +65,6 @@ test('a rate-limited Claude plan read backs off instead of replaying its last sn
     });
 
     await read({ now: new Date('2026-08-14T15:00:00.000Z') });
-    // Retention belongs to the aggregate usage cache, which can say why it is
-    // showing last-known numbers. The reader only reports what it just learned.
     await expect(read({ now: new Date('2026-08-14T15:16:00.000Z') })).rejects.toThrow(
         'rate limited'
     );

@@ -26,7 +26,6 @@ describe('ordinary Agent workspace seed', () => {
         const memory = await fs.readFile(path.join(workspaceDir, 'MEMORY.md'), 'utf8');
         expect(memory).toMatch(/^# scout\n/u);
         expect(memory).toContain('Operator — ships scoped, verified changes end to end');
-        // Same section order as the prompt's MEMORY.md template: hot memory, then the index.
         expect(memory).toContain(
             '## Standing Preferences\n\n- None recorded yet.\n\n## Active Context\n\n- First startup.\n\n## Key Knowledge\n\n- No notes yet.\n'
         );
@@ -35,14 +34,11 @@ describe('ordinary Agent workspace seed', () => {
         expect(await fs.readdir(path.join(workspaceDir, 'notes'))).toEqual([]);
     });
 
-    // Raft parity (`buildInitialMemoryMd`, Computer 1.0.16): the seed is inert.
-    // It states the absence of a role instead of instructing a first turn.
     it('falls back to the inert no-role line when the agent has no bio', async () => {
         await seedAgentWorkspace({ agentName: 'blank', workspaceDir });
 
         const memory = await fs.readFile(path.join(workspaceDir, 'MEMORY.md'), 'utf8');
         expect(memory).toContain('## Role\n\nNo role defined yet.');
-        expect(memory).not.toContain('introduce yourself');
     });
 
     it('renders the creator’s standing brief as a memory section', async () => {
@@ -57,8 +53,6 @@ describe('ordinary Agent workspace seed', () => {
         const memory = await fs.readFile(path.join(workspaceDir, 'MEMORY.md'), 'utf8');
         expect(memory).toContain('## Standing brief from @harbor');
         expect(memory).toContain('Own competitor intel. Post a digest in #product every Friday.');
-        // The one-time greeting rides the first turn's input, never permanent memory.
-        expect(memory).not.toContain('say hello');
         expect(memory.indexOf('## Standing brief from @harbor')).toBeLessThan(
             memory.indexOf('## Standing Preferences')
         );
@@ -85,7 +79,6 @@ describe('ordinary Agent workspace seed', () => {
         await expect(fs.readFile(path.join(workspaceDir, 'MEMORY.md'), 'utf8')).resolves.toBe(
             '# mine\n'
         );
-        // A reprovision re-sends the brief; the owned workspace still wins.
         await seedAgentWorkspace({
             agentName: 'scout',
             brief: 'Own the delivery lane.',

@@ -113,9 +113,6 @@ test('a manual refresh does not inherit an unforced read already in flight', asy
 });
 
 test('a read that rejects still closes its failure pass', async () => {
-    // The pass is what recovery is measured against. A rejected read used to
-    // leave it open, so the next pass still saw the failed provider and the
-    // recovery line never printed.
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-usage-recovery-'));
     const lines: string[] = [];
     let attempt = 0;

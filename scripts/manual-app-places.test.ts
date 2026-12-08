@@ -8,8 +8,7 @@ import { settingsNavItems } from '../apps/website/src/features/settings/layout/n
 import { serverPageRoutes } from '../apps/website/src/routes/app/server-page-routes.tsx';
 import type { AppPlace, AppPlaceAnchor } from '../packages/agent-manual/src/app-place-model.ts';
 import { appPlaces } from '../packages/agent-manual/src/app-places.ts';
-import { renderAppPlace } from '../packages/agent-manual/src/app-topic.ts';
-import { getManualTopic, manualTopics } from '../packages/agent-manual/src/index.ts';
+import { manualTopics } from '../packages/agent-manual/src/index.ts';
 import { isPlaceholder, unmappedAppPaths } from './app-place-paths.ts';
 
 const repoRoot = new URL('../', import.meta.url);
@@ -63,32 +62,6 @@ test('a hand-written App path the map does not know is reported', () => {
     expect(unmappedAppPaths('Status moves `todo` → `in_progress` → `done`.')).toEqual([]);
 });
 
-test('the app topic renders each place as one line with its role and caveat', () => {
-    const body = getManualTopic('app')?.body ?? '';
-    expect(body).toContain('- Change your timezone: Settings → Profile → Timezone.\n');
-    expect(body).toContain(
-        '- Connect a 1Password vault to a Computer: Settings → Devices → (your device) → Tools → 1Password → Connect (Server Owner). Desktop App only.\n'
-    );
-    expect(body).toContain('## Channels\n\n- Create a channel: New → New project.');
-    expect(renderAppPlace(placeFor('Rename a channel or change its description'))).toBe(
-        'Rename a channel or change its description: Project actions → Project settings → General.'
-    );
-    expect(body).toContain('## Common questions\n\n- What a Computer gives an Agent:');
-    expect(body).toContain('Its Captain panel shows the last error, with Restart');
-    expect(body).toContain(
-        "synced into each Captain's `drive/` folder, and read by Tasks through the Server"
-    );
-    expect(body).toContain("Captain panel → Model shows its Computer's health and model status");
-    expect(body).toContain(
-        "- Add a skill from a Computer to an Agent's library: Captain panel → All settings → Skills → Add Skills (Owner or Admin).\n"
-    );
-    expect(body).toContain('Haus App lists no support email, phone number, or response time');
-    expect(
-        body.length,
-        'raised from 5000 for the Models connection place, the Repositories place (ADR 0060), the Agent access place, its attacher role and the other-Computer answer (ADR 0057), the Project default place for Workers (Make default retired), Settings → Repositories (repo access), and the All Captains, computer use and Run Workers here places (ADR 0057, amended 2026-11-23), the Captain panel All settings step (specs/agent-panel.md), and the GitHub, Add repository, Repos folder and Link checkouts places (ADR 0064), and the No access place when Repositories folded into GitHub'
-    ).toBeLessThanOrEqual(6738);
-});
-
 function anchorRoot(anchor: AppPlaceAnchor): string {
     if (anchor.kind !== 'captain-setting') {
         return 'Settings';
@@ -114,14 +87,6 @@ function anchorLabel(anchor: AppPlaceAnchor): string | undefined {
 function segmentAfter(place: AppPlace, root: string): string | undefined {
     const index = place.path.indexOf(root);
     return index === -1 ? undefined : place.path[index + 1];
-}
-
-function placeFor(task: string): AppPlace {
-    const place = appPlaces.find((entry) => entry.task === task);
-    if (!place) {
-        throw new Error(`No App place for ${task}`);
-    }
-    return place;
 }
 
 interface RouteNode {

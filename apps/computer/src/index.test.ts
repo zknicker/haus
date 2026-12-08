@@ -1,11 +1,12 @@
 import { afterEach, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computerProtocolVersion } from '@haus/api';
 import type { ServerWebSocket } from 'bun';
 import { computerVersion } from './build-identity.ts';
+import { untilFileEvent } from './file-events.test-support.ts';
 import { dataRoots, firstOf, releaseSpawned, spawned } from './index-processes.test-support.ts';
 
 const entrypoint = fileURLToPath(new URL('./index.ts', import.meta.url));
@@ -501,7 +502,12 @@ test('resident start parks a terminally unlinked attachment instead of retrying'
     spawned.add(child);
     try {
         await rejected.promise;
-        await Bun.sleep(1200);
+        await untilFileEvent(
+            attachmentRoot,
+            async () =>
+                (await Bun.file(join(attachmentRoot, 'terminal-unlinked.json')).exists()) &&
+                !(await Bun.file(join(attachmentRoot, 'attachment-daemon.pid')).exists())
+        );
         expect(validations).toBe(1);
         expect(
             JSON.parse(await readFile(join(attachmentRoot, 'terminal-unlinked.json'), 'utf8'))
@@ -521,6 +527,7 @@ test('the Server attachment daemon stays connected until the Server closes it', 
     dataRoots.add(dataRoot);
     const connected = Promise.withResolvers<void>();
     const sockets = new Set<ServerWebSocket<undefined>>();
+    let heartbeats = 0;
     const peer = Bun.serve({
         hostname: '127.0.0.1',
         fetch(request, server) {
@@ -540,7 +547,19 @@ test('the Server attachment daemon stays connected until the Server closes it', 
                 const frame = JSON.parse(String(message)) as { type?: string };
                 if (frame.type === 'bootstrap') {
                     socket.send(JSON.stringify({ mode: 'ordinary', type: 'bootstrap-accepted' }));
-                    connected.resolve();
+                    socket.send(
+                        JSON.stringify({
+                            intervalMs: 100,
+                            timeoutMs: 60_000,
+                            type: 'heartbeat-configuration',
+                        })
+                    );
+                }
+                if (frame.type === 'heartbeat') {
+                    heartbeats += 1;
+                    if (heartbeats === 2) {
+                        connected.resolve();
+                    }
                 }
             },
         },
@@ -573,7 +592,6 @@ test('the Server attachment daemon stays connected until the Server closes it', 
                 );
             }),
         ]);
-        await Bun.sleep(50);
         expect(child.exitCode).toBeNull();
     } finally {
         for (const socket of sockets) {
@@ -613,7 +631,7 @@ test('a watch-mode attachment daemon reconnects instead of idling in the watcher
                 connections += 1;
                 socket.send(JSON.stringify({ mode: 'ordinary', type: 'bootstrap-accepted' }));
                 if (connections === 1) {
-                    setTimeout(() => socket.terminate(), 10);
+                    socket.terminate();
                 } else {
                     reconnected.resolve();
                 }
@@ -633,9 +651,6 @@ test('a watch-mode attachment daemon reconnects instead of idling in the watcher
             slug: 'hq',
         })
     );
-    // The dev resident spawns daemons under `bun --watch`, where a finished
-    // script leaves an idle watcher holding the daemon's pid, so the resident
-    // never respawns it. The daemon must reconnect inside the same process.
     const child = Bun.spawn(['bun', entrypoint, 'start'], {
         env: {
             ...process.env,
@@ -649,7 +664,7 @@ test('a watch-mode attachment daemon reconnects instead of idling in the watcher
     });
     spawned.add(child);
     try {
-        expect(await firstOf(reconnected.promise, child, 4000)).toBe('reconnected');
+        expect(await firstOf(reconnected.promise, child)).toBe('reconnected');
         expect(connections).toBe(2);
     } finally {
         for (const socket of sockets) {
@@ -689,7 +704,7 @@ test('resident start reconnects an attachment after the Server closes it', async
                 connections += 1;
                 socket.send(JSON.stringify({ mode: 'ordinary', type: 'bootstrap-accepted' }));
                 if (connections === 1) {
-                    setTimeout(() => socket.terminate(), 10);
+                    socket.terminate();
                 } else {
                     reconnected.resolve();
                 }
@@ -721,7 +736,7 @@ test('resident start reconnects an attachment after the Server closes it', async
     });
     spawned.add(child);
     try {
-        expect(await firstOf(reconnected.promise, child, 4000)).toBe('reconnected');
+        expect(await firstOf(reconnected.promise, child)).toBe('reconnected');
         expect(connections).toBe(2);
     } finally {
         for (const socket of sockets) {
@@ -810,7 +825,7 @@ test('resident start reconnects an attachment when Server heartbeats silently st
     });
     spawned.add(child);
     try {
-        expect(await firstOf(reconnected.promise, child, 4000)).toBe('reconnected');
+        expect(await firstOf(reconnected.promise, child)).toBe('reconnected');
         expect(heartbeats).toBeGreaterThan(1);
         expect(connections).toBe(2);
     } finally {
@@ -821,12 +836,6 @@ test('resident start reconnects an attachment when Server heartbeats silently st
         peer.stop(true);
     }
 });
-
-/**
- * Attachment daemons reconnect forever by design, so tests that leave one
- * running must kill it by its durable pid marker; killing the resident child
- * alone leaks the daemon past the test.
- */
 
 async function runCli(environment: Record<string, string | undefined>) {
     const child = Bun.spawn(['bun', entrypoint, 'setup', '/hq'], {
@@ -839,13 +848,8 @@ async function runCli(environment: Record<string, string | undefined>) {
     expect(exitCode, await new Response(child.stderr).text()).toBe(0);
 }
 
-async function waitForFile(path: string): Promise<string> {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-        try {
-            return await readFile(path, 'utf8');
-        } catch {
-            await Bun.sleep(10);
-        }
-    }
-    throw new Error(`Timed out waiting for ${path}.`);
+async function waitForFile(path: string) {
+    const read = () => readFile(path, 'utf8').catch(() => '');
+    await untilFileEvent(dirname(path), async () => (await read()) !== '');
+    return await read();
 }

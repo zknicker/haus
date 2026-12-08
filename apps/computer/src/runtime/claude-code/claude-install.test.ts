@@ -18,7 +18,6 @@ afterEach(async () => {
     await Promise.all(roots.splice(0).map((root) => rm(root, { force: true, recursive: true })));
 });
 
-/** A registry-shaped tarball (`package/claude`) and the target that pins it. */
 async function packagedTarget(): Promise<{ target: ClaudeInstallTarget; tarball: Uint8Array }> {
     const root = await mkdtemp(join(tmpdir(), 'haus-claude-install-'));
     roots.push(root);
@@ -62,7 +61,6 @@ test('install downloads once, verifies integrity, and installs an executable bin
     }) as unknown as typeof fetch;
     expect(await ensureClaudeInstall(target, { fetch: fetchTarball })).toBe(target.binaryPath);
     expect((await stat(target.binaryPath)).mode & 0o111).not.toBe(0);
-    // A completed install is an existence check; no turn downloads again.
     await ensureClaudeInstall(target, { fetch: fetchTarball });
     expect(downloads).toBe(1);
 });

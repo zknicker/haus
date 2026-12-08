@@ -142,7 +142,6 @@ test('a candidate that is not the published artifact still meets the newer-versi
         },
     };
 
-    // Same version rebuilt from a different source revision is not the published artifact.
     expect(
         computerReleaseIsAlreadyPublished(production, {
             sha256: 'e'.repeat(64),

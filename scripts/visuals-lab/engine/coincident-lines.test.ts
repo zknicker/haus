@@ -18,7 +18,6 @@ const line = (overrides: Partial<SeriesLine> & { points: Point[] }): SeriesLine 
     ...overrides,
 });
 
-// The ui-mockup cell: actual runs half the month, a hair above a straight pace line.
 const pace = line({
     dashed: true,
     label: 'Goal pace',
@@ -110,7 +109,6 @@ test('gridlines, ticks and closed shapes are not plausible series', () => {
             [40, 64],
         ])
     ).toBeNull();
-    // An area outline: along the top, then back along the baseline.
     expect(
         columnsOf([
             [0, 40],

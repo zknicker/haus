@@ -89,7 +89,6 @@ describe('provisioning', () => {
 
         expect(agents.map((agent) => agent.kind)).toEqual(['worker', 'worker']);
         expect(agents.map((agent) => agent.ownChatId)).toEqual(['cht_agt_1', 'cht_agt_2']);
-        // The ledger learns each id the moment the Server record exists.
         expect(created).toEqual(agents.map((agent) => agent.id));
         const [worker, peer] = harness.inputsFor('agent.create');
         expect(worker.displayName).toBe(`Eval Worker ${harness.stamp}-1`);
@@ -102,17 +101,13 @@ describe('provisioning', () => {
             runtimeId: 'codex',
             serverId: 'srv_1',
         });
-        // The fake harness accepts anything, so the payload is judged by the
-        // Server's own strict schema instead: a retired field (`role`) outlived
-        // its removal here and failed every provisioning scenario at run time.
         expect(createAgentInputSchema.safeParse(worker).error?.issues ?? []).toEqual([]);
         expect(peer.handle).toMatch(/^eval-worker2-[a-z2-9]{6}$/u);
         expect(peer.displayName).toBe(`Eval Worker ${harness.stamp}-2`);
     });
 
-    // The semaphore is global to the process, not per scenario.
     test('bounds concurrent creation across every scenario in the process', async () => {
-        const harness = createFakeHarness({ createDelayMs: 20 });
+        const harness = createFakeHarness({ yieldOnCreate: true });
         const requests = Array.from({ length: 5 }, () => ({ kind: 'worker' }));
         const [first, second] = await Promise.all([
             provisionAgents(harness, requests.slice(0, 3)),
@@ -175,7 +170,6 @@ describe('crash sweep', () => {
                 .map((input) => input.agentId)
                 .sort()
         ).toEqual(['agt_a', 'agt_b']);
-        // Only the refused Agent stays; nothing was matched by name or age.
         expect(await createRunLedger({ repositoryRoot, stamp: 'run_c' }).leftovers()).toEqual([
             {
                 agents: [{ displayName: 'Eval Worker run_a-2', handle: null, id: 'agt_b' }],
@@ -284,8 +278,6 @@ describe('cli scenario selection', () => {
         expect(missing.stdout).toBe('');
     });
 
-    // A filter that matches nothing must fail, and must fail before the run
-    // reaches the dev stack: a green "0 passed" would read as a passing lane.
     test('a filter that matches nothing exits non-zero', () => {
         const empty = runCli(['--only', 'no-such-scenario']);
         expect(empty.status).toBe(1);
@@ -337,12 +329,8 @@ describe('render helpers', () => {
     });
 });
 
-/**
- * A hosted Server stand-in: it answers the exact procedures provisioning,
- * retirement, and the crash sweep call, and records every input.
- */
 function createFakeHarness({
-    createDelayMs = 0,
+    yieldOnCreate = false,
     failCreateAt = null,
     failDeleteFor = null,
     listedAgentIds = [],
@@ -371,7 +359,9 @@ function createFakeHarness({
             inFlightCreates += 1;
             peakCreates = Math.max(peakCreates, inFlightCreates);
             try {
-                await wait(createDelayMs);
+                if (yieldOnCreate) {
+                    await new Promise((resolve) => setImmediate(resolve));
+                }
                 created += 1;
                 if (created === failCreateAt) {
                     throw new Error(`create refused for ${input.handle}`);
@@ -418,8 +408,4 @@ function createFakeHarness({
         stamp,
         trpc,
     };
-}
-
-function wait(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
 }

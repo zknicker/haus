@@ -41,7 +41,7 @@ test('waits for the stopped session tree to exit, then retries a busy detach', a
 });
 
 test('forces a volume that stays busy after every retry and names its holders', async () => {
-    const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = spyOn(console, 'warn');
     const host = fakeHdiutil({
         detach: (_attempt, force) => (force ? 'ok' : 'busy'),
         holders: () => codexTree,

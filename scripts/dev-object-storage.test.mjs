@@ -86,8 +86,6 @@ test('stale cleanup stops only this worktree gateway', () => {
 
 const hasGateway = spawnSync('versitygw', ['--version'], { stdio: 'ignore' }).status === 0;
 
-// Proves the Server's R2 client contract (region `auto`, path style, multipart,
-// ranged reads, signed GETs) against the real gateway when it is installed.
 test('the Server S3 client round-trips through the gateway', { skip: !hasGateway }, async () => {
     const storageRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'haus-object-storage-'));
     const storage = prepareDevObjectStorage(
