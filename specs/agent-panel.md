@@ -37,7 +37,7 @@ and is the Task page's side panel
 - `agents/:agentId/:section` redirects into that chat with the matching view. A link naming a
   drill-in keeps that address as its href. Retired and unknown sections land on Overview, as does a
   Member's `permissions`.
-- The Captain profile modal is the one profile editor ([agents](../docs/features/agents.md#product-surfaces)).
+- The Captain profile modal is the one profile editor ([agents](../docs/features/agents.md#the-captain-panel-and-profile)).
   The panel has none of its own.
 
 ## Captain panel

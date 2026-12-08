@@ -60,7 +60,7 @@ again.
   Drive area to Recently deleted, clears local state, and reseeds starter `MEMORY.md`,
   `AGENTS.md`, `WORKER.md`, and the factory-managed skills.
 - Haus runs no scheduled, unprompted turns
-  ([ADR 0052](../adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md)).
+  ([ADR 0065](../adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)).
 
 ## Compaction
 

@@ -47,7 +47,7 @@ outlive React mounts.
 - **Covers.** A product overlay, a divider drag, or a tab drag covers the views with a captured
   still, because nothing in the DOM can paint above them.
 - **Links.** A page's popup or `target=_blank` becomes an open request, and the App places the tab
-  by [ADR 0046](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md). Chromium opens popups
+  by [ADR 0039](../adr/0039-desktop-tabs-are-equal-pages.md). Chromium opens popups
   itself, so `window.opener` keeps working for sign-in flows.
 - **Disposal.** The App closes any view no tab's history names, after a short grace so a view
   moving between windows is never destroyed in flight (`browser-view-sweep.ts`).
@@ -83,7 +83,7 @@ is `haus://sso-callback`.
 ## Refresh and reconnect without remounting
 
 The App keeps one tRPC client and provider mounted for the signed-in human. Token rotation
-re-authenticates the open socket in place (`session.refresh`, [Auth](../api/auth.md#app-sessions-and-realtime)),
+re-authenticates the open socket in place (`session.refresh`, [Auth](../api/auth.md#realtime)),
 through the same client. A second client on the socket would collide on operation ids and delete a
 live subscription. Credential rotation must not replace the provider, remount the Server shell,
 clear drafts, or drop local presentation state.
@@ -95,6 +95,6 @@ active queries from Server state while the cached snapshot keeps rendering
 
 ## Window layout
 
-The desktop window has one layout ([Desktop window layout](../features/desktop-window-layout.md)).
+The desktop window has one layout ([App shell](../features/app-shell.md#the-desktop-window)).
 `hooks/shell/use-shell-variant.ts` stamps `data-shell-variant="band"` on the desktop root, and the
 "Desktop window shell" section of `default-theme.css` owns its look.

@@ -69,7 +69,7 @@ an admin. Each change it makes is logged
 
 GitHub is the one built-in connection
 ([ADR 0045](../adr/0045-github-is-a-built-in-connection.md)). It lives on Settings → GitHub, not on
-this page ([ADR 0064](../adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)).
+this page.
 
 - **Connect** signs in through the Haus GitHub App, and the Server keeps the token fresh.
 - **Add organization** binds an installation of the App on an organization or personal account

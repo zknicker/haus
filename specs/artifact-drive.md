@@ -30,7 +30,7 @@ projects/<key>/AGENTS.md                      Project rules
 projects/<key>/…                              Project docs
 agents/<handle>/AGENTS.md                     the Agent's own rules
 agents/<handle>/WORKER.md                     rules every crew Task of this Captain reads
-agents/<handle>/MEMORY.md                     memory index (ADR 0052, 0065)
+agents/<handle>/MEMORY.md                     memory index (ADR 0065)
 agents/<handle>/notes/ …                      notes and the rest of its durable workspace
 agents/<handle>/skills/                       its skills
 agents/<handle>/reports/ renders/ handoffs/   Task deliverables

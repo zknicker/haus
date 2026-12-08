@@ -213,7 +213,7 @@ Owner authority is GitHub's: `GET /user/memberships/orgs/{org}` must answer `sta
 a missing or rejected user token is `BAD_REQUEST github_sign_in_required`.
 
 `GET /github/setup` is GitHub's setup URL. It consumes the install state once, binds, and
-redirects to `<app origin>/s/<slug>/settings/github?github_setup=<outcome>` (Haus → GitHub, [ADR 0064](../adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)),
+redirects to `<app origin>/s/<slug>/settings/github?github_setup=<outcome>` (Haus → GitHub, [ADR 0045](../adr/0045-github-is-a-built-in-connection.md)),
 where the outcome is `bound`, `requested` (a member asked an owner; nothing bound), or a refusal
 reason. Missing, expired, or replayed state answers a `400` page and binds nothing. An update
 redirect (`setup_action=update`, no state) only prompts reconciliation of a bound installation.

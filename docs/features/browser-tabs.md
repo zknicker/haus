@@ -55,7 +55,7 @@ shortcuts act on. The sidebar and command menu always act on the left pane.
 ## Where things open
 
 Where a click lands depends on the surface clicked, not on the destination
-([ADR 0046](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md)).
+([ADR 0039](../adr/0039-desktop-tabs-are-equal-pages.md)).
 
 - **Go: the sidebar and the command menu** navigate the left pane's selected tab in place. They
   never open a new tab.

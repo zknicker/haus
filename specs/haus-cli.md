@@ -181,5 +181,5 @@ changes something beyond that fails `TASK_CREDENTIAL_SCOPE`. Only Captains start
 | `attachment upload` takes no `--target` | An upload never implies a visible post; the send carries `--attachment-id`. |
 | `--cause` on sends | Raft has no equivalent; a Haus answer names the exact fire it answers (ADR 0026). |
 | Reminders anchor on a message or a Task, never a bare channel | An anchorless reminder loses its context. |
-| Raft's `task` family is `haus claim`; `release` is Raft's `unclaim` | Haus keeps "Task" for its Task product ([ADR 0051](../docs/adr/0051-tasks-are-boards-and-claims-are-the-lock.md)). |
+| Raft's `task` family is `haus claim`; `release` is Raft's `unclaim` | Haus keeps "Task" for its Task product ([ADR 0051](../docs/adr/0051-claims-are-the-lock.md)). |
 | `task`, `issue`, `skill`, and `drive` families are Haus-owned | Raft has no equivalent places or verbs. |

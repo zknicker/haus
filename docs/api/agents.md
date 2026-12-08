@@ -35,7 +35,7 @@ after repeated failures. A pause reports `failureCount` (counted failures in a r
 time of the single probe run, null while that probe is running. `availability` stays `error`
 while paused. Automatic work keeps queuing behind the pause; any human message, Start, Restart,
 session reset, or runtime/model change lifts it. See
-[Agent daemon delivery](../internals/agent-daemon-delivery.md#bounds-and-failures) for the policy.
+[Agent delivery](../internals/agent-delivery.md#failures) for the policy.
 
 When runtime, model, or reasoning effort changes during an active turn, Server preserves that turn's
 frozen configuration through settlement, then applies the latest saved configuration before the
@@ -479,8 +479,7 @@ to that run's prompt. Nothing DMs it.
 
 Haus has no question route. An Agent asks a person by @mentioning them, or by inline-replying to
 their message (`--reply-to`), in an ordinary `haus message send` where the work lives, and their
-reply wakes it through ordinary delivery
-([ADR 0037](../adr/0037-humans-are-addressed-by-mention.md)). The mention writes the Message's
+reply wakes it through ordinary delivery. The mention writes the Message's
 `mentioned_user_ids` (an inline reply its `reply_to_message_id`); either notifies that human
 ([ADR 0038](../adr/0038-inbox-is-unread-not-attention.md)). Every Agent-facing Message states its `body_kind`
 (`text | agent-created`).
@@ -526,7 +525,7 @@ output cannot dominate the response.
 
 The runner shapes each record as it uploads it; the file on disk stays raw. It redacts known
 secret values, token shapes, credentials, and secret-named keys first (see
-[Agent Activity](../../specs/agent-activity.md#computer-projection-and-execution-journal)). Paths
+[Agent Activity](../../specs/agent-activity.md#runner-projection-and-execution-journal)). Paths
 under the Agent workspace read workspace-relative (the workspace itself reads
 `<workspace>`) and paths under the Agent home read `~/…`, in tool inputs, outputs,
 errors, sub-agent progress lines, and reasoning, so host usernames and Server and Agent

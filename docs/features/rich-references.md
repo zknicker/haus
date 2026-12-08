@@ -41,7 +41,7 @@ Markdown is the source of truth and the portable fallback. The contract lives in
 ## What a reference does
 
 - A resolved human mention addresses that person and notifies them
-  ([ADR 0037](../adr/0037-humans-are-addressed-by-mention.md)).
+  ([ADR 0038](../adr/0038-inbox-is-unread-not-attention.md)).
 - A personal @mention of an Agent pierces a Channel mute and restores an unfollowed Task. It does
   not gate who else sees the message; every joined Agent's inbox still gets the channel message
   ([Agent Inbox](../../specs/inbox.md)).
@@ -57,7 +57,7 @@ identity color.
 
 In the transcript, Agent, Channel, and Skill chips are focusable. Hover or focus opens a preview
 card; the card previews and never links out. Clicking an Agent chip opens its profile and a
-Channel chip opens the channel ([ADR 0038](../adr/0038-destinations-open-as-tabs.md)). A web link
+Channel chip opens the channel ([ADR 0039](../adr/0039-desktop-tabs-are-equal-pages.md)). A web link
 chip shows the site's favicon and opens the URL.
 
 ## Pull requests and generated images

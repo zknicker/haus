@@ -2,9 +2,7 @@
 
 The native SwiftUI client of Haus Server. It uses the existing Server,
 Cloudflare Access Google sign-in, and tRPC API; there is no mobile backend.
-[`specs/ios-app.md`](../../specs/ios-app.md) is the app contract, and
-[the rearchitecture plan](../../docs/plans/ios-rearchitecture.md) orders the
-work in flight.
+[`specs/ios-app.md`](../../specs/ios-app.md) is the app contract.
 
 The package targets iOS 26 (macOS 26 for `swift test`) and uses Swift 6.2. The
 XcodeGen app specification uses Apple AuthenticationServices and Keychain APIs

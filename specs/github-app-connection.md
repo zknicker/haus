@@ -56,7 +56,7 @@ A GitHub installation is one App installation (an org or user account) bound to 
 through one GitHub connection. Removed installations are tombstones that keep dependent Triggers
 explainable and are never revived by a different installation id. Agents reach GitHub's MCP tools
 only through their Project's grant of the connection; git through the App needs no grant
-([ADR 0064](../docs/adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)).
+([ADR 0060](../docs/adr/0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md)).
 
 ### Binding
 

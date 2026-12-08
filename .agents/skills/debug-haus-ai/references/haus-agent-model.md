@@ -48,7 +48,7 @@ Run `bun run docs:list`. For delivery, context, inbox, or session bugs, read thi
 - `specs/sessions.md`
 - `specs/inbox.md`
 - `specs/runtime-drivers.md`
-- `docs/internals/agent-daemon-delivery.md`
+- `docs/internals/agent-delivery.md`
 - `docs/internals/architecture-overview.md`
 - `docs/api/agents.md`
 - `docs/api/realtime.md`

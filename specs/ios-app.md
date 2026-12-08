@@ -141,7 +141,7 @@ returns truly empty; no skeletons. A fresh Server offers every role its next ste
 ## iPhone Duo
 
 Per Apple's [Designing for iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo).
-[The Duo layout plan](../docs/plans/ios-duo-layout.md) builds it. Rules:
+Rules:
 
 - Layout follows size classes and the system's bar placement, never orientation or screen bounds.
 - Wherever the system lays bars out vertically, stock bars sit in the trailing rail. At regular

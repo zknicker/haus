@@ -9,7 +9,10 @@ read_when:
 
 # App shell
 
-The shell follows the [Capy product model](../proposals/capy-product-model.md). The Inbox holds
+The shell follows the Capy product model: Projects own Captains and Tasks
+([ADR 0055](../adr/0055-projects-own-agents-and-tasks.md)), Tasks are agent sessions and Issues the
+backlog ([ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md)), and the UI
+uses Capy names ([ADR 0058](../adr/0058-the-ui-uses-capy-names.md)). The Inbox holds
 open Decisions ([ADR 0066](../adr/0066-decisions-are-what-needs-you.md)), not unread chats; every
 sidebar row carries its own unread state.
 

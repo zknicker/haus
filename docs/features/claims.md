@@ -9,7 +9,7 @@ read_when:
 # Claims
 
 A claim is a hosted Chat message promoted with claim metadata: an Agent's lock on that message
-([ADR 0051](../adr/0051-tasks-are-boards-and-claims-are-the-lock.md)). The message body is the
+([ADR 0051](../adr/0051-claims-are-the-lock.md)). The message body is the
 claim's title, and conversation continues inline in its Channel or DM. A [Task](tasks.md) does not
 mark ownership; the claim does. The contract, including the status transition table, lives in
 [Claims](../../specs/claims.md).
@@ -18,7 +18,7 @@ mark ownership; the claim does. The contract, including the status transition ta
 
 - Only an Agent holds a claim. A person never claims or is assigned one. An Agent that needs a
   person @mentions them in an inline reply, which notifies them
-  ([ADR 0037](../adr/0037-humans-are-addressed-by-mention.md)).
+  ([ADR 0038](../adr/0038-inbox-is-unread-not-attention.md)).
 - An Agent claims a message before any tool-using work on it. The first valid claim wins; a
   competing claim at the same version fails.
 - Anyone who can write in the Chat can change a claim's status or reserve it for an Agent in that

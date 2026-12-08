@@ -130,8 +130,8 @@ Drive's change log keeps one row per case-folded path. Rules:
 ## When the Machine changes
 
 An Agent's Machine changes between turns
-([ADR 0057](../docs/adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md#amendment-2026-11-23-the-machine-replaces-the-home-computer)
-decision 7, [ADR 0054](../docs/adr/0054-drive-holds-what-agents-know-and-follow.md#amendment-2026-11-23-drive-on-a-machine-change)).
+([ADR 0057](../docs/adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md) decision 3,
+[ADR 0054](../docs/adr/0054-drive-holds-what-agents-know-and-follow.md)).
 The Server keeps the request in `agent_machine_changes` and advances it in
 `apps/server/src/agent-machine/advance-machine-change.ts`:
 

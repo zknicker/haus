@@ -45,7 +45,7 @@ notes and reuse them; the id stays the identity if the handle changes.
 | Kind | Target | Behavior |
 | --- | --- | --- |
 | `agent` | `agent://<id>` | Addresses the Agent ([inbox](inbox.md#hearing)). A top-level human Channel message that mentions Agents goes to them alone when Jev judges so at `routingThreshold` (0.8) confidence (ADR 0030). |
-| `user` | `user://<id>` | Addresses that human ([ADR 0037](../docs/adr/0037-humans-are-addressed-by-mention.md)). The Server records `chat_messages.mentioned_user_ids`, and a Channel or Task mention notifies them. Wakes no Agent. |
+| `user` | `user://<id>` | Addresses that human ([ADR 0038](../docs/adr/0038-inbox-is-unread-not-attention.md)). The Server records `chat_messages.mentioned_user_ids`, and a Channel or Task mention notifies them. Wakes no Agent. |
 | `chat` | `chat://<id>` | Opens the channel by immutable id. |
 | `task` | `task://<id>` | Opens the Task. Bare Issue codes are [Issue references](issues.md#references). |
 | `image-generation` | `image-generation://<id>` | Renders the generation card ([image generation](image-generation.md#cards)). |
@@ -75,7 +75,7 @@ parsing content.
   fallback. Unknown or departed humans keep the stored label.
 - Transcript Agent, Chat, and Skill chips are focusable previews; composer chips are inert.
 - Bare ASINs and US Amazon product URLs render as product references without rewriting stored
-  Markdown ([rich references](../docs/features/rich-references.md#amazon-prototype)).
+  Markdown ([rich references](../docs/features/rich-references.md#amazon-products)).
 
 ## New kinds
 

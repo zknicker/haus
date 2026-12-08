@@ -165,7 +165,7 @@ roots (components re-rendering with unchanged props) name new ones.
   (`patches/@radix-ui%2Freact-avatar@1.2.6.patch`); `EntityAvatar` keys its root by `src`.
 - **Live Agents add noise.** Automations and Agent wakes land mid-run; read medians of `--reps`.
 
-Second pass (Phase 1b), pinned by `features/shell/sidebar-render-isolation.test.tsx`:
+Second pass (Phase 1b), now pinned by `features/capy-shell/capy-sidebar-render-isolation.test.tsx`:
 
 - **Lists render structure; rows read their own entry.** `ChatNavigation` selects only ids and
   order (`useChatNavigationLayout`); each row selects its display fields

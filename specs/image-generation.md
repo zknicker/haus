@@ -13,7 +13,7 @@ Every Agent, on every runtime, renders images through `haus image`
 ([ADR 0047](../docs/adr/0047-agents-generate-images-through-haus.md)). The Server owns the
 providers, the keys, and a short curated model list. One generation is one image and one durable
 record, addressable as `image-generation://<id>` and linked from Messages, not embedded
-([ADR 0044](../docs/adr/0044-cloud-agent-work-is-referenced-not-embedded.md)). Every finished image
+([ADR 0047](../docs/adr/0047-agents-generate-images-through-haus.md)). Every finished image
 is an ordinary attachment.
 
 ## Rules
@@ -100,7 +100,7 @@ The record shape is in `packages/haus-api/src/image-generation*.ts`. Rules:
   cost.
 - A ready image is an attachment owned by the requesting Agent. Messages stay append-only, so it is
   never added to an existing Message's attachments; the linking Message shows it by projection.
-- Links follow ADR 0044: an `image_generation_links` row per `(Message, generation)` written in the
+- Links follow ADR 0047: an `image_generation_links` row per `(Message, generation)` written in the
   Message's insert transaction; a link survives only when the author can already see the
   generation; anyone who can read a linking Message can see the generation; the requesting Agent
   always sees its own.

@@ -157,8 +157,8 @@ goes in `MEMORY.md`, and preferences noticed in passing stay under Standing Pref
 - The voice gate checks rule violations, not voice quality.
 - On a multi-step request the Agent always reacts but skips the pickup line in about half of runs.
   Work under a minute needs no line, so `room-pickup-reaction-on-it` allows an emoji-only pickup.
-- Asked to "post the one that ships", the Agent picks and publishes itself instead of asking
-  ([ADR 0037](../adr/0037-humans-are-addressed-by-mention.md) makes that a hard stop).
+- Asked to "post the one that ships", the Agent picks and publishes itself instead of asking for a
+  Decision ([ADR 0066](../adr/0066-decisions-are-what-needs-you.md)).
   `human-ask-reply-wakes` now has the person say they will pick, so this miss has no live guard.
 - Ack variety has no live guard.
 - Drive has Project areas (`projects/<key>/`), but the prompt does not yet say where a Project-wide

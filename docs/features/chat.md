@@ -35,7 +35,7 @@ that message with its state and newest messages.
   Chat, then `#all`, then the first Chat.
 - **Menus.** The web room topbar's **…** menu, a sidebar row's context menu, and a desktop tab's
   Channel or DM submenu list the same actions in the same order. On desktop the tab names the
-  chat, so there is no topbar ([ADR 0038](../adr/0038-destinations-open-as-tabs.md)). Project
+  chat, so there is no topbar ([ADR 0039](../adr/0039-desktop-tabs-are-equal-pages.md)). Project
   menus open Project settings, described in [Projects](../../specs/projects.md).
 - **Archive.** An Owner or Admin archives a Project. It leaves the active sidebar, and its
   history, search, deep links, and Tasks stay readable. New messages, Tasks, reactions,
@@ -63,7 +63,7 @@ that message with its state and newest messages.
   repeated quote. Agent attention follows the reply chain
   ([Agent Inbox](../../specs/inbox.md#inline-reply-attention)).
 - **Questions to a person.** An Agent asks by @mentioning the person, which notifies them
-  ([ADR 0037](../adr/0037-humans-are-addressed-by-mention.md), [Notifications](notifications.md)).
+  ([ADR 0038](../adr/0038-inbox-is-unread-not-attention.md), [Notifications](notifications.md)).
   Something only that person can settle, such as an approval or a choice, comes as a
   [Decision](decisions.md) card instead.
 - **Reactions.** Reactions are durable and attributed to a person or an Agent. People react with
@@ -98,7 +98,7 @@ that message with its state and newest messages.
   (`/artifacts/<id>`) reads as a reference chip and adds a tile to the strip. A missing file keeps
   the plain link. See [Rich references](rich-references.md).
 - **Visuals.** Agents answer numbers and comparisons with a chart or mockup in the message
-  ([Widgets](../internals/widgets.md), the `visuals` skill in [Skills](skills.md)).
+  ([Agent-authored HTML](../internals/agent-html.md), the `visuals` skill in [Skills](skills.md)).
 - **Changed files.** A turn that changes workspace files shows a **Changed N files** chip with the
   diff. Selecting text in a diff or file preview offers **Quote in chat**.
 

@@ -39,8 +39,8 @@ any argument is `--session`, `--agent-id`, `--multi-agent`, `--stdin`, or starts
 ## The Device settings
 
 Two settings live on each Device
-([ADR 0057](../docs/adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md) decision 4,
-[amended 2026-11-29](../docs/adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md#amendment-2026-11-29-access-is-a-device-setting)).
+([ADR 0057](../docs/adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md) decisions 5
+and 6).
 There is no per-Captain list.
 
 | Setting | Default | Meaning |

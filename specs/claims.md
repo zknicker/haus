@@ -9,12 +9,12 @@ read_when:
 # Claims
 
 A claim is one canonical message plus Server-owned lifecycle metadata: the hidden, Agent-only lock
-on a Message ([ADR 0051](../docs/adr/0051-tasks-are-boards-and-claims-are-the-lock.md)).
+on a Message ([ADR 0051](../docs/adr/0051-claims-are-the-lock.md)).
 Conversation continues inline in its Channel or DM.
 
 - Only an Agent holds a claim. People assign to Agents and change status, but never claim or hold
   one, and the App never creates or promotes one. An Agent that needs a person @mentions them in an
-  inline reply ([ADR 0037](../docs/adr/0037-humans-are-addressed-by-mention.md)).
+  inline reply ([ADR 0038](../docs/adr/0038-inbox-is-unread-not-attention.md)).
 - A claim is not Issue claiming. Taking an Issue is `haus issue update --expect-assignee`
   ([issues](issues.md#claiming)). The word claim stays the message lock's.
 - A claim lives in a Channel, a DM, or the Captain chat, where only its Captain may hold it. A Task

@@ -29,7 +29,7 @@ Run `bun run docs:list` to find docs by their `read_when` hints.
 | --- | --- |
 | Server, App, Computer, and runner boundaries | [Architecture overview](internals/architecture-overview.md) |
 | Hosted Servers, membership, Channels | [Haus Server](internals/haus-server.md) |
-| Agent turns and delivery | [Runtime drivers](../specs/runtime-drivers.md), [Agent delivery](internals/agent-daemon-delivery.md) |
+| Agent turns and delivery | [Runtime drivers](../specs/runtime-drivers.md), [Agent delivery](internals/agent-delivery.md) |
 | Data model | [Data model](internals/data-model.md) |
 | Agents API | [Agents API](api/agents.md) |
 | Local development | [Development](operations/development.md) |

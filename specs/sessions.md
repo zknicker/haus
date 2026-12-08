@@ -23,7 +23,8 @@ cursors, and notices are [inbox](inbox.md); capacity and warm processes are
 - An agent seat is one agent's participation in one chat: membership, addressing, authorship.
   Seats do not own sessions.
 - A session is the agent's one main execution context, backed by opaque engine resume state.
-  Every turn runs in it ([ADR 0052](../docs/adr/0052-memory-is-one-capped-file-and-heartbeats-retire.md)).
+  Every turn runs in it; there are no heartbeats or dreams
+  ([ADR 0065](../docs/adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)).
 - A turn is one execution inside the session, anchored to the session, never to a chat. Its output
   is whatever the agent sends through the `haus` CLI.
 

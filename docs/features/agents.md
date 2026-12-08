@@ -12,8 +12,7 @@ read_when:
 An Agent, shown as a Captain, is a Server member. Its loop runs on the runner beside the Server,
 and its tools run on its Machine ([ADR 0057](../adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md),
 [Runtime drivers](../../specs/runtime-drivers.md)). The contract lives in
-[Agents](../../specs/agents.md), [Agent panel](../../specs/agent-panel.md), and
-[Agent profile](../../specs/agent-profile.md).
+[Agent panel](../../specs/agent-panel.md) and [Agent profile](../../specs/agent-profile.md).
 
 ## Ownership
 

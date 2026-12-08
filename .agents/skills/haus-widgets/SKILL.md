@@ -11,8 +11,8 @@ Historical Widget rows replay as fallback cards; they are not an extension point
 
 ## Start
 
-Read `docs/internals/widgets.md`, `docs/internals/pages.md`, and
-`docs/adr/0010-widgets-use-tagged-fences.md`. They name the current source paths.
+Read `docs/internals/agent-html.md` and `docs/adr/0010-widgets-use-tagged-fences.md`. They name
+the current source paths.
 
 ## Judgment
 
@@ -25,8 +25,8 @@ Read `docs/internals/widgets.md`, `docs/internals/pages.md`, and
 4. Authoring guidance lives in the seeded visuals skill,
    `packages/agent-workspace/src/visuals-skill/`. The managed prompt stays a short pointer to it.
 5. Do not restore catalog schemas or renderers to support new output.
-6. Update `docs/internals/widgets.md` or `docs/internals/pages.md` when the fence, sandbox,
-   rendering, or ownership contract changes.
+6. Update `docs/internals/agent-html.md` when the fence, sandbox, rendering, or ownership
+   contract changes.
 
 ## Verify
 

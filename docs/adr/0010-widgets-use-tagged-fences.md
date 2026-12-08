@@ -38,4 +38,4 @@ ones.
 
 - The system prompt carries a short pointer, not per-widget signatures.
 - A new kind of output is a new fence kind with its own renderer, not a new catalog entry.
-- [Agent-authored HTML](../internals/widgets.md) is the current contract.
+- [Agent-authored HTML](../internals/agent-html.md) is the current contract.

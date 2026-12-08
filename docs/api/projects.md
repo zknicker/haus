@@ -1,5 +1,5 @@
 ---
-summary: The Project tRPC procedures (`project.create`, `project.update`, `project.list`, `project.onUpdated`), their inputs, results, refusal codes, and the key rule the Server applies, plus the Server-level repo list (added by name), each Device's Repos folder and repo folders, and the clone a checkout makes (ADR 0060, ADR 0064).
+summary: The Project tRPC procedures (`project.create`, `project.update`, `project.list`, `project.onUpdated`), their inputs, results, refusal codes, and the key rule the Server applies, plus the Server-level repo list (added by name), each Device's Repos folder and repo folders, and the clone a checkout makes (ADR 0060).
 read_when:
   - calling or changing `project.create`, `project.update`, `project.list`, or `project.onUpdated`
   - creating or renaming a channel, or changing its description, icon, color, or key
@@ -45,8 +45,7 @@ starter names none. A Project carries no repos ([Repos and repo folders](#repos-
 ## Repos and repo folders
 
 Repos belong to the Server; each Device holds one folder per repo it has
-([ADR 0060](../adr/0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md),
-[ADR 0064](../adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)). Contracts live in
+([ADR 0060](../adr/0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md)). Contracts live in
 `packages/haus-api/src/repos.ts`, `repo-list.ts`, `computer-repos.ts` and
 `repo-folder-requests.ts`. A repo is a lower-cased GitHub `owner/name`. A folder is `linked` (a
 person's checkout, with `addedBy`) or `haus-clone` (a clone Haus made in the Device's Repos
