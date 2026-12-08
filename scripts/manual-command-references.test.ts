@@ -37,7 +37,8 @@ test('Manual and prompt guidance reference registered Haus subcommands and flags
             workspacePath: '/workspace',
         }),
     ];
-    let references = 0;
+    const referenced = new Set<string>();
+    const unknown: string[] = [];
     const recovery = [
         '../apps/server/src/agent-api/reminder-routes.ts',
         '../apps/server/src/server-agents/creation-guidance.ts',
@@ -57,21 +58,28 @@ test('Manual and prompt guidance reference registered Haus subcommands and flags
         for (const [, group, verb, tail] of text.matchAll(
             /\bhaus ([a-z-]+) ([a-z-]+)([^\n`]*)/gu
         )) {
-            // A flag in verb position addresses the group's bare action (`haus claim --target …`).
             const bare = verb!.startsWith('-');
             const command = scopes
                 .flatMap((scope) => scope[group!] ?? [])
                 .find((entry) => (bare ? entry.bare : !entry.bare && entry.name === verb));
-            expect(command, `haus ${group} ${verb}`).toBeDefined();
-            const flags = new Set(['--help', ...(command?.flags ?? []).map((flag) => flag.name)]);
+            referenced.add(bare ? `haus ${group}` : `haus ${group} ${verb}`);
+            if (!command) {
+                unknown.push(`haus ${group} ${verb}`);
+                continue;
+            }
+            const flags = new Set(['--help', ...command.flags.map((flag) => flag.name)]);
             const flagText = bare ? `${verb}${tail}` : tail!;
             for (const [flag] of flagText.split(/\bhaus /u)[0]!.matchAll(/--[a-z][a-z-]*/gu)) {
-                expect(flags.has(flag), `haus ${group} ${verb} ${flag}`).toBe(true);
+                if (!flags.has(flag)) {
+                    unknown.push(`haus ${group} ${verb} ${flag}`);
+                }
             }
-            references += 1;
         }
     }
-    expect(references).toBeGreaterThan(0);
+    expect(unknown).toEqual([]);
+    expect([...referenced]).toEqual(
+        expect.arrayContaining(['haus message send', 'haus task start', 'haus claim'])
+    );
 });
 
 test('literal recipe references in all Manual guidance resolve', () => {

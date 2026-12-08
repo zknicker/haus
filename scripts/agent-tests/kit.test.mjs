@@ -112,7 +112,7 @@ describe('provisioning', () => {
 
     // The semaphore is global to the process, not per scenario.
     test('bounds concurrent creation across every scenario in the process', async () => {
-        const harness = createFakeHarness({ createDelayMs: 20 });
+        const harness = createFakeHarness({ yieldOnCreate: true });
         const requests = Array.from({ length: 5 }, () => ({ kind: 'worker' }));
         const [first, second] = await Promise.all([
             provisionAgents(harness, requests.slice(0, 3)),
@@ -342,7 +342,7 @@ describe('render helpers', () => {
  * retirement, and the crash sweep call, and records every input.
  */
 function createFakeHarness({
-    createDelayMs = 0,
+    yieldOnCreate = false,
     failCreateAt = null,
     failDeleteFor = null,
     listedAgentIds = [],
@@ -371,7 +371,9 @@ function createFakeHarness({
             inFlightCreates += 1;
             peakCreates = Math.max(peakCreates, inFlightCreates);
             try {
-                await wait(createDelayMs);
+                if (yieldOnCreate) {
+                    await new Promise((resolve) => setImmediate(resolve));
+                }
                 created += 1;
                 if (created === failCreateAt) {
                     throw new Error(`create refused for ${input.handle}`);
@@ -418,8 +420,4 @@ function createFakeHarness({
         stamp,
         trpc,
     };
-}
-
-function wait(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
 }
