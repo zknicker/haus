@@ -435,76 +435,34 @@ test('ChatTranscript renders legacy artifact widget rows as compact page cards',
     assert.doesNotMatch(markup, /Widget unavailable/);
 });
 
-test('ChatTranscript renders fallback for invalid widgets', () => {
-    const row = widgetRow('ui-invalid');
-
+test('ChatTranscript renders the fallback for invalid, mismatched, and unknown widgets', () => {
+    const row = widgetRow('ui-fallback');
     if (row.kind !== 'widget') {
         throw new Error('Expected widget row.');
     }
+    const render = (widget: Partial<typeof row.widget>) =>
+        renderTranscript([{ ...row, widget: { ...row.widget, ...widget } }]);
 
-    const markup = renderTranscript([
-        {
-            ...row,
-            widget: {
-                ...row.widget,
-                props: { data: [] },
-                validationError: 'Invalid widget payload.',
-            },
+    const invalid = render({ props: { data: [] }, validationError: 'Invalid widget payload.' });
+    const unknown = render({ component: 'haus.unknown' });
+    const mismatched = render({
+        component: 'haus.widget.table',
+        fallbackText: 'Top states',
+        props: {
+            data: [{ state: 'California' }],
+            series: [{ key: 'state', label: 'State' }],
+            title: 'Top states',
+            xKey: 'state',
         },
-    ]);
+    });
 
-    assert.match(markup, /Quarterly Revenue/);
-    assert.match(markup, /Widget unavailable/);
-});
-
-test('ChatTranscript renders fallback when widget props do not match the component', () => {
-    const row = widgetRow('ui-mismatched-table');
-
-    if (row.kind !== 'widget') {
-        throw new Error('Expected widget row.');
+    for (const markup of [invalid, unknown]) {
+        assert.match(markup, /Quarterly Revenue/);
+        assert.match(markup, /Widget unavailable/);
     }
-
-    const markup = renderTranscript([
-        {
-            ...row,
-            widget: {
-                ...row.widget,
-                component: 'haus.widget.table',
-                fallbackText: 'Top states',
-                props: {
-                    data: [{ state: 'California' }],
-                    series: [{ key: 'state', label: 'State' }],
-                    title: 'Top states',
-                    xKey: 'state',
-                },
-            },
-        },
-    ]);
-
-    assert.match(markup, /Top states/);
-    assert.match(markup, /Widget unavailable/);
-    assert.doesNotMatch(markup, /California/);
-});
-
-test('ChatTranscript renders fallback for unknown widget components', () => {
-    const row = widgetRow('ui-unknown');
-
-    if (row.kind !== 'widget') {
-        throw new Error('Expected widget row.');
-    }
-
-    const markup = renderTranscript([
-        {
-            ...row,
-            widget: {
-                ...row.widget,
-                component: 'haus.unknown',
-            },
-        },
-    ]);
-
-    assert.match(markup, /Quarterly Revenue/);
-    assert.match(markup, /Widget unavailable/);
+    assert.match(mismatched, /Top states/);
+    assert.match(mismatched, /Widget unavailable/);
+    assert.doesNotMatch(mismatched, /California/);
 });
 
 test('ChatTranscript keeps reasoning out of the chat pane', () => {

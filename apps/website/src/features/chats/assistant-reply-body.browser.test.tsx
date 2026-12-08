@@ -128,10 +128,11 @@ for (const content of [
                 const media = document.querySelector('.chat-message__media');
                 const body = document.querySelector('.chat-reply-segments');
                 return media && body
-                    ? body.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING
-                    : 0;
+                    ? (body.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING) ===
+                          Node.DOCUMENT_POSITION_FOLLOWING
+                    : null;
             })
-        ).toBeTruthy();
+        ).toBe(true);
         expect(await page.locator('.chat-reply-segments > *').count()).toBe(
             content.startsWith('Intro.') ? 3 : content.includes('Second') ? 2 : 1
         );

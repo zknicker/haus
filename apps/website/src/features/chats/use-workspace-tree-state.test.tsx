@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { WorkspaceFileEntry } from '@haus/api';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { httpBatchLink } from '@trpc/client';
 import { getQueryKey } from '@trpc/react-query';
 import * as React from 'react';
@@ -106,7 +106,7 @@ async function mount() {
         act: async (run: () => void) => {
             await act(async () => {
                 run();
-                await nextTask();
+                await queryNotificationsFlushed();
             });
         },
         render: async (next?: { agentId: string }) => {
@@ -114,7 +114,7 @@ async function mount() {
             await act(async () => {
                 root ??= createRoot(document.createElement('div') as unknown as Element);
                 root.render(element());
-                await nextTask();
+                await queryNotificationsFlushed();
             });
         },
         seed: (path: string, entries: WorkspaceFileEntry[]) =>
@@ -129,14 +129,14 @@ async function mount() {
             await act(async () => {
                 root?.unmount();
                 queryClient.clear();
-                await nextTask();
+                await queryNotificationsFlushed();
             });
         },
     };
 }
 
-function nextTask() {
-    return new Promise((resolve) => setTimeout(resolve, 0));
+function queryNotificationsFlushed() {
+    return new Promise<void>((resolve) => notifyManager.schedule(resolve));
 }
 
 function ids(nodes: WorkspaceTreeNode[]): string[] {
