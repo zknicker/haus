@@ -6,6 +6,7 @@ import { shareArtifact, unshareArtifact } from '../src/artifacts/public-link.ts'
 import { deleteExpiredArtifactRevisions } from '../src/artifacts/retention.ts';
 import { artifactUpdatedTopic } from '../src/realtime/topics.ts';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
 /**
  * `artifact.onUpdated` notifies after every committed Files change: a publish, a file or folder
@@ -23,7 +24,6 @@ beforeEach(async () => {
             events.push(delivery.event);
         }
     })().catch(() => undefined);
-    await Bun.sleep(10);
 });
 afterEach(() => controller.abort());
 
@@ -100,7 +100,6 @@ test('enabling and disabling a public link name the file; a no-op publishes noth
     expect(events).toEqual([named, named]);
 });
 
-/** Topic deliveries reach the async iterator a few ticks after the write returns. */
-async function delivered() {
-    await Bun.sleep(10);
+function delivered() {
+    return settleRealtime();
 }

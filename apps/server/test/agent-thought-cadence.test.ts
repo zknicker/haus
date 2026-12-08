@@ -19,6 +19,7 @@ import {
 } from './agent-thought-harness.ts';
 import { agentPost, post, settledSummary, wakeOn } from './chat-engagement-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
 // How a request's thoughts pace by workstream (ADR 0036), end to end through ingest.
 let cluster: TestDatabase;
@@ -85,12 +86,14 @@ test('a turn that settles drops its held line and never phrases its waiting fram
 
 test('a summary still in flight when the run answers with --done announces nothing', async () => {
     const { promise: answer, resolve: release } = Promise.withResolvers<ThoughtSummary>();
-    const run = await drive([], () => answer);
+    const asked = Promise.withResolvers<void>();
+    const run = await drive([], () => {
+        asked.resolve();
+        return answer;
+    });
     const heard = listen();
     await run.ingest(0, { settle: false });
-    while (run.summarizer.seen.length === 0) {
-        await Bun.sleep(1);
-    }
+    await asked.promise;
     await agentPost(connection.db, run.seed, run.seed.channelId, run.seed.agentId, {
         completesReply: true,
         runId: run.runner.runId,
@@ -158,7 +161,7 @@ test('continues a line that rewords one already shown, and drops one about the m
         await Promise.all(background.tasks);
         clock += pastThoughtGap;
     }
-    await Bun.sleep(0);
+    await settleRealtime();
     heard.stop();
     expect(heard.texts()).toEqual([
         'Reading the Bun release notes',
@@ -186,7 +189,7 @@ async function drive(
     const wake = async (step: number) => {
         timers.advance(step);
         await Promise.all(background.tasks);
-        await Bun.sleep(0);
+        await settleRealtime();
     };
     const ingest = async (step: number, { settle = true } = {}) => {
         timers.advance(step);

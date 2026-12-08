@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import type { AgentTurnSummary, AgentUpdatedEvent } from '@haus/api';
+import type { AgentTurnSummary } from '@haus/api';
 import { eq } from 'drizzle-orm';
 import { AgentDelivery } from '../src/agent-delivery/delivery.ts';
 import { readDeliveryState } from '../src/agent-delivery/store.ts';
@@ -8,6 +8,7 @@ import { agentDeliveryTable } from '../src/postgres/schema.ts';
 import { agentUpdatedTopic } from '../src/realtime/topics.ts';
 import { FakeTransport, seedAgent } from './agent-inbox-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { captureTopic, settleRealtime } from './realtime-capture.ts';
 import { RecordingRunner } from './recording-runner.ts';
 
 let cluster: TestDatabase;
@@ -194,23 +195,12 @@ async function expireRetryAfter(agentId: string) {
 }
 
 function watchServerUpdates() {
-    const controller = new AbortController();
-    const events: AgentUpdatedEvent[] = [];
-    const listening = (async () => {
-        try {
-            for await (const { event } of agentUpdatedTopic.subscribe(controller.signal)) {
-                events.push(event);
-            }
-        } catch {
-            // Aborting the subscription ends the watch.
-        }
-    })();
+    const capture = captureTopic(agentUpdatedTopic);
     return {
         stop: async () => {
-            await new Promise((resolve) => setTimeout(resolve, 10));
-            controller.abort();
-            await listening;
-            return events;
+            await settleRealtime();
+            capture.stop();
+            return capture.events;
         },
     };
 }

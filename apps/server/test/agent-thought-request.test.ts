@@ -9,6 +9,7 @@ import { createAgentThoughts } from '../src/server-agents/agent-thought.ts';
 import { collectBackground, fakeSummarizer, phrase, reasoning } from './agent-thought-harness.ts';
 import { agentPost, post, wakeOn } from './chat-engagement-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
 let cluster: TestDatabase;
 let connection: HausConnection;
@@ -125,7 +126,7 @@ async function ingest(
         background
     );
     await Promise.all(background.tasks);
-    await Bun.sleep(0);
+    await settleRealtime();
     listening.abort();
     await listener;
     return heard;

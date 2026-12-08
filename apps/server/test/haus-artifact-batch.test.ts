@@ -3,6 +3,7 @@ import type { ArtifactUpdatedEvent } from '@haus/api';
 import { artifactUpdatedTopic } from '../src/realtime/topics.ts';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
 /**
  * Batched Files actions: `artifact.moveMany` moves a selection into one folder in one
@@ -35,7 +36,6 @@ beforeEach(async () => {
             events.push(delivery.event);
         }
     })().catch(() => undefined);
-    await Bun.sleep(10);
 });
 afterEach(() => controller.abort());
 
@@ -175,7 +175,6 @@ async function memberPublish(path: string) {
     return ((await response.json()) as { artifact: { artifact_id: string } }).artifact.artifact_id;
 }
 
-/** Topic deliveries reach the async iterator a few ticks after the write returns. */
-async function delivered() {
-    await Bun.sleep(10);
+function delivered() {
+    return settleRealtime();
 }

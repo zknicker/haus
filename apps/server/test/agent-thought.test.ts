@@ -23,6 +23,7 @@ import {
 } from './agent-thought-harness.ts';
 import { settledSummary, wakeOn } from './chat-engagement-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
 let cluster: TestDatabase;
 let connection: HausConnection;
@@ -199,13 +200,10 @@ test('announces thoughts live without replaying them to a later subscriber', asy
 
     const late = new AbortController();
     const pending = subscribeToAgentThoughts(late.signal)[Symbol.asyncIterator]().next();
-    const winner = await Promise.race([
-        pending.then(() => 'replayed'),
-        Bun.sleep(20).then(() => 'quiet'),
-    ]);
-    expect(winner).toBe('quiet');
+    const later = { ...event, text: 'Plotting the chart' };
+    announceAgentThought(later);
+    expect((await pending).value).toEqual(later);
     late.abort();
-    await pending.catch(() => undefined);
 });
 
 /** Ingests one frame from the seeded Computer and returns the texts announced for it. */
@@ -226,7 +224,7 @@ function recorder(seed: { computerId: string; serverId: string }) {
         );
         expect(consumed).toBe(true);
         await Promise.all(background.tasks);
-        await Bun.sleep(0);
+        await settleRealtime();
         listening.abort();
         await listener;
         return heard.map((event) => event.text);
