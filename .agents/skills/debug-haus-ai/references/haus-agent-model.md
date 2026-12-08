@@ -5,14 +5,16 @@ them, investigate the discrepancy and update the stale material.
 
 ## Product Nouns And Ownership
 
-- **Chat**: durable conversation and routing surface. Channels, DMs, and Threads are Chats.
+- **Chat**: durable conversation and routing surface. Channels, DMs, Captain chats, and Tasks are
+  Chats.
 - **Agent session**: one Agent's continuous global execution context across every Chat it joins.
+  A Task is its own Agent with one session over its own Chat.
 - **Turn**: one execution inside that global session.
 - **Haus Server**: canonical Chats, messages, participants, pending delivery, cursors,
   reads, events, and Agent-presence routing.
-- **Computer**: execution-runtime discovery, Agent session processes, local inbox projection,
-  delivery notices, and the prompt/input surface.
-- **Execution trace**: evidence about a turn, not the canonical product conversation.
+- **Runner**: harness sessions, the inbox store, delivery notices, and the prompt and turn input.
+- **Computer**: the Agent's tool invocations and `drive/` folder. It runs no turns.
+- **Execution journal**: evidence about a turn, not the canonical product conversation.
 
 Haus inherits Raft's session model. A Chat is never an Agent session boundary. Per-Chat sessions
 would erase continuity and violate the current architecture.
@@ -33,8 +35,8 @@ would erase continuity and violate the current architecture.
    session, not an arbitrary Chat.
 9. Canonical Chat history remains in Haus Server and is recoverable through read/search/check tools.
    Session continuity does not require replaying every Chat transcript on each turn.
-10. Sends resolve Server-owned Agent routing and the assigned Computer. Frontends do not invent
-    Computer, session, or execution-runtime routing ids.
+10. Sends resolve Server-owned Agent routing to the runner. Frontends do not invent runner,
+    Computer, or session routing ids.
 
 ## Read These First
 
@@ -45,6 +47,7 @@ Run `bun run docs:list`. For delivery, context, inbox, or session bugs, read thi
 - `docs/adr/0011-agents-own-one-global-session.md`
 - `specs/sessions.md`
 - `specs/inbox.md`
+- `specs/runtime-drivers.md`
 - `docs/internals/agent-daemon-delivery.md`
 - `docs/internals/architecture-overview.md`
 - `docs/api/agents.md`
@@ -72,7 +75,7 @@ status.
 
 While the Agent is busy, pending messages generate only content-free notices at a safe tool
 boundary. If the turn ends first, the notice stays durable and starts the next turn. Idle wakes are
-notice-only too: canonical bodies remain Computer-local until the Agent pulls them. A notice
+notice-only too: bodies stay in the inbox until the Agent pulls them. A notice
 advances no cursor and cannot become a phantom request. Record the resumed Harness inputs too:
 cleaning a persisted notice is insufficient if the live runtime already accepted it.
 

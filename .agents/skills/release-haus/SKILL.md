@@ -10,13 +10,8 @@ deployment contracts remain in the routed docs and specs below; do not recreate 
 
 ## Operating contract
 
-- One release has one append-only `releases.json` record, one release PR, and one `Release`
-  workflow run after that PR merges.
-- Every new record has a non-null public Haus SemVer at `version`, including component-only
-  releases. Historical versionless Computer-only records remain immutable.
-- The record uses exact `targets` keys: `server`, `app`, `ios`, `computer`, and `agent`. A published target
-  carries its version; an unchanged target is `null`; iOS publication carries `{ version,
-  buildNumber }`.
+- One release has one appended `releases.json` record, one release PR, and one `Release`
+  workflow run after that PR merges. `bun run release:check` validates the record's shape.
 - The `Release` workflow owns per-target build, signing, publication, and evidence jobs. It runs
   selected target jobs and reports every unselected target as unchanged.
 - Release publication makes artifacts available. When Server publishes, the Release graph enters
@@ -39,7 +34,6 @@ contract when the target is selected:
 - Server: [Haus Server deployment](../../../docs/operations/haus-server-deploy.md)
 - Computer: [Computer release and update spec](../../../specs/computer-release-and-update.md)
 - iOS: [iOS TestFlight](../../../docs/operations/ios-testflight.md)
-- Login, setup, attachment, or protocol cutover: [Computer login cutover](../../../docs/operations/computer-login-cutover.md)
 
 Use the repository's [testing change routing](../../../docs/operations/testing.md#change-routing) for
 local proof. Use Bun and the commands already defined by the repository; do not invent a second
@@ -80,8 +74,8 @@ After reading the impact report, ask:
 4. For every listed `review` file, does its diff affect each named target? Trace changed exports,
    dependencies, and generated inputs to their consumers. Record `affects` or `does not affect` with
    a reason; group files only when the same evidence applies.
-5. Does the change use the login cutover sequence? Plan expanded Server, Computer, and final Server
-   checkpoints and their rollback order from the cutover contract.
+5. Does a migration leave the previous Server unable to run? Say so in the PR and take a fresh
+   backup right before merging.
 
 Do not widen a target merely because a release is coordinated. Every target decision, publish or
 leave out, needs a short reason tied to the diff or to a prerequisite. Leaving out a target whose
@@ -96,25 +90,15 @@ version/build decision.
 
 ## 2. Prepare the append-only record
 
-Before editing, read the existing `releases.json` and ledger validator. Preserve every prior record and
-append exactly one planned release record at the end. Never sort, compact, rewrite, delete, or amend
-an earlier release entry. If the file or validator is missing, stop and route the contract gap; do not
-invent a competing ledger format.
+Append exactly one record to the end of `releases.json`. Never sort, compact, rewrite, delete, or
+amend an earlier entry. The record holds `version`, `date`, and `targets`; `release:check` and
+`scripts/release/release-ledger.mjs` define the shape. Every release bumps the Haus `version`, a
+published target carries its own next version, an unchanged target is `null`, and published iOS
+carries its next unused build number. A draft may hold `date: null` and `"undecided"` targets;
+complete both before merge.
 
-The new record contains only `version`, `date`, and `targets`:
-
-- `version` is the next public Haus SemVer. It is always non-null and increases for every release,
-  including a release that publishes only Computer, App, iOS, or another component.
-- Each published target carries its own next SemVer. Every unchanged target is `null`; its effective
-  version carries forward from the latest earlier publication.
-- Published iOS also carries its next unused build number.
-- Haus Agent carries independent SemVer in the release record; publish it only with matching
-  Server and Computer targets.
-- A release draft may use `date: null` and `"undecided"` target values only in the newest entry.
-  Complete every decision and set the date before merge.
-
-The ledger is the immutable publication decision, not a mutable run log. Keep workflow, deployment,
-and smoke evidence in GitHub and the final handoff; never edit an old entry to change an outcome.
+The ledger is the immutable publication decision, not a run log. Keep workflow, deployment, and
+smoke evidence in GitHub and the final handoff.
 
 Write every version and iOS build decision into the new `releases.json` entry, then run `bun run
 release:sync-versions`. The sync command projects that one decision into target-owned build metadata;
@@ -144,7 +128,7 @@ Create one release PR from an up-to-date branch based on `origin/main`. Its body
 
 - the release version(s), source context, and the appended record;
 - the programmatic impact result plus publish/unchanged decisions and file-level review reasons;
-- required Computer-before-Server ordering or login-cutover checkpoints;
+- required Computer-before-Server ordering;
 - when Server ships, the migration rehearsal result for the PR head;
 - local proof and expected target-job proof;
 - the protected Server promotion and rollback plan;

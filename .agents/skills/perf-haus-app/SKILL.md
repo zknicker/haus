@@ -61,10 +61,11 @@ run it before and after any change to a kept view's subscriptions.
 Run after large App changes (kept views, navigation, shared providers, realtime or query
 plumbing) and before a release with significant UI work. In order:
 
-1. **Unit guards** (`apps/website`): `bun test src/lib/query-policy-contract.test.ts
-   src/lib/query-polling-contract.test.ts src/features/servers/chat/transcript-render-isolation.test.tsx`.
-   Polls, timers, focus/reconnect refetch, and keyless invalidation live in allowlists with a
-   reason per entry; one realtime change renders only the rows it changed.
+1. **Unit guards**: `bun run lint`, whose query-policy and query-polling rules keep polls,
+   timers, focus and reconnect refetch, and keyless invalidation on allowlists with a reason per
+   entry; then, from `apps/website`,
+   `bun test src/features/servers/chat/transcript-render-isolation.test.tsx`, which proves one
+   realtime change renders only the rows it changed.
 2. **App e2e guards**: `bun e2e/run-playwright.ts e2e/tests/idle-silence.spec.ts
    e2e/tests/render-budget.spec.ts`. Idle silence fast-forwards ten fake-clock minutes on a
    channel, the Inbox, and a profile, plus an auth credential rotation,
@@ -132,9 +133,9 @@ visit this session, **warm** = revisit; profiles add **first** (first profile th
 Run these after any change to navigation, kept views, prefetch, or cache patching:
 
 - App e2e (`apps/website/e2e/tests/`): `chat-navigation`, `route-performance`,
-  `agent-profile-performance`, `agent-live-turn`, `chat-typing`, `messaging`, `inbox-unread`.
-- Unit (`apps/website/src/`): `hooks/realtime/*`, `chat-navigation-cache`,
-  `query-policy-contract`, `query-polling-contract`, `start-reconciliation`,
+  `agent-profile-performance`, `agent-live-turn`, `chat-typing`, `messaging`.
+- Lint: the query-policy and query-polling rules.
+- Unit (`apps/website/src/`): `hooks/realtime/*`, `chat-navigation-cache`, `start-reconciliation`,
   `agent-history-cache`, `desktop-tabs-store`, `kept-chat-views`, `kept-chat-view-invariants`,
   `transcript-render-isolation`, `use-press-navigation`.
 - App e2e perf guards: `idle-silence` (after polling, socket session, or reconnect changes) and
@@ -162,8 +163,8 @@ Hidden kept views leave duplicate DOM; e2e locators scope to the visible surface
   fails with "Message not sent".
 - Fan-out reads wedge the dev Server's Bun SQL pool: every request hangs with all connections
   idle. Keep App prefetch to ≤2 concurrent requests; recovery is a stack restart.
-- The Computer is live: Agents may answer seeded messages mid-run and add mutations. Rerun a
-  sweep that shows outliers before trusting it.
+- Agents are live: they may answer seeded messages mid-run and add mutations. Rerun a sweep that
+  shows outliers before trusting it.
 
 ## References
 

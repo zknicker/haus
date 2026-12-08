@@ -6,7 +6,7 @@ description: Debug AI bugs and performance anywhere in Haus, including model cal
 # Debug Haus AI
 
 This is the repository entry point for debugging AI behavior and performance across App, Server,
-Computer, and shared contracts. Trace the affected request before attributing symptoms to prompt
+runner, Computer, and shared contracts. Trace the affected request before attributing symptoms to prompt
 quality or model speed. Cover model selection and configuration, prompts, context, tools and MCP,
 streaming, usage accounting, and execution. Pure visual or layout bugs follow the App UI workflow.
 
@@ -26,10 +26,7 @@ Run the repository's docs-list command and read documents whose `read_when` hint
 failing capability. For Agent execution, also read
 [references/haus-agent-model.md](references/haus-agent-model.md) completely and its core docs.
 Preserve the Raft-derived contract: one Agent owns one continuous global execution session across
-Chats.
-
-Confirm the checkout and environment without printing secrets. Follow repository setup and dev-port
-conventions. Prefer deterministic tests and seeded fixtures over noisy hosted or local Chats.
+Chats. Prefer deterministic tests and seeded fixtures over noisy hosted or local Chats.
 
 ## Start With Production Evidence
 
@@ -108,9 +105,9 @@ Before ranking causes for a fix, reduce the report to a concrete observable:
 - actual target and response behavior;
 - repeatable command or focused test with a short cycle.
 
-Trace identities through the full path: hosted send, canonical pending delivery, Computer inbox,
-delivered/seen ledgers, session input construction, task or thread routing, prompt projection, and
-runtime execution. Inspect actual values at boundaries; do not infer them from UI labels.
+Trace identities through the full path: hosted send, the Server's Agent inbox, the runner's inbox
+store, delivered and seen ledgers, turn input construction, Task routing, prompt projection, and
+harness execution. Inspect actual values at boundaries; do not infer them from UI labels.
 
 Use the evidence already collected before adding temporary instrumentation. Give temporary probes
 a unique prefix and remove them before handoff. Never log secrets or unrelated conversation bodies.
@@ -140,11 +137,8 @@ proposed test oracle is strong enough. Update the ranking from evidence, not aut
 
 ## Regress, Fix, Validate
 
-For development prompt iterations, reset the test Agent's session before behavioral verification,
-using the session-only reset that preserves workspace memory and Chat history. Confirm the fresh
-native session received the revised instructions before judging model behavior. A new Channel alone
-does not create a new session. Reserve the managed Agent prompt-version bump for release; do not bump
-it for each local edit. Capture any failing session evidence before resetting it.
+For prompt iterations on a standing Agent, follow "Prompt changes" in
+`docs/operations/testing.md`: capture failing evidence, then reset the session only.
 
 Add a focused regression at the smallest boundary that reproduces the actual mechanism before
 changing implementation. For context-misassociation bugs, the oracle must keep the global session:
@@ -169,10 +163,8 @@ Then send the proposed behavior or diff to the Raft partner. Ask it to validate 
 intentional divergence that must be documented, and name one remaining failure mode. Resolve
 material objections with local proof.
 
-Run the focused regression, the owning package's test/build lane, lint and type checks required by
-the repository, and the repository's pre-ship review skill. Prompt changes additionally require the
-guarded prompt contract suite, operator-visible snapshot review, and behavioral evals specified by
-the repository.
+Run the focused regression and the owning package gate from `docs/operations/testing.md`. Prompt
+changes also follow AGENTS.md, "Agent system prompt changes".
 
 ## Report
 

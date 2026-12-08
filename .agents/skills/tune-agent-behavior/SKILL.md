@@ -50,8 +50,8 @@ Artifact: the chain, in the order the Agent meets it, with the culprit sentences
 
 State why the text produces the behavior, and what observation would disprove it. A good
 hypothesis names sentences, not vibes. The worked example: rules labelled by message category
-gave the Agent no picture of what the human sees, and a send receipt nudged it toward its own
-thread. Disproof would be the behavior persisting with both removed.
+gave the Agent no picture of what the human sees, and a send receipt nudged it toward the wrong
+place. Disproof would be the behavior persisting with both removed.
 
 Artifact: the hypothesis and its disproof condition, written before any edit.
 
@@ -71,14 +71,11 @@ beside the concept, and the cold read. Codex follows recipes; the description al
 Proof for this phase:
 
 ```sh
-bun test packages/agent-prompt apps/computer/src/harness
-bun run test:prompt-contract
+bun test packages/agent-prompt apps/runner/src/turn/instructions.test.ts
 ```
 
-Then review the change adversarially with both an Opus reviewer and Codex
-(`codex exec -m gpt-5.6-sol`, read-only) before measuring anything. Reviews on the first run of
-this process found 16 real defects across four changes; measuring an unreviewed change wastes the
-eval budget.
+Then get an independent review of the diff before measuring anything. Measuring an unreviewed
+change wastes the eval budget.
 
 Artifact: the diff, its cap change, and the review findings resolved.
 
@@ -94,9 +91,8 @@ Split the oracle in two:
 - **Grader scores quality.** Brevity caps, tail phrases, question counts, and the judge live in the
   grader (`scripts/eval/grade.mjs`, driven by the profiles), read from saved reports.
 
-Journals sync asynchronously. Any assertion read from the execution journal uses a bounded retry
-and asserts that at least one send was found; otherwise the gate passes vacuously on an empty
-journal.
+Journals sync asynchronously. An assertion read from the execution journal must also assert that
+at least one send was found; otherwise the gate passes vacuously on an empty journal.
 
 Artifact: scenario files and grader profiles that pass on the change and record the baseline.
 
