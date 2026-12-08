@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { planRulesDelivery } from '@haus/agent-prompt';
+import { formatMemoryBlock, formatRulesBlock, planRulesDelivery } from '@haus/agent-prompt';
 import { type RunnerSessionPolicy, taskWarmIdleMs } from '@haus/api';
 import { driveRoutes } from '../runner-drive-routes.ts';
 import {
@@ -18,129 +18,73 @@ import { readAgentSession, resolveTurnSession, writeAgentSession } from './sessi
 
 afterEach(drainCleanups);
 
-const hausRules = 'haus/AGENTS.md';
-const projectRules = 'projects/PROD/AGENTS.md';
-const agentRules = 'agents/blippy/AGENTS.md';
-const header = (path: string) =>
-    `The rules in ${path}, as they are now. Follow them. Haus puts them here whenever they changed since this session last saw them.`;
+const hausRules = { content: '# Haus\n- Answer in the Task.\n', path: 'haus/AGENTS.md' };
+const projectRules = {
+    content: '# product rules\n- Ship behind a flag.\n',
+    path: 'projects/PROD/AGENTS.md',
+};
+const agentRules = {
+    content: '- Post release notes in #product.\n',
+    path: 'agents/blippy/AGENTS.md',
+};
+const memory = '# Memory\n- R3 ships Friday.\n';
+
+const prompt = (...blocks: (string | null)[]) => [...blocks, 'Start.'].join('\n\n');
 
 test('a fresh session receives the Haus, home Project, and own rules, then its memory', async () => {
     const { server, turn } = await agentDrive({
-        'agents/blippy/MEMORY.md': '# Memory\n- R3 ships Friday.\n',
-        [agentRules]: '- Post release notes in #product.\n',
-        [hausRules]: '# Haus\n- Answer in the Task.\n',
-        [projectRules]: '# product rules\n- Ship behind a flag.\n',
+        'agents/blippy/MEMORY.md': memory,
+        [agentRules.path]: agentRules.content,
+        [hausRules.path]: hausRules.content,
+        [projectRules.path]: projectRules.content,
     });
 
     expect(await turn(false)).toBe(
-        [
-            '<haus-rules>',
-            header(hausRules),
-            '',
-            '# Haus',
-            '- Answer in the Task.',
-            '</haus-rules>',
-            '',
-            '<haus-rules>',
-            header(projectRules),
-            '',
-            '# product rules',
-            '- Ship behind a flag.',
-            '</haus-rules>',
-            '',
-            '<haus-rules>',
-            header(agentRules),
-            '',
-            '- Post release notes in #product.',
-            '</haus-rules>',
-            '',
-            '<haus-memory>',
-            'Your MEMORY.md, as it is now. Haus puts it here whenever it changed since this session last saw it.',
-            '',
-            '# Memory',
-            '- R3 ships Friday.',
-            '</haus-memory>',
-            '',
-            'Start.',
-        ].join('\n')
+        prompt(formatRulesBlock([hausRules, projectRules, agentRules]), formatMemoryBlock(memory))
     );
-    expect(
-        server.requests
-            .filter((request) => request.path.startsWith('/api/agent/artifacts/by-path'))
-            .map((request) => [request.path, request.authorization])
-            .toSorted()
-    ).toEqual([
-        [
-            '/api/agent/artifacts/by-path?path=agents%2Fblippy%2FAGENTS.md',
-            `Bearer ${runCredential}`,
-        ],
-        [
-            '/api/agent/artifacts/by-path?path=agents%2Fblippy%2FMEMORY.md',
-            `Bearer ${runCredential}`,
-        ],
-        ['/api/agent/artifacts/by-path?path=haus%2FAGENTS.md', `Bearer ${runCredential}`],
-        [
-            '/api/agent/artifacts/by-path?path=projects%2FPROD%2FAGENTS.md',
-            `Bearer ${runCredential}`,
-        ],
-    ]);
+    expect(drivePaths(server)).toEqual(
+        [agentRules.path, 'agents/blippy/MEMORY.md', hausRules.path, projectRules.path].toSorted()
+    );
 });
 
-test('a resumed session receives only the rules file that changed', async () => {
+test('a resumed session receives only the rules file that changed, and a deleted one once', async () => {
     const { files, turn } = await agentDrive({
-        [agentRules]: '- Post release notes in #product.\n',
-        [hausRules]: '# Haus\n- Answer in the Task.\n',
+        [agentRules.path]: agentRules.content,
+        [hausRules.path]: hausRules.content,
     });
     await turn(false);
-    files.set(agentRules, '- Post release notes in #releases.\n');
+    files.set(agentRules.path, '- Post release notes in #releases.\n');
 
     expect(await turn(true)).toBe(
-        [
-            '<haus-rules>',
-            header(agentRules),
-            '',
-            '- Post release notes in #releases.',
-            '</haus-rules>',
-            '',
-            'Start.',
-        ].join('\n')
+        prompt(
+            formatRulesBlock([{ ...agentRules, content: '- Post release notes in #releases.\n' }])
+        )
     );
     expect(await turn(true)).toBe('Start.');
-});
-
-test('a rules file deleted mid-session is announced once', async () => {
-    const { files, turn } = await agentDrive({
-        [agentRules]: '- Post release notes in #product.\n',
-    });
-    expect(await turn(false)).toStartWith(`<haus-rules>\n${header(agentRules)}\n`);
-    files.delete(agentRules);
-
+    files.delete(agentRules.path);
     expect(await turn(true)).toBe(
-        [
-            '<haus-rules>',
-            'agents/blippy/AGENTS.md was deleted, so its rules no longer apply.',
-            '</haus-rules>',
-            '',
-            'Start.',
-        ].join('\n')
+        prompt(formatRulesBlock([{ content: null, path: agentRules.path }]))
     );
     expect(await turn(true)).toBe('Start.');
 });
 
 test('a crew Task reads the Haus and Project rules and its Captain’s WORKER.md, and no memory', async () => {
-    const workerRules = 'agents/blippy/WORKER.md';
+    const workerRules = {
+        content: '- Open a draft pull request.\n',
+        path: 'agents/blippy/WORKER.md',
+    };
     const { server, turn } = await agentDrive(
         {
             'agents/blippy/MEMORY.md': '# Memory\n- Captain only.\n',
-            [agentRules]: '- Captain only.\n',
-            [hausRules]: '# Haus\n- Answer in the Task.\n',
-            [workerRules]: '- Open a draft pull request.\n',
+            [agentRules.path]: '- Captain only.\n',
+            [hausRules.path]: hausRules.content,
+            [workerRules.path]: workerRules.content,
         },
         {
             idleCompaction: false,
             kind: 'task',
             memoryPath: null,
-            rulePaths: [hausRules, projectRules, workerRules],
+            rulePaths: [hausRules.path, projectRules.path, workerRules.path],
             task: {
                 captainHandle: 'blippy',
                 driveFolders: ['agents/blippy/reports/k3mq7xta'],
@@ -153,31 +97,22 @@ test('a crew Task reads the Haus and Project rules and its Captain’s WORKER.md
         }
     );
 
-    expect(await turn(false)).toBe(
-        [
-            '<haus-rules>',
-            header(hausRules),
-            '',
-            '# Haus',
-            '- Answer in the Task.',
-            '</haus-rules>',
-            '',
-            '<haus-rules>',
-            header(workerRules),
-            '',
-            '- Open a draft pull request.',
-            '</haus-rules>',
-            '',
-            'Start.',
-        ].join('\n')
+    expect(await turn(false)).toBe(prompt(formatRulesBlock([hausRules, workerRules])));
+    expect(drivePaths(server)).toEqual(
+        [hausRules.path, workerRules.path, projectRules.path].toSorted()
     );
-    expect(
-        server.requests
-            .filter((request) => request.path.startsWith('/api/agent/artifacts/by-path'))
-            .map((request) => decodeURIComponent(request.path.split('path=')[1] ?? ''))
-            .toSorted()
-    ).toEqual([hausRules, workerRules, projectRules].toSorted());
 });
+
+function drivePaths(server: ServerStandIn) {
+    return server.requests
+        .filter((request) => request.path.startsWith('/api/agent/artifacts/by-path'))
+        .map((request) =>
+            request.authorization === `Bearer ${runCredential}`
+                ? decodeURIComponent(request.path.split('path=')[1] ?? '')
+                : `unauthorized ${request.path}`
+        )
+        .toSorted();
+}
 
 async function agentDrive(initial: Record<string, string>, session?: RunnerSessionPolicy) {
     const files = new Map(Object.entries(initial));
@@ -199,7 +134,7 @@ async function runnerTurn(server: ServerStandIn, agentDir: string, isResume: boo
         harness: 'claude-agent-sdk',
         modelId: 'claude-opus-4-5',
     });
-    const memory = planMemoryDelivery({
+    const memoryPlan = planMemoryDelivery({
         content: context.memory,
         isResume,
         receipt: session.deliveredMemoryDigest,
@@ -212,7 +147,7 @@ async function runnerTurn(server: ServerStandIn, agentDir: string, isResume: boo
     await writeAgentSession(
         agentDir,
         sessionAfterTurn({
-            memory,
+            memory: memoryPlan,
             nativeSessionId: 'native-1',
             outcome: 'completed',
             rules,
@@ -221,7 +156,7 @@ async function runnerTurn(server: ServerStandIn, agentDir: string, isResume: boo
         })
     );
     return composeTurnPrompt({
-        memoryBlock: memory.block,
+        memoryBlock: memoryPlan.block,
         rulesBlock: rules.block,
         skillNotice: context.skillNotice,
         turnContent: 'Start.',

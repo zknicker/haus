@@ -194,7 +194,6 @@ test('files a call as bookkeeping exactly when the turn trace mutes it', () => {
         reasoning: [],
         tools: executionBookkeepingCases.map((fixture, index) =>
             tool({
-                // The fixtures are plain JSON, which every journal input is.
                 input: fixture.input as ExecutionJournalTool['input'],
                 toolCallId: `call_${index}`,
                 toolName: fixture.toolName,

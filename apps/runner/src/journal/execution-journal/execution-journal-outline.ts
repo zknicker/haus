@@ -24,13 +24,6 @@ import { describeToolAction } from '../../thoughts/thought-action.ts';
 
 const maxDepth = 16;
 
-/**
- * The compact skeleton of one stored journal: each tool call and reasoning
- * block as a kind (a tool call also as the trace's call kind), a scrubbed
- * label, its place in the sub-agent tree, and its timing. Labels come from the same scrubbing that action thoughts use (ADR
- * 0036), so no tool input, output, report, or reasoning text leaves here.
- * Top-level steps are kept first when a run has more than the cap.
- */
 export function outlineExecutionJournal(document: ExecutionJournalDocument): AgentExecutionOutline {
     const tree = readTree(document.tools);
     const drafts = [
@@ -138,11 +131,6 @@ function toStep(draft: Draft, origin: number): AgentExecutionOutlineStep {
     };
 }
 
-/**
- * Harness upkeep such as compaction, or a settled or running call the shared
- * classifier calls Haus bookkeeping, the same verdict the App's turn trace
- * mutes. A failed or interrupted bookkeeping call stays a tool, as in the trace.
- */
 function isBookkeeping(
     tool: ExecutionJournalTool,
     classification: ComputerToolClassification
@@ -160,10 +148,6 @@ function isSyntheticTool(toolName: string): boolean {
     return Object.hasOwn(computerSyntheticHarnessToolFixtures, toolName);
 }
 
-/**
- * The journal records no runtime id, so a builtin's category comes from the
- * first runtime that names it; the runtimes agree on every shared name.
- */
 function classifyJournalTool(tool: ExecutionJournalTool): ComputerToolClassification {
     const synthetic =
         computerSyntheticHarnessToolFixtures[
@@ -186,11 +170,6 @@ function classifyJournalTool(tool: ExecutionJournalTool): ComputerToolClassifica
     return classifyShellCall(known ?? 'using_tool', tool.input);
 }
 
-/**
- * A shell call reads as its first command line, cut before any heredoc so a
- * message body or file content never rides the label; any other call reads as
- * its scrubbed action description, or its bare tool name.
- */
 function describeJournalTool(
     tool: ExecutionJournalTool,
     classification: ComputerToolClassification
@@ -233,7 +212,6 @@ function readTree(tools: readonly ExecutionJournalTool[]): Tree {
     return { failedChildren, parents };
 }
 
-/** Bounded, so a malformed parent cycle cannot spin. */
 function readDepth(toolCallId: string, tree: Tree): number {
     let depth = 0;
     let parentId = tree.parents.get(toolCallId);

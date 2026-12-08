@@ -4,10 +4,6 @@ import {
     type ExecutionJournalValue,
 } from '@haus/api';
 
-/**
- * Clips one string leaf to the journal's per-value ceiling. The suffix keeps the
- * reader honest about what was dropped instead of silently ending mid-output.
- */
 export function capJournalString(value: string): string {
     if (value.length <= EXECUTION_JOURNAL_VALUE_MAX_CHARS) {
         return value;
@@ -17,11 +13,6 @@ export function capJournalString(value: string): string {
     return `${kept}\n…[truncated ${String(dropped)} more characters]`;
 }
 
-/**
- * Projects an arbitrary runtime value into the journal's serializable shape,
- * capping every string leaf so a payload shape such as `{ stdout, stderr }`
- * survives with each field clipped rather than the whole value discarded.
- */
 export function journalValue(value: unknown, seen = new WeakSet<object>()): ExecutionJournalValue {
     if (value === null || typeof value === 'boolean') {
         return value;
@@ -80,7 +71,6 @@ export function isJournalDocument(
     );
 }
 
-/** Journals written before reasoning capture omit the field entirely. */
 function isReasoningList(value: unknown): boolean {
     if (value === undefined) {
         return true;

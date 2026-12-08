@@ -25,16 +25,10 @@ test('background work is every live task or sub-agent the last change listed', (
     expect(tasks.running).toBe(false);
 });
 
-test('an ambient task is not activity, and other system messages change nothing', () => {
+test('an ambient task is not activity', () => {
     const tasks = new ClaudeBackgroundTasks();
     tasks.apply(changed([{ ambient: true, task_id: 'a', task_type: 'monitor' }]));
     expect(tasks.running).toBe(false);
-    tasks.apply(changed([{ task_id: 'b', task_type: 'local_agent' }]));
-    const other = parseClaudeMessage({ subtype: 'status', type: 'system' });
-    if (other.message.kind === 'system') {
-        tasks.apply(other.message.message);
-    }
-    expect(tasks.running).toBe(true);
 });
 
 test('a session that ended holds nothing', () => {

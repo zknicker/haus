@@ -59,7 +59,6 @@ function fsError(code: string) {
     return Object.assign(new Error(`${code}: forced`), { code });
 }
 
-/** The runtime path is now a symlink resolving to the workspace file. */
 async function expectMoved(savedPath: string, workspaceFile: string, bytes: string) {
     expect((await lstat(savedPath)).isSymbolicLink()).toBe(true);
     expect(await readlink(savedPath)).toBe(workspaceFile);
@@ -67,7 +66,6 @@ async function expectMoved(savedPath: string, workspaceFile: string, bytes: stri
     expect(await readFile(savedPath, 'utf8')).toBe(bytes);
 }
 
-/** The image stayed a regular file at the runtime path and nothing is left in the workspace. */
 async function expectUnmoved(savedPath: string, workspaceDir: string, bytes = 'png-bytes') {
     expect((await lstat(savedPath)).isFile()).toBe(true);
     expect(await readFile(savedPath, 'utf8')).toBe(bytes);
@@ -87,7 +85,6 @@ describe('generated image workspace move', () => {
         const savedPath = await savedImage(
             join(root, 'home/.codex/generated_images/thread-1/exec-4df6.png')
         );
-        // codex-acp 1.12.0 rawOutput for a finished `imageGeneration` item.
         const output = await steps.settle(
             'image_gen',
             {
@@ -114,7 +111,6 @@ describe('generated image workspace move', () => {
             'second'
         );
 
-        // Grok Build 0.1 rawOutput for `image_gen` and `image_edit`.
         const generated = await steps.settle(
             'image_gen',
             { filename: '1.jpg', path: first, session_folder: 'images', type: 'ImageGen' },
@@ -285,7 +281,6 @@ describe('native image tools', () => {
         expect(describe('grok-build', 'reference_to_video', { prompt: 'Spin it' })).toBe(
             'make a video: Spin it'
         );
-        // Codex's call carries only its id; the prompt arrives with the result.
         expect(describe('codex', 'image_gen', { id: 'exec-1' })).toBe('generate an image');
     });
 });

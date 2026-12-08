@@ -18,7 +18,6 @@ export type { ComputerExecutionJournal, ExecutionJournalSink } from './execution
 const journalDirectory = 'execution-journal';
 const runIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/u;
 
-/** `upload` hears every durable write, starting with the log's `open` record. */
 export async function createComputerExecutionJournal(
     input: { agentRoot: string; now?: () => Date; runId: string },
     upload?: ExecutionJournalSink
@@ -49,10 +48,6 @@ export async function createComputerExecutionJournal(
     return new FileExecutionJournal(path, document, now, upload);
 }
 
-/**
- * Prefers the settled snapshot; a turn that is still running — or one a crash
- * left open — is reconstructed by replaying its append-only log.
- */
 export async function readComputerExecutionJournal(
     agentRoot: string,
     runId: string

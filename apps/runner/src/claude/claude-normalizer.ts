@@ -70,8 +70,15 @@ export class ClaudeNormalizer {
             case 'system':
                 events.push(...this.system(message.message));
                 break;
-            default:
+            case 'invalid':
+            case 'lifecycle':
+            case 'other':
+            case 'result':
                 break;
+            default: {
+                const unhandled: never = message;
+                throw new Error(`Unhandled Claude message ${JSON.stringify(unhandled)}.`);
+            }
         }
         const progress: TurnEvent = { nativeType: nativeType(parsed), type: 'progress' };
         return events.length > 0 ? events : [progress];
@@ -271,7 +278,9 @@ function nativeType(parsed: ParsedClaudeMessage) {
             return 'rate_limit_event';
         case 'result':
             return `result:${message.message.subtype}`;
-        default:
-            return 'unknown';
+        default: {
+            const unhandled: never = message;
+            throw new Error(`Unhandled Claude message ${JSON.stringify(unhandled)}.`);
+        }
     }
 }

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
+import { managedSkillChangeText } from '@haus/agent-prompt';
 import { driveRoutes } from '../runner-drive-routes.ts';
 import {
     drainCleanups,
@@ -14,8 +15,7 @@ afterEach(drainCleanups);
 
 const visualsRelease = 'a'.repeat(64);
 const chartsRelease = 'b'.repeat(64);
-const notice =
-    '[Haus skill update: these Haus skills were updated: charts, visuals.] Re-read each before you next use it, and rebuild any scripts, notes, memory, or recipes you derived from it. If that changed something you rely on, post one short note in #all saying what you updated; otherwise do not post.';
+const notice = managedSkillChangeText(['charts', 'visuals']);
 
 test('a skill update rides the next turn input once, after the turn content', async () => {
     const pending: Record<string, string> = { charts: chartsRelease, visuals: visualsRelease };

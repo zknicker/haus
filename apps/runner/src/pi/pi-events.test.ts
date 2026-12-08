@@ -1,16 +1,20 @@
 import { describe, expect, test } from 'bun:test';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ConversationView, RunFailure } from '@earendil-works/pi-durable';
 import { isExecutionBookkeeping } from '@haus/api';
+import { turnEventGrammar } from '../turn/turn-event-grammar.test-support.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { PiTurnEvents } from './pi-events.ts';
 import { PiRunFailedError, runFailureEvent } from './pi-failures.ts';
 import { HostedSearchLog } from './pi-hosted-search.ts';
 
-async function capturedViews() {
-    const text = await Bun.file(
-        join(import.meta.dir, 'fixtures', 'faux-provider-tool-turn.jsonl')
-    ).text();
+const fixtureNames = readdirSync(join(import.meta.dir, 'fixtures'))
+    .filter((file) => file.endsWith('.jsonl'))
+    .map((file) => file.slice(0, -'.jsonl'.length));
+
+async function capturedViews(name = 'faux-provider-tool-turn') {
+    const text = await Bun.file(join(import.meta.dir, 'fixtures', `${name}.jsonl`)).text();
     return text
         .trim()
         .split('\n')
@@ -48,6 +52,10 @@ function replay(views: readonly ConversationView[]) {
 const progress = { nativeType: 'pi.view', type: 'progress' } as const;
 
 describe('Pi turn events', () => {
+    test.each(fixtureNames)('the recorded %s views keep the event order rules', async (name) => {
+        expect(turnEventGrammar(replay(await capturedViews(name)).events, 'stream')).toEqual([]);
+    });
+
     test('a tool-using run captured from pi-durable 1.5.2 with the faux provider becomes TurnEvents', async () => {
         const { events, failures, usage } = replay(await capturedViews());
 

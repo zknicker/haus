@@ -2,15 +2,10 @@ import { constants } from 'node:fs';
 import { copyFile, link, lstat, mkdir, rename, symlink, unlink } from 'node:fs/promises';
 import { basename, extname, isAbsolute, join, relative } from 'node:path';
 
-/** The Agent workspace folder a native image tool's saved file is moved into. */
 export const generatedImagesDirectoryName = 'generated-images';
 
 export type NativeImageToolAction = 'edit' | 'generate' | 'video';
 
-/**
- * Runtime-native media tools by wire name. The Codex driver reports Codex's image
- * generation item as `image_gen`; Grok Build's builtins keep their own names.
- */
 export const nativeImageToolFixtures = {
     codex: { image_gen: 'generate' },
     'grok-build': {
@@ -30,7 +25,6 @@ export function nativeImageToolAction(
     return tools?.[toolName];
 }
 
-/** File operations the move uses; injectable so tests can force cross-device and failure paths. */
 export interface GeneratedImageFs {
     copyFile: typeof copyFile;
     link: typeof link;
@@ -43,17 +37,6 @@ export interface GeneratedImageFs {
 
 const nodeFs: GeneratedImageFs = { copyFile, link, lstat, mkdir, rename, symlink, unlink };
 
-/**
- * Native image tools save outside the Agent workspace: Codex under
- * `$CODEX_HOME/generated_images/<thread>/<call>.png`, Grok Build under
- * `~/.grok/sessions/<cwd>/<session>/images/<n>.jpg`, both inside the Agent's
- * isolated home. A finished generation or edit is moved into
- * `<workspace>/generated-images/` so the Agent and its humans find it where
- * they find everything else, and a symlink at the runtime's path keeps the
- * runtime's own references (Grok `image_edit` inputs, Codex `savedPath`)
- * working. The journal records the workspace path in place of the runtime's
- * payload (Codex inlines the whole PNG as base64).
- */
 export function createGeneratedImageSteps(input: {
     fs?: GeneratedImageFs;
     now?: () => Date;
@@ -64,7 +47,6 @@ export function createGeneratedImageSteps(input: {
     const fs = input.fs ?? nodeFs;
     const warn = input.warn ?? ((message: string) => console.warn(message));
     return {
-        /** The output to journal for a finished call; any other tool's passes through. */
         async settle(toolName: string, output: unknown, failed: boolean): Promise<unknown> {
             const action = nativeImageToolAction(input.runtimeId, toolName);
             if (!action || action === 'video' || failed || !isRecord(output)) {
@@ -90,12 +72,6 @@ export function createGeneratedImageSteps(input: {
     };
 }
 
-/**
- * Workspace-relative path `savedPath` was moved to, or `savedPath` itself when
- * it was not moved. The original is only ever replaced, atomically, by the
- * symlink once the workspace file exists, so every failure leaves the image at
- * the runtime path.
- */
 async function moveIntoWorkspace(input: {
     fs: GeneratedImageFs;
     now: Date;
@@ -127,7 +103,6 @@ async function moveIntoWorkspace(input: {
         const linkPath = `${savedPath}.haus-link-${process.pid}-${Date.now()}`;
         await fs.symlink(target, linkPath);
         pending = linkPath;
-        // Swap the symlink over the original in one step; the image is never absent.
         await fs.rename(linkPath, savedPath);
         return `${generatedImagesDirectoryName}/${fileName}`;
     } catch (error) {
@@ -142,12 +117,6 @@ async function moveIntoWorkspace(input: {
     }
 }
 
-/**
- * Puts `savedPath`'s bytes at a fresh workspace name. A hard link is an
- * exclusive same-filesystem rename (plain rename would overwrite a
- * same-second, same-name image; Grok numbers per session); across devices or
- * on filesystems without links, an exclusive copy stands in.
- */
 async function placeInWorkspace(
     fs: GeneratedImageFs,
     savedPath: string,
@@ -175,10 +144,6 @@ async function placeInWorkspace(
     }
 }
 
-/**
- * Drops the pending symlink and the workspace file after a failed swap so the
- * image stays in one place; returns a note for each leftover it could not remove.
- */
 async function removeLeftovers(
     fs: GeneratedImageFs,
     paths: readonly (string | null)[]
@@ -202,12 +167,10 @@ async function removeLeftovers(
 const maxNameAttempts = 20;
 const imageExtensions = new Set(['.gif', '.jpeg', '.jpg', '.png', '.webp']);
 
-/** Codex reports `savedPath`; Grok Build reports `path`. */
 function readSavedPath(output: Record<string, unknown>): string | null {
     return readText(output.savedPath) ?? readText(output.path);
 }
 
-/** `20261006-130501`, in UTC, so moved images sort by when they were made. */
 function formatStamp(date: Date): string {
     return date.toISOString().slice(0, 19).replace(/[-:]/gu, '').replace('T', '-');
 }

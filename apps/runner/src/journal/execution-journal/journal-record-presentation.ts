@@ -1,9 +1,3 @@
-/**
- * Shapes one journal record for upload, on the Computer, before it leaves:
- * Agent paths read relative to the workspace (`~` for home) so host usernames
- * and Server and Agent ids stay local, credentials are masked, and strings
- * PostgreSQL `jsonb` cannot hold (NUL, lone surrogates) are replaced.
- */
 import { readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -21,10 +15,6 @@ import { whenMissing } from './journal-upload-ledger.ts';
 
 export type JournalRecordPresenter = (record: JournalRecord) => ExecutionJournalUploadRecord[];
 
-/**
- * One Agent's presenter. Its known secrets are the Computer's own plus the
- * Agent's loopback token, so an echoed credential is masked exactly.
- */
 export async function createJournalRecordPresenter(input: {
     agentRoot: string;
     knownSecrets: readonly string[];
@@ -37,7 +27,6 @@ export async function createJournalRecordPresenter(input: {
     return presentJournalRecord((text) => wellFormed(relativize(redact(text))));
 }
 
-/** The record presenter for one string mapping; exported for tests. */
 export function presentJournalRecord(text: (value: string) => string): JournalRecordPresenter {
     const value = (input: ExecutionJournalValue | undefined) => mapValue(input, text);
     const label = (input: string) => clip(text(input), EXECUTION_JOURNAL_SUBAGENT_LABEL_MAX_CHARS);
@@ -100,7 +89,6 @@ export function presentJournalRecord(text: (value: string) => string): JournalRe
     };
 }
 
-/** A value whose secret-named fields lose their string values outright. */
 function mapValue(
     value: ExecutionJournalValue | undefined,
     text: (value: string) => string
@@ -124,18 +112,12 @@ function mapValue(
     return value;
 }
 
-/**
- * One absolute Agent directory and what a reader sees in its place: `bare` for the
- * directory itself, `prefix` before a path inside it. The workspace matches the
- * harness patch (`<workspace>`, and inner paths lose the prefix); home reads `~`.
- */
 interface PathAlias {
     readonly bare: string;
     readonly prefix: string;
     readonly root: string;
 }
 
-/** The workspace and home, each also under its resolved path (macOS `/private/var`). */
 async function agentPathAliases(agentRoot: string): Promise<PathAlias[]> {
     const directories: PathAlias[] = [
         { bare: '<workspace>', prefix: '', root: join(agentRoot, 'workspace') },
@@ -156,8 +138,6 @@ export function pathRelativizer(aliases: readonly PathAlias[]): (value: string) 
     const patterns = aliases.map(({ bare, prefix, root }) => ({
         bare,
         prefix,
-        // The root itself, or the root followed by a path separator; never a sibling
-        // such as `workspace-old`.
         pattern: new RegExp(`${escapeRegExp(root)}(/|(?![\\w.-]))`, 'gu'),
     }));
     return (value) =>
@@ -170,7 +150,6 @@ export function pathRelativizer(aliases: readonly PathAlias[]): (value: string) 
         );
 }
 
-/** PostgreSQL `jsonb` rejects NUL and unpaired surrogates. */
 function wellFormed(value: string): string {
     return value
         .replaceAll('\u0000', '')

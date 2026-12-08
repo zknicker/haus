@@ -106,5 +106,9 @@ test('a compaction whose journal cannot be written is still reported', async () 
         }
     );
     expect(sent.map((frame) => frame.type)).toEqual(['agent-idle-compaction']);
-    expect(lines.some((line) => line.includes('could not journal'))).toBe(true);
+    const { compactionId } = sent[0] as { compactionId: string };
+    expect(lines.map((line) => line.split(': ')[0])).toEqual([
+        `Runner could not journal ${compactionId} for agt_one`,
+        `Runner compacted agt_one while idle (${compactionId}, null to null tokens).`,
+    ]);
 });

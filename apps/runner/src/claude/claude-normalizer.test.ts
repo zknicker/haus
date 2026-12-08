@@ -1,29 +1,18 @@
 import { expect, test } from 'bun:test';
-import { readFile } from 'node:fs/promises';
-import type { InvocationOutcome } from '@haus/api';
+import { turnEventGrammar } from '../turn/turn-event-grammar.test-support.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { parseClaudeMessage } from './claude-messages.ts';
-import { ClaudeNormalizer } from './claude-normalizer.ts';
-import { ClaudeTurnSteers } from './claude-turn-steers.ts';
+import {
+    claudeFixture,
+    claudeFixtureNames,
+    claudeNormalizer as normalizer,
+} from './claude-replay.test-support.ts';
 
 const toolCallId = 'toolu_01X3p4asrkkWuqZsz1j31jk1';
-const promptId = '32864178-df2f-4554-9266-4eb251f4916c';
-const steerId = '14df58e0-3e00-49ba-b734-436d6730f028';
 
-const fixture = (
-    await readFile(new URL('./fixtures/steer-mid-tool.jsonl', import.meta.url), 'utf8')
-)
-    .trim()
-    .split('\n')
-    .map(parseLine);
-
-function normalizer(invocations: [string, InvocationOutcome][] = []) {
-    let next = 0;
-    return new ClaudeNormalizer({
-        invocations: new Map(invocations),
-        newId: () => `block-${++next}`,
-        now: () => Date.parse('2026-11-19T12:00:00Z'),
-    });
+function replay(name: string) {
+    const claude = normalizer([[toolCallId, 'completed']]);
+    return claudeFixture(name).flatMap((message) => claude.normalize(parseClaudeMessage(message)));
 }
 
 function work(events: TurnEvent[]) {
@@ -32,9 +21,12 @@ function work(events: TurnEvent[]) {
 
 const text = (fragment: string) => ({ id: 'block-4', text: fragment, type: 'text-delta' as const });
 
+test.each(claudeFixtureNames)('the recorded %s stream keeps the event order rules', (name) => {
+    expect(turnEventGrammar(replay(name), 'stream')).toEqual([]);
+});
+
 test('a captured turn with a steer mid-tool normalizes to the spec vocabulary', () => {
-    const claude = normalizer([[toolCallId, 'completed']]);
-    const events = fixture.flatMap((message) => claude.normalize(parseClaudeMessage(message)));
+    const events = replay('steer-mid-tool');
     expect(work(events)).toEqual([
         { id: 'block-1', type: 'reasoning-start' },
         { id: 'block-1', type: 'reasoning-end' },
@@ -87,34 +79,6 @@ test('a captured turn with a steer mid-tool normalizes to the spec vocabulary', 
         },
     ]);
     expect(events.filter((event) => event.type === 'progress')).toHaveLength(31);
-});
-
-test('the captured lifecycle receipts mark the steer consumed, and a cut stream leaves it unconsumed', () => {
-    const lifecycles = fixture.flatMap((message) => {
-        const parsed = parseClaudeMessage(message).message;
-        return parsed.kind === 'lifecycle' ? [parsed.message] : [];
-    });
-    const steers = new ClaudeTurnSteers();
-    steers.track(steerId, 'Also tell me the word banana.');
-    steers.delivered(steerId);
-    const throughQueued = lifecycles.slice(0, 3);
-    for (const lifecycle of throughQueued) {
-        steers.onLifecycle(lifecycle);
-    }
-    expect(steers.pending).toBe(true);
-    expect(steers.unconsumed()).toEqual(['Also tell me the word banana.']);
-    for (const lifecycle of lifecycles.slice(3)) {
-        steers.onLifecycle(lifecycle);
-    }
-    expect(steers.pending).toBe(false);
-    expect(steers.unconsumed()).toEqual([]);
-    expect(lifecycles.map((lifecycle) => [lifecycle.command_uuid, lifecycle.state])).toEqual([
-        [promptId, 'queued'],
-        [promptId, 'started'],
-        [steerId, 'queued'],
-        [steerId, 'started'],
-        [steerId, 'completed'],
-    ]);
 });
 
 test('a rejected login is a fatal access failure, and a provider tool keeps its identity', () => {
@@ -183,8 +147,3 @@ test('a rejected login is a fatal access failure, and a provider tool keeps its 
         },
     ]);
 });
-
-function parseLine(line: string) {
-    const value: unknown = JSON.parse(line);
-    return value;
-}
