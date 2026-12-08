@@ -63,7 +63,7 @@ test('Mark read clears a Channel row with its inline replies and leaves its Task
         serverId,
     });
     expect(await unreadOf(channelId)).toBeUndefined();
-    expect(await unreadOf(task.chatId)).toBeDefined();
+    expect((await unreadOf(task.chatId))?.chatId).toBe(task.chatId);
 
     // A newer message makes the Channel unread again.
     await peer.trpc.chat.send.mutate({

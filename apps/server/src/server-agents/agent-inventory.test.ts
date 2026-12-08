@@ -17,19 +17,19 @@ const inventory: ComputerInventory = {
 };
 
 test('validates effort against the selected model on its assigned Computer', () => {
-    expect(() => assertRuntimeModelReported(inventory, 'claude-code', 'opus', 'max')).not.toThrow();
+    expect(assertRuntimeModelReported(inventory, 'claude-code', 'opus', 'max')).toBeUndefined();
     expect(() => assertRuntimeModelReported(inventory, 'claude-code', 'haiku', 'max')).toThrow(
         'does not support reasoning effort'
     );
-    expect(() =>
+    expect(
         assertRuntimeModelReported(inventory, 'claude-code', 'haiku', 'default')
-    ).not.toThrow();
+    ).toBeUndefined();
 });
 
 test('old inventories permit only the original effort contract', () => {
-    expect(() =>
+    expect(
         assertRuntimeModelReported(inventory, 'claude-code', 'legacy', 'medium')
-    ).not.toThrow();
+    ).toBeUndefined();
     expect(() => assertRuntimeModelReported(inventory, 'claude-code', 'legacy', 'max')).toThrow(
         'does not support reasoning effort'
     );

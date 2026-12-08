@@ -74,8 +74,6 @@ test('completes OAuth on Server and persists discovered identity and tools', asy
     const callback = await approve(authorization);
     const state = callback.searchParams.get('state');
     const code = callback.searchParams.get('code');
-    expect(state).toBeTruthy();
-    expect(code).toBeTruthy();
 
     const app = Fastify();
     registerMcpOAuthCallback(app, relay);

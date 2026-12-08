@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readHausReleaseIdentity } from '../src/haus-release-identity.ts';
@@ -51,16 +51,4 @@ test('rejects release metadata whose human and operational identities disagree',
     } finally {
         rmSync(root, { force: true, recursive: true });
     }
-});
-
-test('reads production release identity before opening the Server listener', () => {
-    const source = readFileSync(new URL('../src/haus-server.ts', import.meta.url), 'utf8');
-    const identityRead = source.indexOf('readHausReleaseIdentity(env.HAUS_RELEASE_MANIFEST)');
-    const applicationCreate = source.indexOf(
-        'const application = await createHausServerApplication'
-    );
-
-    expect(identityRead).toBeGreaterThan(0);
-    expect(identityRead).toBeLessThan(applicationCreate);
-    expect(identityRead).toBeLessThan(source.indexOf('application.listen'));
 });

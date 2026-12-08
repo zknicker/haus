@@ -61,7 +61,7 @@ test('assigning a person an Issue pushes them, and assigning yourself does not',
         kind: 'issue_assignment',
         serverId,
     });
-    expect(pushIssuePayloadSchema.parse(pushes[0]?.payload)).toBeDefined();
+    expect(pushIssuePayloadSchema.parse(pushes[0]?.payload).aps.alert).toEqual({ body: 'Rotate the signing key', title: 'Ada assigned you OPS-1' });
 
     const own = await owner.trpc.issue.create.mutate({
         assignee: { kind: 'user', userId: ownerUserId },

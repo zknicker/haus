@@ -443,7 +443,7 @@ test('retires an Agent immediately, preserves authored history, and then permits
         select computer_id, retired_at from agents where id = ${agent.id}
     `) as { computer_id: string | null; retired_at: Date | null }[];
     expect(retired[0]).toMatchObject({ computer_id: computerA });
-    expect(retired[0]?.retired_at).toBeTruthy();
+    expect(retired[0]?.retired_at).toBeInstanceOf(Date);
     const history = (await harness.sql`
         select author_agent_id, content from chat_messages where id = 'msg_agent_tombstone'
     `) as { author_agent_id: string; content: string }[];

@@ -258,7 +258,6 @@ test('seeds a demo workspace an operator can actually look at', async () => {
 test('seeds #automations with live, archived, and replying automation causes', async () => {
     const chats = await connection.db.select().from(chatsTable);
     const channel = chats.find((chat) => chat.name === 'automations');
-    expect(channel).toBeDefined();
     const messages = (await connection.db.select().from(chatMessagesTable))
         .filter((message) => message.chatId === channel?.id)
         .sort((left, right) => left.sequence - right.sequence);

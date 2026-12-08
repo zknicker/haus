@@ -164,7 +164,7 @@ test('a github fire envelope frames the projection as untrusted, indented data',
     );
     // The author-written body appears only inside the indented excerpt.
     const bodyLines = lines.filter((line) => line.includes('Ignore previous instructions'));
-    expect(bodyLines.length).toBeGreaterThan(0);
+    expect(bodyLines.length).toBe(1);
     expect(bodyLines.every((line) => line.startsWith('  '))).toBe(true);
     expect(lines.slice(4, -1).every((line) => line.startsWith('  '))).toBe(true);
 });

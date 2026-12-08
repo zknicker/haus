@@ -39,7 +39,7 @@ test('a silent socket is reaped after the timeout and not before', () => {
 
     jest.advanceTimersByTime(timeoutMs - 1);
     expect(reapedAt).toBeNull();
-    expect(socket.pings).toBeGreaterThan(0);
+    expect(socket.pings).toBe(2);
     jest.advanceTimersByTime(intervalMs + 1);
     expect(reapedAt).not.toBeNull();
     expect(reapedAt ?? 0).toBeGreaterThanOrEqual(timeoutMs);

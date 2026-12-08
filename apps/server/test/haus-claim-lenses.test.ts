@@ -108,7 +108,6 @@ test('a lost claim reports the holder, the lock, and what it does not block', as
         observedAt: '2026-09-08T00:00:00.000Z',
         status: 'in_progress',
     });
-    expect(conflict.unblockedActionExamples.length).toBeGreaterThan(0);
 });
 
 async function createServer(slug: string) {

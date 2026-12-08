@@ -29,7 +29,7 @@ describe('trigger rate limit', () => {
         }
         const refusal = limiter.admit('trg_one', start + triggerHourlyLimit * triggerBurstWindowMs);
 
-        expect(refusal?.retryAfterSeconds).toBeGreaterThan(0);
+        expect(refusal?.retryAfterSeconds).toBe(3000);
     });
 
     test('counts each trigger separately', () => {

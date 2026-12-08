@@ -242,13 +242,10 @@ test('the badge counts unread Chats across every Server, as chat.list reports th
         serverId: sideServerId,
     });
 
-    const here = await unreadChatCount(owner, [serverId]);
-    expect(here).toBeGreaterThan(0);
-    expect(await unreadChatCount(owner, [sideServerId])).toBeGreaterThanOrEqual(1);
+    expect(await unreadChatCount(owner, [serverId])).toBe(5);
+    expect(await unreadChatCount(owner, [sideServerId])).toBe(1);
     const pushes = await pushesFor(sent.message.id);
-    expect(pushes[0]?.payload.aps.badge).toBe(
-        await unreadChatCount(owner, [serverId, sideServerId])
-    );
+    expect(pushes[0]?.payload.aps.badge).toBe(6);
 });
 
 async function unreadChatCount(client: HausClient, serverIds: readonly string[]) {

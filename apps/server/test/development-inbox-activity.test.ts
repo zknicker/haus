@@ -40,12 +40,12 @@ test('Unread reads the demo Chats with their last line', async () => {
         authorDisplayName: 'Blippy',
         content: 'Pushed the sidebar badge fix — PR is up for a look.',
     });
-    expect(all?.unreadCount).toBeGreaterThan(0);
+    expect(all?.unreadCount).toBe(8);
     expect(product?.lastMessage).toMatchObject({
         authorDisplayName: 'Blippy',
         content: expect.stringContaining('the migration check is the blocker'),
     });
-    expect(product?.unreadCount).toBeGreaterThan(0);
+    expect(product?.unreadCount).toBe(7);
     expect(
         dms.map((chat) => chat.lastMessage?.content).filter((content) => content !== undefined)
     ).toEqual(
@@ -78,7 +78,7 @@ test('Unread holds Tiny’s inline answer in the DM; the claim is on Claims', as
     const agentId = (handle: string) => agents.find((agent) => agent.handle === handle)?.id;
     const chats = await owner.trpc.chat.list.query({ serverId });
     const tiny = chats.find((chat) => chat.peerAgentId === agentId('tiny'));
-    expect(tiny?.unreadCount).toBeGreaterThan(0);
+    expect(tiny?.unreadCount).toBe(5);
     expect(tiny?.lastMessage?.content).toContain('The mini is two releases behind');
 
     const blippyId = agents.find((agent) => agent.handle === 'blippy')?.id;
@@ -170,7 +170,6 @@ test('a Server without the demo shape is left alone', async () => {
 test('UI gallery reads its sample messages', async () => {
     const chats = await owner.trpc.chat.list.query({ serverId });
     const gallery = chats.find((chat) => chat.name === 'ui-gallery');
-    expect(gallery).toBeDefined();
     const chatId = gallery?.id ?? '';
     const transcript = await owner.trpc.chat.messages.query({ serverId, chatId });
     expect(transcript.messages).toHaveLength(22);

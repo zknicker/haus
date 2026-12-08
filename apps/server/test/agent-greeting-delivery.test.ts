@@ -129,9 +129,8 @@ test('a sub-agent wake is never held behind a waiting greeting, which rides the 
     });
 
     const first = await wake();
-    expect(first?.subagentWake).toBeDefined();
+    expect(first?.subagentWake?.id).toBe(`subagent:${seed.agentId}:wake_1`);
     expect(first?.greets).toBeUndefined();
-    // Settling the wake dispatches the next run, which claims the waiting greeting.
     await settle(delivery, seed, first?.runId ?? '');
     const next = runner.starts().at(-1);
     expect(next).toMatchObject({ chatId: allChannelId, greets: true });

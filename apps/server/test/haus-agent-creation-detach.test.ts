@@ -47,7 +47,7 @@ test('deleting a legacy creation announcement detaches its link and preserves th
         agent: { agentId, handle: 'tether' },
     });
     const before = await fixture.readAgentRow(agentId);
-    expect(before?.creation_message_id).toBeTruthy();
+    expect(before?.creation_message_id).toBe(historical.id);
 
     const children = (await fixture.harness.sql`
         select id from chats

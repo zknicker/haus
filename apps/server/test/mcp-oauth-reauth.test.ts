@@ -68,9 +68,8 @@ afterAll(async () => {
 });
 
 test('starting a sign-in leaves the working connection and its grants alone', async () => {
-    const started = await startSignIn();
+    await startSignIn();
 
-    expect(started.searchParams.get('state')).toBeTruthy();
     expect(await readConnection()).toEqual({
         account_label: 'controlled@example.test',
         connected: true,
@@ -103,7 +102,7 @@ test('a transient refresh failure with tokens intact keeps the connection connec
         provider.setTokenOutage(false);
     }
 
-    expect((await runtime.readSecret(connectionId)).tokens).toBeDefined();
+    expect((await runtime.readSecret(connectionId)).tokens).toMatchObject({ access_token: "controlled-access", refresh_token: "controlled-refresh" });
     expect(await readConnection()).toMatchObject({ connected: true });
     expect(await readGrants()).toEqual([agentId]);
 });

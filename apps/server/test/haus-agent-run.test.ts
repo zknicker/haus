@@ -736,7 +736,6 @@ test('the ported Agent CLI read surface can read, search, and resolve visible me
     });
     expect(sent.status).toBe(200);
     const messageId = sent.body.message?.id;
-    expect(messageId).toBeTruthy();
 
     const history = await agentGet(minted.runnerToken, '/api/agent/history', {
         limit: '10',
@@ -1116,8 +1115,7 @@ test('runner claim access fails closed after its parent Channel is deleted', asy
     });
     const claimedRow = claimed.body.claims?.[0];
     const unassignedClaim = unassigned.body.claims?.[0];
-    expect(claimedRow).toBeTruthy();
-    expect(unassignedClaim).toBeTruthy();
+    expect([claimed.status, unassigned.status]).toEqual([200, 200]);
 
     await harness.sql`
         update chats set deleted_at = now(), deleted_by_user_id = ${ownerUserId}

@@ -104,8 +104,8 @@ test('one Owner leaving races a demotion of the other without emptying the Serve
         }),
     ]);
 
-    expect(attempts.filter((attempt) => attempt.status === 'fulfilled').length).toBeGreaterThan(0);
-    expect(await countOwners(server.serverId)).toBeGreaterThanOrEqual(1);
+    expect(attempts[0]?.status).toBe('fulfilled');
+    await expect(countOwners(server.serverId)).resolves.toBe(1);
 });
 
 test('many concurrent attempts on a sole Owner all fail', async () => {

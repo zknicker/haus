@@ -58,7 +58,6 @@ test('browser admission sets a Lax state cookie, mints a stable Haus session, an
     expect(startCookie).toContain('SameSite=Lax');
     expect(startCookie).toContain('Secure');
     const state = new URL(start.headers.get('location') ?? '').searchParams.get('state');
-    expect(state).toBeTruthy();
 
     const assertion = await issuer.mintAssertion({ email: humanEmail, subject: humanSubject });
     const complete = await fetch(new URL(`/auth/complete?state=${state}`, harness.url), {
@@ -128,7 +127,6 @@ test('native broker binds PKCE and state to one stored callback and consumes it 
     expect(authorization.searchParams.get('code_challenge')).toBe(nativeChallenge);
     expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');
     const serverState = authorization.searchParams.get('state');
-    expect(serverState).toBeTruthy();
 
     const wrongState = await fetch(
         new URL('/auth/callback?code=one-time-code&state=wrong-state', harness.url),

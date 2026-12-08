@@ -84,7 +84,6 @@ test('an Owner issues an invitation whose raw token is disclosed exactly once', 
     const listed = await owner.trpc.invitation.list.query({ serverId });
     const found = listed.find((invitation) => invitation.id === created.invitation.id);
 
-    expect(found).toBeDefined();
     expect(Object.keys(found ?? {}).sort()).toEqual([
         'createdAt',
         'email',

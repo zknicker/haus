@@ -43,8 +43,6 @@ test('Browser request serialization preserves Server parent on the Computer oper
         expect(spans).toHaveLength(2);
         const parent = spans.find((span) => !span.parentSpanContext);
         const child = spans.find((span) => span.parentSpanContext);
-        expect(parent).toBeDefined();
-        expect(child).toBeDefined();
         expect(child?.spanContext().traceId).toBe(parent?.spanContext().traceId);
         expect(child?.parentSpanContext?.spanId).toBe(parent?.spanContext().spanId);
         expect(child?.attributes['haus.request.id']).toBe(parent?.attributes['haus.request.id']);

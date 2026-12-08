@@ -46,7 +46,6 @@ test('a key round-trips its microsecond timestamp and id exactly', async () => {
 
     const [item] = (await page(seed, { before: null, limit: 20 })).items;
 
-    expect(item).toBeDefined();
     expect(item?.activityKey).toMatch(/^[A-Za-z0-9_-]+$/u);
     expect(decodeInboxActivityKey(item?.activityKey ?? '')).toEqual({
         createdAt: '2026-01-01T00:00:00.123456Z',

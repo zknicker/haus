@@ -39,7 +39,7 @@ test('a failed publish is logged with its topic and never throws to the writer',
         topic: 'test.failing',
     };
 
-    expect(() => publishRealtime([failing, null])).not.toThrow();
+    expect(publishRealtime([failing, null])).toBeUndefined();
     expect(logged).toHaveBeenCalledWith('[haus] realtime publish failed', {
         errorClass: 'TypeError',
         topic: 'test.failing',
@@ -50,7 +50,7 @@ test('announce logs a malformed post-commit event instead of failing the write',
     const logged = spyOn(console, 'error').mockImplementation(() => undefined);
     const topic = createTopic('test.announce', pingSchema);
 
-    expect(() => topic.announce({ chatId: 1 } as never)).not.toThrow();
+    expect(topic.announce({ chatId: 1 } as never)).toBeUndefined();
     expect(logged).toHaveBeenCalledWith(
         '[haus] realtime publish failed',
         expect.objectContaining({ topic: 'test.announce' })

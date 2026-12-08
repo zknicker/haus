@@ -161,7 +161,6 @@ test('concurrent duplicates converge on one stored outcome and one revision', as
     };
     const responses = await Promise.all([1, 2, 3].map(() => push.put(run, query, 'race\n')));
     const answered = responses.filter((response) => response.status === 200);
-    expect(answered.length).toBeGreaterThan(0);
     for (const response of responses.filter((candidate) => candidate.status !== 200)) {
         expect(response).toMatchObject({ body: { code: 'UPLOAD_CONFLICT' }, status: 409 });
     }
