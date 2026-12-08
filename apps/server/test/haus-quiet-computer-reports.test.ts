@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto';
 import { computerBootstrapProtocolVersion, computerProtocolVersion } from '@haus/api';
 import { computerUpdatedTopic } from '../src/realtime/topics.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { drainComputerFrames } from './computer-frame-drain.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { captureTopic, settleRealtime } from './realtime-capture.ts';
+import { captureTopic } from './realtime-capture.ts';
 
 let harness: HausServerHarness;
 let socket: WebSocket;
@@ -14,7 +15,6 @@ const computerId = 'cmp_quietreports0000';
 const agentId = 'agt_quietreports0000';
 const credential = 'quiet-computer-reports-credential-00';
 const updates = captureTopic(computerUpdatedTopic);
-let drains = 0;
 
 beforeAll(async () => {
     harness = await startHausServerHarness();
@@ -101,38 +101,8 @@ function announcedCount() {
     return announced().length;
 }
 
-async function drained() {
-    drains += 1;
-    const processId = `prc_quietdrain${String(drains).padStart(6, '0')}`;
-    const acknowledged = reply(socket, { processId, type: 'process-exit-ack' });
-    socket.send(
-        JSON.stringify({
-            agentId: 'agt_quietreportsnone',
-            cursor: 0,
-            exitCode: 0,
-            exitedAt: '2026-10-09T12:00:00.000Z',
-            processId,
-            sessionGeneration: 1,
-            startedAt: '2026-10-09T12:00:00.000Z',
-            tail: '',
-            type: 'process-exit',
-        })
-    );
-    await acknowledged;
-    await settleRealtime();
-}
-
-function reply(target: WebSocket, expected: Record<string, unknown>) {
-    return new Promise<void>((resolve) => {
-        const listener = (event: MessageEvent) => {
-            const frame = JSON.parse(String(event.data)) as Record<string, unknown>;
-            if (Object.entries(expected).every(([key, value]) => frame[key] === value)) {
-                target.removeEventListener('message', listener);
-                resolve();
-            }
-        };
-        target.addEventListener('message', listener);
-    });
+function drained() {
+    return drainComputerFrames(socket);
 }
 
 function stateReport(modelId: string, name: string) {

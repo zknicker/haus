@@ -248,23 +248,23 @@ test('a revoked Server subscription stops delivering to a removed human', async 
     await join(watcher, 'watcher@haus.test');
     const watcherUserId = await readUserId('user_return_watcher');
 
-    const failures: unknown[] = [];
+    const started = Promise.withResolvers<void>();
+    const failed = Promise.withResolvers<unknown>();
     const subscription = watcher.trpc.server.onUpdated.subscribe(
         { serverId },
-        { onError: (error) => failures.push(error) }
+        { onError: (error) => failed.resolve(error), onStarted: () => started.resolve() }
     );
 
-    await Bun.sleep(150);
+    await started.promise;
     await owner.trpc.member.remove.mutate({
         confirmation: slug,
         serverId,
         userId: watcherUserId,
     });
 
-    await Bun.sleep(400);
-    // The sentinel ends with the coded refusal instead of staying alive on its socket.
-    const refusal = { code: 'FORBIDDEN', hausRefusal: 'membership_lost' };
-    expect(failures[0]).toMatchObject({ data: refusal });
+    expect(await failed.promise).toMatchObject({
+        data: { code: 'FORBIDDEN', hausRefusal: 'membership_lost' },
+    });
 
     subscription.unsubscribe();
     watcher.close();

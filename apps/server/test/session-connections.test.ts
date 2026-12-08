@@ -3,65 +3,55 @@ import { type SessionConnection, SessionConnections } from '../src/identity/sess
 
 test('local sign-out closes tracked WebSocket and SSE connections for one Haus session', () => {
     const connections = new SessionConnections();
-    const closed = new Set<string>();
-    const websocket = fakeConnection('websocket', 'has_same_session', closed);
-    const sse = fakeConnection('sse', 'has_same_session', closed);
-    const otherSession = fakeConnection('other-session', 'has_other_session', closed);
+    const websocket = fakeConnection('has_same_session');
+    const sse = fakeConnection('has_same_session');
+    const otherSession = fakeConnection('has_other_session');
 
-    connections.track(websocket);
-    connections.track(sse);
-    connections.track(otherSession);
+    connections.track(websocket.connection);
+    connections.track(sse.connection);
+    connections.track(otherSession.connection);
+    connections.revoke('has_same_session');
     connections.revoke('has_same_session');
 
-    expect(closed).toEqual(new Set(['websocket', 'sse']));
-    connections.revoke('has_same_session');
-    expect(closed).toEqual(new Set(['websocket', 'sse']));
+    expect([websocket.closes, sse.closes, otherSession.closes]).toEqual([1, 1, 0]);
 });
 
 test('session expiry closes its connection as soon as access expires', async () => {
     const connections = new SessionConnections();
-    const closed = new Set<string>();
-    const connection = fakeConnection('sse', 'has_expiring_session', closed, Date.now() + 20);
+    const sse = fakeConnection('has_expiring_session', Date.now() + 20);
 
-    connections.track(connection);
-    await Bun.sleep(50);
+    connections.track(sse.connection);
+    await sse.closedAt;
 
-    expect(closed).toEqual(new Set(['sse']));
+    expect(sse.closes).toBe(1);
 });
 
 test('fresh admission renews only its session connections past the old access expiry', async () => {
     const connections = new SessionConnections();
-    const closed = new Set<string>();
     const startedAt = Date.now();
-    const voice = fakeConnection('voice', 'has_renewed_session', closed, startedAt + 80);
-    const other = fakeConnection('other', 'has_other_session', closed, startedAt + 80);
+    const voice = fakeConnection('has_renewed_session', startedAt + 80);
+    const other = fakeConnection('has_other_session', startedAt + 80);
 
-    connections.track(voice);
-    connections.track(other);
+    connections.track(voice.connection);
+    connections.track(other.connection);
     connections.renew('has_renewed_session', startedAt + 260);
-    await Bun.sleep(120);
 
-    expect(closed).toEqual(new Set(['other']));
-    await Bun.sleep(180);
-
-    expect(closed).toEqual(new Set(['other', 'voice']));
+    const [otherClosedAt, voiceClosedAt] = await Promise.all([other.closedAt, voice.closedAt]);
+    expect(otherClosedAt - startedAt).toBeGreaterThanOrEqual(79);
+    expect(voiceClosedAt - startedAt).toBeGreaterThanOrEqual(259);
 });
 
-function fakeConnection(
-    name: string,
-    sessionId: string,
-    closed: Set<string>,
-    expiresAt = Date.now() + 60_000
-): SessionConnection {
+function fakeConnection(sessionId: string, expiresAt = Date.now() + 60_000) {
     const listeners = new Set<() => void>();
-    let isClosed = false;
-    return {
+    const closed = Promise.withResolvers<number>();
+    const fake = { closedAt: closed.promise, closes: 0, connection: {} as SessionConnection };
+    fake.connection = {
         close() {
-            if (isClosed) {
+            fake.closes += 1;
+            if (fake.closes > 1) {
                 return;
             }
-            isClosed = true;
-            closed.add(name);
+            closed.resolve(Date.now());
             for (const listener of listeners) {
                 listener();
             }
@@ -74,4 +64,5 @@ function fakeConnection(
         },
         sessionId,
     };
+    return fake;
 }
