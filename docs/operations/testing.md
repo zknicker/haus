@@ -101,15 +101,24 @@ Server tests run against real PostgreSQL 16 from local binaries. Install Postgre
 `HAUS_POSTGRES_BIN` to its bin directory.
 
 `bun run --filter @haus/server test` runs `drizzle-kit check`, then `apps/server/scripts/run-tests.ts`.
-That script starts one cluster, migrates a template database once, and runs each test file in its
-own `bun test` process. Every file's databases are `CREATE DATABASE … TEMPLATE` copies, so no two
-files share rows. It runs every file even after a failure, then prints each failing file's output,
-the ten slowest files, and a total.
+That script starts one cluster and migrates a template database once. It then runs one
+`bun test --parallel=N --no-isolate --only-failures --timeout=30000` per group:
 
-- `HAUS_TEST_WORKERS` sets how many files run at once. The default is half the CPU count.
-- To run chosen files through the script: `bun scripts/run-tests.ts test/haus-claims.test.ts`
-  from `apps/server`.
-- `bun test test/<file>.test.ts` works alone too. Each test database then starts its own cluster.
+- Workers are reused across files, so a worker pays the Server import once, not once per file.
+- A file that needs a database still creates its own `CREATE DATABASE … TEMPLATE` copy, and one
+  that boots a Server harness boots its own, so no two files share rows.
+- The `private-network` group sets `HAUS_MCP_ALLOW_PRIVATE_NETWORKS=true` for the files listed in
+  `privateNetworkTestFiles`, which reach real `127.0.0.1` servers through the MCP fetch guard.
+  Every other file runs in the `server` group.
+
+It runs every file even after a failure, prints only failing output, then the ten slowest files
+from `node_modules/.cache/haus-server-test-timings` and a total.
+
+- `HAUS_TEST_WORKERS` sets the worker count. The default is half the CPU count.
+- To run chosen files through the script: `bun apps/server/scripts/run-tests.ts test/haus-claims.test.ts`.
+  Paths are relative to `apps/server`, and the script picks each file's group.
+- `bun test test/<file>.test.ts` works alone too. Each test database then starts its own cluster,
+  and a `private-network` file needs `HAUS_MCP_ALLOW_PRIVATE_NETWORKS=true` set by hand.
 
 `apps/server/test/postgres-cluster.ts` has three entry points:
 

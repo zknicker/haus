@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { BLOCKED_MESSAGE, safeFetch } from './safe-remote-fetch.ts';
 import { createTestCertificates, opensslAvailable } from './safe-remote-fetch-test-certificates.ts';
+import { BLOCKED_MESSAGE, safeFetch } from './safe-remote-fetch.ts';
 
 const describeIfOpenssl = opensslAvailable ? describe : describe.skip;
 const label = 'MCP and OAuth request';
@@ -83,23 +83,23 @@ describeIfOpenssl('safeFetch private network guard', () => {
         expect(origin.received).toEqual([]);
     });
 
-    test.each([
-        'https://internal.example.test/secrets',
-        'https://127.0.0.1/secrets',
-    ])('refuses a redirect from a public host to %s before the second hop', async (location) => {
-        const origin = startOrigin(location);
+    test.each(['https://internal.example.test/secrets', 'https://127.0.0.1/secrets'])(
+        'refuses a redirect from a public host to %s before the second hop',
+        async (location) => {
+            const origin = startOrigin(location);
 
-        await expect(
-            safeFetch(
-                'https://public.example.test/mcp',
-                origin.init,
-                label,
-                publicOnly({
-                    'internal.example.test': [privateAddress],
-                    'public.example.test': [publicAddress],
-                })
-            )
-        ).rejects.toThrow(`${label}: ${BLOCKED_MESSAGE}`);
-        expect(origin.received).toEqual(['public.example.test /mcp']);
-    });
+            await expect(
+                safeFetch(
+                    'https://public.example.test/mcp',
+                    origin.init,
+                    label,
+                    publicOnly({
+                        'internal.example.test': [privateAddress],
+                        'public.example.test': [publicAddress],
+                    })
+                )
+            ).rejects.toThrow(`${label}: ${BLOCKED_MESSAGE}`);
+            expect(origin.received).toEqual(['public.example.test /mcp']);
+        }
+    );
 });
