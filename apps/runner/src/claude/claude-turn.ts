@@ -108,8 +108,8 @@ export class ClaudeTurn implements TurnSink {
             if (!(error instanceof SteerReceiptTimeoutError)) {
                 this.steers.drop(uuid);
                 this.trySettle();
-                return refused(error);
             }
+            return refused(error);
         }
         this.steers.delivered(uuid);
         const delivered: SteerResult = { delivered: true };
