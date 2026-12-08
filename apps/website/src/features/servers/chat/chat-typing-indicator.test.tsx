@@ -81,7 +81,7 @@ test('the chat footer mounts the strip directly above the composer', () => {
     const strip = markup.indexOf('data-slot="chat-typing"');
     expect(strip).toBeGreaterThan(-1);
     expect(markup.indexOf('Juniper is typing')).toBeGreaterThan(strip);
-    expect(markup.indexOf('Message planning')).toBeGreaterThan(strip);
+    expect(markup.indexOf('>Message</div>')).toBeGreaterThan(strip);
 });
 
 test('an open inline reply stacks under the typing row instead of covering it', () => {
@@ -107,7 +107,7 @@ test('an open inline reply stacks under the typing row instead of covering it', 
     expect(stack).toBeGreaterThan(-1);
     expect(strip).toBeGreaterThan(stack);
     expect(reply).toBeGreaterThan(strip);
-    expect(markup.indexOf('Message planning')).toBeGreaterThan(reply);
+    expect(markup.indexOf('>Message</div>')).toBeGreaterThan(reply);
     expect(markup.indexOf('Juniper is typing')).toBeGreaterThan(strip);
     expect(markup.match(/absolute[^"]*bottom-full/g)).toHaveLength(1);
     // The stack floats over the transcript without an opaque band of its own;

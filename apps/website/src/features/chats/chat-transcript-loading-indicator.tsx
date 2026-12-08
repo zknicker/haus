@@ -1,5 +1,5 @@
-import { Spinner } from '@heroui/react';
 import * as React from 'react';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import { cn } from '../../lib/utils.ts';
 
 const loadingIndicatorDelayMs = 180;
@@ -35,7 +35,7 @@ export function ChatTranscriptLoadingIndicator({
                 className
             )}
         >
-            <Spinner color="current" size="sm" />
+            <LoadingMark aria-hidden />
         </output>
     );
 }

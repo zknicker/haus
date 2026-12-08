@@ -1,6 +1,15 @@
 import type { ComputerRuntimeId, ModelProvider } from '@haus/api';
+import {
+    ChatGptIcon,
+    ClaudeIcon,
+    Globe02Icon,
+    GoogleGeminiIcon,
+    GrokIcon,
+} from '@hugeicons-pro/core-stroke-rounded';
+import type { IconSvgElement } from '@hugeicons/react';
 import { ModelProviderLogo } from '../../../../components/badges/model-provider-logo.tsx';
 import { identityMarkRadius } from '../../../../components/ui/entity-avatar.tsx';
+import { Icon } from '../../../../components/ui/icon.tsx';
 import { getModelProviderConfig } from '../../../../lib/model-provider-config.ts';
 
 export type ModelAccountMarkId = ComputerRuntimeId | ModelProvider;
@@ -26,17 +35,19 @@ export function ModelAccountMark({ account }: { account: ModelAccountMarkId }) {
 }
 
 export function ModelAccountLogo({ account }: { account: ModelAccountMarkId }) {
-    const provider = getModelProviderConfig(providerConfigIds[account]);
-    return (
-        <ModelProviderLogo
-            className="size-4 bg-transparent"
-            color={provider.color}
-            fallbackIcon={provider.icon}
-            iconClassName="size-4"
-            logo={provider.logo}
-        />
-    );
+    return <Icon aria-hidden="true" className="shrink-0" icon={accountMarks[account]} size={16} />;
 }
+
+const accountMarks: Record<ModelAccountMarkId, IconSvgElement> = {
+    chatgpt: ChatGptIcon,
+    'claude-code': ClaudeIcon,
+    claude: ClaudeIcon,
+    codex: ChatGptIcon,
+    gemini: GoogleGeminiIcon,
+    'grok-build': GrokIcon,
+    openrouter: Globe02Icon,
+    xai: GrokIcon,
+};
 
 const providerConfigIds: Record<ModelAccountMarkId, string> = {
     chatgpt: 'openai',

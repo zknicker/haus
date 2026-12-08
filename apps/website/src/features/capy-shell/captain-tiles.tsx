@@ -3,6 +3,7 @@ import { Badge } from '@heroui/react';
 import * as React from 'react';
 import { Link } from 'react-aria-components';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import { showCaptainPanel } from '../../hooks/agents/use-open-captain.ts';
 import { useSetAgentPinned, useUnpinnedAgentIds } from '../../hooks/members/use-agent-pins.ts';
 import { useCaptainFolders } from '../../hooks/members/use-captain-folders.ts';
@@ -168,7 +169,7 @@ export const CaptainTileLink = React.memo(function CaptainTileLink({
                     <Badge.Anchor style={{ height: tileAvatarSize, width: tileAvatarSize }}>
                         <EntityAvatar name={tile.name} size={tileAvatarSize} src={tile.avatarUrl} />
                         {tile.unreadCount > 0 ? (
-                            <Badge className="tabular-nums" color="accent" size="sm">
+                            <Badge className="tabular-nums" color="accent" size="md">
                                 {tile.unreadCount > 99 ? '99+' : tile.unreadCount}
                             </Badge>
                         ) : null}
@@ -178,7 +179,11 @@ export const CaptainTileLink = React.memo(function CaptainTileLink({
                                 data-agent-status={tile.presence}
                                 placement="bottom-right"
                                 size="sm"
-                            />
+                            >
+                                {tile.presence === 'working' ? (
+                                    <LoadingMark aria-label="Working" />
+                                ) : null}
+                            </Badge>
                         ) : null}
                     </Badge.Anchor>
                     <span aria-hidden="true" className="captain-tile__name">
@@ -199,5 +204,5 @@ const presenceLabels = {
 const presenceBadgeColors = {
     error: 'danger',
     paused: 'default',
-    working: 'warning',
+    working: 'default',
 } as const satisfies Record<CaptainPresence, string>;

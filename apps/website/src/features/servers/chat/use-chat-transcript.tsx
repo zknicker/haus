@@ -36,6 +36,7 @@ export function useChatTranscript({
     agentMessages = 'bubble',
     agentNames,
     chatId,
+    messageActions = 'full',
     messages,
     onOpenArtifact,
     onOpenInlineReply,
@@ -66,7 +67,7 @@ export function useChatTranscript({
         },
         [reaction.mutate, serverId, viewerUserId]
     );
-    const onToggleReaction = viewerUserId ? toggleReaction : undefined;
+    const onToggleReaction = viewerUserId && messageActions === 'full' ? toggleReaction : undefined;
     // The skeleton changes only when ids, layout facts, or attached work do;
     // each row reads its own entity (`useEntityTranscriptEntry`).
     // A picked option already shows on its Decision, so its reply message stays out of the transcript.
@@ -195,6 +196,7 @@ export function useChatTranscript({
                 },
                 repliedRunIds: new Set<string>(),
                 resolveActorProfile,
+                turnActions: messageActions === 'full',
                 viewerUserId,
             }) satisfies TranscriptRenderContextValue,
         [
@@ -204,6 +206,7 @@ export function useChatTranscript({
             chatsById,
             handleSelectInlineReply,
             humans,
+            messageActions,
             onOpenInlineReply,
             onOpenArtifact,
             onReferenceActivate,

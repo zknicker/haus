@@ -1,6 +1,7 @@
-import { Button, Spinner } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { useParams } from 'react-router-dom';
 import { ActivationShell, ActivationStep } from '../../components/activation/activation-shell.tsx';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import {
     useAcceptInvitation,
     useInvitationPreview,
@@ -28,7 +29,7 @@ export function AcceptInvitationPage() {
     if (!preview.data) {
         return (
             <ActivationShell>
-                <Spinner aria-label="Checking your invitation" size="sm" />
+                <LoadingMark aria-label="Checking your invitation" color="accent" />
             </ActivationShell>
         );
     }

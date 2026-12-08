@@ -1,7 +1,8 @@
-import { Button, Spinner } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { Fragment, type ReactNode, useState } from 'react';
 import { ActivationLoading } from '../../components/activation/activation-loading.tsx';
 import { ActivationShell, ActivationStep } from '../../components/activation/activation-shell.tsx';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import type { AppAuthSnapshot } from '../../lib/app-auth-session.ts';
 import { useAppAuth } from '../../lib/app-auth.tsx';
 import { getDesktopBridge, isElectronDesktopApp } from '../../lib/desktop-bridge.ts';
@@ -85,7 +86,7 @@ export function SignInGateFrame({
                     (signIn ? (
                         <GoogleSignIn />
                     ) : (
-                        <Spinner aria-label="Opening your session" size="sm" />
+                        <LoadingMark aria-label="Opening your session" color="accent" />
                     ))
                 }
                 title="Welcome to Haus"

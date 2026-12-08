@@ -40,6 +40,7 @@ export function TaskPlace({ children, shortId }: { children?: React.ReactNode; s
                         task.data.agentId
                             ? {
                                   activeRunId: task.data.activeRunId,
+                                  computerId: task.data.computerId,
                                   id: task.data.agentId,
                                   model: task.data.model,
                               }

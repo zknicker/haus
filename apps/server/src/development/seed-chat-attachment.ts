@@ -112,15 +112,16 @@ export async function ensureDevelopmentChatAttachment(
         return nextAttachmentId;
     });
 
-    await ensureAttachmentBytes(root, serverId, attachmentId, bytes, sha256);
+    await ensureAttachmentBytes(root, serverId, attachmentId, bytes, sha256, stagingKey);
 }
 
-async function ensureAttachmentBytes(
+export async function ensureAttachmentBytes(
     root: AttachmentRoot,
     serverId: string,
     attachmentId: string,
     bytes: Uint8Array,
-    expectedSha256: string
+    expectedSha256: string,
+    staging: string
 ) {
     const existing = await readAttachmentBytes(root, serverId, attachmentId);
     if (existing) {
@@ -130,19 +131,19 @@ async function ensureAttachmentBytes(
         return;
     }
 
-    await root.discardStagingFile(serverId, stagingKey);
-    const staged = await root.createStagingFile(serverId, stagingKey);
+    await root.discardStagingFile(serverId, staging);
+    const staged = await root.createStagingFile(serverId, staging);
     let finalized = false;
     try {
         await staged.writeFile(bytes);
         await staged.sync();
         await staged.close();
-        await root.finalize(serverId, attachmentId, stagingKey);
+        await root.finalize(serverId, attachmentId, staging);
         finalized = true;
     } finally {
         await staged.close().catch(() => undefined);
         if (!finalized) {
-            await root.discardStagingFile(serverId, stagingKey).catch(() => undefined);
+            await root.discardStagingFile(serverId, staging).catch(() => undefined);
         }
     }
 }
@@ -163,6 +164,6 @@ async function readAttachmentBytes(root: AttachmentRoot, serverId: string, attac
     }
 }
 
-function digest(bytes: Uint8Array) {
+export function digest(bytes: Uint8Array) {
     return createHash('sha256').update(bytes).digest('hex');
 }

@@ -108,3 +108,18 @@ test('task.get reads the Task Chat and its origin', async () => {
         unreadCount: 0,
     });
 });
+
+test('a Task reads its chat’s last activity, which a message in that chat moves', async () => {
+    const listed = async () =>
+        (await owner.trpc.task.listActive.query({ serverId })).find((task) => task.id === first.id);
+    const before = (await listed())?.lastActivityAt ?? null;
+    await owner.trpc.chat.send.mutate({
+        chatId: first.chatId,
+        content: 'Key rotated',
+        nonce: 'task-chat-activity',
+        serverId,
+    });
+    const after = (await listed())?.lastActivityAt ?? null;
+    expect(after).not.toBeNull();
+    expect(Date.parse(after ?? '')).toBeGreaterThan(Date.parse(before ?? '1970-01-01'));
+});

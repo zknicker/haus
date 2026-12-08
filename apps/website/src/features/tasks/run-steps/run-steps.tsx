@@ -1,87 +1,78 @@
-import { ChainOfThought, ChatLoader } from '@heroui-pro/react';
-import { Spinner } from '@heroui/react';
-import { CancelCircleIcon, StopCircleIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { ChainOfThought, Reasoning, TextShimmer } from '@heroui-pro/react';
 import { Icon } from '../../../components/ui/icon.tsx';
+import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
 import { cn } from '../../../lib/utils.ts';
 import { RunStepItem } from './run-step-item.tsx';
+import { reasoningStatus, stepChainStatus, stepIcon } from './run-step-mark.ts';
 import type { RunStep } from './run-steps-model.ts';
-import { describeWork, type WorkLine, type WorkSummary } from './work-summary.ts';
+import { describeWork, readWorkText, type WorkSummary } from './work-summary.ts';
 
 export function RunSteps({
-    activeKey = null,
     expanded,
     onExpandedChange,
+    revealKey = null,
     steps,
     summary,
 }: {
-    activeKey?: string | null;
     expanded: boolean;
     onExpandedChange: (expanded: boolean) => void;
+    revealKey?: string | null;
     steps: readonly RunStep[] | null;
     summary: WorkSummary;
 }) {
     const running = summary.phase === 'running';
-    const frame = cn('min-w-0', expanded ? 'w-full max-w-(--chat-card-width)' : 'w-fit max-w-full');
+    const frame = cn(
+        'run-steps min-w-0',
+        expanded ? 'w-full max-w-(--chat-card-width)' : 'w-fit max-w-full'
+    );
     const line = describeWork(summary);
     if (summary.workCount === 0 && !running) {
         return (
             <div className={frame} data-run-phase={summary.phase}>
-                <p className="text-muted flex min-w-0 items-center gap-2 text-sm">
-                    <WorkRow line={line} summary={summary} />
-                </p>
+                <p className="text-muted min-w-0 truncate tabular-nums">{readWorkText(line)}</p>
             </div>
         );
     }
     return (
         <div className={frame} data-run-phase={summary.phase}>
-            <ChainOfThought
+            <Reasoning
+                autoExpand={false}
+                duration={line.duration ?? undefined}
                 isExpanded={expanded}
-                isStreaming={running}
                 onExpandedChange={onExpandedChange}
+                status={reasoningStatus(summary.phase)}
             >
-                <ChainOfThought.Trigger>
-                    <WorkRow line={line} summary={summary} />
-                </ChainOfThought.Trigger>
-                <ChainOfThought.Content>
+                <Reasoning.Trigger>
+                    <Reasoning.Label className="tabular-nums">
+                        {running ? <TextShimmer>{line.lead}</TextShimmer> : line.lead}
+                        {line.duration ? (
+                            <>
+                                {' '}
+                                <Reasoning.Duration />
+                            </>
+                        ) : null}
+                        {line.counts ? ` · ${line.counts}` : null}
+                    </Reasoning.Label>
+                    <Reasoning.Indicator />
+                </Reasoning.Trigger>
+                <Reasoning.Content>
                     {steps ? (
-                        <ChainOfThought.Steps>
+                        <ChainOfThought>
                             {steps.map((step) => (
-                                <ChainOfThought.Step key={step.key}>
-                                    <RunStepItem isActive={step.key === activeKey} step={step} />
+                                <ChainOfThought.Step
+                                    indicator={<Icon icon={stepIcon(step)} />}
+                                    key={step.key}
+                                    status={stepChainStatus(step, summary.phase)}
+                                >
+                                    <RunStepItem revealed={step.key === revealKey} step={step} />
                                 </ChainOfThought.Step>
                             ))}
-                        </ChainOfThought.Steps>
+                        </ChainOfThought>
                     ) : (
-                        <ChatLoader.Dots label="Loading steps" size="sm" />
+                        <LoadingMark aria-label="Loading steps" />
                     )}
-                </ChainOfThought.Content>
-            </ChainOfThought>
+                </Reasoning.Content>
+            </Reasoning>
         </div>
-    );
-}
-
-function WorkRow({ line, summary }: { line: WorkLine; summary: WorkSummary }) {
-    const rest = line.failed ? line.text.slice('Failed'.length) : line.text;
-    return (
-        <>
-            {summary.phase === 'running' ? (
-                <Spinner aria-hidden="true" color="current" size="sm" />
-            ) : null}
-            {line.failed ? (
-                <Icon className="text-danger size-3.5 shrink-0" icon={CancelCircleIcon} />
-            ) : null}
-            {summary.phase === 'interrupted' ? (
-                <Icon className="size-3.5 shrink-0" icon={StopCircleIcon} />
-            ) : null}
-            <span className="min-w-0 truncate tabular-nums">
-                {line.failed ? <span className="text-danger">Failed</span> : null}
-                {rest}
-                {line.note ? (
-                    <span className={line.noteTone === 'danger' ? 'text-danger' : 'text-muted'}>
-                        {` · ${line.note}`}
-                    </span>
-                ) : null}
-            </span>
-        </>
     );
 }

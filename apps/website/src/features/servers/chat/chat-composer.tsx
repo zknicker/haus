@@ -237,7 +237,7 @@ export function ServerChatComposer({
                                 key={draftKey}
                                 mentions={mentions}
                                 name="chat-message"
-                                placeholder={resolveChatComposerPlaceholder(chatName, placeholder)}
+                                placeholder={resolveChatComposerPlaceholder(placeholder)}
                             />
                         </div>
                     </PromptInput.Content>

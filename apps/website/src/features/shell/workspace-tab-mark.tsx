@@ -1,4 +1,3 @@
-import { Spinner } from '@heroui/react';
 import {
     File01Icon,
     Folder01Icon,
@@ -11,6 +10,7 @@ import * as React from 'react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import type { BrowserTab } from '../../lib/desktop-browser.ts';
 import { getSectionTabIcon } from './route-tab-presentation.tsx';
 import type { TabMark } from './tab-identity.ts';
@@ -56,7 +56,7 @@ function BrowserTabMark({ tab }: { tab: Pick<BrowserTab, 'faviconUrl' | 'loading
     const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
     let mark: React.ReactNode;
     if (tab.loading) {
-        mark = <Spinner aria-hidden="true" color="current" size="sm" />;
+        mark = <LoadingMark aria-hidden />;
     } else if (tab.faviconUrl && tab.faviconUrl !== failedUrl) {
         const url = tab.faviconUrl;
         mark = (

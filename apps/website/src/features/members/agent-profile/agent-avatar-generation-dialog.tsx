@@ -1,7 +1,8 @@
 import { avatarGenerationConceptMaxLength } from '@haus/api/avatar-generation';
-import { Button, Form, InputGroup, Modal, Spinner, TextField, Tooltip } from '@heroui/react';
+import { Button, Form, InputGroup, Modal, TextField, Tooltip } from '@heroui/react';
 import { AiMagicIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
+import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
 import {
     type AvatarGenerationSession,
     isGenerating,
@@ -96,7 +97,7 @@ export function AvatarGenerationDialog({
                                     </span>
                                     {isPending ? (
                                         <span className="col-start-1 row-start-1 flex">
-                                            <Spinner color="current" size="sm" />
+                                            <LoadingMark aria-hidden />
                                         </span>
                                     ) : null}
                                 </span>
@@ -157,7 +158,7 @@ export function AvatarConceptBar({
                             >
                                 {({ isPending }) =>
                                     isPending ? (
-                                        <Spinner color="current" size="sm" />
+                                        <LoadingMark aria-hidden />
                                     ) : (
                                         <Icon className="size-4" icon={AiMagicIcon} />
                                     )

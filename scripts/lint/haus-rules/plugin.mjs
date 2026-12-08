@@ -4,6 +4,7 @@ import { herouiCompoundChildren } from './heroui-compound-children.mjs';
 import { herouiDialogForm } from './heroui-dialog-form.mjs';
 import { herouiSpacingOverride } from './heroui-spacing-override.mjs';
 import { hugeiconsProOnly } from './hugeicons-pro-only.mjs';
+import { loadingMarkOnly } from './loading-mark-only.mjs';
 import { runnerBoundary } from './runner-boundary.mjs';
 import { updateRequiredCode } from './update-required-code.mjs';
 
@@ -17,6 +18,7 @@ export default {
         'heroui-dialog-form': herouiDialogForm,
         'heroui-spacing-override': herouiSpacingOverride,
         'hugeicons-pro-only': hugeiconsProOnly,
+        'loading-mark-only': loadingMarkOnly,
         'runner-boundary': runnerBoundary,
         'update-required-code': updateRequiredCode,
     },

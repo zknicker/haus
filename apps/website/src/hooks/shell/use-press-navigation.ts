@@ -56,7 +56,10 @@ export function bindPressNavigation(
     const handlePointerDown = (event: Event) => {
         pressed.current = false;
         const target = latest.current.href;
-        if (!(target && isPlainPrimaryPress(event as PointerEvent))) {
+        if (
+            !(target && isPlainPrimaryPress(event as PointerEvent)) ||
+            startsOnNestedButton(event, element)
+        ) {
             return;
         }
         pressed.current = true;
@@ -93,6 +96,12 @@ export type PressGesture = Pick<
     | 'pointerType'
     | 'shiftKey'
 >;
+
+/** A press on a button inside the row (a hover action) belongs to that button. */
+function startsOnNestedButton(event: Event, element: object) {
+    const button = (event.target as Partial<Element> | null)?.closest?.('button');
+    return Boolean(button) && button !== element;
+}
 
 /** Only an unmodified primary mouse press navigates early; touch keeps scrolling first. */
 export function isPlainPrimaryPress(event: PressGesture): boolean {

@@ -51,6 +51,8 @@ export interface TranscriptRenderContextValue {
      * surface has no reaction support; all reaction UI hides with it.
      */
     onToggleReaction?: (input: { emoji: string; messageId: string; remove: boolean }) => void;
+    /** `false` hides each turn's hover action pill and its time. */
+    turnActions?: boolean;
     /**
      * Agent avatars open the Agent's profile on click (ADR 0038). The surface
      * hands one stable opener down, so avatars never read the router: a

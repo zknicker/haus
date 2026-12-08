@@ -1,7 +1,8 @@
-import { Button, InputOTP, REGEXP_ONLY_DIGITS_AND_CHARS, Spinner } from '@heroui/react';
+import { Button, InputOTP, REGEXP_ONLY_DIGITS_AND_CHARS } from '@heroui/react';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ActivationShell, ActivationStep } from '../../components/activation/activation-shell.tsx';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { loginDescription, loginTitle } from './computer-login-copy.tsx';
 
@@ -184,7 +185,7 @@ function LoginActions({
         );
     }
     if (status === 'approved') {
-        return <Spinner aria-label="Finishing device login" size="sm" />;
+        return <LoadingMark aria-label="Finishing device login" color="accent" />;
     }
     if (status !== 'pending') {
         return null;

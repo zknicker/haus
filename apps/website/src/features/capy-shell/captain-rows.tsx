@@ -1,8 +1,8 @@
 import { Sidebar } from '@heroui-pro/react';
 import { mergeRefs } from '@react-aria/utils';
 import * as React from 'react';
-import { UnreadDot } from '../../components/chats/unread-dot.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import { showCaptainPanel } from '../../hooks/agents/use-open-captain.ts';
 import { usePreloadAgentRecord } from '../../hooks/members/use-preload-agent-profile.ts';
 import { usePreloadChat } from '../../hooks/servers/use-preload-chat.ts';
@@ -77,11 +77,15 @@ export const CaptainNavigationRow = React.memo(function CaptainNavigationRow({
                 </Sidebar.MenuIcon>
                 <Sidebar.MenuItemContent>
                     <Sidebar.MenuLabel
-                        className={cn(tile.unreadCount > 0 && 'text-foreground font-medium')}
+                        className={cn(tile.unreadCount > 0 && 'text-foreground font-semibold')}
                     >
                         {tile.name}
                     </Sidebar.MenuLabel>
-                    <UnreadDot count={tile.unreadCount} />
+                    {tile.presence === 'working' ? (
+                        <Sidebar.MenuChip>
+                            <LoadingMark aria-label="Working" />
+                        </Sidebar.MenuChip>
+                    ) : null}
                 </Sidebar.MenuItemContent>
             </DmNavigationContextMenu>
         </Sidebar.MenuItem>

@@ -97,6 +97,7 @@ function task(id: string, overrides: Partial<Task> = {}): Task {
         description: '',
         followed: false,
         id,
+        lastActivityAt: null,
         model: null,
         origin: { chatId: 'cht_ops', messageId: 'msg_origin' },
         projectId: 'cht_ops',

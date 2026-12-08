@@ -55,7 +55,8 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
     badge and a presence dot (working, needs attention, paused), and resting the pointer on a tile for 400ms opens
     the Agent hover card past the sidebar's trailing edge, level with the tile
     (`captain-tile-hover-card.tsx`); it stays open while the pointer crosses into it; its accessible name adds the presence and unread count. Unpinned Captains
-    follow as compact rows: a 24px avatar filling the row's mark box, the name, and an unread dot, with no age beside them.
+    follow as compact rows: a 24px avatar filling the row's mark box, the name, and the working
+    spinner while the Captain works, with no age beside them.
     Right-clicking a tile or row offers Pin or Unpin, applied optimistically.
   - Captain folders, as in Capy, are each person's own and synced (`captainFolder.*`; see
     [Agents → Captain Folders](../api/agents.md#captain-folders)). Pinned Captains stay tiles
@@ -74,16 +75,29 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
     Attachments on desktop), and People rows carry the same menu.
   - #all is the team room (ADR 0059): pinned as the first row under Projects, outside the
     drag order, never a Project, and never a choice in Home's Project picker.
-  - A Project row is its mark, its name and an unread dot. Projects
+  - A Project row is its mark, its name and its last activity (the chat's `lastActivityAt`). An
+    unread Project's name is semibold; no dot marks it. Projects
     reorder by drag or from the keyboard (Space picks a row up, the arrows move it, Space drops),
     through the old sidebar's `SortableChannelList` and its stored order.
-  - A Task row is one line: the state disc, the title and an unread dot. Active Tasks sort
-    newest first; nothing moves a row ahead of that (ADR 0066).
+  - A Task row leads with its progress disc, or the working spinner while it works, in the same
+    24px mark box as a Project's icon, so the two sections' titles start on one edge. It ends in
+    its last activity: the Task's `lastActivityAt`, when its chat last had a message. An unread
+    Task's title is semibold. Active Tasks sort newest first; nothing moves a row ahead of that
+    (ADR 0066).
+  - Last activity is compact and muted, as in Capy ("16m", "1w"); a row with none shows
+    nothing, and no trailing column is reserved. A long name fades out at its end instead of
+    ending in an ellipsis.
+  - Hovering a Project or Task row, focusing it from the keyboard, or opening it puts Sidebar's
+    row actions where the time was: `…` opens the same menu as right-click, and a Task row adds
+    Archive before it. Resting the pointer on the row for 400ms opens its hover card past the
+    sidebar's edge, like a Captain tile's: a Task's title, short id, Project, Machine and model; a
+    Project's name, last activity and members (`features/shell/sidebar-hover-card.tsx`).
   - Right-clicking a Task row opens it, opens it in a new tab on desktop, and offers the Tasks
     page's State (active or archived) and Copy reference sections
     (`features/tasks/task-menu-sections.tsx`).
-  - Every row keeps the unread dot's slot whether or not it is unread, so names truncate at one
-    edge down the whole sidebar.
+  - Unread is the row's semibold name, never a mark. Nothing marks a row's icon or avatar; the
+    only status on an avatar is a pinned Captain tile's count bubble (HeroUI Badge `md`) and
+    presence dot.
   - People lists person-to-person DMs and appears only when you have any.
   - Alt+Down and Alt+Up open the next or previous row with unread messages, in sidebar order
     across Captains, the team room, Projects, open Tasks and People, wrapping at the ends.

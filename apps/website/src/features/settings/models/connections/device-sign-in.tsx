@@ -1,7 +1,8 @@
 import type { ModelSignIn } from '@haus/api';
-import { Button, Form, Input, Label, Link, Modal, Spinner, TextField, toast } from '@heroui/react';
+import { Button, Form, Input, Label, Link, Modal, TextField, toast } from '@heroui/react';
 import * as React from 'react';
 import { CopyButton } from '../../../../components/copy-button.tsx';
+import { LoadingMark } from '../../../../components/ui/loading-mark.tsx';
 import { useModelSignIn } from '../../../../hooks/servers/use-model-sign-in.ts';
 import { openSystemBrowserLink } from '../../../../lib/open-external-link.ts';
 import { SettingsRowError } from '../../layout/settings-text.tsx';
@@ -91,7 +92,7 @@ export function DeviceSignInStatus({ signIn }: { signIn: ModelSignIn }) {
     const name = signInProviderNames[signIn.provider];
     switch (signIn.state) {
         case 'waiting-for-code':
-            return <SignInProgress>Waiting for a code from {name}…</SignInProgress>;
+            return <LoadingMark color="accent" label={`Waiting for a code from ${name}…`} />;
         case 'code':
             return (
                 <div className="flex flex-col gap-3">
@@ -122,7 +123,7 @@ export function DeviceSignInStatus({ signIn }: { signIn: ModelSignIn }) {
                 </div>
             );
         case 'storing':
-            return <SignInProgress>Saving the connection…</SignInProgress>;
+            return <LoadingMark color="accent" label="Saving the connection…" />;
         case 'connected':
             return <p className="text-sm">{signIn.label} is connected.</p>;
         case 'failed':
@@ -207,15 +208,6 @@ function SignInLabelStep({
                 </Button>
             </Modal.Footer>
         </>
-    );
-}
-
-function SignInProgress({ children }: { children: React.ReactNode }) {
-    return (
-        <p aria-live="polite" className="text-muted flex items-center gap-2 text-sm">
-            <Spinner size="sm" />
-            {children}
-        </p>
     );
 }
 

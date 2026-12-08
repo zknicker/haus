@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AgentExecutionOutline } from '@haus/api';
-import { buildRunStepsView, readFailureReason } from './run-steps-model.ts';
+import { buildRunStepsView } from './run-steps-model.ts';
 import { at, journal, tool } from './run-steps.fixture.ts';
-import { describeWork, isQuietWork, readCountsLabel, summarizeOutline } from './work-summary.ts';
+import {
+    describeWork,
+    isQuietWork,
+    readCountsLabel,
+    readWorkText,
+    summarizeOutline,
+} from './work-summary.ts';
 import { sliceJournal, wholeRun } from './work-window.ts';
 
 test('a finished stretch names what it did, not how many steps', () => {
@@ -29,29 +35,31 @@ test('a finished stretch names what it did, not how many steps', () => {
     assert.equal(view.activeKey, null);
     assert.equal(view.failure, null);
     assert.deepEqual(describeWork(view), {
-        failed: false,
-        note: null,
-        noteTone: 'muted',
-        text: 'Read 1 file, ran 1 command',
+        counts: 'read 1 file, ran 1 command',
+        duration: '1m 4s',
+        lead: 'Worked for',
     });
 });
 
-test('counts read in a fixed order and fall back to how long it worked', () => {
+test('counts read in a fixed order after how long it worked', () => {
     assert.equal(
         readCountsLabel({ command: 4, edit: 2, read: 3 }),
-        'Read 3 files, edited 2 files, ran 4 commands'
+        'read 3 files, edited 2 files, ran 4 commands'
     );
     assert.equal(readCountsLabel({}), null);
-    const thinking = buildRunStepsView({
-        journal: journal({
-            endedAt: at(25),
-            reasoning: [{ endedAt: at(20), id: 'r1', startedAt: at(1), text: 'Weighing it.' }],
-        }),
-        now: 0,
-        phase: 'completed',
-    });
-    assert.equal(thinking.workCount, 1);
-    assert.equal(describeWork(thinking).text, 'Worked for 25s');
+    assert.equal(readCountsLabel({}, 400), null);
+    assert.equal(
+        readWorkText(
+            describeWork(
+                buildRunStepsView({
+                    journal: journal({ endedAt: at(25) }),
+                    now: 0,
+                    phase: 'completed',
+                })
+            )
+        ),
+        'Worked for 25s'
+    );
 });
 
 test('a live stretch names the step running now and keeps counting', () => {
@@ -76,93 +84,16 @@ test('a live stretch names the step running now and keeps counting', () => {
     assert.equal(view.activeKey, view.steps.at(-1)?.key);
     assert.match(view.liveLabel ?? '', /^Running /);
     const line = describeWork(view);
-    assert.match(line.text, /^Running .+…$/);
-    assert.equal(line.note, 'Read 1 file, ran 1 command');
+    assert.match(line.lead, /^Running .+…$/);
+    assert.equal(line.duration, null);
+    assert.equal(line.counts, 'read 1 file');
 });
 
 test('a run working before its first record syncs reads as working', () => {
     const view = buildRunStepsView({ journal: null, now: 0, phase: 'running' });
-    assert.equal(describeWork(view).text, 'Working');
+    assert.equal(readWorkText(describeWork(view)), 'Working');
     assert.equal(view.workCount, 0);
     assert.equal(isQuietWork(view), false);
-});
-
-test('a failed run keeps where it failed on the row', () => {
-    const view = buildRunStepsView({
-        journal: journal({
-            endedAt: at(30),
-            status: 'failed',
-            tools: [
-                tool({ toolCallId: 'call-read', toolName: 'read', input: { path: 'a.ts' } }),
-                tool({
-                    error: 'exit 1',
-                    input: { command: 'bun test' },
-                    status: 'failed',
-                    toolCallId: 'call-test',
-                }),
-            ],
-        }),
-        now: Date.parse(at(40)),
-        phase: 'failed',
-    });
-    const failed = view.steps.at(-1);
-    assert.equal(failed?.status, 'failed');
-    assert.deepEqual(view.failure?.step, { key: failed?.key, label: failed?.label });
-    const line = describeWork(view);
-    assert.equal(line.failed, true);
-    assert.equal(line.text, `Failed at ${failed?.label}`);
-    assert.equal(line.note, 'Read 1 file, ran 1 command');
-});
-
-test('a failed step in a stretch that went on shows beside the counts', () => {
-    const view = buildRunStepsView({
-        journal: journal({
-            tools: [
-                tool({
-                    error: 'exit 1',
-                    input: { command: 'bun test' },
-                    status: 'failed',
-                    toolCallId: 'call-test',
-                }),
-            ],
-        }),
-        now: 0,
-        phase: 'completed',
-    });
-    const line = describeWork(view);
-    assert.equal(line.noteTone, 'danger');
-    assert.match(line.note ?? '', / failed$/);
-});
-
-test('a run that failed before any step names its reason in plain words', () => {
-    const view = buildRunStepsView({
-        journal: journal({
-            error: {
-                message: 'No Claude connection. Connect one in Settings → Models.',
-                name: 'SessionFailureError',
-            },
-            status: 'failed',
-        }),
-        now: 0,
-        phase: 'failed',
-        reason: 'Needs sign-in',
-    });
-    assert.equal(describeWork(view).text, 'Failed · No Claude connection');
-    assert.equal(describeWork(view).note, null);
-});
-
-test('without a journal error the failure kind gives the reason, else it just says Failed', () => {
-    const kind = buildRunStepsView({
-        journal: null,
-        now: 0,
-        phase: 'failed',
-        reason: 'Needs sign-in',
-    });
-    assert.equal(describeWork(kind).text, 'Failed · Needs sign-in');
-    assert.equal(
-        describeWork(buildRunStepsView({ journal: null, now: 0, phase: 'failed' })).text,
-        'Failed'
-    );
 });
 
 test('an outline stretch counts its own top-level work and skips bookkeeping', () => {
@@ -198,11 +129,13 @@ test('settled outlines with no steps never say 0 steps', () => {
         status: 'failed',
         steps: [],
     };
+    const failed = summarizeOutline(outline, wholeRun, 'failed', 'No Claude connection');
+    assert.equal(failed.workCount, 0);
+    assert.equal(failed.failure?.reason, 'No Claude connection');
     assert.equal(
-        describeWork(summarizeOutline(outline, wholeRun, 'failed', 'No Claude connection')).text,
-        'Failed · No Claude connection'
+        readWorkText(describeWork(summarizeOutline(outline, wholeRun, 'interrupted'))),
+        'Stopped'
     );
-    assert.equal(describeWork(summarizeOutline(outline, wholeRun, 'interrupted')).text, 'Stopped');
     assert.equal(isQuietWork(summarizeOutline(outline, wholeRun, 'completed')), true);
 });
 
@@ -236,12 +169,6 @@ test('a sliced journal keeps sub-agent calls with their parent and the outcome o
     assert.deepEqual(last.failure, { message: 'Timed out' });
 });
 
-test('a failure reason keeps its first sentence', () => {
-    assert.equal(readFailureReason('Timed out. Try again.'), 'Timed out');
-    assert.equal(readFailureReason('  '), null);
-    assert.equal(readFailureReason(undefined), null);
-});
-
 test('folded calls count one each', () => {
     const view = buildRunStepsView({
         journal: journal({
@@ -256,6 +183,29 @@ test('folded calls count one each', () => {
     assert.equal(view.steps.length, 1);
     assert.equal(view.steps[0]?.kind, 'group');
     assert.deepEqual(view.counts, { command: 2 });
+    assert.equal(view.steps[0]?.label, 'Ran 2 commands');
+});
+
+test('a live fold names the command running in it, not how many there are', () => {
+    const view = buildRunStepsView({
+        journal: journal({
+            status: 'running',
+            tools: [
+                tool({ input: { command: 'ls' }, toolCallId: 'call-ls' }),
+                tool({
+                    endedAt: undefined,
+                    input: { command: 'bun run typecheck' },
+                    startedAt: at(5),
+                    status: 'running',
+                    toolCallId: 'call-live',
+                }),
+            ],
+        }),
+        now: Date.parse(at(12)),
+        phase: 'running',
+    });
+    assert.equal(view.steps[0]?.kind, 'group');
+    assert.match(view.steps[0]?.label ?? '', /^Running .*typecheck/);
 });
 
 test('reasoning becomes a thought step titled by the model', () => {
@@ -278,7 +228,7 @@ test('reasoning becomes a thought step titled by the model', () => {
 function outlineStep(
     id: string,
     startOffsetMs: number,
-    kind: 'bookkeeping' | 'subagent' | 'tool',
+    kind: 'bookkeeping' | 'reasoning' | 'subagent' | 'tool',
     extra: Partial<AgentExecutionOutline['steps'][number]> = {}
 ) {
     const step: AgentExecutionOutline['steps'][number] = {

@@ -2,7 +2,6 @@ import { Sidebar } from '@heroui-pro/react';
 import { mergeRefs } from '@react-aria/utils';
 import * as React from 'react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
-import { UnreadDot } from '../../components/chats/unread-dot.tsx';
 import { type ChatNavigationEntry, useChatNavigationEntry } from '../../hooks/servers/use-chats.ts';
 import { usePreloadChat } from '../../hooks/servers/use-preload-chat.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
@@ -11,6 +10,8 @@ import { cn } from '../../lib/utils.ts';
 import { serverChatRoute } from '../servers/server-routes.ts';
 import { ChatNavigationContextMenu } from './chat-navigation-context-menu.tsx';
 import { chatNavigationName } from './chat-navigation-name.ts';
+import { ProjectRowHoverCard } from './project-row-hover-card.tsx';
+import { RowActivityTime } from './row-activity-time.tsx';
 
 /**
  * One Chat in the sidebar. Memoized on its own list entry and a boolean
@@ -58,7 +59,9 @@ export const ChatNavigationRow = React.memo(function ChatNavigationRow({
             textValue={name}
         >
             <ChatNavigationContextMenu chat={chat} isCurrent={isCurrent} slug={slug}>
-                <ChatNavigationRowContent chat={chat} name={name} />
+                <ProjectRowHoverCard chat={chat} name={name}>
+                    <ChatNavigationRowContent chat={chat} name={name} />
+                </ProjectRowHoverCard>
             </ChatNavigationContextMenu>
         </Sidebar.MenuItem>
     );
@@ -115,12 +118,12 @@ export function ChatNavigationRowContent({
                 <Sidebar.MenuLabel
                     className={cn(
                         'ms-[2px]',
-                        chat.unreadCount > 0 && 'text-foreground font-medium'
+                        chat.unreadCount > 0 && 'text-foreground font-semibold'
                     )}
                 >
                     {name}
                 </Sidebar.MenuLabel>
-                <UnreadDot count={chat.unreadCount} />
+                <RowActivityTime value={chat.lastActivityAt} />
             </Sidebar.MenuItemContent>
         </>
     );

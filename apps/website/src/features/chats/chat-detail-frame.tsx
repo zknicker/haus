@@ -12,6 +12,7 @@ import { ChatFooterSurface, chatFooterClearanceClassName } from './chat-footer-s
 import { ChatScrollPositionMemory } from './chat-scroll-position-memory.tsx';
 import { ChatTranscriptLoadingIndicator } from './chat-transcript-loading-indicator.tsx';
 import type { TranscriptActiveReply } from './transcript-contract.ts';
+import { useDisclosureScrollHold } from './use-disclosure-scroll-hold.ts';
 
 export function ChatDetailFrame({
     activeReplies,
@@ -62,6 +63,11 @@ export function ChatDetailFrame({
         rowCount,
     });
     const isInitialTranscriptPending = isPending && !historyLoaded && !hasActiveReply;
+    const holdingScroll = useDisclosureScrollHold({
+        contentRef,
+        enabled: hasTimelineContent && !isInitialTranscriptPending,
+        viewportRef,
+    });
     const handleScroll = () => {
         const viewport = viewportRef.current;
 
@@ -73,7 +79,10 @@ export function ChatDetailFrame({
     };
 
     return (
-        <MessageScrollerProvider autoScroll={hasTimelineContent} defaultScrollPosition="end">
+        <MessageScrollerProvider
+            autoScroll={hasTimelineContent && !holdingScroll}
+            defaultScrollPosition="end"
+        >
             {scrollerRef ? <MessageScrollerJump target={scrollerRef} /> : null}
             <div className="flex min-h-0 flex-1 overflow-hidden">
                 <div className="relative flex min-w-0 flex-1 flex-col">

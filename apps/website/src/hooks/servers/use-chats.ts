@@ -77,6 +77,7 @@ export function useChatNavigationEntry(
                       icon: chat.icon,
                       id: chat.id,
                       kind: chat.kind,
+                      lastActivityAt: chat.lastActivityAt,
                       name: chat.name,
                       peerAgentDisplayName: chat.peerAgentDisplayName,
                       peerAgentId: chat.peerAgentId,
@@ -96,6 +97,7 @@ export type ChatNavigationEntry = Pick<
     | 'icon'
     | 'id'
     | 'kind'
+    | 'lastActivityAt'
     | 'name'
     | 'peerAgentDisplayName'
     | 'peerAgentId'

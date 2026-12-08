@@ -157,6 +157,19 @@ Server's own Issue functions, so codes, the key ledger, links, and events are re
 each write so no Agent is woken. It skips any Task or Issue whose title already exists, so
 reloading the App applies it to an existing dev database.
 
+An idempotent seed (`seed-task-showcase.ts`) adds six `#product` Tasks whose titles name the Task
+turn state they show: a live run (reasoning, reads, a search, an edit, a finished test, and a
+still-running command), finished multi-turn work with web, sub-agent, and replies after each
+turn, a thinking-heavy turn, a failed run that timed out after an errored command, a stopped
+(interrupted) run, and shared artifacts (a `haus://workspace` link, a page card, and an image
+attachment). Their pull requests cover merged, checks failing, closed, and approved with checks
+passing; `#512` on the avatar Task covers a draft with checks running. Runs are real execution
+journals stored through the Server's journal ingest, with outlines and turn rows, timed relative
+to the first bootstrap. The live run has no Computer behind it: when the runner attaches it
+resends active runs and drops this one, which carries no inbox work, without waking anything, and
+the next bootstrap starts a fresh live run. Add a new Task UI state here as another Task spec in
+`seed-task-showcase-specs*.ts`.
+
 Computer
 then runs their real Agent turns using the host's Codex, Claude Code, or Grok Build
 sign-in.

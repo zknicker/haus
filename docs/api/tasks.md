@@ -2,7 +2,7 @@
 summary: The Task and Task key tRPC procedures (`task.*`, `taskKey.*`), their inputs, results, refusal codes, and realtime events. A Task has a short id, an archive time, its hidden agent, a Machine, a model and a derived activity, and no backlog fields (ADR 0062 steps 2 and 5).
 read_when:
   - calling or changing `task.start`, `task.create`, `task.list`, `task.listActive`, `task.get`, `task.update`, `task.archive`, `task.unarchive`, or `task.setFollow`
-  - reading a Task's `agentId`, `captainId`, `computerId`, `model`, `titleCustom`, `activity` or `followed`
+  - reading a Task's `agentId`, `captainId`, `computerId`, `model`, `titleCustom`, `activity`, `followed` or `lastActivityAt`
   - calling or changing `taskKey.list`
   - subscribing to `task.onCreated`, `task.onUpdated`, or `task.onFollowUpdated`
 ---
@@ -34,7 +34,9 @@ derived from the agent's delivery: `working` while a run is active or work waits
 Machine, `waiting` while work waits for an offline Machine, `failed` after a failed turn, else
 `idle`. A Task that @mentions a person reads `idle`; there is no Needs you (ADR 0066).
 `followed` is the reader's: true while the reader follows the Task, which is what My tasks
-lists. A Task filed or started before
+lists. `lastActivityAt` is when the Task's chat last had a message (its chat's
+`lastActivityAt`), null before the first one or for a Task with no chat; the sidebar's Task rows
+show it. A Task filed or started before
 step 5 has null `agentId`, `computerId` and `model`.
 
 ## Tasks

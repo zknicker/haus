@@ -73,7 +73,7 @@ export function UserTurn({
                 <TurnActionsSlotProvider
                     anchorMessageId={actionsRow?.message.id ?? null}
                     island={
-                        actionsRow ? (
+                        actionsRow && context?.turnActions !== false ? (
                             <TurnActions
                                 context={context}
                                 row={actionsRow}

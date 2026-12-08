@@ -61,10 +61,10 @@ describe('stock text steps', () => {
 });
 
 describe('one chrome glyph', () => {
-    test('the rail, the band and the sidebar header share the 18px muted glyph', () => {
+    test('the band and the sidebar header share the 18px muted glyph, the rail keeps 20px', () => {
         expect(themeCss).toContain('--chrome-glyph-size: 18px;');
         expect(themeCss).toContain('--chrome-glyph-ink: var(--muted);');
-        expect(themeCss).toContain('--shell-rail-glyph-size: var(--chrome-glyph-size);');
+        expect(themeCss).toContain('--shell-rail-glyph-size: 20px;');
         expect(shellCss).toContain(
             'width: var(--app-shell-band-icon-size, var(--chrome-glyph-size));'
         );

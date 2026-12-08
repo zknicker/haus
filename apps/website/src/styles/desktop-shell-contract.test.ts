@@ -45,8 +45,8 @@ describe('desktop window shell contract', () => {
         expect(item).toContain(
             'border-radius: calc(var(--radius) * 1.5 + (var(--shell-rail-item-size) - 24px) / 2);'
         );
-        expect(themeCss).toContain('--shell-rail-item-size: 2.25rem;');
-        expect(themeCss).toContain('--shell-rail-glyph-size: var(--chrome-glyph-size);');
+        expect(themeCss).toContain('--shell-rail-item-size: 2.5rem;');
+        expect(themeCss).toContain('--shell-rail-glyph-size: 20px;');
         expect(themeCss).toContain('--chrome-glyph-size: 18px;');
     });
 

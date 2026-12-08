@@ -59,7 +59,7 @@ public enum AgentHtmlTokens {
         AgentHtmlToken(name: "--font-sans", value: "ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'"),
         AgentHtmlToken(name: "--font-mono", value: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace"),
         AgentHtmlToken(name: "--app-ui-font-size", value: "14px"),
-        AgentHtmlToken(name: "--background", value: "#f9f9fa"),
+        AgentHtmlToken(name: "--background", value: "#f5f5f6"),
         AgentHtmlToken(name: "--surface", value: "#ffffff"),
         AgentHtmlToken(name: "--surface-secondary", value: "#e9e9ea"),
         AgentHtmlToken(name: "--surface-tertiary", value: "#e5e5e6"),

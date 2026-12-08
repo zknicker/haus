@@ -4,6 +4,7 @@ import type { TaskRun } from '../../../hooks/tasks/task-runs.ts';
 import { useTaskRunSteps } from '../../../hooks/tasks/use-task-run-steps.ts';
 import { failureReasons } from '../../members/agent-profile/agent-turn-outcome.ts';
 import { TurnTraceScopeProvider } from '../../turn-trace/turn-trace-scope.tsx';
+import { FailedRunAlert } from './run-failure-alert.tsx';
 import { RunSteps } from './run-steps.tsx';
 import { isQuietWork, type RunStepsPhase, summarizeOutline } from './work-summary.ts';
 import type { WorkWindow } from './work-window.ts';
@@ -15,6 +16,7 @@ export function TaskWorkStretchRow({
     run,
     serverId,
     span,
+    task,
 }: {
     agentId: string;
     className: string;
@@ -22,44 +24,88 @@ export function TaskWorkStretchRow({
     run: TaskRun;
     serverId: string;
     span: WorkWindow;
+    task: { computerId: string | null; model: string | null };
 }) {
     const disclosure = useOpenedDisclosure(run.status === 'running');
+    const [revealing, setRevealing] = React.useState(false);
+    const { phase, read, showsWork, summary, view } = useStretchWork({
+        agentId,
+        opened: disclosure.opened,
+        outline,
+        run,
+        serverId,
+        span,
+    });
+    const failure = phase === 'failed' && run.status === 'failed' ? run : null;
+    return (
+        <>
+            {showsWork && summary ? (
+                <div
+                    className={className}
+                    data-task-run-lead={run.runId}
+                    onFocus={disclosure.warm}
+                    onPointerEnter={disclosure.warm}
+                >
+                    <TurnTraceScopeProvider scope={{ axisMs: 0, workspace: { agentId, serverId } }}>
+                        <RunSteps
+                            expanded={disclosure.expanded && (read || view !== null)}
+                            onExpandedChange={disclosure.setExpanded}
+                            revealKey={revealing ? (view?.failure?.step?.key ?? null) : null}
+                            steps={view?.steps ?? null}
+                            summary={summary}
+                        />
+                    </TurnTraceScopeProvider>
+                </div>
+            ) : null}
+            {failure ? (
+                <div className={className} data-task-run-failure={run.runId}>
+                    <FailedRunAlert
+                        failure={summary?.failure ?? null}
+                        failureKind={failure.failureKind ?? null}
+                        onShowOutput={() => {
+                            setRevealing(true);
+                            disclosure.setExpanded(true);
+                        }}
+                        serverId={serverId}
+                        task={task}
+                    />
+                </div>
+            ) : null}
+        </>
+    );
+}
+
+function useStretchWork(input: {
+    agentId: string;
+    opened: boolean;
+    outline: AgentExecutionOutline | null;
+    run: TaskRun;
+    serverId: string;
+    span: WorkWindow;
+}) {
+    const { outline, run, span } = input;
     const phase: RunStepsPhase = span.isLast ? run.status : 'completed';
     const kindReason =
         phase === 'failed' && run.status === 'failed' && run.failureKind
             ? (failureReasons[run.failureKind] ?? null)
             : null;
     const settled = run.status !== 'running' && outline;
-    const failedBeforeAnyStep =
-        phase === 'failed' &&
-        (settled ? summarizeOutline(outline, span, phase).workCount : 0) === 0;
-    const view = useTaskRunSteps({
-        agentId,
-        opened: disclosure.opened || failedBeforeAnyStep,
+    const { read, view } = useTaskRunSteps({
+        agentId: input.agentId,
+        opened: input.opened || phase === 'failed',
         reason: kindReason,
         run,
-        serverId,
+        serverId: input.serverId,
         span,
     });
     const summary = settled
         ? summarizeOutline(outline, span, phase, view?.failure?.reason ?? kindReason)
         : view;
-    if (!summary || isQuietWork(summary)) {
-        return null;
-    }
-    return (
-        <div className={className} data-task-run-lead={run.runId}>
-            <TurnTraceScopeProvider scope={{ axisMs: 0, workspace: { agentId, serverId } }}>
-                <RunSteps
-                    activeKey={view?.activeKey ?? null}
-                    expanded={disclosure.expanded}
-                    onExpandedChange={disclosure.setExpanded}
-                    steps={view?.steps ?? null}
-                    summary={summary}
-                />
-            </TurnTraceScopeProvider>
-        </div>
-    );
+    const showsWork =
+        summary !== null &&
+        !isQuietWork(summary) &&
+        !(phase === 'failed' && summary.workCount === 0);
+    return { phase, read, showsWork, summary, view };
 }
 
 function useOpenedDisclosure(live: boolean) {
@@ -72,5 +118,9 @@ function useOpenedDisclosure(live: boolean) {
             setState((current) => ({ expanded, opened: current.opened || expanded })),
         []
     );
-    return { ...state, setExpanded };
+    const warm = React.useCallback(
+        () => setState((current) => (current.opened ? current : { ...current, opened: true })),
+        []
+    );
+    return { ...state, setExpanded, warm };
 }

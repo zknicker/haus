@@ -17,17 +17,16 @@ export interface WorkSummary {
     readonly counts: WorkCounts;
     readonly durationLabel: string | null;
     readonly failure: RunFailure | null;
-    readonly failedStep: string | null;
     readonly liveLabel: string | null;
     readonly phase: RunStepsPhase;
+    readonly thinkingMs: number;
     readonly workCount: number;
 }
 
 export interface WorkLine {
-    readonly failed: boolean;
-    readonly note: string | null;
-    readonly noteTone: 'danger' | 'muted';
-    readonly text: string;
+    readonly counts: string | null;
+    readonly duration: string | null;
+    readonly lead: string;
 }
 
 export function summarizeOutline(
@@ -51,7 +50,6 @@ export function summarizeOutline(
     const summary: WorkSummary = {
         counts,
         durationLabel: formatTraceDuration(durationMs),
-        failedStep: phase === 'failed' ? null : (failed?.label ?? null),
         failure:
             phase === 'failed'
                 ? {
@@ -61,45 +59,47 @@ export function summarizeOutline(
                 : null,
         liveLabel: null,
         phase,
+        thinkingMs: top
+            .filter((step) => step.kind === 'reasoning')
+            .reduce((total, step) => total + (step.durationMs ?? 0), 0),
         workCount: top.length,
     };
     return summary;
 }
 
 export function describeWork(summary: WorkSummary) {
-    const counts = readCountsLabel(summary.counts);
-    const line = (text: string, note: string | null, noteTone: WorkLine['noteTone'] = 'muted') =>
-        ({ failed: false, note, noteTone, text }) satisfies WorkLine;
-    switch (summary.phase) {
-        case 'running':
-            return line(summary.liveLabel ? `${summary.liveLabel}…` : 'Working', counts);
-        case 'failed': {
-            const lead = summary.failure?.step
-                ? `Failed at ${summary.failure.step.label}`
-                : 'Failed';
-            const reason = summary.failure?.reason;
-            return { ...line(reason ? `${lead} · ${reason}` : lead, counts), failed: true };
-        }
-        case 'interrupted':
-            return line('Stopped', counts);
-        default:
-            return summary.failedStep
-                ? line(counts ?? workedFor(summary), `${summary.failedStep} failed`, 'danger')
-                : line(counts ?? workedFor(summary), null);
+    const counts = readCountsLabel(summary.counts, summary.thinkingMs);
+    if (summary.phase === 'running') {
+        const line: WorkLine = {
+            counts,
+            duration: null,
+            lead: summary.liveLabel ? `${summary.liveLabel}…` : 'Working',
+        };
+        return line;
     }
+    const duration = summary.durationLabel;
+    const [timed, untimed] = settledLeads[summary.phase];
+    const line: WorkLine = { counts, duration, lead: duration ? timed : untimed };
+    return line;
+}
+
+export function readWorkText(line: WorkLine) {
+    const head = line.duration ? `${line.lead} ${line.duration}` : line.lead;
+    return line.counts ? `${head} · ${line.counts}` : head;
 }
 
 export function isQuietWork(summary: WorkSummary) {
     return summary.workCount === 0 && summary.phase === 'completed';
 }
 
-export function readCountsLabel(counts: WorkCounts) {
+export function readCountsLabel(counts: WorkCounts, thinkingMs = 0) {
+    const thought = formatThinking(thinkingMs);
     const parts = countOrder.flatMap((key) => {
         const count = counts[key] ?? 0;
         return count > 0 ? [countPhrases[key](count)] : [];
     });
-    const label = parts.join(', ');
-    return label ? `${label.charAt(0).toUpperCase()}${label.slice(1)}` : null;
+    const label = [...(thought ? [`thought for ${thought}`] : []), ...parts].join(', ');
+    return label || null;
 }
 
 export function countKeyOf(kind: ExecutionToolKind) {
@@ -112,9 +112,20 @@ export function addCount(counts: WorkCounts, key: WorkCountKey, count = 1) {
     return next;
 }
 
-function workedFor(summary: WorkSummary) {
-    return summary.durationLabel ? `Worked for ${summary.durationLabel}` : 'Worked';
+function formatThinking(ms: number) {
+    const seconds = Math.round(ms / 1000);
+    if (seconds < 1) {
+        return null;
+    }
+    return seconds < 60 ? `${seconds}s` : `${Math.round(seconds / 60)}m`;
 }
+
+const settledLeads: Readonly<Record<Exclude<RunStepsPhase, 'running'>, readonly [string, string]>> =
+    {
+        completed: ['Worked for', 'Worked'],
+        failed: ['Failed after', 'Failed'],
+        interrupted: ['Stopped after', 'Stopped'],
+    };
 
 const countKeys: Readonly<Record<ExecutionToolKind, WorkCountKey | null>> = {
     compaction: null,

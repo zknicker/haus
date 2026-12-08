@@ -1,7 +1,8 @@
 import type { Agent } from '@haus/api';
-import { Alert, Modal, Spinner } from '@heroui/react';
+import { Alert, Modal } from '@heroui/react';
 import type * as React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import { useOptionalDesktopTabs } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
 import { currentOpenGesture } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
 import { useAgents } from '../../hooks/members/use-agents.ts';
@@ -61,7 +62,7 @@ export function AgentCreationDialog({
                     {computers.isPending ? (
                         <Modal.Body>
                             <div className="flex min-h-32 items-center justify-center">
-                                <Spinner />
+                                <LoadingMark color="accent" size="lg" />
                             </div>
                         </Modal.Body>
                     ) : computers.error ? (

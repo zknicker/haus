@@ -5,10 +5,7 @@ import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useDesktopPageOpeners } from '../../../hooks/desktop-tabs/use-desktop-page-openers.ts';
-import {
-    type ScrollToMessage,
-    useChatMessageNavigation,
-} from '../../../hooks/servers/use-chat-message-navigation.ts';
+import type { ScrollToMessage } from '../../../hooks/servers/use-chat-message-navigation.ts';
 import { useChatMessages } from '../../../hooks/servers/use-chat-messages.ts';
 import { openDesktopArtifact } from '../../chats/artifact-panel-context.tsx';
 import { ChatDetailFrame } from '../../chats/chat-detail-frame.tsx';
@@ -20,7 +17,6 @@ import { ChatReadState } from '../../servers/chat/chat-read-state.tsx';
 import { ChatTranscript } from '../../servers/chat/chat-transcript.tsx';
 import { ChatTypingIndicator } from '../../servers/chat/chat-typing-indicator.tsx';
 import { composerDropSurfaceProps } from '../../servers/chat/composer-file-drop.ts';
-import { useChatInlineReply } from '../../servers/chat/use-chat-inline-reply.ts';
 import { useChatReferenceActivation } from '../../servers/chat/use-chat-reference-activation.ts';
 import { usePendingChatMessages } from '../../servers/chat/use-pending-messages.ts';
 import { useVisibleChatSequenceSource } from '../../servers/chat/use-visible-chat-sequence.ts';
@@ -43,6 +39,7 @@ export function TaskConversation({
 }: {
     agent: {
         activeRunId: string | null;
+        computerId: string | null;
         id: string;
         model: string | null;
     } | null;
@@ -55,27 +52,18 @@ export function TaskConversation({
     const navigate = useNavigate();
     const openers = useDesktopPageOpeners();
     const messages = useChatMessages(server.id, chatId);
-    const { clearInlineReply, clearSentInlineReply, inlineReply, selectInlineReply } =
-        useChatInlineReply(chatId);
     const transcriptRef = React.useRef<HTMLDivElement | null>(null);
     const scrollerRef = React.useRef<ScrollToMessage | null>(null);
     const renderWindowRef = React.useRef<TranscriptRenderWindowHandle | null>(null);
     const entries = messages.data?.entries;
-    const { revealMessage } = useChatMessageNavigation({
-        chatId,
-        fetchOlderHistory: messages.fetchOlderHistory,
-        hasOlderHistory: messages.hasOlderHistory,
-        messages: entries,
-        renderWindow: renderWindowRef,
-        scroller: scrollerRef,
-        transcript: transcriptRef,
-    });
     const pendingMessages = usePendingChatMessages(chatId, entries);
     const runTranscript = useTaskRunTranscript({
         activeRunId: agent?.activeRunId ?? null,
         agentId: agent?.id ?? null,
+        computerId: agent?.computerId ?? null,
         hasOlderHistory: messages.hasOlderHistory,
         messages: entries,
+        model: agent?.model ?? null,
         serverId: server.id,
     });
     const visibleSequence = useVisibleChatSequenceSource();
@@ -115,9 +103,6 @@ export function TaskConversation({
                             agent={agent}
                             chatId={chatId}
                             chatName={title}
-                            inlineReply={inlineReply}
-                            onInlineReplyCancel={clearInlineReply}
-                            onInlineReplySent={clearSentInlineReply}
                             serverId={server.id}
                             status={<ChatTypingIndicator chatId={chatId} serverId={server.id} />}
                         />
@@ -135,19 +120,17 @@ export function TaskConversation({
                         <ChatTranscript
                             agentMessages="prose"
                             agentNames={agentNames}
+                            messageActions="none"
                             chatId={chatId}
                             messages={entries}
                             onOpenArtifact={openArtifact}
-                            onOpenInlineReply={revealMessage}
                             onReferenceActivate={activateReference}
-                            onSelectInlineReply={selectInlineReply}
                             onVisibleSequenceChange={visibleSequence.set}
                             ownerAgentId={agent?.id}
                             pendingMessages={pendingMessages}
                             renderRowLead={renderTaskRowLead}
                             renderTurnLead={renderTaskTurnLead}
                             renderWindowRef={renderWindowRef}
-                            replyTargetMessageId={inlineReply?.messageId}
                             scrollContentRef={scrollContentRef}
                             serverId={server.id}
                             trailingContent={<TaskTrailingRuns />}

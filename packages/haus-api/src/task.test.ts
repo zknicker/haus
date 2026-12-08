@@ -16,6 +16,7 @@ const task: Task = {
     description: 'Rotate the leaked key.',
     followed: true,
     id: 'tsk_12',
+    lastActivityAt: '2026-11-04T12:05:00.000Z',
     model: 'claude-opus-4-7',
     origin: { chatId: 'cht_security', messageId: 'msg_origin' },
     projectId: 'cht_security',

@@ -92,7 +92,7 @@ test('an unread count in one Project renders that Project’s row and nothing el
     await harness.unmount();
 });
 
-test('a message that moves only activity renders no Capy sidebar row', async () => {
+test('a message that moves only activity renders that Project’s row and nothing else', async () => {
     const harness = await mountCapySidebar();
     const census = await harness.change(() => {
         harness.setChats([
@@ -106,9 +106,10 @@ test('a message that moves only activity renders no Capy sidebar row', async () 
         ]);
     });
 
-    expect(census.count('SortableChannelRow')).toBe(0);
+    expect(census.count('SortableChannelRow', 'cht_a')).toBe(1);
     expect(census.count('CaptainTileLink')).toBe(0);
     expect(census.count('CapySidebar')).toBe(0);
+    expect(census.count('OpenTaskNavigationRow')).toBe(0);
 
     await harness.unmount();
 });

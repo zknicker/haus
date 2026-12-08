@@ -94,6 +94,15 @@ test('the hover pill reads reactions, a divider, Copy, then Reply, with no more 
     expect(markup).not.toContain('Add reaction');
 });
 
+test('a Task chat has no hover pill, time or reactions on either side', () => {
+    const markup = renderTranscript([viewerRow('message-0', 0), agentRow('message-1', 1)], {
+        onSelectInlineReply: () => undefined,
+        turnActions: false,
+    });
+
+    expect(markup).not.toMatch(/data-turn-actions|transcript-hover-time|React with|Reply/);
+});
+
 test('a same-author follow-up stacks under the previous bubble without a name', () => {
     const markup = renderTranscript([agentRow('a', 0), agentRow('b', 1)]);
 

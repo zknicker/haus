@@ -49,7 +49,7 @@ export function ChannelHoverCard({
     );
 }
 
-function LiveChannelHoverCardContent({
+export function LiveChannelHoverCardContent({
     appearance,
     chatId,
     displayLabel,

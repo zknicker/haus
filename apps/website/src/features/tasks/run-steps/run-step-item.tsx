@@ -1,7 +1,11 @@
 import { ChatTool, ChatToolGroup } from '@heroui-pro/react/chat-tool';
+import { CancelCircleIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
+import { Icon } from '../../../components/ui/icon.tsx';
+import { cn } from '../../../lib/utils.ts';
 import { ReferenceMarkdown } from '../../mentions/reference-markdown.tsx';
 import { hasCallBody, TurnTraceCallBody } from '../../turn-trace/turn-trace-call-body.tsx';
+import { stepIcon } from './run-step-mark.ts';
 import {
     type RunGroupStep,
     type RunReasoningStep,
@@ -10,30 +14,46 @@ import {
     toolPartState,
 } from './run-steps-model.ts';
 
-export function RunStepItem({ isActive, step }: { isActive: boolean; step: RunStep }) {
+export function RunStepItem({
+    nested = false,
+    revealed = false,
+    step,
+}: {
+    nested?: boolean;
+    revealed?: boolean;
+    step: RunStep;
+}) {
     switch (step.kind) {
         case 'tool':
-            return <RunToolItem isActive={isActive} step={step} />;
+            return <RunToolItem nested={nested} revealed={revealed} step={step} />;
         case 'group':
-            return <RunGroupItem isActive={isActive} step={step} />;
+            return <RunGroupItem nested={nested} revealed={revealed} step={step} />;
         default:
-            return <RunReasoningItem isActive={isActive} step={step} />;
+            return <RunReasoningItem nested={nested} revealed={revealed} step={step} />;
     }
 }
 
-function RunToolItem({ isActive, step }: { isActive: boolean; step: RunToolStep }) {
+function RunToolItem({
+    nested,
+    revealed,
+    step,
+}: {
+    nested: boolean;
+    revealed: boolean;
+    step: RunToolStep;
+}) {
     const isExpandable = hasCallBody(step.tool);
-    const disclosure = useOpenedOnce();
+    const disclosure = useOpenedOnce(revealed && isExpandable);
     return (
         <ChatTool
-            active={isActive}
+            active={false}
             data-step-status={step.status}
             isExpandable={isExpandable}
             isExpanded={disclosure.isExpanded}
             onExpandedChange={disclosure.onExpandedChange}
             state={toolPartState(step.status)}
         >
-            <StepTrigger detail={step.detail} step={step} />
+            <StepTrigger detail={step.detail} nested={nested} step={step} />
             {isExpandable ? (
                 <ChatTool.Content>
                     {disclosure.opened ? <TurnTraceCallBody tool={step.tool} /> : null}
@@ -43,33 +63,61 @@ function RunToolItem({ isActive, step }: { isActive: boolean; step: RunToolStep 
     );
 }
 
-function RunGroupItem({ isActive, step }: { isActive: boolean; step: RunGroupStep }) {
+function RunGroupItem({
+    nested,
+    revealed,
+    step,
+}: {
+    nested: boolean;
+    revealed: boolean;
+    step: RunGroupStep;
+}) {
+    const disclosure = useOpenedOnce(revealed);
     return (
-        <ChatToolGroup active={isActive} data-step-status={step.status} defaultExpanded={false}>
+        <ChatToolGroup
+            active={false}
+            data-step-status={step.status}
+            isExpanded={disclosure.isExpanded}
+            onExpandedChange={disclosure.onExpandedChange}
+        >
             <ChatToolGroup.Trigger>
+                {nested ? <NestedMark step={step} /> : null}
                 <StepText durationLabel={step.durationLabel} label={step.label} />
             </ChatToolGroup.Trigger>
             <ChatToolGroup.Content>
                 {step.members.map((member) => (
-                    <RunStepItem isActive={false} key={member.key} step={member} />
+                    <RunStepItem
+                        key={member.key}
+                        nested
+                        revealed={revealed && member.status === 'failed'}
+                        step={member}
+                    />
                 ))}
             </ChatToolGroup.Content>
         </ChatToolGroup>
     );
 }
 
-function RunReasoningItem({ isActive, step }: { isActive: boolean; step: RunReasoningStep }) {
-    const disclosure = useOpenedOnce();
+function RunReasoningItem({
+    nested,
+    revealed,
+    step,
+}: {
+    nested: boolean;
+    revealed: boolean;
+    step: RunReasoningStep;
+}) {
+    const disclosure = useOpenedOnce(revealed && step.body !== null);
     return (
         <ChatTool
-            active={isActive}
+            active={false}
             data-step-status={step.status}
             isExpandable={step.body !== null}
             isExpanded={disclosure.isExpanded}
             onExpandedChange={disclosure.onExpandedChange}
             state={toolPartState(step.status)}
         >
-            <StepTrigger detail={null} step={step} />
+            <StepTrigger detail={null} nested={nested} step={step} />
             {step.body ? (
                 <ChatTool.Content>
                     {disclosure.opened ? (
@@ -84,22 +132,53 @@ function RunReasoningItem({ isActive, step }: { isActive: boolean; step: RunReas
     );
 }
 
-function useOpenedOnce() {
-    const [state, setState] = React.useState({ isExpanded: false, opened: false });
+function useOpenedOnce(revealed: boolean) {
+    const [state, setState] = React.useState({
+        isExpanded: revealed,
+        opened: revealed,
+        revealed,
+    });
+    if (revealed !== state.revealed) {
+        setState(revealed ? { isExpanded: true, opened: true, revealed } : { ...state, revealed });
+    }
     const onExpandedChange = React.useCallback(
         (isExpanded: boolean) =>
-            setState((current) => ({ isExpanded, opened: current.opened || isExpanded })),
+            setState((current) => ({
+                ...current,
+                isExpanded,
+                opened: current.opened || isExpanded,
+            })),
         []
     );
     return { ...state, onExpandedChange };
 }
 
-function StepTrigger({ detail, step }: { detail: string | null; step: RunStep }) {
+function StepTrigger({
+    detail,
+    nested,
+    step,
+}: {
+    detail: string | null;
+    nested: boolean;
+    step: RunStep;
+}) {
     return (
         <ChatTool.Trigger>
-            <ChatTool.StatusIcon />
+            {nested ? <NestedMark step={step} /> : null}
             <StepText detail={detail} durationLabel={step.durationLabel} label={step.label} />
         </ChatTool.Trigger>
+    );
+}
+
+function NestedMark({ step }: { step: RunStep }) {
+    return (
+        <Icon
+            className={cn(
+                'size-3.5 shrink-0',
+                step.status === 'failed' ? 'text-danger' : 'text-muted'
+            )}
+            icon={step.status === 'failed' ? CancelCircleIcon : stepIcon(step)}
+        />
     );
 }
 

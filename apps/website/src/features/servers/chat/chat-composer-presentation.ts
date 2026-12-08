@@ -1,5 +1,5 @@
-export function resolveChatComposerPlaceholder(chatName: string, override?: string) {
-    return override ?? `Message ${chatName}`;
+export function resolveChatComposerPlaceholder(override?: string) {
+    return override ?? 'Message';
 }
 
 export function hasChatComposerPayload({

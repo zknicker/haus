@@ -29,7 +29,7 @@ export function useTaskRunSteps(input: {
     });
     const tracksNow = live && span.isLast;
     const now = useTurnTraceNow(tracksNow);
-    return React.useMemo(() => {
+    const view = React.useMemo(() => {
         const journal = presentation?.kind === 'available' ? presentation.journal : null;
         if (!(journal || live)) {
             return null;
@@ -41,4 +41,5 @@ export function useTaskRunSteps(input: {
             reason: input.reason,
         });
     }, [input.reason, live, now, presentation, run.status, span]);
+    return { read: presentation !== null, view };
 }

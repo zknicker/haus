@@ -43,7 +43,8 @@ row in the panel's Details, **Started by**: the origin message's author and its 
 with no origin message (filed, or its chat was deleted) names only whoever created it. The
 conversation works like a Channel:
 messages, mentions, unread, and a composer that sits flush like a Channel's, with nothing under
-it. What a message does to a working Task is a setting, **When a Task is working, new messages**
+it. It has no reactions, inline replies, or hover action pill and time; a message's context menu
+still copies it. What a message does to a working Task is a setting, **When a Task is working, new messages**
 (Settings → Preferences, per device): **Steer** (the default) reaches the Task at its next step,
 **Interrupt** stops the current turn and starts with the message, **Queue** sends it after the
 current turn finishes. Every Task composer sends with it. While the Task's agent is working, an
@@ -54,13 +55,19 @@ active Task may stop or start its agent; resetting an agent stays an Owner or Ad
 
 The agent's messages always show in full. The work between them collapses the way the Claude
 Code app does it: each stretch of tool calls and reasoning before a message is one muted row
-with a chevron that names what happened ("Read 3 files, ran 4 commands, edited 2 files", or
-"Worked for 25s" when it was only thinking). Pressing it lists the steps, and each step still
-opens to its command and output or its diff. While the agent works, the newest stretch is the
-same single row with a spinner, the step running now ("Running bun test…") and its counts so
-far; it can be opened while it runs. A failed run keeps where and why it failed on the row
-("Failed at Ran bun test"), a failed step inside finished work is named beside the counts, and a
-stopped turn reads "Stopped". A stretch is cut at each agent message by time: message times are
+with a chevron, and its sentence is its status, with no leading mark: "Worked for 38s · thought
+for 5s, read 3 files, ran 2 commands", "Stopped after 8s · …", or "Failed after 2m · …". It is
+HeroUI's `Reasoning` with its `status` and `duration`. Pressing it lists the steps as quiet
+rows, each led by its kind's icon on the list's mark (with its status), then its label, a muted
+detail, and its duration; each step still opens to its command and output or its diff. While the
+agent works, the newest stretch is the same single row with the step running now in shimmering
+text ("Running bun test…", the command itself even inside a run of commands) and the counts of
+what has finished so far; it can be opened while it runs. A step that failed while the run went on
+shows only in the opened list, in its error state. A failed run adds a neutral `Alert` under its
+row, apart from the agent's replies: a missing model connection reads "GPT-5.6 Sol can't reply ·
+It needs a ChatGPT connection on Zach's MacBook Pro." with **Connect ChatGPT** (Settings →
+Models), and any other failure says what happened and the step it stopped at, with **Show output**
+opening that step. A run that failed before any step shows only the Alert. A stretch is cut at each agent message by time: message times are
 Server time and step times Machine time, so a large clock skew can move a step across a message.
 Captain and Project chats never show this work.
 
@@ -95,7 +102,9 @@ the Task page.
 ## Sidebar
 
 The sidebar lists every active Task on the Server. A Task leaves the sidebar as soon as it is
-archived.
+archived. Each row leads with the Task's progress disc (the working spinner while it works) and
+ends in its last activity; hovering it offers Archive and the row's menu, and resting on it opens
+the Task's hover card ([Capy shell](capy-shell.md)).
 
 ## The Tasks page
 

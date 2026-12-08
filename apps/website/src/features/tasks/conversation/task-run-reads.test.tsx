@@ -43,8 +43,10 @@ function Probe() {
     const transcript = useTaskRunTranscript({
         activeRunId: null,
         agentId,
+        computerId: null,
         hasOlderHistory: false,
         messages: [],
+        model: null,
         serverId,
     });
     seen.transcript = transcript;

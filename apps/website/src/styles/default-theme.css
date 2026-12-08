@@ -257,7 +257,7 @@
      * backwards, which is what a 1px `--separator` did against a half-pixel
      * ring.
      */
-    --hairline: rgba(0, 0, 0, 0.09);
+    --hairline: rgba(0, 0, 0, 0.14);
     --hairline-width: 0.5px;
 
     --elevation-resting:
@@ -284,13 +284,13 @@
      * Lightness is a three-step ladder, chrome to content to surface, so depth
      * comes from position rather than from decoration:
      *
-     *   sidebar 95.24%  →  page 98.24%  →  card 100%
+     *   sidebar 95.24%  →  page 97%  →  card 100%
      *
      * Chrome sits a step back and content comes forward. The page was 97.02%
      * with the sidebar painted the same value, which flattened those two into
      * one plane and left the card leaning entirely on its shadow.
      */
-    --background: oklch(98.24% 0.0013 286.4);
+    --background: oklch(97% 0.0013 286.4);
     --sidebar-surface: oklch(95.24% 0.0013 286.4);
     --surface-secondary: oklch(93.43% 0.0013 286.4);
     --surface-tertiary: oklch(92.22% 0.0013 286.4);
@@ -450,7 +450,7 @@
 
     @layer components {
         .rounded-full,
-        .badge:empty,
+        .badge,
         .prompt-input__send,
         .prompt-input [data-slot="prompt-input-action"],
         .radio__control,
@@ -1208,6 +1208,78 @@
     }
 
     /*
+     * Capy shell rows end in their last activity (`.row-activity-time`, a
+     * MenuChip), and Sidebar's hover actions take that place whenever stock
+     * shows them, plus while the row itself has keyboard focus or its hover
+     * card is open, so the row keeps one width and the card does not move.
+     */
+    .capy-sidebar
+        .sidebar__menu-item:is(
+            :focus-visible,
+            [data-focus-visible="true"],
+            :has(.hover-card__trigger[aria-expanded="true"])
+        )
+        .sidebar__menu-actions {
+        display: flex;
+    }
+
+    .capy-sidebar
+        .sidebar__menu-item:is(
+            :hover,
+            [data-current="true"],
+            [data-hovered="true"],
+            :focus-visible,
+            [data-focus-visible="true"],
+            :has(.sidebar__menu-action:focus-visible),
+            :has(.sidebar__menu-actions [aria-expanded="true"]),
+            :has(.hover-card__trigger[aria-expanded="true"])
+        )
+        .row-activity-time {
+        display: none;
+    }
+
+    /*
+     * Stock `.button svg` and `.sidebar__menu-icon svg` resize every glyph
+     * inside them and outrank `.loader__indicator`. Button exempts its own
+     * Spinner; LoadingMark (components/ui/loading-mark.tsx) gets the same
+     * exemption, so the Loader keeps its `--loader-size` everywhere.
+     */
+    .button .loader .loader__indicator {
+        width: var(--loader-size);
+        height: var(--loader-size);
+        margin: 0;
+    }
+
+    .sidebar__menu-icon .loader__indicator {
+        width: var(--loader-size);
+        height: var(--loader-size);
+    }
+
+    /* A working row's Loader takes the progress disc's 15px so the two marks read as one set. */
+    .capy-sidebar .sidebar__menu-icon .loader {
+        --loader-size: 15px;
+    }
+
+    /*
+     * The time column keeps one width on every row, even when a row has no
+     * time, so every name fades out at the same x.
+     */
+    .capy-sidebar .sidebar__menu-chip.row-activity-time {
+        min-width: 3ch;
+        justify-content: flex-end;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /*
+     * A long row name fades out over its last 1.5rem instead of ending in an
+     * ellipsis, as Capy's thread rows do. Names that fit never reach the fade.
+     */
+    .capy-sidebar .sidebar__menu-label-text {
+        text-overflow: clip;
+        mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+    }
+
+    /*
      * A row's hover fill sits the same --sidebar-mark-inset off the 24px mark
      * on every side, with a corner concentric to the mark's. Stock pads 0.5rem
      * inline against ~2.4px block, so the mark sat off-centre in its fill, and
@@ -1362,6 +1434,31 @@
     }
 
     /*
+     * The model chip is a stock ModelSelector, a ghost button. On Home it
+     * sits between InlineSelect chips, so it takes their look: muted text at
+     * regular weight, the inline trigger's box, and a text-only hover.
+     */
+    .home-composer .model-selector__trigger {
+        height: auto;
+        min-height: 0;
+        padding-block: calc(var(--spacing) * 0.5);
+        padding-inline: var(--spacing);
+        border-radius: calc(var(--radius) * 0.75);
+        color: var(--muted);
+        font-weight: var(--font-weight-normal);
+    }
+
+    .home-composer .model-selector__trigger.model-selector__trigger .model-selector__trigger-indicator {
+        width: 12px;
+        height: 12px;
+    }
+
+    .home-composer .model-selector__trigger:is(:hover, [data-hovered], [data-pressed], [aria-expanded='true']) {
+        color: var(--foreground);
+        background-color: transparent;
+    }
+
+    /*
      * Home's chips are ghost triggers: the mark sits on the prompt's text
      * edge and the hover fill hangs into the margin around it. The Project
      * row above the card and the Machine and model row below it both start
@@ -1376,6 +1473,28 @@
     .home-composer__project,
     .home-composer__pickers {
         margin-inline-start: calc(var(--home-prompt-text-inset) - var(--home-chip-hang-inline));
+    }
+
+    /*
+     * The Machine, model, repo and branch chips share one row. The last chip,
+     * the branch (or the repo before one is picked), gives way first: it
+     * shrinks to the row and truncates its name, never its mark.
+     */
+    .home-composer__pickers {
+        min-width: 0;
+    }
+
+    .home-composer__pickers > .inline-select:last-child {
+        flex-shrink: 1;
+        min-width: 0;
+    }
+
+    .home-composer__pickers > .inline-select:last-child .inline-select__trigger {
+        max-width: 100%;
+    }
+
+    .home-composer__pickers > .inline-select:last-child .inline-select__trigger > svg {
+        flex-shrink: 0;
     }
 
     /*
@@ -1546,7 +1665,9 @@
     /*
      * A Task chat sets its Agent's messages as plain prose: no rail, no
      * inset and no fill, at the bubble's text size and measure, so the run's
-     * steps above it and the text share one left edge.
+     * steps above it and the text share one left edge. With no fill, the
+     * text has no block padding either, so its box is its ink and every block
+     * in a Task transcript sits one turn gap from the next.
      */
     .chat-transcript-turn[data-bubble-tone="prose"] {
         --transcript-rail: 0px;
@@ -1555,6 +1676,7 @@
     }
 
     .chat-transcript-turn[data-bubble-tone="prose"] .transcript-bubble {
+        padding-block: 0;
         border-radius: 0;
         background: transparent;
     }
@@ -1990,12 +2112,21 @@
      * its radius stays pinned: the same dot read 47% round in the sidebar and
      * 40% in the transcript.
      *
-     * `:empty` is the exact CSS mirror of that API contract, and only that
-     * case: a Badge carrying a count or label keeps the theme's scale, because
-     * a counter is a themed surface and a presence indicator is not.
+     * Counts join the dots: a count is a circle that widens to a capsule, so
+     * dots, counts and the working LoadingMark read as one family of round shapes.
      */
-    .badge:empty {
+    .badge {
         border-radius: var(--radius-full, 9999px);
+    }
+
+    /*
+     * A small count's label line (10px x 1.34 plus its ring) outgrows HeroUI's
+     * `min-h-4 min-w-4` box, so a single digit drew as an upright oval. One
+     * step up holds the label, keeping one digit a true circle.
+     */
+    .badge--sm:not(:empty) {
+        min-height: calc(var(--spacing) * 5);
+        min-width: calc(var(--spacing) * 5);
     }
 
     /*
@@ -3580,6 +3711,10 @@
         box-shadow: 0 0 0 2px var(--eclipse);
     }
 
+    :root:not(.dark) .haus-hover-card--themed .haus-hover-card__faces .avatar {
+        box-shadow: 0 0 0 2px var(--overlay);
+    }
+
     /*
      * A sectioned hover card moves the card inset onto its sections so a
      * full-bleed band (the wake-pause Alert) can run edge to edge between
@@ -3627,9 +3762,26 @@
     }
 
     .alert:has(> .button) {
-        align-items: center;
-        padding-block: calc(var(--spacing) * 1.5);
         padding-inline-end: calc(var(--spacing) * 2);
+    }
+
+    .alert:has(> .button):not(:has(.alert__description)) {
+        padding-block: calc(var(--spacing) * 1.5);
+    }
+
+    /*
+     * With an action, the icon and the text start on the button's centre line
+     * and the button centres on the row, so a one-line alert is one level row
+     * and a wrapped description keeps the icon on the title's line.
+     */
+    .alert:has(> .button.button--sm) > :is(.alert__indicator, .alert__content) {
+        margin-block-start: calc(
+            (var(--button-height-sm) - var(--text-sm) * var(--text-sm--line-height)) / 2
+        );
+    }
+
+    .alert:has(> .button) > .button {
+        align-self: center;
     }
 
     .alert--default {
@@ -3691,7 +3843,7 @@
      * row riding above a taller `sm` action. With a description the stock
      * top alignment stays, so the icon keeps to the title's line.
      */
-    .alert:not(:has(.alert__description)) {
+    .alert:not(:has(.alert__description, > .button)) {
         align-items: center;
     }
 
@@ -4017,8 +4169,8 @@
     --shell-tab-separator-height: 16px;
     /* The sidebar's top row (the Search field and the New menu). */
     --shell-sidebar-header-height: 2.75rem;
-    /* The icon rail left of the sidebar: 40px items with 8px either side, 2px apart, 20px glyphs. */
-    --shell-rail-width: 3.5rem;
+    /* The icon rail left of the sidebar: 40px items with 4px either side, 2px apart, 20px glyphs. */
+    --shell-rail-width: 3rem;
     --shell-rail-item-size: 2.5rem;
     --shell-rail-item-gap: 2px;
     --shell-rail-glyph-size: 20px;
@@ -6016,6 +6168,83 @@
     .task-work .list-view--secondary .list-view__item {
         padding-inline: calc(var(--spacing) * 3);
         padding-block: calc(var(--spacing) * 1.5);
+    }
+
+    /*
+     * A Task's work, opened, lists its steps as Claude Code does: quiet rows,
+     * not cards. The list's mark carries each step's kind and status, so a
+     * step's ChatTool drops its border and sits on the mark's line at the
+     * step title's size, its hover fill hanging into the margin like the
+     * Reasoning trigger's. Steps keep a tighter rhythm than a plan's. The
+     * work row reads at the message text's size, and its trigger's hover
+     * fill hangs past its line above and below as it does at the start, so
+     * the row's text sits one turn gap from its neighbours like any block.
+     * A step's kind icon is a list icon, so the mark grows to a list row's
+     * scale and its disc to hold a 15px glyph.
+     */
+    .run-steps {
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+    }
+
+    .run-steps .reasoning__trigger {
+        margin-block: calc((1lh - var(--spacing) * 8) / 2);
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+    }
+
+    .run-steps .chain-of-thought {
+        --chain-of-thought-mark-size: calc(var(--spacing) * 6.5);
+    }
+
+    .run-steps
+        :is(
+            .chain-of-thought__step-glyph--complete,
+            .chain-of-thought__step-glyph--error,
+            .chain-of-thought__step-glyph--interrupted
+        ) {
+        width: calc(var(--spacing) * 6);
+        height: calc(var(--spacing) * 6);
+    }
+
+    .run-steps .chain-of-thought__step-glyph--complete > * {
+        width: calc(var(--spacing) * 4);
+        height: calc(var(--spacing) * 4);
+    }
+
+    .run-steps .chain-of-thought__step-body {
+        padding-bottom: calc(var(--spacing) * 1.5);
+    }
+
+    .run-steps .chain-of-thought__step:last-child > .chain-of-thought__step-body {
+        padding-bottom: 0;
+    }
+
+    .run-steps :is(.chat-tool, .chat-tool-group) {
+        border-width: 0;
+        border-radius: 0;
+        overflow: visible;
+    }
+
+    .run-steps :is(.chat-tool__trigger, .chat-tool-group__trigger) {
+        width: calc(100% + var(--spacing) * 1.5);
+        min-height: var(--chain-of-thought-mark-size, calc(var(--spacing) * 5));
+        margin-inline-start: calc(var(--spacing) * -1.5);
+        padding-block: 0;
+        padding-inline: calc(var(--spacing) * 1.5);
+        border-radius: calc(var(--radius) * 0.75);
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+    }
+
+    .run-steps :is(.chat-tool__trigger-label, .chat-tool-group__trigger-label) {
+        font-size: inherit;
+        line-height: inherit;
+    }
+
+    .run-steps .chat-tool-group__content-body {
+        gap: 0;
+        padding-inline: 0;
     }
 
     /* The description as its own section at the rail's section rhythm. */

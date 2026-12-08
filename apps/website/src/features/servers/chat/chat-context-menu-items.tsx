@@ -1,6 +1,6 @@
 import type { Chat } from '@haus/api';
 import { ContextMenu } from '@heroui-pro/react';
-import { Label } from '@heroui/react';
+import { Label, Separator } from '@heroui/react';
 import {
     ArchiveIcon,
     ArchiveRestoreIcon,
@@ -17,7 +17,7 @@ import type { ChannelActions } from './use-channel-actions.tsx';
 /**
  * A channel's commands as context-menu items, in the topbar menu's order: the
  * channel itself, its content, then its lifecycle. Render inside a
- * `ContextMenu.Menu` whose `onAction` runs `actions.run`.
+ * `ContextMenu.Menu` or `Dropdown.Menu` whose `onAction` runs `actions.run`.
  */
 export function ChannelContextMenuItems({
     actions,
@@ -56,13 +56,13 @@ export function ChannelContextMenuItems({
             )}
             {actions.filesAvailable ? (
                 <>
-                    <ContextMenu.Separator />
+                    <Separator />
                     <ChatContextSurfaceItems />
                 </>
             ) : null}
             {chat.isAll || !actions.canManage ? null : (
                 <>
-                    <ContextMenu.Separator />
+                    <Separator />
                     <ContextMenu.Item
                         id={archived ? 'restore' : 'archive'}
                         isDisabled={actions.lifecyclePending}

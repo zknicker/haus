@@ -35,33 +35,76 @@ const live = journal({
     ],
 });
 
-test('a live stretch is one collapsed row with a spinner, its current step, and its counts', () => {
+test('a live stretch is one collapsed row whose shimmering current step is the status', () => {
     const markup = render(live, 'running', { expanded: false, now: at(12) });
     assert.match(markup, /data-run-phase="running"/);
+    assert.match(markup, /data-slot="reasoning"[^>]*data-status="streaming"/);
     assert.match(rootTrigger(markup), /aria-expanded="false"/);
-    assert.match(markup, /spinner/);
-    assert.match(markup, /Running [^<]*sleep 20[^<]*…/);
-    assert.match(markup, /Read 1 file, ran 1 command/);
+    assert.match(markup, /reasoning__trigger[^>]*><span[^>]*reasoning__label/);
+    assert.doesNotMatch(markup, /reasoning__loader|spinner/);
+    assert.equal(triggerMarks(markup), 1);
+    assert.match(markup, /text-shimmer__text[^>]*>Running [^<]*sleep 20[^<]*…<\/span>/);
+    assert.match(markup, /<\/span><\/span> · read 1 file<\/span>/);
 });
 
 test('a live stretch opened by hand lists its steps with the running one active', () => {
     const markup = render(live, 'running', { expanded: true, now: at(12) });
     assert.match(rootTrigger(markup), /aria-expanded="true"/);
+    assert.equal(markup.match(/aria-current="step"/g)?.length, 1);
     assert.match(
         markup,
-        /data-active="true"[^>]*data-step-status="running"[^>]*chat-tool--running/
+        /aria-current="step"[^>]*data-status="active"(?:(?!<li).)*data-step-status="running"/
     );
-    assert.equal(markup.match(/data-active="true"/g)?.length, 1);
     assert.doesNotMatch(markup, /code-block/);
     const triggers = stepTriggers(markup);
     assert.equal(triggers.length, 2);
     assert.ok(triggers.every((trigger) => /aria-expanded="false"/.test(trigger)));
+    assert.doesNotMatch(steps(markup), /text-shimmer/);
 });
 
-test('a finished stretch folds to what it did, fit to its text', () => {
+test('opened steps are quiet rows, each led by its kind on the list mark', () => {
+    const markup = render(
+        journal({
+            endedAt: at(64),
+            reasoning: [{ endedAt: at(2), id: 'r1', startedAt: at(1), text: 'Weighing it.' }],
+            tools: [
+                tool({
+                    input: { path: 'src/a.ts' },
+                    startedAt: at(3),
+                    toolCallId: 'r-a',
+                    toolName: 'read',
+                }),
+                tool({
+                    input: { path: 'src/b.ts' },
+                    startedAt: at(4),
+                    toolCallId: 'r-b',
+                    toolName: 'read',
+                }),
+                tool({ input: { command: 'bun test' }, startedAt: at(6), toolCallId: 'call-test' }),
+            ],
+        }),
+        'completed',
+        { expanded: true }
+    );
+    const items =
+        markup.match(
+            /<li[^>]*chain-of-thought__step[\s\S]*?(?=<li[^>]*chain-of-thought__step|<\/ol>)/g
+        ) ?? [];
+    assert.equal(items.length, 3);
+    assert.match(items[1] ?? '', /chat-tool-group/);
+    for (const item of items) {
+        assert.match(item, /chain-of-thought__step-glyph--complete"><svg/);
+    }
+    assert.doesNotMatch(markup, /chat-tool__status|data-slot="chain-of-thought-check"/);
+});
+
+test('a finished stretch folds to how long it worked and what it did, fit to its text', () => {
     const markup = render(finished, 'completed');
     assert.match(markup, /data-run-phase="completed"/);
-    assert.match(markup, />Read 1 file, ran 1 command</);
+    assert.match(
+        markup,
+        />Worked for <span[^>]*reasoning__duration[^>]*>1m 4s<\/span> · read 1 file, ran 1 command</
+    );
     assert.match(rootTrigger(markup), /aria-expanded="false"/);
     assert.doesNotMatch(markup, /class="text-shimmer|spinner/);
     assert.match(markup, /class="[^"]*\bw-fit\b[^"]*" data-run-phase="completed"/);
@@ -73,7 +116,7 @@ test('an open stretch takes the card width', () => {
     assert.match(markup, /class="[^"]*max-w-\(--chat-card-width\)/);
 });
 
-test('a failed run keeps its failure on the collapsed row', () => {
+test('a failed run says how long it ran in the stock error state, with no mark or red', () => {
     const markup = render(
         journal({
             endedAt: at(30),
@@ -91,14 +134,14 @@ test('a failed run keeps its failure on the collapsed row', () => {
         'failed'
     );
     assert.match(markup, /data-run-phase="failed"/);
+    assert.match(markup, /data-slot="reasoning"[^>]*data-status="error"/);
     assert.match(rootTrigger(markup), /aria-expanded="false"/);
-    assert.match(
-        markup,
-        /<span class="text-danger">Failed<\/span> at [^<]+<span class="text-muted"> · Read 1 file, ran 1 command/
-    );
+    assert.match(markup, />Failed after <span[^>]*>30s<\/span> · read 1 file, ran 1 command</);
+    assert.doesNotMatch(markup, /text-danger/);
+    assert.equal(triggerMarks(markup), 1);
 });
 
-test('a failed step in finished work shows on the row in danger', () => {
+test('a failed step in finished work shows only in the opened list, in the stock error state', () => {
     const markup = render(
         journal({
             tools: [
@@ -110,15 +153,20 @@ test('a failed step in finished work shows on the row in danger', () => {
                 }),
             ],
         }),
-        'completed'
+        'completed',
+        { expanded: true }
     );
-    assert.match(markup, /Ran 1 command<span class="text-danger"> · [^<]+ failed<\/span>/);
+    assert.match(label(markup), /Worked/);
+    assert.doesNotMatch(label(markup), /failed|text-danger/i);
+    assert.match(markup, /chain-of-thought__step-glyph--error/);
 });
 
 test('a stopped run says so without reading as a failure', () => {
     const markup = render(finished, 'interrupted');
-    assert.match(markup, /Stopped<span class="text-muted"> · Read 1 file, ran 1 command/);
+    assert.match(markup, /data-slot="reasoning"[^>]*data-status="stopped"/);
+    assert.match(markup, />Stopped after <span[^>]*>1m 4s<\/span> · read 1 file, ran 1 command</);
     assert.doesNotMatch(markup, /text-danger/);
+    assert.equal(triggerMarks(markup), 1);
 });
 
 test('a folded settled stretch reads its row from the outline and holds no steps yet', () => {
@@ -146,24 +194,49 @@ test('a folded settled stretch reads its row from the outline and holds no steps
     );
     assert.match(
         markup,
-        /Failed<\/span> at Ran bun test<span class="text-muted"> · Ran 2 commands/
+        />Failed after <span[^>]*>1m 4s<\/span> · thought for 1s, ran 2 commands</
     );
     assert.match(rootTrigger(markup), /aria-expanded="false"/);
     assert.equal(stepTriggers(markup).length, 0);
 });
 
-test('a run that failed before any step is one line with no disclosure', () => {
-    const markup = render(
-        journal({
-            error: { message: 'No Claude connection. Connect one in Settings → Models.' },
+test('a revealed failed step opens its output in the list', () => {
+    const view = buildRunStepsView({
+        journal: journal({
+            endedAt: at(30),
             status: 'failed',
+            tools: [
+                tool({
+                    error: 'exit 1',
+                    input: { command: 'bun test' },
+                    output: 'boom',
+                    status: 'failed',
+                    toolCallId: 'call-test',
+                }),
+            ],
         }),
-        'failed'
+        now: Date.parse(at(90)),
+        phase: 'failed',
+    });
+    const markup = renderToStaticMarkup(
+        <RunSteps
+            expanded
+            onExpandedChange={() => undefined}
+            revealKey={view.failure?.step?.key ?? null}
+            steps={view.steps}
+            summary={view}
+        />
     );
-    assert.match(markup, /<span class="text-danger">Failed<\/span> · No Claude connection</);
-    assert.doesNotMatch(markup, /0 steps|Failed at|chain-of-thought|disclosure__indicator|<button/);
-    assert.doesNotMatch(markup, /chat-tool|border/);
-    assert.equal(markup.match(/text-danger/g)?.length, 2);
+    assert.deepEqual(
+        stepTriggers(markup).map((trigger) => /aria-expanded="true"/.test(trigger)),
+        [true]
+    );
+});
+
+test('a stopped run with no work is one plain line with no disclosure', () => {
+    const markup = render(journal({ endedAt: at(12), status: 'interrupted' }), 'interrupted');
+    assert.match(markup, /<p[^>]*>Stopped after 12s<\/p>/);
+    assert.doesNotMatch(markup, /chain-of-thought|disclosure__indicator|<button|<svg/);
     assert.match(markup, /class="[^"]*\bw-fit\b/);
 });
 
@@ -179,7 +252,6 @@ function render(
     });
     return renderToStaticMarkup(
         <RunSteps
-            activeKey={view.activeKey}
             expanded={options.expanded ?? false}
             onExpandedChange={() => undefined}
             steps={view.steps}
@@ -206,8 +278,21 @@ function outlineStep(
     };
 }
 
+function triggerMarks(markup: string) {
+    const trigger = markup.match(/<button[^>]*reasoning__trigger[\s\S]*?<\/button>/)?.[0] ?? '';
+    return trigger.match(/<svg/g)?.length ?? 0;
+}
+
+function label(markup: string) {
+    return markup.match(/<span[^>]*reasoning__label[\s\S]*?<\/button>/)?.[0] ?? '';
+}
+
 function rootTrigger(markup: string) {
     return markup.match(/<button[^>]*reasoning__trigger[^>]*>/)?.[0] ?? '';
+}
+
+function steps(markup: string) {
+    return markup.slice(markup.indexOf('reasoning__content'));
 }
 
 function stepTriggers(markup: string) {

@@ -1,6 +1,7 @@
 import { ItemCardGroup } from '@heroui-pro/react';
-import { Button, Chip, Spinner } from '@heroui/react';
+import { Button, Chip } from '@heroui/react';
 import { useState } from 'react';
+import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
 import { SettingsEmptyRow } from '../layout/settings-empty.tsx';
 import { ConnectionSection } from './connection-section.tsx';
 import type { McpConnection } from './mcp-server-shared.ts';
@@ -32,7 +33,13 @@ export function McpToolsSection({
         <ConnectionSection
             count={connection.connected && tools.length > 0 ? tools.length : undefined}
             title="Tools"
-            trailing={pending ? <Spinner className="ms-2 align-middle" size="sm" /> : null}
+            trailing={
+                pending ? (
+                    <span className="ms-2">
+                        <LoadingMark color="accent" />
+                    </span>
+                ) : null
+            }
         >
             {connection.connected && tools.length > 0 ? (
                 <>

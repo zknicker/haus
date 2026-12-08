@@ -51,9 +51,12 @@ export function useOpenTaskRow(serverId: string, taskId: string) {
             const task = tasks.find((entry) => entry.id === taskId);
             return task
                 ? {
+                      activity: task.activity,
                       archivedAt: task.archivedAt,
                       chatId: task.chatId,
+                      createdAt: task.createdAt,
                       id: task.id,
+                      lastActivityAt: task.lastActivityAt,
                       shortId: task.shortId,
                       title: task.title,
                   }
@@ -76,6 +79,17 @@ export function useOpenTaskRow(serverId: string, taskId: string) {
         { ...queryPolicy.syncedSnapshot, select: selectUnread }
     ).data;
     return task ? openTaskRow({ task, unread: unread ?? { unreadCount: 0 } }) : undefined;
+}
+
+export function useOpenTask(serverId: string, taskId: string) {
+    const select = React.useCallback(
+        (tasks: Task[]) => tasks.find((task) => task.id === taskId),
+        [taskId]
+    );
+    return hausTrpc.task.listActive.useQuery(
+        { serverId },
+        { ...queryPolicy.syncedSnapshot, select }
+    ).data;
 }
 
 export function useViewer(serverId: string) {

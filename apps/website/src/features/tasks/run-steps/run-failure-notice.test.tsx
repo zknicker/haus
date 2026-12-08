@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { RunFailureAlert } from './run-failure-alert.tsx';
+import { describeRunFailure } from './run-failure-notice.ts';
+
+test('a run that needs a model connection says which provider is disconnected and where', () => {
+    assert.deepEqual(
+        describeRunFailure({
+            failure: { reason: 'No ChatGPT connection', step: null },
+            failureKind: 'authentication',
+            machineLabel: "Zach's MacBook Pro",
+            modelId: 'gpt-5.6-sol',
+        }),
+        {
+            description: "ChatGPT is disconnected on Zach's MacBook Pro.",
+            kind: 'connection',
+            title: 'Agent could not reply',
+        }
+    );
+    const unplaced = describeRunFailure({
+        failure: null,
+        failureKind: 'authentication',
+        machineLabel: null,
+        modelId: 'claude-opus-5',
+    });
+    assert.equal(unplaced.description, 'Claude is disconnected.');
+});
+
+test('any other failure says what happened and where it stopped', () => {
+    assert.deepEqual(
+        describeRunFailure({
+            failure: { reason: 'Timed out', step: { key: 'call-test', label: 'bun test' } },
+            failureKind: 'timeout',
+            machineLabel: null,
+            modelId: 'gpt-5.6-sol',
+        }),
+        {
+            description: 'Stopped at bun test.',
+            kind: 'failed',
+            showsOutput: true,
+            title: 'Timed out',
+        }
+    );
+    const bare = describeRunFailure({
+        failure: null,
+        failureKind: null,
+        machineLabel: null,
+        modelId: null,
+    });
+    assert.equal(bare.title, 'The run failed');
+    assert.equal(bare.description, null);
+    assert.equal(bare.kind === 'failed' && bare.showsOutput, false);
+});
+
+test('the failure Alert is the neutral stock Alert with an icon and a one-word action', () => {
+    const markup = renderToStaticMarkup(
+        <RunFailureAlert
+            notice={{
+                description: 'Stopped at bun test.',
+                kind: 'failed',
+                showsOutput: true,
+                title: 'Timed out',
+            }}
+            onShowOutput={() => undefined}
+        />
+    );
+    assert.match(markup, /class="alert alert--default[^"]*"/);
+    assert.match(markup, /alert__indicator/);
+    assert.doesNotMatch(markup, /danger/);
+    assert.match(markup, /alert__title[^>]*>Timed out</);
+    assert.match(markup, /<button[^>]*button--ghost[^>]*>Show<\/button>/);
+});

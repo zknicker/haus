@@ -1,7 +1,7 @@
-import { Spinner } from '@heroui/react';
 import { AlertCircleIcon, StopCircleIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
+import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
 import { formatShortTime } from '../../../lib/format.ts';
 import type { AgentActivityTurn } from './agent-activity-turns.ts';
 import { formatTurnOutcome } from './agent-turn-outcome.ts';
@@ -97,8 +97,7 @@ export function TurnStatusGlyph({ status }: { status: NonNullable<TurnRowStatus>
     if (status.kind === 'working') {
         return (
             <span className="text-accent flex" title="Working">
-                <Spinner color="current" size="sm" />
-                <span className="sr-only">Working</span>
+                <LoadingMark aria-label="Working" />
             </span>
         );
     }

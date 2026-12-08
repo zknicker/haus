@@ -34,7 +34,7 @@ describe('HausUI iOS design token snapshot', () => {
 
         expect(byName.get('--radius')?.dark).toBe('0.375rem');
         expect(byName.get('--text-base')?.dark).toBe('14px');
-        expect(byName.get('--separator')?.light).toBe('#00000017');
+        expect(byName.get('--separator')?.light).toBe('#00000024');
     });
 
     test('every Agent colour preset is emitted in order', () => {

@@ -26,6 +26,7 @@ const task = (id: string, shortId: string, createdAt: string, chatId: string | n
         chatId,
         createdAt,
         id,
+        lastActivityAt: chatId ? '2026-11-18T12:30:00.000Z' : null,
         shortId,
         title: `Title ${shortId}`,
     }) as Task;
@@ -170,7 +171,7 @@ test('open Tasks sort newest first, whoever they mention', () => {
     ).toEqual({ unreadCount: 2 });
 });
 
-test('an active Task row is one line: title and unread', () => {
+test("an active Task row is one line: title, unread, and its chat's last activity", () => {
     expect(
         openTaskRow({
             task: task('t2', 'eng00002', '2026-11-18T12:00:00Z', 'c2'),
@@ -178,10 +179,21 @@ test('an active Task row is one line: title and unread', () => {
         })
     ).toEqual({
         chatId: 'c2',
+        lastActivityAt: '2026-11-18T12:30:00.000Z',
         shortId: 'eng00002',
         state: 'active',
         taskId: 't2',
         title: 'Title eng00002',
         unreadCount: 0,
+        working: false,
     });
+});
+
+test('a Task with no chat activity yet dates from its creation', () => {
+    expect(
+        openTaskRow({
+            task: task('t1', 'eng00001', '2026-11-18T12:00:00Z'),
+            unread: taskUnread(undefined),
+        }).lastActivityAt
+    ).toBe('2026-11-18T12:00:00Z');
 });

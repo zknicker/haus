@@ -36,8 +36,8 @@ Chats are Haus's shared conversation surfaces.
 - Chat detail routes keep the conversation shell and composer mounted while transcript data
   loads or routes reconcile. Do not replace the transcript body with loading copy or generic
   skeleton cards.
-- Transcript loading is indicated outside the transcript body, using the shared app spinner
-  in the chat screen chrome.
+- Transcript loading is indicated outside the transcript body, using the app's one loading
+  indicator (`LoadingMark`) in the chat screen chrome.
 - Chat messages carry no entrance motion. Every row — durable history on load, a human send,
   an Agent reply arriving at the live edge — paints at full weight in the frame it mounts.
 - When a new Haus chat moves from the optimistic `/chats/new` draft route to the real

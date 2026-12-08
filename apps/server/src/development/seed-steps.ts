@@ -12,6 +12,7 @@ import { seedDevelopmentBacklog } from './seed-demo-backlog.ts';
 import { seedDevelopmentInboxActivity } from './seed-inbox-activity.ts';
 import { seedDevelopmentInboxShowcase } from './seed-inbox-showcase.ts';
 import { seedDevelopmentProjectAppearance } from './seed-project-appearance.ts';
+import { seedDevelopmentTaskShowcase } from './seed-task-showcase.ts';
 import { seedDevelopmentUiGallery } from './seed-ui-gallery.ts';
 
 export interface SeedDevelopmentServerOptions {
@@ -41,4 +42,10 @@ export async function ensureDevelopmentSeedSteps(
     await seedDevelopmentAutomationCauses(db, { serverId: server.id, userId });
     await seedDevelopmentProjectAppearance(db, { serverId: server.id });
     await seedDevelopmentBacklog(db, { serverId: server.id, userId });
+    await seedDevelopmentTaskShowcase(db, {
+        ...(options.attachmentRoot ? { attachmentRoot: options.attachmentRoot } : {}),
+        computerDataRoot: developmentComputerDataRoot(options),
+        serverId: server.id,
+        userId,
+    });
 }

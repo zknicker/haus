@@ -9,7 +9,7 @@ import CoreGraphics
 /// are absolute. Fractions are the CSS percentages over 100.
 enum HausDesignTokens {
     /// `--background`
-    static let background = HausTone(dark: HausSwatch(0x060607), light: HausSwatch(0xF9F9FA))
+    static let background = HausTone(dark: HausSwatch(0x060607), light: HausSwatch(0xF5F5F6))
     /// `--surface`
     static let surface = HausTone(dark: HausSwatch(0x18181B), light: HausSwatch(0xFFFFFF))
     /// `--foreground`
@@ -25,9 +25,9 @@ enum HausDesignTokens {
     /// `--danger-soft-foreground`
     static let dangerSoftForeground = HausTone(dark: HausSwatch(0xEB7872), light: HausSwatch(0xA43433))
     /// `--separator`
-    static let separator = HausTone(dark: HausSwatch(0xFCFCFC, opacity: 0.102), light: HausSwatch(0x000000, opacity: 0.09))
+    static let separator = HausTone(dark: HausSwatch(0xFCFCFC, opacity: 0.102), light: HausSwatch(0x000000, opacity: 0.141))
     /// `--surface-separator`
-    static let surfaceSeparator = HausTone(dark: HausSwatch(0xFCFCFC, opacity: 0.078), light: HausSwatch(0x000000, opacity: 0.09))
+    static let surfaceSeparator = HausTone(dark: HausSwatch(0xFCFCFC, opacity: 0.078), light: HausSwatch(0x000000, opacity: 0.141))
     /// `--button-outline-edge`
     static let buttonOutlineEdge = HausTone(dark: HausSwatch(0xFCFCFC, opacity: 0.141), light: HausSwatch(0x18181B, opacity: 0.141))
 

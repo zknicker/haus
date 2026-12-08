@@ -8,11 +8,13 @@ import { placeTaskRuns, readTurnBreaks } from './task-run-placement.ts';
 export function useTaskRunTranscript(input: {
     activeRunId: string | null;
     agentId: string | null;
+    computerId: string | null;
     hasOlderHistory: boolean;
     messages: readonly ChatMessageLayout[] | undefined;
+    model: string | null;
     serverId: string;
 }) {
-    const { activeRunId, agentId, hasOlderHistory, messages, serverId } = input;
+    const { activeRunId, agentId, computerId, hasOlderHistory, messages, model, serverId } = input;
     const runs = useTaskRuns({ activeRunId, agentId, serverId });
     const placement = React.useMemo(
         () => placeTaskRuns({ hasOlderHistory, messages: messages ?? [], runs }),
@@ -27,10 +29,17 @@ export function useTaskRunTranscript(input: {
     const turnBreaks = useStableIdSet(readTurnBreaks(placement, outlines));
     return React.useMemo(() => {
         const transcript: TaskRunTranscript | null = agentId
-            ? { agentId, outlines, placement, serverId, turnBreaks }
+            ? {
+                  agentId,
+                  outlines,
+                  placement,
+                  serverId,
+                  task: { computerId, model },
+                  turnBreaks,
+              }
             : null;
         return transcript;
-    }, [agentId, outlines, placement, serverId, turnBreaks]);
+    }, [agentId, computerId, model, outlines, placement, serverId, turnBreaks]);
 }
 
 function useStableIdSet(ids: Iterable<string>) {

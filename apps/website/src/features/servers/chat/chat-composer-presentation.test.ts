@@ -4,13 +4,12 @@ import {
     resolveChatComposerPlaceholder,
 } from './chat-composer-presentation.ts';
 
-test('names the current channel or Agent in the default composer placeholder', () => {
-    expect(resolveChatComposerPlaceholder('product')).toBe('Message product');
-    expect(resolveChatComposerPlaceholder('Blippy')).toBe('Message Blippy');
+test('every chat composer shows the same placeholder', () => {
+    expect(resolveChatComposerPlaceholder()).toBe('Message');
 });
 
 test('preserves purpose-specific composer copy', () => {
-    expect(resolveChatComposerPlaceholder('product', 'Add a reply…')).toBe('Add a reply…');
+    expect(resolveChatComposerPlaceholder('Add a reply…')).toBe('Add a reply…');
 });
 
 test('recognizes submittable composer payload', () => {

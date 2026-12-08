@@ -1,5 +1,5 @@
 import { ContextMenu } from '@heroui-pro/react';
-import { Label } from '@heroui/react';
+import { Dropdown, Label, Separator } from '@heroui/react';
 import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
@@ -11,11 +11,13 @@ import { type ChannelActions, useChannelActions } from '../servers/chat/use-chan
 import { serverChatRoute, serverRoute, settingsProjectRoute } from '../servers/server-routes.ts';
 import { DmNavigationContextMenu } from './dm-navigation-context-menu.tsx';
 import { RowTabItems, runRowTabItem, useRowTabOpeners } from './open-in-new-tab-item.tsx';
+import { RowMoreActions } from './row-more-actions.tsx';
 
 /**
  * A chat row's right-click menu: open it, then every action the chat's own
  * menu has. On desktop this (with the tab's menu) is where a chat's actions
- * live; its page carries no actions band.
+ * live; its page carries no actions band. A Project row's hover "…" opens the
+ * same menu.
  */
 export function ChatNavigationContextMenu({
     chat,
@@ -43,6 +45,7 @@ export function ChatNavigationContextMenu({
     return (
         <ChannelNavigationContextMenu
             chatId={chat.id}
+            chatName={chat.name ?? 'project'}
             isCurrent={isCurrent}
             serverId={chat.serverId}
             slug={slug}
@@ -54,12 +57,14 @@ export function ChatNavigationContextMenu({
 
 function ChannelNavigationContextMenu({
     chatId,
+    chatName,
     children,
     isCurrent,
     serverId,
     slug,
 }: {
     chatId: string;
+    chatName: string;
     children: React.ReactNode;
     isCurrent: boolean;
     serverId: string;
@@ -88,9 +93,22 @@ function ChannelNavigationContextMenu({
                         chatId={chatId}
                         serverId={serverId}
                         slug={slug}
+                        variant="context"
                     />
                 </ContextMenu.Popover>
             </ContextMenu>
+            <RowMoreActions
+                label={chatName}
+                menu={
+                    <ChannelRowMenu
+                        actions={actions}
+                        chatId={chatId}
+                        serverId={serverId}
+                        slug={slug}
+                        variant="dropdown"
+                    />
+                }
+            />
             {actions.dialogs}
         </>
     );
@@ -105,11 +123,13 @@ function ChannelRowMenu({
     chatId,
     serverId,
     slug,
+    variant,
 }: {
     actions: ChannelActions;
     chatId: string;
     serverId: string;
     slug: string;
+    variant: 'context' | 'dropdown';
 }) {
     const navigate = useSidebarNavigate();
     const tabOpeners = useRowTabOpeners();
@@ -129,8 +149,10 @@ function ChannelRowMenu({
         }
     };
 
+    const Menu = variant === 'context' ? ContextMenu.Menu : Dropdown.Menu;
+
     return (
-        <ContextMenu.Menu onAction={onAction}>
+        <Menu aria-label={`${chatName} actions`} onAction={onAction}>
             {/* A row's first menu item echoes what clicking it does;
                 the chat's own commands follow in their usual order. */}
             <ContextMenu.Item id="open" textValue={`Open ${chatName}`}>
@@ -138,8 +160,8 @@ function ChannelRowMenu({
                 <Label>Open project</Label>
             </ContextMenu.Item>
             {tabOpeners ? <RowTabItems /> : null}
-            <ContextMenu.Separator />
+            <Separator />
             <ChannelContextMenuItems actions={actions} chat={chat} />
-        </ContextMenu.Menu>
+        </Menu>
     );
 }

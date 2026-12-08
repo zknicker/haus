@@ -1,5 +1,5 @@
-import { Spinner } from '@heroui/react';
 import * as React from 'react';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import { cn } from '../../lib/utils.ts';
 import { getMentionAppearance, MentionAppearanceIcon } from './mention-appearance.tsx';
 import { getMentionDisplayLabel } from './mention-display-label.ts';
@@ -77,7 +77,7 @@ export function MentionPicker({
                             </div>
                             {group.status ? (
                                 <div className="text-muted flex h-8 items-center gap-2 px-2">
-                                    <Spinner color="current" size="sm" />
+                                    <LoadingMark aria-hidden />
                                     <span>Searching files...</span>
                                 </div>
                             ) : null}

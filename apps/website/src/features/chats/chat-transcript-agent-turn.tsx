@@ -91,9 +91,10 @@ export function AgentTurn({
     }
 
     const avatarBubbleId = firstBubbleMessageId(segments);
-    const island = (
-        <TurnActions context={context} row={inlineReplyHover.row} timestamp={entry.timestamp} />
-    );
+    const island =
+        context.turnActions === false ? null : (
+            <TurnActions context={context} row={inlineReplyHover.row} timestamp={entry.timestamp} />
+        );
 
     return (
         <MessageContextActionsProvider

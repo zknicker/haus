@@ -24,6 +24,7 @@ export async function readTasks(
         .select({
             activity: taskActivitySql,
             followed: taskFollowedSql(input.viewer),
+            lastActivityAt: chatsTable.lastActivityAt,
             task: tasksTable,
         })
         .from(tasksTable)
@@ -102,7 +103,10 @@ async function withVisibleOrigins(
 
 function toTask(
     task: typeof tasksTable.$inferSelect,
-    reading: { activity: TaskActivity; followed: boolean }
+    {
+        lastActivityAt,
+        ...reading
+    }: { activity: TaskActivity; followed: boolean; lastActivityAt: Date | null }
 ) {
     return {
         ...reading,
@@ -115,6 +119,7 @@ function toTask(
         createdBy: actorFromColumns(task.createdByUserId, task.createdByAgentId),
         description: task.description,
         id: task.id,
+        lastActivityAt: lastActivityAt?.toISOString() ?? null,
         model: task.model,
         origin:
             task.originChatId && task.originMessageId

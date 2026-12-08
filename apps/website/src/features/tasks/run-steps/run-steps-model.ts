@@ -2,15 +2,14 @@ import type { AgentExecutionJournal } from '@haus/api';
 import type { ToolPartState } from '@heroui-pro/react/chat-tool';
 import { formatTraceDuration } from '../../turn-trace/turn-trace-duration.ts';
 import { readReasoning } from '../../turn-trace/turn-trace-reasoning.tsx';
-import type { TurnTraceStatus, TurnTraceTool } from '../../turn-trace/turn-trace-tool-model.ts';
+import type {
+    TurnTraceStatus,
+    TurnTraceTool,
+    TurnTraceToolKind,
+} from '../../turn-trace/turn-trace-tool-model.ts';
 import { buildTurnTraceView, type TurnTraceStep } from '../../turn-trace/turn-trace-view.ts';
-import {
-    addCount,
-    countKeyOf,
-    type RunStepsPhase,
-    type WorkCounts,
-    type WorkSummary,
-} from './work-summary.ts';
+import { countTrace, isTraceRunning, readLiveLabel } from './run-steps-count.ts';
+import type { RunStepsPhase, WorkSummary } from './work-summary.ts';
 
 export type { RunFailure, RunStepsPhase } from './work-summary.ts';
 
@@ -32,6 +31,7 @@ export interface RunToolStep extends RunStepBase {
 export interface RunGroupStep extends RunStepBase {
     readonly kind: 'group';
     readonly members: readonly RunStep[];
+    readonly toolKind: 'haus' | TurnTraceToolKind;
 }
 
 export interface RunReasoningStep extends RunStepBase {
@@ -64,7 +64,6 @@ export function buildRunStepsView(input: {
         durationLabel: formatTraceDuration(trace.totals.durationMs, {
             isRunning: phase === 'running',
         }),
-        failedStep: phase === 'failed' ? null : (failedStep?.label ?? null),
         failure:
             phase === 'failed'
                 ? {
@@ -75,6 +74,7 @@ export function buildRunStepsView(input: {
         liveLabel: active ? readLiveLabel(active) : null,
         phase,
         steps,
+        thinkingMs: work.thinkingMs,
         workCount: work.count,
     } satisfies RunStepsView;
 }
@@ -118,10 +118,25 @@ const toRunStep: (step: TurnTraceStep) => RunStep[] = (step) => {
                 },
             ];
         case 'fold':
+            return [
+                group(
+                    base,
+                    { ...step, label: readLiveLabel(step) ?? step.label },
+                    step.toolKind,
+                    step.members.flatMap(toRunStep)
+                ),
+            ];
         case 'haus':
-            return [group(base, step.label, step.status, step.members.flatMap(toRunStep))];
+            return [
+                group(
+                    base,
+                    { ...step, label: readLiveLabel(step) ?? step.label },
+                    'haus',
+                    step.members.flatMap(toRunStep)
+                ),
+            ];
         case 'subagent':
-            return [group(base, step.label, step.status, step.children.flatMap(toRunStep))];
+            return [group(base, step, 'subagent', step.children.flatMap(toRunStep))];
         case 'reasoning': {
             const { body, title } = readReasoning(step.reasoning.text);
             return [
@@ -149,66 +164,19 @@ const toRunStep: (step: TurnTraceStep) => RunStep[] = (step) => {
     }
 };
 
-function countTrace(steps: readonly TurnTraceStep[]) {
-    return steps.reduce(
-        (work: { count: number; counts: WorkCounts }, step) => {
-            switch (step.kind) {
-                case 'call': {
-                    const key = countKeyOf(step.tool.kind);
-                    return {
-                        count: work.count + 1,
-                        counts: key ? addCount(work.counts, key) : work.counts,
-                    };
-                }
-                case 'fold': {
-                    const key = countKeyOf(step.toolKind);
-                    const size = step.members.length;
-                    return {
-                        count: work.count + size,
-                        counts: key ? addCount(work.counts, key, size) : work.counts,
-                    };
-                }
-                case 'subagent':
-                    return { count: work.count + 1, counts: addCount(work.counts, 'subagent') };
-                case 'reasoning':
-                case 'thought':
-                    return { ...work, count: work.count + 1 };
-                default:
-                    return work;
-            }
-        },
-        { count: 0, counts: {} }
-    );
-}
-
-function readLiveLabel(step: TurnTraceStep) {
-    switch (step.kind) {
-        case 'call':
-        case 'fold':
-        case 'subagent':
-            return step.label;
-        case 'haus':
-            return step.members.filter(isTraceRunning).at(-1)?.label ?? step.label;
-        case 'reasoning':
-        case 'thought':
-            return 'Thinking';
-        default:
-            return null;
-    }
-}
-
 function group(
     base: Pick<RunStepBase, 'durationLabel' | 'key'>,
-    label: string,
-    status: TurnTraceStatus,
+    step: { readonly label: string; readonly status: TurnTraceStatus },
+    toolKind: RunGroupStep['toolKind'],
     members: RunStep[]
 ) {
     return {
         ...base,
         kind: 'group',
-        label,
+        label: step.label,
         members,
-        status: toStepStatus(status),
+        status: toStepStatus(step.status),
+        toolKind,
     } satisfies RunGroupStep;
 }
 
@@ -224,8 +192,4 @@ function isFailed(step: RunStep) {
 
 function isRunning(step: RunStep) {
     return step.status === 'running';
-}
-
-function isTraceRunning(step: TurnTraceStep) {
-    return 'status' in step ? step.status === 'running' : step.kind !== 'event' && step.isStreaming;
 }

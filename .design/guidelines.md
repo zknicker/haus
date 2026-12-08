@@ -270,7 +270,7 @@ decoration:
 | Plane | Token | Light |
 | --- | --- | --- |
 | Chrome — sidebar, app frame | `--sidebar-surface` | `oklch(95.24% 0.0013 286.4)` |
-| Content — the page under the column | `--background` | `oklch(98.24% 0.0013 286.4)` |
+| Content — the page under the column | `--background` | `oklch(97% 0.0013 286.4)` |
 | Surface — cards, row groups, composer | `--surface` | `#FFFFFF` |
 
 Chrome sits a step back and content comes forward. Do not paint chrome and
@@ -295,7 +295,7 @@ fill (21%, a step above the card) rather than by shadow. See "Desktop window she
 | Token | Light | Dark | Formula / source | HeroUI variable | Tailwind / component equivalent | Purpose |
 | --- | --- | --- | --- | --- | --- | --- |
 | `backdrop` | `rgba(0, 0, 0, 0.5)` | `rgba(0, 0, 0, 0.6)` | `Light: oklch(0% 0 0 / 0.5); Dark: oklch(0% 0 0 / 0.6)` | `--backdrop` | Modal, drawer, and overlay backdrops | Semi-transparent overlay rendered behind modals, drawers, and alert dialogs. |
-| `background` | `#F9F9FA` | `#060606` | `Light: oklch(98.24% 0.0013 286.4); Dark: oklch(12.00% 0.0000 253.83)` | `--background` | `bg-background` | The content plane. See "The light gray ramp" above. |
+| `background` | `#F4F4F5` | `#060606` | `Light: oklch(97% 0.0013 286.4); Dark: oklch(12.00% 0.0000 253.83)` | `--background` | `bg-background` | The content plane. See "The light gray ramp" above. |
 | `sidebar surface` | `#EFEFF0` | `#020202` (the Server shell sidebar takes the content ground: `--background` on the web, `--shell-card` on the desktop) | `Light: oklch(95.24% 0.0013 286.4); Dark: oklch(8.5% 0.004 285.8)` | `--sidebar-surface` | Read by the `.sidebar` rule in `default-theme.css`; not a call-site utility. | The chrome plane, one step back from content: the web icon rail and other secondary rails. The Server shell sidebar re-points it at the content ground. |
 | `side pane` | `transparent` | `snow / 2.5% + transparent` | `Light: transparent; Dark: color-mix(in oklab, var(--snow) 2.5%, transparent)` | `--side-pane` | Read by `.drive-tree` and `.artifact-info-panel` in `default-theme.css`; not a call-site utility. | A pane beside content (Drive's tree, file details). Light already steps chrome from content, so it stays on the page; dark lifts it by a faint ink wash so it steps from whatever plane it sits on. |
 | `foreground` | `#18181B` | `#FCFCFC` | `Light: = eclipse; Dark: = snow` | `--foreground` | `text-foreground` | Primary text and icon color. Optimized for readability on backgrounds and surfaces. |
@@ -772,7 +772,7 @@ HeroUI's values untouched. Never put a themed value in the bare `:root` block �
 
 | Token | Raw value | Formula / source | HeroUI variable | Tailwind / component equivalent | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| `hairline` | `Light: rgba(0, 0, 0, 0.09) at 0.5px; Dark: not set` | Owned in `default-theme.css` | `--hairline`, `--hairline-width` | Surface rings and `Separator`. | The finest line the system draws. |
+| `hairline` | `Light: rgba(0, 0, 0, 0.14) at 0.5px; Dark: not set` | Owned in `default-theme.css` | `--hairline`, `--hairline-width` | Surface rings and `Separator`. | The finest line the system draws. |
 | `elevation resting` | `0 1px 1px 0 rgba(0, 0, 0, 0.04), 0 3px 6px -2px rgba(0, 0, 0, 0.02)` | Owned in `default-theme.css` | `--elevation-resting` | Composed into `--surface-shadow`. | Contact plus ambient lift for a resting surface. |
 | `surface shadow` | `Light: hairline ring + elevation resting; Dark: 0 0 0 0 transparent inset` | Owned in `default-theme.css`, not HeroUI's default | `--surface-shadow` | Prefer HeroUI surfaces and `shadow-surface`; avoid stacking extra custom shadows. | The resting surface edge — see "The surface edge" above. |
 | `overlay shadow` | `Light: 0 2px 8px 0 rgba(0, 0, 0, 0.06), 0 -6px 12px 0 rgba(0, 0, 0, 0.03), 0 14px 28px 0 rgba(0, 0, 0, 0.08); Dark: 0 0 1px 0 rgba(255, 255, 255, 0.3) inset` |  | `--overlay-shadow` | Prefer HeroUI overlay components and `shadow-overlay`. | Elevation shadow for floating layers such as popovers, menus, modals, and sheets. |
@@ -888,11 +888,11 @@ Two rules that are easy to get wrong:
   it is the component that says "these controls are a set", it carries the arrow-key
   navigation a filter cluster should have, and it gives the rule a class to hang on. Fields
   that take typed text keep field chrome wherever they sit.
-- **Some things opt out.** A status dot is a dot at every radius: `.badge:empty` — and only
-  the empty case, which is HeroUI's own definition of a dot — is pinned to a full radius in
-  the component-overrides block of `styles/default-theme.css`. A Badge carrying a count or a
-  label keeps the scale. HeroUI has no dot shape, and its badge sizes carry non-monotonic
-  steps against a `--spacing`-derived box, so the dot drifted between regions.
+- **Some things opt out.** Every Badge is round at every radius: a dot is a circle and a
+  count is a circle that widens to a capsule, pinned to a full radius in the
+  component-overrides block of `styles/default-theme.css`. Dots, counts and the working
+  `LoadingMark` are one family of round shapes. HeroUI has no dot shape, and its badge sizes carry
+  non-monotonic steps against a `--spacing`-derived box, so the shape drifted between regions.
 
 ### Shapes that are not the theme's to choose
 
@@ -901,7 +901,7 @@ meaning and must survive a retune of the scale:
 
 | Part | Pinned to | Why |
 | --- | --- | --- |
-| `.badge:empty` | `--radius-full` | A status dot is a circle at every size. |
+| `.badge` | `--radius-full` | Dots and counts are circles at every size. |
 | `.radio__control` | `--radius-full` | Round says pick one; a rounded square says pick any. |
 
 Both are pinned in the `@layer components` block of `default-theme.css`.
@@ -974,6 +974,14 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
 
 ## Components
 
+- **Loading indicator:** The app has one: `LoadingMark` (`components/ui/loading-mark.tsx`), HeroUI
+  Pro `Loader` with `variant="classic"`, the eight-tick spinner. It takes `size` (`sm` 16px,
+  `md` 20px, `lg` 24px), `color` (`current` by default, else a status color), `aria-label`, an
+  optional visible `label`, and `aria-hidden` where a parent already announces the work (a
+  pending button, a labeled status row). A pending `Button` shows it through its
+  `({ isPending }) =>` children. Never use `Spinner`, another `Loader` variant, or a custom
+  spinner; `haus/loading-mark-only` rejects importing `Spinner` or `Loader` outside that file.
+  The typing dots and the Task work row's `TextShimmer` are not loading indicators.
 - **Files:** The library has no page title. The shell band carries the folder trail ("Haus › Files › <folder> › <folder>") and every control (search, a file-type menu, a Created by menu, list/grid, then a secondary `sm` Upload menu), so the column below is only content. On desktop the trail and the controls sit in the page header row, and the column header sits below it. The trail is always there and starts at the section, not Haus: "Drive" at the root, "Drive › Captains › Tiny" deeper, its middle folded into one ellipsis menu past three crumbs. Every linked crumb opens its folder and takes a drop of library items; the current crumb is plain text. It is stock `Breadcrumbs` at the view tabs' 13px, on the row's midline. Inside an area's workspace (an Agent's, a Project's, Haus) the header row keeps the trail to the area ("Drive › Captains › Tiny", also on an open file) and the workspace's own path row below it carries the path inside the area ("All files › specs") and the controls. Each date group is a muted label over standalone secondary `ListView` rows (list: no rules, ×2 rounded hover and selected fills) or stock `Card` tiles (grid); rows keep their stock inline padding, and group labels, folder artwork, and grid card edges take that same inset (`--artifact-library-inset`), so every icon shares one edge and row fills grow outward from it to the column edge. Folder tiles stay boxless, Finder-style, with a hover fill that grows outward; pressing one opens the folder. Upload progress is a stock `sm` `ProgressBar` at the top of the column, and problems a danger `Alert`. While two or more items are selected, the band's controls give way to a stock `Toolbar` in the same place: a muted tabular summary ("4 selected · 120 MB"), ghost `sm` action buttons with their verb icons (labels fold to icon buttons with tooltips below 58rem; Delete… is `danger-soft`), and an icon-only Clear. Selected items take the neutral selected fill (`--default`) in both layouts. A file drag over the library washes the scroll area in the accent with an inset ring (`.artifact-library-drop`), never moving content; a drag of library items lights only the folder tile it can land in (`.artifact-tile[data-move-target]`, accent-soft with an inset accent ring) or the trail crumb under it (`.band-crumb-drop[data-drop-target]`). The viewer fills the remaining app height and keeps file details and revisions beside the asset.
 - **Amazon references:** Product chips reuse the inline reference shell with an 18px transparent cutout thumbnail from RankWrangler and a short name (ASIN fallback) capped at 16rem. The image fits inside its box without cropping, zoom, or background blending. Missing or failed cutouts use the product icon. Their landscape hover card uses the shared hover-card material at 384px and shows a compact text surface with a two-line title, closely spaced brand, and price, with a 72px transparent cutout floating to its right at −5°. The text column opens with the ASIN in `font-mono text-muted text-xs` in every lookup state, the title line appears only when RankWrangler returns one, and the card is a pointer-following preview. Copy ASIN lives in the chip's right-click menu, since a following card cannot host controls. A 1.2-second pop-in with diminishing scale and rotation overshoot settles at −5°; a delayed sparkle fades out. Both respect reduced-motion preferences. Feature bullets are omitted.
 - **Chat message layout:** A messaging layout, after OpenBot. An Agent's turn sits at the start
@@ -1063,6 +1071,18 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   Project's `sidebar` `ChannelIconBox`, a person's avatar) instead of HeroUI's spacing-scaled
   `size-5`, so marks, section labels and Captain tiles share one left edge. The old shell keeps
   the stock slot.
+- **Sidebar row ends (Capy shell):** A Task row leads with its progress disc, or the working
+  `LoadingMark` (sized to the 15px disc in the theme layer) while it works, in the same 24px mark box as a Project's icon, so titles start on one
+  x down the sidebar. A Project or Task row ends in its last activity, compact and muted
+  (`RowActivityTime`, a `Sidebar.MenuChip`: "16m", "1w"), and in nothing when it has had none;
+  no column is reserved. On hover, keyboard focus or the current row, Sidebar's own
+  `Sidebar.MenuActions` take that place: a Task's Archive, then `…` opening the row's right-click
+  menu (`RowMoreActions`). A long name fades out over its last 1.5rem (`.sidebar__menu-label-text`
+  mask in the theme layer), never an ellipsis. Resting on a Project or Task row for the entity
+  hover delay opens its hover card past the sidebar's edge, as a Captain tile's does
+  (`SidebarHoverCard`). A working Captain row ends in the `LoadingMark`. Unread is the row's
+  semibold name, never a dot. Never mark a row's icon or avatar with status; the only status on
+  an avatar is a pinned Captain tile's count bubble (`Badge` `md`) and presence dot.
 - **Pinned Captain tiles (Capy shell):** Capy's sidebar tiles (`.captain-tiles`, `.captain-tile`
   in `default-theme.css`): a 48px `EntityAvatar` (radius from `identityMarkRadius`, ×3) with the
   unread count badge and presence dot, and the name centred 2px below it. Tiles wrap in a
@@ -1256,7 +1276,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   Under the band the icon rail sits on the grey canvas, then one rounded, bordered card inset 3px
   from the window holds the sidebar and the content on one ground. The theme layer's "Desktop
   window shell" section owns it; the web keeps its single-column topbar.
-- **Icon rail:** `ShellRail` (`.shell-rail`, `--shell-rail-width` 56px) left of the sidebar,
+- **Icon rail:** `ShellRail` (`.shell-rail`, `--shell-rail-width` 48px) left of the sidebar,
   always shown: the Server's sections centered vertically (Inbox, Issues, Tasks, Drive,
   Activity), and the account menu, which holds Settings, alone at the bottom (Zach 2026-12-08).
   Items are stock ghost `sm` Buttons or links wearing `.shell-rail__item`: a 40px square
@@ -1460,7 +1480,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   opened, never a fade or a Show more button.
 - **Task page:** The conversation on the left, read like a Channel, with a quiet ghost "Started from" line at its top; the band carries state, assignee, follow, and copy. On a pane 900px or wider an 18rem right panel sits on the page background behind a gutter, never a dividing border: the Details card (a `dl` of inline controls, every fact an `InlineSelect` on one left edge) then counted Workers and Pull requests sections (a stock `Disclosure` heading with a count over a stock secondary `ListView` of two-line rows: Workers as status glyph and title over question or place · age, pull requests as `repo#n` and title over state · checks · diff), attached pull requests, and pending reminders as muted lines. A Worker is its own place (`/workers/:id`) that opens through the ordinary Open path, a right-pane tab on desktop titled with the Worker's title; there is no special-purpose pane. Its conversation uses the channel's own message rows: the Agent's brief, the Worker as author with its provider logo, centered "worked for" system rows, and steps as a stock HeroUI Pro `ChainOfThought` of `ChatTool` items inside the Worker's message. Selecting a Worker row opens that page; a row never expands in place. In the chat a report is a centered muted lifecycle line and a follow-up carries a context line, both opening that page. Narrower, a band Details popover carries the facts. A chatless legacy Task is read-only history: its facts as text in one `PageColumn`, no composer. The Tasks page is one stock `ListView` with no create control.
 - **Tasks list and Task rail (Capy pass, 2026-11-25):** This supersedes the Details card and filled section headings above. The Tasks list runs full width like Drive (`PageColumn` `max-w-none px-3`), the filter `Toolbar` directly under the band on the rows' text edge, then one secondary `ListView` grouped by state: each state is a `GridListSection` under a quiet full-width bar (`.task-list__group-label`: `sm` medium foreground label, muted count, inset to the rows' icon edge), over single-line 36px rows of state disc, key, title and labels, with due, assignee, priority and a compact creation age (`3d`, `2mo`; exact time in its tooltip) flush right. The ⋮ sits over the age column out of the flow and replaces the age while the row is hovered, focused or its menu is open, so the age ends on the row inset. The filter bar appears once Tasks have loaded and exist (or a filter is set): unset values are muted, the Key filter hides while only one key exists, and "Clear filters" appears while any filter is set (also in the filtered empty state). The Task page's rail is unframed: a `.task-facts` property list (muted 4.5rem label column, inline controls; with no labels on the Server, Labels is plain muted text, not a disabled control; a passed due date on open work is danger; Due carries the same up-down indicator as the selects, and every value, control or plain text, starts on the triggers' spacing ×1 inset), the description as its own section a section gap below the facts (an expanded "Description" disclosure, or a muted "Add description" when empty), then Workers and Pull requests under ghost `sm` muted Disclosure headings with counts; a pull request's meta line truncates its words, never its `+/−` diff. A chatless legacy Task's facts use the same unframed list. Fact labels, "Add description", headings and the work rows' glyphs share the ghost button's text edge (spacing ×3); the narrow-pane Details popover uses the same parts.
-- **Task previews and sidebar:** Under its origin Message each Task is a recessed card at preview density: state disc, key, title, counts, then up to three reply lines; a Task with no messages yet shows the header alone, never a placeholder line. The sidebar lists open Tasks only, at channel-row density with the state disc as icon and the key muted before the title, and an unread count only for a follower.
+- **Task previews and sidebar:** Under its origin Message each Task is a recessed card at preview density: state disc, key, title, counts, then up to three reply lines; a Task with no messages yet shows the header alone, never a placeholder line. The sidebar lists open Tasks only, at channel-row density with the state disc as the leading mark (see **Sidebar row ends**).
 - **Claims in Chat:** A claim states itself as a chip beneath its
   message and nowhere else; a claim an Agent made for itself states nothing there at all unless
   the reader has turned **Show claims in chat** on.

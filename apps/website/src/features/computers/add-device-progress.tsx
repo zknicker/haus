@@ -1,7 +1,8 @@
-import { Badge, Button, Spinner, Tooltip } from '@heroui/react';
+import { Badge, Button, Tooltip } from '@heroui/react';
 import { ArrowReloadHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
+import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import { useComputerInventoryRefresh } from '../../hooks/servers/use-computer-inventory-refresh.ts';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
 import { type AddDeviceStatus, addDeviceStatus } from './add-device-status.ts';
@@ -52,7 +53,7 @@ export function AddDeviceStatusLine({
 
 function StatusMark({ tone }: { tone: AddDeviceStatus['tone'] }) {
     if (tone === 'pending') {
-        return <Spinner size="sm" />;
+        return <LoadingMark color="accent" />;
     }
     return (
         <Badge
@@ -77,7 +78,7 @@ function RecheckButton({ computerId, serverId }: { computerId: string; serverId:
             >
                 {({ isPending }) =>
                     isPending ? (
-                        <Spinner color="current" size="sm" />
+                        <LoadingMark aria-hidden />
                     ) : (
                         <Icon icon={ArrowReloadHorizontalIcon} size={16} />
                     )

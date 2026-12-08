@@ -50,6 +50,7 @@ const taskFields = {
     description: taskDescriptionSchema,
     followed: z.boolean(),
     id: idSchema,
+    lastActivityAt: timestampSchema.nullable(),
     model: z.string().min(1).max(128).nullable(),
     origin: taskOriginSchema.nullable(),
     projectId: idSchema,

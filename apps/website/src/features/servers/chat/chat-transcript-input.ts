@@ -9,6 +9,11 @@ export interface ChatTranscriptInput {
     /** A Task chat sets its Agent's messages as plain prose, without avatar, name or bubble. */
     agentMessages?: 'bubble' | 'prose';
     agentNames?: ReadonlyMap<string, string>;
+    /**
+     * A Task chat sets `none`: no reactions, replies, or hover action pill and time.
+     * Copy stays in the message's context menu.
+     */
+    messageActions?: 'full' | 'none';
     chatId: string;
     /**
      * The transcript's listed messages as ids and layout facts, oldest first;

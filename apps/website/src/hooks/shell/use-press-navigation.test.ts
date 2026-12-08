@@ -84,6 +84,18 @@ test('a draggable row opens on press, and dragging it to reorder never opens it 
     expect(navigations).toHaveLength(1);
 });
 
+test("a press on a row's hover action is the action's, not the row's", () => {
+    const { element, navigations } = boundElement();
+    const action = { closest: (selector: string) => (selector === 'button' ? action : null) };
+
+    element.dispatchEvent(gesture('pointerdown', { ...plain, target: action }));
+    const click = gesture('click', { detail: 1 });
+    element.dispatchEvent(click);
+
+    expect(navigations).toEqual([]);
+    expect(click.defaultPrevented).toBe(false);
+});
+
 function boundElement() {
     const element = new EventTarget();
     const navigations: string[] = [];

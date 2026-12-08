@@ -38,8 +38,9 @@ test('the tile pairs its radius with its 32px box', () => {
     );
 });
 
-test('the menu logo is the same company logo, bare at 16px', () => {
+test('the menu logo is a monochrome mark in the text color, with no tile', () => {
     const html = renderToStaticMarkup(<ModelAccountLogo account="gemini" />);
-    expect(sources(html)).toEqual(['https://svgl.app/library/gemini.svg']);
-    expect(html).toContain('size-4 bg-transparent');
+    expect(sources(html)).toEqual([]);
+    expect(html).toContain('stroke="currentColor"');
+    expect(html).not.toContain('background-color');
 });

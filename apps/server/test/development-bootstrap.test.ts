@@ -81,8 +81,8 @@ test('creates one idempotent Server-owned demo workspace', async () => {
             .select({ userId: captainChatMembersTable.userId })
             .from(captainChatMembersTable)
     ).toEqual([{ userId }, { userId }]);
-    expect(await connection.db.select().from(chatsTable)).toHaveLength(15);
-    expect(await connection.db.select().from(chatMessagesTable)).toHaveLength(72);
+    expect(await connection.db.select().from(chatsTable)).toHaveLength(21);
+    expect(await connection.db.select().from(chatMessagesTable)).toHaveLength(90);
     const [seededAttachment] = await connection.db.select().from(attachmentsTable);
     expect(seededAttachment).toMatchObject({
         byteSize: 163_552,
@@ -183,7 +183,7 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     const follows = await connection.db.select().from(taskFollowsTable);
     const tasks = await connection.db.select().from(tasksTable);
     const links = await connection.db.select().from(taskMessageLinksTable);
-    expect(tasks).toHaveLength(9);
+    expect(tasks).toHaveLength(15);
     expect(
         tasks
             .filter((task) => task.archivedAt !== null)
@@ -205,7 +205,7 @@ test('seeds a demo workspace an operator can actually look at', async () => {
             .filter((row) => row.authorAgentId !== null)
             .every((row) => row.authorAgentId === row.taskAgentId)
     ).toBe(true);
-    expect(new Set(tasks.map((task) => task.shortId)).size).toBe(9);
+    expect(new Set(tasks.map((task) => task.shortId)).size).toBe(15);
     expect(links).toEqual([]);
     const ledger = await connection.db.select().from(taskKeysTable);
     expect(ledger.map((entry) => `${entry.key}:${entry.nextNumber}`).sort()).toEqual(['GEN:23']);
@@ -218,17 +218,19 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     expect(tasks.every((task) => task.projectId === productId)).toBe(true);
     const followed = new Set(follows.map((follow) => follow.taskChatId));
     const followedTitles = tasks.filter((task) => followed.has(task.chatId ?? ''));
-    expect(followedTitles.map((task) => task.title).sort()).toEqual([
-        'Fix the sticky sidebar unread badge',
-        'Pick the upload size cap',
-        'Ship the avatar upload flow end to end',
-        'Write the onboarding welcome copy',
-    ]);
+    expect(followedTitles.map((task) => task.title)).toEqual(
+        expect.arrayContaining([
+            'Fix the sticky sidebar unread badge',
+            'Pick the upload size cap',
+            'Ship the avatar upload flow end to end',
+            'Write the onboarding welcome copy',
+        ])
+    );
     const open = tasks.find((task) => task.title === 'Ship the avatar upload flow end to end');
     expect(messages.filter((message) => message.chatId === open?.chatId)).toHaveLength(4);
-    expect(await connection.db.select().from(taskPullRequestsTable)).toMatchObject([
-        { number: 512, repository: 'zknicker/haus', taskId: open?.id },
-    ]);
+    expect(await connection.db.select().from(taskPullRequestsTable)).toContainEqual(
+        expect.objectContaining({ number: 512, repository: 'zknicker/haus', taskId: open?.id })
+    );
 
     // The Inbox seed's stalled claim is the only one in `#all`. The channel's
     // counter is past it, so promoting a message there does not collide with a

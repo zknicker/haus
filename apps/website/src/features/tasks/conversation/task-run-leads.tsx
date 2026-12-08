@@ -11,6 +11,7 @@ export interface TaskRunTranscript {
     readonly outlines: ReadonlyMap<string, AgentExecutionOutline>;
     readonly placement: TaskRunPlacement;
     readonly serverId: string;
+    readonly task: { readonly computerId: string | null; readonly model: string | null };
     readonly turnBreaks: ReadonlySet<string>;
 }
 
@@ -47,7 +48,7 @@ function TaskTurnWorkLead({ messageId }: { messageId: string }) {
     }
     return (
         <WorkBlock
-            className={`${transcriptTurnGeometry.lead} pb-1`}
+            className={`${transcriptTurnGeometry.lead} pb-6`}
             stretch={stretch}
             transcript={transcript}
         />
@@ -67,7 +68,7 @@ function WorkColumn({ stretches }: { stretches: readonly TaskWorkStretch[] }) {
     }
     return (
         <div
-            className={`${transcriptTurnGeometry.turn} empty:hidden`}
+            className={`${transcriptTurnGeometry.turn} gap-6 empty:hidden`}
             data-bubble-tone="prose"
             data-side="start"
         >
@@ -100,6 +101,7 @@ function WorkBlock({
             run={stretch.run}
             serverId={transcript.serverId}
             span={stretch.span}
+            task={transcript.task}
         />
     );
 }

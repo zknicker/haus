@@ -37,7 +37,7 @@ test('a Task transcript puts a run block under the name above its message, and t
     assert.ok(name >= 0 && settled > name, 'the settled block sits under the agent name');
     assert.ok(reply > settled, 'the settled block sits above its message');
     assert.ok(running > reply, 'the running block trails the last row');
-    assert.match(markup, /Read 1 file, ran 1 command/);
+    assert.match(markup, /Worked for <span[^>]*>20s<\/span> · read 1 file, ran 1 command/);
     assert.match(markup, /Working/);
 });
 
@@ -54,9 +54,9 @@ test('a run that posts twice shows one collapsed row before each message, prose 
         ])
     );
     const order = [
-        'Read 1 file<',
+        ' · read 1 file<',
         'Reading the export first.',
-        'Ran 1 command<',
+        ' · ran 1 command<',
         'Found the slow query.',
     ].map((marker) => markup.indexOf(marker));
     assert.ok(
@@ -91,12 +91,14 @@ test('a run between two person messages splits their turn and lands between them
         'data-task-run-lead="run_7k2"',
         'Third ask',
         'data-task-run-lead="run_UAQ"',
+        'data-task-run-failure="run_UAQ"',
     ].map((marker) => markup.indexOf(marker));
     assert.ok(order.every((index) => index >= 0));
     assert.deepEqual(
         order,
         [...order].sort((left, right) => left - right)
     );
+    assert.equal(markup.match(/data-run-failure="failed"/g)?.length, 3);
 });
 
 test('a Captain chat renders no run blocks and merges consecutive person messages', () => {
@@ -157,6 +159,7 @@ function transcript(transcriptRows: TranscriptRow[], runs: TaskRun[]) {
         outlines,
         placement,
         serverId: 'srv_1',
+        task: { computerId: null, model: null },
         turnBreaks: new Set(readTurnBreaks(placement, outlines)),
     };
     return value;
