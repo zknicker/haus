@@ -5,7 +5,7 @@ import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 /**
  * Opens the current Server's surfaces when the native menu asks: Settings…
  * (⌘,, Settings in the left pane's selected tab) and Edit > Find… (⌘F, the Search page
- * opened on the right), ADR 0039. Pass stable callbacks.
+ * opened beside the focused pane's selected tab), ADR 0046. Pass stable callbacks.
  */
 export function useDesktopMenuNavigation(menu: {
     openSearch: () => void;

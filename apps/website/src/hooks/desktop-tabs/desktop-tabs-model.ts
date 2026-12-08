@@ -182,5 +182,21 @@ export function tabPageKey(location: TabLocation): string {
     return idSections.has(section) && id ? `${section}/${id}` : section;
 }
 
+/**
+ * Content a chat points at rather than a place to go: a web page, an artifact, a chat's
+ * Files. Open shows it beside its source, in the right pane.
+ */
+export function opensBeside(location: TabLocation): boolean {
+    if (location.kind === 'browser') {
+        return true;
+    }
+    if (location.kind === 'newTab') {
+        return false;
+    }
+    return besideSections.has(tabPageKey(location).split('/')[0] ?? '');
+}
+
+const besideSections = new Set(['artifacts', 'files']);
+
 /** Sections whose second segment names a different page rather than a drill-down. */
 const idSections = new Set(['agents', 'artifacts', 'captain', 'chats', 'files', 'issues', 'tasks']);

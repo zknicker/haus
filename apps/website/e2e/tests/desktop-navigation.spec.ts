@@ -1,10 +1,14 @@
 import type { Page } from '@playwright/test';
 import { createChannelAgent } from '../support/channel-agent.ts';
-import { installDesktopBrowserStub, openDesktopWindow } from '../support/desktop-browser-stub.ts';
+import {
+    installDesktopBrowserStub,
+    moveTabToRightPane,
+    openDesktopWindow,
+} from '../support/desktop-browser-stub.ts';
 import { createTestServer, openSection, openSettings } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
-test('the sidebar goes in the left pane, pages open on the right, and Settings is a page in its tab', async ({
+test('the sidebar goes in the left pane, pages open beside their source, and Settings is a page in its tab', async ({
     page,
 }) => {
     await installDesktopBrowserStub(page);
@@ -29,11 +33,21 @@ test('the sidebar goes in the left pane, pages open on the right, and Settings i
         .locator('.desktop-tab-frame[data-frame-pane="primary"]:visible')
         .getByRole('button', { name: new RegExp(`^Open task ${title},`, 'u') });
 
+    // Opening a place: a selected tab right after the chat, in its pane; never a split.
+    const tabs = tabRow(page, 'Tabs').locator('.workspace-tab');
     await openTask.click();
+    await expect(tabRow(page, 'Right pane tabs')).toHaveCount(0);
+    await expect(tabs).toHaveCount(2);
+    await expect(tabs.nth(1)).toContainText(title);
+    await expect(tabs.nth(1)).toHaveAttribute('data-active', 'true');
+
+    // Move to right pane puts the Task there.
+    await moveTabToRightPane(page, title);
     await expect(right).toHaveCount(1);
     await expect(right.first()).toContainText(title);
 
     // Go: with the right pane focused, a sidebar row still navigates the left pane's tab.
+    await right.first().click();
     await openSection(page, 'Tasks');
     await expect(left).toHaveCount(1);
     await expect(left.first()).toContainText('Tasks');

@@ -14,7 +14,7 @@ export const openOnRightKey = 'open-on-right';
 export interface RowTabOpeners {
     /** "Open in new tab": a background tab after the left pane's selected tab, like ⌘-click. */
     openInNewTab: (path: string) => void;
-    /** "Open on the right": the Open verb, a selected tab in the right pane. */
+    /** "Open on the right": the person's own split, a selected tab in the right pane. */
     openOnRight: (path: string) => void;
 }
 
@@ -23,14 +23,14 @@ export function useRowTabOpeners(): RowTabOpeners | null {
 }
 
 export function rowTabOpeners(
-    tabs: Pick<DesktopTabCommands, 'open' | 'openTab'> | null
+    tabs: Pick<DesktopTabCommands, 'openOnRight' | 'openTab'> | null
 ): RowTabOpeners | null {
     if (!tabs) {
         return null;
     }
     return {
         openInNewTab: (path) => tabs.openTab(null, { kind: 'app', path }, { background: true }),
-        openOnRight: (path) => tabs.open(null, { kind: 'app', path }),
+        openOnRight: (path) => tabs.openOnRight({ kind: 'app', path }),
     };
 }
 

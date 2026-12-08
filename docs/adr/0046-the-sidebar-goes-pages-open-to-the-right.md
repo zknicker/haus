@@ -1,5 +1,5 @@
 ---
-summary: Approved desktop navigation model with two verbs chosen by the surface clicked; Go (a sidebar row or a command menu result) navigates the left pane's selected tab in place, always, and Open (anything activated inside a page, plus notifications, deep links, and Find) opens a new selected tab in the right pane, creating it, reusing only a right-pane tab already on that page; Command-, middle-, and Shift-click open a new tab right after the clicked-from tab in its pane everywhere; Settings is a page pushed onto the left pane's selected tab (amended 2026-11-24); an Inbox Unread card's plain open navigates its own tab.
+summary: Approved desktop navigation model with two verbs chosen by the surface clicked; Go (a sidebar row or a command menu result) navigates the left pane's selected tab in place, always, and Open (anything activated inside a page, plus notifications, deep links, and Find) opens a place (a chat, an Agent, a Task, Search, Inbox) as a selected tab right after its source in the source's own pane, reusing another tab in that pane already on that page, and opens side content (web pages, artifacts, a chat's Files) in the right pane beside the source, creating it in a one-pane window (amended 2026-12-08); the sidebar row menu's Open on the right, drag, and Move to right pane are the person's own splits; Command-, middle-, and Shift-click open a new tab right after the clicked-from tab in its pane everywhere; Settings is a page pushed onto the left pane's selected tab (amended 2026-11-24); an Inbox Unread card's plain open navigates its own tab.
 read_when:
   - changing what a sidebar row, the command menu, a chip, an in-app link, a web link, a notification, or a deep link does on desktop
   - changing Command-, Shift-, or middle-click, or Command-Return, on any desktop link, row, or button
@@ -13,7 +13,9 @@ read_when:
 ## Status
 
 Accepted, 2026-10-12. Amended 2026-11-01: an Inbox Unread card's open stays in its tab (see
-**Inbox cards stay in their tab**). Supersedes the **Navigation rules**, **Which tab is current**, and **Settings
+**Inbox cards stay in their tab**). Amended 2026-12-08: a place opened inside a page stays in the
+source's pane; only side content (web pages, artifacts, a chat's Files) opens to the right (see **Open**).
+Supersedes the **Navigation rules**, **Which tab is current**, and **Settings
 is a tab** sections of [ADR 0039 Desktop tabs are equal pages](0039-desktop-tabs-are-equal-pages.md).
 Everything else in ADR 0039 stands: equal tabs, one pane or two, multi-select, drag, tear-off, the
 tab and App menus, shortcuts, the new tab page, unread clearing, mounting, windows, and persistence.
@@ -45,20 +47,26 @@ Agent avatars, names, and profile links, reference chips (Agent, chat, Thread), 
 links, artifact cards, Files, web links (App links, `target=_blank`, website and pull request
 chips), Inbox rows other than Unread cards, Search results, Activity rows, a sidebar row's View profile, Files,
 and Tasks, a chat tab's menu actions, notifications, deep links, and Command-F's Search page all
-Open. Open adds a new selected tab to the **right pane**, creating the right pane in a one-pane
-window, and focuses it.
+Open. Where it lands depends on whether the destination is a place in your flow or something you
+want to see next to your chat, as in Codex and Claude Code.
 
-- **Placement** follows Chrome's opener rule in the right pane's row: right after its selected
-  tab, and consecutive opens from the same source run after the previous one.
-- **From inside the right pane**, Open stacks a new tab in the right pane; it never jumps back to
-  the left.
-- **Reuse is right-pane only.** When a right-pane tab already shows that page, Open selects it
-  (pushing a deeper address, such as a task, onto it) instead of duplicating it. Tabs in the left
-  pane or another window are never matched.
-- **Web links** follow the same rule. The source is the link's own tab, not the focused one.
+- **A place opens in the source's own pane.** A chat, an Agent or Captain, a Task, a profile,
+  Search, Inbox: a selected tab right after the source tab, by Chrome's opener rule (consecutive
+  opens from the same source run after the previous one). When another tab in the source's pane
+  already shows that page, Open selects it (pushing a deeper address, such as a task, onto it)
+  instead of duplicating it. It never creates a split.
+- **Side content opens in the right pane.** A web page, an artifact, or a chat's Files opens as a
+  selected tab in the right pane beside the source, creating that pane in a one-pane window. A
+  right-pane tab already on that page is selected instead. When the source is itself in the right
+  pane, the new tab lands right after it.
+- **Reuse never crosses panes** for places, and never reaches another window.
+- **No source** (a notification, a deep link, Command-F): the focused pane's selected tab is the
+  source. For a web link, the source is the link's own tab, not the focused one.
 
-So Search and Activity read as master and detail: the list stays on the left, and its rows open
-on the right.
+**Splits.** Beyond side content, the second pane comes only from the person: the sidebar row
+menu's Open on the right, dragging a tab, or the tab menu's Move to right pane. Amended
+2026-12-08: Open used to put every place in the right pane too, and a Captain chat beside an Agent
+profile in a cramped right pane was unusable.
 
 **Inbox cards stay in their tab.** An Unread card already holds its newest message and the
 conversation's composer, so opening it (its name, Return, **N earlier**) means leaving triage for
@@ -88,7 +96,7 @@ source like any page. The intent is captured at click time, so it survives any a
 before the navigation. Command means Control off macOS. Middle-click never autoscrolls.
 
 **Sidebar row menu.** Open (Go), Open in new tab (a background tab after the left pane's selected
-tab), Open on the right (Open), and, where they apply, View profile, Files, and Tasks (Open).
+tab), Open on the right (a selected tab in the right pane, created when absent: the one menu item that splits the window), and, where they apply, View profile, Files, and Tasks (Open).
 
 **Settings is a page.** Amended 2026-11-24, copying Capy and Linear: Command-comma and the
 sidebar's Settings button push Settings onto the left pane's selected tab, like a Go; a tab
@@ -107,8 +115,8 @@ unchanged.
   One sentence per verb describes every plain click.
 - A sidebar click can replace a web page or a tab the person meant to keep; Back returns, and
   Command-click keeps it.
-- A web link in a one-pane window splits the window, as every Open does.
-- Two tabs may show the same page when one pane navigated there with Go and the other with Open,
-  or through a modified click. Both stay live off the same synced queries.
-- Notifications and deep links land on the right, beside whatever the person had open, rather
-  than replacing it.
+- Opening a place never changes the window's layout; only side content opens the right pane.
+- Two tabs may show the same page when they sit in different panes, or through a modified click.
+  Both stay live off the same synced queries.
+- Notifications and deep links to a place land in a new tab beside the focused pane's selected
+  tab, rather than replacing it.

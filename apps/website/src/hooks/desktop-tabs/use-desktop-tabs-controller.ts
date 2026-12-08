@@ -95,6 +95,7 @@ export function createDesktopTabCommands(
         openAfter: (tabId, location) =>
             dispatch({ afterTabId: tabId, kind: 'openAfter', location, newId: newId() }),
         openNewTab: (location) => dispatch({ kind: 'openNewTab', location, newId: newId() }),
+        openOnRight: (location) => dispatch({ kind: 'openOnRight', location, newId: newId() }),
         openSettings: (location) => dispatch({ kind: 'openSettings', location, newId: newId() }),
         openTab: (fromTabId, location, { background }) =>
             dispatch({ background, fromTabId, kind: 'openTab', location, newId: newId() }),

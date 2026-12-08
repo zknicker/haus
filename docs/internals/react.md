@@ -248,8 +248,12 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   its first ones.
 * Navigation follows [ADR 0046](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md), with
   the surface deciding the verb. Inside a page, `replace` and a push to the same page key
-  (`tabPageKey`) stay in the tab; a push to another page is an **Open**: a new tab in the right
-  pane (created if needed), reusing only a right-pane tab already on that page. Window chrome —
+  (`tabPageKey`) stay in the tab; a push to another page is an **Open** (`openPage`). A place is a
+  selected tab after the source in the source's pane, reusing only another tab in that pane
+  already on that page, and never splits. Side content (`opensBeside`: web pages, `artifacts/…`,
+  `files/…`) opens in the right pane, creating it, reusing a right-pane tab on that page, and
+  stacking after the source when the source is in the right pane. A sidebar row's Open on the
+  right (`openOnRight`) is the person's explicit split. Window chrome —
   the sidebar and command menu — is bound to the left pane's selected tab, so its pushes are a
   **Go** that navigates that tab in place, and its selection reads that tab's location. Settings
   is a window singleton. A modified click's intent (background or selected new tab beside the

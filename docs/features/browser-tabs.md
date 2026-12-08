@@ -1,5 +1,5 @@
 ---
-summary: Desktop tabs as equal pages (chats, sections, Agents, Tasks, chat Attachments, workspace pages, web pages, the new tab page) with per-tab history, one or two panes, where clicks land (the sidebar and command menu navigate the left pane in place, anything inside a page opens a new tab on the right, modifiers open a tab beside the source, Settings is a singleton), shortcuts, per-window persistence, in-app browsing, and the boundary between the Haus browser and the user's personal browser.
+summary: Desktop tabs as equal pages (chats, sections, Agents, Tasks, chat Attachments, workspace pages, web pages, the new tab page) with per-tab history, one or two panes, where clicks land (the sidebar and command menu navigate the left pane in place, a place opened inside a page becomes a selected tab beside its source in the same pane, side content such as web pages, Files, and a chat's Attachments opens in the right pane, modifiers open a tab beside the source, Settings is a singleton), shortcuts, per-window persistence, in-app browsing, and the boundary between the Haus browser and the user's personal browser.
 read_when:
   - changing desktop tabs, panes, tab multi-select, tab drag, tear-off, cross-window drag, or where new tabs land
   - changing what the sidebar, command menu, a chip, an in-app link, Command-, Shift-, or middle-click (background versus selected new tabs), a notification, or a web link does on desktop
@@ -79,10 +79,11 @@ survives a reload; the band's lead then keeps just the traffic lights' room.
 ## One pane or two
 
 A window shows one pane (a new window's start) or two side by side, each with its own row. The
-second pane appears when a page opens to the right (see [Where things open](#where-things-open)) or a tab
-moves there: right-click a tab and choose Move to right pane
-(offered on every tab of a one-pane window that has another tab to leave behind), or drag a tab
-into the other row once two exist. It closes with its last tab, leaving one full-width pane. A
+second pane appears when side content opens (a web page, a file in Files, or a chat's
+Attachments; see [Where things open](#where-things-open)), when you choose a sidebar row's Open on
+the right, or when you move a tab there: right-click a tab and choose Move to right pane (offered
+on every tab of a one-pane window that has another tab to leave behind), or drag a tab into the
+other row once two exist. It closes with its last tab, leaving one full-width pane. A
 resizable divider sits between two panes, each at least 420px; the rows follow the divider. There
 is no layout toggle: to see every tab in one row, move them into one pane.
 
@@ -137,13 +138,20 @@ Where a click lands depends on the surface you click, not on the destination
   whatever that tab shows (a web page or the new tab page included). Back returns. Go never opens
   a new tab and never jumps to a tab already showing that page.
 - **Open: anything inside a page.** A Task preview or chip, an Agent avatar, name, or chip, a chat
-  chip, a `haus://` link, a page card, a chat's Attachments, a web link, an Inbox row (not an Unread card), a Search
-  result, an Activity row, a sidebar row's Attachments or Tasks, a chat tab's menu
-  actions, a notification, a deep link, and Command-F (Search) all open a new selected tab in the
-  **right pane**, which appears if the window has one pane and becomes focused. Opens from inside
-  the right pane stack there too. If a right-pane tab already shows that page, it is selected
-  instead (a deeper address, such as a task, opens in it); tabs in the left pane are never reused.
-  Search and Activity therefore work as a list on the left with details on the right.
+  chip, a `haus://` link, a page card, a chat's Attachments, a web link, an Inbox row (not an
+  Unread card), a Search result, an Activity row, a sidebar row's Attachments or Tasks, a chat
+  tab's menu actions, a notification, a deep link, and Command-F (Search) all Open. A notification,
+  a deep link, or Command-F opens from the focused pane's selected tab. Where Open lands depends on
+  whether you are going somewhere or looking at something beside your chat:
+  - **A place** (a chat, an Agent or Captain, a Task, a profile, Search, Inbox) opens as a selected
+    tab right after the tab you clicked in, in **that tab's own pane**, which becomes focused. If
+    another tab in that pane already shows that page, it is selected instead (a deeper address,
+    such as a task, opens in it); tabs in the other pane are never reused. Opening a place never
+    splits the window.
+  - **Side content** (a web page, a file or folder in Files, a chat's Attachments) opens as a
+    selected tab in the **right pane**, creating it in a one-pane window. A right-pane tab already
+    on that page is selected instead. Opened from a tab in the right pane, it lands right after
+    that tab.
 - **Stays in its tab.** A page's own drill-down (a Settings section, an Agent profile section, a
   search filter, a task inside Tasks, an Inbox filter) navigates its tab. So does opening an Inbox
   Unread card: its conversation replaces the Inbox in that tab, and Back returns to the Inbox. A plain link inside a
@@ -158,11 +166,11 @@ Modifiers work the same on every link, chip, row, avatar, card, button, and menu
 
 | Gesture | Result |
 | --- | --- |
-| Click (or Return) | Go from the sidebar or command menu; Open from inside a page |
+| Click (or Return) | Go from the sidebar or command menu; Open from inside a page (a place in its own pane, side content in the right pane) |
 | Command-click or middle-click | New background tab right after the tab you clicked from, in its pane |
 | Shift-click or Command-Shift-click | The same new tab, selected |
 | Command-Return on a sidebar row or command menu result | Same as Command-click |
-| Sidebar row menu: Open / Open in new tab / Open on the right | Go / background tab after the left pane's selected tab / Open |
+| Sidebar row menu: Open / Open in new tab / Open on the right | Go / background tab after the left pane's selected tab / a selected tab in the right pane, created when absent |
 | Web page menu: Open Link in New Tab | New background tab |
 
 For the sidebar and command menu, the tab you clicked from is the left pane's selected tab. A

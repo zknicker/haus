@@ -28,6 +28,7 @@ test('a web page opened from the App keeps its query and hash', async ({ page })
         .locator('.workspace-tab');
     await expect(right).toHaveCount(1);
     await expect(right.first()).toContainText('auth.example.com');
+    await expect(right.first()).toHaveAttribute('data-active', 'true');
     await expect
         .poll(() =>
             page.evaluate(() =>

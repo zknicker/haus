@@ -57,6 +57,8 @@ export interface DesktopTabCommands {
     openAfter: (tabId: string, location: TabLocation) => void;
     /** ⌘T and the row's plus: a new selected tab at the end of the focused pane's row. */
     openNewTab: (location: TabLocation) => void;
+    /** The person's own split: a selected tab in the right pane, created when absent. */
+    openOnRight: (location: TabLocation) => void;
     /** ⌘, and the Settings button: Settings in the left pane's selected tab, like a Go. */
     openSettings: (location: TabLocation) => void;
     /**

@@ -69,10 +69,10 @@ test('a new web location gets its own view and a host title', () => {
     expect(newBrowserLocation(url, 'popup-1').viewId).toBe('popup-1');
 });
 
-test("a page's open request: background beside the page, else a plain Open on the right", () => {
+test("a page's open request: background beside the page, else a plain Open", () => {
     const request = { background: true, openerId: 'v1', url: 'https://example.com/', viewId: null };
     // ⌘- or middle-click in a page, and the page menu's Open Link in New Tab.
     expect(browserOpenGesture(request)).toBe('backgroundTab');
-    // target=_blank and a popup: Open, a selected tab in the right pane.
+    // target=_blank and a popup: Open, a selected tab after the page in its pane.
     expect(browserOpenGesture({ ...request, background: false })).toBe('auto');
 });

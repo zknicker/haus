@@ -45,15 +45,15 @@ describe("Chrome's opener rule for modified clicks", () => {
         expect(describeTabs(state).primary).toBe('inbox* c a b x y');
     });
 
-    test('Open selecting an existing right-pane tab ends the run too', () => {
+    test('Open selecting an existing tab in the source’s pane ends the run too', () => {
         const state = run(
-            split(),
+            row(),
             { fromTabId: 't0', kind: 'open', location: app('chats/a'), newId: 'r' },
             tab(app('a')),
             { fromTabId: 't0', kind: 'open', location: app('chats/a') },
             tab(app('b'))
         );
-        expect(describeTabs(state).primary).toBe('inbox* b a');
+        expect(describeTabs(state).primary).toBe('inbox b a chats/a* x y');
     });
 
     test('a different opener starts its own run', () => {

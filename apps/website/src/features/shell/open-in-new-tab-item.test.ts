@@ -12,10 +12,10 @@ describe('a sidebar row menu’s tab items', () => {
         expect(runRowTabItem(null, openInNewTabKey, '/s/demo/chats/c1')).toBe(false);
     });
 
-    it('Open in new tab is a background tab after the left pane’s tab; Open on the right is Open', () => {
+    it('Open in new tab is a background tab after the left pane’s tab; Open on the right splits to the right pane', () => {
         const calls: unknown[][] = [];
         const openers = rowTabOpeners({
-            open: (...args) => calls.push(['open', ...args]),
+            openOnRight: (...args) => calls.push(['openOnRight', ...args]),
             openTab: (...args) => calls.push(['openTab', ...args]),
         });
         const chat = { kind: 'app', path: '/s/demo/chats/c1' };
@@ -24,7 +24,7 @@ describe('a sidebar row menu’s tab items', () => {
         expect(runRowTabItem(openers, 'rename', chat.path)).toBe(false);
         expect(calls).toEqual([
             ['openTab', null, chat, { background: true }],
-            ['open', null, chat],
+            ['openOnRight', chat],
         ]);
     });
 });

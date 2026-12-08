@@ -13,6 +13,7 @@ import {
     goTo,
     navigateTab,
     openNewTabAtEnd,
+    openOnRight,
     openPage,
     openSettings,
     openTabFrom,
@@ -61,6 +62,7 @@ export type DesktopTabsAction =
     | { kind: 'openSettings'; location: TabLocation; newId: string }
     /** ⌘T and the row's plus: a new selected tab at the end of the focused pane's row. */
     | { kind: 'openNewTab'; location: TabLocation; newId: string }
+    | { kind: 'openOnRight'; location: TabLocation; newId: string }
     /** The tab menu's New tab to the right: a new selected tab right after `afterTabId`. */
     | { afterTabId: string; kind: 'openAfter'; location: TabLocation; newId: string }
     /** Duplicate: copies with their history, right after the last of `tabIds`, selected together. */
@@ -139,6 +141,9 @@ export function initialDesktopTabs(
 }
 
 function reduce(state: DesktopTabsState, action: DesktopTabsAction): DesktopTabsState {
+    if (isOpenAction(action)) {
+        return reduceOpen(state, action);
+    }
     switch (action.kind) {
         case 'navigate':
             return navigateTab(state, action.tabId, action.location, action.mode, action.newId);
@@ -146,16 +151,6 @@ function reduce(state: DesktopTabsState, action: DesktopTabsAction): DesktopTabs
             return goTab(state, action.tabId, action.delta);
         case 'goTo':
             return goTo(state, action);
-        case 'open':
-            return openPage(state, action);
-        case 'openTab':
-            return openTabFrom(state, action);
-        case 'openSettings':
-            return openSettings(state, action);
-        case 'openNewTab':
-            return openNewTabAtEnd(state, action);
-        case 'openAfter':
-            return openTabAfter(state, action);
         case 'duplicate':
             return duplicateTabs(state, action.tabIds, action.newId);
         case 'select':
@@ -186,6 +181,38 @@ function reduce(state: DesktopTabsState, action: DesktopTabsAction): DesktopTabs
                   })
                 : state;
         }
+    }
+}
+
+type OpenAction = Extract<DesktopTabsAction, { kind: (typeof openKinds)[number] }>;
+
+const openKinds = [
+    'open',
+    'openAfter',
+    'openNewTab',
+    'openOnRight',
+    'openSettings',
+    'openTab',
+] as const;
+
+function isOpenAction(action: DesktopTabsAction): action is OpenAction {
+    return (openKinds as readonly string[]).includes(action.kind);
+}
+
+function reduceOpen(state: DesktopTabsState, action: OpenAction): DesktopTabsState {
+    switch (action.kind) {
+        case 'open':
+            return openPage(state, action);
+        case 'openTab':
+            return openTabFrom(state, action);
+        case 'openSettings':
+            return openSettings(state, action);
+        case 'openNewTab':
+            return openNewTabAtEnd(state, action);
+        case 'openOnRight':
+            return openOnRight(state, action);
+        case 'openAfter':
+            return openTabAfter(state, action);
     }
 }
 

@@ -2,6 +2,7 @@ import { navigateHistory, newTab, sameLocation } from './desktop-tabs-history.ts
 import {
     currentLocation,
     type DesktopTabsState,
+    opensBeside,
     paneOfTab,
     type TabLocation,
     tabPageKey,
@@ -13,7 +14,7 @@ import { focusedTabId, insertAfter, insertTab, putTab, selectTab } from './deskt
  *
  * - `goTo`: the sidebar and the command menu. The left pane's selected tab navigates (push).
  * - `openPage`: anything activated inside a page, notifications, deep links, ⌘F. A selected tab
- *   in the right pane.
+ *   in the source's pane; web pages, artifacts and Files in the right pane.
  * - `openTabFrom`: a modified click (⌘, middle, Shift). A tab right after the source.
  * - `openSettings`: ⌘, and the Settings button. Settings in the left pane's selected tab.
  *
@@ -35,24 +36,54 @@ export function goTo(
 }
 
 /**
- * Open: a right-pane tab already on that page is selected (pushing a deeper address onto it);
- * else a new selected tab in the right pane, created in a one-pane window. It lands after the
- * source when the source is in the right pane (stacking there), else after the right pane's
- * selected tab, so consecutive opens keep their order. The right pane takes focus.
+ * Open: a place (a chat, an Agent, a Task) becomes a selected tab in the source's pane, never a
+ * new pane. Content a chat points at (`opensBeside`: a web page, an artifact, Files) opens in the
+ * right pane beside it, creating that pane. Either way a tab in the target pane already on the
+ * page is selected (pushing a deeper address onto it) instead of duplicated. No source (a
+ * notification, a deep link, ⌘F) opens from the focused pane's selected tab.
  */
 export function openPage(
+    state: DesktopTabsState,
+    input: { fromTabId: string | null; location: TabLocation; newId: string }
+): DesktopTabsState {
+    if (opensBeside(input.location)) {
+        return openInRightPane(state, input);
+    }
+    const { location, newId } = input;
+    const source =
+        input.fromTabId && paneOfTab(state, input.fromTabId)
+            ? input.fromTabId
+            : focusedTabId(state);
+    const pane = source ? paneOfTab(state, source) : null;
+    if (!(source && pane)) {
+        return appendSelected(state, 'primary', location, newId);
+    }
+    const existing = state[pane]?.tabIds.find(
+        (id) => id !== source && samePage(state, id, location)
+    );
+    if (existing) {
+        return selectTab(navigateTab(state, existing, location, 'push', newId), existing, {
+            focus: true,
+        });
+    }
+    const placed = insertFromOpener(putTab(state, newTab(newId, location, newId)), source, newId);
+    return selectTab(placed, newId, { focus: true });
+}
+
+/**
+ * Side content: a right-pane tab already on that page is selected (pushing a deeper address);
+ * else a new selected tab in the right pane, created in a one-pane window, after the source
+ * when the source is in the right pane, else after the right pane's selected tab.
+ */
+function openInRightPane(
     state: DesktopTabsState,
     input: { fromTabId: string | null; location: TabLocation; newId: string }
 ): DesktopTabsState {
     const { fromTabId, location, newId } = input;
     const right = state.secondary;
     if (!right) {
-        if (!state.primary) {
-            return appendSelected(state, 'primary', location, newId);
-        }
-        return appendSelected(state, 'secondary', location, newId);
+        return appendSelected(state, state.primary ? 'secondary' : 'primary', location, newId);
     }
-    // Prefer the shown tab when duplicates match, so reopening never switches away from it.
     const existing = samePage(state, right.selectedTabId, location)
         ? right.selectedTabId
         : right.tabIds.find((id) => samePage(state, id, location));
@@ -107,6 +138,14 @@ export function openSettings(
         shown?.kind === 'app' && location.kind === 'app' && shown.path.startsWith(location.path);
     const navigated = within ? state : navigateTab(state, tabId, location, 'push', newId);
     return selectTab(navigated, tabId, { focus: true });
+}
+
+/** A sidebar row's Open on the Right: a selected tab after the right pane's selected tab, the pane created when absent. */
+export function openOnRight(
+    state: DesktopTabsState,
+    input: { location: TabLocation; newId: string }
+): DesktopTabsState {
+    return appendSelected(state, 'secondary', input.location, input.newId);
 }
 
 /** ⌘T and the row's plus: a new selected tab at the end of the focused pane's row. */

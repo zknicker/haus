@@ -183,7 +183,7 @@ export async function openDesktopWindow(page: Page, path: string) {
 
 /**
  * Splits a one-pane window: the tab menu's Move to right pane on the tab named
- * `tabName` opens the second pane with it (as does any Open from inside a page).
+ * `tabName` opens the second pane with it. Opening a place never splits; side content does.
  */
 export async function moveTabToRightPane(page: Page, tabName: string) {
     await page

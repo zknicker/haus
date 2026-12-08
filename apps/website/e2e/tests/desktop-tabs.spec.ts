@@ -85,7 +85,7 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
     await expect(page.locator('html')).not.toHaveAttribute('data-window-closed', 'true');
 });
 
-test('panes: a Task opens in the right pane, Move to right pane splits, and an empty pane closes', async ({
+test('panes: a Task opens beside its source in its pane, Move to right pane splits, and an empty pane closes', async ({
     page,
 }) => {
     await installDesktopBrowserStub(page);
@@ -104,33 +104,43 @@ test('panes: a Task opens in the right pane, Move to right pane splits, and an e
     const title = 'Pane task';
     await agent.startTask({ from: originId, title });
     await openDesktopWindow(page, `/s/${server.slug}/chats/${agent.chatId}`);
+    const only = tabRow(page, 'Tabs').locator('.workspace-tab');
     const left = tabRow(page, 'Left pane tabs').locator('.workspace-tab');
     const right = tabRow(page, 'Right pane tabs').locator('.workspace-tab');
     const composer = page.getByRole('textbox', { name: 'Message all' });
     const openTask = new RegExp(`^Open task ${title},`, 'u');
 
-    // (Open, ADR 0046); the chat stays in the left pane.
+    // Opening a place (ADR 0046): a selected tab right after the chat, in its pane; never a split.
     await page.getByRole('button', { name: openTask }).click();
+    await expect(tabRow(page, 'Right pane tabs')).toHaveCount(0);
+    await expect(only).toHaveCount(2);
+    await expect(only.nth(0)).toContainText('all');
+    await expect(only.nth(1)).toContainText(title);
+    await expect(only.nth(1)).toHaveAttribute('data-active', 'true');
+
+    // The same link again selects that tab instead of duplicating it.
+    await only.nth(0).click();
+    await paneBody(page, 'primary').getByRole('button', { name: openTask }).click();
+    await expect(only).toHaveCount(2);
+    await expect(only.nth(1)).toHaveAttribute('data-active', 'true');
+
+    // There is no body edge drop target (ADR 0039): Move to right pane opens the second pane.
+    await moveTabToRightPane(page, title);
     await expect(left).toHaveCount(1);
-    await expect(left).toContainText('all');
     await expect(right).toHaveCount(1);
     await expect(right).toContainText(title);
-    await expect(composer).toBeVisible();
-
-    // The same link again selects that right-pane tab instead of duplicating it.
-    await paneBody(page, 'primary').getByRole('button', { name: openTask }).click();
-    await expect(right).toHaveCount(1);
 
     // Dragging the right pane's only tab onto the left row moves it and closes the right pane.
     await dragTab(page, right.first(), left.first());
     await expect(tabRow(page, 'Right pane tabs')).toHaveCount(0);
-    const only = tabRow(page, 'Tabs').locator('.workspace-tab');
     await expect(only).toHaveCount(2);
 
-    // There is no body edge drop target (ADR 0039): Move to right pane opens the second pane.
+    // Open from the left pane stays in the left pane, even with the Task already on the right.
     await moveTabToRightPane(page, title);
+    await paneBody(page, 'primary').getByRole('button', { name: openTask }).click();
+    await expect(left).toHaveCount(2);
+    await expect(left.nth(1)).toContainText(title);
     await expect(right).toHaveCount(1);
-    await expect(right).toContainText(title);
 
     // Closing a pane's last tab closes the pane, leaving one full-width pane.
     await right
@@ -138,7 +148,8 @@ test('panes: a Task opens in the right pane, Move to right pane splits, and an e
         .getByRole('button', { name: /^Close /u })
         .click();
     await expect(tabRow(page, 'Right pane tabs')).toHaveCount(0);
-    await expect(tabRow(page, 'Tabs').locator('.workspace-tab')).toHaveCount(1);
+    await expect(only).toHaveCount(2);
+    await only.nth(0).click();
     await expect(composer).toBeVisible();
 });
 

@@ -27,7 +27,7 @@ test('web links open browser tabs on the right, and the sidebar keeps to the lef
     const link = page.getByRole('link', { name: 'Open Amazon listing' });
     await composer.fill('Keep this draft');
 
-    // A web link is Open: a new selected browser tab in the right pane, creating it.
+    // A web link is side content: a new selected browser tab in the right pane, creating it.
     await link.click();
     await expect(left).toHaveCount(1);
     await expect(right).toHaveCount(1);

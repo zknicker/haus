@@ -56,9 +56,11 @@ mark and title follow its current page (a channel's icon and color, a DM's Agent
 glyph, a favicon). Duplicate tabs are allowed when asked for with Command-click.
 
 **One pane or two.** A window shows one pane or two side by side, each with its own tab row. Any
-tab can be in either pane. A new window starts as one pane. The second pane appears when a page opens to the right
-([ADR 0046](0046-the-sidebar-goes-pages-open-to-the-right.md)) or a tab moves there: the tab menu's Move to right pane (on any tab of a one-pane window with another tab
-left behind), or a drag into the other row once two exist. Move to left pane and Move to right
+tab can be in either pane. A new window starts as one pane. The second pane appears when side
+content opens (a web page, an artifact, or Files, [ADR 0046](0046-the-sidebar-goes-pages-open-to-the-right.md)),
+from a sidebar row's Open on the right, or when the person moves a tab there: the tab menu's Move
+to right pane (on any tab of a one-pane window with another tab left behind), or a drag into the
+other row once two exist. Move to left pane and Move to right
 pane move a tab across a split. There is no layout toggle; one pane is reached by moving tabs into
 it.
 
@@ -136,8 +138,9 @@ Capy (amended 2026-12-06; it used to close the window); closing a lone Home tab 
 
 **Navigation rules** and **Which tab is current** are superseded by
 [ADR 0046](0046-the-sidebar-goes-pages-open-to-the-right.md): the sidebar and command menu go
-(navigate the left pane in place), anything inside a page opens to the right, and modifiers open a
-new tab beside the clicked-from tab.
+(navigate the left pane in place), a place opened inside a page becomes a selected tab beside its
+source in the same pane, side content (web pages, artifacts, a chat's Files) opens in the right pane, and
+modifiers open a new tab beside the clicked-from tab.
 
 **The new tab page.** Command-T and a row's plus button open a new tab at the end of the focused pane's row (Chrome's rule; Command-click and links stay after the current tab), on the new tab page: a
 pure browser start page with a focused address field (a URL or a web search) and the person's

@@ -78,8 +78,10 @@ Web pages in desktop tabs ([ADR 0039](../adr/0039-desktop-tabs-are-equal-pages.m
   still (`browserCapture(viewId)`, placed views only).
 - **Links and focus.** A page's popup, `target=_blank`, ⌘-click, or Open Link in New Tab sends
   `onBrowserOpenRequest` (`openerId`, `background`); the App opens a new tab from the opener's tab
-  by [ADR 0046](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md): a selected open lands
-  in the right pane, and `background` asks for a background tab right after the opener, same pane.
+  by [ADR 0046](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md): a selected open is side
+  content, so it lands in the right pane (right after the opener when the opener is there, the
+  pane created in a one-pane window), and `background` asks for a background tab right after the
+  opener, same pane.
   Chromium opens a page's popup itself, so it keeps `window.opener` (sign-in popups post their
   result through it) and outlives its opener as in Chrome; Electron names that live view and the
   request carries its `viewId`, which the new tab adopts. A page that closes itself

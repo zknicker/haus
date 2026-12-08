@@ -14,7 +14,7 @@ describe('desktop tabs storage', () => {
     test('round-trips panes, focus, histories, and page state; drops closed', () => {
         const state = run(
             split(),
-            { fromTabId: 't0', kind: 'open', location: web('v1') },
+            { fromTabId: 't1', kind: 'open', location: web('v1') },
             { kind: 'navigate', location: app('chats/a'), mode: 'push', tabId: 't0' },
             { kind: 'savePageState', pageState: { scrollTop: 12 }, tabId: 't0' },
             { kind: 'focusPane', pane: 'secondary' },

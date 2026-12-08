@@ -7,74 +7,96 @@ const open = (location: TabLocation, fromTabId: string | null = 't0', newId?: st
     ({ fromTabId, kind: 'open', location, ...(newId ? { newId } : {}) }) as const;
 
 describe('Open: anything activated inside a page (ADR 0039)', () => {
-    test('from the left pane of a one-pane window: creates the right pane, selected and focused', () => {
+    test('from a one-pane window: a selected tab after the source, never a right pane', () => {
         const state = run(start('chats/a'), open(app('chats/b')));
         expect(describeTabs(state)).toEqual({
-            focused: 'secondary',
-            primary: 'chats/a*',
-            secondary: 'chats/b*',
+            focused: 'primary',
+            primary: 'chats/a chats/b*',
+            secondary: '-',
         });
     });
 
-    test('consecutive opens from the left run in order after the right pane’s selected tab', () => {
-        const state = run(split(), open(app('a')), open(app('b')), open(app('c')));
+    test('from the left pane of a split window: stays in the left pane', () => {
+        const state = run(split(), open(app('a')));
         expect(describeTabs(state)).toEqual({
-            focused: 'secondary',
-            primary: 'inbox*',
-            secondary: 'tasks a b c*',
+            focused: 'primary',
+            primary: 'inbox a*',
+            secondary: 'tasks*',
         });
+    });
+
+    test('opening from each opened page runs in order after the source', () => {
+        const state = run(
+            start(),
+            open(app('a'), 't0', 'a'),
+            open(app('b'), 'a', 'b'),
+            open(app('c'), 'b')
+        );
+        expect(describeTabs(state).primary).toBe('inbox a b c*');
     });
 
     test('from inside the right pane: stacks in the right pane after the source', () => {
         const state = run(split(), open(app('a'), 't1', 'a'), open(app('b'), 'a'));
         expect(describeTabs(state)).toMatchObject({
+            focused: 'secondary',
             primary: 'inbox*',
             secondary: 'tasks a b*',
         });
     });
 
-    test('dedupes within the right pane only: an open right tab is selected, a deeper address pushed', () => {
-        const base = run(split(), open(app('chats/c1')), {
-            kind: 'select',
-            tabId: 't1',
-        });
+    test('dedupes within the source’s pane: an open tab is selected, a deeper address pushed', () => {
+        const base = run(start(), open(app('chats/c1')), { kind: 'select', tabId: 't0' });
         const state = run(base, open(app('chats/c1?message=m1')));
         expect(describeTabs(state)).toMatchObject({
-            focused: 'secondary',
-            secondary: 'tasks chats/c1?message=m1*',
+            focused: 'primary',
+            primary: 'inbox chats/c1?message=m1*',
         });
     });
 
-    test('never dedupes window-wide: a page the left pane shows opens again on the right', () => {
-        const state = run(start('chats/a'), open(app('chats/a')));
-        expect(describeTabs(state)).toMatchObject({ primary: 'chats/a*', secondary: 'chats/a*' });
+    test('never dedupes across panes or onto the source: the page opens again beside it', () => {
+        const otherPane = run(split(), open(app('tasks')));
+        expect(describeTabs(otherPane)).toMatchObject({
+            primary: 'inbox tasks*',
+            secondary: 'tasks*',
+        });
+        const self = run(start('chats/a'), open(app('chats/a')));
+        expect(describeTabs(self).primary).toBe('chats/a chats/a*');
     });
 
-    test('a Task, an Agent profile, and Settings all open on the right like any page', () => {
+    test('a Task, an Agent profile, and Settings all open in the source’s pane like any page', () => {
         const state = run(
             start(),
-            open(app('tasks/SEC-1')),
-            open(app('agents/a1')),
-            open(app('settings/members'))
+            open(app('tasks/SEC-1'), 't0', 'task'),
+            open(app('agents/a1'), 'task', 'agent'),
+            open(app('settings/members'), 'agent')
         );
-        expect(describeTabs(state).secondary).toBe('tasks/SEC-1 agents/a1 settings/members*');
+        expect(describeTabs(state)).toMatchObject({
+            primary: 'inbox tasks/SEC-1 agents/a1 settings/members*',
+            secondary: '-',
+        });
     });
 
-    test('no source (notification, deep link, ⌘F): the right pane like any open', () => {
-        const state = run(
+    test('no source (notification, deep link, ⌘F): opens from the focused pane’s selected tab', () => {
+        const right = run(
             split(),
             { kind: 'focusPane', pane: 'secondary' },
             open(app('search'), null)
         );
-        expect(describeTabs(state)).toMatchObject({
+        expect(describeTabs(right)).toMatchObject({
             primary: 'inbox*',
             secondary: 'tasks search*',
         });
+        const left = run(split(), open(app('search'), null));
+        expect(describeTabs(left)).toMatchObject({
+            primary: 'inbox search*',
+            secondary: 'tasks*',
+        });
     });
 
-    test('web links: a new web tab on the right; a web page in the right pane stacks there', () => {
-        const fromApp = run(start(), open(web('v1')), open(web('v2')));
-        expect(describeTabs(fromApp)).toMatchObject({
+    test('web links open beside the chat in the right pane; a web page there stacks there', () => {
+        const fromApp = run(start(), open(web('v1'), 't0', 'v1'), open(web('v2'), 't0'));
+        expect(describeTabs(fromApp)).toEqual({
+            focused: 'secondary',
             primary: 'inbox*',
             secondary: 'web:v1 web:v2*',
         });
@@ -84,6 +106,20 @@ describe('Open: anything activated inside a page (ADR 0039)', () => {
             open(web('v1'), 't1')
         );
         expect(describeTabs(fromWeb).secondary).toBe('web:p web:v1*');
+    });
+
+    test('artifacts and Files open beside the chat; a right tab on the same page is reused', () => {
+        const state = run(
+            start('chats/a'),
+            open(app('artifacts/x'), 't0', 'x'),
+            open(app('files/a'), 't0'),
+            open(app('artifacts/x'), 't0')
+        );
+        expect(describeTabs(state)).toEqual({
+            focused: 'secondary',
+            primary: 'chats/a*',
+            secondary: 'artifacts/x* files/a',
+        });
     });
 
     test('an empty window opens the page as its first tab', () => {
@@ -120,5 +156,29 @@ describe('the new tab page', () => {
         expect(describeTabs(visited).primary).toBe('inbox web:v1*');
         const back = run(visited, { delta: -1, kind: 'go', tabId: 'nt' });
         expect(describeTabs(back).primary).toBe('inbox newTab*');
+    });
+});
+
+describe('Open on the right: the person’s own split', () => {
+    test('creates the right pane in a one-pane window, selected and focused', () => {
+        const state = run(start('chats/a'), {
+            kind: 'openOnRight',
+            location: app('chats/b'),
+            newId: 'b',
+        });
+        expect(describeTabs(state)).toEqual({
+            focused: 'secondary',
+            primary: 'chats/a*',
+            secondary: 'chats/b*',
+        });
+    });
+
+    test('adds a tab after the right pane’s selected tab in a split window', () => {
+        const state = run(split(), { kind: 'openOnRight', location: app('a'), newId: 'a' });
+        expect(describeTabs(state)).toEqual({
+            focused: 'secondary',
+            primary: 'inbox*',
+            secondary: 'tasks a*',
+        });
     });
 });
