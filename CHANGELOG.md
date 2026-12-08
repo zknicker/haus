@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.18.0 - 2026-12-08
+
+- An answered Decision reads as an ordinary message in its chat: the question, then the picked option or your words with who answered. A picked option no longer posts a separate "Answered" bubble; a written answer stays as your reply.
+- When a Reminder or Trigger wakes a Captain, its message shows a small clock or lightning badge on the Captain's avatar instead of a line under the bubble. Hover it on desktop to see the automation, and click it to open the Captain's Automations.
+- A reply shows "replied to you" (or the person's name) next to the author's name, so the quoted message sits directly on the reply.
+- Hovering a Captain's tile in the sidebar shows its hover card, with Context below its identity. The Inbox moves into the icon rail, the Settings sidebar has more room between rows, and the Inbox's Decision cards keep one width and have Open chat to jump to the conversation.
+- Haus for iPhone shows answered Decisions, cause badges and reply captions the same way.
+- Server 30.14.0 and Haus for iPhone 14.6.0 (build 90) publish together. No database migration. Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.17.0 - 2026-12-07
 
 - Pinned Captains show in the sidebar as avatar tiles, and each person can pin, unpin and group the rest into their own folders with New folder, Move to folder and Remove from folder. Each Captain has a color, and its avatar can have a background color.
