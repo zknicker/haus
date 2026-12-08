@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createSdkMcpServer, query, tool } from '@anthropic-ai/claude-agent-sdk';
 import * as z from 'zod';
+import { fixtureRecorder } from '../fixture-recorder.test-support.ts';
 
 const setupToken = process.env.HAUS_RUNNER_TEST_CLAUDE_SETUP_TOKEN;
 const liveTest = process.env.HAUS_RUN_LIVE_RUNNER_CLAUDE_TEST === '1' ? test : test.skip;
@@ -46,7 +47,9 @@ liveTest('the SDK runs with native tools off and only mcp__haus__* tools reachab
     });
     let initTools: string[] = [];
     let finalText = '';
+    const recorder = fixtureRecorder(new URL('./fixtures/', import.meta.url));
     for await (const message of messages) {
+        recorder.write(message);
         if (message.type === 'system' && message.subtype === 'init') {
             initTools = message.tools;
         }

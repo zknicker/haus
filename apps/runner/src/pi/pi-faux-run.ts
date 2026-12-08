@@ -1,3 +1,4 @@
+import { expect } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +12,7 @@ import {
 import type { RunnerModelConnection } from '@haus/api';
 import type { RunTools } from '../run-context.ts';
 import { cleanups } from '../runner-test-server.ts';
+import { turnEventGrammar } from '../turn/turn-event-grammar.test-support.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { createPiHarness } from './pi-driver.ts';
 
@@ -78,6 +80,7 @@ export async function collect(events: AsyncIterable<TurnEvent>) {
     for await (const event of events) {
         all.push(event);
     }
+    expect(turnEventGrammar(all)).toEqual([]);
     return {
         reasoning: all
             .map((event) => (event.type === 'reasoning-delta' ? event.text : ''))
