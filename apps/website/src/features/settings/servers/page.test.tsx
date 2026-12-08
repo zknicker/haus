@@ -18,7 +18,6 @@ describe('ServersSettingsView', () => {
         expect(markup).toContain('Haus HQ');
         expect(markup).toContain('/side-quest');
         expect(markup).toContain('href="/s/side-quest"');
-        // NavLink marks the Server you are in; the rest are plain destinations.
         expect(markup.match(/aria-current="page"/g)).toHaveLength(1);
     });
 
@@ -32,15 +31,10 @@ describe('ServersSettingsView', () => {
     test('stays blank while the Server list is still loading', () => {
         const markup = render(undefined, '/s/haus-hq/settings/servers');
 
-        // No flash of an empty list before the snapshot arrives.
         expect(markup).not.toContain('href="/s/');
     });
 });
 
-/**
- * The page mounts the create and join dialogs itself, and those run real
- * mutation hooks, so the render needs a client — no request leaves it.
- */
 function render(list: ServerSummary[] | undefined, path: string) {
     const queryClient = new QueryClient();
     const client = hausTrpc.createClient({

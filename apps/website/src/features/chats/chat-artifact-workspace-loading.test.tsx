@@ -40,8 +40,6 @@ test('a column bar tops the content column while the rail runs the full height',
     expectChrome(markup);
     const bar = markup.indexOf('aria-label="Workspace tools"');
     const rail = markup.indexOf('<aside');
-    // Preview column first (tree at the end), its bar before the empty preview,
-    // then the rail as the grid's second column, its search on the band line.
     expect(bar).toBeLessThan(markup.indexOf('No file selected'));
     expect(markup.indexOf('No file selected')).toBeLessThan(rail);
     expect(markup.slice(rail)).toContain('h-[var(--app-shell-band-height)]');

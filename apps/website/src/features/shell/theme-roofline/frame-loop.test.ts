@@ -1,9 +1,5 @@
-import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
-import { clockStart, type FrameMode, frameMs, startFrameLoop } from './frame-loop.ts';
-
-// The loop's contract, driven against fake browser globals: it draws only
-// while it can be seen, holds its frame while blurred, shows one still frame
-// under reduced motion, and leaves nothing behind when stopped.
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { clockStart, type FrameMode, startFrameLoop } from './frame-loop.ts';
 
 type Listener = (event: Event) => void;
 
@@ -26,6 +22,7 @@ function eventTarget() {
 }
 
 let frames: Map<number, FrameRequestCallback>;
+let frameWaiters: (() => void)[];
 let focused: boolean;
 let reduced: boolean;
 let saved: Record<string, unknown>;
@@ -43,12 +40,13 @@ const motionEvents = eventTarget();
 
 beforeEach(() => {
     frames = new Map();
+    frameWaiters = [];
     focused = true;
     reduced = false;
     let nextFrame = 1;
     const globals = globalThis as Record<string, unknown>;
     saved = Object.fromEntries(globalNames.map((name) => [name, globals[name]]));
-    class FakeObserver {
+    class InertObserver {
         observe() {}
         disconnect() {}
     }
@@ -60,10 +58,13 @@ beforeEach(() => {
             hasFocus: () => focused,
             hidden: false,
         },
-        IntersectionObserver: FakeObserver,
-        MutationObserver: FakeObserver,
+        IntersectionObserver: InertObserver,
+        MutationObserver: InertObserver,
         requestAnimationFrame: (callback: FrameRequestCallback) => {
             frames.set(nextFrame, callback);
+            for (const resolve of frameWaiters.splice(0)) {
+                resolve();
+            }
             return nextFrame++;
         },
         window: {
@@ -82,6 +83,10 @@ afterEach(() => {
     Object.assign(globalThis, saved);
 });
 
+function frameRequested() {
+    return new Promise<void>((resolve) => frameWaiters.push(resolve));
+}
+
 function flushFrames() {
     const pending = [...frames.values()];
     frames.clear();
@@ -90,79 +95,75 @@ function flushFrames() {
     }
 }
 
+function recorder() {
+    const calls: [number, FrameMode][] = [];
+    return { calls, draw: (time: number, mode: FrameMode) => calls.push([time, mode]) };
+}
+
 const target = {} as Element;
 const always = { displayRate: () => false, ready: () => true };
 
 test('draws on its own clock while focused, and holds its frame while blurred', async () => {
-    const draw = mock((_time: number, _mode: FrameMode) => undefined);
+    const { calls, draw } = recorder();
     const loop = startFrameLoop(target, draw, always);
     flushFrames();
-    expect(draw).toHaveBeenCalledTimes(1);
-    expect(draw.mock.calls[0]).toEqual([clockStart, 'running']);
+    expect(calls).toEqual([[clockStart, 'running']]);
 
-    // Focused: the next frame is booked one beat later.
-    await Bun.sleep(frameMs + 30);
+    await frameRequested();
     flushFrames();
-    expect(draw).toHaveBeenCalledTimes(2);
-    expect(draw.mock.calls[1]?.[0]).toBeGreaterThan(clockStart);
+    const advanced = calls[1]?.[0] ?? clockStart;
+    expect(advanced).toBeGreaterThan(clockStart);
 
     focused = false;
     windowEvents.dispatch('blur');
     flushFrames();
-    expect(draw).toHaveBeenCalledTimes(3);
-    const held = draw.mock.calls[2]?.[0];
-    expect(draw.mock.calls[2]?.[1]).toBe('held');
-    // Blurred: the frame is held and nothing more is scheduled.
-    await Bun.sleep(frameMs + 30);
+    expect(calls[2]).toEqual([advanced, 'held']);
     expect(frames.size).toBe(0);
 
-    // A wake while blurred (a resize) redraws the held frame, on the held clock.
     loop.wake();
     flushFrames();
-    expect(draw.mock.calls[3]).toEqual([held as number, 'held']);
+    expect(calls[3]).toEqual([advanced, 'held']);
     loop.stop();
 });
 
-test('runs every display frame while asked, then returns to its beat', () => {
+test('runs every display frame while asked, then returns to its beat, but never while blurred', () => {
     let burst = true;
-    const draw = mock((_time: number, _mode: FrameMode) => undefined);
+    const { calls, draw } = recorder();
     const loop = startFrameLoop(target, draw, { displayRate: () => burst, ready: () => true });
     flushFrames();
-    // No beat to wait for: the next display frame is already booked.
-    expect(frames.size).toBe(1);
     flushFrames();
-    expect(draw).toHaveBeenCalledTimes(2);
+    expect(calls).toHaveLength(2);
     expect(frames.size).toBe(1);
 
     burst = false;
     flushFrames();
-    expect(draw).toHaveBeenCalledTimes(3);
+    expect(calls).toHaveLength(3);
     expect(frames.size).toBe(0);
     loop.stop();
-});
 
-test('display rate still stops while blurred', () => {
     focused = false;
-    const draw = mock((_time: number, _mode: FrameMode) => undefined);
-    const loop = startFrameLoop(target, draw, { displayRate: () => true, ready: () => true });
+    const blurred = recorder();
+    const held = startFrameLoop(target, blurred.draw, {
+        displayRate: () => true,
+        ready: () => true,
+    });
     flushFrames();
-    expect(draw.mock.calls).toEqual([[clockStart, 'held']]);
+    expect(blurred.calls).toEqual([[clockStart, 'held']]);
     expect(frames.size).toBe(0);
-    loop.stop();
+    held.stop();
 });
 
-test('reduced motion gets one still frame, redrawn only when woken', async () => {
+test('reduced motion gets one still frame, redrawn only when woken', () => {
     reduced = true;
-    const draw = mock((_time: number, _mode: FrameMode) => undefined);
+    const { calls, draw } = recorder();
     const loop = startFrameLoop(target, draw, { ...always, displayRate: () => true });
     flushFrames();
-    await Bun.sleep(frameMs + 30);
     expect(frames.size).toBe(0);
-    expect(draw.mock.calls).toEqual([[clockStart, 'still']]);
+    expect(calls).toEqual([[clockStart, 'still']]);
 
     loop.wake();
     flushFrames();
-    expect(draw.mock.calls).toEqual([
+    expect(calls).toEqual([
         [clockStart, 'still'],
         [clockStart, 'still'],
     ]);
@@ -171,15 +172,15 @@ test('reduced motion gets one still frame, redrawn only when woken', async () =>
 
 test('draws nothing until the caller is ready', () => {
     let ready = false;
-    const draw = mock((_time: number, _mode: FrameMode) => undefined);
+    const { calls, draw } = recorder();
     const loop = startFrameLoop(target, draw, { displayRate: () => false, ready: () => ready });
     flushFrames();
-    expect(draw).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
 
     ready = true;
     loop.wake();
     flushFrames();
-    expect(draw).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual([[clockStart, 'running']]);
     loop.stop();
 });
 
@@ -188,7 +189,5 @@ test('stopping cancels the next frame and removes every listener', () => {
     loop.stop();
 
     expect(frames.size).toBe(0);
-    expect(docEvents.count()).toBe(0);
-    expect(windowEvents.count()).toBe(0);
-    expect(motionEvents.count()).toBe(0);
+    expect(docEvents.count() + windowEvents.count() + motionEvents.count()).toBe(0);
 });

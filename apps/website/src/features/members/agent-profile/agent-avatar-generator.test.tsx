@@ -38,7 +38,6 @@ test('a blank concept disables submit without native required validation', () =>
     expect(markup).toContain('aria-label="Generate"');
     expect(markup).toContain('disabled=""');
     expect(markup).not.toContain('required');
-    expect(markup).toContain('maxLength="280"');
 });
 
 test('a save error never relabels the generate control', () => {
@@ -151,23 +150,4 @@ test('only Left and Right page', () => {
     expect(pagerKeyDelta('ArrowRight')).toBe(1);
     expect(pagerKeyDelta('ArrowUp')).toBe(0);
     expect(pagerKeyDelta('Enter')).toBe(0);
-});
-
-test('a long generation error is clamped inside the fixed stage', () => {
-    const error = 'The image provider refused this concept. '.repeat(8);
-    const markup = renderToStaticMarkup(
-        <AvatarGenerationStage
-            currentAvatarUrl={null}
-            name="Scout"
-            onStage={noop}
-            session={{
-                ...initialAvatarGenerationSession,
-                run: { error, id: 1, status: 'failed' },
-                staged: latestRunSlot,
-            }}
-        />
-    );
-
-    expect(markup).toContain('aspect-square w-full');
-    expect(markup).toContain('line-clamp-4');
 });

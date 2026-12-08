@@ -21,8 +21,6 @@ describe('connectionIcon', () => {
     });
 
     test('falls back to the other variant when one is missing', () => {
-        // The Server stores one icon serving both themes in `light` alone, so
-        // this fallback is the common path, not an edge case.
         expect(connectionIcon(connection({ dark: null, light }), 'dark')).toEqual({
             kind: 'image',
             src: light,

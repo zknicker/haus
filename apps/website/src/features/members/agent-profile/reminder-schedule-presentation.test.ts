@@ -3,10 +3,8 @@ import {
     formatReminderRowSummary,
     formatReminderScheduleDetail,
     reminderKind,
-    reminderKindLabel,
 } from './reminder-schedule-presentation.ts';
 
-// Thursday, Oct 8 2026, noon in New York.
 const now = Date.parse('2026-10-08T16:00:00.000Z');
 const context = { locale: 'en-US', now, viewerZone: 'America/New_York' };
 const reminder = {
@@ -17,11 +15,9 @@ const reminder = {
 const row = (overrides: Partial<typeof reminder>, viewerZone = 'America/New_York') =>
     formatReminderRowSummary({ ...reminder, ...overrides }, { ...context, viewerZone });
 
-test('the kind is one of two, and says so', () => {
+test('a reminder without a repeat is one-time, any repeat recurring', () => {
     expect(reminderKind({ repeat: null })).toBe('once');
     expect(reminderKind({ repeat: 'daily@09:00' })).toBe('recurring');
-    expect(reminderKindLabel('once')).toBe('One-time reminder');
-    expect(reminderKindLabel('recurring')).toBe('Recurring reminder');
 });
 
 test('a one-time row leads with Once and reads in the viewer time, without zone text', () => {
@@ -33,7 +29,6 @@ test('a one-time row leads with Once and reads in the viewer time, without zone 
 test('a near run uses relative day words', () => {
     expect(row({ fireAt: '2026-10-08T21:30:00.000Z' })).toBe('Once · Today at 5:30 PM');
     expect(row({ fireAt: '2026-10-09T13:00:00.000Z' })).toBe('Once · Tomorrow at 9:00 AM');
-    // A wake still waiting on an offline Agent.
     expect(row({ fireAt: '2026-10-07T13:00:00.000Z' })).toBe('Once · Yesterday at 9:00 AM');
 });
 
@@ -55,11 +50,9 @@ test('a recurring row leads with its cadence and names the next run by day', () 
 });
 
 test('a recurring row adds the next clock only when the cadence does not say it', () => {
-    // An interval has no clock of its own.
     expect(row({ fireAt: '2026-10-08T21:30:00.000Z', repeat: 'every:30m' })).toBe(
         'Every 30 minutes · Next run today at 5:30 PM'
     );
-    // An off-slot first fire keeps the Server's actual instant.
     expect(
         row({ fireAt: '2026-10-12T19:57:00.000Z', repeat: 'weekly:mon@15:57', timezone: 'UTC' })
     ).toBe('Every Monday at 11:57 AM · Next run Mon, Oct 12 at 3:57 PM');
@@ -109,7 +102,6 @@ test('an unrecognized stored zone is named rather than silently replaced', () =>
 });
 
 test("the saved zone, not the device's, drives the row, the detail and Same as yours", () => {
-    // Kolkata is a half-hour zone no test machine is assumed to run in.
     const saved = { ...context, viewerZone: 'Asia/Kolkata' };
     const daily = {
         fireAt: '2026-10-09T03:30:00.000Z',

@@ -44,9 +44,10 @@ test('a rapid pending send keeps the same grouped turn shape when it commits', (
         timestamp: pending.submittedAt,
     });
 
-    expect(pendingSecond).toBeDefined();
-
-    const optimistic = buildTranscriptEntries({ rows: [first, pendingSecond!] });
+    if (!pendingSecond) {
+        throw new Error('The pending message projected no row.');
+    }
+    const optimistic = buildTranscriptEntries({ rows: [first, pendingSecond] });
     const committed = buildTranscriptEntries({ rows: [first, committedSecond] });
 
     expect(optimistic).toHaveLength(1);
@@ -97,8 +98,6 @@ test('an attaching image send renders the image itself, never a file card', () =
 });
 
 test('a settled send never sorts ahead of a later one still in flight', () => {
-    // The Server's clock ran ahead of this client's, so the first send's
-    // receipt time is later than the second send's submission time.
     const rows = projectPendingChatMessageRows(
         [
             { ...pending, createdAt: '2026-08-14T14:41:06.000Z' },
@@ -119,8 +118,6 @@ test('a settled send never sorts ahead of a later one still in flight', () => {
 });
 
 test('a send with no files renders no attachment slot at all', () => {
-    // An empty media slot is height the durable row does not have, so the row
-    // would visibly shrink the moment the Server confirmed it.
     expect(renderPendingMessageAttachments(pending)).toBeNull();
     expect(renderToStaticMarkup(renderPendingMessageAttachments(pending))).toBe('');
 });

@@ -10,7 +10,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { VisualCard } from './visual-card.tsx';
 import { visualHeightCache, visualIdentity } from './visual-height-cache.ts';
 
-/** The policy the sandbox document actually carries, read off its meta tag. */
 const cspOf = (doc: string) =>
     doc.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? '';
 
@@ -104,24 +103,19 @@ test('the sandbox paints native controls with the frame accent, not the browser 
 test('the sandbox pre-styles bare form controls in published tokens', () => {
     const doc = buildVisualSrcDoc('<input><select></select><button>Go</button>', '', 'dark');
 
-    // Field metrics: the control radius tier, a hairline edge, the surface
-    // behind it, the control pad — every value a published name.
     expect(doc).toContain(
         'input, select, textarea { font: inherit; color: var(--foreground); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--pad-sm) var(--pad-md); }'
     );
-    // A button is HeroUI's outline variant: transparent over a hairline.
     expect(doc).toContain(
         'button { font: inherit; font-weight: 500; color: var(--foreground); background: transparent; border: 1px solid var(--border); border-radius: var(--radius); padding: var(--pad-sm) var(--pad-md); cursor: pointer; }'
     );
     expect(doc).toContain('button:hover { background: var(--surface-secondary); }');
-    // Range keeps its own track and takes the accent from the body rule.
     expect(doc).toContain(
         'input[type="range"] { width: 100%; padding: 0; border: none; background: transparent; }'
     );
     expect(doc).toContain(
         ':is(input, select, textarea, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }'
     );
-    // Never suppressed, only restyled.
     expect(doc).not.toContain('outline: none');
 });
 
@@ -132,19 +126,14 @@ test('the sandbox gives every table its own scroller before the first size repor
     expect(doc).toContain('overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch;');
     expect(doc.indexOf('wrapWideTables();')).toBeLessThan(doc.indexOf('report();'));
     expect(doc.indexOf('report();')).toBeLessThan(doc.indexOf('<table><tr><td>wide</td>'));
-    // Layout is untouched, so a narrow table still spans the card.
     expect(doc).toContain('table { width: 100%; border-collapse: collapse;');
     expect(doc).not.toContain('display: block');
-    // The height report still comes off the body, wrapper or not.
     expect(doc).toContain('new ResizeObserver(report).observe(document.body)');
 });
 
 test('the sandbox keeps a table caption visible while the table pans', () => {
     const doc = buildVisualSrcDoc('<table><caption>Sales</caption></table>', '', 'dark');
 
-    // Sticky alone is not enough: a caption box is table-wide, so it has to
-    // shrink to its content before `left: 0` has anything to hold on to.
-    // Verified in WebKit and Chromium against the wrapper the reporter adds.
     expect(doc).toContain(
         'caption { position: sticky; left: 0; width: max-content; max-width: 100%;'
     );

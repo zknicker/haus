@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { WorkspaceFileEntry } from '@haus/api';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { httpBatchLink } from '@trpc/client';
 import { getQueryKey } from '@trpc/react-query';
 import * as React from 'react';
@@ -30,12 +30,10 @@ test('open folders and their listings survive a root refetch of the same workspa
     expect([...harness.state().expandedKeys]).toEqual(['out']);
     expect(ids(harness.state().nodes)).toContain('out/preview.html');
 
-    // A `computer` server event invalidates the root listing many times a minute.
     await harness.act(() => harness.seed('', [directory('out'), file('NOTES.md'), file('new.md')]));
     expect([...harness.state().expandedKeys]).toEqual(['out']);
     expect(ids(harness.state().nodes)).toEqual(['out', 'out/preview.html', 'new.md', 'NOTES.md']);
 
-    // A folder the fresh root listing lacks closes instead of lingering.
     await harness.act(() => harness.seed('', [file('NOTES.md')]));
     expect([...harness.state().expandedKeys]).toEqual([]);
 
@@ -105,11 +103,10 @@ async function mount() {
         </QueryClientProvider>
     );
     return {
-        // Query notifications flush on a macrotask, so let one pass inside `act`.
         act: async (run: () => void) => {
             await act(async () => {
                 run();
-                await nextTask();
+                await queryNotificationsFlushed();
             });
         },
         render: async (next?: { agentId: string }) => {
@@ -117,7 +114,7 @@ async function mount() {
             await act(async () => {
                 root ??= createRoot(document.createElement('div') as unknown as Element);
                 root.render(element());
-                await nextTask();
+                await queryNotificationsFlushed();
             });
         },
         seed: (path: string, entries: WorkspaceFileEntry[]) =>
@@ -132,14 +129,14 @@ async function mount() {
             await act(async () => {
                 root?.unmount();
                 queryClient.clear();
-                await nextTask();
+                await queryNotificationsFlushed();
             });
         },
     };
 }
 
-function nextTask() {
-    return new Promise((resolve) => setTimeout(resolve, 0));
+function queryNotificationsFlushed() {
+    return new Promise<void>((resolve) => notifyManager.schedule(resolve));
 }
 
 function ids(nodes: WorkspaceTreeNode[]): string[] {

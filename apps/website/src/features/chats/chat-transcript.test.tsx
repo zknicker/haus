@@ -144,7 +144,6 @@ test('ChatTranscript animates only local optimistic user messages', () => {
     assert.match(markup, /data-slot="chat-message-user"/);
     assert.match(markup, /data-slot="pending-chat-message"/);
     assert.doesNotMatch(markup, /aria-label="Copy message"/);
-    // A send is instant: no entrance motion and no dimmed pending treatment.
     assert.doesNotMatch(markup, /opacity:0/);
     assert.doesNotMatch(markup, /transform-origin/);
 });
@@ -268,9 +267,6 @@ test('ChatTranscript keeps tool calls out of the chat pane', () => {
     assert.match(markup, /Done\./);
     assert.doesNotMatch(markup, /Worked/);
     assert.doesNotMatch(markup, /Agent idle/);
-    // The pane is prose-only; tool work renders in the turn drawer instead.
-    // Message actions (reaction popover) legitimately ship a collapsed
-    // aria-expanded, so only an expanded work group is disqualifying.
     assert.doesNotMatch(markup, /aria-expanded="true"/);
     assert.doesNotMatch(markup, /command -v gog/);
 });
@@ -433,84 +429,40 @@ test('ChatTranscript renders legacy artifact widget rows as compact page cards',
         },
     ]);
 
-    // A message-object ItemCard with title and kind line, never the page inline;
-    // inert (no open button) outside a Workspace pane context.
     assert.match(markup, /item-card--message-object[^>]*>[\s\S]*Fleet status/);
     assert.match(markup, /Page · fleet\.html/);
     assert.doesNotMatch(markup, /workbench\/pages|data-testid="artifact-card"|<iframe/);
     assert.doesNotMatch(markup, /Widget unavailable/);
 });
 
-test('ChatTranscript renders fallback for invalid widgets', () => {
-    const row = widgetRow('ui-invalid');
-
+test('ChatTranscript renders the fallback for invalid, mismatched, and unknown widgets', () => {
+    const row = widgetRow('ui-fallback');
     if (row.kind !== 'widget') {
         throw new Error('Expected widget row.');
     }
+    const render = (widget: Partial<typeof row.widget>) =>
+        renderTranscript([{ ...row, widget: { ...row.widget, ...widget } }]);
 
-    const markup = renderTranscript([
-        {
-            ...row,
-            widget: {
-                ...row.widget,
-                props: { data: [] },
-                validationError: 'Invalid widget payload.',
-            },
+    const invalid = render({ props: { data: [] }, validationError: 'Invalid widget payload.' });
+    const unknown = render({ component: 'haus.unknown' });
+    const mismatched = render({
+        component: 'haus.widget.table',
+        fallbackText: 'Top states',
+        props: {
+            data: [{ state: 'California' }],
+            series: [{ key: 'state', label: 'State' }],
+            title: 'Top states',
+            xKey: 'state',
         },
-    ]);
+    });
 
-    assert.match(markup, /Quarterly Revenue/);
-    assert.match(markup, /Widget unavailable/);
-});
-
-test('ChatTranscript renders fallback when widget props do not match the component', () => {
-    const row = widgetRow('ui-mismatched-table');
-
-    if (row.kind !== 'widget') {
-        throw new Error('Expected widget row.');
+    for (const markup of [invalid, unknown]) {
+        assert.match(markup, /Quarterly Revenue/);
+        assert.match(markup, /Widget unavailable/);
     }
-
-    const markup = renderTranscript([
-        {
-            ...row,
-            widget: {
-                ...row.widget,
-                component: 'haus.widget.table',
-                fallbackText: 'Top states',
-                props: {
-                    data: [{ state: 'California' }],
-                    series: [{ key: 'state', label: 'State' }],
-                    title: 'Top states',
-                    xKey: 'state',
-                },
-            },
-        },
-    ]);
-
-    assert.match(markup, /Top states/);
-    assert.match(markup, /Widget unavailable/);
-    assert.doesNotMatch(markup, /California/);
-});
-
-test('ChatTranscript renders fallback for unknown widget components', () => {
-    const row = widgetRow('ui-unknown');
-
-    if (row.kind !== 'widget') {
-        throw new Error('Expected widget row.');
-    }
-
-    const markup = renderTranscript([
-        {
-            ...row,
-            widget: {
-                ...row.widget,
-                component: 'haus.unknown',
-            },
-        },
-    ]);
-
-    assert.match(markup, /Quarterly Revenue/);
-    assert.match(markup, /Widget unavailable/);
+    assert.match(mismatched, /Top states/);
+    assert.match(mismatched, /Widget unavailable/);
+    assert.doesNotMatch(mismatched, /California/);
 });
 
 test('ChatTranscript keeps reasoning out of the chat pane', () => {
@@ -530,8 +482,6 @@ test('ChatTranscript keeps reasoning out of the chat pane', () => {
         },
     ];
 
-    // Reasoning belongs to the turn trace alongside tool work, not the chat
-    // transcript.
     assert.doesNotMatch(renderTranscript(rows), /I should greet the user directly\./);
 });
 
@@ -1051,8 +1001,6 @@ test('ChatTranscript attaches a new-session notice to the turn that opened it', 
         },
     ]);
 
-    // No standalone notice row and nothing in the hover pill: the turn's
-    // right-click menu carries "Session details".
     assert.doesNotMatch(markup, /Started new session/);
     assert.doesNotMatch(markup, /aria-label="Started a fresh session"/);
     assert.match(markup, /Fresh context, ready to go\./);
@@ -1098,8 +1046,6 @@ test('ChatTranscript keeps the stopped note as a muted footnote under turn conte
 
     assert.match(markup, /I was about to check the docs\./);
     assert.match(markup, /Agent response stopped\./);
-    // A quiet lifecycle note: the icon inherits the muted text color instead
-    // of reading as an error.
     assert.doesNotMatch(markup, /text-error-foreground/);
     assert.doesNotMatch(markup, /<button aria-label="Inspect /);
     assert.doesNotMatch(markup, /Working/);
@@ -1161,8 +1107,6 @@ test('ChatTranscript does not keep timing a stopped turn', () => {
         },
     ]);
 
-    // Tool work is drawer-only, so a stopped turn with no pane-visible
-    // content drops out entirely — including its lifecycle note and timer.
     assert.doesNotMatch(markup, /Agent response stopped\./);
     assert.doesNotMatch(markup, /Agent idle/);
     assert.doesNotMatch(markup, /Ran a command/);
@@ -1336,12 +1280,9 @@ test('ChatTranscript renders the streaming post as one evolving contribution', (
             },
         }) as ChatRow;
 
-    // Mid-turn the post exists as one message and edits in place: exactly one
-    // assistant bubble, no duplicate beside it.
     const live = renderTranscript([post('Update: halfway there.', true)]);
     assert.equal(live.match(/data-from="assistant"/g)?.length ?? 0, 1);
 
-    // The finalized post is the same single message.
     const done = renderTranscript([post('All done.', false)]);
     assert.match(done, /All done\./);
     assert.equal(done.match(/data-from="assistant"/g)?.length ?? 0, 1);
@@ -1514,11 +1455,8 @@ test('ChatTranscript keeps an ordinary Agent header to its name', () => {
     const markup = renderTranscript([plain], context);
 
     assert.doesNotMatch(markup, /Deploy finished|data-automation-keycap|data-message-cause=""/);
-    // No description tagline: what an Agent is generally for belongs to its
-    // hover card and profile, not to every message it writes.
     const header = /max-w-full items-center gap-2[^>]*>(.*?)<\/div>/.exec(markup)?.[1] ?? '';
     assert.equal(header.replace(/<[^>]*>/g, ''), 'Blippy');
-    // The time waits in the hover actions beside the bubble.
     assert.match(markup, /data-turn-actions=""[^]*<time[^>]*>12:00 pm<\/time>/);
     assert.match(markup, /aria-label="Open Blippy&#x27;s profile"/);
 });
@@ -1601,11 +1539,6 @@ function causedRow(): TranscriptMessageRow {
 
 type ChatRow = TranscriptRow;
 
-/**
- * Renders the transcript the way a host does: project rows into entries and
- * hand the presentation a render context, mirroring the Server
- * `useChatTranscript` wiring in features/servers/chat.
- */
 function renderTranscript(rows: ChatRow[], overrides: Partial<TranscriptRenderContextValue> = {}) {
     const context: TranscriptRenderContextValue = {
         canRequestMention: true,

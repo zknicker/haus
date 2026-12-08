@@ -12,14 +12,12 @@ test('idle longer than twelve minutes folds into one labeled break', () => {
         false,
         measure
     );
-    // a and b share a stretch; three hours of idle become one break.
     expect(timeline.spans).toHaveLength(2);
     expect(timeline.breaks).toHaveLength(1);
     expect(timeline.breaks[0]?.label).toBe('3h');
     const [first, second] = timeline.spans;
     expect((first?.left ?? 0) + (first?.width ?? 0)).toBeLessThan(timeline.breaks[0]?.at ?? 0);
     expect(timeline.breaks[0]?.at).toBeLessThan(second?.left ?? 0);
-    // The axis stays within the strip.
     expect((second?.left ?? 0) + (second?.width ?? 0)).toBeCloseTo(100, 5);
 });
 
@@ -53,7 +51,6 @@ test("today's axis ends at now, with a break when now is far from the last turn"
     const far = buildDayTimeline([turn('a', 0, 5)], start + 90 * minute, true, measure);
     expect(far.breaks.map((gap) => gap.label)).toEqual(['1h']);
     expect(far.ticks.at(-1)).toMatchObject({ at: 100, rank: 'now' });
-    // The break's mark sits left of the right-aligned Now label.
     expect(far.breaks[0]?.at ?? 100).toBeLessThan(100 - measure.labelGap * 0.6);
 });
 

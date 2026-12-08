@@ -44,8 +44,6 @@ afterAll(() => {
     restoreDom();
 });
 
-// A tab switch renames tabs; reading the label's width in the commit forced a
-// synchronous style and layout of the whole window on every switch.
 test('a tab label measures overflow only in its observer, re-observing on a new title', async () => {
     const { act } = React;
     const { createRoot } = await import('react-dom/client');
@@ -64,7 +62,6 @@ test('a tab label measures overflow only in its observer, re-observing on a new 
     expect(observers[0]?.disconnected).toBe(true);
     expect(observers).toHaveLength(2);
 
-    // The fresh observer's first notification measures the new title.
     await act(() => observers[1]?.callback());
     expect(widthReads).toBe(1);
     expect(label().getAttribute('data-overflowing')).toBe('true');

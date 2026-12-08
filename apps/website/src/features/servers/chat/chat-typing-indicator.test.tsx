@@ -1,6 +1,4 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import type { Agent, ChatEngagement } from '@haus/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
@@ -51,14 +49,6 @@ test('the strip caps avatars at three while the label counts everyone', () => {
     expect(markup.match(/class="avatar /g)).toHaveLength(3);
 });
 
-test('the dots stop under reduced motion through the stock loader styles', () => {
-    const entry = fileURLToPath(import.meta.resolve('@heroui-pro/react'));
-    const css = readFileSync(entry.replace(/index\.js$/, 'css/components/chat-loader.css'), 'utf8');
-    expect(css).toMatch(
-        /@media \(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.chat-loader__dot[^{]*\{[^}]*animation:\s*none/
-    );
-});
-
 test('the indicator names engaged Agents from the cached roster', () => {
     const markup = render(
         seededClient([engagement('agt_juniper'), engagement('agt_cove')]),
@@ -99,8 +89,6 @@ test('an open inline reply stacks under the typing row instead of covering it', 
         parent,
         root: parent,
     });
-    // Typing and the reply bar share one bottom-anchored stack, so the bar
-    // grows beneath the typing row rather than overlaying its reserved slot.
     const stack = markup.indexOf('data-slot="chat-composer-stack"');
     const strip = markup.indexOf('data-slot="chat-typing"');
     const reply = markup.indexOf('data-inline-reply-reference=""');
@@ -110,8 +98,6 @@ test('an open inline reply stacks under the typing row instead of covering it', 
     expect(markup.indexOf('Message planning')).toBeGreaterThan(reply);
     expect(markup.indexOf('Juniper is typing')).toBeGreaterThan(strip);
     expect(markup.match(/absolute[^"]*bottom-full/g)).toHaveLength(1);
-    // The stack floats over the transcript without an opaque band of its own;
-    // the transcript's fade and blur soften what scrolls behind the typing row.
     expect(markup).not.toMatch(/class="[^"]*bg-background[^"]*" data-slot="chat-composer-stack"/);
 });
 

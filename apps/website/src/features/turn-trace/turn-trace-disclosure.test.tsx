@@ -72,13 +72,11 @@ test('a thought is one closed row like any step, its first line as detail', () =
             ],
         })
     );
-    // No fold, no fade, no Show more: each thought with prose is a closed disclosure.
     assert.doesNotMatch(markup, /Show more|scroll-fade-b/);
     const triggers = markup.match(/<button[^>]*aria-expanded="false"[^>]*>/g) ?? [];
     assert.equal(triggers.length, 2);
     assert.match(markup, />Weighing tools<\/span><span[^>]*>Du or find\.</);
     assert.match(markup, />Thought<\/span><span[^>]*>A considered sentence/);
-    // A title with no prose has nothing to open.
     assert.match(markup, />Only a title</);
     assert.doesNotMatch(markup, /chat-markdown/);
 });

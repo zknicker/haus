@@ -56,9 +56,6 @@ test('Usage dashboard keeps its filters on the content cluster', () => {
         <TokenUsageDashboard controls={<button type="button">range</button>} view={view} />
     );
 
-    // The shell band's 3rem chrome cannot host field-height controls, so the
-    // filters lead the cluster they act on — then general to specific:
-    // totals before the daily trend.
     const toolbar = html.indexOf('>range</button>');
     const kpis = html.indexOf('data-slot="kpi-group"');
     expect(toolbar).toBeGreaterThan(-1);
@@ -117,7 +114,6 @@ test('Token chart follows the Widget chart composition', () => {
 
     expect(html).toContain('Daily processed tokens');
     expect(html).not.toContain('/blippy.png');
-    // Legend items name the Agent alone; runtime and model live in the table.
     expect(html).not.toContain('gpt-5.6-sol');
     expect(html).not.toContain('Codex');
     expect(header).toBeGreaterThan(-1);
@@ -149,7 +145,6 @@ test('Token tooltip names the day like the axis and lists the stack top-down', (
     expect(html).not.toContain('2026-09-12');
     expect(html).toContain('12');
     expect(html).toContain('Sep');
-    // Bars draw bottom-up in series order, so the last series is the top segment.
     expect(html.indexOf('Series 2')).toBeLessThan(html.indexOf('Series 0'));
     expect(html).not.toContain('Series 1');
 });
@@ -167,7 +162,6 @@ test('Token KPIs split processed volume without double-counting cache reads', ()
         />
     );
 
-    // Fresh input is input minus cache reads; the hit rate is cache reads over input.
     expect(html).toContain('140K');
     expect(html).toContain('30K');
     expect(html).toContain('72.7%');

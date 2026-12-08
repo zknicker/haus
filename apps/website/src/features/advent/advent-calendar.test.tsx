@@ -1,9 +1,13 @@
-import { afterAll, describe, expect, mock, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import type { AdventEntry } from '@haus/api';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createTRPCQueryUtils } from '@trpc/react-query';
+import { observable } from '@trpc/server/observable';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { AdventCalendarRead } from '../../hooks/advent/use-advent-calendar.ts';
+import { hausTrpc } from '../../lib/haus-server.tsx';
+import { AdventCalendar } from './advent-calendar.tsx';
 import { AdventDayCard } from './advent-day-card.tsx';
-import { adventFallbackLine } from './advent-line.tsx';
+import type { AdventSeason } from './advent-season.ts';
 import { openAdventDay } from './use-opened-days.ts';
 
 const entries: readonly AdventEntry[] = [
@@ -18,44 +22,11 @@ const entries: readonly AdventEntry[] = [
         ],
         title: 'Messages sent',
     },
-    {
-        day: 2,
-        fact: 'loudest-channel',
-        kind: 'fact',
-        line: [{ strong: true, text: '#joy-haus-ops' }],
-        title: 'Your loudest channel',
-    },
 ];
-
-let read: AdventCalendarRead = { entries, status: 'success' };
-const calendarCalls: unknown[][] = [];
-
-mock.module('../../hooks/advent/use-advent-calendar.ts', () => ({
-    useAdventCalendar: (...args: unknown[]) => {
-        calendarCalls.push(args);
-        return read;
-    },
-}));
-
-const { AdventCalendar } = await import('./advent-calendar.tsx');
-mock.restore();
-
-afterAll(() => {
-    read = { entries, status: 'success' };
-});
-
-function doorStates(markup: string) {
-    return [...markup.matchAll(/<button[^>]*data-door="[^>]*>/g)].map(([tag]) => [
-        Number(/data-door="(\d+)"/.exec(tag)?.[1]),
-        /data-state="([a-z-]+)"/.exec(tag)?.[1],
-    ]);
-}
 
 describe('the calendar', () => {
     test('renders 24 doors at once: past open, today glowing shut, the rest locked', () => {
-        const markup = renderToStaticMarkup(
-            <AdventCalendar season={{ today: 3, year: 2026 }} serverId="srv_render_a" />
-        );
+        const markup = renderCalendar({ today: 3, year: 2026 }, 'srv_render_a', entries);
         const states = doorStates(markup);
 
         expect(states).toHaveLength(24);
@@ -68,29 +39,22 @@ describe('the calendar', () => {
         expect(states.slice(3).every(([, state]) => state === 'locked')).toBe(true);
         expect(markup).toContain('aria-label="December 1, Messages sent"');
         expect(markup).toContain('aria-label="December 3, today’s door"');
-        // Showing the calendar opens no door and no card.
         expect(markup).not.toContain('See all days');
-        expect(calendarCalls.at(-1)).toEqual(['srv_render_a', 2026, 3]);
     });
 
     test("today's door stays open once opened here", () => {
         openAdventDay('srv_render_b', 2026, 3, null);
-        const markup = renderToStaticMarkup(
-            <AdventCalendar season={{ today: 3, year: 2026 }} serverId="srv_render_b" />
-        );
+        const markup = renderCalendar({ today: 3, year: 2026 }, 'srv_render_b', entries);
 
         expect(doorStates(markup)[2]).toEqual([3, 'today-open']);
     });
 
     test('doors render while the read is pending, with no words yet', () => {
-        read = { status: 'pending' };
-        const markup = renderToStaticMarkup(
-            <AdventCalendar season={{ today: 25, year: 2026 }} serverId="srv_render_c" />
-        );
+        const markup = renderCalendar({ today: 25, year: 2026 }, 'srv_render_c', null);
 
         expect(doorStates(markup).every(([, state]) => state === 'past')).toBe(true);
         expect(markup).toContain('aria-label="December 1"');
-        read = { entries, status: 'success' };
+        expect(markup).not.toContain('Messages sent');
     });
 });
 
@@ -107,27 +71,22 @@ describe('the day card', () => {
         expect(markup).toContain('Day 1 · December 1');
         expect(markup).toContain('Messages sent');
         expect(markup).toMatch(/<strong[^>]*>4,812 messages<\/strong>/);
-        // The control sits right under the words, in the card's own flow, not pinned over the doors.
         expect(markup.indexOf('this year.')).toBeLessThan(markup.indexOf('See all days'));
-        expect(markup).not.toContain('absolute');
     });
 
-    test('keeps its text blank while the read is pending', () => {
-        const markup = renderToStaticMarkup(
+    test('stays blank while pending and falls back to an in-voice line when the read fails', () => {
+        const fallback = 'The ledger&#x27;s stuck in the snow. Try again in a bit.';
+        const pending = renderToStaticMarkup(
             <AdventDayCard day={4} onBack={() => undefined} text={{ kind: 'pending' }} />
         );
-
-        expect(markup).not.toContain('<h3');
-        expect(markup).not.toContain(adventFallbackLine.replace("'", '&#x27;'));
-    });
-
-    test('falls back to an in-voice line and no numbers when the read fails', () => {
-        const markup = renderToStaticMarkup(
+        const failed = renderToStaticMarkup(
             <AdventDayCard day={4} onBack={() => undefined} text={{ kind: 'failed' }} />
         );
 
-        expect(markup).toContain('The ledger&#x27;s stuck in the snow. Try again in a bit.');
-        expect(markup).not.toContain('<h3');
+        expect(pending).not.toContain('<h3');
+        expect(pending).not.toContain(fallback);
+        expect(failed).toContain(fallback);
+        expect(failed).not.toContain('<h3');
     });
 
     test('Dec 24 opens the recap: the stats and the closing line', () => {
@@ -161,3 +120,41 @@ describe('the day card', () => {
         expect(markup.indexOf('Zach')).toBeLessThan(markup.indexOf('See all days'));
     });
 });
+
+function renderCalendar(
+    season: AdventSeason,
+    serverId: string,
+    calendar: readonly AdventEntry[] | null
+) {
+    const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
+    });
+    const client = hausTrpc.createClient({
+        links: [() => () => observable(() => () => undefined)],
+    });
+    if (calendar) {
+        createTRPCQueryUtils({ client, queryClient }).advent.calendar.setData(
+            {
+                serverId,
+                throughDay: season.today,
+                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+                year: season.year,
+            },
+            { entries: calendar } as never
+        );
+    }
+    return renderToStaticMarkup(
+        <QueryClientProvider client={queryClient}>
+            <hausTrpc.Provider client={client} queryClient={queryClient}>
+                <AdventCalendar season={season} serverId={serverId} />
+            </hausTrpc.Provider>
+        </QueryClientProvider>
+    );
+}
+
+function doorStates(markup: string) {
+    return [...markup.matchAll(/<button[^>]*data-door="[^>]*>/g)].map(([tag]) => [
+        Number(/data-door="(\d+)"/.exec(tag)?.[1]),
+        /data-state="([a-z-]+)"/.exec(tag)?.[1],
+    ]);
+}

@@ -62,7 +62,6 @@ test('a message that is gone leaves the title absent', () => {
 test('private and unrecorded triggers show nothing; typed work names itself', () => {
     expect(resolveTurnRowTitle({ kind: 'private' }, chats)).toEqual({ kind: 'none' });
     expect(resolveTurnRowTitle(null, chats)).toEqual({ kind: 'none' });
-    // The wake for a background sub-agent that finished has no Chat, so no place.
     expect(resolveTurnRowTitle({ kind: 'subagent' }, chats)).toEqual({
         kind: 'text',
         place: null,
@@ -129,7 +128,6 @@ test('the outcome says what the turn did in words, most telling first', () => {
     expect(formatTurnOutcome(turn)).toBe(
         'Ran 2 sub-agents · generated 1 image · generated 2 videos · edited 3 files · ran 4 commands (1 failed) · sent 1 message'
     );
-    // A noun the previous action named is not repeated; a one-off repeat needs no count.
     expect(
         formatTurnOutcome(
             settled({
@@ -145,7 +143,6 @@ test('the outcome says what the turn did in words, most telling first', () => {
     expect(
         formatTurnOutcome(settled({ messageCount: 0, operations: [op('searching_web', 1)] }))
     ).toBe('Searched the web');
-    // Nothing done and nothing said: a completed turn chose quiet; any other ended early.
     expect(formatTurnOutcome(settled())).toBe('Stayed quiet');
     expect(formatTurnOutcome({ ...settled(), status: 'interrupted' })).toBe(
         'Ended before any action'
@@ -153,7 +150,6 @@ test('the outcome says what the turn did in words, most telling first', () => {
     expect(formatTurnOutcome({ ...settled(), failureKind: 'timeout', status: 'failed' })).toBe(
         'Timed out'
     );
-    // An unknown reason never repeats the row's own "Failed" mark.
     expect(formatTurnOutcome({ ...settled(), failureKind: 'mystery', status: 'failed' })).toBe(
         'Ended before any action'
     );
@@ -204,7 +200,6 @@ test('durations stay short enough for a fixed column', () => {
     expect(formatTurnDuration(-5)).toBe('<1s');
     expect(formatTurnDuration(42_400)).toBe('42s');
     expect(formatTurnDuration(84_000)).toBe('1m 24s');
-    // Zero minor units drop: the "11m 00s" that wrapped the column reads "11m".
     expect(formatTurnDuration(660_000)).toBe('11m');
     expect(formatTurnDuration(59_600)).toBe('1m');
     expect(formatTurnDuration(3_599_600)).toBe('1h');

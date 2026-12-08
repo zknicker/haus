@@ -8,7 +8,6 @@ import {
 } from './artifact-text-edit.ts';
 
 const sent = 'a'.repeat(64);
-const other = 'b'.repeat(64);
 
 const { artifact: head } = artifactPublishResultSchema.parse({
     artifact: {
@@ -29,29 +28,25 @@ const { artifact: head } = artifactPublishResultSchema.parse({
     },
 });
 
-test('the current revision of a text file is editable', () => {
-    const file = { content_type: 'text/markdown', filename: 'AGENTS.md', size_bytes: 2048 };
-    expect(artifactTextEditable(file, { pinned: false })).toBe(true);
+test('only the current revision of a text file within the read limit is editable', () => {
+    const markdown = { content_type: 'text/markdown', filename: 'AGENTS.md', size_bytes: 2048 };
+    const live = { pinned: false };
+
+    expect(artifactTextEditable(markdown, live)).toBe(true);
     expect(
         artifactTextEditable(
             { content_type: 'text/plain', filename: 'notes.txt', size_bytes: 10 },
-            { pinned: false }
+            live
         )
     ).toBe(true);
-});
-
-test('a pinned older revision, a binary file, or text past the read limit is not editable', () => {
-    const markdown = { content_type: 'text/markdown', filename: 'AGENTS.md', size_bytes: 2048 };
     expect(artifactTextEditable(markdown, { pinned: true })).toBe(false);
     expect(
         artifactTextEditable(
             { content_type: 'image/png', filename: 'logo.png', size_bytes: 2048 },
-            { pinned: false }
+            live
         )
     ).toBe(false);
-    expect(artifactTextEditable({ ...markdown, size_bytes: 1_048_577 }, { pinned: false })).toBe(
-        false
-    );
+    expect(artifactTextEditable({ ...markdown, size_bytes: 1_048_577 }, live)).toBe(false);
 });
 
 test('a save carries the edited revision as its base, the path, and a bare content type', () => {
@@ -69,25 +64,20 @@ test('a save carries the edited revision as its base, the path, and a bare conte
     });
 });
 
-test('a landed revision holding the sent bytes is a clean save', () => {
-    expect(artifactTextSaveOutcome({ artifact: head }, sent)).toEqual({
-        artifact: head,
-        kind: 'saved',
-    });
-});
-
-test('a landed revision holding other bytes is the Server merge onto a newer head', () => {
-    expect(artifactTextSaveOutcome({ artifact: head }, other)).toEqual({
-        artifact: head,
-        kind: 'merged',
-    });
-});
-
-test('a revision conflict is a refused save naming the current head', () => {
+test('a save lands clean, merged onto a newer head, or refused naming the current head', () => {
     const conflict = artifactRevisionConflictSchema.parse({
         code: 'REVISION_CONFLICT',
         current: head,
         message: 'The file moved on.',
+    });
+
+    expect(artifactTextSaveOutcome({ artifact: head }, sent)).toEqual({
+        artifact: head,
+        kind: 'saved',
+    });
+    expect(artifactTextSaveOutcome({ artifact: head }, 'b'.repeat(64))).toEqual({
+        artifact: head,
+        kind: 'merged',
     });
     expect(artifactTextSaveOutcome({ conflict }, sent)).toEqual({
         current: head,
@@ -96,20 +86,16 @@ test('a revision conflict is a refused save naming the current head', () => {
     });
 });
 
-test('while a save is pending the text cannot change and a second save cannot start', () => {
-    expect(artifactTextEditorGate({ changed: true, pending: true })).toEqual({
-        canSave: false,
-        readOnly: true,
-    });
-});
-
-test('an idle editor takes typing and saves only once something changed', () => {
-    expect(artifactTextEditorGate({ changed: true, pending: false })).toEqual({
-        canSave: true,
-        readOnly: false,
-    });
-    expect(artifactTextEditorGate({ changed: false, pending: false })).toEqual({
-        canSave: false,
-        readOnly: false,
-    });
+test('the editor locks while a save is pending and saves only once something changed', () => {
+    expect(
+        [
+            { changed: true, pending: true },
+            { changed: true, pending: false },
+            { changed: false, pending: false },
+        ].map(artifactTextEditorGate)
+    ).toEqual([
+        { canSave: false, readOnly: true },
+        { canSave: true, readOnly: false },
+        { canSave: false, readOnly: false },
+    ]);
 });

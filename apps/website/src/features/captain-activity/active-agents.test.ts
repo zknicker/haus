@@ -73,9 +73,7 @@ describe('toActiveAgent', () => {
                 usage([
                     { agentId: 'agt_1', date: '2025-05-08', totalTokens: 1200 },
                     { agentId: 'agt_1', date: '2025-05-06', totalTokens: 800 },
-                    // The eighth day back: history for the spike, not the week.
                     { agentId: 'agt_1', date: '2025-05-01', totalTokens: 400 },
-                    // Another Agent's tokens, and one older than the history.
                     { agentId: 'agt_2', date: '2025-05-07', totalTokens: 500 },
                     { agentId: 'agt_1', date: '2025-01-01', totalTokens: 900 },
                 ]),
@@ -131,7 +129,6 @@ describe('agentSpike', () => {
     });
 
     test('a partial week measures from the first day the Agent ran', () => {
-        // Three days old: its usual is 3M, not the median of four zeros and three 3Ms.
         const prior = [0, 0, 0, 0, 3, 3, 3].map((tokens) => tokens * million);
 
         expect(agentSpike([...prior, 6 * million])).toBeNull();
@@ -139,7 +136,6 @@ describe('agentSpike', () => {
             multiple: 3,
             todayTokens: 9 * million,
         });
-        // A series shorter than the history window reads what it has.
         expect(agentSpike([2 * million, 6 * million])?.multiple).toBe(3);
     });
 

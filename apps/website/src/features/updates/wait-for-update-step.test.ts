@@ -32,8 +32,6 @@ describe('update step observation', () => {
     });
 
     test('keeps waiting on a freshly reported Agent wait until the projection stalls it', async () => {
-        // Past the old 30-minute cap: an unchanged waiting-for-agents step is healthy
-        // while the Computer keeps reporting; only the stall projection ends it.
         const stalledAfterPolls = 2400;
         let polls = 0;
         const waiting = step({

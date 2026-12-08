@@ -207,8 +207,6 @@ test('ChatMarkdownText renders a streaming Markdown table the same way', () => {
     expect(markup).toContain('Revenue');
     expect(markup).toContain('$1,610');
     expect(markup).not.toContain('| Sep 8 |');
-    // Streaming prose runs at `my-0`, so without its own block margin the
-    // table would sit flush against the text and then jump apart at settle.
     expect(markup).toContain('my-3');
 });
 

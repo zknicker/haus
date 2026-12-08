@@ -37,7 +37,6 @@ let latest: {
 const RowContext = React.createContext<{ activate: unknown } | null>(null);
 const onOpenChat = () => undefined;
 
-/** Stands in for the chat view: route hooks feed a memoized context the transcript rows read. */
 function ChatRoute() {
     routeRenders += 1;
     const navigate = useNavigate();
@@ -65,10 +64,6 @@ function TabRoutes() {
     return useRoutes([{ path: 's/:slug/chats/:chatId', element: <ChatRoute /> }]);
 }
 
-// A desktop tab runs under a plain `<Router>`, whose stock `useNavigate` hands
-// out a new function on every location change. Every callback built on it then
-// changes too, and a render context holding one re-renders every transcript row
-// in every kept chat view (patches/react-router@7.13.1.patch).
 test('a desktop tab keeps navigate and its derived callbacks stable across navigations', async () => {
     const { act } = React;
     const { createRoot } = await import('react-dom/client');
@@ -94,7 +89,6 @@ test('a desktop tab keeps navigate and its derived callbacks stable across navig
     expect(identities.activate.size).toBe(1);
     expect(rowRenders).toBe(1);
 
-    // The stable function still resolves against the tab's current location.
     await act(() => {
         latest?.navigate('../c9', { relative: 'path' });
         latest?.setSearchParams({ message: 'm1' });

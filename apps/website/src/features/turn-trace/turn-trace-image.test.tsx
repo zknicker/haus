@@ -17,7 +17,6 @@ function tool(overrides: Partial<AgentExecutionJournalTool>): AgentExecutionJour
     };
 }
 
-/** The row's label, then what the step shows beneath it with no workspace to read from. */
 function render(source: AgentExecutionJournalTool) {
     const tool = classifyTraceTool(source);
     assert.ok(tool.image);
@@ -25,7 +24,6 @@ function render(source: AgentExecutionJournalTool) {
 }
 
 test('a Codex image generation reads as one and, unpreviewed, names its workspace copy and prompt', () => {
-    // What Computer journals for codex-acp's "Image generation" call.
     const markup = render(
         tool({
             input: { id: 'exec-4df6' },

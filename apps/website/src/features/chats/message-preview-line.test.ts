@@ -30,7 +30,6 @@ test('a preview line reads a bullet list as a sentence', () => {
     expect(messagePreviewLine('Did this:\n- Read the file\n* Fixed it\n  + Shipped it')).toBe(
         'Did this: Read the file Fixed it Shipped it'
     );
-    // Only a bullet takes the space Markdown asks of it; a dash does not.
     expect(messagePreviewLine('Ran -5m behind')).toBe('Ran -5m behind');
 });
 
@@ -79,12 +78,10 @@ test('a preview line reads Markdown escapes as the characters they protect', () 
     expect(messagePreviewLine('2 \\* 3 \\_not emphasis\\_ \\# not a heading')).toBe(
         '2 * 3 _not emphasis_ # not a heading'
     );
-    // An escaped marker is literal text, not formatting to drop.
     expect(messagePreviewLine('\\*\\*kept\\*\\* and \\`ticks\\`')).toBe('**kept** and `ticks`');
     expect(messagePreviewLine('\\[not a link\\](https://haus.dev)')).toBe(
         '[not a link](https://haus.dev)'
     );
-    // A backslash before a letter is not an escape.
     expect(messagePreviewLine('C:\\temp')).toBe('C:\\temp');
 });
 

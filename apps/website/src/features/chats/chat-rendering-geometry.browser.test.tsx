@@ -262,8 +262,6 @@ test('reference labels align with surrounding text for activated and inert chips
     expect(metrics.activated.chipHeight).toBe(metrics.inert.chipHeight);
     expect(metrics.activated.lineHeight).toBe(metrics.inert.lineHeight);
     expect(Math.abs(metrics.activated.chipTop - metrics.inert.chipTop)).toBeLessThanOrEqual(0.5);
-    // Cross-platform font metrics vary; these bounds catch the former five-pixel
-    // lift from a baseline-aligned wrapper.
     expect(Math.abs(metrics.activated.labelTextOffset)).toBeLessThanOrEqual(2.25);
     expect(Math.abs(metrics.inert.labelTextOffset)).toBeLessThanOrEqual(2.25);
     expect(Math.abs(metrics.activated.markTextOffset)).toBeLessThanOrEqual(2.75);
@@ -391,8 +389,6 @@ test('hover cards stay dark glass in both app themes', async () => {
         backgroundColor: 'oklab(0.2103 0.00161537 -0.00567456 / 0.88)',
         color: 'oklch(0.9911 0 0)',
         colorScheme: 'dark',
-        // Both mark columns start on the same optical edge, and each stacked
-        // mark is ringed in the card's own surface so overlaps stay legible.
         facesInset: 10.25,
         identityInset: 10.25,
         markSeparator: 'oklch(0.2103 0.0059 285.89) 0px 0px 0px 2px',
@@ -509,8 +505,6 @@ test('work disclosure anchoring keeps the header pinned while content expands be
         const capturedTop = beforeHeaderRect.top;
         panel.style.height = '220px';
 
-        // Simulate the competing end-follow adjustment that used to yank the
-        // clicked header upward when a virtualized row grew below it.
         viewport.scrollTop += 220;
         const yankedTop = header.getBoundingClientRect().top;
 

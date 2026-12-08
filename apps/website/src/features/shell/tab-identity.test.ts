@@ -125,7 +125,6 @@ test('a Task tab shows its title, with the short id standing in until it loads',
         mark: { glyph: 'task', kind: 'glyph' },
         place: 'k3mq7xta',
     });
-    // An address that names no short id reads as the section it redirects to.
     expect(parseTabPage(app('/s/acme/tasks/SEC'))).toEqual({
         kind: 'section',
         section: 'tasks',
@@ -166,35 +165,20 @@ test('sections wear their glyph; web pages prefer the live title and favicon', (
     });
 });
 
-test('the new tab page reads as New tab with a globe', () => {
-    const page = parseTabPage({ kind: 'newTab' });
-    expect(page).toEqual({ kind: 'newTab' });
-    expect(resolveTabIdentity(page, records)).toEqual({
-        label: 'New tab',
-        mark: { glyph: 'newTab', kind: 'glyph' },
+test('New tab, Home, Inbox, and Settings pages wear their glyph and page name', () => {
+    const glyphPage = (label: string, glyph: string) => ({
+        label,
+        mark: { glyph, kind: 'glyph' },
         place: null,
     });
-});
+    const identity = (path: string) => resolveTabIdentity(parseTabPage(app(path)), records);
 
-test('the Server root is Home', () => {
-    const home = { label: 'Home', mark: { glyph: 'home', kind: 'glyph' }, place: null };
-    expect(resolveTabIdentity(parseTabPage(app('/s/acme')), records)).toEqual(home);
-    expect(resolveTabIdentity(parseTabPage(app('/s/acme/')), records)).toEqual(home);
-});
-
-test('the Inbox is its own tab page, not Home', () => {
-    const inbox = { label: 'Inbox', mark: { glyph: 'inbox', kind: 'glyph' }, place: null };
-    expect(resolveTabIdentity(parseTabPage(app('/s/acme/inbox')), records)).toEqual(inbox);
-    expect(resolveTabIdentity(parseTabPage(app('/s/acme/inbox?d=dcs_1')), records)).toEqual(inbox);
-});
-
-test('a Settings tab is named for the page it shows', () => {
-    expect(resolveTabIdentity(parseTabPage(app('/s/acme/settings/archived')), records)).toEqual({
-        label: 'Archived chats',
-        mark: { glyph: 'settings', kind: 'glyph' },
-        place: null,
-    });
-    expect(resolveTabIdentity(parseTabPage(app('/s/acme/settings')), records).label).toBe(
-        'Settings'
+    expect(resolveTabIdentity(parseTabPage({ kind: 'newTab' }), records)).toEqual(
+        glyphPage('New tab', 'newTab')
     );
+    expect(identity('/s/acme')).toEqual(glyphPage('Home', 'home'));
+    expect(identity('/s/acme/')).toEqual(glyphPage('Home', 'home'));
+    expect(identity('/s/acme/inbox?d=dcs_1')).toEqual(glyphPage('Inbox', 'inbox'));
+    expect(identity('/s/acme/settings/archived')).toEqual(glyphPage('Archived chats', 'settings'));
+    expect(identity('/s/acme/settings').label).toBe('Settings');
 });

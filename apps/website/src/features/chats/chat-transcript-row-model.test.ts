@@ -46,8 +46,6 @@ function userTurn(id: string, timestamp: string): TranscriptEntry {
     } as TranscriptEntry;
 }
 
-// An agent turn whose only item is a plain tool row renders nothing in the
-// chat pane, so it must not emit a day divider either.
 function hiddenAgentTurn(id: string, timestamp: string): TranscriptEntry {
     return {
         actor: { id: 'agt_demo', kind: 'profile', name: 'Otto' },

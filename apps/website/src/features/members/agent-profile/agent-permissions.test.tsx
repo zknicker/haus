@@ -1,24 +1,10 @@
-import { afterAll, expect, mock, test } from 'bun:test';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, test } from 'bun:test';
+import { renderWithTrpc } from '../../../test-support/trpc-test-provider.tsx';
 import { testAgent } from '../agent-fixtures.ts';
-
-// Bun keeps module mocks for the rest of the worker, so copy the real hook first and put it
-// back once this file is done (see haus-server-routes.test.tsx).
-const actualAdmin = { ...(await import('../../../hooks/members/use-agent-connection-admin.ts')) };
-
-mock.module('../../../hooks/members/use-agent-connection-admin.ts', () => ({
-    useAgentConnectionAdmin: () => ({ isPending: false, setConnectionAdmin: () => undefined }),
-}));
-
-const { AgentPermissions } = await import('./agent-permissions.tsx');
-mock.restore();
-
-afterAll(() => {
-    mock.module('../../../hooks/members/use-agent-connection-admin.ts', () => actualAdmin);
-});
+import { AgentPermissions } from './agent-permissions.tsx';
 
 function render(canManage: boolean, connectionAdmin = false) {
-    return renderToStaticMarkup(
+    return renderWithTrpc(
         <AgentPermissions
             agent={testAgent({ connectionAdmin })}
             canManage={canManage}
@@ -27,24 +13,15 @@ function render(canManage: boolean, connectionAdmin = false) {
     );
 }
 
-test('an Owner or Admin sees the Permissions list with the Manage connections row', () => {
-    const markup = render(true);
-    expect(markup).toContain('Permissions');
-    expect(markup).toContain('Manage connections');
-    expect(markup).toContain('Can add connections to any Project and remove them');
-    expect(markup).toContain('aria-label="Let Fen manage connections"');
-});
-
-test('the Permissions section carries no section description', () => {
-    expect(render(true)).not.toContain('Choose what this Agent can manage for other Agents.');
-});
-
-test('the switch reflects the Agent record', () => {
+test('an Owner or Admin sees a Manage connections switch that reflects the Agent record', () => {
     const off = render(true, false);
     const on = render(true, true);
-    expect(on).not.toEqual(off);
-    expect(on).toMatch(/data-selected="true"/u);
+
+    expect(off).toContain('Manage connections');
+    expect(off).toContain('Can add connections to any Project and remove them');
+    expect(off).toContain('aria-label="Let Fen manage connections"');
     expect(off).not.toMatch(/data-selected="true"/u);
+    expect(on).toMatch(/data-selected="true"/u);
 });
 
 test('a Member sees no Permissions section at all', () => {

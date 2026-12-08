@@ -3,8 +3,6 @@ import type { TranscriptEntry, TranscriptItem } from './chat-transcript-model.ts
 import type { TranscriptRenderRow } from './chat-transcript-row-model.ts';
 import { createTranscriptRenderWindow } from './transcript-render-window.ts';
 
-// User turns estimate at 88px. The end opens 1.5 × budget above the last row;
-// a row opens a budget above it and a budget from its top down.
 const budget = 300;
 const end = { kind: 'end' } as const;
 
@@ -65,19 +63,16 @@ test('new messages at a rendered end render at once; an older page waits for the
     expect(rendered).toContain('m21');
     expect(rendered).toContain('m22');
     expect(rendered.filter((id) => Number(id.slice(1)) <= 10)).toEqual([]);
-    // Dividers never wait: they are cheap and anchor nothing.
     expect(renderWindow.isRendered(divider('day:older'))).toBe(true);
 });
 
 test('an older page reaching the rendered top renders the rows that land next to it', () => {
     const renderWindow = createTranscriptRenderWindow();
-    // Four rows fit the opening window, so the reader's top row is rendered.
     renderWindow.admit(turns(11, 14), end, budget);
 
     const grown = turns(1, 14);
     renderWindow.admit(grown, end, budget);
 
-    // 300px of the new page renders at once: four 88px rows above m11.
     expect(renderedIds(renderWindow, grown)).toEqual([
         'm7',
         'm8',
@@ -111,7 +106,6 @@ test('a reveal renders the rows around its message and says whether it rendered 
     });
 
     expect(renderWindow.renderAroundMessage(rows, 'm5-message', budget)).toBe(true);
-    // The end opened m34–m40; the reveal adds m1–m8 around m5.
     expect(renderedIds(renderWindow, rows).filter((id) => Number(id.slice(1)) < 34)).toEqual([
         'm1',
         'm2',

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { notifyManager } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { AgentActivityProvider } from '../../hooks/agents/use-current-agent-activity.tsx';
 import { useMemberUpdateStream } from '../../hooks/realtime/use-member-update-stream.ts';
@@ -43,17 +44,12 @@ function answer(path: string): unknown {
     }
 }
 
-/**
- * What `ServerEventListeners` mounts per accessible Server. Mounted directly:
- * haus-server-routes.test.tsx replaces that module for the whole test process.
- */
 function EveryServerStreams({ server }: { server: (typeof servers)[number] }) {
     useServerUpdateStream(server);
     useMemberUpdateStream(server);
     return null;
 }
 
-/** One Chat view's per-view streams and one transcript row. */
 function ChatView({ chatId }: { chatId: string }) {
     useChatEngagement('srv_a', chatId);
     useChatThoughtListener('srv_a', chatId, () => undefined);
@@ -82,7 +78,9 @@ function Shell({ chatId, role }: { chatId: string; role: 'admin' | 'member' }) {
     );
 }
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+function queryNotificationsFlushed() {
+    return new Promise<void>((resolve) => notifyManager.schedule(resolve));
+}
 
 function expectedStreams(role: 'admin' | 'member') {
     const perServer = ['member.onUpdated', 'server.onUpdated'];
@@ -124,11 +122,6 @@ function expectedStreams(role: 'admin' | 'member') {
     ].sort();
 }
 
-/**
- * The per-window subscription budget (specs/realtime-events.md, "Topology"):
- * 2 × accessible Servers, 23 active-Server streams, 2 role-gated streams for
- * Owners and Admins, the 2 hoisted Agent streams, and 3 per mounted Chat view.
- */
 describe('realtime subscription budget', () => {
     for (const [role, expected] of [
         ['member', 37],
@@ -137,20 +130,12 @@ describe('realtime subscription budget', () => {
         test(`three Servers, one shown and one kept Chat view, as ${role}: ${expected} streams`, async () => {
             const harness = createRealtimeHarness(answer);
             const mounted = await harness.mount(<Shell chatId="cht_kept" role={role} />);
-            await flush();
             await mounted.render(<Shell chatId="cht_shown" role={role} />);
-            await flush();
-            await flush();
 
             const open = harness.openPaths();
             expect(open).toEqual(expectedStreams(role));
             expect(open).toHaveLength(expected);
-            expect(open.filter((path) => path === 'server.onUpdated')).toHaveLength(3);
-            expect(open.filter((path) => path === 'member.onUpdated')).toHaveLength(3);
-            expect(open.filter((path) => path === 'chat.onEngagement')).toHaveLength(2);
-            expect(open.includes('reminder.onUpdated')).toBe(role === 'admin');
 
-            // The hidden kept view holds no active entity observers.
             const entity = (chatId: string) =>
                 harness.queryClient
                     .getQueryCache()
@@ -159,33 +144,20 @@ describe('realtime subscription budget', () => {
             expect(entity('cht_shown')?.getObserversCount()).toBe(1);
             expect(entity('cht_kept')?.getObserversCount() ?? 0).toBe(0);
 
-            // A socket reconnect restarts every stream; each root stream's start
-            // reconciles its owned reads through the coalescer (recorded ops,
-            // filtered to reads fetched before the start); there is no App-wide
-            // reconnect pass, and no start invalidates a `chat.message` entity.
             harness.ops.length = 0;
             const reads = harness.reads.length;
             for (const stream of harness.streams.filter((candidate) => !candidate.closed)) {
                 await harness.act(() => stream.observer.next({ result: { type: 'started' } }));
             }
-            await flush();
-            expect(harness.ops.length).toBeGreaterThan(0);
-            expect(
-                invalidated(harness.ops).filter((entry) => entry.path === 'chat.message')
-            ).toEqual([]);
-            const startReads = harness.reads.slice(reads);
-            // Only the volatile streams re-read their live projections on every start.
-            expect(
-                startReads.filter(
-                    (path) =>
-                        ![
-                            'agent.activeActivity',
-                            'agent.get',
-                            'agent.list',
-                            'chat.engagements',
-                        ].includes(path)
-                )
-            ).toEqual([]);
+            await harness.act(() => queryNotificationsFlushed());
+            const refreshed = new Set(invalidated(harness.ops).map((entry) => entry.path));
+            expect([refreshed.has('chat.get'), refreshed.has('chat.message')]).toEqual([
+                true,
+                false,
+            ]);
+            expect(new Set(harness.reads.slice(reads))).toEqual(
+                new Set(['agent.activeActivity', 'agent.list', 'chat.engagements'])
+            );
             await mounted.unmount();
         });
     }

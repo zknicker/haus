@@ -13,9 +13,7 @@ test('the chip leads with the number and names the assignee', () => {
 
     expect(html).toContain('Claim #7');
     expect(html).toContain('Blippy');
-    // The status is a disc, so the word itself has to reach a screen reader.
     expect(html).toContain('In progress');
-    // The assignee is the only part that gives way when the row runs out of room.
     expect(html).toContain('truncate');
 });
 

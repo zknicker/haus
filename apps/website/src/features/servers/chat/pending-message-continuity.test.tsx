@@ -43,8 +43,6 @@ test('confirming a send keeps the turn identity and grouping it already had', ()
     expect(optimistic[0]?.kind === 'turn' ? optimistic[0].key : null).toBe(
         confirmed[0]?.kind === 'turn' ? confirmed[0].key : ''
     );
-    // The receipt's own creation time rides the pending row, so the turn
-    // header never restates the time when the durable message replaces it.
     expect(optimistic[0]?.timestamp).toBe(confirmed[0]?.timestamp ?? '');
 });
 
@@ -96,13 +94,6 @@ const durableMessage: ChatMessage = {
     claim: null,
 };
 
-/**
- * Everything the reader sees at rest: the bubble, the prose, the marks. The
- * hover action island is left out: it is absolutely positioned and
- * transparent until the pointer arrives, so it occupies no space either way.
- * The two rows differ only where they must — the durable id the pending row
- * cannot know yet, and the test hook that names an unconfirmed row.
- */
 function messageBody(markup: string) {
     const start = markup.indexOf('data-slot="chat-message-user"');
     const end = markup.indexOf('<div aria-hidden="true" data-message-scroller', start);
@@ -149,8 +140,6 @@ function renderTranscript(rows: TranscriptRow[]) {
         flashMessageId: null,
         hiddenCount: 0,
         repliedRunIds: new Set(),
-        // The host always resolves the viewer's own profile, for the pending
-        // row and the durable one alike, from the same actor identity.
         resolveActorProfile: () => ({
             availability: { kind: 'none' },
             avatarUrl: null,

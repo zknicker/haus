@@ -16,7 +16,6 @@ beforeAll(() => {
 });
 afterAll(() => restoreDom());
 
-/** Counts its mounts and holds local state, standing in for a tab's page. */
 const mounts: Record<string, number> = {};
 const bump: Record<string, () => void> = {};
 const seen: Record<string, { count: number; placement: TabFramePlacement }> = {};
@@ -65,7 +64,6 @@ test('moving a tab between panes keeps its frame mounted with its state', async 
     await act(() => bump.a?.());
     expect(seen.a).toEqual({ count: 1, placement: expect.objectContaining({ pane: 'primary' }) });
 
-    // Dragged into the right row: the frame previews there, still the same tree.
     await act(() =>
         view.set({ draggingIds: ['a'], slot: { index: 1, row: 'secondary' }, visiting: false })
     );
@@ -77,7 +75,6 @@ test('moving a tab between panes keeps its frame mounted with its state', async 
     });
     expect(seen.b?.placement.visible).toBe(true);
 
-    // Dropped: the move commits and the view clears in one render.
     await act(() => {
         commands.move(['a'], { index: 1, pane: 'secondary' });
         view.set(null);

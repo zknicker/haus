@@ -17,11 +17,6 @@ import {
 } from '../../../test-support/kept-chat-views-harness.tsx';
 import { KeptChatViews } from './kept-chat-views.tsx';
 
-// Kept chat views stay mounted and effect-alive while hidden, so every
-// behavior that used to ride an `<Activity>` remount must gate on presence or
-// re-run on reveal. Each test pins one of those invariants; composer, reveal,
-// and read gates live in `kept-chat-view-commands.test.tsx`.
-
 installKeptChatViewTestDom();
 
 test('a hidden kept view is inert, aria-hidden, skipped by the renderer, and keeps its effects', async () => {
@@ -50,15 +45,12 @@ test('a hidden kept view is inert, aria-hidden, skipped by the renderer, and kee
     expect(hidden.getAttribute('class')).toContain('[content-visibility:hidden]');
     expect(shown.getAttribute('aria-hidden')).toBeNull();
     expect(shown.getAttribute('inert')).toBeNull();
-    // Hiding is not unmounting: no effect cleaned up.
     expect(cleanups).toEqual([]);
 
     await unmount();
 });
 
 test('a kept view stacks its chat in a column so the chat cannot outgrow the pane', async () => {
-    // In a row, the chat surface's `min-width: auto` took a wide table's
-    // min-content and pushed the composer past the pane's right edge.
     const { container, show, unmount } = await mountKept(() => null);
     await show('a');
     const [view] = keptViews(container) as [FakeView];
@@ -72,7 +64,6 @@ test('reveal and hide reach useViewShownChange after commit, never on mount', as
     const changes: string[] = [];
     const shownInEffect: Record<string, boolean> = {};
     const activeInEffect: Record<string, boolean> = {};
-    // Records, in a passive effect of each commit that flips `active`, what isShown() reads.
     function Probe({ active, chatId }: { active: boolean; chatId: string }) {
         const viewShown = useViewShown();
         useViewShownChange((shown) => changes.push(`${chatId}:${shown}`));
@@ -89,7 +80,6 @@ test('reveal and hide reach useViewShownChange after commit, never on mount', as
     expect(changes).toEqual([]);
     await show('b');
     expect(changes).toEqual(['a:false']);
-    // isShown() is already current for the subtree's own passive effects.
     expect(shownInEffect).toEqual({ a: false, b: true });
     await show('a');
     expect(changes.slice(1).sort()).toEqual(['a:true', 'b:false']);

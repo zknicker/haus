@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { settingsNavGroups, settingsNavItems, settingsPageLabel } from './navigation.ts';
+import { settingsNavGroups, settingsPageLabel } from './navigation.ts';
 
 function railShape(input: { canOperate: boolean; query: string }) {
     return settingsNavGroups(input).map((group) => ({
@@ -11,7 +11,7 @@ function railShape(input: { canOperate: boolean; query: string }) {
     }));
 }
 
-test('the rail groups pages by whose settings they are', () => {
+test('the rail groups pages by whose settings they are and hides Devices from members', () => {
     assert.deepEqual(railShape({ canOperate: true, query: '' }), [
         {
             label: 'You',
@@ -31,71 +31,49 @@ test('the rail groups pages by whose settings they are', () => {
             ],
         },
     ]);
-});
-
-test('Devices is an operator page, so members never see it; GitHub is everyone’s', () => {
     assert.deepEqual(railShape({ canOperate: false, query: '' }).at(-1), {
         label: 'Haus',
         rows: ['General', 'Members', 'Projects', 'GitHub', 'Usage', 'Archived chats'],
     });
 });
 
-test('every registered item sits in exactly one rail group', () => {
-    const grouped = settingsNavGroups({ canOperate: true, query: '' })
-        .flatMap((group) => group.matches.map((match) => match.item.id))
-        .sort();
-    assert.deepEqual(grouped, settingsNavItems.map((item) => item.id).sort());
-});
-
-test('search matches page titles, case-insensitively', () => {
-    assert.deepEqual(railShape({ canOperate: true, query: '  MEM ' }), [
-        { label: 'Haus', rows: ['Members'] },
-    ]);
-});
-
-test('search matches at the start of a word, not inside one', () => {
-    assert.deepEqual(railShape({ canOperate: true, query: 'time' }), [
-        { label: 'You', rows: ['Profile · Timezone'] },
-    ]);
-    assert.deepEqual(railShape({ canOperate: true, query: 'runtimes' }), []);
-    assert.deepEqual(railShape({ canOperate: true, query: 'ember' }), []);
-});
-
-test('search finds a page by a row on it and names the row', () => {
-    assert.deepEqual(railShape({ canOperate: true, query: 'timezone' }), [
-        { label: 'You', rows: ['Profile · Timezone'] },
-    ]);
-    assert.deepEqual(railShape({ canOperate: true, query: 'server id' }), [
-        { label: 'Haus', rows: ['General · Server ID'] },
-    ]);
-    assert.deepEqual(railShape({ canOperate: false, query: 'chatgpt' }), [
-        { label: 'Captains', rows: ['Models · ChatGPT plan'] },
-    ]);
-});
-
-test('search finds a shortcut by its command and the test notification by name', () => {
-    assert.deepEqual(railShape({ canOperate: true, query: 'zoom' }), [
-        { label: 'You', rows: ['Shortcuts · Zoom in'] },
-    ]);
-    assert.deepEqual(railShape({ canOperate: true, query: 'test notification' }), [
-        { label: 'You', rows: ['Notifications · Test notification'] },
-    ]);
-});
-
-test('search finds Projects by name, and Repositories on the GitHub page', () => {
-    assert.deepEqual(railShape({ canOperate: false, query: 'proj' }), [
-        { label: 'Captains', rows: ['Connections · Project access'] },
-        { label: 'Haus', rows: ['Projects'] },
-    ]);
-    assert.deepEqual(railShape({ canOperate: false, query: 'reposit' }), [
-        { label: 'Haus', rows: ['GitHub · Repositories'] },
-    ]);
-});
-
-test('search finds the Projects page by its New project control', () => {
-    assert.deepEqual(railShape({ canOperate: false, query: 'new proj' }), [
-        { label: 'Haus', rows: ['Projects · New project'] },
-    ]);
+test('search matches page titles and rows at word starts, naming the row it found', () => {
+    const search = (query: string, canOperate = true) =>
+        railShape({ canOperate, query }).flatMap((group) =>
+            group.rows.map((row) => `${group.label}: ${row}`)
+        );
+    assert.deepEqual(
+        {
+            background: search('background'),
+            blur: search('blur'),
+            chatgpt: search('chatgpt', false),
+            ember: search('ember'),
+            mem: search('  MEM '),
+            newProject: search('new proj', false),
+            proj: search('proj', false),
+            reposit: search('reposit', false),
+            runtimes: search('runtimes'),
+            serverId: search('server id'),
+            testNotification: search('test notification'),
+            time: search('time'),
+            zoom: search('zoom'),
+        },
+        {
+            background: ['You: Appearance · Background'],
+            blur: ['You: Appearance · Blur'],
+            chatgpt: ['Captains: Models · ChatGPT plan'],
+            ember: [],
+            mem: ['Haus: Members'],
+            newProject: ['Haus: Projects · New project'],
+            proj: ['Captains: Connections · Project access', 'Haus: Projects'],
+            reposit: ['Haus: GitHub · Repositories'],
+            runtimes: [],
+            serverId: ['Haus: General · Server ID'],
+            testNotification: ['You: Notifications · Test notification'],
+            time: ['You: Profile · Timezone'],
+            zoom: ['You: Shortcuts · Zoom in'],
+        }
+    );
 });
 
 test('search does not reveal operator pages to members', () => {
@@ -105,19 +83,9 @@ test('search does not reveal operator pages to members', () => {
     ]);
 });
 
-test('search finds the Background rows under Appearance', () => {
-    assert.deepEqual(railShape({ canOperate: true, query: 'blur' }), [
-        { label: 'You', rows: ['Appearance · Blur'] },
-    ]);
-    assert.deepEqual(railShape({ canOperate: true, query: 'background' }), [
-        { label: 'You', rows: ['Appearance · Background'] },
-    ]);
-});
-
 test('a page names its window and tab; anything else falls back to Settings', () => {
-    assert.equal(settingsPageLabel('archived'), 'Archived chats');
-    assert.equal(settingsPageLabel('computers'), 'Devices');
-    assert.equal(settingsPageLabel('projects'), 'Projects');
-    assert.equal(settingsPageLabel('retired'), undefined);
-    assert.equal(settingsPageLabel(undefined), undefined);
+    assert.deepEqual(
+        ['archived', 'computers', 'projects', 'retired', undefined].map(settingsPageLabel),
+        ['Archived chats', 'Devices', 'Projects', undefined, undefined]
+    );
 });

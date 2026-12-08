@@ -5,7 +5,6 @@ import { groupArtifactsByDate } from './artifact-date-groups.ts';
 const artifact = (id: string, updated_at: string) =>
     ({ artifact_id: id, updated_at }) as ArtifactMetadata;
 
-// Monday, Oct 12 2026, 10:00 in New York.
 const now = Date.parse('2026-10-12T14:00:00Z');
 
 test('groups by Today, Yesterday, weekday, day this month, month this year, then year', () => {
@@ -36,7 +35,6 @@ test('groups by Today, Yesterday, weekday, day this month, month this year, then
 });
 
 test('day boundaries follow the viewer zone, not UTC', () => {
-    // 02:00 UTC on Oct 12 is still Oct 11 in New York.
     const late = [artifact('late', '2026-10-12T02:00:00Z')];
     expect(groupArtifactsByDate(late, now, 'America/New_York')[0]?.label).toBe('Yesterday');
     expect(groupArtifactsByDate(late, now, 'UTC')[0]?.label).toBe('Today');

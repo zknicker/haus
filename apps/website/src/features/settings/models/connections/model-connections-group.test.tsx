@@ -117,7 +117,7 @@ describe('the connections table', () => {
                     'u'
                 )
             );
-            expect(chevron?.[2]).toBeDefined();
+            expect(chevron?.[2]).toEndWith(`-${id}-account`);
             expect(html).toContain(`id="${chevron?.[2]}" role="rowheader"`);
         }
     });

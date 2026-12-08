@@ -32,7 +32,6 @@ describe('gallop', () => {
         const t = 2 * frameSeconds + 0.01;
         const pose = teamPose(t, 0, 20, 0);
         const near = pose.ranks.map((rank) => rank.near.cell);
-        // Wheel pair (rank 0) to the leaders' pair (rank 3), then Rudolph.
         expect(near).toEqual([2, 1, 0, 3, deerSheet.rudolph[2]]);
         for (let index = 1; index < team.pairs; index++) {
             expect(rankPhase(index)).toBe(rankPhase(index - 1) - 0.25);
@@ -82,7 +81,6 @@ describe('reins', () => {
         const [x, y] = reinPoint(level);
         expect(x).toBeCloseTo(level.x + reinAnchor.x * level.width);
         expect(y).toBeCloseTo(level.y + reinAnchor.y * level.height);
-        // The prow: the front of the red body, in the sprite's lower half.
         expect(reinAnchor).toEqual({ x: 0.91, y: 0.64 });
         expect(y - level.y).toBeGreaterThan(level.height / 2);
     });
@@ -93,7 +91,6 @@ describe('reins', () => {
             const [x, y] = reinPoint(sleigh);
             const cx = sleigh.x + sleigh.width / 2;
             const cy = sleigh.y + sleigh.height / 2;
-            // The anchor keeps its distance from the sleigh's center and turns by exactly the tilt.
             const [lx, ly] = reinPoint(level);
             expect(Math.hypot(x - cx, y - cy)).toBeCloseTo(Math.hypot(lx - cx, ly - cy));
             const turned = Math.atan2(y - cy, x - cx) - Math.atan2(ly - cy, lx - cx);

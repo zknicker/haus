@@ -25,15 +25,12 @@ test('clarification tool rows join their turn comment by response id', () => {
         throw new Error('Expected agent turn entry.');
     }
 
-    // The attachment renders below the reply, inside the same comment.
     expect(
         entries[1].items.map((item) => (item.kind === 'row' ? item.row.kind : item.kind))
     ).toEqual(['message', 'tool']);
 });
 
 test('buildTranscriptEntries keeps a new run out of the previous run turn entry', () => {
-    // Live-projected rows carry no response id, so run identity must split
-    // the turns: the next run's narration never appends to the prior reply.
     const nextRunNarration: ChatRow = {
         actor: { id: 'agent-1', kind: 'agent' },
         connectsToNext: false,
@@ -196,8 +193,6 @@ test('buildTranscriptEntries keeps empty non-thinking replies in thinking status
 });
 
 test('a streaming post anchors the turn and suppresses the live overlay', () => {
-    // createPost/editPost: the runtime writes the turn's message row at first
-    // narration; the pane renders that row, not a live overlay.
     const post = withRunId(
         agentMessage('msg_run-1_assistant', 'Checking the queue.', false, false),
         'run-1'
@@ -283,7 +278,6 @@ test('buildTranscriptEntries keeps widgets inline inside the agent turn', () => 
         throw new Error('Expected agent turn entry.');
     }
 
-    // The widget is part of the contribution and renders below the reply.
     expect(
         entries[0].items.map((item) => (item.kind === 'row' ? item.row.kind : item.kind))
     ).toEqual(['message', 'widget']);
@@ -293,8 +287,6 @@ test('buildTranscriptEntries splits agent turns by response identity over gap he
     const rows: ChatRow[] = [
         withResponseId(toolRow('tool-1', false, false), 'rsp_1'),
         withResponseId(agentMessage('agent-1', 'First reply.', false, false), 'rsp_1'),
-        // Same actor, same session, same timestamps — only the response id
-        // says this is a different turn.
         withResponseId(toolRow('tool-2', false, false), 'rsp_2'),
         withResponseId(agentMessage('agent-2', 'Second reply.', false, false), 'rsp_2'),
     ];
@@ -319,7 +311,6 @@ test('buildTranscriptEntries keeps one response together across long gaps', () =
             ...lateReply,
             message: {
                 ...lateReply.message,
-                // Far beyond the 5-minute grouping gap.
                 timestamp: '2026-05-11T17:30:00.000Z',
             },
         },
@@ -665,9 +656,6 @@ test('agent turns split by a runtime notice keep unique entry ids', () => {
 });
 
 test('a crossing completion never inserts above an earlier live contribution', () => {
-    // Otto's seat started first and is still streaming; Wren started later
-    // but finished first. Wren's durable reply must land below Otto's live
-    // bubble — where Wren's own bubble already was — not above it.
     const wrenReply = {
         actor: { id: 'agt_wren', kind: 'agent' },
         connectsToNext: false,
@@ -687,7 +675,6 @@ test('a crossing completion never inserts above an earlier live contribution', (
             sourceSessionId: null,
             sourceSessionKey: 'ses_wren',
             hausAgentId: 'agt_wren',
-            // Completed while Otto is still streaming.
             timestamp: '2026-05-11T16:00:12.000Z',
         },
     } as ChatRow;
@@ -713,8 +700,6 @@ test('a crossing completion never inserts above an earlier live contribution', (
 });
 
 test('interleaved multi-agent rows keep one comment per turn', () => {
-    // The original ghost-row bug: two seats streaming at once interleave
-    // their rows. Each turn must still map to exactly one entry.
     const widgetA = { ...widgetRow('act_a_widget'), runId: 'run_a' } as ChatRow;
     const widgetB = { ...widgetRow('act_b_widget'), runId: 'run_b' } as ChatRow;
     const replyA = withRunId(agentMessage('msg_a', 'Reply A.', false, false), 'run_a');

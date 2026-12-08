@@ -68,9 +68,7 @@ test('work faces are throttled to one per 350ms and extras are dropped', () => {
 });
 
 test('reply, read, and failure faces skip the throttle but wait out a 200ms gap', () => {
-    // The spot test's 🫡 then 😵‍💫 310ms later now launches at once…
     expect(admitChatTypingLaunch(after('🫡', 1000), 1310, '😵‍💫')).toBe(0);
-    // …and a failure 10ms after a command face waits until 200ms have passed.
     expect(admitChatTypingLaunch(after('🫡', 1000), 1010, '😵‍💫')).toBe(190);
     expect(admitChatTypingLaunch(after('🫡', 1000), 1001, '😊')).toBe(199);
     expect(admitChatTypingLaunch(after('🫡', 1000), 1100, '👀')).toBe(100);
@@ -83,7 +81,6 @@ test('the same face twice within 350ms is dropped, priority faces included', () 
 });
 
 test('a face scheduled into the future holds back the next one', () => {
-    // A failure scheduled for 1200 blocks a work face until 1550.
     expect(admitChatTypingLaunch(after('😵‍💫', 1200), 1300, '🤔')).toBeNull();
     expect(admitChatTypingLaunch(after('😵‍💫', 1200), 1300, '😊')).toBe(100);
 });
@@ -108,7 +105,6 @@ test('🤔 launches once when an engagement starts', () => {
     const ledger = { launched: new Set<string>() };
     const juniper = { agentId: 'agt_juniper', runId: 'run_1' };
     expect(syncChatTypingThinking(ledger, 'cht_a', [juniper])).toBe(1);
-    // The same engagement on later renders launches nothing more.
     expect(syncChatTypingThinking(ledger, 'cht_a', [juniper])).toBe(0);
     expect(
         syncChatTypingThinking(ledger, 'cht_a', [juniper, { agentId: 'agt_cove', runId: 'run_2' }])
@@ -120,7 +116,6 @@ test('a thinking activity right after the engagement starts launches no second �
     const juniper = { agentId: 'agt_juniper', runId: 'run_1' };
     expect(syncChatTypingThinking(ledger, 'cht_a', [juniper])).toBe(1);
     expect(admitChatTypingThinking(ledger, 'cht_a', juniper)).toBe(false);
-    // A thinking activity that beats the effect claims the engagement's 🤔 instead.
     const early = { launched: new Set<string>() };
     expect(admitChatTypingThinking(early, 'cht_a', juniper)).toBe(true);
     expect(syncChatTypingThinking(early, 'cht_a', [juniper])).toBe(0);
@@ -134,7 +129,6 @@ test('a later engagement by the same Agent in the same Chat gets its own 🤔', 
     expect(
         syncChatTypingThinking(ledger, 'cht_a', [{ agentId: 'agt_juniper', runId: 'run_2' }])
     ).toBe(1);
-    // The same run engaging again after its engagement ended launches again too.
     expect(syncChatTypingThinking(ledger, 'cht_a', [])).toBe(0);
     expect(syncChatTypingThinking(ledger, 'cht_a', [first])).toBe(1);
 });

@@ -185,7 +185,6 @@ const roster = ['cove', 'scout', 'future'].map((handle) => ({
 }));
 
 test('keeps an Agent color when a different range reverses the ranking', () => {
-    // Cove leads the 90-day range on its July spike; Future leads the last 7 days.
     const now = new Date('2026-08-14T18:00:00.000Z');
     const colorsOf = (view: ReturnType<typeof buildTokenUsageView>) =>
         Object.fromEntries(view.chartSeries.map((series) => [series.label, series.color]));

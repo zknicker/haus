@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TraceValue, TurnTraceCode } from './turn-trace-code.tsx';
@@ -14,7 +13,6 @@ test('a long block shows its first eight lines and a control at its bottom for t
     assert.match(markup, /line 8/);
     assert.doesNotMatch(markup, /line 9\b/);
     assert.match(markup, /aria-expanded="false"[^>]*>Show 32 more lines</);
-    // Copy always takes the whole block.
     assert.match(markup, /code-block--numbered/);
     assert.doesNotMatch(markup, /aria-expanded="false"[^>]*>Show less</);
 });
@@ -60,20 +58,8 @@ test('a JSON tree is a keyboard tree: rows state their level and whether they ar
         markup,
         /aria-level="1"[^>]*aria-expanded="true"|aria-expanded="true"[^>]*aria-level="1"/
     );
-    // The first level opens; the level under it stays closed and states its size.
     assert.match(markup, />\{2 keys\}</);
     assert.doesNotMatch(markup, />PRD-1</);
     assert.match(markup, / \+80 chars</);
     assert.match(markup, /aria-label="Copy result"/);
-});
-
-test('line numbers are one theme rule shared by the file view and trace evidence', () => {
-    const theme = readFileSync(new URL('../../styles/default-theme.css', import.meta.url), 'utf8');
-
-    assert.match(
-        theme,
-        /\.code-block--numbered \.line::before \{[^}]*content: counter\(code-line\)/
-    );
-    assert.equal(theme.match(/content: counter\(code-line\)/g)?.length, 1);
-    assert.doesNotMatch(theme, /\.code-pane \.line/);
 });

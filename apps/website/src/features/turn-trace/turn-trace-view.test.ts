@@ -125,7 +125,6 @@ test('P1-4: each reasoning title is a Thought step at its own time, between the 
         tail.join(' / '),
         'Planning web search using curl / call / Testing Bing search access / call'
     );
-    // A thought spans its reasoning block on the turn's axis, keyed by its first block.
     const planning = find(steps, 'thought', 1);
     assert.deepEqual([planning.key, planning.timing.durationMs], ['thought:reasoning:r2', 118]);
     assert.equal(steps[steps.indexOf(find(steps, 'thought')) + 1]?.kind, 'fold');
@@ -136,7 +135,6 @@ test('P1-1: bookkeeping folds into one Haus step where it began', () => {
     const haus = find(steps, 'haus');
     assert.equal(steps[0], haus);
     assert.equal(haus.label, 'Haus bookkeeping');
-    // Members carry the specifics; none repeats the group's own wording.
     assert.deepEqual(
         haus.members.map((member) => member.label),
         [
@@ -213,7 +211,6 @@ test('a single bookkeeping call is its own row, never a group of one', () => {
     );
     assert.deepEqual(
         steps.map((step) => ('label' in step ? `${step.kind}: ${step.label}` : step.kind)),
-        // At its own time, and never folded into the commands beside it.
         ['call: Ran ls', 'call: Replied in DM', 'call: Ran pwd']
     );
     const send = find(steps, 'call', 1);

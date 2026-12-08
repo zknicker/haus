@@ -107,9 +107,6 @@ describe('resolveSkillScopeAgentIds', () => {
 });
 
 describe('resolveSkillScopeAgentIdsKey', () => {
-    // The editor rebuilds its mentions array on every keystroke. The scope key
-    // must stay equal across those renders, or the memoized query input and the
-    // prefetch callback change identity and fire one prefetch per keystroke.
     it('is unchanged when only the mentions array identity changes', () => {
         const first = resolveSkillScopeAgentIdsKey({
             agentId: 'agent:primary',

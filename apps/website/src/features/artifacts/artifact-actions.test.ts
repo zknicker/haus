@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import type { ArtifactCreator } from '@haus/api';
 import {
     canDeleteArtifact,
@@ -12,120 +12,86 @@ const ids = (actions: readonly { id: string }[]) => actions.map((action) => acti
 const web = { canOpenInTab: false, canShowInFolder: false };
 const open = { ...web, canDelete: false, canDisablePublicLink: false };
 
-describe('fileActions', () => {
-    test('the library offers every file action a member may run', () => {
-        expect(ids(fileActions('library', open))).toEqual([
-            'open',
-            'download',
-            'copy-link',
-            'copy-public-link',
-            'copy-path',
-            'rename',
-            'move',
-            'history',
-        ]);
-    });
+test('file actions follow the place, the window, and what this viewer may run', () => {
+    const everything = { canDelete: true, canDisablePublicLink: true };
 
-    test('Delete and Disable public link appear only when this viewer may run them', () => {
-        const all = fileActions('library', {
-            ...open,
-            canDelete: true,
-            canDisablePublicLink: true,
-        });
-        expect(ids(all)).toContain('delete');
-        expect(ids(all)).toContain('disable-public-link');
-        expect(all.find((action) => action.id === 'delete')?.danger).toBeTrue();
-    });
-
-    test('a desktop window opens in a new tab; a search hit or viewer shows its folder', () => {
-        const desktop = ids(
-            fileActions('library', { ...open, canOpenInTab: true, canShowInFolder: true })
-        );
-        expect(desktop.slice(0, 3)).toEqual(['open', 'open-new-tab', 'show-in-folder']);
-    });
-
-    test('the viewer drops Open, adds the revision link, and renames through a dialog', () => {
-        const viewer = fileActions('viewer', open);
-        expect(ids(viewer)).not.toContain('open');
-        expect(ids(viewer)).toContain('copy-revision-link');
-        expect(viewer.find((action) => action.id === 'rename')?.label).toBe('Rename…');
-    });
-
-    test('every action carries an icon, and groups run in order', () => {
-        const all = fileActions('viewer', {
-            canDelete: true,
-            canDisablePublicLink: true,
-            canOpenInTab: true,
-            canShowInFolder: true,
-        });
-        expect(all.every((action) => action.icon !== undefined)).toBeTrue();
-        const groups = all.map((action) => action.group);
-        expect(groups).toEqual([...groups].sort((a, b) => a - b));
-    });
+    expect(ids(fileActions('library', open))).toEqual([
+        'open',
+        'download',
+        'copy-link',
+        'copy-public-link',
+        'copy-path',
+        'rename',
+        'move',
+        'history',
+    ]);
+    expect(
+        ids(fileActions('library', { ...everything, canOpenInTab: true, canShowInFolder: true }))
+    ).toEqual([
+        'open',
+        'open-new-tab',
+        'show-in-folder',
+        'download',
+        'copy-link',
+        'copy-public-link',
+        'disable-public-link',
+        'copy-path',
+        'rename',
+        'move',
+        'history',
+        'delete',
+    ]);
+    const viewer = fileActions('viewer', open);
+    expect(ids(viewer)).not.toContain('open');
+    expect(ids(viewer)).toContain('copy-revision-link');
+    expect(viewer.find((action) => action.id === 'rename')?.label).toBe('Rename…');
 });
 
-describe('folder and empty-area actions', () => {
-    test('folders open, download as a zip, copy a link or path, rename, move, and show what was deleted', () => {
-        expect(ids(folderActions({ ...web, isFixed: false }))).toEqual([
-            'open',
-            'download',
-            'copy-link',
-            'copy-path',
-            'rename',
-            'move',
-            'recently-deleted',
-        ]);
-        expect(
-            ids(folderActions({ canOpenInTab: true, canShowInFolder: true, isFixed: false }))
-        ).toContain('show-in-folder');
-    });
-
-    test('a shelf or area root neither renames nor moves', () => {
-        expect(ids(folderActions({ ...web, isFixed: true }))).toEqual([
-            'open',
-            'download',
-            'copy-link',
-            'copy-path',
-            'recently-deleted',
-        ]);
-    });
-
-    test('the empty area uploads only where files may land', () => {
-        expect(ids(libraryAreaActions({ acceptsFiles: true }))).toEqual([
-            'upload-files',
-            'upload-folder',
-            'recently-deleted',
-        ]);
-        expect(ids(libraryAreaActions({ acceptsFiles: false }))).toEqual(['recently-deleted']);
-    });
+test('folders and the empty area offer only what fits a fixed root or a drop target', () => {
+    expect(ids(folderActions({ ...web, isFixed: false }))).toEqual([
+        'open',
+        'download',
+        'copy-link',
+        'copy-path',
+        'rename',
+        'move',
+        'recently-deleted',
+    ]);
+    expect(ids(folderActions({ ...web, isFixed: true }))).toEqual([
+        'open',
+        'download',
+        'copy-link',
+        'copy-path',
+        'recently-deleted',
+    ]);
+    expect(ids(libraryAreaActions({ acceptsFiles: true }))).toEqual([
+        'upload-files',
+        'upload-folder',
+        'recently-deleted',
+    ]);
+    expect(ids(libraryAreaActions({ acceptsFiles: false }))).toEqual(['recently-deleted']);
 });
 
-describe('selectionActions', () => {
-    test('a selection downloads, copies links, and moves; single-item actions drop out', () => {
-        expect(ids(selectionActions({ deletable: 0 }))).toEqual(['download', 'copy-links', 'move']);
-    });
-
-    test('Delete appears once any selected file may be deleted, every item with an icon', () => {
-        const all = selectionActions({ deletable: 2 });
-        expect(ids(all)).toEqual(['download', 'copy-links', 'move', 'delete']);
-        expect(all.find((action) => action.id === 'delete')?.danger).toBeTrue();
-        expect(all.every((action) => action.icon !== undefined)).toBeTrue();
-    });
+test('a selection offers Delete once any selected file may be deleted', () => {
+    expect(ids(selectionActions({ deletable: 0 }))).toEqual(['download', 'copy-links', 'move']);
+    expect(ids(selectionActions({ deletable: 2 }))).toEqual([
+        'download',
+        'copy-links',
+        'move',
+        'delete',
+    ]);
 });
 
-describe('canDeleteArtifact', () => {
+test('members delete only their own files; Owners and Admins delete anyone’s', () => {
     const mine: ArtifactCreator = { type: 'user', user_id: 'me' };
     const theirs: ArtifactCreator = { type: 'agent', agent_id: 'blippy' };
     const isSelf = (creator: ArtifactCreator) =>
         creator.type === 'user' && creator.user_id === 'me';
 
-    test('members delete only their own files', () => {
-        expect(canDeleteArtifact({ creator: mine, isSelf, role: 'member' })).toBeTrue();
-        expect(canDeleteArtifact({ creator: theirs, isSelf, role: 'member' })).toBeFalse();
-    });
-
-    test('Owners and Admins delete anyone’s', () => {
-        expect(canDeleteArtifact({ creator: theirs, isSelf, role: 'owner' })).toBeTrue();
-        expect(canDeleteArtifact({ creator: theirs, isSelf, role: 'admin' })).toBeTrue();
-    });
+    expect([
+        canDeleteArtifact({ creator: mine, isSelf, role: 'member' }),
+        canDeleteArtifact({ creator: theirs, isSelf, role: 'member' }),
+        canDeleteArtifact({ creator: theirs, isSelf, role: 'owner' }),
+        canDeleteArtifact({ creator: theirs, isSelf, role: 'admin' }),
+    ]).toEqual([true, false, true, true]);
 });

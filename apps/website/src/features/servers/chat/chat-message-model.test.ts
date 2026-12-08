@@ -33,7 +33,6 @@ test('projects Server messages into the preserved transcript contract', () => {
         id: 'user_one',
         kind: 'participant',
     });
-    // Attachments render from the Server record at the surface, never as a projected file reference.
     expect(humanRow?.kind === 'message' ? 'attachments' in humanRow.message : null).toBe(false);
     expect(humanRow?.kind === 'message' ? humanRow.message.reactions : null).toEqual([
         {

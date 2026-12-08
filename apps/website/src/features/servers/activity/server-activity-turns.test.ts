@@ -15,7 +15,6 @@ test('interleaves every Agent newest first and adds each working run', () => {
         agents: [blippy, tiny],
         current: [
             current('agt_tiny', 'run_tiny_live', '2026-10-07T14:59:00.000Z'),
-            // Settled between the two reads: the settled turn wins.
             current('agt_blippy', 'run_blippy_2', '2026-10-07T14:10:00.000Z'),
         ],
         now,

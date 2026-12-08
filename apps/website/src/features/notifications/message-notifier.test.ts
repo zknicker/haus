@@ -158,7 +158,6 @@ test('a message its Chat has been read through never notifies', async () => {
     subject.chatRead({ chatId: 'cht_dm', sequence: 5 });
     await subject.messageCreated(dm(4));
     await subject.messageCreated(dm(5));
-    // A read of another Chat, or through an older sequence, does not cover a newer message.
     subject.chatRead({ chatId: 'cht_other', sequence: 9 });
     subject.chatRead({ chatId: 'cht_dm', sequence: 3 });
     await subject.messageCreated(dm(7));

@@ -17,7 +17,6 @@ const proCss = readFileSync(
 const themeCss = readFileSync(new URL('../../styles/default-theme.css', import.meta.url), 'utf8');
 const chatCss = readFileSync(new URL('./chat.css', import.meta.url), 'utf8');
 const pages = new Map<string, string>();
-// Chrome 158 crashes on a sandboxed srcdoc iframe in an about:blank page, so pages load from a real origin.
 const origin = Bun.serve({
     fetch: (request) =>
         new Response(pages.get(new URL(request.url).pathname) ?? '', {
@@ -129,10 +128,11 @@ for (const content of [
                 const media = document.querySelector('.chat-message__media');
                 const body = document.querySelector('.chat-reply-segments');
                 return media && body
-                    ? body.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING
-                    : 0;
+                    ? (body.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING) ===
+                          Node.DOCUMENT_POSITION_FOLLOWING
+                    : null;
             })
-        ).toBeTruthy();
+        ).toBe(true);
         expect(await page.locator('.chat-reply-segments > *').count()).toBe(
             content.startsWith('Intro.') ? 3 : content.includes('Second') ? 2 : 1
         );
@@ -140,11 +140,6 @@ for (const content of [
     });
 }
 
-/**
- * The bytes a real eval run produced: the model glued the opener to the end of
- * its last sentence. The reply has to read as prose, chart, prose — not as the
- * chart's markup pasted into the transcript.
- */
 test('a fence glued to the end of a sentence renders as a chart, not as markup', async () => {
     const page = await renderReply(
         'Monday closed at $750.```visual Sales through Sep 14\n<p>Chart</p>\n```\n\nMCP is up.'
@@ -199,7 +194,6 @@ async function renderReply(content: string, attachments?: ReactNode) {
         sourceSessionKey: 'agent:juniper',
         timestamp: '2026-09-14T18:05:00Z',
     };
-    // The surface owns attachments; a minimal context stands in for it.
     const context = {
         renderMessageAttachments: () => attachments ?? null,
     } as unknown as TranscriptRenderContextValue;

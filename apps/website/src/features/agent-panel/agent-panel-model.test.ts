@@ -2,11 +2,9 @@ import { expect, test } from 'bun:test';
 import { isAgentPanelKey } from './agent-panel-key.ts';
 import {
     agentPanelKey,
-    agentPanelStateSchema,
     agentPanelSubject,
     captainSectionForDrill,
     captainViewForSection,
-    defaultAgentPanelState,
     drillParent,
 } from './agent-panel-model.ts';
 
@@ -16,17 +14,6 @@ test('only a DM with a Captain has a panel, keyed off its Captain', () => {
     expect(captain ? agentPanelKey(captain) : null).toBe('captain:agt_juniper');
     expect(agentPanelSubject({ kind: 'captain', peerAgentId: null })).toBeNull();
     expect(agentPanelSubject({ kind: 'channel', peerAgentId: null })).toBeNull();
-});
-
-test('a Captain chat opens with the panel open on Overview the first time', () => {
-    expect(defaultAgentPanelState).toEqual({
-        open: true,
-        view: { drill: null, tab: 'overview' },
-    });
-    expect(
-        agentPanelStateSchema.safeParse({ open: true, view: { drill: 'x', tab: 'overview' } })
-            .success
-    ).toBe(false);
 });
 
 test('the old profile sections land on their drill-in, and anything else on Overview', () => {

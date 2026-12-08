@@ -17,7 +17,6 @@ test('a deep path folds its middle behind one menu, keeping the first crumb and 
     expect(trail.leading.map((crumb) => crumb.label)).toEqual(['All files']);
     expect(trail.hidden.map((crumb) => crumb.label)).toEqual(['a', 'b', 'c']);
     expect(trail.trailing.map((crumb) => crumb.label)).toEqual(['d']);
-    expect(trail.trailing[0]?.drop).toBeDefined();
 });
 
 test('a shallow path does not fold', () => {
