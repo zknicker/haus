@@ -17,11 +17,6 @@ testRule('app-timers', appTimers, {
             options: [{ modules }],
         },
         {
-            code: 'window.setTimeout(done, 1);\nrequestAnimationFrame(paint);',
-            filename: featureFile,
-            options: [{ allow: { 'apps/website/src/features/chats/chat-view.ts': 2 } }],
-        },
-        {
             code: 'requestAnimationFrame(flush);\nutils.chat.list.invalidate();',
             filename: clockFile,
             options: [{ modules }],
@@ -58,14 +53,7 @@ testRule('app-timers', appTimers, {
         {
             code: 'setTimeout(close, 200);\nsetTimeout(open, 100);',
             filename: featureFile,
-            options: [{ allow: { 'apps/website/src/features/chats/chat-view.ts': 1 } }],
             errors: [{ messageId: 'timer' }, { messageId: 'timer' }],
-        },
-        {
-            code: 'setTimeout(close, 200);',
-            filename: featureFile,
-            options: [{ allow: { 'apps/website/src/features/chats/chat-view.ts': 4 } }],
-            errors: [{ messageId: 'staleCount', data: { count: '1' } }],
         },
     ],
 });

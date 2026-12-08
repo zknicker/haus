@@ -31,8 +31,8 @@ const config = defineConfig({
         'haus/config-env-loader': 'error',
         'haus/runner-boundary': 'error',
         'haus/heroui-compound-children': 'error',
-        'haus/heroui-dialog-form': 'error',
-        'haus/hugeicons-pro-only': 'error',
+        'haus/heroui-dialog': 'error',
+        'haus/ui-kit-imports': 'error',
         'haus/update-required-code': 'error',
 
         // Turned off by the repo's previous lint config too.

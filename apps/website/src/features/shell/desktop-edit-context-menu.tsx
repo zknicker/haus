@@ -206,7 +206,7 @@ function EditContextMenuItem({
     return (
         <button
             className={cn(
-                'text-foreground flex w-full cursor-default items-center text-left outline-none select-none disabled:pointer-events-none disabled:opacity-50',
+                'text-foreground flex w-full cursor-default items-center text-left outline-none disabled:pointer-events-none disabled:opacity-50',
                 contextMenuItemClassName
             )}
             data-highlighted={highlighted ? '' : undefined}

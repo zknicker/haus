@@ -39,6 +39,13 @@ testRule('workspace-boundary', workspaceBoundary, {
         { code: "import { format } from '@haus/agent-prompt';", filename: packageFile },
         { code: "import { x } from './commands/x.ts';", filename: packageFile },
         { code: "import { x } from '../../server/src/x.ts';", filename: 'scripts/dev.ts' },
+        { code: "import { Effect } from 'effect';", filename: serverFile },
+        { code: "import { settle } from '@haus/effect';", filename: computerFile },
+        {
+            code: "import * as Otel from '@effect/opentelemetry';",
+            filename: 'packages/effect/src/telemetry.ts',
+        },
+        { code: "import { Effect } from 'effect';", filename: 'apps/website/src/lib/x.test.ts' },
     ],
     invalid: [
         {
@@ -115,6 +122,26 @@ testRule('workspace-boundary', workspaceBoundary, {
             code: "import { x } from '../../../../packages/haus-api/src/x.ts';",
             filename: serverFile,
             errors: [{ messageId: 'packagePath' }],
+        },
+        {
+            code: "import { Effect } from 'effect';",
+            filename: appFile,
+            errors: [{ messageId: 'effect' }],
+        },
+        {
+            code: "import { Schedule } from 'effect/Schedule';",
+            filename: runnerFile,
+            errors: [{ messageId: 'effect' }],
+        },
+        {
+            code: "import { settle } from '@haus/effect';",
+            filename: 'packages/haus-api/src/chat.ts',
+            errors: [{ messageId: 'effect' }],
+        },
+        {
+            code: "import { NodeRuntime } from '@effect/platform-node';",
+            filename: 'packages/mcp-executor/src/worker.ts',
+            errors: [{ messageId: 'effect' }],
         },
     ],
 });

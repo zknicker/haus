@@ -85,17 +85,21 @@ export const appContractOverrides = [
     {
         files: ['apps/**', 'packages/**'],
         rules: {
+            'haus/agent-html-sandbox': 'error' as const,
             'haus/electron-boundary': 'error' as const,
+            'haus/generic-module-names': 'error' as const,
             'haus/workspace-boundary': 'error' as const,
         },
     },
     {
         files: ['apps/website/src/**'],
         rules: {
-            'haus/app-effects': ['error', { allow: {} }],
-            'haus/app-timers': ['error', { allow: {}, modules: timerModules }],
+            'haus/app-effects': 'error' as const,
+            'haus/app-timers': ['error', { modules: timerModules }],
             'haus/query-policy': ['error', queryPolicyExceptions],
             'haus/query-polling': ['error', queryPollingExceptions],
+            'haus/query-utils-deps': 'error' as const,
+            'haus/theme-owned-classes': 'error' as const,
         },
     },
 ];

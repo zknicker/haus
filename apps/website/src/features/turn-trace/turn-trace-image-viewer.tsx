@@ -35,7 +35,7 @@ export function TurnTraceImageViewer({
     return (
         <Modal>
             <Modal.Trigger aria-label={`View ${name}`}>{children}</Modal.Trigger>
-            <Modal.Backdrop>
+            <Modal.Backdrop isDismissable>
                 <Modal.Container>
                     {/* Wider than stock sizes, so the image reads at the
                         window's measure (`default-theme.css`). */}

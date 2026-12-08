@@ -1,12 +1,9 @@
 import {
     calleeName,
-    countMapSchema,
     isAppProductPath,
     listedEntry,
     reasonMapSchema,
     repoPath,
-    reportCounted,
-    staleCountMessage,
 } from './rule-scope.mjs';
 
 const timers = new Set(['requestAnimationFrame', 'setInterval', 'setTimeout']);
@@ -27,7 +24,7 @@ export const appTimers = {
         schema: [
             {
                 type: 'object',
-                properties: { allow: countMapSchema, modules: reasonMapSchema },
+                properties: { modules: reasonMapSchema },
                 additionalProperties: false,
             },
         ],
@@ -37,7 +34,6 @@ export const appTimers = {
                 'A setInterval never shares a module with a fetch, refetch, invalidation, or mutation. Poll with `refetchInterval` (haus/query-polling) or move the read to a Server event (docs/api/realtime.md).',
             staleModule:
                 'This file is listed in haus/app-timers `modules` but no longer schedules a timer; remove its entry.',
-            staleCount: staleCountMessage,
         },
     },
     create(context) {
@@ -47,7 +43,6 @@ export const appTimers = {
         }
         const options = context.options[0] ?? {};
         const listed = listedEntry(path, options.modules) !== undefined;
-        const violations = [];
         const intervals = [];
         let timerCount = 0;
         let fetches = false;
@@ -60,7 +55,7 @@ export const appTimers = {
                         intervals.push(node);
                     }
                     if (!listed) {
-                        violations.push({ data: { name }, messageId: 'timer', node });
+                        context.report({ data: { name }, messageId: 'timer', node });
                     }
                     return;
                 }
@@ -69,13 +64,12 @@ export const appTimers = {
             'Program:exit'(program) {
                 if (fetches) {
                     for (const node of intervals) {
-                        violations.push({ messageId: 'intervalFetch', node });
+                        context.report({ messageId: 'intervalFetch', node });
                     }
                 }
                 if (listed && timerCount === 0) {
                     context.report({ messageId: 'staleModule', node: program });
                 }
-                reportCounted(context, program, violations, options.allow);
             },
         };
     },

@@ -43,7 +43,7 @@ function BrowserSnapshot({ snapshot }: { snapshot: BrowserPageSnapshot }) {
     return (
         <img
             alt=""
-            className="pointer-events-none absolute top-0 left-0 max-w-none select-none"
+            className="pointer-events-none absolute top-0 left-0 max-w-none"
             draggable={false}
             height={snapshot.height}
             src={snapshot.src}

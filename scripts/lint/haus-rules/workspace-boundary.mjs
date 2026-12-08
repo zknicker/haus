@@ -5,6 +5,8 @@ const workspace = /(?:^|\/)((apps|packages)\/[^/]+)(?:\/|$)/u;
 const appSource = /(?:^|\/)apps\/website\/(?:src|electron)\//u;
 const appPackage = /^@haus\/(server|computer|runner|website)(?:\/|$)/u;
 const hausRouter = /(?:^|\/)apps\/server\/src\/haus-api\/router\.ts$/u;
+const effectPackage = /^(?:effect|@effect\/[^/]+|@haus\/effect)(?:\/|$)/u;
+const effectHomes = new Set(['apps/server', 'apps/computer', 'packages/effect']);
 
 const sourceZones = [
     ['app', appSource],
@@ -27,6 +29,7 @@ export const workspaceBoundary = {
                 'A package never imports app source. Move the shared code into a package; contracts belong in @haus/api.',
             packagePath:
                 'Import a workspace package by its name (@haus/<name>), never by a relative path into its source.',
+            effect: 'Effect is a lifecycle tool inside Haus Server and Haus Computer only (ADR 0025). The App, the runner, @haus/api, and product packages stay Effect-free: use Promises and explicit cleanup here, or move the concurrent or recurring work into Server or Computer.',
         },
     },
     create(context) {
@@ -42,6 +45,12 @@ export const workspaceBoundary = {
                 return;
             }
             const value = source.value;
+            if (effectPackage.test(value)) {
+                if (!effectHomes.has(home)) {
+                    context.report({ messageId: 'effect', node: source });
+                }
+                return;
+            }
             const named = appPackage.exec(value)?.[1];
             if (named) {
                 if (!(zone === 'runner' && named === 'server')) {

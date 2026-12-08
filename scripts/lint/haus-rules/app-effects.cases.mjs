@@ -21,11 +21,6 @@ testRule(
                 filename: featureFile,
             },
             { code: 'function useEffect() {}\nuseEffect();', filename: featureFile },
-            {
-                code: `${effect}\nuseEffect(() => {}, []);`,
-                filename: featureFile,
-                options: [{ allow: { 'apps/website/src/features/chats/chat-view.tsx': 2 } }],
-            },
         ],
         invalid: [
             {
@@ -51,14 +46,7 @@ testRule(
             {
                 code: `${effect}\nuseEffect(() => {}, []);`,
                 filename: featureFile,
-                options: [{ allow: { 'apps/website/src/features/chats/chat-view.tsx': 1 } }],
                 errors: [{ messageId: 'effect' }, { messageId: 'effect' }],
-            },
-            {
-                code: effect,
-                filename: featureFile,
-                options: [{ allow: { 'apps/website/src/features/chats/chat-view.tsx': 3 } }],
-                errors: [{ messageId: 'staleCount', data: { count: '1' } }],
             },
         ],
     },
