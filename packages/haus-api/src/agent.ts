@@ -1,9 +1,7 @@
-import { hausAgentStateSchema } from './haus-agent-state.ts';
 
 export * from './agent-color.ts';
 export * from './agent-effective-state.ts';
 export * from './computer-inventory.ts';
-export * from './haus-agent-state.ts';
 
 import * as z from 'zod';
 import { agentTurnActivitySummarySchema } from './agent-activity.ts';
@@ -37,11 +35,6 @@ export const agentSchema = z
         availability: agentAvailabilitySchema,
         avatarColor: agentColorSchema.nullable().default(null),
         avatarUrl: z.string().nullable(),
-        /**
-         * Background sub-agents running past the turn that started them; the Agent itself may be
-         * idle. Zero while its Computer is offline (specs/agent-activity.md).
-         */
-        backgroundSubagents: z.number().int().nonnegative().default(0),
         /** The Captain's one shared chat (ADR 0062). */
         captainChatId: idSchema.nullable(),
         color: agentColorSchema.nullable().default(null),
@@ -67,7 +60,6 @@ export const agentSchema = z
         effectiveReasoningEffort: agentReasoningEffortSchema.nullable(),
         effectiveReportedAt: timestampSchema.nullable(),
         effectiveRuntimeId: z.string().nullable(),
-        hausAgent: hausAgentStateSchema,
         handle: z.string(),
         id: idSchema,
         missingResources: z.array(z.string()),

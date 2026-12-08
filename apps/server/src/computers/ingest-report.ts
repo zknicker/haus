@@ -10,7 +10,6 @@ import {
     computerSecretsResultSchema,
     computerSystemEventReportSchema,
     computerUpdateProgressFrameSchema,
-    hausAgentReportFrameSchema,
     hostSkillFileResultSchema,
     reminderScriptResultSchema,
     repoFolderResultSchema,
@@ -24,13 +23,11 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { computerUpdatedTopic } from '../realtime/topics.ts';
 import type { AgentThoughts } from '../server-agents/agent-thought.ts';
 import { ingestAgentIdleCompaction } from '../server-agents/record-agent-idle-compaction.ts';
-import { recordHausAgentState } from '../server-agents/record-haus-agent-state.ts';
 import { recordComputerUsage } from '../server-operations/computer-usage.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { ingestAgentHeld } from './agent-retirement.ts';
 import type { ComputerConnections } from './connections.ts';
 import { ingestAgentRunFrame } from './ingest-agent-run-frame.ts';
-import { ingestBackgroundWorkFrame } from './ingest-background-work.ts';
 import { ingestExecutionJournalUpload } from './ingest-execution-journal.ts';
 import { recordComputerInventory, recordInvalidComputerInventory } from './record-inventory.ts';
 import { recordComputerManagementEvents, reportComputerUpdateProgress } from './service.ts';
@@ -106,11 +103,6 @@ export async function ingestReport(
         return;
     }
 
-    if (
-        await ingestBackgroundWorkFrame(db, delivery, { computerId, connections, frame, serverId })
-    ) {
-        return;
-    }
     if (acceptComputerReply(connections, computerId, frame)) {
         return;
     }
@@ -157,11 +149,6 @@ async function recordStateReport(
             serverId,
             systemEvents.data.events
         );
-    }
-
-    const hausAgentReport = hausAgentReportFrameSchema.safeParse(frame);
-    if (hausAgentReport.success) {
-        return await recordHausAgentState(db, computerId, hausAgentReport.data.agents);
     }
 
     const report = reportSchema.safeParse(frame);

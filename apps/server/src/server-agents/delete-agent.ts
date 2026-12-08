@@ -125,9 +125,6 @@ export async function deleteAgent(
         await tx
             .update(agentsTable)
             .set({
-                effectiveHausAgentAppliedAt: null,
-                effectiveHausAgentStatus: null,
-                effectiveHausAgentVersion: null,
                 effectiveMissing: null,
                 effectiveModelId: null,
                 effectiveReasoningEffort: null,

@@ -4,8 +4,6 @@ import {
     type AgentColor,
     type AgentReasoningEffort,
     type AgentStatus,
-    type HausAgentStatus,
-    hausAgentVersion,
 } from '@haus/api';
 import { toWakePause, type WakeState } from '../agent-delivery/wake-pause.ts';
 import { avatarUrlFor } from '../avatars/avatar-url.ts';
@@ -37,10 +35,6 @@ export interface ConfiguredAgentRow extends Pick<
     crewComputerId: string | null;
     crewModel: string | null;
     displayName: string;
-    effectiveBackgroundSubagents: number;
-    effectiveHausAgentAppliedAt: Date | null;
-    effectiveHausAgentStatus: HausAgentStatus | null;
-    effectiveHausAgentVersion: string | null;
     effectiveMissing: string[] | null;
     effectiveModelId: string | null;
     effectiveReasoningEffort: AgentReasoningEffort | null;
@@ -93,8 +87,6 @@ export function toAgent(row: ConfiguredAgentRow): Agent {
         availability: deriveAgentAvailability(row),
         avatarColor: row.avatarColor,
         avatarUrl: avatarUrlFor(row.avatarId),
-        backgroundSubagents:
-            row.computerHealth === 'healthy' ? row.effectiveBackgroundSubagents : 0,
         color: row.color,
         computerId: row.computerId,
         connectionAdmin: row.connectionAdmin,
@@ -113,17 +105,6 @@ export function toAgent(row: ConfiguredAgentRow): Agent {
         effectiveReasoningEffort: row.effectiveReasoningEffort,
         effectiveReportedAt: row.effectiveReportedAt?.toISOString() ?? null,
         effectiveRuntimeId: row.effectiveRuntimeId,
-        hausAgent: {
-            appliedAt: row.effectiveHausAgentAppliedAt?.toISOString() ?? null,
-            appliedVersion: row.effectiveHausAgentVersion,
-            currentVersion: hausAgentVersion,
-            status:
-                row.effectiveHausAgentVersion === hausAgentVersion
-                    ? 'current'
-                    : row.effectiveHausAgentStatus === 'failed'
-                      ? 'failed'
-                      : 'pending',
-        },
         handle: row.handle,
         id: row.id,
         missingResources: row.effectiveMissing ?? [],

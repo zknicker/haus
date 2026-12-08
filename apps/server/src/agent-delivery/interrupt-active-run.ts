@@ -5,7 +5,6 @@ import { appendServerAgentActivity } from '../server-agents/agent-activity.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { rotateDeferredConfiguration } from './deferred-configuration.ts';
 import * as store from './store.ts';
-import { retireQueuedSubagentWakes } from './subagent-wake-request.ts';
 
 export async function interruptActiveRun(
     db: HausDatabase,
@@ -17,7 +16,6 @@ export async function interruptActiveRun(
         const state = await store.readDeliveryState(tx, input.agentId);
         if (options.stop) {
             await store.setStopped(tx, { ...input, stopped: true });
-            await retireQueuedSubagentWakes(tx, input.agentId);
         }
         if (!(state?.activeRunId && state.activeRunComputerId)) {
             return null;

@@ -1,4 +1,3 @@
-import { hausAgentVersion } from '@haus/api';
 import type { SeededAvatar } from './seed-demo-avatars.ts';
 
 export function demoAgent(agent: {
@@ -23,9 +22,6 @@ export function demoAgent(agent: {
         desiredRuntimeId: 'codex',
         description: agent.description,
         displayName: agent.displayName,
-        effectiveHausAgentAppliedAt: agent.reportedAt,
-        effectiveHausAgentStatus: 'current' as const,
-        effectiveHausAgentVersion: hausAgentVersion,
         effectiveMissing: [],
         effectiveModelId: agent.modelId,
         effectiveReasoningEffort: 'medium' as const,

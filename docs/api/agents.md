@@ -167,7 +167,7 @@ for the next page, or null at the end. Like `agent.turns`, each page is one join
 `accepted`, `served`, `seen`), `turnId`, and the per-state timestamps `createdAt`,
 `acceptedAt`, `servedAt`, and `seenAt`. `workId` is the durable identity for
 every kind of work; `messageId` is null for non-Chat work, and `chatId` is null for chatless work
-(a sub-agent wake, Drive conflict, process exit, or Issue item). Rows are retained after
+(a Drive conflict, process exit, or Issue item). Rows are retained after
 settlement rather than deleted, so
 "never delivered" and "delivered and answered with silence" read differently.
 `turnId` is the run that consumed the row; it stays null when the seen cursor

@@ -62,15 +62,13 @@ test('a repeated state report announces nothing; a changed one announces once', 
     expect(announcedCount()).toBe(before + 1);
 
     socket.send(JSON.stringify(stateReport('gpt-5.6-sol', 'Studio')));
-    socket.send(JSON.stringify(hausAgentReport('1.0.0')));
     await drained();
-    expect(announcedCount()).toBe(before + 2);
+    expect(announcedCount()).toBe(before + 1);
 
-    socket.send(JSON.stringify(hausAgentReport('1.0.0')));
     socket.send(JSON.stringify(stateReport('gpt-5.6-sol', 'Studio Mac')));
     await drained();
     const event = { computerId, serverId };
-    expect(announced().slice(before)).toEqual([event, event, event]);
+    expect(announced().slice(before)).toEqual([event, event]);
 
     const [row] = (await harness.sql`
         select reported_inventory->>'name' as name, effective_model_id
@@ -122,13 +120,6 @@ function stateReport(modelId: string, name: string) {
             ],
         },
         type: 'report',
-    };
-}
-
-function hausAgentReport(version: string) {
-    return {
-        agents: [{ agentId, appliedAt: '2026-10-09T12:00:00.000Z', status: 'current', version }],
-        type: 'haus-agent-report',
     };
 }
 

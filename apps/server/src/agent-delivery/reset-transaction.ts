@@ -14,7 +14,6 @@ import * as failureHold from './failure-hold.ts';
 import { killedRun } from './interrupt-active-run.ts';
 import { recordSessionRotation } from './session-rotation.ts';
 import * as store from './store.ts';
-import { retireQueuedSubagentWakes } from './subagent-wake-request.ts';
 
 export type AgentResetRequest = { agentId: string; reason?: 'runner'; serverId: string } & (
     | { kind: 'session' }
@@ -48,7 +47,6 @@ export async function resetInTransaction(db: HausDatabase, input: AgentResetRequ
             await store.clearActiveRun(tx, input.agentId);
         }
         await store.clearInboxNotices(tx, { agentId: input.agentId });
-        await retireQueuedSubagentWakes(tx, input.agentId);
         await failureHold.clearDeliveryFailures(tx, input.agentId);
         const deletedArtifacts = input.kind === 'full' ? await deleteAgentAreaIn(tx, input) : 0;
         const [rotated] = await tx

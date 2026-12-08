@@ -86,14 +86,12 @@ notice. The only way a fire reaches the transcript is the Agent's own send with 
 the Server validates and records as provenance.
 
 A claim assignment is its own item keyed by the assignment, pointing at the one canonical claim
-message, so neither system needs a delivery-bypass flag. A background sub-agent that finishes
-while the Agent is idle asks the Server for a wake (`subagent` source), which the chain budget and
-Stop can refuse.
+message, so neither system needs a delivery-bypass flag.
 
 ## Chain budget
 
 Sixteen consecutive drains of automation-only work (Agent messages, Trigger fires, Trigger
-problems, sub-agent wakes) are allowed. The next one waits for human input. Human input resets the
+problems) are allowed. The next one waits for human input. Human input resets the
 counter on arrival, and any drain with other work resets it at settlement. A drain more than 30
 minutes after the last one restarts from zero below the ceiling, so spaced, legitimate fires never
 add up. An exhausted chain never times out on its own. Loops through GitHub or a webhook are

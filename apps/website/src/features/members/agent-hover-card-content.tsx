@@ -5,7 +5,7 @@ import { useComputers } from '../../hooks/servers/use-computers.ts';
 import { useModelConnections } from '../../hooks/servers/use-model-connections.ts';
 import { contextUsageView } from '../agent-context/context-usage-model.ts';
 import { ContextUsagePanel } from '../agent-context/context-usage-panel.tsx';
-import { agentExecutionLabels } from '../computers/presentation.ts';
+import { agentExecutionLabels, availabilityLabel } from '../computers/presentation.ts';
 import {
     ReferencePreviewHeader,
     ReferencePreviewText,
@@ -17,7 +17,6 @@ import {
     AgentWakePauseBanner,
     agentHoverAttention,
 } from './agent-hover-attention.tsx';
-import { agentHoverMeta } from './agent-hover-delegations.ts';
 import {
     resolveAgentHoverExecution,
     resolveAgentHoverModelChange,
@@ -79,7 +78,7 @@ export function AgentHoverCardContent({
                     src={value.avatarUrl}
                 />
             }
-            meta={agentHoverMeta(value)}
+            meta={availabilityLabel(value)}
             title={value.displayName}
         >
             {value.description ? (

@@ -1,17 +1,5 @@
-import type { Agent, AgentActiveDelegation } from '@haus/api';
-import { availabilityLabel } from '../computers/presentation.ts';
+import type { AgentActiveDelegation } from '@haus/api';
 import { formatElapsedSince, type HoverTimedLine } from './agent-hover-activity-model.ts';
-
-export function agentHoverMeta(
-    agent: Pick<Agent, 'availability' | 'backgroundSubagents' | 'wakePause'>
-): string {
-    const label = availabilityLabel(agent);
-    const count = agent.backgroundSubagents;
-    if (count === 0) {
-        return label;
-    }
-    return `${label} · ${count === 1 ? '1 sub-agent' : `${count} sub-agents`} running`;
-}
 
 export function formatAgentDelegationSummary(
     delegations: readonly AgentActiveDelegation[] | undefined,

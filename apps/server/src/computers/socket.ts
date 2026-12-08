@@ -16,7 +16,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { computerUpdatedTopic } from '../realtime/topics.ts';
 import type { ThoughtSummarizer } from '../server-agents/agent-thought-summarizer.ts';
 import { createAgentThoughts } from '../server-agents/agent-thought.ts';
-import { clearHausAgentState } from '../server-agents/record-haus-agent-state.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { readServerRuntimeSettingsCommand } from '../servers/server-settings.ts';
 import type { ComputerConnections } from './connections.ts';
@@ -150,10 +149,6 @@ export function startComputerAttachmentSocket(
             connectionGeneration = computer.connectionGeneration;
             if (closed) {
                 markClosedOffline();
-                return;
-            }
-            await clearHausAgentState(db, computer.id);
-            if (closed) {
                 return;
             }
             ordinary = hello.protocolVersion === computerProtocolVersion;

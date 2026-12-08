@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { hausAgentVersion } from '@haus/api';
 import { createHomedAgent } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
@@ -84,12 +83,6 @@ test('provisions an ordinary Agent without pre-creating an Owner DM', async () =
         desiredModelId: 'gpt-5.6-sol',
         desiredRuntimeId: 'codex',
         displayName: 'Scout',
-        hausAgent: {
-            appliedAt: null,
-            appliedVersion: null,
-            currentVersion: hausAgentVersion,
-            status: 'pending',
-        },
         handle: 'scout',
         status: 'pending',
     });
@@ -343,34 +336,6 @@ test('shows pending, then applied, then degraded as effective state is reported'
     `;
     let refreshed = await owner.trpc.agent.list.query({ serverId });
     expect(refreshed[0]?.status).toBe('applied');
-    expect(refreshed[0]?.hausAgent.status).toBe('pending');
-
-    await harness.sql`
-        update agents
-        set effective_haus_agent_applied_at = now(),
-            effective_haus_agent_status = 'current',
-            effective_haus_agent_version = ${hausAgentVersion}
-        where id = ${agent.id}
-    `;
-    refreshed = await owner.trpc.agent.list.query({ serverId });
-    expect(refreshed[0]?.hausAgent).toMatchObject({
-        appliedVersion: hausAgentVersion,
-        currentVersion: hausAgentVersion,
-        status: 'current',
-    });
-
-    await harness.sql`
-        update agents
-        set effective_haus_agent_status = 'failed',
-            effective_haus_agent_version = '0.9.0'
-        where id = ${agent.id}
-    `;
-    refreshed = await owner.trpc.agent.list.query({ serverId });
-    expect(refreshed[0]?.hausAgent).toMatchObject({
-        appliedVersion: '0.9.0',
-        currentVersion: hausAgentVersion,
-        status: 'failed',
-    });
 
     await harness.sql`
         update agents set effective_missing = ${['model:gpt-5.6-terra']}::jsonb

@@ -3,7 +3,6 @@ import { driveSyncCommandSchemas } from './agent-drive-sync.ts';
 import { agentExecutionJournalAckSchema } from './agent-execution-journal-upload.ts';
 import { invocationCommandSchemas } from './agent-invocations.ts';
 import { agentStopBackgroundCommandSchema, agentStopCommandSchema } from './agent-stop-commands.ts';
-import { agentSubagentWakeResultSchema } from './agent-subagent-wake-frames.ts';
 import { browserRequestSchema } from './browser-frames.ts';
 
 export * from './agent-delivery-frames.ts';
@@ -11,7 +10,6 @@ export * from './agent-execution-journal.ts';
 export * from './agent-invocations.ts';
 export * from './agent-inbox.ts';
 export * from './agent-stop-commands.ts';
-export * from './agent-subagent-wake-frames.ts';
 export * from './browser-frames.ts';
 export * from './reminder-script-frames.ts';
 
@@ -144,7 +142,6 @@ export const agentCommandSchema = z.discriminatedUnion('type', [
     agentStartCommandSchema,
     agentStopCommandSchema,
     agentStopBackgroundCommandSchema,
-    agentSubagentWakeResultSchema,
     agentRestartCommandSchema,
     agentResetCommandSchema,
     agentRetireCommandSchema,

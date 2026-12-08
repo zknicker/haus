@@ -196,7 +196,6 @@ const agentLifecycleReviewFiles = [
     'apps/computer/src/index.ts',
     'apps/server/src/agent-delivery/delivery.ts',
     'apps/server/src/computers/socket.ts',
-    'apps/server/src/server-agents/record-haus-agent-state.ts',
 ];
 
 for (const file of agentLifecycleReviewFiles) {
