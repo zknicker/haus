@@ -30,8 +30,6 @@ test('a hold serves its shown messages to the active run once and leaves the omi
     const held = await send(runner, seed.channelId, 'Status report.');
     expect(shownIds(held)).toEqual(posted.slice(2));
 
-    // The shown three left the queue for this run, so the next drain or pull
-    // cannot deliver them again; the omitted two still wait for delivery.
     const queued = await connection.db
         .select({ dedupeKey: agentInboxTable.dedupeKey })
         .from(agentInboxTable)
@@ -46,7 +44,6 @@ test('a hold serves its shown messages to the active run once and leaves the omi
 test('a hold serves its shown messages however deep the queued backlog behind them', async () => {
     const seed = await seedReader(connection.db);
     const runner = await activeRun(seed, 'run_hold_backlog');
-    // More than a thousand older rows wait in another Chat, ahead of the held ones.
     await connection.db.insert(agentInboxTable).values(
         Array.from({ length: 1001 }, (_, index) => ({
             agentId: seed.agentId,

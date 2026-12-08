@@ -38,7 +38,6 @@ const audit = async (messageId: string) =>
         .audit;
 
 beforeAll(async () => {
-    // #product holds Orbit alone; the owner is its only human member.
     await send('Kicking off the importer work.');
 });
 
@@ -93,7 +92,6 @@ test('with a second human, Jev decides the one Agent at the gate and recipients 
     const addressed = await send('Orbit, can you rerun the import?');
     expect(calls).toHaveLength(1);
     expect(calls[0]?.eligibleAgentIds).toEqual([fixture.orbitAgentId]);
-    // The silent member is still a participant Jev can name as the addressee.
     expect(calls[0]?.channel.participants.map((row) => row.id)).toContain(userId);
     expect(await inbox(addressed.message.id)).toEqual([
         { addressedReason: 'routing', agentId: fixture.orbitAgentId },

@@ -53,7 +53,6 @@ test('promotes one canonical Server message into a claim', async () => {
         },
     });
     expect(replayed).toEqual({ ...promoted, idempotent: true });
-    // The replay announces nothing.
     expect(await publishedKinds(realtime, sent.message.id)).toEqual(['claim.created']);
     realtime.stop();
     const { claims } = await owner.trpc.claim.list.query({ serverId: server.id });
@@ -229,7 +228,6 @@ test('a human is never a claim assignee', async () => {
         serverId: server.id,
     });
 
-    // Claims are Agent work (ADR 0037): the wire has no human assignee shape.
     await expect(
         owner.trpc.claim.create.mutate({
             assigneeUserId: peer.userId,
@@ -247,7 +245,6 @@ test('a human is never a claim assignee', async () => {
             serverId: server.id,
         } as never)
     ).rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } });
-    // A human id where an Agent id belongs is not an active Agent.
     await expect(
         owner.trpc.claim.assign.mutate({
             assignee: { agentId: peer.userId },
@@ -257,7 +254,6 @@ test('a human is never a claim assignee', async () => {
         })
     ).rejects.toThrow(/active Agent/iu);
 
-    // The picker offers the Chat's Agents and no humans.
     await expect(
         peer.client.trpc.claim.assignees.query({
             messageId: created.claim.messageId,
@@ -290,7 +286,6 @@ test('any Chat member assigns an Agent, and an owner unassigns without moving st
         serverId: server.id,
     });
 
-    // Assigning is member-level, not an admin power.
     const assigned = await peer.client.trpc.claim.assign.mutate({
         assignee: { agentId: agent.agentId },
         expectedVersion: started.claim.version,
@@ -597,7 +592,6 @@ test('assigns a claim to an Agent, wakes it with typed work, and writes no messa
         messageId: created.claim.messageId,
         serverId: server.id,
     });
-    // Assignment reserves: it never carries a claim and never moves status.
     expect(assigned.claim).toMatchObject({
         assigneeAgentId: agent.agentId,
         claimedAt: null,
@@ -613,9 +607,6 @@ test('assigns a claim to an Agent, wakes it with typed work, and writes no messa
         `) as { followed: boolean }[];
     expect([...(await readFollows())].map((row) => row.followed)).toEqual([true]);
 
-    // The handoff is typed pending work keyed by the assignment identity, not a
-    // hidden Chat message. It wakes the assignee alongside the canonical claim
-    // message the Agent already received as a Channel participant.
     const deliveries = (await harness.sql`
         select content, dedupe_key, mentioned, source from agent_inbox
         where server_id = ${server.id} and agent_id = ${agent.agentId}
@@ -629,7 +620,6 @@ test('assigns a claim to an Agent, wakes it with typed work, and writes no messa
         },
     ]);
 
-    // Nothing reached the transcript: every Chat row has a readable author.
     const authorless = (await harness.sql`
         select id from chat_messages
         where server_id = ${server.id}

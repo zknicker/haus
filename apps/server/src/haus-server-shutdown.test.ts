@@ -7,7 +7,6 @@ import {
     makeHausServerShutdown,
 } from './haus-server-shutdown.ts';
 
-/** LIFO release order of the registered steps, as recorded by `recordingResources`. */
 const closeOrder = [
     'broadcast',
     'recurring',
@@ -135,13 +134,11 @@ test('a stuck MCP client close is skipped at warning and hosted MCPs still stop'
     );
 
     try {
-        // Bun's `rejects` drives the promise to settlement, so capture it instead.
         const closing = lifetime.close().then(
             () => null,
             (error: unknown) => error
         );
         await clientsStarted.promise;
-        // The client step carries a 6s bound over its own 5s inner close timeout.
         await settle(lifetime.runtime, TestClock.adjust('5999 millis'));
         expect(events.at(-1)).toBe('mcp-clients');
         await settle(lifetime.runtime, TestClock.adjust('1 millis'));
@@ -202,7 +199,6 @@ test('preserves the full composite Scope Cause at the lifecycle settlement seam'
 async function openShutdown(
     resources: HausServerShutdownResources,
     options: HausServerShutdownOptions = { log: () => undefined },
-    // Step bounds are wall-clock; the TestClock runtime fires them only when adjusted.
     runtime: EffectRuntime<never> = makeTestRuntime()
 ) {
     const scope = await settle(runtime, Scope.make());
@@ -222,7 +218,6 @@ async function openShutdown(
     };
 }
 
-/** Each resource records one event in `closeOrder`; overrides replace single steps. */
 function recordingResources(
     events: string[],
     overrides: Partial<HausServerShutdownResources> = {}
@@ -248,7 +243,6 @@ function recordingResources(
     };
 }
 
-/** Captures Effect log records as `<console method> <message>` with durations masked. */
 function recordingConsole(logged: string[]): LifecycleConsole {
     const at =
         (method: string) =>

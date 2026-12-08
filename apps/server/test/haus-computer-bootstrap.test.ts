@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { computerBootstrapProtocolVersion, computerProtocolVersion } from '@haus/api';
+import { computerUpdatedTopic } from '../src/realtime/topics.ts';
+import { drainComputerFrames } from './computer-frame-drain.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { captureTopic } from './realtime-capture.ts';
 
 let harness: HausServerHarness;
 const userId = 'usr_bootstrap0000000';
@@ -91,6 +94,7 @@ test('preceding Computer protocol remains connected only for update progress', a
         type: 'bootstrap-accepted',
     });
     expect(socket.readyState).toBe(WebSocket.OPEN);
+    const updates = captureTopic(computerUpdatedTopic);
     socket.send(
         JSON.stringify({
             type: 'update-progress',
@@ -106,17 +110,20 @@ test('preceding Computer protocol remains connected only for update progress', a
             },
         })
     );
-    await eventually(async () => {
-        const rows = (await harness.sql`
+    await updates.next((event) => event.computerId === computerId);
+    updates.stop();
+    expect(
+        await harness.sql`
             select health, update_phase, update_target_version
             from computers where id = ${computerId}
-        `) as { health: string; update_phase: string; update_target_version: string }[];
-        expect(rows[0]).toEqual({
+        `
+    ).toEqual([
+        {
             health: 'update-required',
             update_phase: 'waiting-for-agents',
             update_target_version: '1.1.0',
-        });
-    });
+        },
+    ]);
     socket.close();
 });
 
@@ -207,23 +214,19 @@ test('a compatible Computer reports its name through versioned inventory', async
         })
     );
 
-    await eventually(async () => {
-        const [row] = (await harness.sql`
+    await drainComputerFrames(socket);
+    expect(
+        await harness.sql`
             select reported_inventory ->> 'name' as name
             from computers where id = ${computerId}
-        `) as { name: string | null }[];
-        expect(row.name).toBe("Zach's MacBook Pro");
-        const [event] = (await harness.sql`
-            select command, event_type, count(*) over ()::int as event_count
-            from computer_system_events
+        `
+    ).toEqual([{ name: "Zach's MacBook Pro" }]);
+    expect(
+        await harness.sql`
+            select command, event_type from computer_system_events
             where id = 'cse_1234567890123456'
-        `) as { command: string; event_count: number; event_type: string }[];
-        expect(event).toEqual({
-            command: 'restart',
-            event_count: 1,
-            event_type: 'management-command',
-        });
-    });
+        `
+    ).toEqual([{ command: 'restart', event_type: 'management-command' }]);
     socket.close();
 });
 
@@ -293,19 +296,14 @@ test('a compatible Computer report becomes the durable Server usage snapshot', a
         })
     );
 
-    await eventually(async () => {
-        const [row] = (await harness.sql`
-            select usage_snapshot, usage_reported_at
+    await drainComputerFrames(socket);
+    expect(
+        await harness.sql`
+            select usage_snapshot ->> 'capturedAt' as captured_at,
+                usage_reported_at is not null as reported
             from computers where id = ${usageComputerId}
-        `) as {
-            usage_reported_at: Date | null;
-            usage_snapshot: Record<string, unknown> | null;
-        }[];
-        expect(row.usage_snapshot).toMatchObject({
-            capturedAt: '2026-07-28T20:00:00.000Z',
-        });
-        expect(row.usage_reported_at).toBeInstanceOf(Date);
-    });
+        `
+    ).toEqual([{ captured_at: '2026-07-28T20:00:00.000Z', reported: true }]);
     socket.close();
 });
 
@@ -353,7 +351,7 @@ test('idle progress does not erase Server-owned update state', async () => {
             },
         })
     );
-    await Bun.sleep(50);
+    await drainComputerFrames(socket);
 
     const [row] = (await harness.sql`
         select update_detail, update_phase, update_target_version
@@ -402,16 +400,4 @@ function closed(socket: WebSocket) {
     return new Promise<number>((resolve) => {
         socket.addEventListener('close', (event) => resolve(event.code), { once: true });
     });
-}
-
-async function eventually(assertion: () => Promise<void>) {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-        try {
-            await assertion();
-            return;
-        } catch {
-            await Bun.sleep(10);
-        }
-    }
-    await assertion();
 }

@@ -27,11 +27,6 @@ import { deliverHumanMessage } from './human-message.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 import { RecordingRunner } from './recording-runner.ts';
 
-/**
- * `agent.turns` names the work that woke each turn. The Server records it once at
- * dispatch, so it survives a failed run requeueing its inbox rows, and it reaches
- * only readers who can see the trigger's Chat.
- */
 let cluster: TestDatabase;
 let connection: HausConnection;
 
@@ -80,7 +75,6 @@ test('a failed turn still names and quotes the human message that woke it', asyn
     });
     const [runId = ''] = runner.starts().map((frame) => frame.runId);
     await delivery.onAck({ agentId: seed.agentId, runId });
-    // No output: the Server requeues the inbox row, which must not lose the trigger.
     await delivery.onTurnSettled(seed.computerId, summary(seed.agentId, runId, 'failed'));
 
     const [turn] = await listAgentTurns(connection.db, seed.owner, {
@@ -132,7 +126,6 @@ test('a running turn names its trigger before it settles, gated like agent.turns
     await connection.db
         .delete(chatMessagesTable)
         .where(eq(chatMessagesTable.id, 'msg_triggerrunning01'));
-    // No stored message behind the trigger: it is named, with nothing to quote.
     expect(await readAgentRunTrigger(connection.db, seed.owner, input)).toEqual({
         trigger: {
             author: 'human',
@@ -264,7 +257,6 @@ async function seedAgent() {
         homeProjectId: await testAgentHome(db, serverId),
         serverId,
     });
-    // A channel only its participants read, so a non-participant sees the trigger as private.
     await db.insert(chatsTable).values({
         id: chatId,
         kind: 'channel',

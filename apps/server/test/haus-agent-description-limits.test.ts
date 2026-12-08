@@ -40,15 +40,12 @@ test('every description write path refuses more than 280 characters', async () =
             message: expect.stringContaining('limited to 280 characters'),
         });
     }
-    // Exactly at the limit still lands.
     const atLimit = await fixture.post('/api/agent/profile/update', runner, {
         description: 'y'.repeat(280),
     });
     expect(atLimit.status).toBe(200);
 });
 
-// iOS resends the stored description on every save, so a description written before the
-// 280-character cap must survive an unchanged resend on every update path.
 test('an unchanged legacy description passes every update path; a changed long one does not', async () => {
     const { orbitAgentId: agentId, owner, peerAgentId, serverId } = fixture;
     const legacy = 'z'.repeat(450);

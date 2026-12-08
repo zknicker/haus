@@ -1,30 +1,41 @@
 import type { PushOutcome, PushRequest, PushSender } from '../src/push/push-sender.ts';
+import type { HausServerHarness } from './haus-server-harness.ts';
 
-/**
- * Records every push instead of calling APNs. A token can be told to answer
- * with a specific outcome; everything else is delivered.
- */
 export class FakePushSender implements PushSender {
     readonly outcomes = new Map<string, PushOutcome>();
     readonly sent: PushRequest[] = [];
+    private readonly arrivals = new Set<() => void>();
 
-    close(): Promise<void> {
+    close() {
         return Promise.resolve();
     }
 
-    send(request: PushRequest): Promise<PushOutcome> {
+    send(request: PushRequest) {
         this.sent.push(request);
-        return Promise.resolve(this.outcomes.get(request.device.token) ?? { kind: 'delivered' });
+        for (const check of this.arrivals) {
+            check();
+        }
+        return Promise.resolve(
+            this.outcomes.get(request.device.token) ?? ({ kind: 'delivered' } satisfies PushOutcome)
+        );
     }
 
-    /** Pushes about one message, after its (async, post-commit) sends settle. */
-    async sentFor(messageId: string, expected: number): Promise<PushRequest[]> {
-        const deadline = Date.now() + 5000;
-        while (this.matching(messageId).length < expected && Date.now() < deadline) {
-            await Bun.sleep(20);
-        }
-        // Long enough for any extra, wrongly addressed push to land too.
-        await Bun.sleep(150);
+    sentFor(messageId: string, count: number) {
+        return new Promise<PushRequest[]>((resolve) => {
+            const check = () => {
+                const matching = this.matching(messageId);
+                if (matching.length >= count) {
+                    this.arrivals.delete(check);
+                    resolve(matching);
+                }
+            };
+            this.arrivals.add(check);
+            check();
+        });
+    }
+
+    async settledFor(harness: Pick<HausServerHarness, 'restart'>, messageId: string) {
+        await harness.restart();
         return this.matching(messageId);
     }
 

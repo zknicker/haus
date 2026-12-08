@@ -35,7 +35,6 @@ test('a mentioned-only answer narrows on confidence alone at 0.80', () => {
         kind: 'mentioned',
         confidence: 0.8,
     });
-    // Probability is recorded for diagnostics; it no longer gates.
     expect(
         decodeMentionScopeDecision(
             answer('mentioned', 0.9, { mentioned: 0.6, others: 0.3, unclear: 0.1 })

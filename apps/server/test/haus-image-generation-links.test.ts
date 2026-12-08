@@ -3,6 +3,7 @@ import { formatImageGenerationLink } from '@haus/api';
 import { imageGenerationUpdatedTopic } from '../src/realtime/topics.ts';
 import { readTargetAsAgent } from './agent-read-target.ts';
 import { imageGenerationFixture } from './image-generation-fixture.ts';
+import { captureTopic, settleRealtime } from './realtime-capture.ts';
 
 const fixture = imageGenerationFixture();
 const ghost = 'img_ghostghostghost1';
@@ -21,7 +22,6 @@ test('only visible generations link; the projection follows link order; updates 
     await fixture.settled(runner, secondId);
     const link = formatImageGenerationLink;
 
-    // The owner has not seen either generation, so a human link degrades to its label.
     const human = await owner.trpc.chat.send.mutate({
         chatId: channelId,
         content: `Look ${link(firstId)}`,
@@ -32,14 +32,7 @@ test('only visible generations link; the projection follows link order; updates 
     expect(human.message.imageGenerations).toEqual([]);
 
     await readTargetAsAgent(harness, { agentId: orbitAgentId, serverId }, runner, '#art');
-    const events: Array<{ generationId: string; messageId: string }> = [];
-    const controller = new AbortController();
-    void (async () => {
-        for await (const delivery of imageGenerationUpdatedTopic.subscribe(controller.signal)) {
-            events.push(delivery.event);
-        }
-    })().catch(() => undefined);
-    await Bun.sleep(20);
+    const capture = captureTopic(imageGenerationUpdatedTopic);
 
     const content = `${link(secondId)} ${link(firstId)} ${link(secondId)} [Gone](image-generation://${ghost})`;
     const sent = await fixture.agentCall(runner, 'POST', '/api/agent/messages/send', {
@@ -61,22 +54,19 @@ test('only visible generations link; the projection follows link order; updates 
         { generation_id: firstId, ordinal: 1 },
     ]);
 
-    // A peer who reads the Message sees both generations, in link order.
     const read = await peer.trpc.chat.message.query({ chatId: channelId, messageId, serverId });
     expect(read.message?.imageGenerations.map(({ id }) => id)).toEqual([secondId, firstId]);
     expect(read.message?.imageGenerations[0]?.result.state).toBe('ready');
 
-    // The link fired one event per generation for that Message.
-    await Bun.sleep(50);
-    controller.abort();
+    await settleRealtime();
+    capture.stop();
     expect(
-        events
+        capture.events
             .filter((event) => event.messageId === messageId)
             .map((event) => event.generationId)
             .sort()
     ).toEqual([firstId, secondId].sort());
 
-    // A retry replays the stored content instead of conflicting.
     const replay = await fixture.agentCall(runner, 'POST', '/api/agent/messages/send', {
         content,
         nonce: 'agent-links',
@@ -85,7 +75,6 @@ test('only visible generations link; the projection follows link order; updates 
     expect(replay.status).toBe(200);
     expect(replay.body.message.id).toBe(messageId);
 
-    // Now that a readable Message links it, a human can link it too.
     const relinked = await owner.trpc.chat.send.mutate({
         chatId: channelId,
         content: `Again ${link(firstId)}`,
@@ -117,12 +106,10 @@ test('claim Messages record image links for Agent and human authors, and replay'
         where server_id = ${serverId} and message_id = ${agentMessageId}
     `) as { generation_id: string }[];
     expect(agentRows).toEqual([{ generation_id: generationId }]);
-    // The unseen link degraded to its label, and a retry replays instead of conflicting.
     const replay = await fixture.agentCall(runner, 'POST', '/api/agent/claims/create', agentClaim);
     expect(replay.status).toBe(200);
     expect(JSON.stringify(replay.body)).not.toContain(ghost);
 
-    // The Owner can read the Message above, so a human claim may now link the generation too.
     const humanInput = {
         chatId: channelId,
         content: `Polish ${link}`,

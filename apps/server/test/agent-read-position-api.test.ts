@@ -62,7 +62,6 @@ test('an Agent send into its Captain chat leaves the human message it never saw 
         unread: 'true',
     });
     expect(unread.body.messages?.map((message) => message.id)).toEqual([human.id, sent.id]);
-    // `last_read` is the position before this read moved it (Raft parity).
     expect(unread.body).toMatchObject({
         last_read: { after: human.sequence - 1, unread_after: human.sequence - 1 },
         read_through_seq: sent.sequence,

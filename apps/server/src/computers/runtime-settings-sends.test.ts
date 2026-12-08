@@ -32,9 +32,8 @@ test('an attach read that started before a change never reaches the Computer aft
     const queue = new RuntimeSettingsSends(sends);
     const staleRead = Promise.withResolvers<ServerRuntimeSettingsCommand>();
     const attach = queue.attached('server-1', 'computer-1', () => staleRead.promise);
-    // The Owner turns it off while the attach read is still in flight.
     const change = queue.changed('server-1', () => Promise.resolve(off));
-    await Bun.sleep(5);
+    await new Promise((resolve) => setImmediate(resolve));
     staleRead.resolve(on);
     await Promise.all([attach, change]);
     expect(sent).toEqual(['computer-1:true', 'server-1:false']);

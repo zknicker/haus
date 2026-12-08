@@ -29,7 +29,6 @@ test('keeps work on the request, including mixed and look-alike nouns', () => {
         'Tiny asked for release notes for v0.4',
         "I'm inspecting chart data",
         'Zach wants a reminder to check the Amazon ad budget',
-        // Only the leading sentence is judged, so later housekeeping never hides the work.
         'Parsing the date strings first. Then I will update the task status.',
         'Drafting a firm reply to the supplier about the late shipment',
         'Writing the reply for Maya to send the supplier',

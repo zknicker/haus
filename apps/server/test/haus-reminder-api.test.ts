@@ -6,6 +6,7 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
 import { collectStream } from './realtime-stream.ts';
+import { whileServerRowIsHeld } from './server-row-lock.ts';
 
 let admin: HausClient;
 let agentId: string;
@@ -89,8 +90,6 @@ describe('reminder operator API', () => {
                 event.type === 'reminder.updated' && event.reminderId === reminder.reminder.id
         );
         expect(reminderEvents.map((event) => event.action)).toEqual(['scheduled', 'fired']);
-        // Neither scheduling nor firing writes a Chat message any more, so no
-        // `message.created` rides alongside a `reminder.updated`.
         expect(published.filter((event) => event.type === 'message.created')).toEqual([]);
         await expect(member.trpc.reminder.list.query({ serverId })).rejects.toThrow(
             /Owner or Admin/i
@@ -169,20 +168,20 @@ describe('reminder operator API', () => {
         let removal: Promise<unknown> = Promise.resolve();
         let cancellation: Promise<unknown> = Promise.resolve();
 
-        await whileServerRowIsHeld(async () => {
+        await whileServerRowIsHeld(harness.sql, serverId, async (queued) => {
             removal = owner.trpc.member.remove.mutate({
                 confirmation: 'reminder-api-server',
                 serverId,
                 userId: departingUser.id,
             });
-            await Bun.sleep(120);
+            await queued(1);
             cancellation = departingAdmin.trpc.reminder.cancel.mutate({
                 commandId: 'operator-removal-race-cancel',
                 expectedVersion: reminder.reminder.version,
                 reminderId: reminder.reminder.id,
                 serverId,
             });
-            await Bun.sleep(120);
+            await queued(2);
         });
 
         await expect(removal).resolves.toMatchObject({ userId: departingUser.id });
@@ -270,21 +269,4 @@ async function addHuman(subject: string, role: 'admin' | 'member') {
         values (${`mem_${subject}`}, ${serverId}, ${user.id}, ${role})
     `;
     return client;
-}
-
-async function whileServerRowIsHeld(run: () => Promise<void>) {
-    const holding = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
-    const held = harness.sql.begin(async (tx: typeof harness.sql) => {
-        await tx`select id from servers where id = ${serverId} for update`;
-        holding.resolve();
-        await release.promise;
-    });
-    await holding.promise;
-    try {
-        await run();
-    } finally {
-        release.resolve();
-        await held;
-    }
 }

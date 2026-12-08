@@ -4,9 +4,6 @@ import { createFakeGithub, type FakeGithub, fakeGithubClient } from './github-fa
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-// One Server with a signed-in GitHub connection over a faked GitHub, plus an
-// Agent that holds the connection grant and can own `github` Triggers.
-
 export interface GithubFixture {
     agentId: string;
     anchorMessageId: string;
@@ -77,7 +74,6 @@ export async function startGithubFixture(name: string): Promise<GithubFixture> {
     };
 }
 
-/** A connected GitHub connection whose stored user token pair is `access`/`refresh`. */
 export async function insertGithubConnection(
     harness: HausServerHarness,
     serverId: string,
@@ -108,7 +104,6 @@ export async function insertGithubConnection(
     return connectionId;
 }
 
-/** Inserts an armed `github` Trigger owned by the fixture Agent. */
 export async function insertGithubTrigger(
     fixture: GithubFixture,
     input: { id: string; installationRowId: string; repositoryIds?: number[] }

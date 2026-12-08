@@ -62,7 +62,7 @@ function mcpClientError(message: string, fields: { code?: number; statusCode?: n
     );
 }
 
-const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 test('a per-call timeout cancels only that call and keeps the shared client', async () => {
     const sibling = Promise.withResolvers<unknown>();

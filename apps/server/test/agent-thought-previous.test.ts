@@ -15,6 +15,7 @@ import {
 } from './agent-thought-harness.ts';
 import { post, wakeOn } from './chat-engagement-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
 let cluster: TestDatabase;
 let connection: HausConnection;
@@ -48,7 +49,6 @@ test('sends the run’s shown lines in the Chat, only once one has shown', async
         undefined,
         ['Checking the deploy'],
         ['Checking the deploy', 'Pulling the deploy log'],
-        // A skipped thought showed nothing, so the shown lines stay.
         lines,
         lines,
     ]);
@@ -67,11 +67,8 @@ test('starts over for a message steered into the run, and keeps runs apart', asy
         composed: true,
     });
     await ingest(thoughts, first.seed, phrase(first.seed.agentId, first.runner.runId));
-    // Well inside the gap after that line, which only binds the first request.
     clock += 5000;
 
-    // The run starts engaging a DM too. That message is the run's newest request, so
-    // both Chats start over: one phrase, no earlier lines, and a fresh cadence.
     const dm = await post(
         connection.db,
         first.seed,
@@ -98,7 +95,6 @@ test('starts over for a message steered into the run, and keeps runs apart', asy
         ].sort((a, b) => a.chatId.localeCompare(b.chatId))
     );
 
-    // Another run on the same Server starts with nothing to avoid.
     clock += pastThoughtGap;
     const other = await wakeOn(connection.db);
     await attestAgentEvents(connection.db, other.runner as never, [other.wakeMessage], {
@@ -125,13 +121,11 @@ test('keeps lines per request and forgets them after a long quiet stretch', () =
     ]);
     expect(lines.read({ ...scope, chatId: 'cht_b' })).toEqual([]);
     expect(lines.read({ ...scope, runId: 'run_b' })).toEqual([]);
-    // A message steered into the running turn starts over.
     expect(lines.read({ ...scope, requestId: 'msg_b' })).toEqual([]);
     clock += thoughtPreviousLineTtlMs;
     expect(lines.read(scope)).toEqual([]);
 });
 
-/** Ingests one frame and returns each announced thought's Chat and text. */
 async function ingest(
     thoughts: ReturnType<typeof createAgentThoughts>,
     seed: { computerId: string; serverId: string },
@@ -151,7 +145,7 @@ async function ingest(
         background
     );
     await Promise.all(background.tasks);
-    await Bun.sleep(0);
+    await settleRealtime();
     listening.abort();
     await listener;
     return heard;

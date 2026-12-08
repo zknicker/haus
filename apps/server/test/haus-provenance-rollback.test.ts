@@ -58,7 +58,6 @@ test.each([
 ])('old reminder writer snapshots %s', async (repeat) => {
     await harness.sql`UPDATE reminders SET repeat = ${repeat} WHERE id = 'rem_rollback'`;
     const id = await message(`reminder-${repeat}`);
-    // Exact column set used by Server v1.13.0, before provenance snapshots.
     await harness.sql`INSERT INTO message_causes
         (attribution, kind, message_id, reminder_fire_id, reminder_id, server_id)
         VALUES ('inferred', 'reminder_fire', ${id}, 'rmf_rollback', 'rem_rollback', ${serverId})`;

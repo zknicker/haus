@@ -61,7 +61,6 @@ test('each conversation that reaches the Agent with someone else unread is one r
     expect(inbox.items.map(({ kind, target, unread }) => ({ kind, target, unread }))).toEqual([
         { kind: 'captain', target: `captain:@${seed.agentHandle}`, unread: 1 },
         { kind: 'task', target: task.target, unread: 1 },
-        // The Agent's own message is not unread.
         { kind: 'channel', target: '#product', unread: 1 },
     ]);
     expect(inbox.items[0]).toMatchObject({
@@ -128,7 +127,6 @@ test('a channel outside the home counts only what reached the Agent', async () =
         expect.objectContaining({ mentions: 1, target: '#elsewhere', unread: 1 }),
     ]);
     expect(inbox.totals).toEqual({ conversations: 1, mentions: 1 });
-    // The unheard backlog is never counted, not merely hidden.
     const rows = (await db.execute(conversationsSql(readerRunner(seed)))) as Array<{
         outside: boolean;
         unread: number;
@@ -152,7 +150,6 @@ test('the mentions view keeps only mentioned rows while totals cover every row',
         view: 'mentions',
     });
 
-    // A mention at or below the read position no longer counts.
     expect(inbox.items).toEqual([expect.objectContaining({ mentions: 1, target: '#product' })]);
     expect(inbox.totals).toEqual({ conversations: 2, mentions: 1 });
     expect(inbox.view).toBe('mentions');

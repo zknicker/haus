@@ -128,8 +128,6 @@ test('a hold shows the latest three and does not walk back through the ones it o
     expect(shownIds(held)).toEqual(posted.slice(2));
     expect(await sendDraft(runner, seed.channelId)).toMatchObject({ kind: 'send' });
 
-    // The omitted two are never marked visible and stay ahead of the seen
-    // boundary, so ordinary delivery still brings them.
     const visible = await db
         .select({ messageId: agentInboxExactVisibilityTable.messageId })
         .from(agentInboxExactVisibilityTable)

@@ -252,7 +252,6 @@ test('shows an Agent-created trigger and arms or disables it from the App', asyn
     expect(disabled.trigger).not.toHaveProperty('secret');
     await expect(fire(triggerId, created.body.secret)).resolves.toBe(409);
 
-    // Setting the status it already has is a no-op, so the version does not churn.
     const again = await admin.trpc.trigger.setStatus.mutate({
         serverId,
         status: 'disabled',
@@ -483,7 +482,6 @@ test('refuses a kind Haus does not have, on both authoring paths', async () => {
     expect(refused).toMatchObject({ body: { code: 'INVALID_ARG' }, status: 400 });
 });
 
-/** One trigger created the way a human does, anchored on its own DM receipt. */
 async function createOperatorTrigger(title: string, instruction?: string) {
     return await owner.trpc.trigger.create.mutate({
         agentId: sageAgentId,

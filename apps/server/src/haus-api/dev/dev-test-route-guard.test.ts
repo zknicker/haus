@@ -5,7 +5,7 @@ test('dev test routes need a development lifecycle, not just a localhost Host he
     expect(() => assertDevTestRouteAllowed('localhost:3000', false)).toThrow(
         'available only in development'
     );
-    expect(() => assertDevTestRouteAllowed('localhost:3000', true)).not.toThrow();
+    expect(assertDevTestRouteAllowed('localhost:3000', true)).toBeUndefined();
     expect(() => assertDevTestRouteAllowed('haus.example.com', true)).toThrow(
         'only from localhost'
     );

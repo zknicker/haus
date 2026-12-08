@@ -4,7 +4,6 @@ import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-// Manual lookup recovery over HTTP: alias get, miss guidance, ranked and empty search.
 let harness: HausServerHarness;
 let owner: HausClient;
 let agentId: string;
@@ -90,7 +89,6 @@ test('Manual resolves what an Agent typed and answers misses with the closest to
         select operation, topic_id, query from manual_lookup_audit
         where run_id = 'manual_recovery' order by created_at asc
     `) as Record<string, unknown>[];
-    // Misses are recorded as typed, so miss review can replay them.
     const lookups = ['Home Computer', 'reminder-schedule-repeat', 'worktree', 'zzqx'];
     expect(rows.map((row) => row.topic_id ?? row.query)).toEqual(lookups);
 });

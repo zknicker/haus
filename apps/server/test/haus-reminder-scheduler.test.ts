@@ -226,7 +226,6 @@ describe('reminder scheduler lifecycle', () => {
             scriptOutput: 'changed',
             scriptTimedOut: false,
         });
-        // Script output rides the wake envelope; it is never a Chat message.
         expect(
             (await connection.db.select().from(chatMessagesTable)).map((message) => message.id)
         ).toEqual(['msg_scheduler_anchor']);
@@ -327,8 +326,6 @@ describe('reminder scheduler lifecycle', () => {
         if (!start) {
             throw new Error('Ordinary reminder did not start the Agent.');
         }
-        // The fire rides the concrete lane, so its envelope is the prompt the
-        // Agent wakes with rather than a notice it has to pull.
         expect(start.inboxDelivery).toBe('concrete');
         const [item] = start.inbox ?? [];
         const fireId = item?.id ?? '';
@@ -348,8 +345,6 @@ describe('reminder scheduler lifecycle', () => {
         );
 
         await delivery.onAck({ agentId: start.agentId, runId: start.runId });
-        // Acceptance is the serve: the run already carries the envelope, so a
-        // pull has nothing left to hand over.
         const pulled = await pullAgentEvents(connection.db, {
             agentId: start.agentId,
             capabilities: [],

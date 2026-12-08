@@ -2,10 +2,6 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { callMcpTool } from './tool-catalog.ts';
 
-/**
- * A 2026-07-28 MCP server shaped like GitHub's: `owner` carries `x-mcp-header`, and a
- * `tools/call` without the matching `Mcp-Param-owner` header fails with JSON-RPC -32020.
- */
 const requests = { calls: [] as (string | null)[], lists: 0 };
 let server: ReturnType<typeof Bun.serve>;
 

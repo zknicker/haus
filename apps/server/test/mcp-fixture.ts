@@ -1,8 +1,9 @@
-export function createMcpFixture(input: { delayMs?: number; toolName: string }) {
+export function createMcpFixture(input: { hangs?: boolean; toolName: string }) {
+    const hung = Promise.withResolvers<void>();
     return Bun.serve({
         fetch: async (request) => {
-            if (input.delayMs) {
-                await Bun.sleep(input.delayMs);
+            if (input.hangs) {
+                await hung.promise;
             }
             if (request.method !== 'POST') {
                 return new Response(null, { status: 405 });

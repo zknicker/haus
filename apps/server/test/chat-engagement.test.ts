@@ -46,10 +46,9 @@ afterAll(async () => {
     await cluster?.stop();
 });
 
-/** Lets the in-process feed deliver what was just published. */
 async function drained() {
     await Promise.all(settleWork);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setImmediate(resolve));
 }
 
 function eventsFor(runId: string) {
@@ -82,7 +81,6 @@ test('a composed receipt starts engagement, and a resend reproduces it without a
     });
     expect(first).toMatchObject([{ agentId: seed.agentId, runId: runner.runId }]);
 
-    // The Computer resends the start frame and re-posts the same receipt.
     await compose(runner, [wakeMessage]);
     expect(eventsFor(runner.runId)).toHaveLength(1);
     expect(
@@ -99,7 +97,6 @@ test('a sole-addressed cold wake drains its message and engages at turn start', 
         'Can you check the deploy?',
         'sole'
     );
-    // Drainable on any start, so a cold session composes it and posts the receipt.
     expect(start?.drainItemIds).toEqual([wakeMessage.id]);
 
     await compose(runner, [wakeMessage]);
@@ -137,7 +134,6 @@ async function engagedChats(seed: { channelId: string; captainChatId: string; se
     return engaged;
 }
 
-/** Engages the run in the channel it woke on and in the DM it then pulled. */
 async function engageChannelAndDm() {
     const woken = await wakeOn(connection.db);
     await compose(woken.runner, [woken.wakeMessage]);
@@ -239,7 +235,6 @@ test('settlement ends every engaged Chat, as settled or interrupted', async () =
         reason: 'interrupted',
         type: 'ended',
     });
-    // A late start for a settled run is dropped.
     await announceRunEngagements(connection.db, stopped.runner);
     await drained();
     expect(eventsFor(stopped.runner.runId).at(-1)?.type).toBe('ended');
@@ -253,7 +248,6 @@ test('a message that wants no reply still engages while the run has read it', as
 
 test('Agent-authored messages and messages older than the last send never engage', async () => {
     const { runner, seed, wakeMessage } = await wakeOn(connection.db);
-    // The Agent already answered after the wake message was written.
     await agentPost(connection.db, seed, seed.channelId);
     await compose(runner, [wakeMessage]);
     expect(eventsFor(runner.runId)).toEqual([]);

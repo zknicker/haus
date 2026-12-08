@@ -11,7 +11,6 @@ interface Received {
     headers: http2.IncomingHttpHeaders;
 }
 
-/** Answers per device token, like APNs would. */
 const answers = new Map<string, { reason?: string; status: number }>();
 const received: Received[] = [];
 let server: http2.Http2Server;
@@ -127,7 +126,6 @@ test('a gone token is device-gone; throttling and refusals are only reported', a
         reason: 'InternalServerError',
         status: 500,
     });
-    // One attempt per push: no retry storm.
     expect(received.length).toBe(before + 1);
 });
 

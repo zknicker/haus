@@ -95,7 +95,7 @@ test('Computer login grants approve without Server membership and exchange once'
         const started = await beginLogin(harness);
         expect(started.userCode).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/u);
         expect(started.deviceCode).toHaveLength(43);
-        expect(started.pollingIntervalMs).toBeGreaterThan(0);
+        expect(started.pollingIntervalMs).toBe(1000);
         expect(new URL(started.verificationUrl)).toMatchObject({
             host: new URL(harness.appOrigin).host,
             pathname: '/computer/login',
@@ -162,7 +162,7 @@ test('Computer login grants approve without Server membership and exchange once'
         client.close();
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer login exchange serializes concurrent polling to one session', async () => {
     const harness = await startHausServerHarness();
@@ -181,14 +181,13 @@ test('Computer login exchange serializes concurrent polling to one session', asy
         ]);
         expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
         const terminal = responses.find((response) => response.status === 409);
-        expect(terminal).toBeDefined();
         expect(await terminal?.json()).toMatchObject({ code: 'computer_login_consumed' });
         expect((await harness.sql`SELECT id FROM computer_login_sessions`).length).toBe(1);
     } finally {
         client.close();
         await harness.close();
     }
-}, 60_000);
+});
 
 test('setup login stays finishing until the Computer acknowledges durable attachment storage', async () => {
     const harness = await startHausServerHarness();
@@ -218,7 +217,7 @@ test('setup login stays finishing until the Computer acknowledges durable attach
         client.close();
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer login reports malformed, denied, and expired terminal states', async () => {
     const harness = await startHausServerHarness();
@@ -265,7 +264,7 @@ test('Computer login reports malformed, denied, and expired terminal states', as
         client.close();
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer login rotates access and refresh credentials atomically', async () => {
     const harness = await startHausServerHarness();
@@ -301,7 +300,7 @@ test('Computer login rotates access and refresh credentials atomically', async (
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer login refresh-token reuse revokes the whole family', async () => {
     const harness = await startHausServerHarness();
@@ -342,7 +341,7 @@ test('Computer login refresh-token reuse revokes the whole family', async () => 
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer management authority is inspectable but cannot access Agent execution', async () => {
     const harness = await startHausServerHarness();
@@ -369,7 +368,7 @@ test('Computer management authority is inspectable but cannot access Agent execu
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer logout revokes idempotently and rejects a late persistence acknowledgement', async () => {
     const harness = await startHausServerHarness();
@@ -399,4 +398,4 @@ test('Computer logout revokes idempotently and rejects a late persistence acknow
     } finally {
         await harness.close();
     }
-}, 60_000);
+});

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { computerBootstrapProtocolVersion, computerProtocolVersion } from '@haus/api';
 import { testSqlAgentHome } from './agent-home.ts';
+import { drainComputerFrames } from './computer-frame-drain.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
 let harness: HausServerHarness;
@@ -76,7 +77,8 @@ test('Computer reports are applied in socket order', async () => {
             type: 'report',
         })
     );
-    await waitForHausAgentStates([
+    await drainComputerFrames(socket);
+    expect(await readHausAgentStates()).toEqual([
         pendingHausAgentState(omittedAgentId),
         pendingHausAgentState(agentId),
     ]);
@@ -99,7 +101,8 @@ test('Computer reports are applied in socket order', async () => {
             type: 'haus-agent-report',
         })
     );
-    await waitForHausAgentStates([
+    await drainComputerFrames(socket);
+    expect(await readHausAgentStates()).toEqual([
         currentHausAgentState(omittedAgentId),
         currentHausAgentState(agentId),
     ]);
@@ -116,7 +119,8 @@ test('Computer reports are applied in socket order', async () => {
             type: 'haus-agent-report',
         })
     );
-    await waitForHausAgentStates([
+    await drainComputerFrames(socket);
+    expect(await readHausAgentStates()).toEqual([
         pendingHausAgentState(omittedAgentId),
         currentHausAgentState(agentId),
     ]);
@@ -189,17 +193,6 @@ async function readHausAgentStates(): Promise<StoredHausAgentState[]> {
         where id in (${agentId}, ${omittedAgentId})
         order by id
     `;
-}
-
-async function waitForHausAgentStates(expected: StoredHausAgentState[]): Promise<void> {
-    const deadline = Date.now() + 3000;
-    while (Date.now() < deadline) {
-        if (Bun.deepEquals(await readHausAgentStates(), expected)) {
-            return;
-        }
-        await Bun.sleep(20);
-    }
-    expect(await readHausAgentStates()).toEqual(expected);
 }
 
 function bootstrapFrame() {

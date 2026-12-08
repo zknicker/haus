@@ -22,10 +22,6 @@ import { deliverHumanMessage } from './human-message.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 import { RecordingRunner } from './recording-runner.ts';
 
-/**
- * `agent.serverTurns` interleaves every Agent's settled turns on one Server,
- * newest first, pages them by keyset, and keeps `agent.turns`' trigger gate.
- */
 let cluster: TestDatabase;
 let connection: HausConnection;
 
@@ -42,7 +38,6 @@ afterAll(async () => {
 test('interleaves Agents newest first and pages without gaps or repeats', async () => {
     const seed = await seedServer();
     const at = (minute: number) => new Date(Date.UTC(2026, 9, 7, 12, minute)).toISOString();
-    // Two turns share a start, so the run id must break the tie across a page edge.
     const planned = [
         { agentId: seed.ada, runId: 'run_server_a1', startedAt: at(1) },
         { agentId: seed.bo, runId: 'run_server_b1', startedAt: at(2) },
@@ -211,7 +206,6 @@ async function seedServer() {
     };
     const ada = await agent('Ada');
     const bo = await agent('Bo');
-    // A channel only its participants read, so a non-participant sees the trigger as private.
     await db.insert(chatsTable).values({
         id: captainChatId,
         kind: 'channel',
@@ -222,7 +216,6 @@ async function seedServer() {
     return { ada, bo, computerId, captainChatId, owner: { id: userId } as HausUser, serverId };
 }
 
-/** A member of `serverId`, or of no Server when it is null. */
 async function addUser(serverId: string | null): Promise<HausUser> {
     const userId = createOpaqueId('usr');
     await connection.db

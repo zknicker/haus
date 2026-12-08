@@ -2,7 +2,6 @@ import { beforeAll, expect, test } from 'bun:test';
 import { agentCreationFixture } from './agent-creation-fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 
-// No MessageRouter: the Server runs without a TypeSafe credential.
 const fixture = agentCreationFixture();
 let channelId: string;
 
@@ -28,8 +27,6 @@ test('without a TypeSafe credential a mention keeps ordinary delivery', async ()
         from agent_inbox
         where server_id = ${fixture.serverId} and dedupe_key = ${receipt.message.id}
     `) as Array<{ agentId: string; mentioned: boolean }>;
-    // Which rows exist is the point, not their order: sort both sides in JS so neither
-    // Postgres collation nor locale rules decide it.
     expect(rows.toSorted(byAgentId)).toEqual(
         [
             { agentId: fixture.orbitAgentId, mentioned: true },

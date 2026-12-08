@@ -26,7 +26,6 @@ afterAll(async () => {
     await cluster?.stop();
 });
 
-/** A human channel message the Chat head has advanced to, as a real send leaves it. */
 async function postToChannel(
     seed: Seed,
     delivery: ReturnType<typeof offlineDelivery>['delivery'],
@@ -48,7 +47,6 @@ async function postToChannel(
     return { chatId: seed.channelId, id, sequence };
 }
 
-/** Wakes the Agent on a channel message and accepts the run, as the Computer's ack does. */
 async function wakeOn(content: string) {
     const seed = await seedAgent(connection.db);
     const { delivery, runner: wire, wake } = offlineDelivery(connection.db, seed);
@@ -82,7 +80,6 @@ function reply(content: string) {
 test('a drained wake message is exact-visible before the turn settles', async () => {
     const { delivery, runner, seed, wakeMessage, wire } = await wakeOn('Can you check the deploy?');
 
-    // The receipt the Computer posts as it composes the warm drain.
     await expect(
         attestAgentEvents(connection.db, runner, [wakeMessage], { composed: true })
     ).resolves.toEqual({ accepted: [wakeMessage.id] });
@@ -102,7 +99,6 @@ test('a drained wake message is exact-visible before the turn settles', async ()
     expect(visibility).toEqual([{ seenAt: null, servedRunId: runner.runId }]);
     expect((await readDeliveryState(connection.db, seed.agentId))?.activeRunId).toBe(runner.runId);
 
-    // The row stays offered, so a resend still composes the same warm drain.
     await delivery.onRunnerReconnect();
     expect(wire.starts().at(-1)).toMatchObject({
         runId: runner.runId,
@@ -122,7 +118,6 @@ test("the freshness hold does not fire on a message the run's prompt carried", a
     );
     expect(answer.kind).toBe('send');
 
-    // The hold itself is intact: news the prompt did not carry still holds.
     const news = await postToChannel(seed, delivery, 'Actually, it is fixed.');
     const stale = await prepareAgentSend(
         connection.db,

@@ -217,7 +217,6 @@ export function agentCreationFixture(
         return row;
     }
 
-    /** An Agent on a Server this fixture's runner has no authority over. */
     async function seedOffsiteAgent(handle: string) {
         const offsiteComputerId = `cmp_${'b'.repeat(16)}`;
         const outsiderUserId = await readUserId('user_agent_creation_outsider');
@@ -270,7 +269,6 @@ export function agentCreationFixture(
         return created.agent.id;
     }
 
-    /** Seeded rather than created through the API, so it has no greeting. */
     async function seedCove() {
         const agentId = `agt_${'c'.repeat(16)}`;
         await harness.sql`

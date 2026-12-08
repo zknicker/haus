@@ -16,7 +16,6 @@ test('the App captures a device zone once and the human owns it afterwards', asy
     });
     expect(await viewerZone()).toBe('America/New_York');
 
-    // A later sign-in from another device fills only a blank.
     await owner.trpc.member.syncIdentity.mutate({
         name: 'Ada',
         serverId,
@@ -53,8 +52,6 @@ test('a timezone must be an IANA zone and only a member sets their own', async (
     });
 });
 
-// A sign-in sync that read a blank zone must not overwrite a zone the human
-// set while it ran: the fill checks for a blank in the same statement.
 test('a device-zone fill never overwrites a concurrently chosen zone', async () => {
     const { owner, ownerUserId, serverId } = fixture;
     for (let round = 0; round < 8; round += 1) {

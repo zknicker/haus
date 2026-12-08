@@ -39,7 +39,7 @@ test('a failed publish is logged with its topic and never throws to the writer',
         topic: 'test.failing',
     };
 
-    expect(() => publishRealtime([failing, null])).not.toThrow();
+    expect(publishRealtime([failing, null])).toBeUndefined();
     expect(logged).toHaveBeenCalledWith('[haus] realtime publish failed', {
         errorClass: 'TypeError',
         topic: 'test.failing',
@@ -50,7 +50,7 @@ test('announce logs a malformed post-commit event instead of failing the write',
     const logged = spyOn(console, 'error').mockImplementation(() => undefined);
     const topic = createTopic('test.announce', pingSchema);
 
-    expect(() => topic.announce({ chatId: 1 } as never)).not.toThrow();
+    expect(topic.announce({ chatId: 1 } as never)).toBeUndefined();
     expect(logged).toHaveBeenCalledWith(
         '[haus] realtime publish failed',
         expect.objectContaining({ topic: 'test.announce' })
@@ -73,7 +73,7 @@ test('an unexpected delivery error ends only its own stream, logged as internal'
 
     const failed = failing.next();
     const first = healthy.next();
-    await Bun.sleep(0);
+    await settle();
     topic.announce({ chatId: 'cht_one', serverId: 'srv_one' });
 
     const error = await failed.then(
@@ -90,7 +90,7 @@ test('an unexpected delivery error ends only its own stream, logged as internal'
     expect((await first).value).toEqual({ chatId: 'cht_one', serverId: 'srv_one' });
 
     const second = healthy.next();
-    await Bun.sleep(0);
+    await settle();
     topic.announce({ chatId: 'cht_two', serverId: 'srv_one' });
     expect((await second).value).toEqual({ chatId: 'cht_two', serverId: 'srv_one' });
     sibling.abort();
@@ -110,7 +110,7 @@ test('a stream skips other Servers and other readers, and ends coded on a refusa
     });
 
     const next = stream.next();
-    await Bun.sleep(0);
+    await settle();
     topic.announce({ chatId: 'cht_other_server', serverId: 'srv_two' });
     topic.announce(
         { chatId: 'cht_other_reader', serverId: 'srv_one' },
@@ -121,7 +121,7 @@ test('a stream skips other Servers and other readers, and ends coded on a refusa
 
     member = false;
     const refused = stream.next();
-    await Bun.sleep(0);
+    await settle();
     topic.announce({ chatId: 'cht_after', serverId: 'srv_one' });
     const error = await refused.then(
         () => null,
@@ -130,3 +130,7 @@ test('a stream skips other Servers and other readers, and ends coded on a refusa
     expect(error).toBeInstanceOf(RealtimeRefusalError);
     expect((error as RealtimeRefusalError).refusal).toBe('membership_lost');
 });
+
+function settle() {
+    return new Promise((resolve) => setImmediate(resolve));
+}

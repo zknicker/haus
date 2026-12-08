@@ -54,7 +54,6 @@ describe('fact copy', () => {
             if (entry.kind !== 'fact') {
                 throw new Error('Expected a fact entry.');
             }
-            // Counted values are always strong runs; a fallback has none.
             expect(entry.line.some((run) => run.strong)).toBe(false);
             expect(factCopy[fact].empty).toContainEqual(entry.line);
         }

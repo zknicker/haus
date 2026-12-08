@@ -51,7 +51,6 @@ test('an Agent creates a teammate with a signature emoji, or null without one', 
     expect(plain.status).toBe(200);
     expect(await readSignatureEmoji(plain.body.agent?.agentId ?? '')).toBeNull();
 
-    // A replay with a different emoji asks for a different Agent under a spent nonce.
     const conflict = await fixture.postCreate(
         runner,
         fixture.createBody({ displayName: 'Fox', nonce: 'emoji-fox', signatureEmoji: '🐺' })

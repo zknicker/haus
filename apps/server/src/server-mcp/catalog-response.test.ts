@@ -48,7 +48,6 @@ test('a stopword-only query lists every tool', () => {
     expect(search.tools).toHaveLength(6);
 });
 
-/** The connection is named after its account, so "GitHub" lives only in its service labels. */
 function serviceTools() {
     const github = connectionSearchText({
         name: 'Acme',

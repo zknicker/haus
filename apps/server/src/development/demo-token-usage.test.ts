@@ -20,10 +20,12 @@ describe('demoTokenUsage', () => {
     });
 
     it('follows the usage contract: input includes cached input, total is input plus output', () => {
-        for (const row of rows) {
-            expect(row.cacheReadTokens + row.cacheWriteTokens).toBeLessThanOrEqual(row.inputTokens);
-            expect(row.totalTokens).toBe(row.inputTokens + row.outputTokens);
-            expect(row.turnCount).toBeGreaterThan(0);
-        }
+        const broken = rows.filter(
+            (row) =>
+                row.cacheReadTokens + row.cacheWriteTokens > row.inputTokens ||
+                row.totalTokens !== row.inputTokens + row.outputTokens ||
+                row.turnCount < 1
+        );
+        expect(broken).toEqual([]);
     });
 });

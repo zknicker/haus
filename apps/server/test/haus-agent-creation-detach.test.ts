@@ -30,7 +30,6 @@ test('deleting a legacy creation announcement detaches its link and preserves th
     const [historical] = await fixture.harness.sql`
         select id from chat_messages where server_id = ${fixture.serverId} and nonce = 'legacy-announcement'
     `;
-    // Arrange an existing production announcement from before creation was separated.
     await fixture.harness.sql`
         update chat_messages set body_kind = 'agent-created' where id = ${historical.id}
     `;
@@ -47,7 +46,7 @@ test('deleting a legacy creation announcement detaches its link and preserves th
         agent: { agentId, handle: 'tether' },
     });
     const before = await fixture.readAgentRow(agentId);
-    expect(before?.creation_message_id).toBeTruthy();
+    expect(before?.creation_message_id).toBe(historical.id);
 
     const children = (await fixture.harness.sql`
         select id from chats
@@ -64,7 +63,6 @@ test('deleting a legacy creation announcement detaches its link and preserves th
         fixture.owner.trpc.dev.cleanupEvalChats.mutate({ chatIds, serverId: fixture.serverId })
     ).resolves.toMatchObject({ count: chatIds.length });
 
-    // The Agent outlives the Message that announced it: only the link is cleared.
     const [row] = (await fixture.harness.sql`
         select creation_message_id, server_id from agents where id = ${agentId}
     `) as { creation_message_id: string | null; server_id: string }[];

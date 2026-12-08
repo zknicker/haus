@@ -75,7 +75,7 @@ test('a retryable error is temporarily unavailable without a warning', async () 
     const { calls, result } = await lookup(upstreamError('TEMPORARILY_UNAVAILABLE', true, 5));
     expect(result).toEqual({ ...identity, status: 'temporarilyUnavailable', retryAfterSeconds: 5 });
     expect(calls).toHaveLength(1);
-    expect(warn).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(0);
 });
 
 test('retry waits are clamped to the contract bounds', async () => {

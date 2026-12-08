@@ -77,12 +77,10 @@ test('a Server holding real Tasks purges completely', async () => {
         confirmation: server.slug,
         serverId,
     });
-    let status = await owner.trpc.server.deletionStatus.query({ deletionId });
-    for (let attempt = 0; attempt < 200 && status.status === 'pending'; attempt += 1) {
-        await Bun.sleep(10);
-        status = await owner.trpc.server.deletionStatus.query({ deletionId });
-    }
-    expect(status.status).toBe('completed');
+    await harness.restart();
+    expect(
+        await harness.sql`select status from server_deletions where id = ${deletionId}`
+    ).toEqual([{ status: 'completed' }]);
     expect(await counts()).toEqual([
         {
             follows: 0,

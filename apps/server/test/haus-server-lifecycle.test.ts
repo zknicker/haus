@@ -14,8 +14,6 @@ let attachmentRoot: string;
 beforeAll(async () => {
     cluster = await startMigratedDatabase();
     attachmentRoot = await mkdtemp(join(tmpdir(), 'haus-lifecycle-attachments-'));
-    // One connection, so the observer's own pool cannot be mistaken for the
-    // application's backends.
     observer = new SQL({ max: 1, url: cluster.databaseUrl });
 });
 
@@ -86,19 +84,13 @@ test('closes PostgreSQL when the Server cannot bind its port', async () => {
     }
 });
 
-const idleTimeoutMs = 5000;
-const idlePollMs = 50;
-
 async function waitForIdleBackends() {
-    const deadline = Date.now() + idleTimeoutMs;
-    let backends = await countOtherBackends();
-
-    while (backends > 0 && Date.now() < deadline) {
-        await Bun.sleep(idlePollMs);
-        backends = await countOtherBackends();
+    for (;;) {
+        const backends = await countOtherBackends();
+        if (backends === 0) {
+            return backends;
+        }
     }
-
-    return backends;
 }
 
 async function countOtherBackends() {

@@ -9,6 +9,7 @@ import { createAgentThoughts } from '../src/server-agents/agent-thought.ts';
 import { collectBackground, fakeSummarizer, phrase, reasoning } from './agent-thought-harness.ts';
 import { agentPost, post, wakeOn } from './chat-engagement-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
 let cluster: TestDatabase;
 let connection: HausConnection;
@@ -51,7 +52,6 @@ test('uses the newest engaged message across Chats, and drops a Chat once answer
         'Also, is staging up?',
     ]);
 
-    // The run's `--done` in the DM ends that engagement; the channel request remains.
     await agentPost(connection.db, seed, seed.captainChatId, seed.agentId, {
         completesReply: true,
         runId: runner.runId,
@@ -84,7 +84,6 @@ test('filters a restatement by the requester’s display name, with or without a
     expect(await ingest(seed, null, restated)).toEqual(["I'm reading the rollout log first"]);
 });
 
-/** Ingests one frame with a fresh summarizer and returns the request each summary saw. */
 async function requestsFor(
     seed: { computerId: string; serverId: string },
     frame: AgentThoughtFrame
@@ -105,7 +104,6 @@ async function requestsFor(
     return summarizer.seen.map((source) => source.request);
 }
 
-/** Ingests one frame and returns the texts announced for it. */
 async function ingest(
     seed: { computerId: string; serverId: string },
     summarizer: ReturnType<typeof fakeSummarizer>['summarizer'] | null,
@@ -125,7 +123,7 @@ async function ingest(
         background
     );
     await Promise.all(background.tasks);
-    await Bun.sleep(0);
+    await settleRealtime();
     listening.abort();
     await listener;
     return heard;

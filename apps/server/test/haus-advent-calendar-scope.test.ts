@@ -5,8 +5,6 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { createTestProject } from './project.fixture.ts';
 
-/** The calendar counts only Chats the member can read, and nothing under a deleted one. */
-
 let harness: HausServerHarness;
 let carol: HausClient;
 let serverId: string;
@@ -70,8 +68,6 @@ beforeAll(async () => {
     });
     await backdate(sent.message.id, '2025-04-01T15:00:00Z');
 
-    // Alice mentions Carol once where Carol can read it, and once in a DM
-    // between Alice and Bob that Carol cannot.
     const [one, two] = [aliceId, bobId].sort();
     await harness.sql`
         insert into chats (

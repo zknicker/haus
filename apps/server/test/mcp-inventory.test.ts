@@ -7,6 +7,7 @@ import {
     projectMcpConnectionGrantsTable,
     serversTable,
 } from '../src/postgres/schema.ts';
+import { mcpUpdatedTopic } from '../src/realtime/topics.ts';
 import { emptySecret } from '../src/server-mcp/connection-secret.ts';
 import { McpRuntime } from '../src/server-mcp/runtime.ts';
 import { modelToolName } from '../src/server-mcp/tool-catalog.ts';
@@ -14,6 +15,7 @@ import { makeServerRuntime } from '../src/server-runtime.ts';
 import { testAgentHome } from './agent-home.ts';
 import { startControlledToolMcp } from './controlled-tool-mcp.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { captureTopic } from './realtime-capture.ts';
 
 const effectRuntime = makeServerRuntime();
 const serverId = 'srv_inventory';
@@ -22,6 +24,7 @@ let cluster: TestDatabase;
 let connection: HausConnection;
 const runtimes: McpRuntime[] = [];
 const upstreams: ReturnType<typeof startControlledToolMcp>[] = [];
+const updates = captureTopic(mcpUpdatedTopic);
 
 beforeAll(async () => {
     cluster = await startMigratedDatabase();
@@ -41,6 +44,7 @@ beforeAll(async () => {
 afterAll(async () => {
     await Promise.all(runtimes.map((runtime) => runtime.close()));
     await Promise.all(upstreams.map((upstream) => upstream.stop()));
+    updates.stop();
     await effectRuntime.dispose();
     await connection?.close();
     await cluster?.stop();
@@ -49,10 +53,11 @@ afterAll(async () => {
 test('notifications add, remove, and clear tools without Agent activity or grants', async () => {
     const { runtime, upstream, id } = await setup(true);
     await runtime.start();
-    await until(async () => upstream.subscribed() && (await names(id)).join() === 'echo');
+    await upstream.subscribed();
+    await toolsBecome(id, ['echo']);
     upstream.replace(['actions_run']);
     upstream.notify();
-    await until(async () => (await names(id)).join() === 'actions_run');
+    await toolsBecome(id, ['actions_run']);
     await grant(id);
     const before = upstream.lists();
     expect((await runtime.listAgentTools(serverId, agentId)).map((tool) => tool.name)).toEqual([
@@ -64,7 +69,7 @@ test('notifications add, remove, and clear tools without Agent activity or grant
     ).resolves.toMatchObject({ content: [{ text: 'ok', type: 'text' }] });
     upstream.replace([]);
     upstream.notify();
-    await until(async () => (await names(id)).length === 0);
+    await toolsBecome(id, []);
     expect(await runtime.listAgentTools(serverId, agentId)).toEqual([]);
     await runtime.close();
 });
@@ -72,29 +77,29 @@ test('notifications add, remove, and clear tools without Agent activity or grant
 test('legacy list-changed notifications also refresh without Agent activity', async () => {
     const { runtime, upstream, id } = await setup(false, undefined, true);
     await runtime.start();
-    await until(async () => upstream.subscribed());
+    await upstream.subscribed();
     upstream.replace(['legacy_added']);
     upstream.notify();
-    await until(async () => (await names(id)).join() === 'legacy_added');
+    await toolsBecome(id, ['legacy_added']);
     await runtime.close();
 });
 
 test('renews an ended notification stream and discovers changes missed while offline', async () => {
     const { runtime, upstream, id } = await setup(true);
     await runtime.start();
-    await until(async () => upstream.subscribed());
+    await upstream.subscribed();
     upstream.endStreams();
     upstream.replace(['missed_tool']);
-    await until(async () => (await names(id)).join() === 'missed_tool', 8000);
-    expect(upstream.subscribed()).toBe(true);
+    await toolsBecome(id, ['missed_tool']);
+    await upstream.subscribed();
     await runtime.close();
-}, 10_000);
+});
 
 test('background reconciliation updates legacy servers; failures retain the last inventory', async () => {
     const { runtime, upstream, id } = await setup(false, 100);
     await runtime.start();
     upstream.replace(['new_tool']);
-    await until(async () => (await names(id)).join() === 'new_tool');
+    await toolsBecome(id, ['new_tool']);
     upstream.fail(true);
     await expect(runtime.inventory.refresh(id)).rejects.toMatchObject({ code: 'MCP_UNAVAILABLE' });
     expect(await names(id)).toEqual(['new_tool']);
@@ -109,7 +114,7 @@ test('revocation during discovery prevents dispatch, and denial names the connec
     const result = runtime
         .invoke({ agentId, serverId, args: {}, toolName: modelToolName(id, 'echo') })
         .catch((cause) => cause);
-    await until(async () => upstream.lists() > 0);
+    await upstream.listed();
     await connection.db
         .delete(projectMcpConnectionGrantsTable)
         .where(eq(projectMcpConnectionGrantsTable.connectionId, id));
@@ -155,13 +160,8 @@ async function names(id: string): Promise<string[]> {
         .where(eq(mcpConnectionsTable.id, id));
     return row?.tools ?? [];
 }
-async function until(condition: () => Promise<boolean>, timeoutMs = 3000) {
-    const deadline = Date.now() + timeoutMs;
-    while (Date.now() < deadline) {
-        if (await condition()) {
-            return;
-        }
-        await Bun.sleep(10);
+async function toolsBecome(id: string, expected: string[]) {
+    while (JSON.stringify(await names(id)) !== JSON.stringify(expected)) {
+        await updates.next((event) => event.serverId === serverId);
     }
-    throw new Error('The MCP inventory did not converge.');
 }

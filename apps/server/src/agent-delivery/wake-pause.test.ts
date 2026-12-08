@@ -53,7 +53,6 @@ describe('wake pause', () => {
             sameFailureStreak: 3,
         });
         expect(delayOf(state, at)).toBe(hourMs);
-        // The sweep and dispatch hold automatic work for the whole hour.
         expect(isBackedOff(state, plus(at, hourMs - 1).getTime())).toBe(true);
         expect(isBackedOff(state, plus(at, hourMs).getTime())).toBe(false);
 

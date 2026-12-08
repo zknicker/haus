@@ -110,7 +110,6 @@ test('product cache shares lookups and rechecks connection state before serving 
             ...unknown.product,
             status: 'unavailable',
         });
-        // Misses are not cached.
         await readAmazonProductSummary(db.db, runtime, member, unknown);
         expect(reads).toBe(4);
         await expect(readAmazonProductSummary(db.db, runtime, null, input)).rejects.toThrow();

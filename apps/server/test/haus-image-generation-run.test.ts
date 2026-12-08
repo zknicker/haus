@@ -29,7 +29,6 @@ afterAll(async () => {
 
 test('a generation always settles, even when announcing throws or the adapter breaks', async () => {
     const throwingAnnounce = () => Promise.reject(new Error('realtime is down'));
-    // The provider fails before any attachment is written, so the root is never touched.
     const root = {} as AttachmentRoot;
     const run = (adapterError: Error) => ({
         adapters: {

@@ -16,14 +16,6 @@ import {
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 import { serializedTransactions } from './serialized-db-fixture.ts';
 
-/**
- * A claim write projects its result — tier evidence, liveness — before it
- * commits, and every one of those reads has to run on the transaction's own
- * connection, one at a time. A read that overlaps another leaves the
- * transaction idle holding the Server row lock it took first, and every later
- * durable write queues behind it until the process dies. These tests drive the
- * three write paths that project a claim and fail the moment one overlaps.
- */
 let cluster: TestDatabase;
 let connection: HausConnection;
 
@@ -56,8 +48,6 @@ test(
         );
 
         expect(result.claim.status).toBe('done');
-        // Finished inside the run that still holds it: live, and still the
-        // Agent's own bookkeeping rather than something to put on a board.
         expect(await readClaim(connection.db, claim)).toMatchObject({
             live: true,
             status: 'done',
@@ -85,8 +75,6 @@ test(
             }
         );
 
-        // Review is a person steering the work, so the claim leaves the
-        // background lens for good even while its run still holds it.
         expect(result.claim).toMatchObject({ live: true, status: 'in_review', tier: 'tracked' });
     },
     settleTimeoutMs
@@ -100,8 +88,6 @@ test(
 
         await run.delivery.onTurnSettled(claim.computerId, turnSummary(claim.agentId, run.runId));
 
-        // The run settled without answering in the Chat, so the work outlived
-        // the turn and the claim becomes a person's to see.
         expect(await readClaim(connection.db, claim)).toMatchObject({
             live: false,
             status: 'in_progress',
@@ -111,7 +97,6 @@ test(
     settleTimeoutMs
 );
 
-/** A claimed Channel message whose assignee Agent has an in-flight run. */
 async function seedLiveClaim(): Promise<BackgroundClaim> {
     const claim = await seedBackgroundClaim(connection.db);
     await connection.db.insert(channelParticipantsTable).values({

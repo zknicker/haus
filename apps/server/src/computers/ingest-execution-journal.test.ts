@@ -6,7 +6,6 @@ import { ingestExecutionJournalUpload } from './ingest-execution-journal.ts';
 test('a records frame with a malformed envelope is refused, so the Computer moves on', async () => {
     const sent: AgentExecutionJournalAck[] = [];
     const consumed = await ingestExecutionJournalUpload(
-        // The envelope is refused before any database work.
         {} as HausDatabase,
         {
             acknowledge: (ack) => sent.push(ack),

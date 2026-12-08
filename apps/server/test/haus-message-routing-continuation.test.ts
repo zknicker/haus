@@ -5,11 +5,6 @@ import { agentCreationFixture } from './agent-creation-fixture.ts';
 import { createInlineReplyHelpers } from './haus-inline-replies-helpers.ts';
 import { createTestProject } from './project.fixture.ts';
 
-// Golden #joy-haus-ops exchange (2026-10-08): one human, Beacon and Juniper. The human
-// @mentions Beacon about ads, Beacon answers, then the human follows up with no mention.
-// Server owns the follow-up only through the Jev audience question (ADR 0030): a confident
-// sole-addressee judgment narrows delivery to Beacon. Every non-narrowing outcome delivers
-// to both, and Juniper staying quiet is then the Agent's own judgment, not routing.
 const followUp =
     'How are we looking compared to this time last year? Like, are we way underdoing it on the effectiveness of our Halloween ads, or is it kind of on target?';
 
@@ -102,7 +97,6 @@ test('an unmentioned follow-up to the Beacon exchange narrows to Beacon on a con
     const before = audienceCalls.length;
     const receipt = await send(followUp);
     expect(audienceCalls.length).toBe(before + 1);
-    // Jev sees the evidence it needs: the @Beacon ask and Beacon's own answer.
     const state = audienceCalls.at(-1);
     expect(state?.currentMessage).toMatchObject({ text: followUp, explicitAgentIds: [] });
     expect(state?.eligibleAgentIds).toEqual([beaconId, juniperId].sort());
@@ -116,7 +110,6 @@ test('an unmentioned follow-up to the Beacon exchange narrows to Beacon on a con
         { id: mentionId, authorId: fixture.ownerUserId, explicitAgentIds: [beaconId] },
         { id: digestId, authorId: beaconId, explicitAgentIds: [] },
     ]);
-    // Addressed, so a cold Beacon drains the body (ADR 0034); Juniper is never woken.
     expect(await inbox(receipt.message.id)).toEqual([
         { agentId: beaconId, mentioned: false, addressedReason: 'routing' },
     ]);
@@ -136,7 +129,6 @@ test('a non-narrowing judgment delivers the follow-up to both Agents unaddressed
     ] satisfies RoutingDecision[]) {
         judge = async () => decision;
         const receipt = await send(followUp);
-        // Juniper still receives it; staying quiet here is the Agent's call, not routing.
         expect(await inbox(receipt.message.id)).toEqual(
             [beaconId, juniperId]
                 .sort()

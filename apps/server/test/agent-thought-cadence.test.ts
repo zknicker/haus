@@ -19,8 +19,8 @@ import {
 } from './agent-thought-harness.ts';
 import { agentPost, post, settledSummary, wakeOn } from './chat-engagement-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
-// How a request's thoughts pace by workstream (ADR 0036), end to end through ingest.
 let cluster: TestDatabase;
 let connection: HausConnection;
 
@@ -42,18 +42,15 @@ test('shows a run’s first thought early, then holds later frames to the floor'
         { kind: 'phrase', stream: 'still', text: 'Checking the hourly rain odds' },
     ]);
     const heard = listen();
-    // A skipped "Claiming the task" holds the work title behind it back a second at most.
     await run.ingest(0);
     await run.ingest(thoughtFirstSpacingMs - 1);
     expect(run.summarizer.seen).toHaveLength(1);
     await run.wake(1);
     expect(heard.texts()).toEqual(['Fetching the forecast']);
-    // A frame inside the floor waits for it rather than being dropped.
     await run.ingest(thoughtFloorMs - 1);
     expect(run.summarizer.seen).toHaveLength(2);
     await run.wake(1);
     expect(heard.texts()).toEqual(['Fetching the forecast', 'Comparing the weekend days']);
-    // A continuing line waits for a quiet stretch after the last bubble.
     await run.ingest(thoughtFloorMs);
     expect(heard.texts()).toHaveLength(2);
     await run.wake(thoughtStillAfterMs - thoughtFloorMs);
@@ -70,7 +67,6 @@ test('a turn that settles drops its held line and never phrases its waiting fram
     const heard = listen();
     await run.ingest(0);
     await run.ingest(thoughtFloorMs);
-    // Inside a second of the held line's phrasing, this frame waits.
     await run.ingest(0);
     expect(run.summarizer.seen).toHaveLength(2);
     await run.delivery.onTurnSettled(
@@ -85,12 +81,14 @@ test('a turn that settles drops its held line and never phrases its waiting fram
 
 test('a summary still in flight when the run answers with --done announces nothing', async () => {
     const { promise: answer, resolve: release } = Promise.withResolvers<ThoughtSummary>();
-    const run = await drive([], () => answer);
+    const asked = Promise.withResolvers<void>();
+    const run = await drive([], () => {
+        asked.resolve();
+        return answer;
+    });
     const heard = listen();
     await run.ingest(0, { settle: false });
-    while (run.summarizer.seen.length === 0) {
-        await Bun.sleep(1);
-    }
+    await asked.promise;
     await agentPost(connection.db, run.seed, run.seed.channelId, run.seed.agentId, {
         completesReply: true,
         runId: run.runner.runId,
@@ -118,11 +116,9 @@ test('a steered message drops the held line of the request it supersedes', async
         'Also, is staging up?'
     );
     await attestAgentEvents(connection.db, run.runner as never, [steered], { composed: true });
-    // The new request's first line shows at once.
     await run.ingest(thoughtFirstSpacingMs);
     await run.wake(thoughtStillAfterMs);
     heard.stop();
-    // The run now engages the channel and the DM, so the new line lands in both.
     expect(heard.texts()).toEqual([
         'Fetching the forecast',
         'Checking the staging deploy',
@@ -158,7 +154,7 @@ test('continues a line that rewords one already shown, and drops one about the m
         await Promise.all(background.tasks);
         clock += pastThoughtGap;
     }
-    await Bun.sleep(0);
+    await settleRealtime();
     heard.stop();
     expect(heard.texts()).toEqual([
         'Reading the Bun release notes',
@@ -167,7 +163,6 @@ test('continues a line that rewords one already shown, and drops one about the m
     ]);
 });
 
-/** One accepted run's thoughts on a fake clock, with a summarizer answering in order. */
 async function drive(
     answers: ThoughtSummary[],
     answer: () => Promise<ThoughtSummary | null> = async () => answers.shift() ?? null
@@ -186,7 +181,7 @@ async function drive(
     const wake = async (step: number) => {
         timers.advance(step);
         await Promise.all(background.tasks);
-        await Bun.sleep(0);
+        await settleRealtime();
     };
     const ingest = async (step: number, { settle = true } = {}) => {
         timers.advance(step);
@@ -206,7 +201,6 @@ async function drive(
     return { delivery, ingest, runner, seed, summarizer, wake };
 }
 
-/** Collects every announced thought's text until stopped. */
 function listen() {
     const heard: AgentThoughtEvent[] = [];
     const listening = new AbortController();

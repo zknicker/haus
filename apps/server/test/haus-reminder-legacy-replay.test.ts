@@ -25,7 +25,6 @@ test('pre-0060 schedule fingerprints and long titles replay current state after 
     const id = scheduled.body.reminder.id;
     const title =
         'Review delivery evidence in product and stay silent for unchanged gaps and healthy results.';
-    // Golden pre-0060 fingerprint: exact historical key order, no description key.
     const fingerprint = JSON.stringify({
         anchorChatId: fixture.channelId,
         anchorMessageId: anchor.message.id,
@@ -111,8 +110,6 @@ test('main 0060 fingerprint bytes replay and malformed added recurrence cannot a
     };
     const created = await post(runner.token, input);
     expect(created.status).toBe(200);
-    // 5b00c901 scheduleReminder historical object order and normalized bytes. New commands
-    // also carry the wake-rule fields, so a stored row from that build is seeded here.
     const golden = JSON.stringify({
         anchorChatId: fixture.channelId,
         anchorMessageId: anchor.message.id,
@@ -136,7 +133,6 @@ test('main 0060 fingerprint bytes replay and malformed added recurrence cannot a
     };
     const changed = await post(runner.token, update, '/api/agent/reminders/update');
     expect(changed.status).toBe(200);
-    // d031 update encoding, also unchanged on 5b00c901 when description is absent.
     const legacyUpdate = JSON.stringify({
         action: 'update',
         expectedVersion: 1,

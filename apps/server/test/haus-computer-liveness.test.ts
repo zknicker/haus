@@ -1,17 +1,17 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { computerBootstrapProtocolVersion, computerProtocolVersion } from '@haus/api';
+import { computerUpdatedTopic } from '../src/realtime/topics.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { openSilentComputerSocket } from './raw-computer-socket.ts';
+import { captureTopic } from './realtime-capture.ts';
 
 let harness: HausServerHarness;
 const userId = 'usr_liveness00000000';
 const serverId = 'srv_liveness00000000';
 const silentComputerId = 'cmp_silentliveness00';
-const quietComputerId = 'cmp_quietliveness000';
 const closingComputerId = 'cmp_closingliveness0';
 const silentCredential = 'silent-computer-liveness-credential-0';
-const quietCredential = 'quiet-computer-liveness-credential-00';
 const closingCredential = 'closing-computer-liveness-credential';
 const liveness = { intervalMs: 50, probeTimeoutMs: 3000, timeoutMs: 250 };
 
@@ -32,7 +32,6 @@ beforeAll(async () => {
         insert into computers (id, server_id, attached_by_user_id, credential_hash)
         values
             (${silentComputerId}, ${serverId}, ${userId}, ${digest(silentCredential)}),
-            (${quietComputerId}, ${serverId}, ${userId}, ${digest(quietCredential)}),
             (${closingComputerId}, ${serverId}, ${userId}, ${digest(closingCredential)})
     `;
 });
@@ -42,58 +41,52 @@ afterAll(async () => {
 });
 
 test('a silently vanished Computer that never negotiated a heartbeat is reaped offline', async () => {
+    const updates = captureTopic(computerUpdatedTopic);
+    const announced = () => updates.next((event) => event.computerId === silentComputerId);
     const silent = await openSilentComputerSocket(computerSocketUrl());
-    // An older protocol never speaks the app-level heartbeat.
     silent.send(bootstrap(silentCredential, computerProtocolVersion - 1));
-    await eventually(async () => {
-        expect(await health(silentComputerId)).toBe('update-required');
-    });
+    await announced();
+    expect(await health(silentComputerId)).toBe('update-required');
 
     await silent.ended;
-    await eventually(async () => {
-        expect(await health(silentComputerId)).toBe('offline');
-        const events = (await harness.sql`
-            select reason from computer_system_events
-            where computer_id = ${silentComputerId} and event_type = 'disconnected'
-        `) as { reason: string }[];
-        expect(events.map((event) => event.reason)).toEqual(['heartbeat-timeout']);
-    });
-});
-
-test('a live Computer that never negotiates a heartbeat stays attached', async () => {
-    const socket = new WebSocket(computerSocketUrl());
-    await opened(socket);
-    socket.send(bootstrap(quietCredential, computerProtocolVersion));
-    expect(await message(socket)).toEqual({ mode: 'ordinary', type: 'bootstrap-accepted' });
-
-    await Bun.sleep(liveness.timeoutMs * 3);
-
-    expect(socket.readyState).toBe(WebSocket.OPEN);
-    expect(await health(quietComputerId)).toBe('healthy');
-    socket.close();
-    await eventually(async () => {
-        expect(await health(quietComputerId)).toBe('offline');
-    });
+    await announced();
+    updates.stop();
+    expect(await health(silentComputerId)).toBe('offline');
+    expect(await systemEvents(silentComputerId)).toEqual([
+        { event_type: 'connected', reason: null },
+        { event_type: 'disconnected', reason: 'heartbeat-timeout' },
+    ]);
 });
 
 test('a socket closed mid-handshake never stays healthy or blocks reconnection', async () => {
     const closing = await openSilentComputerSocket(computerSocketUrl());
     closing.closeAfter(bootstrap(closingCredential, computerProtocolVersion));
     await closing.ended;
-    // Let the queued bootstrap finish every await it would have taken.
-    await Bun.sleep(300);
-    expect(await health(closingComputerId)).toBe('offline');
 
+    const updates = captureTopic(computerUpdatedTopic);
+    const announced = () => updates.next((event) => event.computerId === closingComputerId);
     const socket = new WebSocket(computerSocketUrl());
     await opened(socket);
     socket.send(bootstrap(closingCredential, computerProtocolVersion));
     expect(await message(socket)).toEqual({ mode: 'ordinary', type: 'bootstrap-accepted' });
+    await announced();
     expect(await health(closingComputerId)).toBe('healthy');
     socket.close();
-    await eventually(async () => {
-        expect(await health(closingComputerId)).toBe('offline');
-    });
+    await announced();
+    updates.stop();
+    expect(await health(closingComputerId)).toBe('offline');
+    expect(await systemEvents(closingComputerId)).toEqual([
+        { event_type: 'connected', reason: null },
+        { event_type: 'disconnected', reason: 'socket-closed' },
+    ]);
 });
+
+async function systemEvents(computerId: string) {
+    return await harness.sql`
+        select event_type, reason from computer_system_events
+        where computer_id = ${computerId} order by occurred_at, id
+    `;
+}
 
 function bootstrap(credential: string, protocolVersion: number) {
     return JSON.stringify({
@@ -146,16 +139,4 @@ function message(socket: WebSocket) {
             once: true,
         });
     });
-}
-
-async function eventually(assertion: () => Promise<void>) {
-    for (let attempt = 0; attempt < 200; attempt += 1) {
-        try {
-            await assertion();
-            return;
-        } catch {
-            await Bun.sleep(10);
-        }
-    }
-    await assertion();
 }

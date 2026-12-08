@@ -15,12 +15,6 @@ import {
 import { testAgentHome } from './agent-home.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
-// `readAgentReminderLog` reads against the real clock (unlike scheduling and
-// firing, which take an injected `ReminderClock`), because it bounds its
-// query to `REMINDER_HISTORY_RETENTION_DAYS` of real wall-clock time —
-// matching what retention sweep actually keeps — rather than fetching a
-// reminder's entire fire history unbounded.
-
 const serverId = 'srv_log';
 const chatId = 'cht_log';
 const agentId = 'agt_log';
@@ -190,7 +184,6 @@ test('a script fire the Computer has not settled yet reads as "not reported", ne
         title: 'Disk watchdog',
         updatedAt: new Date(),
     });
-    // No outcome, exit code, or output recorded: the Computer was never heard from.
     await db.insert(reminderFiresTable).values({
         firedAt: new Date(),
         hasScript: true,

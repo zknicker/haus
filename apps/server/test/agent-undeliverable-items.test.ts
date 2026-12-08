@@ -22,7 +22,6 @@ afterAll(async () => {
     await cluster?.stop();
 });
 
-/** A human row in a channel with no message behind it cannot name a sender, so it cannot render. */
 async function queueUnrenderable(seed: Seed, dedupeKey: string) {
     await enqueueInboxItem(connection.db, {
         agentId: seed.agentId,
@@ -34,7 +33,6 @@ async function queueUnrenderable(seed: Seed, dedupeKey: string) {
     });
 }
 
-/** The note leads its own turn as a concrete item; the queue drains in the next one. */
 async function finishTurn(
     delivery: ReturnType<typeof offlineDelivery>['delivery'],
     seed: Seed,

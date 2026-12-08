@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import type { AgentTurnSummary, AgentUpdatedEvent } from '@haus/api';
+import type { AgentTurnSummary } from '@haus/api';
 import { eq } from 'drizzle-orm';
 import { AgentDelivery } from '../src/agent-delivery/delivery.ts';
 import { readDeliveryState } from '../src/agent-delivery/store.ts';
@@ -8,6 +8,7 @@ import { agentDeliveryTable } from '../src/postgres/schema.ts';
 import { agentUpdatedTopic } from '../src/realtime/topics.ts';
 import { FakeTransport, seedAgent } from './agent-inbox-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { captureTopic, settleRealtime } from './realtime-capture.ts';
 import { RecordingRunner } from './recording-runner.ts';
 
 let cluster: TestDatabase;
@@ -48,12 +49,10 @@ test('the same failure three times pauses; the sweep skips it until a human lift
     expect(paused?.pausedAt).not.toBeNull();
     expect(paused?.retryAfter?.getTime()).toBeGreaterThan(Date.now() + hourMs - 60_000);
 
-    // Paused: neither the sweep nor more automated work wakes it.
     await delivery.sweep();
     await delivery.deliver(work(seed, 'another reminder', 'reminder'));
     expect(runner.starts()).toHaveLength(3);
 
-    // The probe is due: exactly one run, however often the sweep fires.
     await expireRetryAfter(seed.agentId);
     await delivery.sweep();
     const probeRunId = runner.starts().at(-1)?.runId ?? '';
@@ -65,7 +64,6 @@ test('the same failure three times pauses; the sweep skips it until a human lift
     expect(probed?.pauseStep).toBe(1);
     expect(probed?.retryAfter?.getTime()).toBeGreaterThan(Date.now() + 4 * hourMs - 60_000);
 
-    // A human message lifts the pause at once and announces it after commit.
     const updates = watchServerUpdates();
     await delivery.deliver(work(seed, 'try again', 'human'));
     expect(runner.starts()).toHaveLength(5);
@@ -194,23 +192,12 @@ async function expireRetryAfter(agentId: string) {
 }
 
 function watchServerUpdates() {
-    const controller = new AbortController();
-    const events: AgentUpdatedEvent[] = [];
-    const listening = (async () => {
-        try {
-            for await (const { event } of agentUpdatedTopic.subscribe(controller.signal)) {
-                events.push(event);
-            }
-        } catch {
-            // Aborting the subscription ends the watch.
-        }
-    })();
+    const capture = captureTopic(agentUpdatedTopic);
     return {
         stop: async () => {
-            await new Promise((resolve) => setTimeout(resolve, 10));
-            controller.abort();
-            await listening;
-            return events;
+            await settleRealtime();
+            capture.stop();
+            return capture.events;
         },
     };
 }

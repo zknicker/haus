@@ -16,7 +16,6 @@ export interface CloudflareTestIssuer {
 
 const keyId = 'haus-cloudflare-test-key';
 
-/** Local RS256 Access issuer for offline Server auth tests. */
 export async function startCloudflareTestIssuer(
     audience = 'haus-test-access-audience'
 ): Promise<CloudflareTestIssuer> {

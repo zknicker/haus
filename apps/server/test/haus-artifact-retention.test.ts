@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
     ARTIFACT_REVISION_RETENTION_DAYS,
-    type ArtifactUpdatedEvent,
     artifactTextMaxBytes,
     driveDeletedRetentionDays,
 } from '@haus/api';
@@ -9,11 +8,8 @@ import { moveArtifacts } from '../src/artifacts/move.ts';
 import { deleteExpiredArtifactRevisions } from '../src/artifacts/retention.ts';
 import { artifactUpdatedTopic } from '../src/realtime/topics.ts';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
+import { captureTopic, settleRealtime } from './realtime-capture.ts';
 
-/**
- * Retention of a replaced revision larger than text counts from the moment a newer revision
- * replaced it, never from the revision's own age, and never touches a file's current revision.
- */
 const { publish, state, storage } = artifactDriveFixture('artifact-retention');
 const day = 24 * 60 * 60 * 1000;
 const now = new Date('2026-10-15T12:00:00.000Z');
@@ -38,7 +34,6 @@ test('prunes revisions replaced before the window and keeps the current revision
 
     const deleted = await deleteExpiredArtifactRevisions(state.connection.db, storage, now);
 
-    // `first` was replaced by `second` eight days ago; `second` only by `third` six days ago.
     expect(deleted.map((row) => row.id)).toEqual([first.artifact.revision_id]);
     expect(await revisionIds(first.artifact.artifact_id)).toEqual([
         second.artifact.revision_id,
@@ -170,7 +165,6 @@ test('closing stops between revisions and hands unprocessed claims back', async 
     const deleted = await deleteExpiredArtifactRevisions(state.connection.db, closeAfterOne, now, {
         closing: closing.signal,
     });
-    // One revision's object is two keys (bytes, thumbnail); the abort lands after the first.
     expect(deleted).toHaveLength(1);
     const states = await Promise.all(firsts.map(revisionState));
     expect(states.filter((value) => value === 'deleted')).toHaveLength(1);
@@ -195,7 +189,6 @@ async function ageFile(artifactId: string, createdAt: Date) {
     `;
 }
 
-/** Revisions still listed: a pruned row stays, soft-deleted, for retries and conflict lookups. */
 async function revisionIds(artifactId: string) {
     const rows = (await state.harness.sql`
         select id from artifact_revisions
@@ -213,18 +206,11 @@ async function revisionState(revisionId: string) {
 }
 
 async function collectEvents(run: () => Promise<void>) {
-    const events: ArtifactUpdatedEvent[] = [];
-    const controller = new AbortController();
-    void (async () => {
-        for await (const delivery of artifactUpdatedTopic.subscribe(controller.signal)) {
-            events.push(delivery.event);
-        }
-    })().catch(() => undefined);
-    await Bun.sleep(10);
+    const capture = captureTopic(artifactUpdatedTopic);
     await run();
-    await Bun.sleep(10);
-    controller.abort();
-    return events;
+    await settleRealtime();
+    capture.stop();
+    return capture.events;
 }
 
 function objectKey(artifact: { artifact_id: string; revision_id: string }) {

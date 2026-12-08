@@ -113,7 +113,6 @@ export async function addChannel(db: HausDatabase, seed: Seed, name: string): Pr
 
 let messageSequence = 0;
 
-/** One durable human message plus its inbox row, as delivery planning writes them. */
 export async function deliverHuman(
     db: HausDatabase,
     delivery: AgentDelivery,
@@ -150,11 +149,6 @@ export async function deliverHuman(
     return messageId;
 }
 
-/**
- * A runner that is attached only once the queue is loaded. Every enqueue
- * while it is offline plans nothing, so one wake sees the whole pending set
- * instead of racing a run per message.
- */
 export function offlineDelivery(db: HausDatabase, seed: Seed) {
     const transport = new FakeTransport();
     const runner = new RecordingRunner();

@@ -1,15 +1,5 @@
 import type { HausDatabase } from '../src/postgres/connection.ts';
 
-/**
- * The Server database with one extra rule: a statement started inside a
- * transaction while another is still in flight fails the test instead of
- * racing Bun's connection pool for the transaction's reserved connection.
- *
- * A transaction holds one reserved connection, so overlapping reads on it
- * strand the transaction idle while it still holds the Server row lock, and
- * every later durable write queues behind a lock nobody releases. Drive a
- * write path through this handle and the fan-out fails loudly instead.
- */
 export function serializedTransactions(db: HausDatabase): HausDatabase {
     return new Proxy(db, {
         get: (target, property) =>

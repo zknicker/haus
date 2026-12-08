@@ -146,7 +146,6 @@ describe('dev.cleanupEvalChats', () => {
                 'Temporary eval reminder', now() + interval '1 hour', 'UTC', 'scheduled', now(), now()
             )
         `;
-        // A live Trigger and a tombstone both anchor in the parent; neither may block the delete.
         await harness.sql`
             insert into triggers
                 (id, server_id, owner_agent_id, anchor_chat_id, anchor_message_id, kind,

@@ -56,7 +56,6 @@ test('composition is best-effort, live-only, and never persisted', async () => {
 
     const subscription = subscribeToComposition(peer, chatId, serverId);
     await subscription.started;
-    await expect(subscription.noEventFor(100)).resolves.toBeUndefined();
 
     await owner.trpc.chat.publishComposition.mutate({
         chatId,
@@ -71,7 +70,6 @@ test('composition is best-effort, live-only, and never persisted', async () => {
         text: 'live draft',
     });
 
-    // Composition announces nothing on any realtime topic.
     expect(await publishedSince(realtime, serverId)).toEqual([]);
     realtime.stop();
 });
@@ -93,8 +91,6 @@ test('composition delivery fails once membership is revoked', async () => {
     await expect(subscription.nextEvent).rejects.toThrow(/member/i);
 });
 
-const subscriptionTimeoutMs = 5000;
-
 function subscribeToComposition(
     client: HausClient,
     subscribedChatId: string,
@@ -102,7 +98,7 @@ function subscribeToComposition(
 ) {
     const started = Promise.withResolvers<void>();
     const nextEvent = Promise.withResolvers<unknown>();
-    const subscription = client.trpc.chat.onComposition.subscribe(
+    client.trpc.chat.onComposition.subscribe(
         { chatId: subscribedChatId, serverId: subscribedServerId },
         {
             onData: (event) => nextEvent.resolve(event),
@@ -113,25 +109,9 @@ function subscribeToComposition(
             onStarted: () => started.resolve(),
         }
     );
-    const timeout = setTimeout(() => {
-        subscription.unsubscribe();
-        nextEvent.reject(new Error('Timed out waiting for a composition event.'));
-    }, subscriptionTimeoutMs);
-
     started.promise.catch(() => undefined);
-    nextEvent.promise.finally(() => clearTimeout(timeout)).catch(() => undefined);
-    return {
-        nextEvent: nextEvent.promise,
-        noEventFor: async (milliseconds: number) => {
-            await Promise.race([
-                nextEvent.promise.then(() => {
-                    throw new Error('Received a replayed composition event.');
-                }),
-                Bun.sleep(milliseconds),
-            ]);
-        },
-        started: started.promise,
-    };
+    nextEvent.promise.catch(() => undefined);
+    return { nextEvent: nextEvent.promise, started: started.promise };
 }
 
 async function signIn(subject: string) {

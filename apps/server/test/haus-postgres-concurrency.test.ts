@@ -20,8 +20,6 @@ afterAll(async () => {
 test('concurrent query shapes retain their results on one transaction connection', async () => {
     await connection.db.transaction(async (tx) => {
         await tx.execute(sql`SELECT ${'warm'} AS v`);
-        // A cached shape surrounds an uncached shape: Bun 1.3.5 otherwise
-        // resolves the middle query incorrectly and never resolves the last.
         const results = await Promise.all([
             tx.execute(sql`SELECT ${'A'} AS v`),
             tx.execute(sql`SELECT ${'B'} AS v, ${1} AS w`),

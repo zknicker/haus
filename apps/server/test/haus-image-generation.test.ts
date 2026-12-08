@@ -41,7 +41,6 @@ test('settings: Owner only, keys are never returned', async () => {
     expect(JSON.stringify([set, after])).not.toContain(secretKey);
     expect(after.providers.find((p) => p.provider === 'gemini')?.connected).toBe(false);
 
-    // Remove and re-add: the provider flips with its key.
     const removed = await owner.trpc.imageGenerationSettings.removeKey.mutate({
         provider: 'openai',
         serverId,
@@ -119,7 +118,6 @@ test('create runs to ready, writes an attachment, bills from usage, and replays 
     if (ready.result.state !== 'ready') {
         throw new Error('not ready');
     }
-    // 100 text tokens * $5/M + 1000 output tokens * $30/M
     expect(ready.result.cost).toEqual({ basis: 'usage', usd: 0.0305 });
     expect(fixture.providerCalls.at(-1)).toBe(`openai:${secretKey}:a fox in a hat`);
 
@@ -140,7 +138,6 @@ test('create runs to ready, writes an attachment, bills from usage, and replays 
     const conflict = await fixture.create(runner, { nonce: 'ready-1', prompt: 'something else' });
     expect(conflict.status).toBe(409);
     expect(conflict.body.code).toBe('IMAGE_GENERATION_IDEMPOTENCY_CONFLICT');
-    // The same model and prompt with a different resolved request is not a replay.
     for (const changed of [
         { quality: 'low' },
         { size: { height: 1024, width: 1008 } },

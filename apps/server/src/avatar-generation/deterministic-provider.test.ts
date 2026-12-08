@@ -28,7 +28,7 @@ test('returns stable image bytes and records one provider request without the co
     });
 
     expect(image.mediaType).toBe('image/png');
-    expect(image.bytes.byteLength).toBeGreaterThan(0);
+    expect(image.bytes.byteLength).toBe(20);
     expect(await readFile(requestLogPath, 'utf8')).toBe(
         '{"count":1,"model":"gpt-image-2","numberOfImages":1,"outputFormat":"png"}\n'
     );

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { hashComputerSecret } from '../src/computers/service.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { whileServerRowIsHeld } from './server-row-lock.ts';
 
 test('Computer attach queued behind Admin removal reauthorizes before issuance', async () => {
     const harness = await startHausServerHarness();
@@ -42,19 +43,19 @@ test('Computer attach queued behind Admin removal reauthorizes before issuance',
         let removal: Promise<unknown> = Promise.resolve();
         let issuance: Promise<Response> = Promise.resolve(new Response());
 
-        await whileServerRowIsHeld(harness, server.id, async () => {
+        await whileServerRowIsHeld(harness.sql, server.id, async (queued) => {
             removal = owner.trpc.member.remove.mutate({
                 confirmation: server.slug,
                 serverId: server.id,
                 userId: adminHome.viewerUserId,
             });
-            await Bun.sleep(120);
+            await queued(1);
             issuance = fetch(new URL('/computer/attach', harness.url), {
                 body: JSON.stringify(input),
                 headers: { 'content-type': 'application/json' },
                 method: 'POST',
             });
-            await Bun.sleep(120);
+            await queued(2);
         });
 
         await expect(removal).resolves.toMatchObject({ userId: adminHome.viewerUserId });
@@ -74,7 +75,7 @@ test('Computer attach queued behind Admin removal reauthorizes before issuance',
         owner.close();
         await harness.close();
     }
-}, 60_000);
+});
 
 async function createLoginSession(harness: HausServerHarness, client: HausClient) {
     const started = await fetch(new URL('/computer/login', harness.url), {
@@ -91,25 +92,4 @@ async function createLoginSession(harness: HausServerHarness, client: HausClient
     });
     expect(exchanged.status).toBe(200);
     return (await exchanged.json()) as { accessToken: string };
-}
-
-async function whileServerRowIsHeld(
-    harness: HausServerHarness,
-    serverId: string,
-    run: () => Promise<void>
-) {
-    const holding = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
-    const held = harness.sql.begin(async (tx: typeof harness.sql) => {
-        await tx`SELECT id FROM servers WHERE id = ${serverId} FOR UPDATE`;
-        holding.resolve();
-        await release.promise;
-    });
-    await holding.promise;
-    try {
-        await run();
-    } finally {
-        release.resolve();
-        await held;
-    }
 }

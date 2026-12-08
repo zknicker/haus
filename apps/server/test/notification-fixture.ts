@@ -12,11 +12,6 @@ const credentialHash = 'c'.repeat(64);
 
 export type NotificationFixture = Awaited<ReturnType<typeof startNotificationFixture>>;
 
-/**
- * One Server for notification and unread tests: Ada (owner, `@ada`), Bo (member), Cass
- * (member outside every test Channel), and the Agents Orbit and Scout on one
- * Computer. Agent sends go through the real Agent API.
- */
 export async function startNotificationFixture(
     options: { pushReadGraceMs?: number; pushSender?: PushSender } = {}
 ) {
@@ -152,10 +147,6 @@ async function createChannel(
     return id;
 }
 
-/**
- * Reading the target and recording that exact visibility is what the Computer
- * proxy does for a real turn; without it the send is freshness-held.
- */
 async function sendAgentMessage(
     context: {
         database: Awaited<ReturnType<typeof connectHausDatabase>>;
@@ -168,7 +159,6 @@ async function sendAgentMessage(
     const url = new URL('/api/agent/history', context.harness.url);
     url.searchParams.set('target', input.target);
     const history = await fetch(url, { headers: { authorization: `Bearer ${runner.token}` } });
-    // A Thread the send is about to open has no history yet.
     expect([200, 404]).toContain(history.status);
     const served =
         history.status === 200

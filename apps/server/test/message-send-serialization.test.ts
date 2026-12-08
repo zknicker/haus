@@ -15,14 +15,6 @@ import {
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 import { serializedTransactions } from './serialized-db-fixture.ts';
 
-/**
- * A send takes the Server row first and then reads the Agent attention state
- * it has to project — who is in the Channel, who muted it, which DM to write
- * into — all on the transaction's own reserved connection. A read that
- * overlaps another leaves that transaction idle holding the Server row lock,
- * and every later durable write queues behind it until the process dies. These
- * tests drive the real send entry point and fail the moment one overlaps.
- */
 let cluster: TestDatabase;
 let connection: HausConnection;
 
@@ -57,8 +49,6 @@ test(
             delivery()
         );
 
-        // The mention resolved to the Channel's Agent, so the send enqueued it
-        // rather than quietly planning nobody.
         expect(result.wakes).toEqual([{ agentId: claim.agentId, serverId: claim.serverId }]);
     },
     settleTimeoutMs
@@ -96,7 +86,6 @@ test(
     settleTimeoutMs
 );
 
-/** A Channel both the human and the Agent belong to, the shape a send reads. */
 async function seedChannelParticipants(): Promise<BackgroundClaim> {
     const claim = await seedBackgroundClaim(connection.db);
     await connection.db.insert(channelParticipantsTable).values({
@@ -123,7 +112,6 @@ async function member(claim: BackgroundClaim): Promise<HausUser> {
     return user;
 }
 
-/** Delivery with nobody online: the send still enqueues durable pending work. */
 function delivery(): AgentDelivery {
     return new AgentDelivery(connection.db, new FakeTransport());
 }

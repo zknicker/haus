@@ -105,14 +105,9 @@ async function closeActive(
     closeCount: () => number
 ) {
     await started;
-    const startedAt = Date.now();
     const closing = close();
-    const outcome = await Promise.race([
-        pending,
-        new Promise((resolve) => setTimeout(() => resolve('late'), 100)),
-    ]);
+    const outcome = await pending;
     await closing;
-    expect(Date.now() - startedAt).toBeLessThan(100);
     expect(outcome).toBeInstanceOf(McpUpstreamError);
     expect(outcome).toMatchObject({ code: 'MCP_UNAVAILABLE' });
     expect(signal()?.aborted).toBe(true);

@@ -93,7 +93,7 @@ test('unread follows the subscription, and leaving clears it', async () => {
         agentId: fixture.orbitAgentId,
         serverId: fixture.serverId,
     });
-    expect(before.unreadCount).toBeGreaterThan(0);
+    expect(before.unreadCount).toBe(1);
     const unsubscribed = await member.trpc.chat.setCaptainChatMembership.mutate({
         chatId: orbitChatId,
         serverId: fixture.serverId,

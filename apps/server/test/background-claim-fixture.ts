@@ -20,11 +20,6 @@ import { appendServerAgentActivity } from '../src/server-agents/agent-activity.t
 import { testAgentHome } from './agent-home.ts';
 import { RecordingRunner } from './recording-runner.ts';
 
-/**
- * One Agent, one Computer, one Channel message that Agent claimed: the exact
- * row `haus claim --message-id` leaves behind, with the delivery seams
- * the background-claim tests drive around it.
- */
 export class FakeTransport implements DeliveryTransport {
     readonly online = new Set<string>();
     readonly sent: { computerId: string; frame: AgentCommand }[] = [];
@@ -51,7 +46,6 @@ export interface BackgroundClaim {
     userId: string;
 }
 
-/** A Channel message an Agent claimed, exactly as claim-by-message-id leaves it. */
 export async function seedBackgroundClaim(db: HausDatabase): Promise<BackgroundClaim> {
     const userId = createOpaqueId('usr');
     const serverId = createOpaqueId('srv');
@@ -122,11 +116,6 @@ export async function sendHumanMessage(db: HausDatabase, claim: BackgroundClaim,
     return id;
 }
 
-/**
- * The Agent's own top-level answer, stamped with the run that produced it.
- * `createdAt` pins the Server clock so ordering against the activity ledger is
- * decided by the test rather than by how fast Postgres ticks.
- */
 export async function answerInChat(
     db: HausDatabase,
     claim: BackgroundClaim,
@@ -152,7 +141,6 @@ export async function answerInChat(
     });
 }
 
-/** Record one tool-shaped operation on the run's activity ledger. */
 export async function recordRunOperation(
     db: HausDatabase,
     claim: BackgroundClaim,
@@ -205,7 +193,6 @@ export async function replyInline(
     });
 }
 
-/** A second Agent in the same Channel: the bystander whose chatter must not count. */
 export async function seedPeerAgent(db: HausDatabase, claim: BackgroundClaim) {
     const agentId = createOpaqueId('agt');
     await db.insert(agentsTable).values({

@@ -19,10 +19,6 @@ import {
 import { testAgentHome } from './agent-home.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
-// Run accounting and the wake decision play out through the real settlement path,
-// `AgentDelivery.onReminderScriptResult`; `reminder-wake-decision.test.ts` covers the
-// decision function itself in isolation.
-
 const serverId = 'srv_wakerules';
 const chatId = 'cht_wakerules';
 const agentId = 'agt_wakerules';
@@ -61,7 +57,6 @@ describe('reminder wake rules settlement', () => {
 
         const delivery = new AgentDelivery(connection.db, new RecordingTransport());
 
-        // Run 1: a failure below the threshold stays quiet.
         await settle(connection, delivery, 'rmf_1', {
             exitCode: 1,
             output: 'disk check failed',
@@ -71,7 +66,6 @@ describe('reminder wake rules settlement', () => {
         await expectReminderState(connection, { consecutiveFailures: 1 });
         expect(await countInbox(connection)).toBe(0);
 
-        // Run 2: the Nth (2nd) consecutive failure wakes once, with the excerpt.
         await settle(connection, delivery, 'rmf_2', {
             exitCode: 1,
             output: 'disk check failed',
@@ -82,8 +76,6 @@ describe('reminder wake rules settlement', () => {
         expect(await countInbox(connection)).toBe(1);
         expect(await latestInboxContent(connection)).toContain('🔔 Reminder script exited 1.');
 
-        // Run 3: the first success after a streak that woke sends one short
-        // "recovered" notice, even though its own output is empty.
         await settle(connection, delivery, 'rmf_3', { exitCode: 0, output: '', timedOut: false });
         await expectFire(connection, 'rmf_3', { outcome: 'recovered' });
         await expectReminderState(connection, { consecutiveFailures: 0 });
@@ -92,7 +84,6 @@ describe('reminder wake rules settlement', () => {
             '🔔 Reminder script recovered, after 2 failed runs.'
         );
 
-        // Run 4: a success with new output wakes and remembers its hash.
         await settle(connection, delivery, 'rmf_4', {
             exitCode: 0,
             output: 'disk ok',
@@ -102,7 +93,6 @@ describe('reminder wake rules settlement', () => {
         expect(await countInbox(connection)).toBe(3);
         expect(await latestInboxContent(connection)).toContain('disk ok');
 
-        // Run 5: the identical output is a quiet "unchanged" run, not a wake.
         await settle(connection, delivery, 'rmf_5', {
             exitCode: 0,
             output: 'disk ok',
@@ -111,7 +101,6 @@ describe('reminder wake rules settlement', () => {
         await expectFire(connection, 'rmf_5', { outcome: 'unchanged' });
         expect(await countInbox(connection)).toBe(3);
 
-        // Run 6: trailing whitespace alone does not count as a change.
         await settle(connection, delivery, 'rmf_6', {
             exitCode: 0,
             output: 'disk ok   \n',

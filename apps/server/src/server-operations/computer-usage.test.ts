@@ -36,7 +36,7 @@ test('Server drops the transcript totals older Computers stored', () => {
 
     const normalized = normalizeStoredUsage(stored);
 
-    expect(serverUsageOverviewSchema.parse(overviewOf(normalized))).toBeDefined();
+    expect(serverUsageOverviewSchema.safeParse(overviewOf(normalized)).success).toBe(true);
     expect(normalized).not.toHaveProperty('runtimeUsage');
 });
 

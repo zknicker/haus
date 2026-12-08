@@ -8,11 +8,13 @@ const fakeSecret = 'fake-client-secret';
 const fakeCode = 'fake-authorization-code';
 
 interface Received {
+    accept: null | string;
     authorization: null | string;
     body: string;
     contentType: null | string;
     method: string;
     path: string;
+    secret: null | string;
 }
 
 const servers: Array<ReturnType<typeof Bun.serve>> = [];
@@ -27,13 +29,15 @@ function startOrigin(redirect?: { location: (origin: string) => string; status: 
         async fetch(request) {
             const url = new URL(request.url);
             received.push({
+                accept: request.headers.get('accept'),
                 authorization: request.headers.get('authorization'),
                 body: await request.text(),
                 contentType: request.headers.get('content-type'),
                 method: request.method,
                 path: url.pathname,
+                secret: request.headers.get('x-mcp-secret'),
             });
-            if (redirect && url.pathname === '/token') {
+            if (redirect && received.length === 1) {
                 return new Response(null, {
                     headers: { location: redirect.location(url.origin) },
                     status: redirect.status,
@@ -59,6 +63,22 @@ function tokenPost() {
     } satisfies RequestInit;
 }
 
+const credentials = {
+    headers: { accept: 'application/json', authorization: 'Bearer secret', 'x-mcp-secret': 'shh' },
+};
+
+function plainGet(path: string, accept = '*/*') {
+    return {
+        accept,
+        authorization: null,
+        body: '',
+        contentType: null,
+        method: 'GET',
+        path,
+        secret: null,
+    };
+}
+
 describe('safeFetch redirect replay', () => {
     test.each([307, 308])('refuses a cross-origin %i with a body', async (status) => {
         const target = startOrigin();
@@ -81,34 +101,32 @@ describe('safeFetch redirect replay', () => {
         expect(target.received).toEqual([]);
     });
 
-    test('follows a cross-origin 307 for an authenticated GET without forwarding Authorization', async () => {
+    test('a cross-origin redirect keeps safe headers and drops credentials and custom headers', async () => {
         const target = startOrigin();
         const source = startOrigin({ location: () => `${target.origin}/mcp`, status: 307 });
 
         const response = await safeFetch(
             `${source.origin}/token`,
-            { headers: { authorization: 'Bearer fake-token' } },
+            credentials,
             label,
             allowLoopback
         );
 
         expect(response.status).toBe(200);
-        expect(source.received[0]?.authorization).toBe('Bearer fake-token');
-        expect(target.received).toEqual([
-            { authorization: null, body: '', contentType: null, method: 'GET', path: '/mcp' },
-        ]);
+        expect(source.received[0]).toMatchObject({ authorization: 'Bearer secret', secret: 'shh' });
+        expect(target.received).toEqual([plainGet('/mcp', 'application/json')]);
     });
 
-    test('follows a cross-origin 307 for a GET without credentials', async () => {
-        const target = startOrigin();
-        const source = startOrigin({ location: () => `${target.origin}/icon.png`, status: 307 });
+    test('a same-origin redirect keeps credentials and custom headers', async () => {
+        const source = startOrigin({ location: (origin) => `${origin}/other-path`, status: 302 });
 
-        const response = await safeFetch(`${source.origin}/token`, undefined, label, allowLoopback);
+        await safeFetch(`${source.origin}/mcp`, credentials, label, allowLoopback);
 
-        expect(response.status).toBe(200);
-        expect(target.received).toEqual([
-            { authorization: null, body: '', contentType: null, method: 'GET', path: '/icon.png' },
-        ]);
+        expect(source.received[1]).toMatchObject({
+            authorization: 'Bearer secret',
+            path: '/other-path',
+            secret: 'shh',
+        });
     });
 
     test('follows a same-origin 307 and resends the method and body', async () => {
@@ -141,9 +159,7 @@ describe('safeFetch redirect replay', () => {
         );
 
         expect(response.status).toBe(200);
-        expect(target.received).toEqual([
-            { authorization: null, body: '', contentType: null, method: 'GET', path: '/done' },
-        ]);
+        expect(target.received).toEqual([plainGet('/done')]);
     });
 });
 

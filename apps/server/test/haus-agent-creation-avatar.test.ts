@@ -78,9 +78,6 @@ async function countAgentsNamed(displayName: string) {
     return row.total;
 }
 
-// The retry's Agent already wears the avatar the first request generated, so
-// spending another 75 s provider call on it would also let a transient
-// generation failure refuse a request that already succeeded.
 test('a replayed create spends no second avatar generation', async () => {
     const runner = await fixture.mintRunner('run_create_avatar_replay');
     const body = fixture.createBody({
@@ -123,7 +120,6 @@ test('two identical creates make one Agent and one avatar without an announcemen
         agent: { agentId: first.body.agent?.agentId },
         idempotent: true,
     });
-    // The replay illustrated nothing, and the Agent still wears the first image.
     expect(second.body.avatar).toEqual({ status: 'none' });
     expect(second.body.agent?.avatarUrl).toBe(first.body.agent?.avatarUrl ?? null);
     expect(await countAgentsNamed('Atlas')).toBe(1);
@@ -131,10 +127,6 @@ test('two identical creates make one Agent and one avatar without an announcemen
     expect(fixture.avatarRequests.length - spent).toBe(1);
 });
 
-// The retry a client-side timeout provokes can reach the Server while the first
-// attempt is still generating its avatar: it passes the pre-check, generates
-// again, and only then blocks on the Server row lock. It must still find the
-// nonce and replay rather than mint a second teammate.
 test('a create that races its own retry still yields one Agent without an announcement', async () => {
     const runner = await fixture.mintRunner('run_create_race');
     const body = fixture.createBody({
@@ -154,8 +146,6 @@ test('a create that races its own retry still yields one Agent without an announ
     expect(original.idempotent).toBe(false);
     expect(replay.idempotent).toBe(true);
     expect(replay.agent?.agentId).toBe(original.agent?.agentId ?? '');
-    // A racing replay generated an image it never applied; reporting it would
-    // claim this request illustrated an Agent it never touched.
     expect(replay.avatar).toEqual({ status: 'none' });
     expect(await countAgentsNamed('Sextant')).toBe(1);
     expect(await countAnnouncements('create-race')).toBe(0);

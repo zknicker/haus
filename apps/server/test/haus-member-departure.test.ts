@@ -103,14 +103,9 @@ function subscribeToCompositions(client: HausClient, chatId: string) {
             onStarted: () => started.resolve(),
         }
     );
-    const timeout = setTimeout(() => {
-        const error = new Error('Timed out waiting for the departure composition.');
-        draft.reject(error);
-        cleared.reject(error);
-        subscription.unsubscribe();
-    }, 1500);
-
-    cleared.promise.finally(() => clearTimeout(timeout)).catch(() => undefined);
+    started.promise.catch(() => undefined);
+    draft.promise.catch(() => undefined);
+    cleared.promise.catch(() => undefined);
     return {
         cleared: cleared.promise,
         draft: draft.promise,

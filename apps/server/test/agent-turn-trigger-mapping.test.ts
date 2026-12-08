@@ -43,7 +43,6 @@ test('maps each inbox source to its narrow trigger kind', () => {
 
 test('a long trigger message is quoted only up to the preview bound, never mid-character', () => {
     const head = 'a'.repeat(AGENT_TURN_TRIGGER_PREVIEW_MAX_LENGTH - 1);
-    // An astral emoji straddles the bound: its surrogate pair is never split.
     expect(previewHead(`${head}🙂 and more`)).toBe(head);
     expect(previewHead(`${head}b and more`)).toBe(`${head}b`);
     expect(previewHead('short')).toBe('short');

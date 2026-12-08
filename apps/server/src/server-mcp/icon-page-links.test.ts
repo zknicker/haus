@@ -3,8 +3,6 @@ import { makeTestRuntime } from '@haus/effect';
 import { iconPageMaxCandidates, parsePageIconLinks } from './icon-page-links.ts';
 import { type McpIconFetch, makeMcpIconResolver } from './icons.ts';
 
-// Its own runtime: `icon-test-resolver.ts` disposes a module-shared one after
-// the first file that imports it, which would break a second file in the run.
 const runtime = makeTestRuntime();
 afterAll(async () => {
     await runtime.dispose();
@@ -14,7 +12,6 @@ const resolveMcpIcon = makeMcpIconResolver(runtime);
 const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
 const pngDataUrl = `data:image/png;base64,${Buffer.from(pngBytes).toString('base64')}`;
 const pageUrl = 'https://example.com/';
-// An SPA answers every path with its shell, `/favicon.ico` included.
 const spaShell = (head: string) => `<!doctype html><html><head>${head}</head><body></body></html>`;
 
 function siteFetch(routes: Record<string, () => Response>): {
@@ -152,7 +149,6 @@ describe('page link fallback', () => {
         const icon = await resolveSite(fetchImpl);
 
         expect(icon).toEqual({ dark: null, light: pngDataUrl });
-        // The SVG costs no request; the retina-sized apple-touch-icon beats 16px.
         expect(urls).toEqual([
             'https://example.com/favicon.ico',
             'https://example.com/',
@@ -195,7 +191,6 @@ describe('page link fallback', () => {
         const { fetchImpl, urls } = siteFetch({ 'https://example.com/': html(spaShell(links)) });
 
         expect(await resolveSite(fetchImpl)).toBeNull();
-        // favicon.ico, the page, then the capped candidates.
         expect(urls).toHaveLength(2 + iconPageMaxCandidates);
     });
 

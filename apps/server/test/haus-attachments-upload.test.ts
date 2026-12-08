@@ -79,7 +79,6 @@ test('stores the media type the bytes resolve to when the declared type is gener
     const mislabeledUpload = await upload(owner, mislabeled.attachmentId, png);
     expect(await mislabeledUpload.json()).toMatchObject({ attachment: { mediaType: 'image/png' } });
 
-    // A retried reservation repeats the declared type; the finalized row keeps the resolved one.
     const retried = await reserve(owner, 'sniff-pasted', 'image', 'application/octet-stream');
     expect(retried).toMatchObject({ attachmentId: pasted.attachmentId, idempotent: true });
 
@@ -141,7 +140,7 @@ test('accepts missing Content-Length and rejects streamed overflow without a rea
     });
     expect(inventory.objectKeys).not.toContain(failed?.expectedObjectKey);
     expect(inventory.stagingKeys).not.toContain(failed?.expectedStagingKey);
-}, 20_000);
+});
 
 test('upload fails closed for a foreign member and foreign Server id', async () => {
     const reservation = await reserve(owner, 'foreign-upload', 'private.txt', 'text/plain');

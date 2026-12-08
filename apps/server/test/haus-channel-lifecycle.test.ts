@@ -93,7 +93,7 @@ test('archives a regular channel as preserved, searchable, frozen history', asyn
         nonce: 'archive-attachment-reservation',
         serverId,
     });
-    expect(await pendingWorkCount(channel.id)).toBeGreaterThan(0);
+    expect(await pendingWorkCount(channel.id)).toBe(2);
 
     const receipt = await owner.trpc.chat.archiveChannel.mutate({
         chatId: channel.id,
@@ -182,7 +182,7 @@ test('deletes the channel aggregate and announces its deletion', async () => {
     expect(upload.status).toBe(200);
     const root = await openAttachmentRoot(harness.attachmentRoot, runtime);
     const objectPath = join(root.path, root.objectKey(serverId, reservation.attachmentId));
-    await expect(lstat(objectPath)).resolves.toBeDefined();
+    expect((await lstat(objectPath)).isFile()).toBe(true);
     const sent = await owner.trpc.chat.send.mutate({
         attachmentIds: [reservation.attachmentId],
         chatId: channel.id,

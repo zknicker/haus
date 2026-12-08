@@ -1,17 +1,11 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { appProtocolVersion } from '@haus/api';
-import { createTRPCClient, createWSClient, TRPCClientError, wsLink } from '@trpc/client';
+import { createTRPCClient, createWSClient, wsLink } from '@trpc/client';
 import type { HausRouter } from '../src/haus-api/router.ts';
 import { socketSessionExpiredCloseCode } from '../src/haus-api/socket-session.ts';
 import { createHausClient, createOriginWebSocket, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * The App hands each short-lived Haus access-token rotation to its open
- * WebSocket (`session.refresh`) instead of reconnecting, so the Server must
- * keep that socket bound to one Haus user and session, judge new operations
- * against the newest token, and close a socket whose session lapses.
- */
 let harness: HausServerHarness;
 let serverId: string;
 const owner = 'user_cf_socket_owner';
@@ -37,22 +31,20 @@ afterAll(async () => {
 });
 
 test('a rotated token for the same session replaces the old one in place', async () => {
-    // Expires one second from now: the socket would close then.
-    const socket = openSocket(
-        await harness.humans.mintSessionToken(owner, { accessLifetimeSeconds: 1 })
-    );
+    const socket = openSocket(await harness.humans.mintSessionToken(owner));
     await subscribeStarted(socket);
 
     await expect(
         socket.trpc.session.refresh.mutate({
-            sessionToken: await harness.humans.mintSessionToken(owner),
+            sessionToken: await harness.humans.mintSessionToken(owner, {
+                accessLifetimeSeconds: 1,
+            }),
         })
     ).resolves.toEqual({ ok: true });
 
-    await Bun.sleep(1500);
-    expect(socket.closeCodes).toEqual([]);
-    await expect(subscribeStarted(socket)).resolves.toBeUndefined();
+    await subscribeStarted(socket);
     expect(socket.opens).toBe(1);
+    expect(await socket.nextClose()).toBe(socketSessionExpiredCloseCode);
 });
 
 test('a token for another user never replaces the socket session', async () => {
@@ -67,7 +59,6 @@ test('a token for another user never replaces the socket session', async () => {
         })
     ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
 
-    // The intruder's token was refused, so the owner's lapsing session still closes the socket.
     expect(await socket.nextClose()).toBe(socketSessionExpiredCloseCode);
 });
 
@@ -86,21 +77,11 @@ test('an expired token is refused', async () => {
     const socket = openSocket(await harness.humans.mintSessionToken(owner));
     await subscribeStarted(socket);
 
-    const refused = await socket.trpc.session.refresh
-        .mutate({ sessionToken: await harness.humans.mintExpiredSessionToken(owner) })
-        .catch((error: unknown) => error);
-
-    expect(refused).toBeInstanceOf(TRPCClientError);
-    expect((refused as TRPCClientError<HausRouter>).data?.code).toBe('UNAUTHORIZED');
-});
-
-test('a socket whose session lapses unrefreshed is closed', async () => {
-    const socket = openSocket(
-        await harness.humans.mintSessionToken(owner, { accessLifetimeSeconds: 1 })
-    );
-    await subscribeStarted(socket);
-
-    expect(await socket.nextClose()).toBe(socketSessionExpiredCloseCode);
+    await expect(
+        socket.trpc.session.refresh.mutate({
+            sessionToken: await harness.humans.mintExpiredSessionToken(owner),
+        })
+    ).rejects.toMatchObject({ data: { code: 'UNAUTHORIZED' } });
 });
 
 test('a socket with no verified session has nothing to refresh', async () => {
@@ -126,20 +107,17 @@ test('refresh is refused over HTTP', async () => {
 
 interface SocketClient {
     close(): void;
-    closeCodes: number[];
     nextClose(): Promise<number>;
     opens: number;
     trpc: ReturnType<typeof createTRPCClient<HausRouter>>;
 }
 
-/** The App's socket alone: every operation, mutations included, rides the WebSocket. */
 function openSocket(sessionToken: string | null): SocketClient {
     const closeWaiters: ((code: number) => void)[] = [];
     const client: SocketClient = {
         close: () => {
             void wsClient.close();
         },
-        closeCodes: [],
         nextClose: () => new Promise((resolve) => closeWaiters.push(resolve)),
         opens: 0,
         trpc: undefined as unknown as SocketClient['trpc'],
@@ -153,7 +131,6 @@ function openSocket(sessionToken: string | null): SocketClient {
         }),
         onClose: (event) => {
             const code = event?.code ?? 0;
-            client.closeCodes.push(code);
             for (const resolve of closeWaiters.splice(0)) {
                 resolve(code);
             }
@@ -168,7 +145,6 @@ function openSocket(sessionToken: string | null): SocketClient {
     return client;
 }
 
-/** Starts and stops one authenticated subscription; the first one binds the socket. */
 function subscribeStarted(client: SocketClient) {
     const started = Promise.withResolvers<void>();
     const subscription = client.trpc.server.onUpdated.subscribe(

@@ -15,9 +15,6 @@ import {
 } from './github-trigger-seed.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-// The app webhook end to end: signature, dedupe, routing by installation and
-// repository access, matching, and the fires and wakes it commits.
-
 let github: FakeGithub;
 let harness: HausServerHarness;
 let world: GithubTriggerWorld;

@@ -33,7 +33,6 @@ test('creation records the Agent and memberships without messages, Tasks, or inb
     });
     expect(await conversationCounts()).toEqual(before);
     await settleRealtime();
-    // The Server Owner's new DM with the Agent is announced, then its Project.
     expect(lifecycle.events.map((event) => event.action)).toEqual(['created', 'updated']);
     expect(await updates.next()).toMatchObject({ agentId, serverId: fixture.serverId });
     lifecycle.stop();
@@ -65,6 +64,20 @@ test('the creator introduces the returned handle through ordinary send with a se
     expect(message.content).toContain(`agent://${created.body.agent?.agentId}`);
 });
 
+test('a colliding name returns the minted handle without needing announcement text', async () => {
+    const runner = await fixture.mintRunner('run_create_collision');
+    const created = await fixture.postCreate(
+        runner,
+        fixture.createBody({
+            displayName: 'Orbit',
+            nonce: 'create-collision',
+        })
+    );
+    expect(created.status).toBe(200);
+    expect(created.body.agent?.handle).toBe('orbit-2');
+    expect(created.body).not.toHaveProperty('messageId');
+});
+
 test('a replayed nonce returns the same Agent and creates nothing new', async () => {
     const runner = await fixture.mintRunner('run_create_replay');
     const body = fixture.createBody({ displayName: 'Echo', nonce: 'create-replay' });
@@ -81,21 +94,91 @@ test('a replayed nonce returns the same Agent and creates nothing new', async ()
     expect(await countAgentsNamed('Echo')).toBe(1);
 });
 
-test('a reused nonce with different values is refused as a conflict', async () => {
-    const runner = await fixture.mintRunner('run_create_conflict');
-    const first = await fixture.postCreate(
-        runner,
-        fixture.createBody({ displayName: 'Tally', nonce: 'create-conflict' })
-    );
-    expect(first.status).toBe(200);
-
-    const conflict = await fixture.postCreate(
-        runner,
-        fixture.createBody({ displayName: 'Tally Two', nonce: 'create-conflict' })
-    );
-    expect(conflict.status).toBe(409);
-    expect(conflict.body).toMatchObject({ code: 'AGENT_CREATE_IDEMPOTENCY_CONFLICT' });
+test('a reused nonce with a different name, brief, or Project refuses before avatar generation', async () => {
+    const runner = await fixture.mintRunner('run_create_request_conflict');
+    const body = fixture.createBody({
+        avatarConcept: 'a moonlit raccoon',
+        brief: 'Own deliveries.',
+        displayName: 'Tally',
+        nonce: 'request-conflict',
+    });
+    expect((await fixture.postCreate(runner, body)).status).toBe(200);
+    const spent = fixture.avatarRequests.length;
+    for (const change of [
+        { displayName: 'Tally Two' },
+        { brief: 'Own finance.' },
+        { project: 'GEN' },
+    ]) {
+        const refused = await fixture.postCreate(runner, { ...body, ...change });
+        expect(refused.status).toBe(409);
+        expect(refused.body.code).toBe('AGENT_CREATE_IDEMPOTENCY_CONFLICT');
+    }
+    expect(fixture.avatarRequests.length).toBe(spent);
     expect(await countAgentsNamed('Tally Two')).toBe(0);
+});
+
+test('a human-created Agent is queued one greeting wake in #all', async () => {
+    const agentId = await fixture.createAgent('Beacon', 'beacon');
+
+    expect(await readGreetings(agentId)).toEqual([
+        { chatName: 'all', dedupeKey: `greeting:${agentId}`, state: 'queued' },
+    ]);
+});
+
+test('an Agent-created Agent is queued one greeting wake, and a replay queues no second', async () => {
+    const runner = await fixture.mintRunner('run_create_greeting');
+    const body = fixture.createBody({ displayName: 'Herald', nonce: 'create-greeting' });
+
+    const created = await fixture.postCreate(runner, body);
+    const agentId = created.body.agent?.agentId ?? '';
+    expect(created.status).toBe(200);
+    expect(await readGreetings(agentId)).toEqual([
+        { chatName: 'all', dedupeKey: `greeting:${agentId}`, state: 'queued' },
+    ]);
+
+    const replay = await fixture.postCreate(runner, body);
+    expect(replay.body).toMatchObject({ idempotent: true });
+    expect(await readGreetings(agentId)).toHaveLength(1);
+});
+
+test('existing Agents and Cove are never queued a greeting by creation', async () => {
+    await fixture.createAgent('Signal', 'signal');
+
+    expect(await readGreetings(fixture.orbitAgentId)).toHaveLength(1);
+    expect(await readGreetings(fixture.coveAgentId)).toEqual([]);
+});
+
+test('an Agent-created Agent lives in its creator’s home, and creation refuses when that home is closed', async () => {
+    const runner = await fixture.mintRunner('run_create_home_project');
+    const creatorHome = (
+        await fixture.owner.trpc.project.create.mutate({
+            name: 'lodge',
+            serverId: fixture.serverId,
+        })
+    ).chat.id;
+    await fixture.harness.sql`
+        update agents set home_project_id = ${creatorHome} where id = ${fixture.orbitAgentId}
+    `;
+    const created = await fixture.postCreate(
+        runner,
+        fixture.createBody({ displayName: 'Lodger', nonce: 'create-home-project' })
+    );
+    expect(created.status).toBe(200);
+    expect(await homeOf(created.body.agent?.agentId ?? '')).toBe(creatorHome);
+
+    await fixture.harness
+        .sql`update chats set archived_at = now(), archived_by_user_id = ${fixture.ownerUserId} where id = ${creatorHome}`;
+    const refused = await fixture.postCreate(
+        runner,
+        fixture.createBody({ displayName: 'Drifter', nonce: 'create-home-closed' })
+    );
+    await fixture.harness
+        .sql`update chats set archived_at = null, archived_by_user_id = null where id = ${creatorHome}`;
+    await fixture.harness.sql`
+        update agents set home_project_id = ${fixture.channelId} where id = ${fixture.orbitAgentId}
+    `;
+    expect(refused.status).toBe(404);
+    expect(JSON.stringify(refused.body)).toContain('Your Project is not open');
 });
 
 test('an archived target refuses the creation', async () => {
@@ -128,7 +211,7 @@ test('an archived target refuses the creation', async () => {
     expect(await countAgentsNamed('Archived')).toBe(0);
 });
 
-// Last, because the gate stays closed for this Chat until the Agent reads it again.
+// WARNING: keep last; the gate stays closed for this Chat until the Agent reads it again.
 test('a Chat that moved since the Agent last read it refuses the creation', async () => {
     const runner = await fixture.mintRunner('run_create_stale');
     await fixture.owner.trpc.chat.send.mutate({
@@ -155,7 +238,6 @@ async function countAgentsNamed(displayName: string) {
     return row.total;
 }
 
-/** Creation's one inbox write is the new Agent's own greeting wake (haus-agent-creation-greeting). */
 async function conversationCounts() {
     const [row] = await fixture.harness.sql`
         select
@@ -164,4 +246,20 @@ async function conversationCounts() {
             (select count(*)::int from agent_inbox where server_id = ${fixture.serverId} and source <> 'greeting') as inbox
     `;
     return row;
+}
+
+async function readGreetings(agentId: string) {
+    return await fixture.harness.sql`
+        select chats.name as "chatName", agent_inbox.dedupe_key as "dedupeKey", agent_inbox.state
+        from agent_inbox
+        join chats on chats.id = agent_inbox.chat_id
+        where agent_inbox.agent_id = ${agentId} and agent_inbox.source = 'greeting'
+    `;
+}
+
+async function homeOf(agentId: string) {
+    const [row] = (await fixture.harness.sql`
+        select home_project_id from agents where id = ${agentId}
+    `) as { home_project_id: string | null }[];
+    return row?.home_project_id;
 }

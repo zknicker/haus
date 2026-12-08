@@ -10,14 +10,12 @@ import {
     thoughtStillAfterMs,
 } from './thought-cadence.ts';
 
-/** A fake clock and timer queue, with jobs that resolve when the test says. */
 function harness() {
     let clock = 0;
     const timers = new Set<{ at: number; run: () => void }>();
     const shown: { at: number; text: string }[] = [];
     const phrased: string[] = [];
     const tasks: Promise<void>[] = [];
-    /** The request each run is engaged on now; `end` clears it. */
     const current = new Map<string, string>([['run', 'ask']]);
     const cadence = createThoughtCadence({
         now: () => clock,
@@ -65,7 +63,6 @@ function harness() {
             }
             clock = until;
         },
-        /** The run's engagement ends without a settle signal, as a `--done` reply does. */
         answer: () => current.delete('run'),
         endRun: () => {
             current.delete('run');
@@ -78,7 +75,6 @@ function harness() {
             );
             await settle();
         },
-        /** Offers a frame whose phrasing resolves only when the returned release runs. */
         offerSlow: (text: string) => {
             const { promise: gate, resolve: release } = Promise.withResolvers<void>();
             const slow = job(text);
@@ -142,7 +138,6 @@ describe('thought cadence', () => {
             [0, 'Reading the Bun release notes'],
             [thoughtStillAfterMs, 'Still digging through the changelog'],
         ]);
-        // After that, a continuing line phrased past the quiet stretch shows at once.
         await run.advance(thoughtStillAfterMs);
         await run.offer('Still comparing the HTTP changes', 'still');
         expect(run.shown.at(-1)).toEqual({
@@ -168,7 +163,6 @@ describe('thought cadence', () => {
         await run.offer('Reading the notes');
         await run.advance(thoughtFloorMs);
         await run.offer('Still reading the notes', 'still');
-        // Inside a second of the held line's phrasing, this one waits.
         await run.offer('Comparing the releases');
         expect(run.phrased).toEqual(['Reading the notes', 'Still reading the notes']);
         run.endRun();
@@ -182,9 +176,7 @@ describe('thought cadence', () => {
         await run.offer('Reading the notes');
         await run.advance(thoughtFloorMs);
         await run.offer('Still reading the notes', 'still');
-        // Inside a second of the held line's phrasing, this one waits.
         await run.offer('Comparing the releases');
-        // A `--done` reply ends the engagement; the timers still fire, and find it gone.
         run.answer();
         await run.advance(thoughtStillAfterMs);
         expect(run.phrased).toEqual(['Reading the notes', 'Still reading the notes']);

@@ -17,7 +17,6 @@ import { deliverHuman, offlineDelivery, type Seed, seedAgent } from './agent-inb
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 import { settledTurn } from './settled-turn-fixture.ts';
 
-/** Sub-agent wakes (specs/runtime-drivers.md "Background work"). */
 let cluster: TestDatabase;
 let connection: HausConnection;
 
@@ -86,7 +85,6 @@ test('an idle Agent gets one chatless wake run, recorded with a sub-agent trigge
         agentTurnTrigger({ chatId: null, source: 'subagent', visible: false, workId: 'w' })
     ).toEqual({ kind: 'subagent' });
 
-    // A resend reproduces the same chatless frame.
     await delivery.dispatchAgent(seed.agentId, seed.serverId, { resendActive: true });
     expect(runner.starts().at(-1)).toEqual(start);
 
@@ -103,7 +101,6 @@ test('several reports while the Agent is busy queue one wake, which runs after t
     const [human] = runner.starts();
 
     expect(await wake(delivery, seed, 'wake_000000000002')).toBe('accepted');
-    // Covered by the queued wake: accepted, no second row.
     expect(await wake(delivery, seed, 'wake_000000000003')).toBe('accepted');
     expect(await wakeRows(seed)).toEqual([{ chatId: null, state: 'queued' }]);
 
@@ -122,7 +119,6 @@ test('a wake from another session generation, Computer, or for a stopped Agent i
     const generation =
         (await readAgentDispatchConfig(connection.db, seed.agentId))?.sessionGeneration ?? 1;
 
-    // The work ran in a session a reset already replaced.
     expect(
         await wake(delivery, seed, 'wake_000000000004', { sessionGeneration: generation + 1 })
     ).toBe('refused');
@@ -150,7 +146,6 @@ test('Stop retires a queued wake and tells the Computer to end background work',
         { agentId: seed.agentId, type: 'agent-stop-background' },
     ]);
 
-    // An idle Stop still ends background work.
     await delivery.start({ agentId: seed.agentId, serverId: seed.serverId });
     await delivery.stop({ agentId: seed.agentId, serverId: seed.serverId });
     expect(transport.framesOfType('agent-stop-background')).toHaveLength(2);
@@ -164,7 +159,6 @@ test('a Computer’s sub-agent counts are stored for its own Agents and projecte
             type: 'agent-background-work',
         });
     expect(await report(seed.computerId, 2)).toEqual([seed.agentId]);
-    // An unchanged count announces nothing; another Computer's claim changes nothing.
     expect(await report(seed.computerId, 2)).toEqual([]);
     expect(await report('cmp_someoneelse00', 0)).toEqual([]);
     const [row] = await connection.db
@@ -186,7 +180,6 @@ test('at the automation chain ceiling a wake is refused unless reset work leads 
     expect(await wake(delivery, seed, 'wake_000000000009')).toBe('refused');
     expect(await wakeRows(seed)).toEqual([]);
 
-    // A human message queued ahead resets the chain, so the wake drains after it.
     await deliverHuman(connection.db, delivery, seed, { chatId: seed.captainChatId });
     await store.setAgentChainTurns(connection.db, {
         agentId: seed.agentId,
@@ -205,7 +198,6 @@ test('a resent request is answered again without a second wake', async () => {
     expect(await wake(delivery, seed, 'wake_000000000011')).toBe('accepted');
     const [start] = runner.starts();
     await delivery.onTurnSettled(seed.computerId, settledTurn(seed, start?.runId ?? ''));
-    // The result was lost and the Computer resends after the wake already ran.
     expect(await wake(delivery, seed, 'wake_000000000011')).toBe('accepted');
     expect(await wakeRows(seed)).toEqual([{ chatId: null, state: 'seen' }]);
     expect(runner.starts()).toHaveLength(1);
@@ -226,7 +218,6 @@ test('a run that adopted the self-started turn retires exactly that queued wake'
             request: { agentId: seed.agentId, type: 'agent-subagent-wake-retire', wakeId },
             serverId: seed.serverId,
         });
-    // Another wake id, or another Computer, retires nothing.
     await retire('wake_000000000099');
     await retire('wake_000000000012', 'cmp_someoneelse00');
     expect(await wakeRows(seed)).toEqual([{ chatId: null, state: 'queued' }]);

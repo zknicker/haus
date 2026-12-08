@@ -11,11 +11,6 @@ import {
     triggerState,
 } from './github-fixture.ts';
 
-// Lifecycle reconciliation, repository access, and removal
-// (specs/github-app-connection.md#lifecycle-reconciliation): GitHub's App-JWT
-// answer decides status, every entered problem notifies its owner once, and
-// deletion tombstones before the connection goes.
-
 let fixture: GithubFixture;
 let acmeRowId: string;
 let betaRowId: string;
@@ -187,7 +182,6 @@ test('deleting the GitHub connection degrades every Trigger with one notice befo
         []
     );
 
-    // Problem notices are concrete and bodiless: retiring removed fires never touches them.
     await retireStaleRequeuedItems(fixture.database.db, fixture.agentId);
     expect(await problemNotices(fixture, 'trg_lifecyclebeta02')).not.toHaveLength(0);
 });

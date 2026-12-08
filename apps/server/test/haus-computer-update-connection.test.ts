@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { computerBootstrapProtocolVersion, computerProtocolVersion } from '@haus/api';
+import { computerUpdatedTopic } from '../src/realtime/topics.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { captureTopic } from './realtime-capture.ts';
 
 const computerId = 'cmp_offlineupdate000';
 const credential = 'offline-update-computer-credential-00';
@@ -49,12 +51,12 @@ test('a Computer whose stored health outlived its attachment reports offline and
     socket.send(bootstrap());
     expect(await accepted).toEqual({ mode: 'ordinary', type: 'bootstrap-accepted' });
     expect(await listedHealth()).toBe('healthy');
+    const updates = captureTopic(computerUpdatedTopic);
     socket.close();
-    await eventually(async () => {
-        expect(await storedHealth()).toBe('offline');
-    });
+    await updates.next((event) => event.computerId === computerId);
+    updates.stop();
+    expect(await storedHealth()).toBe('offline');
 
-    // The stored column can lag or outlive its socket; the live registry is the truth.
     await harness.sql`update computers set health = 'healthy' where id = ${computerId}`;
     expect(await listedHealth()).toBe('offline');
     await expectUpdateRejected();
@@ -98,6 +100,7 @@ test('update progress ages on the Server clock, not a Computer clock running beh
         updatePhase: 'requested',
     });
 
+    const updates = captureTopic(computerUpdatedTopic);
     socket.send(
         JSON.stringify({
             type: 'update-progress',
@@ -113,12 +116,9 @@ test('update progress ages on the Server clock, not a Computer clock running beh
             },
         })
     );
-    await eventually(async () => {
-        expect(await listedUpdate()).toMatchObject({
-            updateFailedPhase: null,
-            updatePhase: 'checking',
-        });
-    });
+    await updates.next((event) => event.computerId === computerId);
+    updates.stop();
+    expect(await listedUpdate()).toEqual({ updateFailedPhase: null, updatePhase: 'checking' });
     const { updateUpdatedAt } = await listedComputer();
     expect(Date.now() - new Date(updateUpdatedAt ?? 0).getTime()).toBeLessThan(60_000);
     socket.close();
@@ -248,16 +248,4 @@ function message(socket: WebSocket) {
             once: true,
         });
     });
-}
-
-async function eventually(assertion: () => Promise<void>) {
-    for (let attempt = 0; attempt < 200; attempt += 1) {
-        try {
-            await assertion();
-            return;
-        } catch {
-            await Bun.sleep(10);
-        }
-    }
-    await assertion();
 }

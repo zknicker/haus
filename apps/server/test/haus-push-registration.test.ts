@@ -48,7 +48,6 @@ test('registering upserts by token and moves a token to the human registering it
         { bundle_id: 'chat.haus.ios', environment: 'sandbox', token, user_id: peerUserId },
     ]);
 
-    // Ada no longer holds the token, so her sign-out cannot remove Bo's device.
     await owner.trpc.push.unregisterDevice.mutate({ token });
     expect(await devices()).toHaveLength(1);
     expect(await peer.trpc.push.unregisterDevice.mutate({ token })).toEqual({ ok: true });
@@ -104,7 +103,6 @@ test('registration needs a signed-in human and a well-formed device', async () =
             token: 'not-a-token',
         })
     ).rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } });
-    // The bundle id becomes the APNs topic, so only the Haus app's is accepted.
     await expect(
         fixture.owner.trpc.push.registerDevice.mutate({
             bundleId: 'com.example.other' as 'chat.haus.ios',

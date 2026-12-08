@@ -43,7 +43,6 @@ describe('advertised icons', () => {
     test('inlines a data URI whose bytes match the declared type', async () => {
         const icon = await resolve([{ mimeType: 'image/png', src: pngDataUrl }]);
 
-        // Untagged icons serve both themes, stored once.
         expect(icon).toEqual({ dark: null, light: pngDataUrl });
     });
 
@@ -91,7 +90,6 @@ describe('advertised icons', () => {
 });
 
 describe('SVG', () => {
-    // Refused by media type, so none of these depend on screening the markup.
     const markups: [string, string][] = [
         ['a plain icon', '<svg viewBox="0 0 1 1"/>'],
         ['a script', '<svg><script>alert(1)</script></svg>'],
@@ -119,7 +117,6 @@ describe('SVG', () => {
             timeoutMs: 50,
         });
 
-        // Dropped while ranking, so it costs no request at all.
         expect(urls).toEqual(['https://example.com/favicon.ico']);
     });
 });
@@ -147,8 +144,6 @@ describe('fetch policy', () => {
             timeoutMs: 50,
         });
 
-        // The tracker is never requested, so it learns nothing; resolution
-        // falls through to the favicon on the connection's own site.
         expect(urls).toEqual(['https://example.com/favicon.ico']);
         expect(icon).toEqual({ dark: null, light: pngDataUrl });
     });
@@ -179,8 +174,6 @@ describe('fetch policy', () => {
     });
 
     test('stops reading a body that exceeds the cap', async () => {
-        // Streamed in chunks with no content-length, so only the running total
-        // can catch it — this is the unbounded-memory case.
         let delivered = 0;
         const chunk = new Uint8Array(16 * 1024);
         chunk.set(pngBytes, 0);
@@ -208,9 +201,6 @@ describe('fetch policy', () => {
         });
 
         expect(icon).toBeNull();
-        // Aborted rather than drained. The slack over the cap is the stream's
-        // own read-ahead queue; what matters is that the producer never got to
-        // deliver the whole oversized body.
         expect(delivered).toBeLessThan(mcpIconMaxBytes * 2);
     });
 
@@ -270,7 +260,6 @@ describe('siteFaviconUrl', () => {
         ['https://mcp.notion.com/mcp', 'https://notion.com/favicon.ico'],
         ['https://api.githubcopilot.com/mcp/', 'https://githubcopilot.com/favicon.ico'],
         ['https://example.com/mcp', 'https://example.com/favicon.ico'],
-        // A public suffix must never be treated as the site.
         ['https://example.co.uk/mcp', 'https://example.co.uk/favicon.ico'],
         ['https://mcp.example.co.uk/mcp', 'https://example.co.uk/favicon.ico'],
     ])('%s -> %s', (url, expected) => {
@@ -284,7 +273,6 @@ describe('siteFaviconUrl', () => {
 
 describe('summarizeInstructions', () => {
     test('keeps the opening line and drops the tool catalog under it', () => {
-        // Shape taken from DeepWiki's real initialize response.
         const instructions = [
             'DeepWiki MCP provides AI-powered documentation for GitHub repositories.',
             '',

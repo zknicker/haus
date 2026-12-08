@@ -3,6 +3,7 @@ import { createPushQueue } from './push-queue.ts';
 
 test('runs at most `concurrency` tasks at once and drains them all', async () => {
     const queue = createPushQueue({ concurrency: 4, maxBacklog: 100 });
+    const gate = Promise.withResolvers<void>();
     let running = 0;
     let peak = 0;
     let finished = 0;
@@ -10,11 +11,14 @@ test('runs at most `concurrency` tasks at once and drains them all', async () =>
         queue.enqueue(async () => {
             running += 1;
             peak = Math.max(peak, running);
-            await Bun.sleep(10);
+            await gate.promise;
             running -= 1;
             finished += 1;
         });
     }
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(running).toBe(4);
+    gate.resolve();
     await queue.drain();
     expect(peak).toBe(4);
     expect(finished).toBe(10);
@@ -46,7 +50,6 @@ test('a delayed task waits without holding a slot, and drain waits for it', asyn
     await queue.drain();
     expect(order).toEqual(['now', 'delayed']);
 
-    // A delayed task counts toward the backlog while it waits.
     const full = createPushQueue({ concurrency: 1, maxBacklog: 1 });
     expect(full.enqueue(() => Promise.resolve(), 20)).toBe(true);
     expect(full.enqueue(() => Promise.resolve())).toBe(false);

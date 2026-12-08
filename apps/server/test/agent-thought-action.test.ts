@@ -9,6 +9,7 @@ import { createAgentThoughts } from '../src/server-agents/agent-thought.ts';
 import { at, collectBackground, fakeSummarizer } from './agent-thought-harness.ts';
 import { wakeOn } from './chat-engagement-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
 let cluster: TestDatabase;
 let connection: HausConnection;
@@ -76,7 +77,6 @@ test('sends a finished action’s result excerpt to the summarizer for that call
             result,
         },
     ]);
-    // Without a summarizer, a result is never shown or condensed.
     expect(await heard(seed, null, { ...action(seed.agentId, runner.runId), result })).toEqual([]);
 });
 
@@ -108,7 +108,6 @@ test('passes a thought frame of a kind it does not know on, without error', asyn
     expect(summarizer.seen).toEqual([]);
 });
 
-/** Ingests one frame with a fresh thought pipeline and returns the texts announced for it. */
 async function heard(
     seed: { computerId: string; serverId: string },
     summarizer: ThoughtSummarizer | null,
@@ -128,7 +127,7 @@ async function heard(
         background
     );
     await Promise.all(background.tasks);
-    await Bun.sleep(0);
+    await settleRealtime();
     listening.abort();
     await listener;
     return events.map((event) => event.text);

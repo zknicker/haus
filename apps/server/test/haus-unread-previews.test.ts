@@ -12,11 +12,6 @@ afterAll(async () => {
     await fixture.close();
 });
 
-/**
- * `chat.unreadPreviews` renders the waiting messages behind each unread Inbox
- * row: one preview per `chat.list` unread Chat and per unread followed Task,
- * holding the newest counted messages oldest first and counting the rest.
- */
 test('chat.unreadPreviews previews exactly the unread Inbox rows with their counted messages', async () => {
     const { createChannel, harness, owner, peer, serverId } = fixture;
     const channelId = await createChannel('unread-previews');
@@ -81,7 +76,6 @@ test('chat.unreadPreviews previews exactly the unread Inbox rows with their coun
         title: 'Ship Friday',
     });
 
-    // The preview set is the Inbox's row set, and nothing else.
     const unreadChatIds = (await owner.trpc.chat.list.query({ serverId }))
         .filter((chat) => chat.unreadCount > 0)
         .map((chat) => chat.id);

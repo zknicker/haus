@@ -9,12 +9,6 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { RecordingRunner } from './recording-runner.ts';
 
-/**
- * Automation provenance end to end (specs/automation-provenance.md): a fire
- * writes nothing to the transcript, the Agent pulls its envelope, answers with
- * `--cause`, and that answer is the only chat-visible trace of the fire.
- */
-
 let agentId: string;
 let anchorMessageId: string;
 let bystander: HausClient;
@@ -101,7 +95,6 @@ test('fires a Trigger without a receipt and hands the Agent its envelope', async
 
     expect(await authorlessMessageCount()).toBe(0);
     const pulled = await pullEvents();
-    // The fire has no Chat message, so it never rides the message lane.
     expect(pulled.messages.some((row) => row.message.id === fireId)).toBe(false);
     expect(pulled.automations.find((row) => row.id === fireId)).toEqual({
         content: [
@@ -152,8 +145,6 @@ test('records the cause of the Agent answer and reads it back on the message', a
         trigger_fire_id: string;
         trigger_id: string;
     }>;
-    // The mark's facts are snapshotted onto the row, not read back through the
-    // Trigger, so the mark survives the Trigger (ADR 0026).
     expect(row).toEqual({
         anchor_chat_id: channelId,
         attribution: 'explicit',
@@ -220,8 +211,6 @@ test('keeps the mark after the Trigger is deleted, reading archived', async () =
 
     await owner.trpc.trigger.delete.mutate({ serverId, triggerId });
 
-    // The provenance row stays behind the removed Trigger and still says what
-    // provoked the message; only the live half of the mark goes.
     const transcript = await owner.trpc.chat.messages.query({
         chatId: channelId,
         limit: 50,
@@ -240,7 +229,6 @@ test('keeps the mark after the Trigger is deleted, reading archived', async () =
         title: 'Retired watcher',
     });
 
-    // The context card falls back to the snapshot instead of answering NOT_FOUND.
     const context = await owner.trpc.automation.fireContext.query({ messageId, serverId });
     expect(context).toMatchObject({
         anchorChatId: channelId,
@@ -371,8 +359,6 @@ test('answers the fire context for a Reminder-caused message and refuses the res
         title: 'Check the deploy',
     });
 
-    // A plain message has no cause, and a caller who cannot read the Chat is
-    // told nothing more than that.
     const plain = await owner.trpc.automation.fireContext
         .query({ messageId: anchorMessageId, serverId })
         .then(() => null)
@@ -421,9 +407,6 @@ test('a fire answered in a Captain chat shows its context to every member', asyn
 test('infers the cause when the sole served inbox item was one fire', async () => {
     await startCleanRun('run_infer_sole');
     const fireId = await fireNewTrigger('Sole fire', 'sole-fire', 'ok');
-    // The pending fire is the whole inbox, and its `msg=` slots print `-`: a
-    // fire id is not a message id, and an Agent that copied it into
-    // `--message-id` would only earn INVALID_TARGET back.
     const inbox = await agentRequest('GET', '/api/agent/inbox');
     expect(inbox.body.rows?.find((row) => row.target === '#all')).toMatchObject({
         firstShortId: '-',
@@ -457,8 +440,6 @@ test('infers the cause when the sole served inbox item was one fire', async () =
 
 test('infers the cause of a fire the run was woken with, without any pull', async () => {
     await startCleanRun('run_infer_concrete');
-    // The wake itself is the delivery now, so this run starts with no active
-    // run of its own and lets the Server dispatch one for the fire.
     await harness.sql`
         update agent_delivery
         set active_run_id = null, active_run_chat_id = null, active_run_computer_id = null,
@@ -477,7 +458,6 @@ test('infers the cause of a fire the run was woken with, without any pull', asyn
     if (!start) {
         throw new Error('Expected the fire to start a run.');
     }
-    // The envelope is in the prompt the Agent wakes with; nothing is pulled.
     expect(start.inboxDelivery).toBe('concrete');
     expect(start.inbox.map((item) => item.id)).toEqual([fireId]);
     runnerToken = await mintRunnerToken(agentId, start.runId);
@@ -586,10 +566,6 @@ test('an inline reply answer in the anchor Chat infers its fire', async () => {
     });
 });
 
-/**
- * A run whose served inbox is empty to begin with, so each inference test
- * controls exactly what its own run was offered.
- */
 async function startCleanRun(runId: string) {
     runnerToken = await beginRun(`${runId}_drain`);
     await pullEvents();
@@ -619,7 +595,6 @@ async function readCause(messageId: string) {
     return row ?? null;
 }
 
-/** The invariant: every durable Chat row has a human or an Agent author. */
 async function authorlessMessageCount() {
     const rows = (await harness.sql`
         select id from chat_messages
@@ -709,8 +684,6 @@ async function mintRunnerToken(runAgentId: string, runId: string) {
 
 async function beginRunFor(runAgentId: string, runId: string) {
     const token = await mintRunnerToken(runAgentId, runId);
-    // The Computer is offline in this harness, so the run the pull needs is
-    // accepted here the way `beginActiveRun` plus an ack would accept it.
     await harness.sql`
         insert into agent_delivery (
             agent_id, server_id, active_run_id, active_run_chat_id, active_run_computer_id,

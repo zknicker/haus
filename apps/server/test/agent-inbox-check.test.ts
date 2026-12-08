@@ -24,7 +24,6 @@ afterAll(async () => {
 
 test('inbox check rows carry the facts the notice tags a target with', async () => {
     const seed = await seedAgent(connection.db);
-    // Offline Computer: every enqueue plans nothing, so the rows stay queued.
     const delivery = new AgentDelivery(connection.db, new FakeTransport());
     await deliverHuman(connection.db, delivery, seed, { chatId: seed.captainChatId });
     const claimMessageId = await deliverMention(delivery, seed);
@@ -52,7 +51,6 @@ test('inbox check rows carry the facts the notice tags a target with', async () 
     expect(inbox.totalPending).toBe(3);
     expect(inbox.rows.find((row) => row.target === '#product')).toEqual({
         chatId: seed.channelId,
-        // The fire after it has no Chat message; the first pending message does.
         firstSequence: await sequenceOf(claimMessageId),
         firstShortId: claimMessageId.slice(4, 12),
         latestSender: 'reminder',

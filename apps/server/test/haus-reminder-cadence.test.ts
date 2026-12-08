@@ -59,8 +59,6 @@ describe('reminder cadence', () => {
         );
     });
 
-    // Production: weekly:mon@15:57 was meant as 3:57 PM Eastern. The first fire
-    // (19:57Z) was right; every later fire snapped to 15:57 in the stored zone.
     test('derives a calendar first fire from its cadence and zone', () => {
         const weekly = parseReminderRepeat('weekly:mon@15:57');
         const now = new Date('2026-10-08T12:00:00.000Z');
@@ -75,7 +73,6 @@ describe('reminder cadence', () => {
     test('refuses an off-slot calendar first fire and names the next slot', () => {
         const weekly = parseReminderRepeat('weekly:mon@15:57');
         const context = { homeTimezone: 'UTC', now: new Date('2026-10-08T12:00:00.000Z') };
-        // The production request: 3:57 PM Eastern, but a UTC cadence.
         expect(() =>
             resolveScheduleTiming(
                 { fireAt: new Date('2026-10-12T19:57:00.000Z'), timezone: 'UTC' },

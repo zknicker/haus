@@ -6,7 +6,7 @@ import * as Option from 'effect/Option';
 import * as Runtime from 'effect/Runtime';
 import { makeServerRuntime } from '../server-runtime.ts';
 import { McpClientCache } from './client-cache.ts';
-import { McpClientAcquireError } from './errors.ts';
+import { McpClientAcquireError, McpClientRetiredError } from './errors.ts';
 
 const effectRuntime = makeServerRuntime();
 
@@ -33,7 +33,7 @@ function makeClient(plan: ClientPlan = {}) {
     } as unknown as MCPClient;
     return { client, state };
 }
-const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 test('single-flights acquisition and retries a failed entry after close', async () => {
     const opening = Promise.withResolvers<MCPClient>();
@@ -110,7 +110,7 @@ test('retirement aborts active operations and rejects late completion', async ()
     expect(aborted).toBe(true);
     expect(state.closeCount).toBe(1);
     request.resolve({ tools: [] });
-    await expect(running).rejects.toBeDefined();
+    await expect(running).rejects.toBeInstanceOf(McpClientRetiredError);
     await cache.closeConnection('active', 20);
     await cache.closeAll(20);
     expect(state.closeCount).toBe(1);

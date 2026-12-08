@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { appProtocolHeaders, appProtocolVersion } from '@haus/api';
 import { createHausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { collectStream } from './realtime-stream.ts';
 
 let harness: HausServerHarness;
 
@@ -56,9 +57,6 @@ test('development mode still requires a Haus session', async () => {
     }
 });
 
-// The App runs subscriptions over the tRPC WebSocket, where the version arrives
-// in connectionParams. The same exact-equality gate must fail closed there
-// before any subscription is served.
 test('the WebSocket gate rejects a stale subscription before serving it', async () => {
     const client = createHausClient(harness, null, {
         protocolVersion: appProtocolVersion + 1,
@@ -90,36 +88,15 @@ test('the WebSocket gate admits the exact App protocol, then runs auth', async (
     const client = createHausClient(harness, null);
 
     try {
-        // The gate passes, so the very next check — the Haus session — is what
-        // refuses this unauthenticated subscription. A stale client never gets here.
         await expect(startServerSubscription(client)).rejects.toThrow(/sign in/i);
     } finally {
         client.close();
     }
 });
 
-const subscriptionTimeoutMs = 5000;
-
 function startServerSubscription(client: ReturnType<typeof createHausClient>) {
-    const started = Promise.withResolvers<void>();
-    const timeout = setTimeout(() => {
-        started.reject(new Error('Timed out waiting for the subscription to start.'));
-    }, subscriptionTimeoutMs);
-    const subscription = client.trpc.server.onUpdated.subscribe(
-        { serverId: '00000000-0000-4000-8000-000000000000' },
-        {
-            onError: (error) => {
-                clearTimeout(timeout);
-                subscription.unsubscribe();
-                started.reject(error);
-            },
-            onStarted: () => {
-                clearTimeout(timeout);
-                subscription.unsubscribe();
-                started.resolve();
-            },
-        }
-    );
-
-    return started.promise;
+    const stream = collectStream(client.trpc.server.onUpdated, {
+        serverId: '00000000-0000-4000-8000-000000000000',
+    });
+    return stream.started.finally(() => stream.stop());
 }

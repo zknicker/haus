@@ -70,9 +70,8 @@ test('a second signal of the other kind exits 1 without waiting for close', asyn
     expect(stop.lines.at(-1)).toBe('[haus] second signal; exiting now');
     expect(stop.exits).toEqual([1]);
 
-    // The first stop still ends on its own once close settles.
     release.resolve();
-    await Bun.sleep(0);
+    await new Promise((resolve) => setImmediate(resolve));
     expect(stop.exits).toEqual([1, 0]);
 });
 

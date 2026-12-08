@@ -1,12 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { collectStream } from './realtime-stream.ts';
 
-/**
- * Invitations are Server-owned, email-bound, single-use, and expire after seven
- * days. The raw token leaves the Server exactly once, in the response to the
- * Owner or Admin who issued it.
- */
 let harness: HausServerHarness;
 let owner: HausClient;
 let admin: HausClient;
@@ -36,9 +32,6 @@ beforeAll(async () => {
     });
     outsiderServerId = outsiderServer.id;
 
-    // Slice fixture: acceptance does not exist yet, so the Admin and Member
-    // standings are seeded directly. Later slices create them through the
-    // product flow.
     await admin.trpc.server.create.mutate({ displayName: 'Admin Root', slug: 'invite-admin-root' });
     await plainMember.trpc.server.create.mutate({
         displayName: 'Member Root',
@@ -83,7 +76,6 @@ test('an Owner issues an invitation whose raw token is disclosed exactly once', 
     const listed = await owner.trpc.invitation.list.query({ serverId });
     const found = listed.find((invitation) => invitation.id === created.invitation.id);
 
-    expect(found).toBeDefined();
     expect(Object.keys(found ?? {}).sort()).toEqual([
         'createdAt',
         'email',
@@ -179,7 +171,6 @@ test('an invitation past its seventh day reads as expired', async () => {
 
     expect(found?.status).toBe('expired');
 
-    // A lapsed invitation must not hold the address hostage.
     const reissued = await owner.trpc.invitation.create.mutate({
         email: 'stale@haus.test',
         serverId,
@@ -220,35 +211,21 @@ test('invitations fail closed across Servers', async () => {
 });
 
 test('issuing and revoking an invitation notifies an open Server subscription', async () => {
-    const seen: { serverId: string }[] = [];
-    const started = Promise.withResolvers<void>();
-    const subscription = owner.trpc.invitation.onUpdated.subscribe(
-        { serverId },
-        {
-            onData: (event) => seen.push(event as { serverId: string }),
-            onError: () => started.reject(new Error('The invitation subscription failed.')),
-            onStarted: () => started.resolve(),
-        }
-    );
-
-    await started.promise;
+    const stream = collectStream(owner.trpc.invitation.onUpdated, { serverId });
+    await stream.started;
 
     const created = await owner.trpc.invitation.create.mutate({
         email: 'notified@haus.test',
         serverId,
     });
-    await Bun.sleep(150);
-    expect(seen.length).toBeGreaterThan(0);
+    expect(await stream.next()).toEqual({ serverId });
 
-    const afterCreate = seen.length;
     await owner.trpc.invitation.revoke.mutate({
         invitationId: created.invitation.id,
         serverId,
     });
-    await Bun.sleep(150);
-    expect(seen.length).toBeGreaterThan(afterCreate);
-
-    subscription.unsubscribe();
+    expect(await stream.next()).toEqual({ serverId });
+    stream.stop();
 });
 
 async function readUserId(subject: string) {

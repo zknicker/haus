@@ -3,11 +3,6 @@ import { agentCreationFixture } from './agent-creation-fixture.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
 import { startTestTask } from './task-place-fixture.ts';
 
-/**
- * References through the send paths: an Agent writes a task:// link, its
- * message carries `taskLinks` to the App and `task_links` to Agents, and the Task
- * hears about it so an open one refreshes Mentioned in.
- */
 const fixture = agentCreationFixture();
 let runner: { token: string };
 let allChatId: string;

@@ -74,8 +74,6 @@ test('completes OAuth on Server and persists discovered identity and tools', asy
     const callback = await approve(authorization);
     const state = callback.searchParams.get('state');
     const code = callback.searchParams.get('code');
-    expect(state).toBeTruthy();
-    expect(code).toBeTruthy();
 
     const app = Fastify();
     registerMcpOAuthCallback(app, relay);
@@ -142,7 +140,6 @@ test.each(['missing', 'mismatched'])('rejects a %s callback issuer', async (kind
         });
         expect(response.statusCode).toBe(400);
         expect(response.body).toContain('Connection failed');
-        // A rejected callback keeps the tokens the first sign-in saved.
         expect((await runtime.readSecret(connectionId)).tokens).toMatchObject({
             access_token: 'controlled-access',
         });

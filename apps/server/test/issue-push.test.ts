@@ -9,6 +9,8 @@ const adaToken = deviceToken('c6');
 const boToken = deviceToken('d7');
 let fixture: NotificationFixture;
 let projectId: string;
+const pushesFor = (messageId: string) => sender.sentFor(messageId, 1);
+const settledPushes = (messageId: string) => sender.settledFor(fixture.harness, messageId);
 
 beforeAll(async () => {
     fixture = await startNotificationFixture({ pushReadGraceMs: 0, pushSender: sender });
@@ -44,7 +46,7 @@ test('assigning a person an Issue pushes them, and assigning yourself does not',
         title: 'Rotate the signing key',
     });
 
-    const pushes = await sender.sentFor(`issue-assign:${issue.id}:1`, 1);
+    const pushes = await pushesFor(`issue-assign:${issue.id}:1`);
     expect(pushes.map((push) => push.device.token)).toEqual([boToken]);
     const { count } = await peer.trpc.chat.unreadChatCount.query();
     expect(pushes[0]?.payload).toEqual({
@@ -59,7 +61,7 @@ test('assigning a person an Issue pushes them, and assigning yourself does not',
         kind: 'issue_assignment',
         serverId,
     });
-    expect(pushIssuePayloadSchema.parse(pushes[0]?.payload)).toBeDefined();
+    expect(pushIssuePayloadSchema.parse(pushes[0]?.payload).aps.alert).toEqual({ body: 'Rotate the signing key', title: 'Ada assigned you OPS-1' });
 
     const own = await owner.trpc.issue.create.mutate({
         assignee: { kind: 'user', userId: ownerUserId },
@@ -67,7 +69,7 @@ test('assigning a person an Issue pushes them, and assigning yourself does not',
         serverId,
         title: 'My own work',
     });
-    expect(await sender.sentFor(`issue-assign:${own.issue.id}:1`, 0)).toEqual([]);
+    expect(await settledPushes(`issue-assign:${own.issue.id}:1`)).toEqual([]);
 });
 
 test('a comment pushes every subscriber but its author', async () => {
@@ -84,7 +86,7 @@ test('a comment pushes every subscriber but its author', async () => {
         serverId,
     });
 
-    const pushes = await sender.sentFor(comment.id, 1);
+    const pushes = await pushesFor(comment.id);
     expect(pushes.map((push) => push.device.token)).toEqual([adaToken]);
     expect(pushes[0]?.payload).toMatchObject({
         aps: {

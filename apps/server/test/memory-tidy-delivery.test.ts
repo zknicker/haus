@@ -113,7 +113,7 @@ test('a tidy waits behind a running turn and yields when real work arrives', asy
 
     await delivery.onTurnSettled(seed.computerId, settledTurn(seed, human?.runId ?? ''));
     const tidy = runner.starts().at(-1);
-    expect(tidy?.memoryTidy).toBeDefined();
+    expect(tidy?.memoryTidy?.cause).toBe('compaction');
     await delivery.onAck({ agentId: seed.agentId, runId: tidy?.runId ?? '' });
     expect(runner.framesOfType('stop')).toEqual([]);
 
@@ -202,7 +202,7 @@ test('a failing tidy retries on its own, never backs off real work, and gives up
 
     for (const attempt of [1, 2, 3]) {
         const tidy = runner.starts().at(-1);
-        expect(tidy?.memoryTidy).toBeDefined();
+        expect(tidy?.memoryTidy?.cause).toBe('compaction');
         expect(runner.starts()).toHaveLength(attempt);
         await failed(tidy?.runId ?? '');
     }

@@ -72,6 +72,6 @@ test('a message a procedure wrote for people passes through', async () => {
     const { body } = await call('explicit');
 
     expect(body).toContain('Computer could not be removed. Try again.');
-    expect(logged).not.toHaveBeenCalled();
+    expect(logged).toHaveBeenCalledTimes(0);
     logged.mockRestore();
 });

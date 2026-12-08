@@ -191,11 +191,9 @@ test('mints a scoped runner credential and records a durable Agent-authored mess
         author_user_id: null,
         content: 'Hello from the Agent.',
         run_id: 'run_send_1',
-        // The sending session is stamped on the message as execution lineage.
         session_generation: 1,
     });
 
-    // A redriven send with the same nonce and content is idempotent, not a dup.
     const again = await agentSend(minted.runnerToken, {
         content: 'Hello from the Agent.',
         nonce: 'agent_nonce_1',
@@ -208,8 +206,6 @@ test('mints a scoped runner credential and records a durable Agent-authored mess
     `) as { n: number }[];
     expect(dupCount[0]?.n).toBe(1);
 
-    // The durable message reads back through the ordinary Server surface with
-    // an Agent author, not a human one.
     const page = await owner.trpc.chat.messages.query({ chatId: captainChatId, serverId });
     const agentMessage = page.messages.find((message) => message.nonce === 'agent_nonce_1');
     expect(agentMessage).toMatchObject({
@@ -265,8 +261,6 @@ test('Agent message references persist as stable Agent and Chat links', async ()
         name: 'canonical-product',
         serverId,
     });
-    // The referenced Channel need not include the author Agent; target access
-    // is checked separately by the Agent send resolver.
     const unjoinedChannelId = 'cht_unjoinedreference';
     await harness.sql`
         insert into chats (id, server_id, kind, name)
@@ -736,7 +730,6 @@ test('the ported Agent CLI read surface can read, search, and resolve visible me
     });
     expect(sent.status).toBe(200);
     const messageId = sent.body.message?.id;
-    expect(messageId).toBeTruthy();
 
     const history = await agentGet(minted.runnerToken, '/api/agent/history', {
         limit: '10',
@@ -771,7 +764,6 @@ test('the ported Agent CLI read surface can read, search, and resolve visible me
 test('an Agent uploads, sends, reads, and downloads its own attachment', async () => {
     const minted = await mintRunner({ chatId: captainChatId, runId: 'run_attachment_1' });
     const upload = await agentPost(minted.runnerToken, '/api/agent/attachments/upload', {
-        // No declared type: the Server resolves it (bytes, then the .txt extension).
         dataBase64: Buffer.from('agent attachment bytes').toString('base64'),
         filename: 'notes.txt',
     });
@@ -1116,8 +1108,7 @@ test('runner claim access fails closed after its parent Channel is deleted', asy
     });
     const claimedRow = claimed.body.claims?.[0];
     const unassignedClaim = unassigned.body.claims?.[0];
-    expect(claimedRow).toBeTruthy();
-    expect(unassignedClaim).toBeTruthy();
+    expect([claimed.status, unassigned.status]).toEqual([200, 200]);
 
     await harness.sql`
         update chats set deleted_at = now(), deleted_by_user_id = ${ownerUserId}
@@ -1308,8 +1299,6 @@ test('Agent claim creation is replay-safe and directly wakes an assigned peer', 
           and chat_id = ${channelId} and (agent_id = ${peer.agent.id} or source = 'claim_assignment')
         order by created_at, id
     `) as Array<{ agent_id: string; dedupe_key: string; mentioned: boolean; source: string }>;
-    // The handoff writes no Chat message: everything in `chat_messages` is
-    // human-readable, so the assignment rides a typed inbox item instead.
     const authorless = (await harness.sql`
         select id from chat_messages
         where server_id = ${serverId} and chat_id = ${channelId}
@@ -1569,7 +1558,6 @@ test('durable delivery sends one typed start, serializes per Agent, and needs an
     const runner = new RecordingRunner();
     const delivery = new AgentDelivery(connection.db, makeConnections(), undefined, runner);
 
-    // Offline: the message is queued durably but nothing reaches the wire.
     await deliverHumanMessage(connection.db, delivery, {
         agentId,
         chatId: captainChatId,
@@ -1579,7 +1567,6 @@ test('durable delivery sends one typed start, serializes per Agent, and needs an
     });
     expect(runner.sent).toHaveLength(0);
 
-    // Attaching the runner and reconciling delivers the queued run exactly once.
     runner.attach(agentId);
     await delivery.onRunnerReconnect();
     const starts = () => runner.starts();
@@ -1592,7 +1579,6 @@ test('durable delivery sends one typed start, serializes per Agent, and needs an
     const runId = starts()[0]?.runId ?? '';
     await delivery.onAck({ agentId, runId });
 
-    // Busy: a second message queues and notices, never a second concurrent start.
     await deliverHumanMessage(connection.db, delivery, {
         agentId,
         chatId: captainChatId,
@@ -1603,7 +1589,6 @@ test('durable delivery sends one typed start, serializes per Agent, and needs an
     expect(starts()).toHaveLength(1);
     expect(runner.framesOfType('notice')).not.toHaveLength(0);
 
-    // The safe boundary: settling the run drains the queued work into the next.
     await delivery.onTurnSettled(computerId, {
         activity: { operations: [] },
         agentId,
@@ -1697,8 +1682,6 @@ test('a Member cannot relay Agent skill file bytes through the Server', async ()
 });
 
 test('a human DM send enqueues durable pending work atomically with the message', async () => {
-    // The Agent's Computer is offline in this harness, so nothing reaches the
-    // wire — but a committed human message must still leave durable pending work.
     const before = (await harness.sql`
         select count(*)::int as n from agent_inbox
         where server_id = ${serverId} and agent_id = ${agentId}
@@ -1907,7 +1890,7 @@ test('a slow MCP discovery is bounded without hiding healthy granted tools', asy
         toolName: 'healthy_echo',
     });
     const slow = createMcpFixture({
-        delayMs: 600_000,
+        hangs: true,
         toolName: 'slow_echo',
     });
     const runtime = new McpRuntime(connection.db, serverEffectRuntime, {
@@ -1957,7 +1940,7 @@ test('a slow MCP discovery is bounded without hiding healthy granted tools', asy
 test('MCP invocation distinguishes revoked access, timeout, and upstream auth', async () => {
     const timeoutId = 'mcp_timeoutruntime00';
     const authId = 'mcp_authruntime00000';
-    const timeout = createMcpFixture({ delayMs: 200, toolName: 'wait' });
+    const timeout = createMcpFixture({ hangs: true, toolName: 'wait' });
     const auth = Bun.serve({
         fetch: () => new Response('reauthorize', { status: 401 }),
         hostname: '127.0.0.1',
@@ -2111,7 +2094,6 @@ test('records a compact turn summary and fails closed on cross-Computer claims',
         total_tokens: 15,
     });
 
-    // A summary from a Computer that does not own the Agent writes nothing.
     await recordAgentTurnSummary(connection.db, 'cmp_notowner00000000', {
         ...summary,
         runId: 'run_turn_foreign',

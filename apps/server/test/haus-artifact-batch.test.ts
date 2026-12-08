@@ -3,12 +3,8 @@ import type { ArtifactUpdatedEvent } from '@haus/api';
 import { artifactUpdatedTopic } from '../src/realtime/topics.ts';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
+import { settleRealtime } from './realtime-capture.ts';
 
-/**
- * Batched Files actions: `artifact.moveMany` moves a selection into one folder in one
- * transaction, and `artifact.deleteMany` deletes the files the caller may write. Each
- * announces one Files update per batch.
- */
 const { publish, state } = artifactDriveFixture('artifact-batch');
 let member: HausClient;
 let events: ArtifactUpdatedEvent[] = [];
@@ -35,7 +31,6 @@ beforeEach(async () => {
             events.push(delivery.event);
         }
     })().catch(() => undefined);
-    await Bun.sleep(10);
 });
 afterEach(() => controller.abort());
 
@@ -158,7 +153,6 @@ async function paths(prefix: string) {
     return listed.artifacts.map((item) => item.path);
 }
 
-/** Publishes as the plain member through the App's upload route; returns the artifact id. */
 async function memberPublish(path: string) {
     const url = new URL(`/artifacts/${state.serverId}/publish`, state.harness.url);
     url.searchParams.set('path', path);
@@ -175,7 +169,6 @@ async function memberPublish(path: string) {
     return ((await response.json()) as { artifact: { artifact_id: string } }).artifact.artifact_id;
 }
 
-/** Topic deliveries reach the async iterator a few ticks after the write returns. */
-async function delivered() {
-    await Bun.sleep(10);
+function delivered() {
+    return settleRealtime();
 }

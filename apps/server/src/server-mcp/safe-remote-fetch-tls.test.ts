@@ -6,12 +6,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { safeFetch } from './safe-remote-fetch.ts';
 
-// Proves the connection-pinning mechanism (not just the range check, which
-// safe-remote-fetch.test.ts covers with a mocked fetch) against a real TLS
-// socket under the real Bun engine: a certificate issued for a hostname is
-// only accepted because `tls.serverName` carries that hostname through to
-// OpenSSL's verification, even though the TCP connection target is a
-// different, pinned IP. Skipped where `openssl` isn't on PATH.
 const opensslAvailable = spawnSync('openssl', ['version']).status === 0;
 const describeIfOpenssl = opensslAvailable ? describe : describe.skip;
 
@@ -142,8 +136,6 @@ describeIfOpenssl('safeFetch TLS pinning', () => {
     });
 
     test('falls back to the next validated address when the first refuses the connection', async () => {
-        // The server listens on IPv6 loopback only, so the IPv4 address that
-        // is tried first is refused at the socket and the pin moves to ::1.
         const server = Bun.serve({
             fetch: () => new Response('fallback-ok'),
             hostname: '::1',

@@ -47,7 +47,6 @@ afterAll(async () => {
     await cluster?.stop();
 });
 
-/** A Computer wire that records frames only for attached (online) Computers. */
 class FakeTransport implements DeliveryTransport {
     readonly online = new Set<string>();
     readonly sent: { computerId: string; frame: AgentCommand }[] = [];
@@ -162,10 +161,6 @@ async function countTurns(agentId: string): Promise<number> {
     return rows.length;
 }
 
-/**
- * Rows still in the delivery pipeline. Settled `seen` rows are retained as turn
- * evidence, so they are not pending work any more.
- */
 async function countUnsettledPending(agentId: string): Promise<number> {
     const rows = await connection.db
         .select({ id: agentInboxTable.id })
@@ -188,7 +183,6 @@ async function readDeliveryLedger(agentId: string) {
         .where(eq(agentInboxTable.agentId, agentId));
 }
 
-/** Session rotations are Agent facts now; the transcript never records one. */
 async function readRotations(agentId: string) {
     return await connection.db
         .select({
@@ -232,7 +226,6 @@ async function insertHumanMessage(seed: Seed, content: string, sequence: number)
     return messageId;
 }
 
-/** Adds a second Owner↔Agent DM for the same Agent, seated by a fresh user. */
 async function addDmChat(seed: Seed): Promise<string> {
     const db = connection.db;
     const userId = createOpaqueId('usr');
@@ -437,7 +430,6 @@ test('resends an unacknowledged delivery idempotently on the retry sweep', async
     });
     const runId = runner.starts()[0]?.runId;
 
-    // No ack arrives; the sweep resends the same run, never a second one.
     await delivery.sweep();
     const starts = runner.starts();
     expect(starts).toHaveLength(2);
@@ -449,7 +441,6 @@ test('ignores a duplicate delivery of the same message', async () => {
     const transport = new FakeTransport();
     const runner = new RecordingRunner();
     const delivery = new AgentDelivery(connection.db, transport, undefined, runner);
-    // Offline, so work stays queued and the dedupe is observable as a count.
 
     await deliverHumanMessage(connection.db, delivery, {
         agentId: seed.agentId,
@@ -465,8 +456,6 @@ test('ignores a duplicate delivery of the same message', async () => {
         dedupeKey: `msg_1_${seed.serverId}`,
         serverId: seed.serverId,
     });
-    // The second delivery deduped: only one inbox row ever existed (already
-    // claimed into the offline run), so reconnect redelivers exactly one start.
     expect(await countUnsettledPending(seed.agentId)).toBe(1);
 
     transport.online.add(seed.computerId);
@@ -478,7 +467,6 @@ test('ignores a duplicate delivery of the same message', async () => {
             agentDescription: null,
             agentId: seed.agentId,
             agentName: 'Ada',
-            // A human-created Agent carries no standing brief, stated not omitted.
             brief: null,
             briefAuthorHandle: null,
             modelId: 'fake-model',
@@ -562,7 +550,6 @@ test.each([false, true])('busy notice acknowledgment=%s', async (acknowledged) =
         });
     }
 
-    // An unacknowledged notice must earn a turn; a delivered notice permits silence.
     await delivery.onTurnSettled(seed.computerId, turnSummary(seed.agentId, firstRun, 'completed'));
     const starts = runner.starts();
     expect(starts).toHaveLength(acknowledged ? 1 : 2);
@@ -967,7 +954,6 @@ test('Stop persists across a restart, suppresses wakes, and keeps accumulating',
     expect(stopped?.stopped).toBe(true);
     expect(stopped?.activeRunId).toBeNull();
 
-    // Stopped: new work accumulates and never dispatches.
     await deliverHumanMessage(connection.db, delivery, {
         agentId: seed.agentId,
         chatId: seed.chatId,
@@ -978,7 +964,6 @@ test('Stop persists across a restart, suppresses wakes, and keeps accumulating',
     expect(runner.starts()).toHaveLength(1);
     expect(await countQueuedInboxItems(connection.db, seed.agentId)).toBe(2);
 
-    // A fresh Server process (new orchestrator, same durable state) resumes.
     const restarted = new AgentDelivery(connection.db, transport, undefined, runner);
     await restarted.start({ agentId: seed.agentId, serverId: seed.serverId });
     const starts = runner.starts();
@@ -1005,8 +990,6 @@ test('queues while the Computer is offline and redelivers on reconnect', async (
         dedupeKey: `msg_1_${seed.serverId}`,
         serverId: seed.serverId,
     });
-    // Offline: work stays queued; a run is created only once a Computer can
-    // actually accept it, allowing one reconnect drain across all targets.
     expect(transport.sent).toHaveLength(0);
     const pending = await readDeliveryState(connection.db, seed.agentId);
     expect(pending?.activeRunId).toBeNull();
@@ -1093,8 +1076,6 @@ test('reconnect resends an acknowledged in-flight run (Computer lost its turn)',
     const runId = runner.starts()[0]?.runId ?? '';
     await delivery.onAck({ agentId: seed.agentId, runId });
 
-    // The Computer restarts mid-turn (accepted, never settled). Reconnect must
-    // resend the same run so it is not stranded; the sweep alone would not.
     await delivery.sweep();
     expect(runner.starts()).toHaveLength(1);
 
@@ -1119,14 +1100,12 @@ test('a failed turn backs off instead of tight-looping', async () => {
     await delivery.onAck({ agentId: seed.agentId, runId });
 
     await delivery.onTurnSettled(seed.computerId, turnSummary(seed.agentId, runId, 'failed'));
-    // No immediate re-drive, the work is requeued, and a backoff is scheduled.
     expect(runner.starts()).toHaveLength(1);
     expect(await countUnsettledPending(seed.agentId)).toBe(1);
     const state = await readDeliveryState(connection.db, seed.agentId);
     expect(state?.consecutiveFailures).toBe(1);
     expect(state?.retryAfter?.getTime()).toBeGreaterThan(Date.now());
 
-    // The sweep respects the backoff window: no resend while retry_after is future.
     await delivery.sweep();
     expect(runner.starts()).toHaveLength(1);
 });
@@ -1425,7 +1404,6 @@ test('Reset rotates the session and tells the assigned Computer to clear local s
         .from(agentRunnerCredentialsTable)
         .where(eq(agentRunnerCredentialsTable.id, runnerId));
     expect(credential?.revokedAt).not.toBeNull();
-    // The reset is recorded as an Agent fact; the transcript stays untouched.
     expect(await readRotations(seed.agentId)).toEqual([{ generation: 2, reason: 'session' }]);
     expect(await readChatMessageContents(seed.chatId)).toEqual([{ content: 'reset me' }]);
 });
@@ -1621,7 +1599,6 @@ test('a resent run stays frozen and the next delivery uses the changed runtime a
     expect(first).toMatchObject({ modelId: 'fake-model', runtimeId: 'fake' });
     await delivery.onAck({ agentId: seed.agentId, runId: first?.runId ?? '' });
 
-    // The Agent is reconfigured mid-flight; the in-flight run must not adopt it.
     await connection.db
         .update(agentsTable)
         .set({ desiredModelId: 'new-model', desiredRuntimeId: 'new-runtime' })
@@ -1736,7 +1713,6 @@ test('defers a public Agent configuration change until the active run settles', 
                 eq(agentInboxTable.dedupeKey, 'config-switch-active-run')
             )
         );
-    // Concrete work is served the moment the run carrying its body is accepted.
     expect(pendingBeforeSettlement).toEqual({ runId: first.runId, state: 'served' });
     const [credentialBeforeSettlement] = await connection.db
         .select({ revokedAt: agentRunnerCredentialsTable.revokedAt })
@@ -2173,9 +2149,6 @@ test('rotates deferred configuration when an empty notice run is retired', async
         serverId: seed.serverId,
     });
 
-    // Reconnect reconstructs the old notice run after its only queued row has
-    // been subsumed. The empty notice is a retired run boundary, not a reason
-    // to launch a stale model or silently lose the desired configuration.
     await delivery.onRunnerReconnect();
 
     expect(runner.starts()).toHaveLength(1);
@@ -2218,8 +2191,6 @@ test('bounds one drain and carries the overflow in a later run', async () => {
     const seed = await seedAgent();
     const { delivery, runner } = attachedDelivery(seed);
 
-    // Three ~10k-char messages exceed the 24k drain budget, so the first run
-    // carries two and the third waits for the next.
     const padding = 'x'.repeat(10_000);
     for (let index = 1; index <= 3; index += 1) {
         await connection.db.insert(agentInboxTable).values({
@@ -2280,7 +2251,6 @@ test('retains a settled delivery as proof the Agent read an FYI and answered not
         turnSummary(seed.agentId, runId, 'completed', false)
     );
 
-    // The row is gone from the live queue but still readable as evidence.
     expect(await countQueuedInboxItems(connection.db, seed.agentId)).toBe(0);
     expect(await countUnsettledPending(seed.agentId)).toBe(0);
     const ledger = await readDeliveryLedger(seed.agentId);
@@ -2324,8 +2294,6 @@ test('exact visibility does not consume an unseen message across a gap', async (
     const runId = runner.starts()[0]?.runId ?? '';
     await delivery.onAck({ agentId: seed.agentId, runId });
 
-    // Only the later message is attested. Exact visibility must not imply that
-    // the earlier message was seen.
     await attestAgentEvents(
         connection.db,
         {
@@ -2372,8 +2340,6 @@ test('wakes an idle Agent with the Trigger fire envelope already in its frame', 
         source: 'trigger',
     });
 
-    // A fire exists nowhere but the inbox, so it rides the concrete lane: the
-    // body is in the prompt the Agent wakes with, not behind a pull it may skip.
     const start = runner.starts()[0];
     expect(start).toMatchObject({ inboxDelivery: 'concrete' });
     expect(start?.inbox.map((item) => item.id)).toEqual([fireId]);
@@ -2387,13 +2353,10 @@ test('wakes an idle Agent with the Trigger fire envelope already in its frame', 
     expect((await readDeliveryLedger(seed.agentId))[0]).toMatchObject({ state: 'accepted' });
     await delivery.onAck({ agentId: seed.agentId, runId });
 
-    // Acceptance is the serve: the run's served set contains this fire, which
-    // is what lets an unattributed answer infer its cause.
     const accepted = await readDeliveryLedger(seed.agentId);
     expect(accepted[0]).toMatchObject({ dedupeKey: fireId, state: 'served' });
     expect(accepted[0]?.servedAt).not.toBeNull();
 
-    // Nothing is left for the pull to serve; the frame already carried it.
     const pulled = await pullAgentEvents(connection.db, {
         agentId: seed.agentId,
         chatId: seed.chatId,
@@ -2415,7 +2378,6 @@ test('wakes an idle Agent with the Trigger fire envelope already in its frame', 
     expect(ledger[0]?.seenAt).not.toBeNull();
     expect(await countQueuedInboxItems(connection.db, seed.agentId)).toBe(0);
 
-    // The next wake carries only the new work; a settled fire is never re-offered.
     const messageId = await insertHumanMessage(seed, 'anything new?', 1);
     await deliverHumanMessage(connection.db, delivery, {
         agentId: seed.agentId,
@@ -2427,7 +2389,6 @@ test('wakes an idle Agent with the Trigger fire envelope already in its frame', 
     });
     expect(runner.starts()[1]?.inbox.map((item) => item.id)).toEqual([messageId]);
 
-    // A reconnect resends the in-flight run without duplicating its work.
     await delivery.onRunnerReconnect();
     const resent = runner.starts()[2];
     expect(resent?.runId).toBe(runner.starts()[1]?.runId);
@@ -2462,7 +2423,6 @@ test('wakes an idle Agent concretely for a Reminder fire and a claim assignment'
     const reminderRun = reminderStart?.runId ?? '';
     await delivery.onAck({ agentId: seed.agentId, runId: reminderRun });
 
-    // A second concrete kind never shares the fire's drain; it earns its own wake.
     await deliverHumanMessage(connection.db, delivery, {
         agentId: seed.agentId,
         chatId: seed.chatId,
@@ -2525,18 +2485,12 @@ test('re-drives a Trigger fire that arrived while the Agent was busy', async () 
         serverId: seed.serverId,
         source: 'trigger',
     });
-    // A busy Agent is never interrupted with a body: the live turn gets only
-    // the content-free notice, exactly as a committed action attention does.
     expect(runner.starts()).toHaveLength(1);
     const notice = runner.framesOfType('notice')[0];
     expect(notice?.inbox.map((item) => item.id)).toEqual([messageId, fireId]);
-    // The Computer acknowledges the busy notice for both identities.
     await delivery.onNoticeAck({ agentId: seed.agentId, runId, workIds: [messageId, fireId] });
     await delivery.onTurnSettled(seed.computerId, turnSummary(seed.agentId, runId, 'completed'));
 
-    // The deferred Chat message stays deferred — it is still readable from
-    // history — but the fire's envelope exists only in the queue, so it earns
-    // its own concrete wake instead of being buried by the notice it missed.
     const next = runner.starts()[1];
     expect(next).toMatchObject({ inboxDelivery: 'concrete' });
     expect(next?.inbox.map((item) => item.id)).toEqual([fireId]);
@@ -2550,8 +2504,6 @@ test('re-drives a Trigger fire that arrived while the Agent was busy', async () 
         runnerId: createOpaqueId('arc'),
         serverId: seed.serverId,
     });
-    // The fire is already model-visible; only the deferred Chat message is left
-    // for a pull to serve.
     expect(pulled.automations).toHaveLength(0);
     expect(pulled.messages.map((row) => row.message.id)).toEqual([messageId]);
     await delivery.onTurnSettled(

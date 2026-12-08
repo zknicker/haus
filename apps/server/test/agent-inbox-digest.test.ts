@@ -38,7 +38,6 @@ test('a concrete wake reports the human work queued elsewhere', async () => {
     const start = await wake();
     expect(start).toMatchObject({ inboxDelivery: 'concrete' });
     expect(start?.drainItemIds).toEqual([fireId]);
-    // The fire's own chat holds nothing else queued; the channel does.
     expect(start?.unreadElsewhere).toEqual([{ count: 2, target: '#product' }]);
     expect(start?.totalPending).toBe(2);
 });
@@ -60,8 +59,6 @@ test('a drain that hits the budget reports its same-chat remainder in the unread
     }
 
     const start = await wake();
-    // Two fires fit the 24,000-character budget. The third is represented by no
-    // row of this frame, so it surfaces as a count rather than vanishing.
     expect(start?.drainItemIds).toHaveLength(2);
     expect(start?.unreadElsewhere).toEqual([{ count: 1, target: `captain:@${seed.agentHandle}` }]);
 });
@@ -87,8 +84,6 @@ test('a busy notice carries the unread digest and advances nothing', async () =>
         await deliverHuman(connection.db, delivery, seed, { chatId });
     }
 
-    // The notice window holds 50 rows, so the newest chat has no row to state
-    // its count and becomes a digest line instead of disappearing.
     const start = await wake();
     expect(start?.inbox).toHaveLength(50);
     expect(start?.unreadElsewhere).toEqual([{ count: 1, target: '#ch51' }]);
@@ -96,8 +91,6 @@ test('a busy notice carries the unread digest and advances nothing', async () =>
     await delivery.onAck({ agentId: seed.agentId, runId: start?.runId ?? '' });
     await deliverHuman(connection.db, delivery, seed, { chatId: channels[0] ?? '' });
 
-    // The busy window must carry every unnoticed row, so the chats it drops are
-    // the ones neither noticed here nor new: they stay visible as counts.
     const notice = runner.framesOfType('notice').at(-1);
     expect(notice?.unreadElsewhere).toEqual([
         { count: 1, target: '#ch49' },

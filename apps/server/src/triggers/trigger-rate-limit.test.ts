@@ -23,13 +23,12 @@ describe('trigger rate limit', () => {
     test('holds a sustained caller to the hourly ceiling', () => {
         const limiter = new TriggerRateLimiter();
         const start = 1_000_000;
-        // One fire per burst window keeps every burst check clear.
         for (let index = 0; index < triggerHourlyLimit; index += 1) {
             expect(limiter.admit('trg_one', start + index * triggerBurstWindowMs)).toBeNull();
         }
         const refusal = limiter.admit('trg_one', start + triggerHourlyLimit * triggerBurstWindowMs);
 
-        expect(refusal?.retryAfterSeconds).toBeGreaterThan(0);
+        expect(refusal?.retryAfterSeconds).toBe(3000);
     });
 
     test('counts each trigger separately', () => {

@@ -3,9 +3,6 @@ import { EventEmitter } from 'node:events';
 import { WebSocket } from 'ws';
 import { defaultComputerSocketLiveness, watchComputerSocketLiveness } from './socket-liveness.ts';
 
-// The App no longer probes Computers on focus, so this routine timeout is the
-// whole offline-detection contract: a silent Computer reads offline within
-// timeoutMs + intervalMs of its last frame, and an answering one never does.
 const { intervalMs, timeoutMs } = defaultComputerSocketLiveness;
 
 beforeEach(() => {
@@ -39,7 +36,7 @@ test('a silent socket is reaped after the timeout and not before', () => {
 
     jest.advanceTimersByTime(timeoutMs - 1);
     expect(reapedAt).toBeNull();
-    expect(socket.pings).toBeGreaterThan(0);
+    expect(socket.pings).toBe(2);
     jest.advanceTimersByTime(intervalMs + 1);
     expect(reapedAt).not.toBeNull();
     expect(reapedAt ?? 0).toBeGreaterThanOrEqual(timeoutMs);

@@ -3,10 +3,6 @@ import { unzipSync } from 'fflate';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
 import { createHausClient } from './haus-client.ts';
 
-/**
- * `artifact.zip` plans a selection and issues a short-lived link; `GET /artifacts/zip/:token`
- * streams it as a STORE archive named relative to the selection root.
- */
 const { publish, state, storage } = artifactDriveFixture('artifact-zip');
 const bytes = (seed: number, length: number) =>
     Uint8Array.from({ length }, (_, index) => (index * 31 + seed) % 251);
@@ -46,7 +42,6 @@ test('a selection zips relative to its root, and the link survives a retry', asy
 });
 
 test('zips refuse oversize selections, paths outside the root, and outsiders', async () => {
-    // Sixteen files at the 256 MiB per-file limit pass the 4 GB zip cap.
     for (const index of Array.from({ length: 16 }, (_, at) => at)) {
         const huge = await publish({ path: `haus/zip/huge/print-${index}.png` });
         await state.harness.sql`
@@ -102,20 +97,16 @@ test('HEAD answers the headers without reading storage', async () => {
 test('a cancelled download stops reading storage', async () => {
     const slow = await publish({ path: 'haus/zip/slow/endless.png' });
     const original = storage.stream.bind(storage);
-    let cancelled = false;
-    let key = '';
+    const cancelled = Promise.withResolvers<void>();
     const [row] = await state.harness.sql`
         select object_key from artifact_revisions where id = ${slow.artifact.revision_id}
     `;
-    key = row.object_key as string;
+    const key = row.object_key as string;
     storage.stream = (objectKey: string) =>
         objectKey === key
             ? new ReadableStream<Uint8Array>({
-                  cancel: () => {
-                      cancelled = true;
-                  },
-                  pull: async (controller) => {
-                      await Bun.sleep(5);
+                  cancel: () => cancelled.resolve(),
+                  pull: (controller) => {
                       controller.enqueue(new Uint8Array(64 * 1024));
                   },
               })
@@ -129,8 +120,7 @@ test('a cancelled download stops reading storage', async () => {
         const reader = response.body?.getReader();
         await reader?.read();
         abort.abort();
-        await Bun.sleep(200);
-        expect(cancelled).toBe(true);
+        await cancelled.promise;
     } finally {
         storage.stream = original;
     }
@@ -144,7 +134,6 @@ function zip(root: string, paths: string[]) {
     });
 }
 
-/** The compression method of every local file header (0 is STORE). */
 function compressionMethods(archive: Uint8Array): number[] {
     const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
     const methods: number[] = [];
@@ -155,7 +144,6 @@ function compressionMethods(archive: Uint8Array): number[] {
         const extraLength = view.getUint16(offset + 28, true);
         const flags = view.getUint16(offset + 6, true);
         const start = offset + 30 + nameLength + extraLength;
-        // Streamed members carry their sizes in the central directory; find this one's there.
         const size =
             flags & 8 ? centralSize(view, methods.length - 1) : view.getUint32(offset + 18, true);
         offset = start + size + (flags & 8 ? 16 : 0);

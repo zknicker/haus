@@ -105,7 +105,6 @@ test('an Agent without a conversation style starts with no style and a null emoj
     });
 
     const [start] = runner.starts();
-    expect(start).toBeDefined();
     expect(start && 'agentConversationStyle' in start).toBe(false);
     expect(start?.agentSignatureEmoji).toBeNull();
 });

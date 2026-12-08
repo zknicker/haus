@@ -2,11 +2,6 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * A WebSocket carries the Haus session it was opened with. The Server must
- * still judge every authenticated operation against a current token, so a
- * socket whose session has expired cannot start a new subscription.
- */
 let harness: HausServerHarness;
 let serverId: string;
 const openClients: HausClient[] = [];
