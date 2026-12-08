@@ -201,9 +201,14 @@ Idle compaction runs only on Claude sessions; Pi has none.
 
 | Model family | Machine tools | Runner tools |
 | --- | --- | --- |
-| Claude | `bash`, `str_replace_based_edit_tool`, `process_read`, `process_kill` | `execute`, `WebSearch`, `WebFetch` |
-| GPT | `shell`, `apply_patch`, `view_image`, `process_read`, `process_kill` | `execute`, `web_fetch`, web search |
-| Every other Pi model | `bash`, `str_replace_based_edit_tool`, `process_read`, `process_kill` | `execute`, `web_fetch`, web search |
+| Claude | `bash`, `str_replace_based_edit_tool`, `process_read`, `process_kill` | `execute`, `subagent`, `WebSearch`, `WebFetch` |
+| GPT | `shell`, `apply_patch`, `view_image`, `process_read`, `process_kill` | `execute`, `subagent`, `web_fetch`, web search |
+| Every other Pi model | `bash`, `str_replace_based_edit_tool`, `process_read`, `process_kill` | `execute`, `subagent`, `web_fetch`, web search |
+
+`subagent` runs a helper session on the runner with the Agent's own model and tools and returns
+its answer to the tool call (`apps/runner/src/subagent/`). It is bounded in time, may run only
+read-only `haus` commands, and cannot start another subagent. Durable parallel work goes to
+[Tasks](tasks.md).
 
 Each machine tool keeps the input shape its models are trained on: Claude Code's Bash, Anthropic's
 text editor, and Codex's `shell` and `apply_patch`. Each also takes an optional `computer`, a
@@ -276,7 +281,8 @@ or a stop drops its searches, so a retry or a stopped turn never reports them la
 
 ### Removed capabilities
 
-- Sub-agents (`Task`/`Agent`). Parallel work goes to [Tasks](tasks.md).
+- The SDK's native `Task`/`Agent` sub-agents and their background wakes. The runner's `subagent`
+  tool replaces them.
 - Background shells. Work longer than an invocation's timeout runs as a background process
   ([tasks.md](tasks.md#long-work-and-the-desktop)).
 - Codex native image generation. Agents use `haus image`
