@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, jest, test } from 'bun:test';
 import {
     createTranscriptCache,
     message,
@@ -111,12 +111,21 @@ test('a burst of starts in one settle window refetches each read once', async ()
     const list = cache.observeList(chatId);
     await settle(() => cache.listIds(chatId)?.length === 1);
 
-    for (let stream = 0; stream < 6; stream += 1) {
-        cache.coalescer.reconcileStart(() => cache.coalescer.recoverTranscriptLists({ serverId }));
+    jest.useFakeTimers();
+    try {
+        for (let stream = 0; stream < 6; stream += 1) {
+            cache.coalescer.reconcileStart(() =>
+                cache.coalescer.recoverTranscriptLists({ serverId })
+            );
+        }
+        expect(jest.getTimerCount()).toBe(1);
+        jest.runAllTimers();
+        expect(jest.getTimerCount()).toBe(0);
+    } finally {
+        jest.useRealTimers();
     }
-    // The settle window closes on its own timer.
     await settle(() => listReads(cache, chatId) === 2);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settle(() => cache.queryClient.isFetching() === 0);
 
     expect(listReads(cache, chatId)).toBe(2);
     list.close();

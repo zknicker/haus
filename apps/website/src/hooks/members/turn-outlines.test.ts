@@ -95,20 +95,23 @@ test('the read gate keeps at most its limit in flight and runs the rest in order
     let peak = 0;
     const order: number[] = [];
     const releases: Array<() => void> = [];
+    const started = Array.from({ length: 7 }, () => Promise.withResolvers<void>());
     const reads = Array.from({ length: 7 }, (_, index) =>
         gate(async () => {
             inFlight += 1;
             peak = Math.max(peak, inFlight);
             order.push(index);
+            started[index]?.resolve();
             await new Promise<void>((resolve) => releases.push(resolve));
             inFlight -= 1;
             return index;
         })
     );
-    while (order.length < 7) {
-        await Promise.resolve();
-        await new Promise((resolve) => setTimeout(resolve, 0));
+    await Promise.all(started.slice(0, 3).map((start) => start.promise));
+    expect(order).toEqual([0, 1, 2]);
+    for (const next of started.slice(3)) {
         releases.shift()?.();
+        await next.promise;
     }
     for (const release of releases) {
         release();

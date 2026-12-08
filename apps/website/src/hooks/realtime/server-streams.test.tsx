@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, jest, test } from 'bun:test';
 import { hashKey } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
@@ -167,17 +167,22 @@ describe('Server-level stream hooks', () => {
         harness.ops.splice(0);
         const listings = () =>
             invalidated(harness.ops).filter((op) => op.path === 'artifact.list').length;
-        for (const artifactId of ['art_1', 'art_2', 'art_3', 'art_4', 'art_5']) {
-            harness.emit('artifact.onUpdated', { artifactId, serverId });
+        jest.useFakeTimers();
+        try {
+            for (const artifactId of ['art_1', 'art_2', 'art_3', 'art_4', 'art_5']) {
+                harness.emit('artifact.onUpdated', { artifactId, serverId });
+            }
+            expect(listings()).toBe(1);
+            expect(
+                invalidated(harness.ops).filter((op) => op.path === 'artifact.get')
+            ).toHaveLength(5);
+            jest.advanceTimersByTime(artifactListingRefreshMs);
+            expect(listings()).toBe(2);
+            jest.advanceTimersByTime(artifactListingRefreshMs * 2);
+            expect(listings()).toBe(2);
+        } finally {
+            jest.useRealTimers();
         }
-        expect(listings()).toBe(1);
-        // Per-file reads never wait.
-        expect(invalidated(harness.ops).filter((op) => op.path === 'artifact.get')).toHaveLength(5);
-        await Bun.sleep(artifactListingRefreshMs + 50);
-        expect(listings()).toBe(2);
-        // The trailing refresh opened one more window that closes with nothing pending.
-        await Bun.sleep(artifactListingRefreshMs + 50);
-        expect(listings()).toBe(2);
         await mounted.unmount();
     });
 

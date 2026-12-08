@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { createTargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
 import {
     createRealtimeHarness,
@@ -9,8 +9,6 @@ import { useChatEngagement } from '../servers/use-chat-engagement.ts';
 import { useChatThoughtListener } from '../servers/use-chat-thought-listener.ts';
 
 installRealtimeTestDom();
-// React Query notifies on a 0 ms timer: let it land while the fake DOM is still installed.
-afterEach(() => new Promise((resolve) => setTimeout(resolve, 10)));
 
 const serverId = 'srv_1';
 const chatStreams = ['chat.onEngagement', 'chat.onThought'];

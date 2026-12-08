@@ -125,14 +125,19 @@ describe('Server-loss path', () => {
             queryKey,
             staleTime: 30_000,
         });
-        const stop = observer.subscribe(() => undefined);
+        const settled = Promise.withResolvers<void>();
+        const stop = observer.subscribe((result) => {
+            if (result.fetchStatus === 'idle' && result.status !== 'success') {
+                settled.resolve();
+            }
+        });
 
         await runServerLoss({
             coalescer: { purgeServer: async () => undefined },
             queryClient,
             serverId: 'srv_a',
         });
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        await settled.promise;
 
         expect(observer.getCurrentResult()).toMatchObject({ data: undefined, status: 'error' });
         stop();
