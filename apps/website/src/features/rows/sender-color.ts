@@ -1,14 +1,3 @@
-const senderColors = [
-    'text-[var(--sender-1)]',
-    'text-[var(--sender-2)]',
-    'text-[var(--sender-3)]',
-    'text-[var(--sender-4)]',
-    'text-[var(--sender-5)]',
-    'text-[var(--sender-6)]',
-    'text-[var(--sender-7)]',
-    'text-[var(--sender-8)]',
-];
-
 const senderCssVars = [
     '--sender-1',
     '--sender-2',
@@ -28,10 +17,6 @@ function hashSender(sender: string) {
     }
 
     return Math.abs(hash);
-}
-
-export function getSenderColor(sender: string) {
-    return senderColors[hashSender(sender) % senderColors.length];
 }
 
 export function getSenderCssVar(sender: string) {

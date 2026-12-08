@@ -14,7 +14,7 @@ export interface BrowserFindResult {
     activeMatch: number;
     matches: number;
 }
-export type BrowserPageAction =
+type BrowserPageAction =
     | 'back'
     | 'forward'
     | 'hard-reload'

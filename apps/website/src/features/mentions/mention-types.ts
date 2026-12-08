@@ -11,9 +11,9 @@ export type MentionKind =
     | 'task'
     | 'user';
 export type ReferenceKind = MentionKind | 'pull-request' | 'website' | 'product';
-export type MentionOptionKind = MentionKind;
-export type MentionTrigger = '@' | '$' | '#';
-export type MentionProjection =
+type MentionOptionKind = MentionKind;
+type MentionTrigger = '@' | '$' | '#';
+type MentionProjection =
     | 'agent-reference'
     | 'capability-reference'
     | 'chat-reference'

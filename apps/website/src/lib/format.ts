@@ -1,5 +1,3 @@
-const titleCaseSplitPattern = /[\s_-]+/;
-
 export function formatTimestamp(value: string | null | undefined) {
     if (!value || value === 'unknown') {
         return 'unknown';
@@ -69,14 +67,6 @@ export function formatRelativeTime(value: string | null | undefined, now = Date.
 
     const diffDays = Math.round(diffHours / 24);
     return `${diffDays}d ago`;
-}
-
-export function titleCase(value: string) {
-    return value
-        .split(titleCaseSplitPattern)
-        .filter(Boolean)
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(' ');
 }
 
 export function truncate(value: string, maxLength: number) {

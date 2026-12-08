@@ -5,7 +5,7 @@ import { useTabPresence } from '../desktop-tabs/tab-presence.ts';
 import { useAppForegrounded } from '../shell/use-app-foregrounded.ts';
 import { localReadSettleMs, patchLocalChatRead, settleLocalChatRead } from './chat-read-cache.ts';
 
-export interface ChatReadAttemptTarget {
+interface ChatReadAttemptTarget {
     chatKey: string;
     requestKey: string;
     sequence: number;

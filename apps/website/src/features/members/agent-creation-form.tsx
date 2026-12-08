@@ -16,7 +16,7 @@ import { DescriptionCell } from './description-cell.tsx';
 import { ReasoningCell, supportedReasoningEffort } from './reasoning-select.tsx';
 import { SignatureEmojiCell } from './signature-emoji-field.tsx';
 
-export type { AgentCreationSubmitValues, ReportedComputer } from './agent-creation-contract.ts';
+export type { AgentCreationSubmitValues } from './agent-creation-contract.ts';
 
 interface AgentCreationFormProps {
     agents: readonly Agent[];

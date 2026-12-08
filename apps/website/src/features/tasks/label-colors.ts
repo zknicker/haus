@@ -49,5 +49,3 @@ export const taskLabelDotClass: Record<TaskLabelColor, string> = {
     red: 'bg-[var(--label-red-fg)]',
     teal: 'bg-[var(--label-teal-fg)]',
 };
-
-export const fallbackLabelColor: TaskLabelColor = 'gray';

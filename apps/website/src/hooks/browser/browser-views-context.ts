@@ -17,10 +17,6 @@ export function useBrowserViews(): BrowserViews | null {
     return React.use(BrowserViewsContext);
 }
 
-export function useBrowserView(viewId: string): BrowserTab | null {
-    return React.use(BrowserViewsContext)?.views.get(viewId) ?? null;
-}
-
 export function browserAddressId(viewId: string): string {
     return `browser-address-${viewId}`;
 }

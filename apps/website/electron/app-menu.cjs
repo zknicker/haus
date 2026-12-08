@@ -191,4 +191,4 @@ function isMenuState(value) {
     return tabsValid && (sidebarOpen === undefined || typeof sidebarOpen === 'boolean');
 }
 
-module.exports = { appMenuTemplate, installAppMenu, isMenuState };
+module.exports = { appMenuTemplate, installAppMenu };

@@ -19,7 +19,7 @@ const otherSeriesId = 'other';
 
 export type TokenTotals = TokenUsageOverview['totals'];
 
-export interface TokenUsageAgentIdentity {
+interface TokenUsageAgentIdentity {
     agentAvatarUrl: null | string;
     agentHandle: string;
     agentId: string;
@@ -35,7 +35,7 @@ export interface ConfigurationUsage extends TokenTotals, TokenUsageAgentIdentity
     runtimeLabel: string;
 }
 
-export type ChartSeries = TokenTotals & {
+type ChartSeries = TokenTotals & {
     color: string;
     id: string;
     label: string;

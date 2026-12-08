@@ -150,7 +150,7 @@ export function createTranscriptRenderWindow(): TranscriptRenderWindow {
     };
 }
 
-export function pickRowRange(
+function pickRowRange(
     rows: readonly TranscriptRenderRow[],
     index: number,
     above: number,
@@ -171,7 +171,7 @@ export function pickRowRange(
     return [start, end];
 }
 
-export function rowContainsMessage(row: TranscriptRenderRow, messageId: string) {
+function rowContainsMessage(row: TranscriptRenderRow, messageId: string) {
     return (
         row.kind === 'entry' &&
         getEntryItems(row).some(

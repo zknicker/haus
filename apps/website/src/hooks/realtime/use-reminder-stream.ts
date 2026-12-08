@@ -27,7 +27,7 @@ export function useReminderStream(serverId: string | undefined) {
     );
 }
 
-export function applyReminderUpdate(coalescer: TargetedReadCoalescer, event: ReminderUpdatedEvent) {
+function applyReminderUpdate(coalescer: TargetedReadCoalescer, event: ReminderUpdatedEvent) {
     invalidateReminderReads(coalescer, {
         agentId: event.ownerAgentId,
         reminderId: event.reminderId,

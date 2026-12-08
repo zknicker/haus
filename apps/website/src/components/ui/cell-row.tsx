@@ -101,7 +101,7 @@ export function CellError({ children }: { children?: React.ReactNode }) {
     );
 }
 
-export function CellValue({ option }: { option: CellOption | undefined }) {
+function CellValue({ option }: { option: CellOption | undefined }) {
     if (!option) {
         return null;
     }

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createTRPCReact } from '@trpc/react-query';
-import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
+import type { inferRouterOutputs } from '@trpc/server';
 import * as React from 'react';
 import type { HausRouter } from '../../../server/src/haus-api/router.ts';
 import { UpdateRequiredGate } from '../features/servers/update-required-gate.tsx';
@@ -22,7 +22,6 @@ import { readStartMarks } from './start-reconciliation.ts';
 export const hausTrpc = createTRPCReact<HausRouter>();
 
 export type HausOutputs = inferRouterOutputs<HausRouter>;
-export type HausInputs = inferRouterInputs<HausRouter>;
 export type ServerSummary = HausOutputs['server']['list'][number];
 export type ServerDetail = HausOutputs['server']['bySlug'];
 export type { HausServerConnectionState } from './haus-connection.ts';

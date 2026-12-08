@@ -7,7 +7,7 @@ export interface ArtifactTextRefusal {
     message: string;
 }
 
-export interface ArtifactTextDraft {
+interface ArtifactTextDraft {
     baseRevisionId: string;
     refusal: ArtifactTextRefusal | null;
     text: string;

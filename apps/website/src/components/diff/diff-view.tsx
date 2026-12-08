@@ -25,13 +25,7 @@ export function DiffView({
     return <DiffHunks className={className} hunks={hunks} />;
 }
 
-export function DiffHunks({
-    className,
-    hunks,
-}: {
-    className?: string;
-    hunks: readonly DiffHunk[];
-}) {
+function DiffHunks({ className, hunks }: { className?: string; hunks: readonly DiffHunk[] }) {
     return (
         <div
             className={cn(

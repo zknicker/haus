@@ -1,6 +1,6 @@
 import { flurriesFragmentShader, flurriesVertexShader } from './flurries-shader.ts';
 
-export interface FlurriesFrame {
+interface FlurriesFrame {
     height: number;
     light: boolean;
     scale: number;

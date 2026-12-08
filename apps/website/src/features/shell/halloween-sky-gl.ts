@@ -1,6 +1,6 @@
 import { skyFragmentShader, skyVertexShader } from './halloween-sky-shader.ts';
 
-export interface SkyFrame {
+interface SkyFrame {
     height: number;
     moon: { radius: number; x: number; y: number };
     scale: number;

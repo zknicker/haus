@@ -33,7 +33,7 @@ export function useMessageReactionStream(serverId: string | undefined) {
     );
 }
 
-export function applyMessageReaction(
+function applyMessageReaction(
     coalescer: TargetedReadCoalescer,
     event: MessageReactionUpdatedEvent
 ) {

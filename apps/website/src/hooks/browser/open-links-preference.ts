@@ -2,7 +2,7 @@ import * as React from 'react';
 
 export type OpenLinksIn = 'browser' | 'haus';
 
-export const openLinksInOptions: ReadonlyArray<{ id: OpenLinksIn; label: string }> = [
+const openLinksInOptions: ReadonlyArray<{ id: OpenLinksIn; label: string }> = [
     { id: 'haus', label: 'Haus' },
     { id: 'browser', label: 'Default browser' },
 ];
@@ -30,7 +30,7 @@ export function setOpenLinksIn(next: OpenLinksIn) {
     }
 }
 
-export function parseOpenLinksIn(value: unknown) {
+function parseOpenLinksIn(value: unknown) {
     return openLinksInOptions.find((option) => option.id === value)?.id ?? null;
 }
 

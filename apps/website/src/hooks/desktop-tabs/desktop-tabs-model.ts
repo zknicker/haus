@@ -33,7 +33,7 @@ export interface PaneState {
     tabIds: readonly string[];
 }
 
-export interface TabSelection {
+interface TabSelection {
     anchorTabId: string;
     tabIds: readonly string[];
 }
@@ -59,7 +59,7 @@ export interface DesktopTabsState {
     tabs: Readonly<Record<string, DesktopTab>>;
 }
 
-export interface OpenerRun {
+interface OpenerRun {
     lastOpenedTabId: string;
     openerTabId: string;
 }

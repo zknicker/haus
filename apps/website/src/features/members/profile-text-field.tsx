@@ -72,13 +72,7 @@ export function ProfileTextField({
     );
 }
 
-export function ProfileFieldInfo({
-    children,
-    label,
-}: {
-    children: React.ReactNode;
-    label: string;
-}) {
+function ProfileFieldInfo({ children, label }: { children: React.ReactNode; label: string }) {
     return (
         <Tooltip delay={0}>
             <Button

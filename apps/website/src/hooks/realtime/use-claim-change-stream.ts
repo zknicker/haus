@@ -28,7 +28,7 @@ export function useClaimChangeStream(serverId: string | undefined) {
     );
 }
 
-export function applyClaimChange(coalescer: TargetedReadCoalescer, event: ClaimChangedEvent) {
+function applyClaimChange(coalescer: TargetedReadCoalescer, event: ClaimChangedEvent) {
     coalescer.noteMessageAnnotated(event);
     coalescer.invalidate({
         queryKey: getQueryKey(hausTrpc.claim.list, { serverId: event.serverId }),

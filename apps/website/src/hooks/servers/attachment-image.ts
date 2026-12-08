@@ -7,7 +7,7 @@ export interface AttachmentImage {
     width: number;
 }
 
-export class AttachmentImageDecodeError extends Error {
+class AttachmentImageDecodeError extends Error {
     constructor() {
         super('This image cannot be displayed.');
         this.name = 'AttachmentImageDecodeError';

@@ -25,7 +25,7 @@ export interface TimelineTick {
     readonly time: number;
 }
 
-export interface TimelineSpan {
+interface TimelineSpan {
     readonly left: number;
     readonly width: number;
 }

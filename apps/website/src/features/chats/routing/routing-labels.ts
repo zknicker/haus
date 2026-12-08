@@ -46,7 +46,7 @@ export function mentionScopeChoiceLabel(choice: string) {
     return mentionScopeChoices[choice] ?? choice;
 }
 
-export function keptChoice(audit: MessageRoutingAudit) {
+function keptChoice(audit: MessageRoutingAudit) {
     if (audit.outcome === 'kept') {
         return audit.choice ?? '';
     }

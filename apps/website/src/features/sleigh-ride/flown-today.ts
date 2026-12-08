@@ -1,8 +1,8 @@
 import * as React from 'react';
 
-export const sleighFlownStorageKey = 'haus.sleigh-ride.flown-on';
+const sleighFlownStorageKey = 'haus.sleigh-ride.flown-on';
 
-export const debugSleighStorageKey = 'haus.debug-sleigh';
+const debugSleighStorageKey = 'haus.debug-sleigh';
 
 let flownOn: string | null = readFlownOn();
 const listeners = new Set<() => void>();

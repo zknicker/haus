@@ -7,9 +7,8 @@ export type AgentPanelSubject =
     | { kind: 'task'; shortId: string };
 
 export const captainPanelTabs = ['overview', 'issues', 'agents-md'] as const;
-export type CaptainPanelTab = (typeof captainPanelTabs)[number];
 
-export const captainDrills = [
+const captainDrills = [
     'runs-on',
     'model',
     'settings',

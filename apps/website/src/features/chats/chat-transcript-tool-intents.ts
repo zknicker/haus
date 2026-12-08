@@ -5,7 +5,7 @@ import type { ToolIntent, ToolIntentKind } from './chat-transcript-tool-intent-t
 
 export { mappedToolIntentNames } from './chat-transcript-tool-intent-catalog.ts';
 export { getToolIntent } from './chat-transcript-tool-intent-resolver.ts';
-export type { ToolIntent, ToolIntentKind } from './chat-transcript-tool-intent-types.ts';
+export type { ToolIntent } from './chat-transcript-tool-intent-types.ts';
 
 export function getActiveWorkLabel(items: ActivityItem[]) {
     const intent = findLatestActiveIntent(items);

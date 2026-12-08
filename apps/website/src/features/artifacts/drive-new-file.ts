@@ -9,7 +9,7 @@ export function untitledFileName(taken: Iterable<string>) {
     return name;
 }
 
-export type NewFolderCandidate =
+type NewFolderCandidate =
     | { status: 'empty' }
     | { message: string; status: 'invalid' }
     | { path: string; status: 'ready' };

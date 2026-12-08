@@ -3,8 +3,6 @@ import * as React from 'react';
 import { useAgentTurns } from '../members/use-agent-turns.ts';
 import { mergeTaskRuns } from './task-runs.ts';
 
-export type { TaskRun } from './task-runs.ts';
-
 export function useTaskRuns(task: Pick<TaskDetail, 'activeRunId' | 'agentId' | 'serverId'>) {
     const { activeRunId, agentId, serverId } = task;
     const turns = useAgentTurns(serverId, agentId ?? '');

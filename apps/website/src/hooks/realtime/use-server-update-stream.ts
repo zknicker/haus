@@ -25,7 +25,7 @@ export function useServerUpdateStream(server: RealtimeServer) {
     );
 }
 
-export function applyServerUpdate(coalescer: TargetedReadCoalescer, server: RealtimeServer) {
+function applyServerUpdate(coalescer: TargetedReadCoalescer, server: RealtimeServer) {
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.server.bySlug, { slug: server.slug }) });
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.server.list) });
     coalescer.invalidate({

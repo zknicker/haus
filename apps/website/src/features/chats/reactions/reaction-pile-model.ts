@@ -15,9 +15,9 @@ export interface ReactionPile {
     stickers: readonly ReactionSticker[];
 }
 
-export const maxPileStickers = 4;
-export const restStep = 19;
-export const fanStep = 30;
+const maxPileStickers = 4;
+const restStep = 19;
+const fanStep = 30;
 
 export function buildReactionPile({
     pending,
@@ -61,7 +61,7 @@ export function buildReactionPile({
     return { overflow: all.slice(maxPileStickers), stickers: all.slice(0, maxPileStickers) };
 }
 
-export const stickerLean = 8;
+const stickerLean = 8;
 
 export function stickerTilt(index: number) {
     return index % 2 === 0 ? -stickerLean : stickerLean;
@@ -73,7 +73,7 @@ export function stickerSeed(messageId: string, sticker: StickerIdentity) {
     return stableHash(`${messageId}:${sticker.emoji}:${sticker.actor.id}`);
 }
 
-export function stableHash(text: string) {
+function stableHash(text: string) {
     let hash = 0x81_1c_9d_c5;
     for (let index = 0; index < text.length; index += 1) {
         hash ^= text.charCodeAt(index);

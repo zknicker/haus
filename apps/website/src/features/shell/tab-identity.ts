@@ -99,7 +99,7 @@ export interface TabIdentityRecords {
     taskTitle: string | null;
 }
 
-export type TabChat = Pick<
+type TabChat = Pick<
     Chat,
     'color' | 'icon' | 'id' | 'kind' | 'name' | 'peerAgentDisplayName' | 'peerAgentId'
 >;

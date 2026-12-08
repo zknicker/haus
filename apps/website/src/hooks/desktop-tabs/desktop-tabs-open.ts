@@ -91,7 +91,7 @@ export function openNewTabAtEnd(
     return selectTab(insertTab(created, pane, input.newId, end), input.newId, { focus: true });
 }
 
-export function insertFromOpener(
+function insertFromOpener(
     state: DesktopTabsState,
     openerTabId: string,
     tabId: string

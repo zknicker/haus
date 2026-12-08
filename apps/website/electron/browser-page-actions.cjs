@@ -99,5 +99,4 @@ module.exports = {
     runPageAction,
     stopFindInPage,
     trackFindInPage,
-    zoomSteps,
 };

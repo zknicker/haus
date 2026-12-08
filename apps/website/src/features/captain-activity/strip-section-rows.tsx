@@ -48,7 +48,7 @@ export function StripRowList<Row extends { id: string }>({
     );
 }
 
-export function StripMotionItem({
+function StripMotionItem({
     children,
     layoutKey,
     ref,

@@ -66,7 +66,7 @@ export function githubValueLabel(value: string) {
     return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export function splitFilterText(value: string) {
+function splitFilterText(value: string) {
     return [
         ...new Set(
             value

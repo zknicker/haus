@@ -26,7 +26,7 @@ export function useMemberUpdateStream(server: RealtimeServer) {
     );
 }
 
-export function applyMemberUpdate(
+function applyMemberUpdate(
     coalescer: TargetedReadCoalescer,
     server: RealtimeServer,
     event: MemberUpdatedEvent | null

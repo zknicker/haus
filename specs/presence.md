@@ -25,8 +25,7 @@ the badge reads as Paused. Presence carries no chat anchor; turns float on the s
 
 ## Surfaces
 
-- The App reads one Agent's presence through `useAgentPresence`, so a flip repaints only that
-  badge. The badge sits on the Agent's avatar
+- The presence badge sits on the Agent's avatar
   (`apps/website/src/features/members/agent-avatar.tsx`) with labels Online, Working, Needs
   attention, Stopped, Offline, or Paused.
 - Presence stays coarse. The [Agent activity](agent-activity.md) stream owns what the Agent is

@@ -139,4 +139,4 @@ function isExternalBrowserUrl(value) {
     }
 }
 
-module.exports = { isHausSsoCallback, registerNativeAuth };
+module.exports = { registerNativeAuth };

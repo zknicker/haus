@@ -1,7 +1,7 @@
 import { getAppSessionAccessToken } from '../../lib/app-auth.tsx';
 import { getHausServerOrigin } from '../../lib/haus-server.tsx';
 
-export class AttachmentFetchError extends Error {
+class AttachmentFetchError extends Error {
     constructor(
         message: string,
         readonly retryable: boolean

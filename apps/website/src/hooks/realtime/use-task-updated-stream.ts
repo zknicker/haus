@@ -31,7 +31,7 @@ export function useTaskUpdatedStream(serverId: string | undefined) {
     );
 }
 
-export function applyTaskUpdate(
+function applyTaskUpdate(
     coalescer: TargetedReadCoalescer,
     queryClient: QueryClient,
     { serverId, taskId }: TaskUpdatedEvent

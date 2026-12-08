@@ -193,7 +193,7 @@ export function settingsPageLabel(id: string | undefined) {
     return settingsNavItems.find((item) => item.id === id)?.label;
 }
 
-export const settingsNavSections = [
+const settingsNavSections = [
     {
         id: 'you',
         itemIds: ['profile', 'preferences', 'appearance', 'notifications', 'shortcuts', 'servers'],
@@ -211,12 +211,12 @@ export const settingsNavSections = [
     label: string;
 }>;
 
-export interface SettingsNavMatch {
+interface SettingsNavMatch {
     item: SettingsNavItem;
     row: string | null;
 }
 
-export interface SettingsNavGroup {
+interface SettingsNavGroup {
     id: string;
     label: string;
     matches: SettingsNavMatch[];

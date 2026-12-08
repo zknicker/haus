@@ -49,7 +49,7 @@ export function ThemeGallery() {
     );
 }
 
-export function applyColorTheme(value: unknown) {
+function applyColorTheme(value: unknown) {
     const next = parseColorTheme(value);
     if (next) {
         selectColorTheme(next);

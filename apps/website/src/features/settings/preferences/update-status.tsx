@@ -1,27 +1,4 @@
 import type { DesktopUpdateStatus } from '../../../hooks/desktop/use-desktop-update.ts';
-import { cn } from '../../../lib/utils.ts';
-
-export function UpdateStatusMessage({
-    detail,
-    tone,
-}: {
-    detail: string;
-    tone: 'error' | 'neutral' | 'success';
-}) {
-    return (
-        <p
-            className={cn(
-                'mt-1 text-sm font-medium',
-                tone === 'success' && 'text-success',
-                tone === 'error' && 'text-danger',
-                tone === 'neutral' && 'text-muted'
-            )}
-            role={tone === 'error' ? 'alert' : undefined}
-        >
-            {detail}
-        </p>
-    );
-}
 
 export function getUpdateStatusMessage(
     status: DesktopUpdateStatus,

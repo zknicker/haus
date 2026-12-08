@@ -8,7 +8,7 @@ export const backgroundPatterns = [
     { id: 'ghosts', label: 'Ghosts' },
 ] as const;
 
-export type BackgroundPattern = (typeof backgroundPatterns)[number]['id'];
+type BackgroundPattern = (typeof backgroundPatterns)[number]['id'];
 
 export type BackgroundSource = 'none' | 'image' | BackgroundPattern;
 
@@ -19,7 +19,7 @@ export const backgroundEffects = [
     { id: 'vignette', label: 'Vignette' },
 ] as const;
 
-export type BackgroundEffect = (typeof backgroundEffects)[number]['id'];
+type BackgroundEffect = (typeof backgroundEffects)[number]['id'];
 
 export const backgroundAdjustments = [
     { defaultValue: 100, id: 'brightness', label: 'Brightness', max: 150, min: 50 },
@@ -50,7 +50,7 @@ export const backgroundImageTypes = [
 
 export type BackgroundImageType = (typeof backgroundImageTypes)[number];
 
-export const backgroundImageMaxBytes = 8 * 1024 * 1024;
+const backgroundImageMaxBytes = 8 * 1024 * 1024;
 
 export interface ThemeBackground {
     readonly adjustments: BackgroundAdjustments;
@@ -59,7 +59,7 @@ export interface ThemeBackground {
     readonly source: BackgroundSource;
 }
 
-export type BackgroundArt =
+type BackgroundArt =
     | { readonly kind: 'image'; readonly image: BackgroundImageRef }
     | { readonly kind: 'none' }
     | { readonly kind: 'pattern'; readonly pattern: BackgroundPattern };

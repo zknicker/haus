@@ -17,7 +17,7 @@ export interface AgentModelOption {
     runtimeId: string;
 }
 
-export interface AgentModelSection {
+interface AgentModelSection {
     id: string;
     options: AgentModelOption[];
     title: string | null;

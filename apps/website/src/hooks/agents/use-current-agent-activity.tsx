@@ -29,10 +29,7 @@ const CurrentAgentActivityContext = React.createContext<CurrentAgentActivityCont
 );
 const AgentActivitySubscriptionContext = React.createContext<SubscribeToActivity | null>(null);
 
-export function useCurrentAgentActivity(
-    serverId: string | undefined,
-    onEvent?: AgentActivityListener
-) {
+function useCurrentAgentActivity(serverId: string | undefined, onEvent?: AgentActivityListener) {
     const utils = hausTrpc.useUtils();
     const queryClient = useQueryClient();
     const [liveState, setLiveState] = React.useState<{

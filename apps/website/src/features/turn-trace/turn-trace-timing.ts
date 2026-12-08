@@ -41,10 +41,6 @@ export function spanTimings(timings: readonly TurnTraceTiming[]): TurnTraceTimin
     };
 }
 
-export function overlaps(left: TurnTraceTiming, right: TurnTraceTiming): boolean {
-    return left.offsetMs < endOf(right) && right.offsetMs < endOf(left);
-}
-
 export function assignLanes(
     timings: readonly (TurnTraceTiming | null)[]
 ): (TurnTraceLane | null)[] {

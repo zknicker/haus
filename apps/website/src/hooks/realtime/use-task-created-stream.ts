@@ -32,7 +32,7 @@ export function useTaskCreatedStream(serverId: string | undefined) {
     );
 }
 
-export function applyTaskCreated(
+function applyTaskCreated(
     coalescer: TargetedReadCoalescer,
     queryClient: QueryClient,
     client: HausClient,

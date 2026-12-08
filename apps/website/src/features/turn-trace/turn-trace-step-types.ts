@@ -2,7 +2,7 @@ import type { AgentActivityEvent, AgentExecutionJournalReasoning } from '@haus/a
 import type { TurnTraceLane, TurnTraceTiming } from './turn-trace-timing.ts';
 import type { TurnTraceStatus, TurnTraceTool, TurnTraceToolKind } from './turn-trace-tool-model.ts';
 
-export interface TurnTraceStepBase {
+interface TurnTraceStepBase {
     readonly key: string;
     readonly parallel: TurnTraceLane | null;
     readonly timing: TurnTraceTiming;
@@ -39,7 +39,7 @@ export interface TurnTraceHausStep extends TurnTraceStepBase {
     readonly status: TurnTraceStatus;
 }
 
-export interface TurnTraceReasoningStep extends TurnTraceStepBase {
+interface TurnTraceReasoningStep extends TurnTraceStepBase {
     readonly isStreaming: boolean;
     readonly kind: 'reasoning';
     readonly reasoning: AgentExecutionJournalReasoning;
@@ -51,7 +51,7 @@ export interface TurnTraceThoughtStep extends TurnTraceStepBase {
     readonly thoughts: readonly string[];
 }
 
-export interface TurnTraceEventStep extends TurnTraceStepBase {
+interface TurnTraceEventStep extends TurnTraceStepBase {
     readonly event: AgentActivityEvent;
     readonly kind: 'event';
 }

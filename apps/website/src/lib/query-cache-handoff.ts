@@ -14,7 +14,7 @@ export interface QueryCacheHandoff {
     userId: string;
 }
 
-export const maxHandoffBytes = 4 * 1024 * 1024;
+const maxHandoffBytes = 4 * 1024 * 1024;
 
 const unsharedProcedures: readonly (readonly string[])[] = [
     ['agent', 'executionJournal'],
@@ -23,7 +23,7 @@ const unsharedProcedures: readonly (readonly string[])[] = [
     ['modelConnections', 'signIn'],
 ];
 
-export function isShareableQuery(query: Query): boolean {
+function isShareableQuery(query: Query): boolean {
     const path = trpcPath(query.queryKey);
     return (
         path !== null &&

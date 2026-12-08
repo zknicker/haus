@@ -15,11 +15,11 @@ export const deerSheet = {
     rudolph: [4, 5, 6, 7],
 } as const;
 
-export const sleighSprite = { height: 131, width: 152 } as const;
+const sleighSprite = { height: 131, width: 152 } as const;
 
 export const reinAnchor = { x: 0.91, y: 0.64 } as const;
 
-export const farDeer = { dx: -3.6, dy: -3.2, lag: 0.25 } as const;
+const farDeer = { dx: -3.6, dy: -3.2, lag: 0.25 } as const;
 
 export interface DeerPose {
     readonly cell: number;
@@ -27,7 +27,7 @@ export interface DeerPose {
     readonly y: number;
 }
 
-export interface RankPose {
+interface RankPose {
     readonly far: DeerPose | null;
     readonly lead: boolean;
     readonly near: DeerPose;

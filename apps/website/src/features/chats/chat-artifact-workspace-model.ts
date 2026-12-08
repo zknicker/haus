@@ -1,6 +1,6 @@
 import type { WorkspaceFileEntry as ServerWorkspaceFileEntry } from '@haus/api';
 
-export type WorkspaceFileEntry = ServerWorkspaceFileEntry;
+type WorkspaceFileEntry = ServerWorkspaceFileEntry;
 
 export type WorkspaceDirectoryListing =
     | { entries: WorkspaceFileEntry[]; status: 'ready' }
@@ -109,10 +109,6 @@ export function workspaceDirectoryExists(path: string, listings: WorkspaceDirect
 export function workspaceAncestorPaths(path: string) {
     const segments = normalizeWorkspacePath(path).split('/').filter(Boolean);
     return segments.slice(0, -1).map((_, index) => segments.slice(0, index + 1).join('/'));
-}
-
-export function isWorkspaceLeafNode(node: WorkspaceTreeNode) {
-    return node.kind !== 'directory';
 }
 
 export function normalizeWorkspacePath(path: string) {

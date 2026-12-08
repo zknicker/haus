@@ -47,7 +47,7 @@ export interface RunFailure {
     readonly step: { readonly key: string; readonly label: string } | null;
 }
 
-export interface RunStepsView extends RunStepsHeader {
+interface RunStepsView extends RunStepsHeader {
     readonly activeKey: string | null;
     readonly steps: readonly RunStep[];
 }

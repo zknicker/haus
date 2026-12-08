@@ -42,7 +42,7 @@ export function describeAttachment(
     return label ? `${label} · ${size}` : size;
 }
 
-export function attachmentFormatLabel(filename: string, mediaType: string) {
+function attachmentFormatLabel(filename: string, mediaType: string) {
     const extension = filename.match(extensionPattern)?.[1];
     if (extension) {
         return extension.toUpperCase();

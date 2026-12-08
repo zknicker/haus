@@ -132,7 +132,7 @@ export function useServerMentionComposer({
     });
 }
 
-export function useMentionComposerController({
+function useMentionComposerController({
     content,
     mentionOptionsState,
     onMentionsChange,

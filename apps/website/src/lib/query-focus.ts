@@ -9,7 +9,7 @@ interface FocusSources {
     visibility: () => DocumentVisibilityState;
 }
 
-export const focusReturnDelayMs = 500;
+const focusReturnDelayMs = 500;
 
 export function installQueryFocusSources(sources: FocusSources = browserFocusSources()) {
     const schedule = sources.schedule ?? scheduleTimeout;

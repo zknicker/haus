@@ -26,7 +26,7 @@ export function useModelConnectionsStream(serverId: string | undefined) {
     );
 }
 
-export function applyModelConnectionsUpdate(
+function applyModelConnectionsUpdate(
     coalescer: TargetedReadCoalescer,
     { serverId }: { serverId: string }
 ) {

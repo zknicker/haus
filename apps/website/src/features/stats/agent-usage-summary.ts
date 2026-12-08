@@ -1,7 +1,7 @@
 import type { TokenUsageOverview } from '@haus/api';
 import { formatUsageDay, usageDatesThroughToday } from './token-usage-view.ts';
 
-export interface AgentUsageDay {
+interface AgentUsageDay {
     date: string;
     label: string;
     tokens: number;
@@ -42,8 +42,4 @@ export function summarizeAgentTokenUsage(
         })),
         totalTokens,
     };
-}
-
-export function agentUsageSparkline(summary: AgentUsageSummary) {
-    return summary.points.map((point) => ({ label: point.label, tokens: point.tokens }));
 }

@@ -11,7 +11,7 @@ export function loadAgentProfileContent(): Promise<AgentProfileContent> {
     });
 }
 
-export function readLoadedAgentProfileContent(): AgentProfileContent | undefined {
+function readLoadedAgentProfileContent(): AgentProfileContent | undefined {
     return loaded;
 }
 

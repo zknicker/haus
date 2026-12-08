@@ -38,7 +38,7 @@ export function useArtifactUpdateStream(serverId: string | undefined) {
     );
 }
 
-export function createListingRefresh(windowMs = artifactListingRefreshMs) {
+function createListingRefresh(windowMs = artifactListingRefreshMs) {
     const windows = new Map<
         string,
         { pending: (() => void) | null; timer: ReturnType<typeof setTimeout> }

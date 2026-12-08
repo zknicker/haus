@@ -7,7 +7,7 @@ import type { TurnTraceLane, TurnTraceTiming } from './turn-trace-timing.ts';
 import type { TurnTraceStatus } from './turn-trace-tool-model.ts';
 import { TraceLane, TraceTrack } from './turn-trace-track.tsx';
 
-export const traceGridClass =
+const traceGridClass =
     'grid grid-cols-[clamp(8rem,45%,28rem)_minmax(0,1fr)_3.75rem_1rem] items-center gap-x-2';
 
 const traceLogGridClass = cn(
@@ -33,7 +33,7 @@ export function useTraceLayout(): TraceLayout {
     return React.use(TraceLayoutContext);
 }
 
-export const traceTextInset = `calc(var(--trace-lead, 0rem) + ${tracePad} + var(--trace-indent, 0rem) + var(--spacing) * 5.5)`;
+const traceTextInset = `calc(var(--trace-lead, 0rem) + ${tracePad} + var(--trace-indent, 0rem) + var(--spacing) * 5.5)`;
 
 export { barTone } from './turn-trace-track.tsx';
 

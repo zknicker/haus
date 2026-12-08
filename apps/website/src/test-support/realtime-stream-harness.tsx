@@ -16,7 +16,7 @@ import { queryClientDefaultOptions } from '../lib/query-policy.ts';
 import { targetedReadCoalescer } from '../lib/targeted-read-coalescer.ts';
 import { installFakeDom } from './fake-dom.ts';
 
-export interface OpenStream {
+interface OpenStream {
     closed: boolean;
     input: Record<string, unknown>;
     observer: Observer<unknown, unknown>;

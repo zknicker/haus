@@ -17,7 +17,7 @@ export const issueViews = [
 ] as const;
 
 export type IssueView = (typeof issueViews)[number]['id'];
-export type IssueLayout = 'board' | 'list';
+type IssueLayout = 'board' | 'list';
 
 export interface IssuesPageFilters {
     assignee: null | string;

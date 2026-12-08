@@ -70,7 +70,7 @@ export function lookupInProgress(lookup: AmazonProductLookup): boolean {
     return lookup.status === 'loading' || lookup.status === 'retrying';
 }
 
-export function previewNotice(lookup: AmazonProductLookup): string | undefined {
+function previewNotice(lookup: AmazonProductLookup): string | undefined {
     switch (lookup.status) {
         case 'loading':
             return 'Fetching product details…';

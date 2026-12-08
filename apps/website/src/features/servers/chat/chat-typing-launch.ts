@@ -3,7 +3,7 @@ import type { AgentActivityCategory, AgentActivityEvent, ChatEngagement } from '
 export type ChatTypingFace = '🤔' | '🧐' | '🤓' | '🫣' | '😤' | '🫡' | '🙂‍↕️' | '😵‍💫' | '😊' | '👀';
 
 export const chatTypingThinkingFace = '🤔';
-export const chatTypingFailedFace = '😵‍💫';
+const chatTypingFailedFace = '😵‍💫';
 export const chatTypingSentFace = '😊';
 export const chatTypingReadFace = '👀';
 
@@ -77,8 +77,8 @@ function thinkingKey(chatId: string, engagement: Pick<ChatEngagement, 'agentId' 
     return `${chatId}:${engagement.agentId}:${engagement.runId}`;
 }
 
-export const chatTypingLaunchIntervalMs = 350;
-export const chatTypingLaunchMinGapMs = 200;
+const chatTypingLaunchIntervalMs = 350;
+const chatTypingLaunchMinGapMs = 200;
 export const chatTypingLaunchCap = 6;
 
 export interface ChatTypingLaunchGate {

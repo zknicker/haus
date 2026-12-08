@@ -19,7 +19,7 @@ export type TranscriptItem =
     | { kind: 'activeStatus'; reply: TranscriptActiveReply; status: 'thinking' }
     | { kind: 'row'; row: TranscriptRow };
 
-export interface TranscriptSystemEntry {
+interface TranscriptSystemEntry {
     id: string;
     item: TranscriptItem;
     kind: 'system';
@@ -446,7 +446,7 @@ export function findTranscriptEntryActiveReply(
     return activeReplies.find((reply) => transcriptEntryUsesActiveReply(entry, reply)) ?? null;
 }
 
-export function transcriptEntryUsesActiveReply(
+function transcriptEntryUsesActiveReply(
     entry: TranscriptEntry,
     activeReply: TranscriptActiveReply | null
 ) {
@@ -514,7 +514,7 @@ export function getItemSessionKey(item: TranscriptItem) {
     return null;
 }
 
-export function getItemTimestamp(item: TranscriptItem) {
+function getItemTimestamp(item: TranscriptItem) {
     if (item.kind === 'activeReply' || item.kind === 'activeStatus') {
         return item.reply.startedAt;
     }

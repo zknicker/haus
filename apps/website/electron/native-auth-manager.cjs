@@ -291,4 +291,4 @@ function isDevelopmentLoopback(value, isPackaged) {
     }
 }
 
-module.exports = { createNativeAuthManager, isDevelopmentLoopback };
+module.exports = { createNativeAuthManager };

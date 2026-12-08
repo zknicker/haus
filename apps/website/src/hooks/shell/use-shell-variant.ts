@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 
-export type ShellVariant = 'band';
+type ShellVariant = 'band';
 
 export function useShellVariantSync() {
     const variant: ShellVariant | null = desktopShell() ? 'band' : null;

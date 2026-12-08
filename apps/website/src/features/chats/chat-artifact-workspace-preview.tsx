@@ -134,7 +134,7 @@ function WorkspaceFilePreview({
     );
 }
 
-export function formatWorkspaceFileMetadata(
+function formatWorkspaceFileMetadata(
     sizeBytes: number,
     updatedAt: string | null,
     { lineCount = null }: { lineCount?: number | null } = {}

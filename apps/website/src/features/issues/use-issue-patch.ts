@@ -23,6 +23,6 @@ export function useIssuePatch() {
     };
 }
 
-export function showIssueUpdateError(error: { message: string }) {
+function showIssueUpdateError(error: { message: string }) {
     toast.danger('Issue update failed', { description: error.message });
 }

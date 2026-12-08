@@ -27,7 +27,7 @@ import {
 } from './turn-trace-tool-image.ts';
 import { readRecord, readTraceText, stableJson } from './turn-trace-values.ts';
 
-export type { TurnTraceToolFields, TurnTraceToolKind } from './turn-trace-tool-fields.ts';
+export type { TurnTraceToolKind } from './turn-trace-tool-fields.ts';
 export type { TurnTraceImage } from './turn-trace-tool-image.ts';
 
 export type TurnTraceStatus = 'completed' | 'failed' | 'interrupted' | 'running' | 'warning';
@@ -161,7 +161,7 @@ export function resolveTracePreliminary(tool: AgentExecutionJournalTool): unknow
         : preliminary;
 }
 
-export function formatInterruption(tool: AgentExecutionJournalTool): string | null {
+function formatInterruption(tool: AgentExecutionJournalTool): string | null {
     const interruption = tool.interruptions?.at(-1);
     if (!interruption) {
         return null;

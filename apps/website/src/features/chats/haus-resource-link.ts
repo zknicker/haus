@@ -23,7 +23,6 @@ export type HausResourceTarget =
 
 export const parseHausResourceLink = parseChatPaneTargetLink;
 export const formatHausResourceLink = formatChatPaneTargetLink;
-export { isWorkspaceChatPaneTarget };
 
 export function isWorkspaceResourceTarget(
     target: HausResourceTarget

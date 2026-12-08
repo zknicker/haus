@@ -13,9 +13,9 @@ import {
 
 export const PUMPKIN_RIB = '#e2531a';
 
-export const CENTRE_CREASE_EYE_EASE = 0;
+const CENTRE_CREASE_EYE_EASE = 0;
 
-export const CENTRE_CREASE_EASE_SPAN = {
+const CENTRE_CREASE_EASE_SPAN = {
     y1: 50,
     top: 74,
     holdTop: 86,
@@ -30,7 +30,7 @@ export interface RibStroke {
     readonly width: number;
 }
 
-export const MARK_RIB: RibStroke = { blur: 5, opacity: 0.65, width: 12 };
+const MARK_RIB: RibStroke = { blur: 5, opacity: 0.65, width: 12 };
 
 const EMBER = '#b8340a';
 const UMBER = '#6e2406';

@@ -59,7 +59,7 @@ export function CaptainTileHoverCard({
     );
 }
 
-export function sidebarEdgeOffset(trigger: Element | null) {
+function sidebarEdgeOffset(trigger: Element | null) {
     const sidebar = trigger?.closest('[data-slot="sidebar"]');
     if (!(trigger && sidebar)) {
         return sidebarGap;

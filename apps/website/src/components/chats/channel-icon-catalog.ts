@@ -11,13 +11,13 @@ export interface ChannelIconCatalog {
     groups: readonly string[];
 }
 
-export const channelHashGlyph: IconSvgElement = HashtagIcon;
+const channelHashGlyph: IconSvgElement = HashtagIcon;
 
 let catalog: ChannelIconCatalog | null = null;
 let loading: Promise<ChannelIconCatalog> | null = null;
 const listeners = new Set<() => void>();
 
-export function loadChannelIconCatalog(): Promise<ChannelIconCatalog> {
+function loadChannelIconCatalog(): Promise<ChannelIconCatalog> {
     loading ??= import('./channel-icon-catalog.generated.ts')
         .then((module) => {
             catalog = {

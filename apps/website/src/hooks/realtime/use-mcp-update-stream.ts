@@ -26,10 +26,7 @@ export function useMcpUpdateStream(serverId: string | undefined) {
     );
 }
 
-export function applyMcpUpdate(
-    coalescer: TargetedReadCoalescer,
-    { serverId }: { serverId: string }
-) {
+function applyMcpUpdate(coalescer: TargetedReadCoalescer, { serverId }: { serverId: string }) {
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.mcp.list, { serverId }) });
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.mcp.amazonProduct, { serverId }) });
     coalescer.invalidate({

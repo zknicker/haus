@@ -59,7 +59,7 @@ export function dimSheet(image: HTMLImageElement): HTMLCanvasElement | null {
     return canvas;
 }
 
-export function dimPixels(data: Uint8ClampedArray) {
+function dimPixels(data: Uint8ClampedArray) {
     const s = 0.9;
     const k = 0.78;
     for (let index = 0; index < data.length; index += 4) {

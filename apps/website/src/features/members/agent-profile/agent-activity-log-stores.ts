@@ -49,7 +49,7 @@ export class JournalQueue {
     }
 }
 
-export interface LinkedSpan {
+interface LinkedSpan {
     readonly start: number;
     readonly width: number;
 }

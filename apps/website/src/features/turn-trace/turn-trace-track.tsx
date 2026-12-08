@@ -97,7 +97,7 @@ export function barTone(bar: Pick<TraceBar, 'kind' | 'status'>): string {
     return traceKindFill[bar.kind];
 }
 
-export function placeBar(bar: TraceBar, axisMs: number): React.CSSProperties {
+function placeBar(bar: TraceBar, axisMs: number): React.CSSProperties {
     const left = Math.min(100, (bar.timing.offsetMs / axisMs) * 100);
     const width = Math.min(100 - left, ((bar.timing.durationMs ?? 0) / axisMs) * 100);
     const lanes = bar.lane?.lanes ?? 1;

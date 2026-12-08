@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-export interface RenderCensus {
+interface RenderCensus {
     count(name: string, key?: string): number;
     renders(): readonly string[];
     reset(): void;

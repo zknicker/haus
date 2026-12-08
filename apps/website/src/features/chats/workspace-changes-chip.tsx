@@ -51,7 +51,3 @@ export function WorkspaceChangesChip({ row }: { chatId?: string; row: ToolStepRo
         </div>
     );
 }
-
-export function isWorkspaceChangesToolRow(row: { kind: string; toolCall?: { name: string } }) {
-    return row.kind === 'tool' && row.toolCall?.name === 'workspace_changes';
-}

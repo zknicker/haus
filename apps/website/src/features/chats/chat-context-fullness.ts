@@ -87,6 +87,6 @@ function sumTokenCounts(values: unknown[]): number | null {
     return total > 0 ? total : null;
 }
 
-export function normalizeModelId(value: string) {
+function normalizeModelId(value: string) {
     return value.split('/').filter(Boolean).at(-1)?.trim() ?? value.trim();
 }

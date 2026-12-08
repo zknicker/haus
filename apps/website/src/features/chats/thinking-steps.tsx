@@ -275,11 +275,7 @@ export function ThinkingStepDetails({
     );
 }
 
-export type { ThinkingStepImageProps } from './thinking-step-image.tsx';
-export { ThinkingStepImage } from './thinking-step-image.tsx';
-
 export type {
-    StepStatus,
     ThinkingStepDetailsProps,
     ThinkingStepProps,
     ThinkingStepsContentProps,

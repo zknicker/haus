@@ -18,7 +18,7 @@ export type AgentHoverAttentionLine =
     | { kind: 'connection-issue'; issue: AgentConnectionIssue }
     | null;
 
-export interface AgentHoverAttention {
+interface AgentHoverAttention {
     banner: AgentWakePause | null;
     line: AgentHoverAttentionLine;
 }
@@ -68,7 +68,7 @@ export function AgentAttentionLine({
     return null;
 }
 
-export function AgentRuntimeIssueLine({
+function AgentRuntimeIssueLine({
     agent,
     computer,
     runtimeId,

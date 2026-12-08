@@ -208,7 +208,7 @@ export function useArtifactUpload(serverId: string) {
     };
 }
 
-export function uploadSummary(progress: ArtifactUploadProgress): string | null {
+function uploadSummary(progress: ArtifactUploadProgress): string | null {
     const parts = [
         progress.uploadedFiles > 0
             ? `Uploaded ${progress.uploadedFiles === 1 ? '1 file' : `${progress.uploadedFiles} files`}`

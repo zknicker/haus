@@ -1,6 +1,6 @@
 import type { AgentContextSectionId, AgentContextSnapshot, Chat } from '@haus/api';
 
-export interface ContextUsageRow {
+interface ContextUsageRow {
     readonly color: string;
     readonly id: AgentContextSectionId;
     readonly label: string;
@@ -33,7 +33,7 @@ export function chatCaptainId(chat: Pick<Chat, 'participantAgentIds' | 'peerAgen
     return chat.participantAgentIds.length === 1 ? (chat.participantAgentIds[0] ?? null) : null;
 }
 
-export function formatTokens(tokens: number) {
+function formatTokens(tokens: number) {
     return tokenFormat.format(tokens);
 }
 

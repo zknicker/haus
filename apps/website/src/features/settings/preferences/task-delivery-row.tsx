@@ -51,7 +51,7 @@ export function TaskDeliveryRow() {
     );
 }
 
-export function applyTaskDelivery(value: unknown) {
+function applyTaskDelivery(value: unknown) {
     const next = parseTaskDelivery(value);
     if (next) {
         setTaskDelivery(next);

@@ -26,7 +26,7 @@ export function useInvitationUpdateStream(serverId: string | undefined) {
     );
 }
 
-export function applyInvitationUpdate(
+function applyInvitationUpdate(
     coalescer: TargetedReadCoalescer,
     { serverId }: { serverId: string }
 ) {

@@ -9,7 +9,7 @@ import { useColorTheme } from '../../../hooks/shell/use-color-theme.ts';
 import type { ColorTheme } from '../../../lib/color-theme.ts';
 import { ThemePreview } from './theme-preview.tsx';
 
-export const modeOptions: ReadonlyArray<{ id: ThemePreference; label: string }> = [
+const modeOptions: ReadonlyArray<{ id: ThemePreference; label: string }> = [
     { id: 'system', label: 'System' },
     { id: 'light', label: 'Light' },
     { id: 'dark', label: 'Dark' },

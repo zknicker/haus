@@ -1,7 +1,7 @@
 import { type ArtifactTextResult, artifactTextMaxBytes } from '@haus/api';
 import { useArtifactText } from './use-artifact-text.ts';
 
-export type ArtifactCompareTexts =
+type ArtifactCompareTexts =
     | { status: 'loading' }
     | { message: string; status: 'failed' }
     | { from: string; status: 'ready'; to: string };

@@ -10,7 +10,7 @@ export interface AvatarGenerationSession {
     variants: readonly AvatarVariant[];
 }
 
-export type AvatarGenerationRun =
+type AvatarGenerationRun =
     | { id: number; status: 'generating' }
     | { error: string; id: number; status: 'failed' };
 

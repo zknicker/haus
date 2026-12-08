@@ -34,7 +34,7 @@ export function SharedArtifactTile({
     ) : null;
 }
 
-export function SharedArtifactTileView({
+function SharedArtifactTileView({
     artifact,
     scope,
     target,

@@ -30,9 +30,9 @@ export const PUMPKIN_CENTRE_RIB_PATH = 'M98 56C97 94 97 142 98 180';
 
 export const PUMPKIN_FRAME = { x: -1.7, y: 10.6 } as const;
 
-export const GHOST_EYES_CENTER = { x: 121.5, y: 76.1 } as const;
+const GHOST_EYES_CENTER = { x: 121.5, y: 76.1 } as const;
 
-export const PUMPKIN_EYES_SCALE = 0.84;
+const PUMPKIN_EYES_SCALE = 0.84;
 export const PUMPKIN_EYES_PATH = placeAbsolutePath(EYES_PATH, PUMPKIN_EYES_SCALE, 113.6, 104);
 
 function placeAbsolutePath(path: string, scale: number, x: number, y: number) {

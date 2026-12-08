@@ -17,7 +17,7 @@ export type GithubOrgSection =
       }
     | { kind: 'not-installed'; owner: string; repos: readonly GithubOrgRepo[] };
 
-export type GithubReposState =
+type GithubReposState =
     | { kind: 'loading' }
     | { kind: 'error'; message: string }
     | {

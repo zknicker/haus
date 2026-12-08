@@ -34,7 +34,7 @@ interface BurstParticle {
     size: number;
 }
 
-export function burstParticles(seed: number): BurstParticle[] {
+function burstParticles(seed: number): BurstParticle[] {
     const random = mulberry32(seed);
     const between = (min: number, max: number) => min + random() * (max - min);
     const integer = (min: number, max: number) => Math.floor(between(min, max + 1));

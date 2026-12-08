@@ -1,6 +1,6 @@
 import type { AgentRuntimeBrowserSettings } from '@haus/api';
 
-export type BrowserCapabilityStatus =
+type BrowserCapabilityStatus =
     | 'attention'
     | 'checking'
     | 'not-configured'

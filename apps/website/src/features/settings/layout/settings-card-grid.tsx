@@ -89,7 +89,7 @@ export function SettingsCardGridMore({
     );
 }
 
-export function seeMoreLabel(names: readonly string[]): string {
+function seeMoreLabel(names: readonly string[]): string {
     const [first, second] = names;
     if (names.length === 1) {
         return `See ${first}`;

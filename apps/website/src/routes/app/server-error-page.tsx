@@ -56,7 +56,7 @@ export function ServerErrorView({ error, onBack }: { error: unknown; onBack: () 
     );
 }
 
-export function describeRouteError(error: unknown) {
+function describeRouteError(error: unknown) {
     if (isRouteErrorResponse(error)) {
         const detail =
             typeof error.data === 'string'

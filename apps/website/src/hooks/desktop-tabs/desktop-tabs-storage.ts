@@ -12,7 +12,7 @@ import type {
 import { syncMru } from './desktop-tabs-panes.ts';
 import { initialDesktopTabs } from './desktop-tabs-reducer.ts';
 
-export const desktopTabsStorageVersion = 1;
+const desktopTabsStorageVersion = 1;
 
 export function desktopTabsStorageKey(serverId: string) {
     return `haus.desktopTabs.v${desktopTabsStorageVersion}.${serverId}`;

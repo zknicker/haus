@@ -1,7 +1,7 @@
 import { adventDoorCount } from '@haus/api';
 import * as React from 'react';
 
-export const openedDaysStoragePrefix = 'haus.advent-opened:';
+const openedDaysStoragePrefix = 'haus.advent-opened:';
 
 const noDays: ReadonlySet<number> = new Set();
 const snapshots = new Map<string, ReadonlySet<number>>();
@@ -32,7 +32,7 @@ export function openAdventDay(
     notify();
 }
 
-export function openedDaysKey(serverId: string, year: number) {
+function openedDaysKey(serverId: string, year: number) {
     return `${openedDaysStoragePrefix}${serverId}:${year}`;
 }
 
@@ -51,7 +51,7 @@ export function parseOpenedDays(raw: string | null): ReadonlySet<number> {
     }
 }
 
-export function serializeOpenedDays(days: ReadonlySet<number>) {
+function serializeOpenedDays(days: ReadonlySet<number>) {
     return JSON.stringify([...days].sort((a, b) => a - b));
 }
 

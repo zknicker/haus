@@ -1,4 +1,4 @@
-export interface CaptainPinSplit {
+interface CaptainPinSplit {
     pinned: readonly string[];
     unpinned: readonly string[];
 }

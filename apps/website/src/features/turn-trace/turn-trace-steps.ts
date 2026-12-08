@@ -246,7 +246,7 @@ function base(key: string, timing: TurnTraceTiming) {
 
 const titleLine = /^\*\*([^*\n]+)\*\*$/u;
 
-export function readThoughtTitles(text: string): string[] | null {
+function readThoughtTitles(text: string): string[] | null {
     const lines = text
         .split('\n')
         .map((line) => line.trim())

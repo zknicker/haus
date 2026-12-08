@@ -29,7 +29,7 @@ export function useChatLifecycleStream(serverId: string | undefined) {
     );
 }
 
-export function applyChatLifecycle(
+function applyChatLifecycle(
     coalescer: TargetedReadCoalescer,
     queryClient: QueryClient,
     event: ChatLifecycleEvent

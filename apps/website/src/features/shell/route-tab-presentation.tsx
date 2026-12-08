@@ -10,30 +10,8 @@ import {
     UserMultiple02Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type { IconSvgElement } from '@hugeicons/react';
-import { Icon } from '../../components/ui/icon.tsx';
 import type { RouteTab } from '../../hooks/shell/use-route-tab.ts';
-import { cn } from '../../lib/utils.ts';
 import type { AppSection } from '../../routes/app/server-route-state.ts';
-
-export function RouteTabIcon({
-    className,
-    size = 18,
-    tab,
-}: {
-    className?: string;
-    size?: number;
-    tab: RouteTab;
-}) {
-    return (
-        <Icon
-            aria-hidden="true"
-            className={cn('shrink-0', className)}
-            icon={getRouteTabIcon(tab)}
-            size={size}
-            style={{ height: size, width: size }}
-        />
-    );
-}
 
 export function getRouteTabIcon(tab: RouteTab): IconSvgElement {
     switch (tab) {

@@ -1,7 +1,7 @@
 import { CodeBlock } from '@heroui-pro/react/code-block';
 import { Alert } from '@heroui/react';
 
-export interface TriggerSecretReveal {
+interface TriggerSecretReveal {
     curl: string;
     secret: string;
     url: string;

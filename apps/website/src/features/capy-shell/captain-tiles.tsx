@@ -104,7 +104,7 @@ export function CaptainTiles({
     );
 }
 
-export const CaptainTileLink = React.memo(function CaptainTileLink({
+const CaptainTileLink = React.memo(function CaptainTileLink({
     agentId,
     isCurrent,
     onSetPinned,

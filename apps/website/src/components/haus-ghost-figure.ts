@@ -66,7 +66,7 @@ export interface MeshBlob {
     r: number;
 }
 
-export interface Specular {
+interface Specular {
     angle: number;
     cx: number;
     cy: number;

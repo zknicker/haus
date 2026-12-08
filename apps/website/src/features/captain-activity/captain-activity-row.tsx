@@ -74,7 +74,7 @@ export function CaptainActivityRow({
     );
 }
 
-export function AgentSpikeChip({ spike }: { spike: AgentSpike }) {
+function AgentSpikeChip({ spike }: { spike: AgentSpike }) {
     return (
         <Chip className="shrink-0" color="warning" size="sm" variant="primary">
             <Icon icon={ArrowUp02Icon} size={12} strokeWidth={2} />

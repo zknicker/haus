@@ -21,7 +21,7 @@ export type BrowserAddressSuggestion =
           value: string;
       };
 
-export const browserAddressSuggestionLimit = 8;
+const browserAddressSuggestionLimit = 8;
 
 export function selectBrowserAddressSuggestions({
     history,

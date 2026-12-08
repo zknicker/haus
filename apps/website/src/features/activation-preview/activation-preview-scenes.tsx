@@ -6,7 +6,7 @@ import { ComputerLoginApproval } from '../computers/computer-login-view.tsx';
 import { ServerChoiceFlow } from '../servers/server-choice-flow.tsx';
 import { previewServerSummaries } from './activation-preview-fixtures.ts';
 
-export const activationPreviewBasePath = '/prototype/activation';
+const activationPreviewBasePath = '/prototype/activation';
 
 export interface ActivationPreviewScene {
     description: string;

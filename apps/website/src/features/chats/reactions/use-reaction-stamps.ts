@@ -7,8 +7,8 @@ export interface ReactionStamp {
     token: number;
 }
 
-export const stampStaggerSeconds = 0.3;
-export const stampLandSeconds = 0.29;
+const stampStaggerSeconds = 0.3;
+const stampLandSeconds = 0.29;
 
 let nextToken = 0;
 

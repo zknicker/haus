@@ -24,7 +24,7 @@ export function SharedArtifactChip({
     );
 }
 
-export function SharedArtifactChipView({
+function SharedArtifactChipView({
     children,
     open,
     scope,

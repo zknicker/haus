@@ -8,7 +8,7 @@ import { getHausServerOrigin } from '../../lib/haus-server.tsx';
 
 const contentTypePattern = /^[\w!#$&^_.+-]+\/[\w!#$&^_.+-]+$/u;
 
-export const artifactUploadStallMs = 45_000;
+const artifactUploadStallMs = 45_000;
 
 export class ArtifactUploadCancelled extends Error {
     constructor() {

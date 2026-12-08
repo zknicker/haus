@@ -40,7 +40,7 @@ export interface KeptChatViewsState {
     serverId: string;
 }
 
-export const keptChatViewLimit = 5;
+const keptChatViewLimit = 5;
 
 export function keepChatView(
     kept: KeptChatViewsState | null,
@@ -119,7 +119,7 @@ function HeldRoute({ active, children }: { active: boolean; children: React.Reac
     );
 }
 
-export function evictChatView(kept: KeptChatViewsState, chatId: string): KeptChatViewsState {
+function evictChatView(kept: KeptChatViewsState, chatId: string): KeptChatViewsState {
     if (kept.recency[0] === chatId || !kept.order.includes(chatId)) {
         return kept;
     }

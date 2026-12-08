@@ -78,15 +78,6 @@ export function useOpenTaskRow(serverId: string, taskId: string) {
     return task ? openTaskRow({ task, unread: unread ?? { unreadCount: 0 } }) : undefined;
 }
 
-export function useViewer(serverId: string) {
-    return (
-        hausTrpc.member.list.useQuery(
-            { serverId },
-            { ...queryPolicy.syncedSnapshot, select: selectViewer }
-        ).data ?? noViewer
-    );
-}
-
 function useMember(serverId: string, userId: string | null) {
     const select = React.useCallback(
         (list: ServerMemberDirectory) => {
@@ -104,9 +95,3 @@ function useMember(serverId: string, userId: string | null) {
     return hausTrpc.member.list.useQuery({ serverId }, { ...queryPolicy.syncedSnapshot, select })
         .data;
 }
-
-function selectViewer(list: ServerMemberDirectory) {
-    return { viewerUserId: list.viewerUserId };
-}
-
-const noViewer: { viewerUserId: string | null } = { viewerUserId: null };

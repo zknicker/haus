@@ -44,4 +44,4 @@ function installBrowserPageLinks(contents, { openExternal, openPopup, openTab, o
     });
 }
 
-module.exports = { installBrowserPageLinks, isMailUrl, isWebUrl };
+module.exports = { installBrowserPageLinks, isWebUrl };

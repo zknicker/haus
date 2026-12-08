@@ -18,7 +18,7 @@ import {
     workspaceExpandableKeys,
 } from './chat-artifact-workspace-model.ts';
 
-export type WorkspaceTreeStatus = 'error' | 'loading' | 'ready';
+type WorkspaceTreeStatus = 'error' | 'loading' | 'ready';
 
 export interface WorkspaceTreeState {
     expandedKeys: ReadonlySet<string>;

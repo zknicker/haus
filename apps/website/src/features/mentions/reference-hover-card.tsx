@@ -95,7 +95,7 @@ export function ReferenceHoverCard({
     );
 }
 
-export function ReferenceHoverCardContent({
+function ReferenceHoverCardContent({
     appearance,
     displayLabel,
     kind,

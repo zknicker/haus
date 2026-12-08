@@ -1,4 +1,4 @@
-export const artifactPageSize = 50;
+const artifactPageSize = 50;
 
 export function nextArtifactOffset(
     lastPage: readonly unknown[],

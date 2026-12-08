@@ -7,8 +7,8 @@ import {
     shouldDetach,
 } from './tab-drag-geometry.ts';
 
-export type TabDragOwner = 'pointer' | 'relay';
-export type TabDragOutcome = 'cancel' | 'drop';
+type TabDragOwner = 'pointer' | 'relay';
+type TabDragOutcome = 'cancel' | 'drop';
 
 interface Grabbed {
     grab: Point;

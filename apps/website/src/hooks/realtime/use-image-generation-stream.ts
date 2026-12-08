@@ -26,7 +26,7 @@ export function useImageGenerationStream(serverId: string | undefined) {
     );
 }
 
-export function applyImageGenerationUpdate(
+function applyImageGenerationUpdate(
     coalescer: TargetedReadCoalescer,
     event: ImageGenerationUpdatedEvent
 ) {

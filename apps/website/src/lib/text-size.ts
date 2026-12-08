@@ -2,7 +2,7 @@ const textSizeIds = ['small', 'default', 'large', 'larger'] as const;
 
 export type TextSize = (typeof textSizeIds)[number];
 
-export const defaultTextSize: TextSize = 'default';
+const defaultTextSize: TextSize = 'default';
 
 export const textSizeStorageKey = 'haus.text-size';
 

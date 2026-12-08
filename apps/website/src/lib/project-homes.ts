@@ -1,6 +1,6 @@
 import { type Agent, type Chat, type Project, projectErrorCodeSchema } from '@haus/api';
 
-export interface CaptainCandidate {
+interface CaptainCandidate {
     agent: Agent;
     home: Project;
 }

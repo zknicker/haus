@@ -224,7 +224,6 @@ module.exports = {
     listItems,
     listVaults,
     registerOnePassword,
-    serviceAccountName,
     toSecondaryFields,
     toSecretItems,
 };

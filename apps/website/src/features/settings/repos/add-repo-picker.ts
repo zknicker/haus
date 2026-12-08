@@ -25,7 +25,7 @@ export function addRepoStep(step: AddRepoStep, event: AddRepoEvent) {
     return next;
 }
 
-export type AddRepoRowStatus = 'addable' | 'added' | 'adding' | 'failed' | 'on-server';
+type AddRepoRowStatus = 'addable' | 'added' | 'adding' | 'failed' | 'on-server';
 
 export interface AddRepoRow {
     message: string | null;

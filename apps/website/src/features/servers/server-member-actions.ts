@@ -8,7 +8,7 @@ import {
 } from '@haus/api/membership';
 import { humanDisplayName } from './human-identity.ts';
 
-export type ServerMemberActionKind =
+type ServerMemberActionKind =
     | 'demote-member'
     | 'grant-owner'
     | 'leave'
@@ -82,7 +82,7 @@ export function memberChangeDescription(
     return `${who} goes from ${target.role} to ${action.nextRole ?? target.role} on /${slug}.`;
 }
 
-export function isLastOwner(directory: ServerMemberDirectory, target: ServerMember): boolean {
+function isLastOwner(directory: ServerMemberDirectory, target: ServerMember): boolean {
     return (
         target.role === 'owner' &&
         directory.members.filter((entry) => entry.role === 'owner').length === 1

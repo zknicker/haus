@@ -1,7 +1,5 @@
 import { toast } from '@heroui/react';
 
-export const nextSessionNote = "Takes effect on each Captain's next session.";
-
 export async function withSavingToast<T>(
     operation: () => Promise<T>,
     options: { successNote?: string } = {}

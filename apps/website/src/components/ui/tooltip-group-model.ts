@@ -9,7 +9,7 @@ export interface TooltipGroupEntry {
     triggerRef: React.RefObject<Element | null>;
 }
 
-export type TooltipGroupMotion = 'enter' | 'move' | 'swap';
+type TooltipGroupMotion = 'enter' | 'move' | 'swap';
 
 export type TooltipGroupState =
     | { phase: 'closed' }

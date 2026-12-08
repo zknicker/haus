@@ -8,7 +8,7 @@ export interface TabPresence {
     tabId: string | null;
 }
 
-export const routedPagePresence: TabPresence = {
+const routedPagePresence: TabPresence = {
     focusedPane: true,
     pane: null,
     shown: true,

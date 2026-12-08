@@ -1,5 +1,3 @@
-import * as React from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { appRoutes } from '../../lib/app-routes.ts';
 
 export const routeTabs = [
@@ -33,24 +31,6 @@ export function getRouteTab(pathname: string): RouteTab | null {
     }
 
     return null;
-}
-
-export function useRouteTab() {
-    const location = useLocation();
-    const navigate = useNavigate();
-    const activeTab = getRouteTab(location.pathname);
-
-    return React.useMemo(
-        () => ({
-            activeTab,
-            tabs: routeTabs,
-            setActiveTab(nextTab: RouteTab) {
-                const nextRoute = routeTabs.find((tab) => tab.id === nextTab)?.path;
-                navigate(nextRoute ?? appRoutes.activity);
-            },
-        }),
-        [activeTab, navigate]
-    );
 }
 
 export type { RouteTab };

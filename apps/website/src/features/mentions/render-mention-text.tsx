@@ -1,34 +1,5 @@
-import * as React from 'react';
 import { normalizeMentions } from './mention-text.ts';
 import type { Mention } from './mention-types.ts';
-import { ReferenceChip } from './reference-chip.tsx';
-
-export function renderMentionText({
-    content,
-    mentionClassName,
-    mentions,
-}: {
-    content: string;
-    mentionClassName?: string;
-    mentions: readonly Mention[];
-}) {
-    return splitMentionText(content, mentions).map((fragment) =>
-        fragment.type === 'mention' ? (
-            <ReferenceChip
-                className={mentionClassName}
-                id={fragment.mention.id}
-                key={`${fragment.mention.start}:${fragment.mention.end}`}
-                kind={fragment.mention.kind}
-                label={fragment.mention.label}
-                metadata={fragment.mention.metadata}
-            />
-        ) : (
-            <React.Fragment key={`${fragment.start}:${fragment.text}`}>
-                {fragment.text}
-            </React.Fragment>
-        )
-    );
-}
 
 export function splitMentionText(content: string, mentions: readonly Mention[]) {
     const normalized = normalizeMentions(content, mentions);

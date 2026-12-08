@@ -118,7 +118,7 @@ export function InlineToolLabel({
     );
 }
 
-export function getInlineToolVerbClassName(row: ToolStepRow) {
+function getInlineToolVerbClassName(row: ToolStepRow) {
     if (hasErrorStatus(row.toolCall.status)) {
         return 'text-danger';
     }

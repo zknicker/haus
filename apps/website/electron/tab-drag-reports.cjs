@@ -108,6 +108,5 @@ module.exports = {
     isDetachRequest,
     isDragStart,
     isStripReport,
-    isTabBundle,
     shownBrowserViewId,
 };

@@ -57,7 +57,7 @@ function flushActivitySegment(segments: AgentItemSegment[], items: TranscriptIte
     });
 }
 
-export function isTranscriptActivityItem(item: TranscriptItem) {
+function isTranscriptActivityItem(item: TranscriptItem) {
     if (item.kind === 'activeReply' || item.kind === 'activeStatus') {
         return false;
     }

@@ -15,8 +15,6 @@ import { ChatSendScroll } from './chat-send-scroll.tsx';
 import type { ChatTranscriptInput } from './chat-transcript-input.ts';
 import { useChatTranscript } from './use-chat-transcript.tsx';
 
-export { useChatTranscript } from './use-chat-transcript.tsx';
-
 export function ChatTranscript({
     leadingContent,
     onVisibleSequenceChange,

@@ -90,11 +90,11 @@ export interface ReminderRunLike {
     wakeTotalTokens?: number | null;
 }
 
-export function formatReminderTokenCount(value: number): string {
+function formatReminderTokenCount(value: number): string {
     return new Intl.NumberFormat().format(value);
 }
 
-export function formatReminderRunDuration(durationMs: number): string {
+function formatReminderRunDuration(durationMs: number): string {
     return `${(durationMs / 1000).toFixed(1)}s`;
 }
 

@@ -6,7 +6,7 @@ import {
     isCompleteUpdateStep,
 } from './haus-update-model.ts';
 
-export interface HausUpdateFailure {
+interface HausUpdateFailure {
     detail: string;
     stepId: string;
 }

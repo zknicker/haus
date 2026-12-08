@@ -27,7 +27,7 @@ export interface RooflineParts {
     snow: HTMLCanvasElement;
 }
 
-export interface RooflineLook {
+interface RooflineLook {
     dark: boolean;
     snow: RooflineSnow;
 }

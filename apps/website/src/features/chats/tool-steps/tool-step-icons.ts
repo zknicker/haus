@@ -50,8 +50,6 @@ export function isEditTool(normalizedName: string) {
     return matchesAny(normalizedName, ['edit', 'write', 'patch', 'replace']);
 }
 
-export const genericToolStepIcon = ToolsIcon;
-
 function matchesAny(value: string, needles: string[]) {
     return needles.some((needle) => value.includes(needle));
 }

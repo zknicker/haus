@@ -41,7 +41,7 @@ export function useMessageCreatedStream(
     );
 }
 
-export function applyMessageCreated(
+function applyMessageCreated(
     coalescer: TargetedReadCoalescer,
     queryClient: QueryClient,
     event: MessageCreatedEvent
@@ -57,7 +57,7 @@ export function applyMessageCreated(
     invalidateUnreadPreviews(coalescer, event.serverId);
 }
 
-export function recoverMessageCreatedReads(coalescer: TargetedReadCoalescer, serverId: string) {
+function recoverMessageCreatedReads(coalescer: TargetedReadCoalescer, serverId: string) {
     coalescer.recoverTranscriptLists({ serverId });
     invalidateChatListAndSearch(coalescer, serverId);
     invalidateUnreadPreviews(coalescer, serverId);

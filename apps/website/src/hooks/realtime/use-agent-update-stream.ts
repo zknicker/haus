@@ -32,7 +32,7 @@ export function useAgentUpdateStream(server: RealtimeServer | undefined) {
     );
 }
 
-export function applyAgentUpdate(
+function applyAgentUpdate(
     coalescer: TargetedReadCoalescer,
     server: RealtimeServer,
     { agentId, serverId }: AgentUpdatedEvent

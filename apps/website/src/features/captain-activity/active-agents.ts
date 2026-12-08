@@ -19,9 +19,9 @@ export const activeAgentWindowDays = 7;
 
 export const activeAgentHistoryDays = activeAgentWindowDays + 1;
 
-export const spikeMultiple = 3;
+const spikeMultiple = 3;
 
-export const spikeFloorTokens = 5_000_000;
+const spikeFloorTokens = 5_000_000;
 
 export const stripAgentLimit = 5;
 

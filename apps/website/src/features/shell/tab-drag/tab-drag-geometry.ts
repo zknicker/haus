@@ -12,7 +12,7 @@ export interface Rect {
     top: number;
 }
 
-export interface Span {
+interface Span {
     left: number;
     right: number;
 }
@@ -43,8 +43,8 @@ export interface BandLayout {
     viewportWidth: number;
 }
 
-export const dragActivationPx = 5;
-export const detachThresholdPx = 25;
+const dragActivationPx = 5;
+const detachThresholdPx = 25;
 
 export function isDragActivated(start: Point, current: Point): boolean {
     return Math.hypot(current.x - start.x, current.y - start.y) >= dragActivationPx;
@@ -126,7 +126,7 @@ export function draggedLeft(layout: BandLayout, input: DraggedBlock): number {
     return Math.min(Math.max(wanted, first.start), Math.max(first.start, end));
 }
 
-export function shownLeft(layout: BandLayout, input: DraggedBlock): number {
+function shownLeft(layout: BandLayout, input: DraggedBlock): number {
     const left = draggedLeft(layout, input);
     const rows = [...layout.rows].sort((a, b) => a.bounds.left - b.bounds.left);
     const first = rows[0];

@@ -12,12 +12,7 @@ import { targetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
 import type { HausClient } from '../../lib/transcript-list-reads.ts';
 import { mergeTranscriptPages, type TranscriptPage } from './chat-message-layout.ts';
 
-export {
-    type ChatMessageLayout,
-    mergeTranscriptPages,
-    type TranscriptLayout,
-    type TranscriptPage,
-} from './chat-message-layout.ts';
+export { mergeTranscriptPages, type TranscriptPage } from './chat-message-layout.ts';
 
 export interface ChatMessagesOptions {
     replyRootMessageId?: string;

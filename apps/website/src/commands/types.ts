@@ -1,6 +1,6 @@
 import type { IconSvgElement } from '@hugeicons/react';
 
-export type AppCommandIcon =
+type AppCommandIcon =
     | IconSvgElement
     | {
           color: string | null;

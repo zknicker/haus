@@ -11,7 +11,7 @@ import { type ChatScope, type HausClient, TranscriptListReads } from './transcri
 
 export type { ChatScope } from './transcript-list-reads.ts';
 
-export interface MessageTarget extends ChatScope {
+interface MessageTarget extends ChatScope {
     messageId: string;
 }
 

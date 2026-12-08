@@ -91,4 +91,4 @@ function copy(value) {
     return value ? { ...value } : null;
 }
 
-module.exports = { createNativeAuthStore, parseCredentials };
+module.exports = { createNativeAuthStore };

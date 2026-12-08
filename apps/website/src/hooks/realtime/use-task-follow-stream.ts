@@ -31,7 +31,7 @@ export function useTaskFollowStream(serverId: string | undefined) {
     );
 }
 
-export function applyTaskFollow(
+function applyTaskFollow(
     coalescer: TargetedReadCoalescer,
     queryClient: QueryClient,
     { serverId, taskId }: TaskFollowUpdatedEvent

@@ -17,8 +17,8 @@ export interface SubscriptionRestartOptions {
     stream: string;
 }
 
-export const subscriptionRestartInitialDelayMs = 1000;
-export const subscriptionRestartMaxDelayMs = 30_000;
+const subscriptionRestartInitialDelayMs = 1000;
+const subscriptionRestartMaxDelayMs = 30_000;
 
 export function createSubscriptionRestart(
     options: SubscriptionRestartOptions

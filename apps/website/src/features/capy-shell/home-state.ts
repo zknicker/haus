@@ -4,7 +4,7 @@ export interface FirstRunNeeds {
     needsProject: boolean;
 }
 
-export type HomeState<Project, Captain> =
+type HomeState<Project, Captain> =
     | { kind: 'loading' }
     | ({ kind: 'first-run' } & FirstRunNeeds)
     | {

@@ -13,7 +13,7 @@ export interface MachineOption {
     online: boolean;
 }
 
-export function isDeviceOnline(health: string) {
+function isDeviceOnline(health: string) {
     return health === 'healthy' || health === 'degraded';
 }
 

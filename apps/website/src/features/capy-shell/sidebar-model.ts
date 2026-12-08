@@ -3,7 +3,7 @@ import type { ServerMember } from '@haus/api/membership';
 import { humanDisplayName } from '../servers/human-identity.ts';
 import { type TaskState, taskStateOf } from '../tasks/task-state.ts';
 
-export interface CaptainTile {
+interface CaptainTile {
     agentId: string;
     avatarUrl: string | null;
     dmChatId: string | null;
@@ -14,7 +14,7 @@ export interface CaptainTile {
 
 export type CaptainPresence = 'error' | 'paused' | 'working';
 
-export interface OpenTaskRow {
+interface OpenTaskRow {
     chatId: string | null;
     shortId: string;
     state: TaskState;
@@ -23,7 +23,7 @@ export interface OpenTaskRow {
     unreadCount: number;
 }
 
-export interface PersonRow {
+interface PersonRow {
     avatarUrl: string | null;
     chatId: string;
     name: string;

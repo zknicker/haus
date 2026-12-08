@@ -49,7 +49,7 @@ export function useChatReadStream(
     );
 }
 
-export function applyChatRead({
+function applyChatRead({
     coalescer,
     event,
     queryClient,

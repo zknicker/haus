@@ -252,7 +252,7 @@ export class TranscriptListReads {
     }
 }
 
-export const defaultTailSettleMaxMs = 20_000;
+const defaultTailSettleMaxMs = 20_000;
 const tailStep = 'A transcript tail read';
 
 function chatKey(scope: ChatScope) {

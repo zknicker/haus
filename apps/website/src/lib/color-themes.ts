@@ -15,9 +15,9 @@ export interface ColorThemeDefinition {
 
 export type AppIcon = 'ghost' | 'pumpkin' | 'santa';
 
-export type DayPart = 'morning' | 'afternoon' | 'evening';
+type DayPart = 'morning' | 'afternoon' | 'evening';
 
-export type GreetingSet = Readonly<Record<DayPart, readonly [string, ...string[]]>>;
+type GreetingSet = Readonly<Record<DayPart, readonly [string, ...string[]]>>;
 
 const innkeeperGreetings: GreetingSet = {
     afternoon: [

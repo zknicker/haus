@@ -38,7 +38,7 @@ export function getThemeBackground(theme: ColorTheme) {
     return resolveBackground(theme, presetBackgrounds, getCustomThemes());
 }
 
-export function getPresetBackgrounds() {
+function getPresetBackgrounds() {
     return presetBackgrounds;
 }
 

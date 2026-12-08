@@ -2,12 +2,12 @@ import type * as React from 'react';
 import { openCaptainProfile } from '../../members/agent-profile/captain-profile-store.ts';
 import type { ChatActionRoutes } from './use-channel-actions.tsx';
 
-export interface DmActionTarget {
+interface DmActionTarget {
     agentId: string | null;
     chatId: string | null;
 }
 
-export interface DmActions {
+interface DmActions {
     filesAvailable: boolean;
     run: (target: DmActionTarget, key: React.Key) => void;
 }

@@ -1,6 +1,6 @@
 import type { BrowserBounds } from './desktop-browser.ts';
 
-export interface TabDragPoint {
+interface TabDragPoint {
     x: number;
     y: number;
 }

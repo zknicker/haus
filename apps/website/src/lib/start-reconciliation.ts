@@ -6,8 +6,8 @@ export interface StartReconciliation {
     run(recover: () => void): void;
 }
 
-export const startSettleMs = 50;
-export const startSettleMaxMs = 250;
+const startSettleMs = 50;
+const startSettleMaxMs = 250;
 
 export function createStartReconciliation(queryClient: QueryClient): StartReconciliation {
     const marks = readStartMarks(queryClient);

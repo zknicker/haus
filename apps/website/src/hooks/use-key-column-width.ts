@@ -27,7 +27,7 @@ export function useKeyColumnWidth<T extends HTMLElement>() {
     return ref;
 }
 
-export function widestKey(list: HTMLElement) {
+function widestKey(list: HTMLElement) {
     const range = document.createRange();
     const widths = [...list.querySelectorAll(keyColumnSelector)].map((key) => {
         range.selectNodeContents(key);

@@ -14,7 +14,7 @@ export interface BulbLight {
 export const lightsOnLeadIn = 0.2;
 export const lightsOnSpread = 1.04;
 export const flickerSeconds = 0.26;
-export const bloomSeconds = 0.6;
+const bloomSeconds = 0.6;
 export const lightsOnSeconds = lightsOnLeadIn + lightsOnSpread + bloomSeconds;
 const wavePxPerSecond = 1000;
 

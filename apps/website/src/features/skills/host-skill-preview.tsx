@@ -51,7 +51,7 @@ function previewUnavailableLine(input: {
         : `Preview is available while ${input.computerName} is online.`;
 }
 
-export function stripFrontmatter(content: string): string {
+function stripFrontmatter(content: string): string {
     const match = /^---\r?\n[\s\S]*?\r?\n---[^\S\r\n]*(?:\r?\n|$)/u.exec(content);
     return match ? content.slice(match[0].length).trimStart() : content;
 }

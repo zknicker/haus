@@ -26,7 +26,7 @@ export function useAgentContextStream(serverId: string | undefined) {
     );
 }
 
-export function invalidateAgentContext(
+function invalidateAgentContext(
     coalescer: TargetedReadCoalescer,
     input: { agentId?: string; serverId: string }
 ) {

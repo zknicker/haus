@@ -13,7 +13,7 @@ export function web(viewId: string, url = `https://${viewId}.example`): TabLocat
     return { kind: 'browser', title: viewId, url, viewId };
 }
 
-export const home = { kind: 'app', path: '/s/acme' } satisfies TabLocation;
+const home = { kind: 'app', path: '/s/acme' } satisfies TabLocation;
 
 export function start(page = 'inbox'): DesktopTabsState {
     return initialDesktopTabs(app(page), { entryKey: 'e0', tabId: 't0' });

@@ -166,7 +166,7 @@ export function SkillDialog({
     );
 }
 
-export function isSkillDirty(content: string, savedContent: string) {
+function isSkillDirty(content: string, savedContent: string) {
     return content !== savedContent;
 }
 

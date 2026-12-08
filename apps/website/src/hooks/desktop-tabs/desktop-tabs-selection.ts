@@ -78,7 +78,7 @@ export function selectMoved(
     };
 }
 
-export function withSelection(
+function withSelection(
     row: PaneState,
     ids: readonly string[],
     active: string,
@@ -97,7 +97,7 @@ export function withSelection(
     };
 }
 
-export function collapsed(row: PaneState | null): PaneState | null {
+function collapsed(row: PaneState | null): PaneState | null {
     if (!row?.selection) {
         return row;
     }

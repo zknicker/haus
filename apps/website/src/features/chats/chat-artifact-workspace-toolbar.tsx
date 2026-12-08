@@ -1,6 +1,6 @@
-import { Breadcrumbs, Button, Dropdown, Label, SearchField, Toolbar } from '@heroui/react';
+import { Button, Dropdown, Label, SearchField, Toolbar } from '@heroui/react';
 import { FilterHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode } from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { PageToolbar } from '../shell/page-toolbar.tsx';
 import { SectionBar } from '../shell/section-header.tsx';
@@ -88,16 +88,6 @@ export function WorkspacePageToolbar({
             )}
         </OpenFileContext.Provider>
     );
-}
-
-export function WorkspaceRootCrumb({ children }: { children: ReactNode }) {
-    const { close, path } = useContext(OpenFileContext);
-    return <Breadcrumbs.Item onPress={path ? close : undefined}>{children}</Breadcrumbs.Item>;
-}
-
-export function WorkspaceOpenFileCrumb() {
-    const { path } = useContext(OpenFileContext);
-    return path ? <Breadcrumbs.Item>{path}</Breadcrumbs.Item> : null;
 }
 
 export function WorkspacePageRailSearch({

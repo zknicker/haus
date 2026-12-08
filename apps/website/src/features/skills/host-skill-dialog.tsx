@@ -150,7 +150,7 @@ function HostSkillUsedBy({
     );
 }
 
-export function usedByLabel(names: readonly string[]): string {
+function usedByLabel(names: readonly string[]): string {
     const [first, second] = names;
     if (names.length <= 1) {
         return first ?? '';

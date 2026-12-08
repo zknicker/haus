@@ -111,7 +111,7 @@ export function ChatScrollPositionMemory({
     return null;
 }
 
-export function readChatScrollPosition(viewport: HTMLElement | null): ChatScrollPosition | null {
+function readChatScrollPosition(viewport: HTMLElement | null): ChatScrollPosition | null {
     if (!viewport?.isConnected || viewport.clientHeight === 0) {
         return null;
     }

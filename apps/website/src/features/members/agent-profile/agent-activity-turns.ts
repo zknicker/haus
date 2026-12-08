@@ -124,16 +124,7 @@ export function withRunTriggers(
     });
 }
 
-export function formatActivityTurnTime(value: string): string {
-    return new Date(value).toLocaleString([], {
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        month: 'short',
-    });
-}
-
-export function formatActivityTurnDuration(durationMs: number): string {
+function formatActivityTurnDuration(durationMs: number): string {
     const seconds = Math.max(0, Math.round(durationMs / 1000));
     if (seconds < 60) {
         return `${seconds}s`;

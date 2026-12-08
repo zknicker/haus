@@ -6,7 +6,7 @@ import { AgentHoverCard } from '../members/agent-hover-card.tsx';
 import { transcriptTurnGeometry } from './chat-transcript-turn-geometry.ts';
 import type { TranscriptActorProfile } from './transcript-contract.ts';
 
-export function TurnAvatar({
+function TurnAvatar({
     avatarUrl,
     deleted = false,
     name,

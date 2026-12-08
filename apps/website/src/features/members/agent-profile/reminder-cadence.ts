@@ -1,11 +1,11 @@
-export type ReminderCadence =
+type ReminderCadence =
     | { kind: 'calendar'; hour: number; minute: number; weekdays: readonly number[] | null }
     | { kind: 'interval'; label: string }
     | { kind: 'unknown'; repeat: string };
 
 const weekdayCodes = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-export function parseReminderCadence(repeat: string): ReminderCadence {
+function parseReminderCadence(repeat: string): ReminderCadence {
     const interval = intervalLabel(repeat);
     if (interval) {
         return { kind: 'interval', label: interval };

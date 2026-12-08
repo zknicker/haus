@@ -37,8 +37,6 @@ export function createBrowserViewLayout(
     };
 }
 
-export type BrowserViewLayout = ReturnType<typeof createBrowserViewLayout>;
-
 export const browserViewLayout = createBrowserViewLayout(
     async (placements) => await getDesktopBridge()?.browserLayout?.(placements)
 );

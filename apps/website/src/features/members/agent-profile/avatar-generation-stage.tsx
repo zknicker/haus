@@ -94,7 +94,7 @@ function DrawingState() {
     );
 }
 
-export function AvatarArt({
+function AvatarArt({
     alt,
     avatar,
     className,

@@ -4,7 +4,7 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { drivePagePath, namesLegacyWorkbench } from './drive-page.ts';
 
-export type DrivePage =
+type DrivePage =
     | { artifact: ArtifactRecord; status: 'ready' }
     | { status: 'failed' }
     | { status: 'loading' }

@@ -444,9 +444,7 @@ expressed in published tokens, so an agent gets native-looking controls from
 plain markup and never hand-rolls chrome. Bare `<table>` markup is styled the
 same way.
 
-These land on `:root`, so they are global rather than frame-scoped: the app's
-own usage chart (`features/stats/use-usage-spend.ts`) draws from the same
-five names. A few published names resolve through a host role the frame reads
+These land on `:root`, so they are global rather than frame-scoped. A few published names resolve through a host role the frame reads
 instead: `--accent-foreground`, `--success-foreground` and
 `--warning-foreground` take HeroUI's `-soft-foreground` values (HeroUI declares
 the base names in `@layer base` for solid chips), and `--radius` reads the

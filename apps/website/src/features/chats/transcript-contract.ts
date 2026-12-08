@@ -50,7 +50,7 @@ export type TranscriptActorProfile =
           kind: 'agent' | 'participant' | 'profile';
       });
 
-export interface TranscriptMessageMetadata extends Record<string, unknown> {
+interface TranscriptMessageMetadata extends Record<string, unknown> {
     agentModel?: string;
     model?: string;
     provider?: string;
@@ -67,7 +67,7 @@ export interface TranscriptMessageMetadata extends Record<string, unknown> {
     usage?: unknown;
 }
 
-export interface TranscriptMessageReaction {
+interface TranscriptMessageReaction {
     actors: Array<{ handle: string | null; id: string; kind: 'agent' | 'human' }>;
     emoji: string;
 }
@@ -142,7 +142,7 @@ export interface TranscriptSessionRelationship {
     sourceToolCallId: string | null;
 }
 
-export interface TranscriptToolRow {
+interface TranscriptToolRow {
     actor: TranscriptActor;
     clarification?: {
         answer: string | null;
@@ -207,7 +207,7 @@ export interface TranscriptSubagent {
     title: string;
 }
 
-export interface TranscriptSubagentRow {
+interface TranscriptSubagentRow {
     actor: TranscriptActor;
     completedAt: string | null;
     connectsToNext: boolean;

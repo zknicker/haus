@@ -72,7 +72,7 @@ export function BrowserSettingsCard({
     );
 }
 
-export function BrowserSettingsControl({
+function BrowserSettingsControl({
     children,
     error,
     isSaving,

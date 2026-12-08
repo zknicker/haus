@@ -24,18 +24,6 @@ export function useChatListSelection<T>(serverId: string, select: (chats: Chat[]
         .data;
 }
 
-export function useChatNavigationLayout(serverId: string): ChatNavigationLayout {
-    return useChatListSelection(serverId, selectNavigationLayout) ?? noLayout;
-}
-
-export interface ChatNavigationLayout {
-    agentDmChatIds: Readonly<Record<string, string>>;
-    allChannelId: string | undefined;
-    channelIds: readonly string[];
-    projectIds: readonly string[];
-    humanDmIds: readonly string[];
-}
-
 export function useChatNavigationEntry(
     serverId: string,
     chatId: string
@@ -102,32 +90,6 @@ export function useChatAppearances(serverId: string): ReadonlyMap<string, Chat> 
 }
 
 const noChats: ReadonlyMap<string, Chat> = new Map();
-const noLayout: ChatNavigationLayout = {
-    agentDmChatIds: {},
-    allChannelId: undefined,
-    channelIds: [],
-    humanDmIds: [],
-    projectIds: [],
-};
-
-function selectNavigationLayout(chats: Chat[]): ChatNavigationLayout {
-    const agentDmChatIds: Record<string, string> = {};
-    for (const chat of chats) {
-        if (chat.kind === 'captain' && chat.peerAgentId && !(chat.peerAgentId in agentDmChatIds)) {
-            agentDmChatIds[chat.peerAgentId] = chat.id;
-        }
-    }
-    const channels = chats.filter((chat) => chat.kind === 'channel');
-    return {
-        agentDmChatIds,
-        allChannelId: channels.find((chat) => chat.isAll)?.id,
-        channelIds: channels.map((chat) => chat.id),
-        humanDmIds: chats
-            .filter((chat) => chat.kind === 'dm' && !chat.peerAgentId)
-            .map((chat) => chat.id),
-        projectIds: channels.filter((chat) => !chat.isAll).map((chat) => chat.id),
-    };
-}
 
 function createAppearanceSelector() {
     let previous: { byId: Map<string, Chat>; key: string } | null = null;

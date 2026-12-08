@@ -22,7 +22,7 @@ export function projectRow(
     return [...rest.slice(0, at), ...drag.tabIds, ...rest.slice(at)];
 }
 
-export function rowTabIds(state: DesktopTabsState, row: PaneSide): readonly string[] {
+function rowTabIds(state: DesktopTabsState, row: PaneSide): readonly string[] {
     return state[row]?.tabIds ?? [];
 }
 

@@ -22,10 +22,8 @@ export type {
     HausComponentFact,
     HausReleaseSnapshot,
     HausUpdateComputer,
-    HausUpdateComputerPhase,
     HausUpdateDesktop,
     HausUpdateInput,
-    HausUpdatePhase,
     HausUpdateStep,
     HausUpdateView,
 } from './haus-update-contract.ts';

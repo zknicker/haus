@@ -8,7 +8,7 @@ import { artifactFileKind } from '../artifacts/icons/artifact-file-kind.ts';
 import { useArtifactPanelOpen } from './artifact-panel-context.tsx';
 import type { DrivePageTarget } from './haus-resource-link.ts';
 
-export const messageObjectCardClassName =
+const messageObjectCardClassName =
     'item-card--message-object w-full max-w-(--chat-card-width) text-left';
 
 export function WidgetArtifactCard({ props }: { props: WidgetArtifactProps }) {

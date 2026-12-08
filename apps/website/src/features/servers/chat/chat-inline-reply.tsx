@@ -107,7 +107,7 @@ function ReplyReferenceContent({
     );
 }
 
-export function chatMessageAuthorName(author: ChatMessage['author']) {
+function chatMessageAuthorName(author: ChatMessage['author']) {
     if (author.kind === 'agent') {
         return author.profile?.displayName ?? author.agentId;
     }

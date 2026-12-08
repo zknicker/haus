@@ -1,4 +1,4 @@
-export const frameMs = 80;
+const frameMs = 80;
 export const clockStart = 600;
 
 export type FrameMode = 'running' | 'held' | 'still';

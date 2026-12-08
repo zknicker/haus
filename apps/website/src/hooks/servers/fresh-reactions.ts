@@ -11,7 +11,7 @@ export interface FreshReactionLedger {
 
 export const liveEventMaxAgeMs = 30_000;
 export const liveWindowMs = 8000;
-export const pendingTtlMs = 15_000;
+const pendingTtlMs = 15_000;
 
 export function reactionKey(emoji: string, actorId: string) {
     return `${emoji}\u0000${actorId}`;

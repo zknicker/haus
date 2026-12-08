@@ -16,7 +16,7 @@ export function useWebsiteUpdate() {
     return Boolean(build.data && build.data.buildId !== import.meta.env.VITE_HAUS_APP_BUILD_ID);
 }
 
-export async function fetchWebsiteBuild({ signal }: { signal: AbortSignal }) {
+async function fetchWebsiteBuild({ signal }: { signal: AbortSignal }) {
     const response = await fetch('/haus-app-build.json', { cache: 'no-store', signal });
     if (!response.ok) {
         throw new Error(`Haus website update check failed (${response.status}).`);

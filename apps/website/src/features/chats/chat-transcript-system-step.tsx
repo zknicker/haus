@@ -85,7 +85,7 @@ export function SystemStep({
     );
 }
 
-export function getSystemBody({
+function getSystemBody({
     currentSessionKey,
     row,
 }: {
@@ -113,7 +113,7 @@ export function getSystemBody({
     }
 }
 
-export function getSystemSummary(row: Extract<TranscriptRow, { kind: 'system' }>): {
+function getSystemSummary(row: Extract<TranscriptRow, { kind: 'system' }>): {
     description?: string;
     icon: StepIcon;
     label: string;

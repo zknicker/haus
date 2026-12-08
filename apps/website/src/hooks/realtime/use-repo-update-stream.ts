@@ -26,10 +26,7 @@ export function useRepoUpdateStream(serverId: string | undefined) {
     );
 }
 
-export function applyRepoUpdate(
-    coalescer: TargetedReadCoalescer,
-    { serverId }: { serverId: string }
-) {
+function applyRepoUpdate(coalescer: TargetedReadCoalescer, { serverId }: { serverId: string }) {
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.repo.list, { serverId }) });
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.repo.reachable, { serverId }) });
 }

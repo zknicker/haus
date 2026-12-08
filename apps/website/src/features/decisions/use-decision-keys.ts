@@ -6,7 +6,7 @@ interface DecisionKeyHandlers {
     onMove?: (step: 1 | -1) => void;
 }
 
-export type DecisionKey = { index: number; kind: 'answer' } | { kind: 'move'; step: 1 | -1 };
+type DecisionKey = { index: number; kind: 'answer' } | { kind: 'move'; step: 1 | -1 };
 
 export function useDecisionKeys(handlers: DecisionKeyHandlers) {
     const active = decisionKeysActive(useTabPresence());

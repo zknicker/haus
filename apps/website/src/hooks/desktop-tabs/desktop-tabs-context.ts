@@ -66,7 +66,7 @@ export function useDesktopTabsSelector<T>(select: (state: DesktopTabsState) => T
     return useOptionalDesktopTabsSelector(useDesktopTabCommands(), select) as T;
 }
 
-export function useOptionalDesktopTabsSelector<T>(
+function useOptionalDesktopTabsSelector<T>(
     commands: DesktopTabCommands | null,
     select: (state: DesktopTabsState) => T
 ): T | null {

@@ -79,6 +79,6 @@ export function filterMentionOptionsForQuery(options: MentionOption[], query: st
     );
 }
 
-export function normalizeMentionQuery(value: string) {
+function normalizeMentionQuery(value: string) {
     return value.trim().toLowerCase();
 }

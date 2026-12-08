@@ -51,7 +51,7 @@ export interface ArtifactViewerContext extends ArtifactLibraryView {
     query: string;
 }
 
-export function viewerContextParams(context: ArtifactViewerContext): URLSearchParams {
+function viewerContextParams(context: ArtifactViewerContext): URLSearchParams {
     const params = new URLSearchParams(librarySearch(context));
     params.delete('folder');
     params.set('in', context.folder);

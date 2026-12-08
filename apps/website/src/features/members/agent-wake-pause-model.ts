@@ -26,7 +26,7 @@ export function agentWakePauseCopy(
     };
 }
 
-export function wakePauseLastError(
+function wakePauseLastError(
     agent: Pick<Agent, 'desiredRuntimeId' | 'effectiveRuntimeId'>,
     wakePause: AgentWakePause
 ): string {

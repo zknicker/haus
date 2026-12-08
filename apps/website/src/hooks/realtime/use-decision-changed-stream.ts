@@ -30,7 +30,7 @@ export function useDecisionChangedStream(serverId: string | undefined) {
     );
 }
 
-export function applyDecisionChange(
+function applyDecisionChange(
     coalescer: TargetedReadCoalescer,
     event: DecisionChangedEvent,
     viewerUserId: string | undefined

@@ -32,7 +32,7 @@ export function useComputerUpdateStream(server: RealtimeServer | undefined) {
     );
 }
 
-export function applyComputerUpdate(
+function applyComputerUpdate(
     coalescer: TargetedReadCoalescer,
     server: RealtimeServer,
     { computerId, serverId }: ComputerUpdatedEvent

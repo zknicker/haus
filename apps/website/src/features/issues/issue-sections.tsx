@@ -8,7 +8,7 @@ import { IssueAssigneeMark } from './issue-facts.tsx';
 import { IssueStateMark } from './issue-glyphs.tsx';
 import { useOpenIssue } from './use-open-issue.ts';
 
-export function IssueSection({
+function IssueSection({
     children,
     count,
     title,

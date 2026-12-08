@@ -126,7 +126,7 @@ export function replyReferenceExcerpt(
     return messagePreviewLine(reference.content) || 'Attachment';
 }
 
-export function replyAuthorName(author: TranscriptReplyReference['author']) {
+function replyAuthorName(author: TranscriptReplyReference['author']) {
     if (author.kind === 'agent') {
         return author.profile?.displayName ?? author.agentId;
     }

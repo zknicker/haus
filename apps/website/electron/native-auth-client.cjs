@@ -255,4 +255,4 @@ function isRevokedAuthError(value) {
     );
 }
 
-module.exports = { createNativeAuthClient, isRevokedAuthError, parseNativeSession };
+module.exports = { createNativeAuthClient };

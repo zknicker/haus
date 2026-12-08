@@ -1,37 +1,7 @@
-import type { Agent, AgentAvailability } from '@haus/api';
+import type { Agent } from '@haus/api';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
-
-export function useAgentPresence(serverId: string, agentId: string): AgentPresence {
-    const select = React.useCallback(
-        (agents: Agent[]): AgentPresence | undefined => {
-            const agent = agents.find((entry) => entry.id === agentId);
-            return agent
-                ? { availability: agent.availability, paused: Boolean(agent.wakePause) }
-                : undefined;
-        },
-        [agentId]
-    );
-    const query = hausTrpc.agent.list.useQuery(
-        { serverId },
-        { ...queryPolicy.syncedSnapshot, select }
-    );
-    return query.data ?? offline;
-}
-
-export interface AgentPresence {
-    availability: AgentAvailability;
-    paused: boolean;
-}
-
-export function useAgentIds(serverId: string): readonly string[] {
-    const query = hausTrpc.agent.list.useQuery(
-        { serverId },
-        { ...queryPolicy.syncedSnapshot, select: selectAgentIds }
-    );
-    return query.data ?? noIds;
-}
 
 export function useHasAgents(serverId: string): boolean | undefined {
     return hausTrpc.agent.list.useQuery(
@@ -77,15 +47,9 @@ export function useAgentAppearances(serverId: string | undefined): readonly Agen
 }
 
 const noAgents: readonly Agent[] = [];
-const noIds: readonly string[] = [];
-const offline: AgentPresence = { availability: 'offline', paused: false };
 
 function selectHasAgents(agents: Agent[]) {
     return agents.length > 0;
-}
-
-function selectAgentIds(agents: Agent[]): string[] {
-    return agents.map((agent) => agent.id);
 }
 
 function createAppearanceSelector() {

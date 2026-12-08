@@ -17,7 +17,7 @@ export const librarySortKeys: readonly { id: LibrarySortKey; label: string }[] =
     { id: 'kind', label: 'Kind' },
 ];
 
-export function initialSortDirection(by: LibrarySortKey): LibrarySortDirection {
+function initialSortDirection(by: LibrarySortKey): LibrarySortDirection {
     return by === 'modified' || by === 'size' ? 'desc' : 'asc';
 }
 

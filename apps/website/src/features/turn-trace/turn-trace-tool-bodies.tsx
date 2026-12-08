@@ -259,7 +259,7 @@ function GenericBody({ tool }: { tool: TurnTraceTool }) {
     );
 }
 
-export function readToolResult(output: unknown): unknown {
+function readToolResult(output: unknown): unknown {
     const content = readRecord(output)?.content;
     if (
         Array.isArray(content) &&

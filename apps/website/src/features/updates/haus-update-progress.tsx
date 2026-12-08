@@ -71,7 +71,7 @@ function updateStepLabel(step: HausUpdateStep) {
     }
 }
 
-export function updateStageLine(step: HausUpdateStep) {
+function updateStageLine(step: HausUpdateStep) {
     if (step.kind === 'desktop-app') {
         return updateStepLabel(step);
     }

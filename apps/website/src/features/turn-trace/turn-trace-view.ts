@@ -6,7 +6,6 @@ import { buildTraceSteps } from './turn-trace-steps.ts';
 import type { TurnTraceTool, TurnTraceToolKind } from './turn-trace-tool-model.ts';
 
 export type * from './turn-trace-step-types.ts';
-export type { TurnTraceLane, TurnTraceTiming } from './turn-trace-timing.ts';
 
 export interface TurnTraceView {
     readonly error: TurnTraceError | null;

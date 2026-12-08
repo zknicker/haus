@@ -10,10 +10,6 @@ import {
 } from './desktop-tabs-model.ts';
 import { collapseSelections, prunedSelection } from './desktop-tabs-selection.ts';
 
-export function otherPane(pane: PaneSide): PaneSide {
-    return pane === 'primary' ? 'secondary' : 'primary';
-}
-
 export function focusedTabId(state: DesktopTabsState): string | null {
     return state[state.focusedPane]?.selectedTabId ?? state.primary?.selectedTabId ?? null;
 }

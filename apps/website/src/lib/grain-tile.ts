@@ -3,7 +3,7 @@ const paletteOffset = 54;
 const pixelOffset = paletteOffset + 256 * 4;
 const fileSize = pixelOffset + size * size;
 
-export function grainTileBytes() {
+function grainTileBytes() {
     const bytes = new Uint8Array(fileSize);
     const view = new DataView(bytes.buffer);
     bytes.set([0x42, 0x4d]);

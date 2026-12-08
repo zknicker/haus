@@ -1,7 +1,7 @@
 import { driveDeletedRetentionDays } from '@haus/api';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 
-export const agentActions = ['stop', 'restart', 'fresh-session', 'full-reset', 'delete'] as const;
+const agentActions = ['stop', 'restart', 'fresh-session', 'full-reset', 'delete'] as const;
 
 export type AgentAction = (typeof agentActions)[number];
 

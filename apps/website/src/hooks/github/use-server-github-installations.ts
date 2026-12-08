@@ -4,7 +4,7 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { useConnections } from '../servers/use-connections.ts';
 
-export interface ServerGithubInstallations {
+interface ServerGithubInstallations {
     connections: McpConnection[];
     installations: GithubInstallation[];
 }

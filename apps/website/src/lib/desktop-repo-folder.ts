@@ -1,6 +1,6 @@
 import { getDesktopBridge } from './desktop-bridge.ts';
 
-export type RepoFolderPick = { path: string; status: 'picked' } | { status: 'canceled' };
+type RepoFolderPick = { path: string; status: 'picked' } | { status: 'canceled' };
 
 export function canPickRepoFolder() {
     return typeof getDesktopBridge()?.pickRepoFolder === 'function';

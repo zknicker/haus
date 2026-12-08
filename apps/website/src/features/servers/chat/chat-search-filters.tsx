@@ -12,7 +12,7 @@ export interface SearchFilterSelection {
     time: SearchTimeWindow;
 }
 
-export type SearchTimeWindow = 'any' | 'day' | 'week' | 'month';
+type SearchTimeWindow = 'any' | 'day' | 'week' | 'month';
 
 export const defaultSearchFilterSelection: SearchFilterSelection = {
     chatId: 'all',
@@ -209,7 +209,7 @@ export function searchResultLabel(chat: Chat | undefined): string | null {
     return chat ? searchChatLabel(chat) : null;
 }
 
-export function searchChatLabel(chat: Chat): string {
+function searchChatLabel(chat: Chat): string {
     if (chat.kind === 'channel') {
         return `#${chat.name ?? 'channel'}`;
     }

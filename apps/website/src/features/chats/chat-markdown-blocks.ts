@@ -11,7 +11,7 @@ export interface ChatMarkdownHeadingBlock {
     textStart: number;
 }
 
-export interface ChatMarkdownTableBlock {
+interface ChatMarkdownTableBlock {
     kind: 'table';
     start: number;
     text: string;

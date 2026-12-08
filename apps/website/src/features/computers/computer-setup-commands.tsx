@@ -19,7 +19,7 @@ export function ComputerSetupCommands({
     );
 }
 
-export function ComputerSetupCommandList({
+function ComputerSetupCommandList({
     commands,
     updateCommand,
 }: {

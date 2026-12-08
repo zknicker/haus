@@ -21,11 +21,11 @@ export function useAgentPanelState(key: string) {
     );
 }
 
-export function readAgentPanelState(key: string) {
+function readAgentPanelState(key: string) {
     return states[key] ?? defaultAgentPanelState;
 }
 
-export function setAgentPanelOpen(key: string, open: boolean) {
+function setAgentPanelOpen(key: string, open: boolean) {
     write(key, { ...readAgentPanelState(key), open });
 }
 

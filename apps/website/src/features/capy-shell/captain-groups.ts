@@ -7,7 +7,7 @@ export interface CaptainFolderGroup {
     name: string;
 }
 
-export interface CaptainGroups {
+interface CaptainGroups {
     folders: readonly CaptainFolderGroup[];
     loose: readonly string[];
     pinned: readonly string[];

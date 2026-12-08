@@ -18,7 +18,7 @@ export function useOpenCaptain() {
     return useOpenCaptainWith(navigate, slug);
 }
 
-export function useOpenCaptainWith(navigate: (path: string) => void, slug: string) {
+function useOpenCaptainWith(navigate: (path: string) => void, slug: string) {
     const route = useRef({ navigate, slug });
     route.current = { navigate, slug };
     return useCallback((agentId: string, options: OpenCaptainOptions = {}) => {
@@ -26,7 +26,7 @@ export function useOpenCaptainWith(navigate: (path: string) => void, slug: strin
     }, []);
 }
 
-export function openCaptain(
+function openCaptain(
     navigate: (path: string) => void,
     slug: string,
     agentId: string,

@@ -21,7 +21,7 @@ export function githubCandidateDescription(candidate: GithubInstallCandidate) {
 
 const triggerPermissions = [...new Set(Object.values(githubTriggerEventPermission))];
 
-export type GithubInstallationIssue = 'permissions' | 'removed' | 'suspended';
+type GithubInstallationIssue = 'permissions' | 'removed' | 'suspended';
 
 export function githubInstallationIssue(
     installation: Pick<GithubInstallation, 'permissions' | 'status'>
@@ -62,7 +62,7 @@ export function githubUnlinkBody(dependents: readonly Trigger[]) {
     return `${reach} ${names} ${verb} firing.`;
 }
 
-export interface GithubSetupNotice {
+interface GithubSetupNotice {
     status: 'accent' | 'danger' | 'success';
     title: string;
 }

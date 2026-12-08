@@ -17,10 +17,6 @@ export type SidebarSurface = 'macos-desktop' | 'web';
 
 const SidebarSurfaceContext = React.createContext<SidebarSurface>('web');
 
-export function useSidebarSurface(): SidebarSurface {
-    return React.useContext(SidebarSurfaceContext);
-}
-
 interface ShellSidebarPageProps {
     ariaLabel: string;
     children: React.ReactNode;

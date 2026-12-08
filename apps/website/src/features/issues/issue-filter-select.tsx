@@ -1,52 +1,5 @@
-import { InlineSelect } from '@heroui-pro/react/inline-select';
-import { Button, Label, ListBox } from '@heroui/react';
-import type * as React from 'react';
+import { Button } from '@heroui/react';
 import { useSearchParams } from 'react-router-dom';
-import { cn } from '../../lib/utils.ts';
-
-export const anyFilter = 'any';
-
-export function FilterSelect({
-    children,
-    label,
-    onChange,
-    selected,
-    value,
-}: {
-    children: React.ReactNode;
-    label: string;
-    onChange: (next: null | string) => void;
-    selected: React.ReactNode;
-    value: null | string;
-}) {
-    return (
-        <InlineSelect
-            aria-label={`Filter by ${label.toLowerCase()}`}
-            onChange={(next) => onChange(next === null || next === anyFilter ? null : String(next))}
-            value={value ?? anyFilter}
-        >
-            <InlineSelect.Trigger className="gap-1">
-                <span className="text-muted text-sm">{label}</span>
-                <span className={cn('truncate text-sm', value === null && 'text-muted')}>
-                    {selected}
-                </span>
-                <InlineSelect.Indicator />
-            </InlineSelect.Trigger>
-            <InlineSelect.Popover className="w-56" placement="bottom start">
-                {children}
-            </InlineSelect.Popover>
-        </InlineSelect>
-    );
-}
-
-export function AnyItem() {
-    return (
-        <ListBox.Item id={anyFilter} textValue="Any">
-            <Label>Any</Label>
-            <ListBox.ItemIndicator />
-        </ListBox.Item>
-    );
-}
 
 export function ClearFiltersButton({
     names,

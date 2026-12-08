@@ -1,4 +1,4 @@
-export interface FilterOption {
+interface FilterOption {
     label: string;
     value: string;
 }

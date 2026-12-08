@@ -154,7 +154,7 @@ export function signInCancelStep(result: ModelSignInCancelResult) {
     return result.cancelled ? ('close' as const) : ('wait' as const);
 }
 
-export const runnerOfflineMessage = 'The runner is not connected. Start it and try again.';
+const runnerOfflineMessage = 'The runner is not connected. Start it and try again.';
 
 export function connectionErrorMessage(cause: unknown) {
     if (

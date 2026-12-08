@@ -1,6 +1,6 @@
 import type { Chat, Task } from '@haus/api';
 
-export interface OpenTaskSlot {
+interface OpenTaskSlot {
     chatId: string | null;
     shortId: string;
     taskId: string;

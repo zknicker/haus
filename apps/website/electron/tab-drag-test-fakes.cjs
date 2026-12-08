@@ -221,7 +221,6 @@ function tornOff() {
 
 module.exports = {
     detachRequest,
-    fakeAppWindow,
     harness,
     startDrag,
     tornOff,

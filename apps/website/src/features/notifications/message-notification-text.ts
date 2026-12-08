@@ -35,7 +35,7 @@ export function messageNotificationText(input: {
     };
 }
 
-export function messageAuthorName(
+function messageAuthorName(
     message: Pick<ChatMessage, 'author'>,
     names: Pick<MessageNotificationNames, 'agents' | 'humans'>
 ): string {

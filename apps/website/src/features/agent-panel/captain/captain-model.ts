@@ -22,7 +22,7 @@ export function crewRowTitle(title: string, code: string | undefined) {
     return code ? `${code} · ${title}` : title;
 }
 
-export const issueGroupOrder = [
+const issueGroupOrder = [
     'in_progress',
     'todo',
     'backlog',

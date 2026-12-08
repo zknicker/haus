@@ -8,7 +8,7 @@ const pointerGap = 15;
 
 export const entityHoverDelay = { close: 150, open: 400 } as const;
 
-export const hausHoverCardClassName = 'haus-hover-card dark';
+const hausHoverCardClassName = 'haus-hover-card dark';
 
 export const hausThemedHoverCardClassName = 'haus-hover-card haus-hover-card--themed';
 

@@ -1,13 +1,13 @@
 import { type ArtifactFolderEntry, artifactPathKey } from '@haus/api';
 
-export type DriveArea =
+type DriveArea =
     | { kind: 'haus'; root: 'haus' }
     | { kind: 'project'; key: string; root: string }
     | { kind: 'agent'; handle: string; root: string };
 
-export type DriveShelf = 'agents' | 'projects';
+type DriveShelf = 'agents' | 'projects';
 
-export type DrivePlace =
+type DrivePlace =
     | { kind: 'root' }
     | { kind: 'shelf'; shelf: DriveShelf }
     | { kind: 'area'; area: DriveArea; folder: string }
@@ -21,7 +21,7 @@ export interface DriveFolder {
     updated_at: string | null;
 }
 
-export const driveRootFolders = [
+const driveRootFolders = [
     { label: 'Haus', path: 'haus' },
     { label: 'Projects', path: 'projects' },
     { label: 'Captains', path: 'agents' },

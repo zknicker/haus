@@ -10,7 +10,7 @@ export interface ChatTypingThought {
 
 export const chatTypingThoughtTiming = { enterMs: 480, exitMs: 180 } as const;
 
-export const chatTypingThoughtHoldRangeMs = { max: 7500, min: 5000 } as const;
+const chatTypingThoughtHoldRangeMs = { max: 7500, min: 5000 } as const;
 
 export function chatTypingThoughtHoldMs(text: string): number {
     const words = text.split(/\s+/u).filter(Boolean).length;
@@ -20,7 +20,7 @@ export function chatTypingThoughtHoldMs(text: string): number {
     );
 }
 
-export const chatTypingThoughtMaxVisibleMs = 12_000;
+const chatTypingThoughtMaxVisibleMs = 12_000;
 
 export interface ChatTypingThoughtOnScreen {
     hideAt: number;
@@ -62,7 +62,7 @@ export function normalizeChatTypingThoughtText(text: string): string {
         .trim();
 }
 
-export const chatTypingThoughtSpacingMs = chatTypingThoughtHoldRangeMs.min;
+const chatTypingThoughtSpacingMs = chatTypingThoughtHoldRangeMs.min;
 
 export function chatTypingThoughtDelay(
     lastShownAt: number | null,

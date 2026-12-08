@@ -6,7 +6,7 @@ export interface LocalDay {
     readonly year: number;
 }
 
-export const debugTodayStorageKey = 'haus.debug-today';
+const debugTodayStorageKey = 'haus.debug-today';
 
 export function useLocalToday(): LocalDay {
     return React.useSyncExternalStore(subscribe, getLocalToday, getLocalToday);
