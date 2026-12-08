@@ -47,10 +47,8 @@ describe('desktop browser workspace', () => {
             webSecurity: true,
         });
         expect(view.visible).toBe(false);
-        // Re-opening a named view (a remounted tab page) keeps its live page.
         workspace.command({ kind: 'open', url: 'https://example.com/other', viewId: 'one' });
         expect(view.webContents.loads).toEqual(['https://example.com/']);
-        // Views carry no selection of their own: the App owns every tab.
         expect(workspace.snapshot()).toEqual({
             tabs: [expect.objectContaining({ id: 'one', url: 'https://example.com/' })],
         });
@@ -80,7 +78,6 @@ describe('desktop browser workspace', () => {
             expect(view.webContents.loads).toHaveLength(1);
             expect(view.webContents.closed).toBe(false);
         }
-        // A view closed in the same tick it is placed is skipped, not an error.
         workspace.setLayout([place('gone', { x: 0, y: 0, width: 1, height: 1 })]);
     });
     test('malformed layouts fail at the bridge boundary', () => {
@@ -250,7 +247,6 @@ test('browser IPC authenticates the App main frame even when a page visits the A
     };
     const { window } = fixture();
     window.webContents.mainFrame = { frameTreeNodeId: 1, url: 'https://haus.chat/s/test' };
-    // Electron hands each IPC a fresh frame object: match by frame id, never identity.
     const appFrame = () => ({ ...window.webContents.mainFrame });
     const registration = registerBrowserWorkspace({
         appUrl: 'https://haus.chat',

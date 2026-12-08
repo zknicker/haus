@@ -4,7 +4,6 @@ import { currentLocation, newTabLocation } from './desktop-tabs-model.ts';
 import { rowSelection } from './desktop-tabs-selection.ts';
 import { app, describeTabs, run, split, start, web } from './desktop-tabs-test-fixtures.ts';
 
-/** `primary: inbox a b c`, `a` shown, primary focused. */
 function row() {
     return run(
         start(),
@@ -67,7 +66,6 @@ describe('duplicate', () => {
             app('inbox'),
             app('a'),
         ]);
-        // Fresh entry keys: router keys never repeat across tabs.
         const keys = new Set(base.tabs.t0?.history.entries.map((entry) => entry.key));
         expect(copy?.history.entries.some((entry) => keys.has(entry.key))).toBe(false);
     });
@@ -100,7 +98,6 @@ describe('duplicate', () => {
         expect(currentLocation(state.tabs['d-0']!)).toMatchObject({
             url: 'https://v1.example/next',
         });
-        // The source keeps its own live view.
         expect(currentLocation(state.tabs.w!)).toMatchObject({ viewId: 'v1' });
     });
 
@@ -108,7 +105,6 @@ describe('duplicate', () => {
         const selected = run(row(), { gesture: 'toggle', kind: 'extendSelection', tabId: 'c' });
         const state = run(selected, { kind: 'duplicate', newId: 'd', tabIds: ['a', 'c'] });
         expect(state.primary?.tabIds).toEqual(['t0', 'a', 'b', 'c', 'd-0', 'd-1']);
-        // `c` was shown (the toggle showed it), so its copy is.
         expect(state.primary?.selectedTabId).toBe('d-1');
         expect(state.primary ? rowSelection(state.primary) : []).toEqual(['d-0', 'd-1']);
     });

@@ -64,7 +64,7 @@ describe('roofline snow', () => {
         const storage = memoryStorage();
         writeStoredRooflineSnow(storage, 'soft');
         expect(storage.values.get(rooflineSnowStorageKey)).toBe('soft');
-        expect(() => writeStoredRooflineSnow(throwingStorage, 'icicles')).not.toThrow();
-        expect(() => writeStoredRooflineSnow(null, 'icicles')).not.toThrow();
+        writeStoredRooflineSnow(throwingStorage, 'icicles');
+        writeStoredRooflineSnow(null, 'icicles');
     });
 });

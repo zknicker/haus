@@ -22,14 +22,11 @@ test('inline replies send, survive reload, and navigate to an off-page parent', 
     await signInAsAppHuman(page);
     await page.goto('/s/reply-preview');
     await openChannel(page, server.channels[0].name ?? 'all');
-    // A turn's scroller id is its own identity, not a message id, so the row is
-    // the one holding this message rather than the one named after it.
     const rootRow = page
         .locator('[data-slot="message-scroller-item"]')
         .filter({ has: page.locator(`[data-message-id="${root.message.id}"]`) });
     await rootRow.hover();
     const initialMessageBox = await rootRow.boundingBox();
-    // Recently opened Chats stay mounted hidden; measure the composer on screen.
     const composerInput = page.locator('.prompt-input').filter({ visible: true });
     const composer = composerInput.getByRole('textbox');
     const initialComposerBox = await composerInput.boundingBox();
@@ -60,8 +57,6 @@ test('inline replies send, survive reload, and navigate to an off-page parent', 
         ).toBeLessThan(1);
     }
     await page.getByRole('button', { name: 'Cancel reply' }).hover();
-    // Reply focuses the composer, and Cancel never takes that focus: the
-    // button does not focus on press, so the person keeps typing where they were.
     await page.mouse.down();
     await expect(composer).toBeFocused();
     await page.mouse.up();
@@ -76,7 +71,6 @@ test('inline replies send, survive reload, and navigate to an off-page parent', 
     await composer.fill('Only the top region.');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.locator('[data-inline-reply-reference]')).toHaveCount(0);
-    // Every reply opens with a context line naming its parent, even right under it.
     await expect(page.getByText('Only the top region.', { exact: true })).toBeVisible();
     await expect(page.locator('[data-inline-reply-preview]')).toHaveCount(1);
     await expect(page.locator('[data-inline-reply-preview]')).toContainText('How are sales today?');

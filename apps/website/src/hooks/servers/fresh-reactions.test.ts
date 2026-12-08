@@ -24,7 +24,6 @@ describe('fresh reaction ledger', () => {
         ledger.noteLive('m1', 1000, 1000);
 
         expect(ledger.observe('m1', [heart, party], 1200)).toEqual([party]);
-        // Observed once; a re-render with the same data does not replay it.
         expect(ledger.observe('m1', [heart, party], 1300)).toEqual([]);
     });
 

@@ -16,8 +16,6 @@ test('a hosted claim message projects its status in the Chat', async ({ page }) 
     if (!allChatId) {
         throw new Error('The claim projection flow did not resolve #all.');
     }
-    // The visible row above may still be the optimistic one, so wait for the
-    // Server to own the message before promoting it.
     await expect
         .poll(async () => {
             const snapshot = await client.chat.messages.query({
@@ -48,7 +46,6 @@ test('a hosted claim message projects its status in the Chat', async ({ page }) 
     await expect(chip).toContainText('Claim #1');
     await expect(page.getByTestId('message-claim-mark')).toHaveCount(0);
 
-    // A status change rides the same claim realtime invalidation; no reload.
     await client.claim.update.mutate({
         expectedVersion: promotion.claim.version,
         messageId: anchor.id,

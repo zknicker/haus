@@ -51,7 +51,6 @@ test('the drop overlay tracks a file drag across children and only for files', a
     const overlay = page.getByTestId('composer-file-drop-overlay');
     const drag = (steps: DragStep[]) =>
         page.evaluate((sequence) => {
-            // Recently opened Chats stay mounted hidden; target the one on screen.
             const find = (selector: string | null) =>
                 selector
                     ? ([...document.querySelectorAll(selector)].find((node) =>
@@ -79,12 +78,9 @@ test('the drop overlay tracks a file drag across children and only for files', a
     const composer = '[data-slot="chat-surface"] .prompt-input';
     await expect(page.getByText(anchorText, { exact: true })).toBeVisible();
 
-    // Text and links are not attachments.
     await drag([{ files: false, on: message, related: null, type: 'dragenter' }]);
     await expect(overlay).toHaveCount(0);
 
-    // Crossing from a message into the composer keeps it up: the next enter
-    // lands before the previous leave.
     await drag([
         { files: true, on: message, related: null, type: 'dragenter' },
         { files: true, on: composer, related: message, type: 'dragenter' },
@@ -92,11 +88,9 @@ test('the drop overlay tracks a file drag across children and only for files', a
     ]);
     await expect(overlay).toBeVisible();
 
-    // Leaving the window (no related target) clears it.
     await drag([{ files: true, on: composer, related: null, type: 'dragleave' }]);
     await expect(overlay).toHaveCount(0);
 
-    // A cancelled drag (Escape) ends with dragend.
     await drag([{ files: true, on: message, related: null, type: 'dragenter' }]);
     await expect(overlay).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event('dragend')));

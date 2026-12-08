@@ -22,20 +22,17 @@ test('Drive selects many items Finder-style and acts on the whole selection', as
     const bar = page.getByRole('toolbar', { name: 'Selected items' });
     await expect(items).toHaveCount(9);
 
-    // Shift-click runs a range in visual order, across the folder tiles and the date group.
     await items.nth(1).click({ modifiers: ['ControlOrMeta'] });
     await items.nth(4).click({ modifiers: ['Shift'] });
     await expect(selected).toHaveCount(4);
     await expect(bar).toContainText('4 selected');
     await expect(bar).toContainText('1 folder');
-    // Command-click toggles one item; Shift+Arrow extends from it.
     await items.nth(2).click({ modifiers: ['ControlOrMeta'] });
     await expect(selected).toHaveCount(3);
     await expect(items.nth(2)).toHaveAttribute('aria-selected', 'false');
     await items.nth(6).click({ modifiers: ['ControlOrMeta'] });
     await page.keyboard.press('Shift+ArrowDown');
     await expect(items.nth(7)).toHaveAttribute('aria-selected', 'true');
-    // Command-A takes everything; Escape clears and the band's controls return.
     await page.keyboard.press('ControlOrMeta+a');
     await expect(selected).toHaveCount(9);
     await expect(bar).toContainText('9 selected');
@@ -44,7 +41,6 @@ test('Drive selects many items Finder-style and acts on the whole selection', as
     await expect(bar).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeVisible();
 
-    // Right-clicking inside the selection acts on all of it; outside, it reselects first.
     const notes = items.filter({ hasText: 'notes.txt' });
     const readme = items.filter({ hasText: 'readme.md' });
     const log = items.filter({ hasText: 'server.log' });
@@ -69,7 +65,6 @@ test('Drive selects many items Finder-style and acts on the whole selection', as
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
 
-    // Command-Shift-M moves the selection through the folder picker, in one request.
     await log.click({ modifiers: ['ControlOrMeta'] });
     await expect(selected).toHaveCount(0);
     await notes.click({ modifiers: ['ControlOrMeta'] });
@@ -88,7 +83,6 @@ test('Drive selects many items Finder-style and acts on the whole selection', as
         'haus/docs/readme.md',
     ]);
 
-    // Downloading a selection asks the Server for a zip (no bucket in e2e, so it says why not).
     await log.click({ modifiers: ['ControlOrMeta'] });
     await items.filter({ hasText: 'draft.mp3' }).click({ modifiers: ['ControlOrMeta'] });
     await bar.getByRole('button', { name: 'Download as zip' }).click();
@@ -111,7 +105,6 @@ test('dragging items onto a folder tile or a trail crumb moves them; into itself
     const docs = folders.getByRole('row', { name: 'docs' });
     const kit = folders.getByRole('row', { name: 'starter-kit' });
 
-    // Dragging a selected row carries the whole selection onto the folder.
     const concept = items.filter({ hasText: 'concept.png' });
     const large = items.filter({ hasText: 'large.png' });
     await concept.click({ modifiers: ['ControlOrMeta'] });
@@ -126,18 +119,15 @@ test('dragging items onto a folder tile or a trail crumb moves them; into itself
         'haus/docs/large.png',
     ]);
 
-    // A folder dropped on itself stays put.
     await kit.dragTo(kit, { targetPosition: { x: 30, y: 30 } });
     await expect(kit).toHaveCount(1);
 
-    // A path crumb is a drop target too: the assets folder goes back up to Haus.
     await kit.click();
     await expect(page).toHaveURL(/folder=haus%2Fstarter-kit$/u);
     const assets = librarySection(page, 'Folders').getByRole('row', { name: 'assets' });
     const crumb = page
         .getByRole('list', { name: 'File path' })
         .getByRole('link', { name: 'All files', exact: true });
-    // Several small moves, so the crumb sees dragenter and dragover as a pointer would give it.
     await assets.hover();
     await page.mouse.down();
     await crumb.hover({ position: { x: 4, y: 4 } });

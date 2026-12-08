@@ -99,7 +99,6 @@ test('a message created while an aborted tail read is still held gets its own ta
     await settle(() => cache.listIds(chatId)?.length === 1);
     cache.coalescer.noteMessageCreated(created(2));
     await settle(() => cache.reads('chat.messages').length === 2);
-    // Aborting the held tail leaves its drain open until the read settles.
     recovered = true;
     cache.coalescer.lists.abort({ serverId });
     cache.coalescer.recoverTranscriptLists({ serverId });
@@ -130,7 +129,6 @@ test('a tail read fills a gap and reads again until caught up', async () => {
     });
     const list = cache.observeList(chatId);
     await settle(() => cache.listIds(chatId)?.length === 1);
-    // The event for 2 and 3 was missed; the one for 4 recovers them.
     cache.coalescer.noteMessageCreated(created(4));
     await settle(() => cache.listIds(chatId)?.length === 4);
 
@@ -161,7 +159,6 @@ test('an inline-reply chain gains only its chain and resumes after what it scann
     const root = message(chatId, 1);
     const cache = createTranscriptCache(async (request) => {
         if (request.input.afterSequence === undefined) {
-            // The chain's last match is 1, but the read examined the Chat through 8.
             return page([root], { scannedThroughSequence: 8 });
         }
         return page(
@@ -193,8 +190,11 @@ test('a list scrolled into history is only marked stale when inactive', async ()
 
     expect(tailReads(cache.requests)).toEqual([]);
     expect(
-        cache.queryClient.getQueryCache().findAll({ stale: true, type: 'inactive' }).length
-    ).toBeGreaterThan(0);
+        cache.queryClient
+            .getQueryCache()
+            .findAll({ stale: true, type: 'inactive' })
+            .map((query) => query.queryKey[0])
+    ).toEqual([['chat', 'messages']]);
 });
 
 test('a tail-read row retires the pending send that carries its nonce', async () => {
@@ -231,7 +231,6 @@ test('a tail read that never settles releases its list within the bound', async 
             return Promise.resolve(page([message(chatId, 1)]));
         }
         tails += 1;
-        // The first tail read wedges forever; later ones answer.
         return tails === 1 ? new Promise(() => undefined) : Promise.resolve(page([]));
     });
     const reads = new TranscriptListReads(cache.queryClient, () => cache.client, {

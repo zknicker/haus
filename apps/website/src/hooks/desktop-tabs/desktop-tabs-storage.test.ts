@@ -131,7 +131,6 @@ describe('window store', () => {
         const s = store();
         writeWindowTabs(s, 'srv', split());
         expect(describeTabs(read(s, app('chats/a'))).secondary).toBe('tasks*');
-        // A new window never inherits another window's tabs.
         expect(describeTabs(read(store(), app('chats/a')))).toMatchObject({ primary: 'chats/a*' });
         expect(read(store())).toEqual(fallback);
     });

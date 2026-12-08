@@ -16,7 +16,6 @@ function fakeSources() {
     let visibility: DocumentVisibilityState = 'visible';
     const held = new Set<() => void>();
     return {
-        /** Runs the held focus passes, as if `focusReturnDelayMs` elapsed. */
         returnNow: () => {
             const due = [...held];
             held.clear();
@@ -122,9 +121,7 @@ test('returning to the window refetches old active reads once and skips entities
         Date.now()
     );
 
-    // A quick alt-tab on desktop: blur, then native focus.
     fake.blur();
-    // A blurred, visible window stays focused, so its polls keep running.
     expect(focusManager.isFocused()).toBe(true);
     fake.nativeFocus(true);
     expect(fake.returnNow()).toBe(1);
@@ -134,7 +131,6 @@ test('returning to the window refetches old active reads once and skips entities
     expect(entity.fetches()).toBe(0);
     expect(fresh.fetches()).toBe(0);
 
-    // Hidden, then shown again right away: the list just refetched, so it stays quiet.
     fake.hide();
     fake.show();
     fake.returnNow();
@@ -155,17 +151,14 @@ test('a wake that also reconnects the socket reads each stream-owned read once',
     queryClient.mount();
     const list = observe(queryClient, chatList, Date.now() - focusStaleWindowMs - 1000);
 
-    // Asleep: hidden. The wake shows the window and drops the socket together.
     fake.hide();
     fake.show();
     await flush();
-    // The reconnect's stream starts reconcile their owned reads.
     starts.run(() => starts.queue({ exact: false, queryKey: chatList }));
     starts.flush();
     await flush();
     expect(list.fetches()).toBe(1);
 
-    // The focus pass then finds the list fresh.
     fake.returnNow();
     await flush();
     expect(list.fetches()).toBe(1);

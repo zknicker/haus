@@ -10,9 +10,6 @@ const {
     webTab,
 } = require('./tab-drag-test-fakes.cjs');
 
-// Left window content starts at y 28; its band spans y 28–72, x 240–1140 on screen.
-// Right window's band spans y 28–72, x 1540–2440.
-
 test('a drag that stays on its own band never polls, moves views, or opens a window', () => {
     const h = harness();
     h.call('desktop:tab-drag:start', h.left, startDrag);
@@ -27,12 +24,10 @@ test('a drag that stays on its own band never polls, moves views, or opens a win
 test('tearing off opens a window under the cursor that claims the tab and its live page', () => {
     const { claim, cursor, floating, opened, reply, tick, transfers } = tornOff();
     expect(reply).toEqual({ keepsTab: false });
-    // The grab point (content inset + slot + grab = 268, 44) lands on the cursor.
     expect(opened).toEqual([
         {
             bounds: { height: 800, width: 1200, x: 32, y: 256 },
             deferShow: true,
-            // The pressing window hands the new one its query cache.
             opener: expect.objectContaining({ id: 1 }),
             route: '/s/acme/inbox',
         },
@@ -40,7 +35,6 @@ test('tearing off opens a window under the cursor that claims the tab and its li
     expect(transfers).toEqual([[1, 11, ['v1']]]);
     expect(claim(floating, 'other')).toBeNull();
     expect(claim(floating)).toBeNull();
-    // Hidden until it can paint, then shown without taking focus from the pressing window.
     expect(floating.visible).toBe(false);
     floating.emit('ready-to-show');
     expect(floating.visible).toBe(true);
@@ -134,7 +128,6 @@ test('pulled back off the other band, the floating window returns with the page'
     expect(h.opened).toHaveLength(1);
     expect(h.transfers.at(-1)).toEqual([2, 11, ['v1']]);
     expect(h.floating.visible).toBe(true);
-    // Released in the open, the floating window stays as the tab's new window.
     h.call('desktop:tab-drag:end', h.left, 'drop');
     h.flush();
     expect(h.floating.closed).toBe(false);
@@ -207,7 +200,6 @@ test('a crashed pressing page ends the session and leaves the torn-off window in
     h.left.webContents.emit('render-process-gone');
     expect(h.ticks.size).toBe(0);
     expect(h.drag.session()).toBeNull();
-    // Not ready yet: it shows once it can paint.
     h.floating.emit('ready-to-show');
     expect(h.floating.visible).toBe(true);
 });
@@ -241,7 +233,6 @@ test('a torn-off web page shows in the new window at once, where the source page
     h.cursor.y = 300;
     h.call('desktop:tab-drag:detach', h.left, detachRequest(false, { body }));
     expect(h.transfers).toEqual([[1, 11, ['v1'], { bounds: body, viewId: 'v1' }]]);
-    // Riding onto another band hands the page over hidden; that window's App places it.
     h.cursor.x = 1600;
     h.cursor.y = 40;
     h.tick();

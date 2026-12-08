@@ -40,7 +40,6 @@ function seedTranscript(harness: ReturnType<typeof createRealtimeHarness>) {
     );
 }
 
-/** Event ops, then the ops of a restart after a completion (owned reads only). */
 async function drive(
     path: string,
     useStream: () => void,
@@ -56,7 +55,9 @@ async function drive(
     harness.start(path);
     harness.ops.splice(0);
     harness.emit(path, payload);
-    await harness.act(() => Bun.sleep(0));
+    await harness.act(async () => {
+        await Promise.resolve();
+    });
     const eventOps = harness.ops.splice(0);
     harness.complete(path);
     expect(runRestarts()).toBe(1);

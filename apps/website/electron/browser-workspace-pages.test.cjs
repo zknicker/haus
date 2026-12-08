@@ -17,7 +17,6 @@ function closedEvents(window) {
         .map(([, viewId]) => viewId);
 }
 
-/** Runs Electron's `createWindow` the way Chromium does for an allowed popup. */
 function openPopup(contents, details) {
     const response = contents.popup(details);
     expect(response).toMatchObject({ action: 'allow', outlivesOpener: true });
@@ -26,8 +25,6 @@ function openPopup(contents, details) {
     return popup;
 }
 
-// Chromium's dispositions: ⌘- or middle-click is background-tab, ⌘⇧-click and target=_blank
-// foreground-tab, ⇧-click new-window (a selected tab in Haus).
 test('⌘- and middle-click ask for a background tab; ⌘⇧-, ⇧-click, and target=_blank for a selected one', () => {
     const { workspace, pageAt, window } = fixture();
     workspace.command({ kind: 'open', url: 'https://example.com', viewId: 'opener' });
@@ -41,7 +38,6 @@ test('⌘- and middle-click ask for a background tab; ⌘⇧-, ⇧-click, and ta
         { url: 'https://example.com/b', openerId: 'opener', background: false },
         { url: 'https://example.com/c', openerId: 'opener', background: false },
     ]);
-    // Each request names the live view hosting the page Chromium opened, never reloaded.
     const ids = workspace.snapshot().tabs.map((tab) => tab.id);
     expect(ids.slice(1)).toEqual(requests.map((request) => request.viewId));
     expect(pageAt(1).loads).toEqual([]);
@@ -60,8 +56,6 @@ test('a popup the workspace cannot host opens its URL in a fresh tab instead', (
     ]);
 });
 
-// A sign-in popup finishing after its opener tab closed: the popup's window.close() used to
-// leave a view with no page, so every later close threw and the App retried forever.
 test('a page that closes itself leaves the workspace and asks the App to close its tab', () => {
     const { workspace, pageAt, window } = fixture();
     workspace.command({ kind: 'open', url: 'https://printful.com', viewId: 'opener' });
@@ -76,8 +70,9 @@ test('a page that closes itself leaves the workspace and asks the App to close i
     expect(workspace.snapshot().tabs).toEqual([]);
     expect(closedEvents(window)).toEqual([viewId]);
     expect(workspace.hasActiveTab()).toBe(false);
-    expect(() => workspace.command({ kind: 'close', id: viewId })).not.toThrow();
-    expect(() => window.emit('closed')).not.toThrow();
+    workspace.command({ kind: 'close', id: viewId });
+    window.emit('closed');
+    expect(closedEvents(window)).toEqual([viewId]);
 });
 
 test('mail links leave for the OS while other schemes stay blocked', () => {
@@ -115,7 +110,6 @@ test('menu page actions act on the focused placed view only', () => {
     expect(right.calls).toEqual(['reload', 'reloadIgnoringCache']);
     expect(left.calls).toEqual(['reload']);
     expect(workspace.snapshot().tabs[1].zoomFactor).toBe(1.1);
-    // With no focused web page (a chat in the focused pane), page actions do nothing.
     workspace.setLayout([{ viewId: 'left', bounds, focused: false }]);
     expect(workspace.hasActiveTab()).toBe(false);
     expect(workspace.pageAction('reload')).toBe(false);
@@ -157,13 +151,11 @@ test('keys pressed in a page act on that page and forward tab actions to the App
     const { workspace, pageAt, window } = fixture();
     workspace.command({ kind: 'open', url: 'https://example.com', viewId: 'left' });
     workspace.command({ kind: 'open', url: 'https://example.org', viewId: 'right' });
-    // The App still has the right pane focused; the left page has key focus.
     workspace.setLayout([
         { viewId: 'left', bounds, focused: false },
         { viewId: 'right', bounds: { ...bounds, x: 400 }, focused: true },
     ]);
     const [left, right] = [pageAt(0), pageAt(1)];
-    // The command key is Command on macOS and Control elsewhere (browser-shortcuts.cjs).
     const command = process.platform === 'darwin' ? { meta: true } : { control: true };
     const press = (input) =>
         left.emit('before-input-event', { preventDefault: noop }, { ...command, ...input });

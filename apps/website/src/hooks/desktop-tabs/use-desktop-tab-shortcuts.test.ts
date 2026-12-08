@@ -5,7 +5,6 @@ import { app, run, split } from './desktop-tabs-test-fixtures.ts';
 import { runTabShortcut } from './use-desktop-tab-shortcuts.ts';
 import { tabInFocusedRow } from './use-desktop-tabs-controller.ts';
 
-/** primary: inbox, a, b (b selected); secondary: tasks. */
 function threeAndOne(): DesktopTabsState {
     return run(
         split(),

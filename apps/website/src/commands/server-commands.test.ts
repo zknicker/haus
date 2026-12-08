@@ -115,7 +115,6 @@ describe('Server command groups', () => {
         });
         const titles = groups.flatMap((group) => group.commands.map((command) => command.title));
 
-        // The Server Activity page is member-readable (agent.serverTurns is a member procedure).
         expect(titles).toContain('Activity');
         expect(titles).not.toContain('Computers');
         expect(titles).not.toContain('Reminders');

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, jest, test } from 'bun:test';
 import {
     createTranscriptCache,
     message,
@@ -10,7 +10,6 @@ import {
 const chatId = 'cht_start';
 const otherChatId = 'cht_after';
 
-/** One stream start whose owned reads are the Server's transcript lists. */
 function start(cache: ReturnType<typeof createTranscriptCache>) {
     cache.coalescer.reconcileStart(() => cache.coalescer.recoverTranscriptLists({ serverId }));
     cache.coalescer.flushInvalidations();
@@ -55,11 +54,9 @@ test('a read fetched after the start is skipped; one fetched before is not', asy
     const before = cache.observeList(chatId);
     await settle(() => cache.listIds(chatId)?.length === 1);
 
-    // The start owns every transcript list by key prefix, one that exists and one that will.
     cache.coalescer.reconcileStart(() =>
         cache.coalescer.invalidate({ queryKey: [['chat', 'messages']] })
     );
-    // Mounted after the start, inside its settle window: its first read began after it.
     const after = cache.observeList(otherChatId);
     await settle(() => cache.listIds(otherChatId)?.length === 1);
     cache.coalescer.flushInvalidations();
@@ -78,7 +75,6 @@ test('a read only refetched after the start is skipped', async () => {
     await settle(() => cache.listIds(chatId)?.length === 1);
 
     cache.coalescer.reconcileStart(() => cache.coalescer.recoverTranscriptLists({ serverId }));
-    // A live event refetched the list after the start, before the settle window closed.
     await list.observer.refetch();
     cache.coalescer.flushInvalidations();
     await settle();
@@ -111,12 +107,21 @@ test('a burst of starts in one settle window refetches each read once', async ()
     const list = cache.observeList(chatId);
     await settle(() => cache.listIds(chatId)?.length === 1);
 
-    for (let stream = 0; stream < 6; stream += 1) {
-        cache.coalescer.reconcileStart(() => cache.coalescer.recoverTranscriptLists({ serverId }));
+    jest.useFakeTimers();
+    try {
+        for (let stream = 0; stream < 6; stream += 1) {
+            cache.coalescer.reconcileStart(() =>
+                cache.coalescer.recoverTranscriptLists({ serverId })
+            );
+        }
+        expect(jest.getTimerCount()).toBe(1);
+        jest.runAllTimers();
+        expect(jest.getTimerCount()).toBe(0);
+    } finally {
+        jest.useRealTimers();
     }
-    // The settle window closes on its own timer.
     await settle(() => listReads(cache, chatId) === 2);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settle(() => cache.queryClient.isFetching() === 0);
 
     expect(listReads(cache, chatId)).toBe(2);
     list.close();

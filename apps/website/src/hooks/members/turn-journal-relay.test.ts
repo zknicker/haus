@@ -113,7 +113,6 @@ test('a journal-change notice reads now while visible and once on reveal while h
     visible = true;
     await relay.shown();
     expect(reads).toBe(2);
-    // Nothing was held, so a later reveal reads nothing.
     await relay.shown();
     expect(reads).toBe(2);
 });

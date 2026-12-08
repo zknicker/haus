@@ -3,9 +3,6 @@
 const { expect, test } = require('bun:test');
 const { tornOff } = require('./tab-drag-test-fakes.cjs');
 
-// Left window content starts at y 28; its band spans y 28–72, x 240–1140 on screen.
-// Right window's band spans y 28–72, x 1540–2440.
-
 test('a window hears of its tabs before their pages arrive, so it never closes them as unnamed', () => {
     const h = tornOff();
     h.floating.emit('ready-to-show');

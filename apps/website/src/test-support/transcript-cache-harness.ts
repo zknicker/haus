@@ -26,14 +26,8 @@ export interface ReadRequest {
     path: string;
 }
 
-/** What the fake Server answers a read with; return a held promise to hold it. */
 export type ReadHandler = (request: ReadRequest) => Promise<unknown>;
 
-/**
- * A real QueryClient and coalescer over a fake tRPC transport. Every read is
- * logged and answered by `handle`, so a test can hold a response, deliver an
- * event while it is in flight, and release it.
- */
 export function createTranscriptCache(handle: ReadHandler) {
     const queryClient = new QueryClient({ defaultOptions: queryClientDefaultOptions });
     ensureChatMessageDefaults(queryClient);
@@ -65,9 +59,7 @@ export function createTranscriptCache(handle: ReadHandler) {
         coalescer,
         queryClient,
         requests,
-        /** Requests to one procedure, e.g. `chat.messages`. */
         reads: (path: string) => requests.filter((request) => request.path === path),
-        /** Mounts an observer on a transcript list, as a shown transcript does. */
         observeList(chatId: string, replyRootMessageId?: string) {
             const observer = new InfiniteQueryObserver(
                 queryClient,
@@ -81,7 +73,6 @@ export function createTranscriptCache(handle: ReadHandler) {
             const close = observer.subscribe(() => undefined);
             return { close, observer };
         },
-        /** Mounts an observer on one entity, as a shown row does. */
         observeEntity(chatId: string, messageId: string) {
             const observer = new QueryObserver<ChatMessageEntry>(
                 queryClient,
@@ -108,7 +99,6 @@ export function createTranscriptCache(handle: ReadHandler) {
     };
 }
 
-/** Polls until `done` holds, letting held reads and microtasks settle. */
 export async function settle(done: () => boolean = () => true) {
     for (let attempt = 0; attempt < 200; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 1));

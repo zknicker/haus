@@ -120,7 +120,7 @@ test('an Owner updates one Computer from Settings through isolated progress', as
         release: { release: { version: '1.1.0' } },
         type: 'update',
     });
-    await reportProgress(computer, 'downloading', 'Downloading Haus Computer 1.1.0.', {
+    reportProgress(computer, 'downloading', 'Downloading Haus Computer 1.1.0.', {
         downloaded: 5 * 1024 * 1024,
         total: 10 * 1024 * 1024,
     });
@@ -128,15 +128,15 @@ test('an Owner updates one Computer from Settings through isolated progress', as
     await expect(
         page.getByRole('progressbar', { name: 'Downloading Haus Computer' })
     ).toHaveAttribute('aria-valuenow', '50');
-    await reportProgress(computer, 'verifying', 'Verifying signature and integrity.');
+    reportProgress(computer, 'verifying', 'Verifying signature and integrity.');
     await expect(
         page.getByText('Verifying signature and integrity', { exact: true })
     ).toBeVisible();
-    await reportProgress(computer, 'installing', 'Installing signed release.');
+    reportProgress(computer, 'installing', 'Installing signed release.');
     await expect(page.getByText('Installing update')).toBeVisible();
-    await reportProgress(computer, 'waiting-for-agents', 'Waiting for active Agents.');
+    reportProgress(computer, 'waiting-for-agents', 'Waiting for active Agents.');
     await expect(page.getByText('Waiting for active Captains…')).toBeVisible();
-    await reportProgress(computer, 'restarting', 'Restarting Computer.');
+    reportProgress(computer, 'restarting', 'Restarting Computer.');
     await expect(page.getByText('Restarting Haus Computer')).toBeVisible();
     computer.close();
     await page.reload();
@@ -160,7 +160,7 @@ test('an Owner updates one Computer from Settings through isolated progress', as
     reconnectedComputer.close();
 });
 
-async function reportProgress(
+function reportProgress(
     socket: WebSocket,
     phase:
         | 'complete'
@@ -187,5 +187,4 @@ async function reportProgress(
             },
         })
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
 }

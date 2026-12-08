@@ -7,13 +7,6 @@ import { readRenders } from '../support/render-counter.ts';
 import { captainTile, createClient, createTestServer, openChannel } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
-// Component renders per interaction with kept chat views, against the
-// ratchet in e2e/render-budgets.json. One message anywhere used to re-render
-// every row of every kept transcript; these budgets keep that from creeping
-// back. Counts come from the dev bundle (React dev, StrictMode effects off the
-// render path), so they are larger than the prod render audit's
-// (scripts/perf/render-audit.mjs) and only comparable with themselves.
-
 test('web: idle, realtime messages, a warm switch, and opening a Captain stay within budget', async ({
     page,
 }, testInfo) => {
@@ -21,13 +14,13 @@ test('web: idle, realtime messages, a warm switch, and opening a Captain stay wi
     const budget = await installRenderBudget(page, testInfo, 'web');
     const app = await openKeptChannels(page, 'render-budget-web');
 
-    // Shown: #design. Kept: #all and #ops.
     await budget.measure('idle-30s', async () => {
         await page.clock.fastForward(30_000);
     });
     await budget.measure('message-in-kept-chat', async () => {
-        await app.agent.send('An Agent note in a kept channel', 'render-budget-kept');
-        await realtimeDelivery(page);
+        await app.delivered(
+            await app.agent.send('An Agent note in a kept channel', 'render-budget-kept')
+        );
     });
     await budget.measure('message-in-open-chat', async () => {
         await app.sendAsPeerDevice('design', 'A note in the open channel');
@@ -50,8 +43,6 @@ test('web: idle, realtime messages, a warm switch, and opening a Captain stay wi
         ).toBeVisible();
     });
 
-    // Bursts (specs/realtime-events.md, "Perf gates"): appended rows render,
-    // existing rows do not; one tail read in flight per list at a time.
     await openChannel(page, 'all');
     await expect(composer(page, 'all')).toBeVisible();
     const tails = trackTailReads(page);
@@ -87,8 +78,9 @@ test('web Capy shell: idle, realtime messages, and a warm switch stay within the
         await page.clock.fastForward(30_000);
     });
     await budget.measure('message-in-kept-chat', async () => {
-        await app.agent.send('An Agent note in a kept channel', 'render-budget-capy-kept');
-        await realtimeDelivery(page);
+        await app.delivered(
+            await app.agent.send('An Agent note in a kept channel', 'render-budget-capy-kept')
+        );
     });
     await budget.measure('message-in-open-chat', async () => {
         await app.sendAsPeerDevice('design', 'A note in the open channel');
@@ -108,13 +100,10 @@ test('desktop: a warm tab switch stays within budget', async ({ page }, testInfo
     const tabs = page
         .getByRole('navigation', { exact: true, name: 'Tabs' })
         .locator('.workspace-tab');
-    // Command-click opens #all in a background tab beside #design's.
     await sidebarRow(page, 'all').click({ modifiers: ['Meta'] });
     await expect(tabs).toHaveCount(2);
-    // Reveal each tab once so both switches below are warm.
     await tabs.nth(1).getByRole('button', { exact: true, name: 'all' }).click();
     await expect(composer(page, 'all')).toBeVisible();
-    // A tab reads only while shown: leave too soon and the measured switch pays for the read.
     await budget.settle();
     await tabs.nth(0).getByRole('button', { exact: true, name: 'design' }).click();
     await expect(composer(page, 'design')).toBeVisible();
@@ -124,21 +113,20 @@ test('desktop: a warm tab switch stays within budget', async ({ page }, testInfo
         await expect(composer(page, 'all')).toBeVisible();
     });
     await budget.measure('message-in-background-tab', async () => {
-        await app.sendAsPeerDevice('design', 'A note for the background tab');
-        await realtimeDelivery(page);
+        const sent = await app.sendAsPeerDevice('design', 'A note for the background tab');
+        await app.delivered(sent.message.id);
     });
-    // A hidden kept tab's transcript does not re-render per message.
     await tabs.nth(0).getByRole('button', { exact: true, name: 'design' }).click();
     await expect(composer(page, 'design')).toBeVisible();
     await budget.measure('agent-burst-in-background-tab', async () => {
+        let last = '';
         for (let index = 0; index < 30; index += 1) {
-            await app.agent.send(`Hidden burst ${index}`, `render-budget-hidden-${index}`);
+            last = await app.agent.send(`Hidden burst ${index}`, `render-budget-hidden-${index}`);
         }
-        await realtimeDelivery(page);
+        await app.delivered(last);
     });
 });
 
-/** The most `chat.messages` tail reads (`afterSequence`) in flight at once. */
 function trackTailReads(page: Page) {
     let inFlight = 0;
     let max = 0;
@@ -161,16 +149,13 @@ function trackTailReads(page: Page) {
     return { maxInFlight: () => max };
 }
 
-/**
- * A Server with an Agent and three channels holding history, visited in turn
- * so #all and #ops are kept views behind the shown #design.
- */
 async function openKeptChannels(
     page: Page,
     slug: string,
     options: { capyShell?: boolean; desktop?: boolean } = {}
 ) {
     await page.clock.install();
+    const delivered = recordSocketFrames(page);
     if (options.capyShell) {
         await page.addInitScript(() => window.localStorage.setItem('haus.capy-shell', 'on'));
     }
@@ -191,7 +176,6 @@ async function openKeptChannels(
         });
         channelIds[name] = created.id;
     }
-    // The human's other device: same identity, a different client.
     const device = createClient(session.accessToken);
     const sendAsPeerDevice = (channel: string, content: string) =>
         device.chat.send.mutate({
@@ -203,7 +187,6 @@ async function openKeptChannels(
     for (const [channel, chatId] of Object.entries(channelIds)) {
         for (let index = 0; index < 12; index += 1) {
             const content = `History ${index} in ${channel}: a line long enough to wrap once on a laptop.`;
-            // The Agent writes #all's history, so it has read everything there and may post.
             if (channel === 'all') {
                 await agent.send(content, `render-budget-history-all-${index}`);
                 continue;
@@ -237,12 +220,18 @@ async function openKeptChannels(
         }
         await device.chat.react.mutate({ emoji, messageId: message.id, serverId: server.id });
     };
-    return { agent, reactAsPeerDevice, sendAsPeerDevice };
+    return { agent, delivered, reactAsPeerDevice, sendAsPeerDevice };
 }
 
-/** A Server write has reached the App over the socket and its renders have started. */
-function realtimeDelivery(page: Page) {
-    return page.waitForTimeout(1000);
+function recordSocketFrames(page: Page) {
+    const frames: string[] = [];
+    page.on('websocket', (socket) => {
+        socket.on('framereceived', ({ payload }) => {
+            frames.push(String(payload));
+        });
+    });
+    return (messageId: string) =>
+        expect.poll(() => frames.some((frame) => frame.includes(messageId))).toBe(true);
 }
 
 function sidebarRow(page: Page, name: string) {

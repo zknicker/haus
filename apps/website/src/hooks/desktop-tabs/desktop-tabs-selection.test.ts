@@ -4,7 +4,6 @@ import { focusedSelection, selectionFor } from './desktop-tabs-selection.ts';
 import { parseDesktopTabs, serializeDesktopTabs } from './desktop-tabs-storage.ts';
 import { app, describeTabs, run, start } from './desktop-tabs-test-fixtures.ts';
 
-/** One pane: t0 a b c d (ids t0 ta tb tc td), `shown` shown. */
 function five(shown = 't0'): DesktopTabsState {
     return run(
         start(),
@@ -48,7 +47,6 @@ describe('Chrome selection gestures', () => {
     test('Command-click on a selected tab removes it; active and anchor fall to the first', () => {
         const state = run(five(), toggle('tb'), toggle('td'), toggle('td'));
         expect(selection(state)).toEqual({ active: 't0', anchor: 't0', ids: ['t0', 'tb'] });
-        // The last selected tab stays: a row always has one.
         const single = run(five(), toggle('t0'));
         expect(selection(single)).toEqual({ active: 't0', anchor: 't0', ids: ['t0'] });
         expect(single.primary?.selection).toBeUndefined();
@@ -62,7 +60,6 @@ describe('Chrome selection gestures', () => {
     test('Shift-click selects the range from the anchor; the clicked tab is active, the anchor stays', () => {
         const state = run(five('ta'), range('tc'));
         expect(selection(state)).toEqual({ active: 'tc', anchor: 'ta', ids: ['ta', 'tb', 'tc'] });
-        // A second Shift-click re-ranges from the same anchor, replacing the range.
         expect(selection(run(state, range('t0')))).toEqual({
             active: 't0',
             anchor: 'ta',
@@ -97,7 +94,6 @@ describe('Chrome selection gestures', () => {
             },
             { kind: 'select', tabId: 't0' },
             range('tb'),
-            // The secondary row shows te; Command-click adds td to that row's own selection.
             toggle('td')
         );
         expect(state.primary?.selection).toBeUndefined();

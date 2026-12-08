@@ -12,7 +12,6 @@ interface SeededFile {
     type: string;
 }
 
-/** Everything lives in the Haus area: files with their own titles, then folders, one file by an Agent. */
 const seededFiles: readonly SeededFile[] = [
     {
         key: 'concept',
@@ -95,18 +94,12 @@ const seededFiles: readonly SeededFile[] = [
     },
 ];
 
-/** The seeded Agent that created `haus/starter-kit/scripts/tm_check.py`. */
 export const seededArtifactAgent = 'Drive Helper';
 
-/**
- * The library is one grid ("Drive") whose sections are row groups: "Folders", then each date
- * group ("Today") or, for other sorts, "All files".
- */
 export function librarySection(page: Page, name: string): Locator {
     return page.getByRole('rowgroup', { name, exact: true });
 }
 
-/** Picks `option` from one of the band's Filter submenus (File type or Created by). */
 export async function pickLibraryFilter(
     page: Page,
     submenu: 'Created by' | 'File type',
@@ -117,15 +110,10 @@ export async function pickLibraryFilter(
     await page.getByRole('menuitemradio', { name: option }).click();
 }
 
-/** A section's item rows; a date group's label is a header row and is left out. */
 export function libraryRows(section: Locator): Locator {
     return section.getByRole('row').filter({ has: section.page().getByRole('gridcell') });
 }
 
-/**
- * Opens a library item from the keyboard: Command-click selects it, Return opens it. A plain
- * click right after another click-open is the second half of a double click and is ignored.
- */
 export async function openWithKeyboard(item: Locator) {
     await item.click({ modifiers: ['ControlOrMeta'] });
     await item.page().keyboard.press('Enter');
@@ -163,11 +151,6 @@ export async function seedArtifactLibrary(
     return { conceptId: `art_${serverId}_concept`, notesId: `art_${serverId}_report` };
 }
 
-/**
- * e2e has no R2 bucket, so member uploads are answered here: each publish
- * becomes a real artifact row (or a new revision with `replace=true`, else a
- * 409 conflict), and the library reads it back from the real Server.
- */
 export async function routeArtifactUploads(page: Page, databaseUrl: string, serverId: string) {
     assertOpaqueId(serverId);
     const userId = seedMember(databaseUrl, serverId);
@@ -227,10 +210,6 @@ export async function routeArtifactUploads(page: Page, databaseUrl: string, serv
     });
 }
 
-/**
- * An Agent's page in Drive at `path`, with two HTML revisions (`<id>_r1`, and
- * the current `<id>_r2`); `routeAgentPageText` serves their bytes.
- */
 export function seedAgentPage(
     databaseUrl: string,
     input: { agentId: string; id: string; path: string; serverId: string }

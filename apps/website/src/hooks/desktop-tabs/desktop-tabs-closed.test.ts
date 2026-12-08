@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { app, describeTabs, run, split } from './desktop-tabs-test-fixtures.ts';
 
-/** `[inbox a] | [tasks b]`, primary focused. */
 function twoByTwo() {
     return run(
         split(),
@@ -29,7 +28,6 @@ describe('reopening into a closed left pane', () => {
 
     test('tabs closed one by one from both panes each return to their pane and index', () => {
         const all = twoByTwo();
-        // ⌘W in the right pane, then the whole left pane, one tab at a time.
         const closed = run(
             all,
             { kind: 'close', tabIds: ['tb'] },
@@ -72,7 +70,6 @@ describe('reopening into a closed left pane', () => {
             twoByTwo(),
             { kind: 'close', tabIds: ['ta'] },
             { kind: 'close', tabIds: ['t0'] },
-            // Split again before reopening.
             { kind: 'move', tabIds: ['tb'], to: { index: 0, pane: 'secondary' } }
         );
         expect(describeTabs(state).primary).toBe('tasks*');

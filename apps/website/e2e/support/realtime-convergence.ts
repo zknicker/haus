@@ -6,11 +6,6 @@ import { expect } from './test.ts';
 
 type Scene = Awaited<ReturnType<typeof createRealtimeScene>>;
 
-/**
- * C. Stale HTTP ordering: an older `chat.message` read for M is held while a
- * newer reaction invalidates M and a newer read completes; releasing the old
- * response must not overwrite the Server's final reactions.
- */
 export async function expectStaleEntityReadLoses(page: Page, scene: Scene) {
     const messageId = scene.anchorId;
     let held: Route | null = null;
@@ -36,18 +31,18 @@ export async function expectStaleEntityReadLoses(page: Page, scene: Scene) {
     await react('🎉');
     const row = visibleSurface(page).locator(`[data-message-id="${messageId}"]`);
     await expect(row).toContainText('🎉', { timeout: 15_000 });
-    await (held as Route | null)?.continue().catch(() => undefined);
-    await page.waitForTimeout(500);
+    const stale = held as Route | null;
+    if (stale) {
+        const answered = page.waitForResponse((response) => response.request() === stale.request());
+        await stale.continue();
+        await answered;
+        await afterNextPaint(page);
+    }
     await expect(row).toContainText('👍');
     await expect(row).toContainText('🎉');
     await page.unroute('**/trpc/**');
 }
 
-/**
- * Event convergence, not HTTP ordering: a replayed `chat.onMessageCreated`
- * frame ends with one copy, and two reaction frames delivered in reverse
- * order converge on the Server's state.
- */
 export async function expectEventsConverge(page: Page, scene: Scene, proxy: RealtimeProxy) {
     await showTab(page, 'all');
     proxy.duplicateNext('chat.onMessageCreated');
@@ -55,7 +50,7 @@ export async function expectEventsConverge(page: Page, scene: Scene, proxy: Real
     await expect(visibleSurface(page).getByText('A reply exactly once')).toHaveCount(1, {
         timeout: 15_000,
     });
-    await page.waitForTimeout(500);
+    await afterNextPaint(page);
     await expect(visibleSurface(page).getByText('A reply exactly once')).toHaveCount(1);
 
     await showTab(page, 'product');
@@ -75,10 +70,6 @@ export async function expectEventsConverge(page: Page, scene: Scene, proxy: Real
     await expect(row).toContainText('🎉');
 }
 
-/**
- * D. Chat deletion: deleting a Chat held in a kept, hidden tab purges it. Its
- * sidebar row goes, and no retained view keeps rendering its transcript.
- */
 export async function expectDeletedChatPurged(page: Page, scene: Scene) {
     await showTab(page, 'all');
     const captains = await captainsProjectId(scene.client, scene.server.id);
@@ -97,9 +88,17 @@ export async function expectDeletedChatPurged(page: Page, scene: Scene) {
     await expect(page.getByRole('row', { exact: true, name: 'product' })).toHaveCount(0, {
         timeout: 15_000,
     });
-    // Revealing the deleted Chat's tab never renders it from cache.
     await tabs(page).nth(0).getByRole('button').first().click();
     await expect(
         page.locator('[data-slot="chat-surface"]').getByText('Product anchor for inline replies')
     ).toHaveCount(0, { timeout: 15_000 });
+}
+
+function afterNextPaint(page: Page) {
+    return page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            })
+    );
 }

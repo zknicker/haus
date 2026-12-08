@@ -55,7 +55,6 @@ test('only desktop tabs route Attachments and artifact pages; both redirect reti
     expect(paths(false)).toContain(retiredPage);
     expect(paths(false)).not.toContain(desktopOnly[0]);
     expect(paths(true)).toEqual(expect.arrayContaining([retiredPage, ...desktopOnly]));
-    // The catch-all stays last on both.
     expect(paths(false).at(-1)).toBe('*');
     expect(paths(true).at(-1)).toBe('*');
 });
@@ -65,7 +64,6 @@ test("a window seeds its first tab only from its own Server's route", () => {
         '/s/acme/chats/c1?m=1'
     );
     expect(windowSeedPath({ pathname: '/s/acme', search: '' }, 'acme')).toBe('/s/acme');
-    // A switch to a cached Server renders before the route moves: never seed B with A's page.
     expect(windowSeedPath({ pathname: '/s/acme/inbox', search: '' }, 'beta')).toBeNull();
     expect(windowSeedPath({ pathname: '/s/acmeco/inbox', search: '' }, 'acme')).toBeNull();
 });

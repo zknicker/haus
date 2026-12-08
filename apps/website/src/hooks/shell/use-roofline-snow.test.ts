@@ -63,8 +63,6 @@ describe('roofline snow store', () => {
             await act(async () => window.dispatchEvent(storageEvent(rooflineSnowStorageKey)));
             expect(seen.at(-1)).toBe('icicles');
 
-            // Another key's change leaves the snow alone; a cleared storage
-            // (`key: null`) re-reads it.
             storage.values.set(rooflineSnowStorageKey, 'soft');
             await act(async () => window.dispatchEvent(storageEvent('haus.color-theme')));
             expect(seen.at(-1)).toBe('icicles');
@@ -76,14 +74,12 @@ describe('roofline snow store', () => {
             window.dispatchEvent(storageEvent(rooflineSnowStorageKey));
             expect(getRooflineSnow()).toBe('soft');
         } finally {
-            // Bun has no `localStorage` of its own to put back.
             scope.localStorage = undefined;
             restoreDom();
         }
     });
 });
 
-/** Bun has no `StorageEvent`; the store reads only `key`. */
 function storageEvent(key: string | null) {
     return Object.assign(new Event('storage'), { key });
 }

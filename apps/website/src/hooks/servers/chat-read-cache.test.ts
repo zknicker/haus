@@ -53,7 +53,6 @@ test('a list read in flight cannot land the old count over a local read', async 
     const inFlight = queryClient.fetchQuery({
         queryFn: () =>
             new Promise<Chat[]>((resolve) => {
-                // The Server answered before this client's read reached it.
                 landStaleList = () => resolve([row('chat_one', 3, 7)]);
             }),
         queryKey: utils.chat.list.queryOptions({ serverId }).queryKey,
@@ -90,7 +89,6 @@ function cache(chats: Chat[]) {
     });
     const utils = createTRPCQueryUtils({ client, queryClient });
     utils.chat.list.setData({ serverId }, chats);
-    // No observer mounts here, so an invalidation marks a list without fetching it.
     return {
         invalidated: () =>
             queryClient.getQueryState(utils.chat.list.queryOptions({ serverId }).queryKey)

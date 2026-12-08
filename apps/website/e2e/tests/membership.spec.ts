@@ -2,12 +2,6 @@ import { createAppTestFixture, e2ePeerEmail, signInAsAppHuman } from '../support
 import { createClient, openChannel, openSection } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
-/**
- * The membership round trip in a real browser: an Owner invites, a second Haus user
- * identity accepts and lands in #all, the Owner promotes and then removes them,
- * and the removed human loses the Server. The last Owner stays protected
- * throughout.
- */
 const slug = 'membership-hq';
 
 test.beforeAll(async () => {
@@ -27,7 +21,6 @@ test('an Owner invites, promotes, and removes a human', async ({ browser, page }
     await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/members$`, 'u'));
     const rows = page.getByRole('grid', { name: 'Members' }).getByRole('row');
 
-    // The sole Owner cannot strand the Server, and the menu says why.
     await rows
         .filter({ hasText: 'you' })
         .getByRole('button', { name: /^Actions for/u })
@@ -47,7 +40,6 @@ test('an Owner invites, promotes, and removes a human', async ({ browser, page }
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(rows.filter({ hasText: peerEmail })).toContainText(/pending/iu);
 
-    // The invited human accepts in their own browser context.
     const peerContext = await browser.newContext();
     const peerPage = await peerContext.newPage();
     await signInAsAppHuman(peerPage, 'peer');
@@ -59,7 +51,6 @@ test('an Owner invites, promotes, and removes a human', async ({ browser, page }
     await openChannel(peerPage, 'all');
     await expect(peerPage.getByRole('textbox', { name: 'Message all' })).toBeVisible();
 
-    // A single-use token cannot be replayed.
     await peerPage.goto(invitePath);
     await expect(peerPage.getByText('Invitation unavailable')).toBeVisible();
 
@@ -68,7 +59,6 @@ test('an Owner invites, promotes, and removes a human', async ({ browser, page }
     const peerRow = memberRow('member');
     await expect(peerRow).toHaveCount(1);
 
-    // Elevating a Member to Admin grants authority, so it takes the address too.
     await peerRow.getByRole('button', { name: /^Actions for/u }).click();
     await page.getByRole('menuitem', { name: 'Make Admin' }).click();
     const confirmPromotion = page.getByRole('button', { name: 'Make Admin' }).last();
@@ -82,7 +72,6 @@ test('an Owner invites, promotes, and removes a human', async ({ browser, page }
     await confirmPromotion.click();
     await expect(memberRow('admin')).toHaveCount(1);
 
-    // The dialog names the human and the role at stake, not just the verb.
     await memberRow('admin')
         .getByRole('button', { name: /^Actions for/u })
         .click();
@@ -90,23 +79,18 @@ test('an Owner invites, promotes, and removes a human', async ({ browser, page }
     await expect(page.getByRole('alertdialog', { name: 'Make Member' })).toContainText(
         'goes from admin to member'
     );
-    // Stepping down grants nothing, so it stays an ordinary confirmation.
     await expect(page.getByLabel('Type the Server address to confirm')).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel' }).click();
 
-    // The removed human is sitting on the Server with its transcript rendered.
     await peerPage.goto(`/s/${slug}`);
     await openSection(peerPage, 'Chat');
     await openChannel(peerPage, 'all');
     await expect(peerPage.getByRole('textbox', { name: 'Message all' })).toBeVisible();
     const peerListPage = await peerContext.newPage();
     await signInAsAppHuman(peerListPage, 'peer');
-    // Settings > Servers is where switching lives now, so that list is what a
-    // second open page holds while membership changes underneath it.
     await peerListPage.goto(`/s/${slug}/settings/servers`);
     await expect(peerListPage.getByRole('link', { name: /Membership HQ/u })).toBeVisible();
 
-    // Removal is destructive, so it takes the exact Server address.
     await memberRow('admin')
         .getByRole('button', { name: /^Actions for/u })
         .click();
@@ -124,14 +108,9 @@ test('an Owner invites, promotes, and removes a human', async ({ browser, page }
 
     await expect(rows).toHaveCount(2);
 
-    // Their open page drops the Server without being reloaded: losing access
-    // arrives as a refused subscription, never as data, so the App has to act on
-    // the refusal rather than wait for the next navigation.
     await expect(peerPage.getByRole('textbox', { name: 'Message all' })).toHaveCount(0);
     await expect(peerPage.getByText('Server Unavailable')).toBeVisible();
 
-    // The already-open list loses it too. This proves membership-loss listening
-    // belongs to the hosted route rather than only an open Server page.
     await expect(peerListPage.getByRole('link', { name: /Membership HQ/u })).toHaveCount(0);
 
     await peerContext.close();

@@ -61,17 +61,14 @@ test('members browse folders in Drive, filter by kind and creator, search, and o
         slug,
     });
     const { conceptId } = await seedArtifactLibrary(page, session, server.id);
-    // The seeded Agent joins the shell's Agent list on a fresh load.
     await page.reload();
     await openSection(page, 'Drive');
     const folders = librarySection(page, 'Folders');
     await folders.getByRole('row', { name: 'Haus' }).click();
     await expect(page).toHaveURL(/folder=haus$/u);
 
-    // A folder holds its child folders, then only the files directly in it.
     const today = librarySection(page, 'Today');
     await expect(libraryRows(today)).toHaveCount(7);
-    // One line: the title after the name, then the Updated by, Modified, and Size cells.
     const concept = today.getByRole('row', { name: 'concept.png' });
     await expect(concept.getByText('Concept render', { exact: true })).toBeVisible();
     await expect(
@@ -81,7 +78,6 @@ test('members browse folders in Drive, filter by kind and creator, search, and o
 
     await openWithKeyboard(folders.getByRole('row', { name: 'starter-kit' }));
     await expect(page).toHaveURL(/folder=haus%2Fstarter-kit$/u);
-    // Newest first: the seed writes scripts after assets.
     await expect(folders.getByRole('row')).toHaveText([/scripts\s*2 files/u, /assets\s*1 file/u]);
     await expect(libraryRows(today)).toHaveText([/README\.md/u]);
     await openWithKeyboard(folders.getByRole('row', { name: 'scripts' }));
@@ -89,7 +85,6 @@ test('members browse folders in Drive, filter by kind and creator, search, and o
     await expect(libraryRows(today)).toHaveCount(2);
     await expect(folders).toHaveCount(0);
 
-    // The band stops at the area; the path row is the folder trail, each folder above a way back.
     const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
     await expect(trail.getByRole('listitem')).toHaveText(['Haus', 'Drive', 'Haus']);
     const folderPath = page.getByRole('list', { name: 'File path' });
@@ -114,7 +109,6 @@ test('members browse folders in Drive, filter by kind and creator, search, and o
     await folderPath.getByRole('link', { name: 'All files', exact: true }).click();
     await expect(page).toHaveURL(/folder=haus$/u);
 
-    // Inside an area the tree's filter is the search: it covers the whole area.
     const filter = page.getByRole('searchbox', { name: 'Filter names and paths' });
     await filter.fill('logo');
     const tree = page.getByRole('treegrid', { name: 'Files in Haus' });
@@ -125,7 +119,6 @@ test('members browse folders in Drive, filter by kind and creator, search, and o
     await pickLibraryFilter(page, 'File type', 'Images');
     await expect(libraryRows(today)).toHaveCount(2);
     await expect(page).toHaveURL(/kind=images/u);
-    // Folder counts follow the filters; folders without a match disappear.
     await expect(folders.getByRole('row')).toHaveText([/starter-kit\s*1 file/u]);
 
     await page.getByRole('button', { name: 'Display', exact: true }).click();
@@ -162,12 +155,10 @@ test('members browse folders in Drive, filter by kind and creator, search, and o
 
     await page.setViewportSize({ width: 420, height: 900 });
     await expect(details).toBeVisible();
-    // Latest ← fixed revision ← viewer ← the filtered library the file was opened from.
     await page.goBack();
     await page.goBack();
     await page.goBack();
     await expect(page).toHaveURL(/kind=images/u);
-    // A narrow band folds the layout switch into the Filter menu, which names the open choice.
     await page.getByRole('button', { name: 'Filter (1 on)', exact: true }).click();
     await expect(page.getByRole('menuitem', { name: /File type\s*Images/u })).toBeVisible();
 });
@@ -196,7 +187,6 @@ test('members upload files and folders into the open folder, replace, and rename
     const today = librarySection(page, 'Today');
     await expect(libraryRows(today)).toHaveCount(2);
 
-    // A picked folder keeps its structure; OS noise never uploads.
     const folder = mkdtempSync(join(tmpdir(), 'haus-artifact-upload-'));
     mkdirSync(join(folder, 'tools', 'data'), { recursive: true });
     writeFileSync(join(folder, 'tools', 'lint.py'), 'print("lint")\n');
@@ -210,7 +200,6 @@ test('members upload files and folders into the open folder, replace, and rename
     const folders = librarySection(page, 'Folders');
     await expect(folders.getByRole('row')).toHaveText([/tools\s*2 files/u]);
 
-    // An existing name asks once; Replace overwrites it, new files land either way.
     const filesPick = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Upload', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Files…', exact: true }).click();
@@ -233,7 +222,6 @@ test('members upload files and folders into the open folder, replace, and rename
     );
     expect(setupRevisions).toBe('4');
 
-    // Rename edits the name in place; Return commits without opening the file.
     await today.getByRole('button', { name: 'Actions for new.txt', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Rename', exact: true }).click();
     const inline = page.getByRole('textbox', { name: 'Rename new.txt' });
@@ -243,7 +231,6 @@ test('members upload files and folders into the open folder, replace, and rename
     await expect(today.getByRole('row', { name: 'new.txt' })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/s/${slug}/artifacts\\?folder=`, 'u'));
 
-    // F2 renames the selected folder in place.
     await folders.getByRole('row', { name: 'tools' }).click({ modifiers: ['ControlOrMeta'] });
     await page.keyboard.press('F2');
     const folderName = page.getByRole('textbox', { name: 'Rename tools' });

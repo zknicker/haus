@@ -73,7 +73,10 @@ test('a message during an inactive preload lands by one tail read after it', asy
         });
         oldResponse.resolve(response({ ...page, nextBeforeSequence: 10 }));
         await preload;
-        await until(() => requests.length === 2 && entryIds(queryClient).includes('msg_2'));
+        await until(
+            queryClient,
+            () => requests.length === 2 && entryIds(queryClient).includes('msg_2')
+        );
 
         expect(decodeURIComponent(requests[1] ?? '')).toContain('"afterSequence":1');
         expect(entryIds(queryClient)).toEqual(['msg_2']);
@@ -97,10 +100,19 @@ function entryIds(queryClient: QueryClient) {
     return data?.pages.flatMap((entry) => entry.entries.map(({ id }) => id)) ?? [];
 }
 
-async function until(done: () => boolean) {
-    for (let attempt = 0; attempt < 100 && !done(); attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 5));
-    }
+function until(queryClient: QueryClient, done: () => boolean) {
+    return new Promise<void>((resolve) => {
+        if (done()) {
+            resolve();
+            return;
+        }
+        const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+            if (done()) {
+                unsubscribe();
+                resolve();
+            }
+        });
+    });
 }
 
 function response(data: typeof page) {

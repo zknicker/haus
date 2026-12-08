@@ -32,7 +32,6 @@ test('a live event extends every cached newest page that covers it, in place', (
     expect(ids(latest)).toEqual(['run_two:1', 'run_one:1']);
     expect(ids(preview)).toEqual(['run_two:1', 'run_one:1']);
     expect(ids(ownRun)).toEqual(['run_two:1', 'run_one:1']);
-    // Another run's page, an older page, and another Agent's page never change.
     expect(ids(otherRun)).toEqual(['run_one:1']);
     expect(ids(older)).toEqual(['run_one:1']);
     expect(ids(otherAgent)).toEqual(['run_one:1']);
@@ -44,11 +43,9 @@ test('a known run patches without a read; a new run reads once for its trigger t
     client.setQueryData(latest, page([event('run_one', 1)]));
 
     patchAgentActivityHistory(client, event('run_one', 2));
-    // Nothing refetches per event of a run the page already titles.
     expect(client.getQueryState(latest)?.isInvalidated).toBe(false);
 
     patchAgentActivityHistory(client, event('run_two', 1));
-    // Only the Server quotes a trigger, so a run new to the page reads once.
     expect(client.getQueryState(latest)?.isInvalidated).toBe(true);
 });
 
@@ -61,7 +58,6 @@ test('a page keeps Server order: newest run first, each run newest position firs
         'run_two:1',
         'run_one:4',
     ]);
-    // A replayed event is already there.
     expect(insertActivityEvent(inserted, event('run_two', 2))).toBe(inserted);
 });
 
@@ -81,7 +77,6 @@ test('a full newest page grows and keeps its cursor, so loaded older pages stay 
             client.getQueryData<AgentActivityHistoryPage>(queryKey)?.events.map((row) => row.id) ??
             []
     );
-    // Every row survives across both loaded pages; none falls between them.
     expect(loaded).toEqual([
         'run_two:2',
         'run_two:1',
@@ -109,7 +104,6 @@ test('a page whose read is in flight reads again once that read lands', async ()
         staleTime: 30_000,
     });
     const unsubscribe = observer.subscribe(() => {});
-    // The first read is still in flight: the page has no data yet.
     expect(client.getQueryState(latest)?.fetchStatus).toBe('fetching');
 
     patchAgentActivityHistory(client, event('run_two', 1));
@@ -117,7 +111,6 @@ test('a page whose read is in flight reads again once that read lands', async ()
     releases[0]?.();
     await settle();
 
-    // The in-flight read finished, then exactly one follow-up read covers both events.
     expect(reads).toBe(2);
     releases[1]?.();
     await settle();
@@ -155,7 +148,6 @@ test("a stream start refreshes only that Server's mounted history, turn, and usa
                 return {};
             },
             queryKey,
-            // Hydrated from a window handoff: fresh, so mounting alone never refetches.
             staleTime: 30_000,
         });
         return observer.subscribe(() => {});

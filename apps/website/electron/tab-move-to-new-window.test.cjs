@@ -8,7 +8,6 @@ const move = 'desktop:tab:move-to-new-window';
 test('Move to new window opens an offset window that claims the tabs and their live pages', () => {
     const h = harness();
     expect(h.call(move, h.left, startDrag)).toBe(true);
-    // No bounds: the opener rule offsets it from the source window.
     expect(h.opened).toEqual([
         {
             deferShow: true,
@@ -17,15 +16,12 @@ test('Move to new window opens an offset window that claims the tabs and their l
         },
     ]);
     const window = h.windows.find((candidate) => candidate.id === 11);
-    // Views move before the source hears back, so it never sweeps them.
     expect(h.transfers).toEqual([[1, 11, ['v1']]]);
     expect(h.claim(window)).toEqual(webBundle);
-    // Claimed once only.
     expect(h.claim(window)).toBeNull();
     expect(window.visible).toBe(false);
     window.emit('ready-to-show');
     expect(window).toMatchObject({ focused: true, visible: true });
-    // Not a drag: no session to end.
     expect(h.drag.session()).toBeNull();
 });
 
