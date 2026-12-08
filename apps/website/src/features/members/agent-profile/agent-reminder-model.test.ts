@@ -13,7 +13,9 @@ import {
     summarizeReminderRuns,
 } from './agent-reminder-model.ts';
 
-function reminder(overrides: Partial<Reminder> & Pick<Reminder, 'id'>): Reminder {
+type ReminderScript = NonNullable<ReminderHistoryEntry['script']>;
+
+function reminder(overrides: Partial<Reminder> & Pick<Reminder, 'id'>) {
     return {
         anchorChatId: 'chat_1',
         anchorMessageId: 'msg_1',
@@ -33,10 +35,10 @@ function reminder(overrides: Partial<Reminder> & Pick<Reminder, 'id'>): Reminder
         version: 1,
         wakeOnChange: false,
         ...overrides,
-    };
+    } satisfies Reminder;
 }
 
-function execution(overrides: Partial<ReminderHistoryEntry> = {}): ReminderHistoryEntry {
+function execution(overrides: Partial<ReminderHistoryEntry> = {}) {
     return {
         answer: null,
         fireId: 'fire_1',
@@ -47,213 +49,146 @@ function execution(overrides: Partial<ReminderHistoryEntry> = {}): ReminderHisto
         script: null,
         title: 'Reminder',
         ...overrides,
-    };
+    } satisfies ReminderHistoryEntry;
 }
 
-function script(
-    overrides: Partial<NonNullable<ReminderHistoryEntry['script']>>
-): NonNullable<ReminderHistoryEntry['script']> {
-    return { durationMs: null, exitCode: null, outcome: null, timedOut: false, ...overrides };
-}
-
-test('the schedule keeps only reminders that are still coming', () => {
-    const scheduled = scheduledReminders([
-        reminder({ id: 'r_fired', status: 'fired' }),
-        reminder({ id: 'r_next' }),
-        reminder({ id: 'r_canceled', status: 'canceled' }),
-    ]);
-
-    expect(scheduled.map((row) => row.id)).toEqual(['r_next']);
-});
-
-test('the schedule keeps the Server order rather than resorting it', () => {
-    const scheduled = scheduledReminders([
-        reminder({ fireAt: '2026-09-02T09:00:00.000Z', id: 'r_soon' }),
-        reminder({ fireAt: '2026-09-09T09:00:00.000Z', id: 'r_later' }),
-    ]);
-
-    expect(scheduled.map((row) => row.id)).toEqual(['r_soon', 'r_later']);
-});
-
-test('filtering the schedule leaves the source snapshot untouched', () => {
-    const rows = [reminder({ id: 'r_fired', status: 'fired' }), reminder({ id: 'r_next' })];
-
-    scheduledReminders(rows);
-
-    expect(rows.map((row) => row.id)).toEqual(['r_fired', 'r_next']);
-});
-
-test('a script fire the Computer has not settled yet reads the same whatever its exit code says', () => {
-    expect(reminderExecutionOutcome(execution({ script: script({ exitCode: null }) }))).toEqual({
-        color: 'default',
-        kind: 'script',
-        label: 'Not reported',
-    });
-    expect(
-        reminderExecutionOutcome(execution({ script: script({ exitCode: 1, timedOut: true }) }))
-    ).toEqual({ color: 'default', kind: 'script', label: 'Not reported' });
-});
-
-test('a settled fire reports its own recorded wake-rule outcome', () => {
-    expect(
-        reminderExecutionOutcome(execution({ script: script({ exitCode: 1, outcome: 'failed' }) }))
-    ).toEqual({ color: 'warning', kind: 'script', label: 'Failing' });
-    expect(
-        reminderExecutionOutcome(
-            execution({ script: script({ exitCode: 0, outcome: 'unchanged' }) })
-        )
-    ).toEqual({ color: 'default', kind: 'script', label: 'Unchanged' });
-    expect(
-        reminderExecutionOutcome(
-            execution({ script: script({ exitCode: 0, outcome: 'recovered' }) })
-        )
-    ).toEqual({ color: 'success', kind: 'script', label: 'Recovered' });
-});
-
-test('a successful wake reads differently than a wake forced by a failing script', () => {
-    expect(
-        reminderExecutionOutcome(execution({ script: script({ exitCode: 0, outcome: 'woke' }) }))
-    ).toEqual({ color: 'success', kind: 'script', label: 'Woke' });
-    expect(
-        reminderExecutionOutcome(execution({ script: script({ exitCode: 1, outcome: 'woke' }) }))
-    ).toEqual({ color: 'warning', kind: 'script', label: 'Woke · failing' });
-});
-
-test('a scripted execution reports the script even when it also has an answer', () => {
-    const outcome = reminderExecutionOutcome(
-        execution({
-            answer: { chatId: 'chat_1', messageId: 'msg_2' },
-            script: script({ exitCode: 0, outcome: 'woke' }),
-        })
+function outcomeOf(exitCode: number | null, outcome: ReminderScript['outcome'], timedOut = false) {
+    return reminderExecutionOutcome(
+        execution({ script: { durationMs: null, exitCode, outcome, timedOut } })
     );
+}
 
-    expect(outcome).toEqual({ color: 'success', kind: 'script', label: 'Woke' });
+test('the schedule keeps upcoming reminders in Server order without touching the snapshot', () => {
+    const rows = [
+        reminder({ id: 'r_fired', status: 'fired' }),
+        reminder({ fireAt: '2026-09-02T09:00:00.000Z', id: 'r_soon' }),
+        reminder({ id: 'r_canceled', status: 'canceled' }),
+        reminder({ fireAt: '2026-09-09T09:00:00.000Z', id: 'r_later' }),
+    ];
+    expect(scheduledReminders(rows).map((row) => row.id)).toEqual(['r_soon', 'r_later']);
+    expect(rows.map((row) => row.id)).toEqual(['r_fired', 'r_soon', 'r_canceled', 'r_later']);
+    expect(resolveReminderDetail('r_later', rows)?.id).toBe('r_later');
+    expect([resolveReminderDetail('r_gone', rows), resolveReminderDetail(null, rows)]).toEqual([
+        null,
+        null,
+    ]);
 });
 
-test('an answered scriptless execution says nothing the Answer link already says', () => {
-    expect(
-        reminderExecutionOutcome(execution({ answer: { chatId: 'chat_1', messageId: 'msg_2' } }))
-    ).toBeNull();
+test('an execution reports its script outcome, else whether it was answered', () => {
+    expect([
+        outcomeOf(null, null),
+        outcomeOf(1, null, true),
+        outcomeOf(1, 'failed'),
+        outcomeOf(0, 'unchanged'),
+        outcomeOf(0, 'recovered'),
+        outcomeOf(0, 'woke'),
+        outcomeOf(1, 'woke'),
+    ]).toEqual([
+        { color: 'default', kind: 'script', label: 'Not reported' },
+        { color: 'default', kind: 'script', label: 'Not reported' },
+        { color: 'warning', kind: 'script', label: 'Failing' },
+        { color: 'default', kind: 'script', label: 'Unchanged' },
+        { color: 'success', kind: 'script', label: 'Recovered' },
+        { color: 'success', kind: 'script', label: 'Woke' },
+        { color: 'warning', kind: 'script', label: 'Woke · failing' },
+    ]);
+    const answer = { chatId: 'chat_1', messageId: 'msg_2' };
+    expect([
+        reminderExecutionOutcome(
+            execution({
+                answer,
+                script: { durationMs: null, exitCode: 0, outcome: 'woke', timedOut: false },
+            })
+        ),
+        reminderExecutionOutcome(execution({ answer })),
+        reminderExecutionOutcome(execution()),
+    ]).toEqual([
+        { color: 'success', kind: 'script', label: 'Woke' },
+        null,
+        { kind: 'note', label: 'No answer' },
+    ]);
+    expect([
+        reminderOutcomeBadge('quiet'),
+        reminderOutcomeBadge('not_reported'),
+        reminderOutcomeBadge(null),
+    ]).toEqual([
+        { color: 'default', label: 'Quiet' },
+        { color: 'default', label: 'Not reported' },
+        { color: 'default', label: 'Not reported' },
+    ]);
 });
 
-test('an unanswered execution names the silence, because no answer is an ending', () => {
-    expect(reminderExecutionOutcome(execution())).toEqual({ kind: 'note', label: 'No answer' });
-});
-
-test('a scheduled row adds the description unless it only repeats the title', () => {
-    expect(
+test('a scheduled row names its description and wake rules only when they add something', () => {
+    expect([
         reminderDescription(
             reminder({ description: 'Check advertising and adjust bids', id: 'r1', title: 'Ads' })
-        )
-    ).toBe('Check advertising and adjust bids');
-    expect(reminderDescription(reminder({ description: 'Reminder', id: 'r2' }))).toBeNull();
-    expect(reminderDescription(reminder({ id: 'r3' }))).toBeNull();
+        ),
+        reminderDescription(reminder({ description: 'Reminder', id: 'r2' })),
+        reminderDescription(reminder({ id: 'r3' })),
+    ]).toEqual(['Check advertising and adjust bids', null, null]);
+    expect([
+        reminderWakeRulesLabel(reminder({ id: 'r1' })),
+        reminderWakeRulesLabel(reminder({ id: 'r2', wakeOnChange: true })),
+        reminderWakeRulesLabel(reminder({ failAfter: 3, id: 'r3' })),
+        reminderWakeRulesLabel(reminder({ failAfter: 3, id: 'r4', wakeOnChange: true })),
+    ]).toEqual([
+        null,
+        'Wakes on change',
+        'Wakes after 3 failures',
+        'Wakes on change · Wakes after 3 failures',
+    ]);
 });
 
-test('the detail resolves against the live schedule and closes when its reminder leaves', () => {
-    const scheduled = [reminder({ id: 'r1' }), reminder({ id: 'r2' })];
-    expect(resolveReminderDetail('r2', scheduled)?.id).toBe('r2');
-    expect(resolveReminderDetail('r3', scheduled)).toBeNull();
-    expect(resolveReminderDetail(null, scheduled)).toBeNull();
-});
-
-test('a run states its delay only when it woke meaningfully late', () => {
-    const run = (late: number) => ({
-        firedAt: new Date(Date.parse('2026-09-02T09:00:00.000Z') + late).toISOString(),
-        scheduledFor: '2026-09-02T09:00:00.000Z',
-    });
-    expect(formatReminderRunDelay(run(30_000))).toBeNull();
-    expect(formatReminderRunDelay(run(5 * 60_000))).toBe('5m late');
-    expect(formatReminderRunDelay(run(3 * 3_600_000))).toBe('3h late');
-    expect(formatReminderRunDelay(run(72 * 3_600_000))).toBe('3d late');
-});
-
-test('the wake rules in effect name only the flags actually set', () => {
-    expect(reminderWakeRulesLabel(reminder({ id: 'r1' }))).toBeNull();
-    expect(reminderWakeRulesLabel(reminder({ id: 'r2', wakeOnChange: true }))).toBe(
-        'Wakes on change'
-    );
-    expect(reminderWakeRulesLabel(reminder({ id: 'r3', failAfter: 3 }))).toBe(
-        'Wakes after 3 failures'
-    );
-    expect(reminderWakeRulesLabel(reminder({ failAfter: 3, id: 'r4', wakeOnChange: true }))).toBe(
-        'Wakes on change · Wakes after 3 failures'
-    );
-});
-
-test('a run states its duration, exit code, and (when it woke) its tokens, and nothing when absent', () => {
-    expect(formatReminderRunDetail({ durationMs: 842, outcome: 'woke', scriptExitCode: 0 })).toBe(
-        '0.8s · exit 0'
-    );
+test('a run states its delay when meaningfully late, and its duration, exit code, and wake tokens', () => {
     expect(
+        [
+            '2026-09-02T09:00:30.000Z',
+            '2026-09-02T09:05:00.000Z',
+            '2026-09-02T12:00:00.000Z',
+            '2026-09-05T09:00:00.000Z',
+        ].map((firedAt) =>
+            formatReminderRunDelay({ firedAt, scheduledFor: '2026-09-02T09:00:00.000Z' })
+        )
+    ).toEqual([null, '5m late', '3h late', '3d late']);
+    expect([
+        formatReminderRunDetail({ durationMs: 842, outcome: 'woke', scriptExitCode: 0 }),
         formatReminderRunDetail({
             durationMs: 1010,
             outcome: 'woke',
             scriptExitCode: 0,
             wakeTotalTokens: 12_345,
-        })
-    ).toBe('1.0s · exit 0 · 12,345 tokens');
-    expect(
-        formatReminderRunDetail({ durationMs: null, outcome: 'woke', scriptExitCode: null })
-    ).toBeNull();
-    expect(
+        }),
+        formatReminderRunDetail({ durationMs: null, outcome: 'woke', scriptExitCode: null }),
         formatReminderRunDetail({
             durationMs: 50,
             outcome: 'quiet',
             scriptExitCode: null,
             wakeTotalTokens: 0,
-        })
-    ).toBe('0.1s');
+        }),
+    ]).toEqual(['0.8s · exit 0', '1.0s · exit 0 · 12,345 tokens', null, '0.1s']);
 });
 
-test('a chip exists for every recorded outcome, and a "woke" from a failing script reads differently', () => {
-    expect(reminderOutcomeBadge('woke', { scriptExitCode: 0 })).toEqual({
-        color: 'success',
-        label: 'Woke',
-    });
-    expect(reminderOutcomeBadge('woke', { scriptExitCode: 1 })).toEqual({
-        color: 'warning',
-        label: 'Woke · failing',
-    });
-    expect(reminderOutcomeBadge('failed')).toEqual({ color: 'warning', label: 'Failing' });
-    expect(reminderOutcomeBadge('recovered')).toEqual({ color: 'success', label: 'Recovered' });
-    expect(reminderOutcomeBadge('unchanged')).toEqual({ color: 'default', label: 'Unchanged' });
-    expect(reminderOutcomeBadge('quiet')).toEqual({ color: 'default', label: 'Quiet' });
-    expect(reminderOutcomeBadge('not_reported')).toEqual({
-        color: 'default',
-        label: 'Not reported',
-    });
-    expect(reminderOutcomeBadge(null)).toEqual({ color: 'default', label: 'Not reported' });
-});
-
-test('summarizing runs counts each outcome once, never folding a pending run into "woke", and totals tokens spent on wakes', () => {
-    const { counts, tokens } = summarizeReminderRuns([
-        { outcome: 'woke', wakeTotalTokens: 100 },
-        { outcome: 'woke', wakeTotalTokens: 50 },
-        { outcome: 'failed', wakeTotalTokens: null },
-        { outcome: 'recovered', wakeTotalTokens: 30 },
-        { outcome: null, wakeTotalTokens: null },
-    ]);
-
-    expect(counts).toEqual({
-        failed: 1,
-        not_reported: 1,
-        quiet: 0,
-        recovered: 1,
-        unchanged: 0,
-        woke: 2,
-    });
-    expect(tokens).toBe(180);
-});
-
-test('the run-history summary line leads with the latest outcome, then totals', () => {
+test('run history counts each outcome once, totals wake tokens, and leads with the latest', () => {
     expect(
+        summarizeReminderRuns([
+            { outcome: 'woke', wakeTotalTokens: 100 },
+            { outcome: 'woke', wakeTotalTokens: 50 },
+            { outcome: 'failed', wakeTotalTokens: null },
+            { outcome: 'recovered', wakeTotalTokens: 30 },
+            { outcome: null, wakeTotalTokens: null },
+        ])
+    ).toEqual({
+        counts: { failed: 1, not_reported: 1, quiet: 0, recovered: 1, unchanged: 0, woke: 2 },
+        tokens: 180,
+    });
+    expect([
         formatReminderRunSummaryLine([
             { outcome: 'unchanged', wakeTotalTokens: null },
             { outcome: 'woke', wakeTotalTokens: 40 },
-        ])
-    ).toBe(
-        'Last run: Unchanged · 1 woke, 0 failed, 0 recovered, 1 unchanged, 0 quiet, 0 not reported · 40 tokens on wakes'
-    );
-    expect(formatReminderRunSummaryLine([])).toBeNull();
+        ]),
+        formatReminderRunSummaryLine([]),
+    ]).toEqual([
+        'Last run: Unchanged · 1 woke, 0 failed, 0 recovered, 1 unchanged, 0 quiet, 0 not reported · 40 tokens on wakes',
+        null,
+    ]);
 });
