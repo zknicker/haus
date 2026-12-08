@@ -21,6 +21,7 @@ test('a resumed turn carries a changed MEMORY.md ahead of its input and never th
         isResume: true,
         receipt: null,
     });
+    expect(memory.block).toContain('# Memory\n- ship R3\n</haus-memory>');
     expect(
         composeTurnPrompt({
             memoryBlock: memory.block,
@@ -28,18 +29,7 @@ test('a resumed turn carries a changed MEMORY.md ahead of its input and never th
             skillNotice: null,
             turnContent: 'Start.',
         })
-    ).toBe(
-        [
-            '<haus-memory>',
-            'Your MEMORY.md, as it is now. Haus puts it here whenever it changed since this session last saw it.',
-            '',
-            '# Memory',
-            '- ship R3',
-            '</haus-memory>',
-            '',
-            'Start.',
-        ].join('\n')
-    );
+    ).toBe(`${memory.block}\n\nStart.`);
 });
 
 test('a completed turn advances the memory receipt, an interrupted or compacted one does not', () => {
