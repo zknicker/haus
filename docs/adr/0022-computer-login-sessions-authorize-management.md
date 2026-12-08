@@ -1,47 +1,43 @@
 ---
-summary: Decision to give Haus Computer a reusable human login session for management while keeping execution on Server-scoped Computer credentials.
+status: accepted
+summary: Haus Computer keeps one revocable login session per data root that authorizes only Computer management, through a Haus-owned device authorization flow. Each attached Server still issues its own Computer credential for execution.
 read_when:
-  - changing Haus Computer login, logout, attachment, setup, or status
+  - changing Haus Computer login, logout, attach, setup, or status
   - changing device authorization, Computer management credentials, or Clerk account switching
-  - changing first-Computer onboarding or Computer attachment recovery
+  - changing Computer attachment recovery
 ---
 
 # ADR 0022: Computer Login Sessions Authorize Management
 
-## Status
+## Context
 
-Accepted 2026-08-09. This supersedes ADR 0019's decision that every new Server attachment uses an
-independent inline browser approval and that Haus Computer stores no human session. It preserves
-ADR 0019's Server/Computer ownership and execution boundaries.
+Attaching each Server took its own browser approval, and Haus Computer stored no human session.
+Every new attachment meant another browser round trip, and recovery could not identify the person
+at the machine.
 
 ## Decision
 
-Haus Computer stores one active, revocable **Computer login session** per Computer data root,
-bound to one Haus origin. It contains a short-lived access token and rotating refresh token in a
-mode-`0600` record. The session identifies one Haus User and authorizes only Computer management:
-identity, Server and role discovery, Computer attachment and recovery, and Computer lifecycle
-records. It cannot read Chats, act as an Agent, or authenticate execution. Every attached Server still issues an
-independent Computer credential used by its runner, Agents, workspaces, queues, and outbound socket.
+Haus Computer stores one active, revocable **login session** per data root, bound to one Haus
+origin: a short-lived access token and a rotating refresh token in a mode-`0600` record. It
+identifies one person and authorizes only Computer management: identity, Server and role
+discovery, attachment and recovery, and Computer lifecycle. It cannot read Chats, act as an
+Agent, or authenticate execution. Each attached Server issues its own Computer credential for
+execution.
 
-The human Computer CLI matches Raft's lifecycle: `login`, `logout`, `attach`, `setup`, and `status`.
-`setup` logs in when needed, attaches the requested Server, and starts the resident service;
-`attach` requires a usable login. A valid or refreshable session makes later Server attachments
-browserless. An unauthorized saved account fails with the current identity and directs the operator
-to `login` and **Use another account** instead of silently replacing it.
+The CLI is `login`, `logout`, `attach`, `setup`, and `status`. `setup` logs in when needed,
+attaches the Server, and starts the service; `attach` needs a usable login. An unauthorized saved
+account fails with its identity and points to `login` and **Use another account**, never
+silently replacing it.
 
-Haus owns the device authorization protocol because Clerk does not provide OAuth Device
-Authorization Grant. Clerk authenticates the approving browser User and handles sign-in and account
-switching. Haus issues the human-readable device code, complete and manual verification URLs,
-expiry and polling interval, one-time exchange, rotating refresh-token family, and revocation.
-Approval alone produces **Finishing the connection**; a setup page says **Computer connected**
-only after the attachment is durably recoverable locally.
-A standalone login ends at **Haus Computer signed in**. Completed pages offer a best-effort
-**Close this page** button while remaining understandable when the browser refuses scripted close.
+Haus owns the device authorization protocol, because Clerk has no OAuth device grant. Clerk
+authenticates the approving browser user. Haus issues the device code, verification URLs, expiry
+and polling interval, one-time exchange, rotating refresh family, and revocation. A setup page
+says **Computer connected** only once the attachment is durably recoverable on the machine.
 
-In-flight device grants are not resumed after an abandoned CLI process; a retry creates a new code.
-Attachment issuance is stronger than Raft's observed client: a locally persisted idempotency key
-closes the crash window between Server issuance and local credential storage, so retries recover the
-same attachment instead of duplicating it. Existing attachment credentials and workspaces require
-no migration or forced login. Logout revokes the Computer login session, removes it locally, and
-stops the resident service while preserving every Server attachment and workspace; those attachment
-credentials remain sufficient for an explicit local start.
+## Consequences
+
+- Later attachments need no browser.
+- A locally persisted idempotency key closes the window between Server issuance and local
+  credential storage, so a retry recovers the same attachment instead of duplicating it.
+- Logout revokes the session and stops the service, and keeps every attachment and working
+  folder; their credentials still allow an explicit local start.
