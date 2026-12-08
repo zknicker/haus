@@ -1,10 +1,10 @@
 ---
-summary: Decision that the Chat transcript is human conversation only, that the agent inbox is the single agent-only lane, and that every agent-only fact a human needs reaches them on the content it explains (amended 2026-10-05: the fire mark became a cause line above the message; the session mark is gone).
+summary: Decision that the Chat transcript is human conversation only, that the agent inbox is the single agent-only lane, and that every agent-only fact a human needs reaches them on the content it explains (amended 2026-10-05: the fire mark became a cause line above the message; the session mark is gone; amended 2026-12-08: the cause line became a badge on the avatar).
 read_when:
   - adding any delivery only an Agent should see, or proposing a Server-authored Chat message
   - changing what a Reminder, Trigger, task assignment, or session reset writes to a Chat
   - changing agent inbox item kinds, their identities, or their delivery lifecycle
-  - changing message provenance, the cause line, its hover card, or the Thread context card
+  - changing message provenance, the cause badge, its hover card, or the Thread context card
 ---
 
 # ADR 0026: The Transcript Is Conversation; the Agent Inbox Is the Agent's Lane
@@ -162,3 +162,10 @@ context that explains the answer, so it replaces the reply line. The author line
 The session mark is removed; the product no longer surfaces a session reset in
 Chat. The rotation record and the `session_generation` stamp stay as execution
 lineage.
+
+## Amendment 2026-12-08: the cause badge
+
+The cause moved off the text lines onto the Agent's avatar: an automation keycap
+on its bottom-right corner. Hovering previews the automation and pressing opens
+its Automations tab while it is live, as before. A caused reply now keeps its
+reply line, so the fire and the parent both show.

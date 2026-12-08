@@ -1498,14 +1498,11 @@ function narrationMessageRow(id: string, content: string, timestampMs: number): 
     };
 }
 
-test('ChatTranscript states what woke the Agent in a footnote under its bubble', () => {
+test('ChatTranscript badges the avatar with what woke the Agent', () => {
     const markup = renderTranscript([causedRow()], causedOverrides());
 
-    assert.match(markup, /Deploy finished/);
-    assert.match(markup, /data-automation-keycap="trigger"/);
-    assert.match(markup, /aria-label="Open trigger: Deploy finished"/);
-    assert.match(markup, /href="[^"]*\/agents\/blippy\/automations"/);
-    assert.ok(markup.indexOf('transcript-bubble') < markup.indexOf('message-cause-line'));
+    assert.match(markup, /__avatar"><span[^>]*data-message-cause=""[^]*data-automation-keycap/);
+    assert.match(markup, /aria-label="Open Trigger: Deploy finished"[^>]*href="[^"]*\/blippy\//);
     const header = /max-w-full items-center gap-2[^>]*>(.*?)<\/div>/.exec(markup)?.[1] ?? '';
     assert.doesNotMatch(header, /Deploy finished/);
 });
@@ -1526,7 +1523,7 @@ test('ChatTranscript keeps an ordinary Agent header to its name', () => {
     assert.match(markup, /aria-label="Open Blippy&#x27;s profile"/);
 });
 
-test('ChatTranscript stacks a caused reply: caption and faded parent, bubble, cause footnote', () => {
+test("ChatTranscript puts a named reply's caption beside the name, then the faded parent, then the bubble", () => {
     const row = causedRow();
     const reply = { ...row, message: { ...row.message, reply: replyToZach() } };
     const markup = renderTranscript([reply], {
@@ -1535,10 +1532,10 @@ test('ChatTranscript stacks a caused reply: caption and faded parent, bubble, ca
     });
 
     const at = (needle: string) => markup.indexOf(needle);
-    assert.ok(at('Blippy replied to Zach') < at('data-inline-reply-preview'));
+    assert.doesNotMatch(markup, /Blippy replied to/);
+    assert.ok(at('transcript-turn-name') < at('replied to Zach'));
+    assert.ok(at('replied to Zach') < at('data-inline-reply-preview'));
     assert.ok(at('data-inline-reply-preview') < at('data-slot="chat-message-assistant"'));
-    assert.ok(at('transcript-bubble"') < at('message-cause-line'));
-    assert.match(markup, /Did it land\?/);
 });
 
 function replyToZach(): NonNullable<TranscriptMessageRow['message']['reply']> {

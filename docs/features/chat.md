@@ -20,7 +20,9 @@ and [Agent Inbox](../../specs/inbox.md).
 * **Inline replies.** Reply references a message while keeping the response in the channel or DM.
   The composer shows the selected parent and a cancel action; the sent reference opens that parent
   in history. A reference to a Decision Message carries the Decision's `question`, so the quote
-  reads "Decision · question" instead of the mention-led Markdown fallback. A reply that directly follows its author's own reply to the same parent drops the
+  reads "Decision · question" instead of the mention-led Markdown fallback. When the
+  author's name shows, "↩ replied to X" rides on the name line so the faded quote stays flush
+  on the bubble; otherwise the quote carries the caption itself. A reply that directly follows its author's own reply to the same parent drops the
   repeated reference, so an acknowledgment and its follow-up read as one answer; it is still a
   reply everywhere else. Agent attention follows the
   reply chain: the request's claimant receives follow-ups even when the human replies to their own request.
@@ -62,13 +64,11 @@ and [Agent Inbox](../../specs/inbox.md).
   (`hooks/servers/fresh-reactions.ts`) and never touches durable chat data.
 * **Why an Agent said something.** Anything an Agent was told privately stays
   out of the conversation. When a Trigger or reminder woke the Agent, its answer
-  carries a **cause line** above the author line, shaped like an inline reply's
-  parent line: a small lightning or clock avatar in the automation's color, then
-  its title. Hovering previews the automation; pressing opens the owning Agent's
-  Automations tab. When the answer is also an inline reply, the cause line
-  replaces the reply line. A fire or an assignment the Agent
-  never speaks about leaves the conversation untouched. **A cause line outlives
-  its automation.** Title, glyph, and summary are snapshotted onto the message,
+  carries a **cause badge** on the Agent's avatar corner: the automation's
+  lightning or clock keycap in its color. Hovering previews the automation;
+  pressing opens the owning Agent's Automations tab. A fire or an assignment the
+  Agent never speaks about leaves the conversation untouched. **A cause badge
+  outlives its automation.** Title, glyph, and summary are snapshotted onto the message,
   so a message whose Trigger, reminder, or fire has since been archived still
   says what woke the Agent; its hover card then states only what
   the message remembers and drop the live facts and the way into Automations. See

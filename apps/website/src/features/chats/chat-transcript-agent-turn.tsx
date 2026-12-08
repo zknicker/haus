@@ -4,6 +4,7 @@ import { cn } from '../../lib/utils.ts';
 import { AgentTurnProfileAvatar, TurnAvatarSlot } from './agent-turn-avatar.tsx';
 import { AgentTurnDetails, useTurnDetails } from './agent-turn-details.tsx';
 import { readAgentTurnState } from './agent-turn-state.ts';
+import { MessageCauseAvatarBadge } from './automation/message-cause-line.tsx';
 import { AgentTurnSegment, isTurnStatusItem } from './chat-transcript-agent-segments.tsx';
 import { getLastMessageRow, groupAgentItems } from './chat-transcript-item-utils.ts';
 import type { ConversationMessageLayout, TranscriptEntry } from './chat-transcript-model.ts';
@@ -58,20 +59,8 @@ export function AgentTurn({
     const profile = context.resolveActorProfile?.(entry.actor) ?? null;
     const lastMessageRow = getLastMessageRow(entry.items);
     const displayName = agentDisplayName(profile, lastMessageRow);
-    const { continues } = readTurnContext(entry, followsAuthor);
-    const quote = useReplyQuote(entry, sharesQuote, { name: displayName, self: false });
-    const segments = filterPaneSegments(groupAgentItems(entry.items), context.repliedRunIds);
-    const state = readAgentTurnState(entry.items, activeReply, lastMessageRow);
-    const inlineReplyHover = useInlineReplyHoverState(entry.items, lastMessageRow);
-    const details = useTurnDetails();
-
-    if (segments.every((segment) => segment.kind === 'item' && isTurnStatusItem(segment.item))) {
-        return null;
-    }
-
-    const look = readTurnLook(layout, entry, context.ownerAgentId, continues);
-    const avatarBubbleId = firstBubbleMessageId(segments);
-    const avatar = (
+    const { cause, continues } = readTurnContext(entry, followsAuthor);
+    const profileAvatar = (
         <AgentTurnProfileAvatar
             actorId={entry.actor?.id ?? null}
             chatId={chatId}
@@ -81,6 +70,27 @@ export function AgentTurn({
             serverId={context.turnDetails?.serverId}
         />
     );
+    const avatar = cause ? (
+        <MessageCauseAvatarBadge cause={cause}>{profileAvatar}</MessageCauseAvatarBadge>
+    ) : (
+        profileAvatar
+    );
+    const look = readTurnLook(layout, entry, context.ownerAgentId, continues);
+    const reply = useReplyQuote(entry, sharesQuote, {
+        name: displayName,
+        named: look.showName,
+        self: false,
+    });
+    const segments = filterPaneSegments(groupAgentItems(entry.items), context.repliedRunIds);
+    const state = readAgentTurnState(entry.items, activeReply, lastMessageRow);
+    const inlineReplyHover = useInlineReplyHoverState(entry.items, lastMessageRow);
+    const details = useTurnDetails();
+
+    if (segments.every((segment) => segment.kind === 'item' && isTurnStatusItem(segment.item))) {
+        return null;
+    }
+
+    const avatarBubbleId = firstBubbleMessageId(segments);
     const island = (
         <TurnActions context={context} row={inlineReplyHover.row} timestamp={entry.timestamp} />
     );
@@ -107,7 +117,9 @@ export function AgentTurn({
                             entry={entry}
                             name={displayName}
                             profile={profile}
-                        />
+                        >
+                            {reply.note}
+                        </AgentName>
                     ) : null}
                     {context.renderTurnLead?.(entry)}
                     <TurnActionsSlotProvider
@@ -115,7 +127,7 @@ export function AgentTurn({
                         island={island}
                     >
                         <>
-                            {quote}
+                            {reply.quote}
                             <TurnAvatarSlotProvider
                                 avatar={look.showAvatar ? avatar : null}
                                 messageId={avatarBubbleId}
@@ -198,11 +210,13 @@ function AvatarCell({
 }
 
 function AgentName({
+    children,
     context,
     entry,
     name,
     profile,
 }: {
+    children?: ReactNode;
     context: TranscriptRenderContextValue;
     entry: TurnEntry;
     name: string;
@@ -221,7 +235,9 @@ function AgentName({
                 profile?.kind,
                 canMention
             )}
-        />
+        >
+            {children}
+        </TurnHeader>
     );
 }
 

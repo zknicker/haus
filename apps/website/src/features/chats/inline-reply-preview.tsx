@@ -17,16 +17,19 @@ export interface ReplyAuthor {
 }
 
 /**
- * Every reply, wherever its parent sits, opens with a caption and a faded
- * copy of the parent right above its first bubble, Messenger-style. The turn
- * renders it between its name and its message row, so the avatar stays level
- * with the bubble. A follow-up from the same author to the same parent
- * (`sharesQuote`) stacks under the first one's quote instead of repeating it.
+ * Every reply, wherever its parent sits, opens with a faded copy of the parent
+ * right above its first bubble, Messenger-style, and says who it answers. When
+ * the turn shows its author's name (`named`), that goes on the name's own line
+ * as a muted `note` ("↩ replied to you"), so the name never repeats and sits
+ * one line from the quote. A turn without a name line keeps the full caption
+ * ("You replied to Tiny") on the quote. A follow-up from the same author to
+ * the same parent (`sharesQuote`) stacks under the first one's quote instead
+ * of repeating it.
  */
 export function useReplyQuote(
     entry: TranscriptTurnEntry,
     sharesQuote: boolean,
-    author: ReplyAuthor
+    author: ReplyAuthor & { named: boolean }
 ) {
     const context = useTranscriptRenderContextOptional();
     const { scrollToMessage } = useMessageScroller();
@@ -37,11 +40,11 @@ export function useReplyQuote(
     const messageId = message?.id ?? null;
     const onOpen = context?.onOpenInlineReply;
     const viewerUserId = context?.viewerUserId;
-    const { name, self } = author;
+    const { name, named, self } = author;
 
     return React.useMemo(() => {
         if (sharesQuote || !(messageId && reference && onOpen)) {
-            return null;
+            return { note: null, quote: null };
         }
         const open = () =>
             onOpen(reference, (id) =>
@@ -49,8 +52,28 @@ export function useReplyQuote(
             );
         const caption = replyCaption({ name, self }, reference.author, viewerUserId);
 
-        return <InlineReplyQuote caption={caption} onPress={open} reference={reference} />;
-    }, [messageId, name, onOpen, reference, scrollToMessage, self, sharesQuote, viewerUserId]);
+        return named
+            ? {
+                  note: <ReplyNote onPress={open}>{caption.slice(name.length + 1)}</ReplyNote>,
+                  quote: <InlineReplyQuote caption={null} onPress={open} reference={reference} />,
+              }
+            : {
+                  note: null,
+                  quote: (
+                      <InlineReplyQuote caption={caption} onPress={open} reference={reference} />
+                  ),
+              };
+    }, [
+        messageId,
+        name,
+        named,
+        onOpen,
+        reference,
+        scrollToMessage,
+        self,
+        sharesQuote,
+        viewerUserId,
+    ]);
 }
 
 export function InlineReplyQuote({
@@ -58,7 +81,7 @@ export function InlineReplyQuote({
     onPress,
     reference,
 }: {
-    caption: string;
+    caption: string | null;
     onPress: () => void;
     reference: TranscriptReplyReference;
 }) {
@@ -67,10 +90,12 @@ export function InlineReplyQuote({
 
     return (
         <div className="transcript-reply-quote">
-            <button className="transcript-reply-quote__caption" onClick={onPress} type="button">
-                <Icon aria-hidden="true" icon={ReplyIcon} size={12} strokeWidth={2} />
-                {caption}
-            </button>
+            {caption ? (
+                <button className="transcript-reply-quote__caption" onClick={onPress} type="button">
+                    <Icon aria-hidden="true" icon={ReplyIcon} size={12} strokeWidth={2} />
+                    {caption}
+                </button>
+            ) : null}
             <button
                 aria-label={`Jump to ${author}'s message: ${excerpt}`}
                 className="transcript-reply-quote__parent"
@@ -82,6 +107,15 @@ export function InlineReplyQuote({
                 <span className="transcript-reply-quote__excerpt">{excerpt}</span>
             </button>
         </div>
+    );
+}
+
+function ReplyNote({ children, onPress }: { children: string; onPress: () => void }) {
+    return (
+        <button className="transcript-reply-note" onClick={onPress} type="button">
+            <Icon aria-hidden="true" icon={ReplyIcon} size={12} strokeWidth={2} />
+            <span className="truncate">{children}</span>
+        </button>
     );
 }
 

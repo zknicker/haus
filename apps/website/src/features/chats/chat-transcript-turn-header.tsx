@@ -1,4 +1,5 @@
 import { Chip } from '@heroui/react';
+import type { ReactNode } from 'react';
 import { requestChatComposerMention } from '../../commands/chat-composer-mention.ts';
 import { cn } from '../../lib/utils.ts';
 import { transcriptTurnGeometry } from './chat-transcript-turn-geometry.ts';
@@ -11,12 +12,14 @@ import { transcriptTurnGeometry } from './chat-transcript-turn-geometry.ts';
  * (`.transcript-turn-name` in the theme).
  */
 export function TurnHeader({
+    children,
     composerId,
     deleted = false,
     displayName,
     mentionAgentId,
     onClick,
 }: {
+    children?: ReactNode;
     composerId?: string;
     deleted?: boolean;
     displayName: string;
@@ -37,6 +40,7 @@ export function TurnHeader({
                     DELETED
                 </Chip>
             ) : null}
+            {children}
         </div>
     );
 }

@@ -17,7 +17,6 @@ const textSelector = [
     '.transcript-reply-quote__caption',
     '.transcript-reply-quote__excerpt',
     '.chat-message__content',
-    '[data-testid="message-cause-line"]',
     '.reaction-pile',
     '[data-slot="task-origin-previews"] > *',
     '[data-task-run-lead] [data-run-phase]',

@@ -12,9 +12,9 @@ export const transcriptTurnGeometry = {
     // A follow-up from the same author stacks under the previous bubble.
     followUp: 'pt-1',
     header: 'flex min-w-0 max-w-full items-center gap-2 pb-1',
-    // Lines above the bubble (name, reply quote, cause) line up with the bubble's text (`chat.css`).
+    // Lines above the bubble (name, reply quote) line up with the bubble's text (`chat.css`).
     lead: 'transcript-turn-lead',
-    name: 'shrink-0 truncate font-medium text-sm leading-tight',
+    name: 'shrink-0 truncate font-semibold text-sm leading-tight',
     // A new author opens a full message gap; the turn has no hover wash.
     turn: 'chat-transcript-turn group/turn relative flex min-w-0 flex-col pt-6',
 } as const;

@@ -76,11 +76,11 @@ test('inline replies send, survive reload, and navigate to an off-page parent', 
     await composer.fill('Only the top region.');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.locator('[data-inline-reply-reference]')).toHaveCount(0);
-    // Every reply shows its faded parent above its bubble, even right under it.
+    // Every reply opens with a context line naming its parent, even right under it.
     await expect(page.getByText('Only the top region.', { exact: true })).toBeVisible();
     await expect(page.locator('[data-inline-reply-preview]')).toHaveCount(1);
     await expect(page.locator('[data-inline-reply-preview]')).toContainText('How are sales today?');
-    await expect(page.locator('.transcript-reply-quote__caption')).toContainText('replied to');
+    await expect(page.locator('.transcript-reply-context__author')).toHaveCount(1);
     await expect
         .poll(async () => {
             const latest = await client.chat.messages.query({ chatId, serverId: server.id });

@@ -4,14 +4,18 @@ import type * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { TrpcTestProvider } from '../../../test-support/trpc-test-provider.tsx';
-import { MessageCauseHoverContent, MessageCauseLine } from './message-cause-line.tsx';
+import { MessageCauseAvatarBadge, MessageCauseHoverContent } from './message-cause-line.tsx';
 
 // A Reminder's title is a short label; its description is what it stands for.
 const description = 'Look back at the week, list what slipped, and plan the next one';
 
-test('a Reminder cause line shows only its short title; the hover card adds the description', () => {
+test('a Reminder badge names only its short title; the hover card adds the description', () => {
     const cause = reminderCause({ instruction: 'weekly-review --quiet-when-ok' });
-    const line = render(<MessageCauseLine cause={cause} />);
+    const line = render(
+        <MessageCauseAvatarBadge cause={cause}>
+            <span />
+        </MessageCauseAvatarBadge>
+    );
     const hover = render(<MessageCauseHoverContent cause={cause} />);
 
     expect(line).toContain('Weekly Self-Review');

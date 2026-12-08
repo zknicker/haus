@@ -3,7 +3,6 @@ import { cn } from '../../../lib/utils.ts';
 import { claimVisibleInChat, useShowClaimsInChat } from '../../claims/show-claims-in-chat.ts';
 import { TranscriptClaimChip } from '../../claims/transcript-claim-chip.tsx';
 import { TaskOriginPreviews } from '../../tasks/preview/task-origin-previews.tsx';
-import { MessageCauseLine } from '../automation/message-cause-line.tsx';
 import {
     type TranscriptMessageRow,
     useTranscriptRenderContextOptional,
@@ -37,7 +36,6 @@ export function MessageSurface({
             row={row}
         >
             {children}
-            {row.message.cause ? <MessageCauseLine cause={row.message.cause} /> : null}
             <ReactionPile row={row} />
             {claim && claimVisibleInChat(claim.origin, showClaims) ? (
                 <div className={underBubbleRowClassName}>

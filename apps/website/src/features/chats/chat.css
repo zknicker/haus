@@ -168,8 +168,8 @@
         white-space: nowrap;
     }
 
-    /* The author's name above a bubble, and a cause footnote under it,
-       start where the bubble's text starts: past the avatar rail and the
+    /* The author's name above a bubble
+       starts where the bubble's text starts: past the avatar rail and the
        bubble's inline padding on an Agent's side, the padding alone on a
        person's. */
     .transcript-turn-lead {
@@ -185,20 +185,10 @@
 
     /* What woke an Agent, as a one-line footnote directly under its bubble,
        where iMessage puts "Delivered", before any reactions. */
-    .transcript-cause-footnote {
-        display: flex;
-        min-width: 0;
-        max-width: 100%;
-        padding: var(--spacing) var(--transcript-bubble-padding-inline) 0;
-    }
-
-    .chat-transcript-turn[data-side="end"] .transcript-cause-footnote {
-        justify-content: flex-end;
-    }
-
     /*
      * A reply opens, on its own side and right above its first bubble, with
-     * a muted caption ("Tiny replied to Zach") in line with the bubble's text,
+     * a muted caption ("Tiny replied to Zach", or on a named turn just
+     * "replied to Zach" beside the name) in line with the bubble's text,
      * then a faded copy of the parent: no fill, a hairline edge, muted text,
      * the bubble's own radius, at most 70% of the bubble measure. The reply's
      * message row overlaps it by 6px, bubble on top, so the pair reads as one
@@ -235,6 +225,19 @@
         cursor: var(--cursor-interactive);
     }
 
+    /* On a named turn the caption rides the name's line instead: "Tiny ↩ replied to you". */
+    .transcript-reply-note {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing);
+        min-width: 0;
+        color: var(--muted);
+        font-size: var(--text-xs);
+        line-height: var(--text-xs--line-height);
+        cursor: var(--cursor-interactive);
+    }
+
+    .transcript-reply-note:hover,
     .transcript-reply-quote__caption:hover {
         color: var(--foreground);
     }

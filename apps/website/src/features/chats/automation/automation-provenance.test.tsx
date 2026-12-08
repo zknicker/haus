@@ -3,35 +3,28 @@ import type { MessageCause } from '@haus/api';
 import type * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { classAttribute } from '../../../lib/class-attribute.ts';
 import { TrpcTestProvider } from '../../../test-support/trpc-test-provider.tsx';
 import { keycapHour } from './automation-keycap.tsx';
-import { MessageCauseHoverContent, MessageCauseLine } from './message-cause-line.tsx';
+import { MessageCauseAvatarBadge, MessageCauseHoverContent } from './message-cause-line.tsx';
 
-test('the cause line reads like a reply line: keycap, muted title, then a quieter summary', () => {
-    const trigger = render(<MessageCauseLine cause={triggerCause()} />);
-    const reminder = render(<MessageCauseLine cause={reminderCause()} />);
+test('the cause badge sits on the avatar: the key alone, named for screen readers', () => {
+    const trigger = render(badge(triggerCause()));
+    const reminder = render(badge(reminderCause()));
 
-    expect(trigger).toMatch(new RegExp(`${classAttribute('text-muted')}>Deploy finished</span>`));
-    expect(trigger).toMatch(new RegExp(`${classAttribute('text-context-line-quiet')}>Webhook<`));
-    expect(reminder).toMatch(
-        new RegExp(`${classAttribute('text-muted')}>Weekly self-review</span>`)
-    );
-    expect(reminder).toMatch(
-        new RegExp(`${classAttribute('text-context-line-quiet')}>Every Monday at 09:00<`)
-    );
-    // Behind the message it introduces: the title never takes the body's ink.
-    expect(trigger + reminder).not.toMatch(
-        new RegExp(classAttribute('font-medium', 'text-foreground'))
-    );
+    expect(trigger).toContain('data-testid="avatar"');
+    expect(trigger).toContain('aria-label="Open Trigger: Deploy finished"');
+    expect(reminder).toContain('Reminder: Weekly self-review');
+    // No visible title or cadence: the hover card carries those.
+    expect(trigger + reminder).not.toContain('>Deploy finished<');
+    expect(reminder).not.toContain('Every Monday at 09:00');
     // Neither borrows a status colour: a fired automation is not a warning.
     expect(trigger + reminder).not.toContain('text-warning');
     expect(trigger + reminder).not.toContain('text-danger');
 });
 
 test('a Trigger keycap prints a bolt; a Reminder keycap is a calendar page with its hour', () => {
-    const trigger = render(<MessageCauseLine cause={triggerCause()} />);
-    const reminder = render(<MessageCauseLine cause={reminderCause()} />);
+    const trigger = render(badge(triggerCause()));
+    const reminder = render(badge(reminderCause()));
 
     expect(trigger).toContain('data-automation-keycap="trigger"');
     expect(trigger).toContain('text-automation-keycap-ink-trigger');
@@ -39,9 +32,9 @@ test('a Trigger keycap prints a bolt; a Reminder keycap is a calendar page with 
     expect(reminder).toContain('data-automation-keycap="reminder"');
     expect(reminder).toContain('bg-reminder-mark');
     expect(reminder).toContain(`>${keycapHour(reminderCause().firedAt)}</span>`);
-    // A footnote-sized key under the bubble.
-    expect(reminder).toMatch(/height:15px;width:15px/);
-    expect(reminder).toContain('transcript-cause-footnote');
+    // A badge-sized key on the avatar's corner.
+    expect(reminder).toMatch(/height:18px;width:18px/);
+    expect(reminder).toContain('data-message-cause=""');
 });
 
 test('keycapHour prints the hour on a 12-hour clock, and nothing for a bad stamp', () => {
@@ -62,10 +55,10 @@ test('the hover card carries the same key as the line', () => {
     expect(hover).toMatch(/height:16px;width:16px/);
 });
 
-test('the cause line opens the owning Agent’s Automations tab', () => {
-    const markup = render(<MessageCauseLine cause={reminderCause()} />);
+test('the cause badge opens the owning Agent’s Automations tab', () => {
+    const markup = render(badge(reminderCause()));
 
-    expect(markup).toContain('aria-label="Open reminder: Weekly self-review"');
+    expect(markup).toContain('aria-label="Open Reminder: Weekly self-review"');
     expect(markup).toContain('href="/s/dev/agents/agt_blippy/automations"');
 });
 
@@ -104,8 +97,8 @@ test('a Reminder hover card trades the fire count for its cadence', () => {
     expect(markup).not.toContain('fires');
 });
 
-test('an archived automation keeps its line but loses the way into Automations', () => {
-    const archived = render(<MessageCauseLine cause={archivedReminderCause()} />);
+test('an archived automation keeps its badge but loses the way into Automations', () => {
+    const archived = render(badge(archivedReminderCause()));
 
     expect(archived).toContain('Weekly self-review');
     expect(archived).toContain('data-automation-keycap="reminder"');
@@ -189,4 +182,12 @@ function archivedTriggerCause(): MessageCause {
 
 function archivedReminderCause(): MessageCause {
     return { ...reminderCause(), live: null };
+}
+
+function badge(cause: MessageCause) {
+    return (
+        <MessageCauseAvatarBadge cause={cause}>
+            <span data-testid="avatar" />
+        </MessageCauseAvatarBadge>
+    );
 }

@@ -1,4 +1,5 @@
 import { ChatMessage } from '@heroui-pro/react';
+import type { ReactNode } from 'react';
 import { cn } from '../../lib/utils.ts';
 import {
     getLastMessage,
@@ -45,7 +46,12 @@ export function UserTurn({
     const inlineReplyHover = useInlineReplyHoverState(entry.items, getLastMessageRow(entry.items));
     const actionsRow = hasPendingMessage(entry.items) ? null : inlineReplyHover.row;
     const { continues } = readTurnContext(entry, followsAuthor);
-    const quote = useReplyQuote(entry, sharesQuote, { name: personName(entry, profile), self });
+    const named = Boolean(layout.showHumanIdentity && !self && !continues);
+    const reply = useReplyQuote(entry, sharesQuote, {
+        name: personName(entry, profile),
+        named,
+        self,
+    });
 
     return (
         <InlineReplyHoverProvider state={inlineReplyHover}>
@@ -59,8 +65,10 @@ export function UserTurn({
                 onMouseLeave={inlineReplyHover.clear}
                 style={turnTintStyle(ownerAgentColor(context))}
             >
-                {layout.showHumanIdentity && !self && !continues ? (
-                    <PeerName context={context} entry={entry} profile={profile} />
+                {named ? (
+                    <PeerName context={context} entry={entry} profile={profile}>
+                        {reply.note}
+                    </PeerName>
                 ) : null}
                 <TurnActionsSlotProvider
                     anchorMessageId={actionsRow?.message.id ?? null}
@@ -75,7 +83,7 @@ export function UserTurn({
                     }
                 >
                     <>
-                        {quote}
+                        {reply.quote}
                         <ChatMessage.User>
                             {entry.items.map((item) => (
                                 <UserTurnItem
@@ -93,10 +101,12 @@ export function UserTurn({
 }
 
 function PeerName({
+    children,
     context,
     entry,
     profile,
 }: {
+    children: ReactNode;
     context: TranscriptRenderContextValue | null;
     entry: TurnEntry;
     profile: TranscriptActorProfile | null;
@@ -108,7 +118,9 @@ function PeerName({
             deleted={profile?.deleted}
             displayName={personName(entry, profile)}
             onClick={entry.actor && onActorClick ? () => onActorClick(entry.actor) : undefined}
-        />
+        >
+            {children}
+        </TurnHeader>
     );
 }
 

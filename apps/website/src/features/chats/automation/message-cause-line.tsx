@@ -1,6 +1,6 @@
 import type { MessageCause } from '@haus/api';
+import type * as React from 'react';
 import { CursorHoverCard } from '../../../components/ui/cursor-hover-card.tsx';
-import { cn } from '../../../lib/utils.ts';
 import { AgentProfileLink } from '../../members/agent-profile-link.tsx';
 import {
     ReferencePreviewHeader,
@@ -15,66 +15,66 @@ import {
 } from './automation-presentation.ts';
 
 /**
- * Why an Agent spoke, as a footnote directly under its bubble — where
- * iMessage puts "Delivered" — in line with the bubble's text: the
- * automation's key, its title in the muted-strong ink, then its cadence or
- * trigger kind quieter. A fire writes nothing to the transcript, so this is
- * the only chat-visible trace of a Trigger or Reminder going off. Hovering
+ * Why an Agent spoke, as a badge on its avatar's corner: the automation's
+ * key, nothing else. A fire writes nothing to the transcript, so this is the
+ * only chat-visible trace of a Trigger or Reminder going off. Hovering
  * previews the automation from the message's own `cause`; pressing opens the
  * owning Agent's Automations tab, the one place it is managed.
  *
- * Title, glyph, and summary are snapshotted onto the message, so the
- * footnote outlives the automation and reads the same after it is archived;
- * only the hover card's live facts and the way into Automations go.
+ * The glyph and title are snapshotted onto the message, so the badge outlives
+ * the automation; only the hover card's live facts and the way into
+ * Automations go once it is archived.
  */
-export function MessageCauseLine({ cause }: { cause: MessageCause }) {
-    const content = (
-        <>
-            <AutomationKeycap mark={causeKeycapMark(cause)} size={causeMarkSize} />
-            <span className="text-muted min-w-0 truncate font-medium">{cause.title}</span>
-            <span className="text-context-line-quiet min-w-0 shrink-[4] truncate">
-                {cause.summary}
-            </span>
-        </>
-    );
+export function MessageCauseAvatarBadge({
+    cause,
+    children,
+}: {
+    cause: MessageCause;
+    children: React.ReactNode;
+}) {
+    const mark = <AutomationKeycap mark={causeKeycapMark(cause)} size={causeMarkSize} />;
+    const label = `${automationLabel[cause.kind]}: ${cause.title}`;
 
     return (
-        <div className="transcript-cause-footnote" data-message-cause="">
-            <CursorHoverCard
-                className="w-fit max-w-72"
-                content={<MessageCauseHoverContent cause={cause} />}
-                triggerClassName="flex min-w-0 max-w-full"
-            >
-                {cause.live ? (
-                    <AgentProfileLink
-                        agentId={cause.ownerAgentId}
-                        aria-label={`Open ${automationNoun[cause.kind]}: ${cause.title}`}
-                        className={cn(
-                            footnoteClassName,
-                            'cursor-(--cursor-interactive) hover:underline'
-                        )}
-                        data-testid="message-cause-line"
-                        drill="automations"
-                    >
-                        {content}
-                    </AgentProfileLink>
-                ) : (
-                    <span className={footnoteClassName} data-testid="message-cause-line">
-                        {content}
-                    </span>
-                )}
-            </CursorHoverCard>
-        </div>
+        <span className="relative inline-flex" data-message-cause="">
+            {children}
+            <span className="bg-background absolute -right-1.5 -bottom-1.5 flex rounded-md p-0.5">
+                <CursorHoverCard
+                    className="w-fit max-w-72"
+                    content={<MessageCauseHoverContent cause={cause} />}
+                    triggerClassName="flex"
+                >
+                    {cause.live ? (
+                        <AgentProfileLink
+                            agentId={cause.ownerAgentId}
+                            aria-label={`Open ${label}`}
+                            className="flex cursor-(--cursor-interactive)"
+                            data-testid="message-cause-line"
+                            drill="automations"
+                        >
+                            {mark}
+                        </AgentProfileLink>
+                    ) : (
+                        <span
+                            aria-label={label}
+                            className="flex"
+                            data-testid="message-cause-line"
+                            role="img"
+                        >
+                            {mark}
+                        </span>
+                    )}
+                </CursorHoverCard>
+            </span>
+        </span>
     );
 }
 
-const causeMarkSize = 15;
-const footnoteClassName =
-    'flex h-5 min-w-0 max-w-full items-center gap-1.5 text-left text-xs leading-5';
+const causeMarkSize = 18;
 
-const automationNoun = {
-    reminder: 'reminder',
-    trigger: 'trigger',
+const automationLabel = {
+    reminder: 'Reminder',
+    trigger: 'Trigger',
 } as const satisfies Record<MessageCause['kind'], string>;
 
 /**
