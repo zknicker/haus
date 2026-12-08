@@ -5,7 +5,6 @@ export const iconRequestInit = { redirect: 'manual' } as const satisfies Request
 const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 const maxRedirects = 3;
 
-/** Follow canonical website redirects without letting the site choose another host. */
 export async function fetchMcpIcon(
     fetchImpl: McpIconFetch,
     initialUrl: string,

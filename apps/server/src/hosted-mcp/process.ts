@@ -51,17 +51,13 @@ export async function openHostedMcpProcess(
             if (event.event === 'worker_stopped') {
                 workerGroups.delete(event.pid);
             }
-        } catch {
-            // Arbitrary connector output is discarded, never logged.
-        }
+        } catch {}
     });
-    // A private stdin pipe carries startup authority and detects parent death.
     child.stdin.on('error', () => undefined);
     const exited = new Promise<number | null>((resolve, reject) => {
         child.once('error', reject);
         child.once('exit', resolve);
     });
-    // Install rejection handling before spawn can fail while readiness is probing.
     void exited.catch(() => undefined);
     child.stdin.write(
         `${JSON.stringify({ root: storageRoot, socket, control_token: controlToken })}\n`
@@ -103,7 +99,6 @@ export async function openHostedMcpProcess(
             if (timer) {
                 clearTimeout(timer);
             }
-            // Account workers own groups so call timeout can reap their descendants too.
             for (const pid of workerGroups) {
                 signalGroup('SIGKILL', pid);
             }

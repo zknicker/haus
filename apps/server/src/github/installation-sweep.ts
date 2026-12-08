@@ -15,16 +15,9 @@ export interface GithubInstallationSweepDependencies {
     app: GithubApp;
     clock: { now(): Date };
     db: HausDatabase;
-    /** Wakes owners whose Triggers entered a problem, after each commit. */
     wake?(wakes: { agentId: string; serverId: string }[]): void;
 }
 
-/**
- * The hourly lifecycle sweep: reconciles every live installation against
- * GitHub and refreshes its repository access. When GitHub cannot answer, the
- * stored state still re-derives Trigger problems, so an access cache that
- * aged past 24 hours becomes `sign_in_required` even while GitHub is down.
- */
 export async function sweepGithubInstallations(
     dependencies: GithubInstallationSweepDependencies
 ): Promise<GithubTriggerProblemEntered[]> {
@@ -57,7 +50,6 @@ export async function sweepGithubInstallations(
     return entered;
 }
 
-/** Runs the sweep at boot and hourly after that. */
 export function startGithubInstallationSweep(
     dependencies: GithubInstallationSweepDependencies,
     timers?: SweepTimers
@@ -70,11 +62,6 @@ export function startGithubInstallationSweep(
     });
 }
 
-/**
- * After the GitHub connection signs in, refresh repository access for its
- * installations so Triggers waiting on `sign_in_required` resume at once.
- * Null without a configured App.
- */
 export function githubSignedInHook(
     app: GithubApp | null,
     db: HausDatabase,

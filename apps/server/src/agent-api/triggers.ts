@@ -31,7 +31,6 @@ import { targetForChat } from './message-view.ts';
 
 const clock = { now: () => new Date() };
 
-/** A GitHub body with its event name; nothing fires. */
 export async function previewAgentTrigger(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -205,7 +204,6 @@ export async function deleteAgentTrigger(
     return { deleted: true as const, id: triggerId };
 }
 
-/** Fire history for one owned trigger, or one fire with its stored payload. */
 export async function readAgentTriggerLog(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -238,7 +236,6 @@ export async function readAgentTriggerLog(
     };
 }
 
-/** Adds where the trigger is anchored; the kind, and so the variant, is kept. */
 async function toAgentTrigger<T extends Trigger>(
     db: HausDatabase,
     serverId: string,

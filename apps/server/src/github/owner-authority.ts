@@ -15,7 +15,6 @@ export interface GithubUser {
 const userSchema = z.object({ id: z.number().int().positive(), login: z.string().min(1) });
 const membershipSchema = z.object({ role: z.string(), state: z.string() });
 
-/** The signed-in GitHub user behind a user token (`GET /user`). */
 export async function readGithubUser(
     transport: GithubApiTransport | undefined,
     token: string
@@ -27,10 +26,6 @@ export async function readGithubUser(
     return userSchema.parse(response.body);
 }
 
-/**
- * True when `user` owns `account`. A refused or missing membership is `false`;
- * a retryable GitHub failure throws so nothing binds on a guess.
- */
 export async function ownsGithubAccount(
     transport: GithubApiTransport | undefined,
     token: string,

@@ -3,14 +3,12 @@ import { bodyRefusal } from '../triggers/trigger-route.ts';
 import type { GithubDelivery, GithubIngestOutcome } from './delivery-ingest.ts';
 import { verifyGithubSignature } from './webhook-signature.ts';
 
-/** GitHub caps webhook payloads at 25 MB; Haus accepts deliveries up to 10 MiB. */
 export const githubWebhookBodyLimit = 10 * 1024 * 1024;
 const deliveryGuidMaxLength = 64;
 
 export interface GithubWebhookRouteOptions {
     ingest(delivery: GithubDelivery): Promise<GithubIngestOutcome>;
     path: string;
-    /** The App's webhook secret, or null when the App is not configured. */
     webhookSecret: string | null;
 }
 
@@ -38,8 +36,6 @@ export function registerGithubWebhookRoute(
         scope.post(options.path, { bodyLimit: githubWebhookBodyLimit }, (request, reply) =>
             handleWebhook(options, request, reply)
         );
-        // Fastify refuses an oversized body before the handler runs, so the
-        // earlier answers in the endpoint's order are repeated here first.
         scope.setErrorHandler((error, request, reply) => {
             const refusal = bodyRefusal(error);
             if (!refusal) {
@@ -119,7 +115,6 @@ function header(request: FastifyRequest, name: string): string | null {
     return first ? first : null;
 }
 
-/** A JSON object body, or undefined for anything else (form encoding, arrays, garbage). */
 function parseJson(body: Buffer): object | undefined {
     try {
         const parsed: unknown = JSON.parse(body.toString('utf8'));

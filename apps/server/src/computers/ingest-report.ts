@@ -35,7 +35,6 @@ import { ingestExecutionJournalUpload } from './ingest-execution-journal.ts';
 import { recordComputerInventory, recordInvalidComputerInventory } from './record-inventory.ts';
 import { recordComputerManagementEvents, reportComputerUpdateProgress } from './service.ts';
 
-/** Ongoing report of last-reported inventory and per-Agent effective state. */
 const reportSchema = z
     .object({
         agents: z.array(agentEffectiveStateSchema).max(500).default([]),
@@ -119,10 +118,6 @@ export async function ingestReport(
     await recordComputerReport(db, connections, computerId, serverId, frame);
 }
 
-/**
- * Records state reports. The Computer re-sends them after every turn and on a
- * timer, so each announces only when it changed a row a read exposes.
- */
 async function recordComputerReport(
     db: HausDatabase,
     connections: ComputerConnections,
@@ -182,8 +177,6 @@ async function recordStateReport(
         }
         return false;
     }
-    // A Computer hosts no Agent sessions, so its report's `agents` is always empty;
-    // an Agent's effective state is recorded when its run dispatches to the runner.
     return report.data.inventory
         ? await recordComputerInventory(db, computerId, report.data.inventory)
         : false;

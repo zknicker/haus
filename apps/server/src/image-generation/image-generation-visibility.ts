@@ -11,7 +11,6 @@ import {
     imageGenerationsTable,
 } from '../postgres/schema.ts';
 
-/** Who is asking to see an image generation: a member, or an Agent. */
 export type ImageGenerationViewer = LinkViewer;
 
 /**
@@ -55,11 +54,6 @@ export function imageGenerationVisibleSql(
         : linked;
 }
 
-/**
- * Whether an attachment is the ready image of a generation the viewer can see.
- * Generated images belong to no Message or Chat, so this is their only
- * visibility rule: exactly the generation's own.
- */
 export async function isVisibleGeneratedImage(
     db: Pick<HausDatabase, 'select'>,
     input: { attachmentId: string; serverId: string; viewer: ImageGenerationViewer }
@@ -79,7 +73,6 @@ export async function isVisibleGeneratedImage(
     return Boolean(row);
 }
 
-/** Which of these generation ids exist in the Server and are visible to the viewer. */
 export async function readVisibleImageGenerationIds(
     db: Pick<HausDatabase, 'select'>,
     input: { generationIds: string[]; serverId: string; viewer: ImageGenerationViewer }

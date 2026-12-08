@@ -18,12 +18,6 @@ import {
 const adminNextAction =
     'Ask a Server Owner or Admin to turn on Manage connections for you, or to add the connection in Project settings → Connections themselves.';
 
-/**
- * The connection admin surface (`haus connection`): list connections and the Projects that have
- * them, and add one connection to one Project or remove it. Only an Agent a Server Owner or
- * Admin made a connection admin may call these; adding, signing in to, or removing connections
- * stays with humans in Settings.
- */
 export function registerAgentConnectionRoutes(app: FastifyInstance, db: HausDatabase) {
     app.get('/api/agent/connections', async (request, reply) => {
         const runner = await authorizeAgentRunner(db, request);
@@ -60,7 +54,6 @@ export function registerAgentConnectionRoutes(app: FastifyInstance, db: HausData
                     ...parsed.data,
                     enabled,
                 });
-                // The audit line: ids only, never names or secrets.
                 request.log.info(
                     {
                         actingAgentId: runner.agentId,

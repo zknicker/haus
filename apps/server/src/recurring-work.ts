@@ -26,7 +26,6 @@ interface RecurringWorkChildren<R> {
 }
 
 export interface ServerRecurringWorkOptions<R = never> {
-    /** Focused child construction seam for lifecycle tests. */
     children?: RecurringWorkChildren<R>;
     delivery: Pick<AgentDelivery, 'sweep'>;
     reminderClock: ReminderClock;

@@ -13,11 +13,6 @@ interface AssignedComputer {
     inventory: ComputerInventory | null;
 }
 
-/**
- * Resolves the Agent's own Computer within its own Server. A Computer id that
- * belongs to another Server — or to no attached Computer — fails closed, so
- * configuration can never reference another Server's compute.
- */
 export async function resolveAssignedComputer(
     db: Pick<HausDatabase, 'select'>,
     input: { computerId: string; serverId: string }
@@ -43,11 +38,6 @@ export async function resolveAssignedComputer(
     return { health: computer.health, inventory: computer.inventory ?? null };
 }
 
-/**
- * Validates a desired runtime/model pair against exactly one Computer's
- * last-reported inventory. A missing inventory, an unreported runtime, or an
- * unreported model is rejected; the Server never substitutes another resource.
- */
 export function assertRuntimeModelReported(
     inventory: ComputerInventory | null,
     runtimeId: string,

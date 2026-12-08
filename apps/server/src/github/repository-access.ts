@@ -41,7 +41,6 @@ const repositorySchema = z.object({
     private: z.boolean(),
 });
 
-/** Every repository the user token reaches in the installation; a 404 means none. */
 export async function fetchGithubInstallationRepositories(
     transport: GithubApiTransport | undefined,
     token: string,
@@ -78,13 +77,6 @@ export async function fetchGithubInstallationRepositories(
     return repositories;
 }
 
-/**
- * Re-reads the installation's accessible repositories with the connection's
- * user token, stores them, and re-derives dependent Trigger problems in one
- * transaction. A sign-in GitHub refuses invalidates the cache in the same way,
- * so no delivery keeps routing on access the user may have lost. Notices the
- * caller should wake for come back as `entered`.
- */
 export async function refreshGithubRepositoryAccess(
     dependencies: GithubAccessDependencies,
     installation: { id: string; serverId: string }
@@ -124,10 +116,6 @@ export async function refreshGithubRepositoryAccess(
     return { entered, kind: 'refreshed', repositories };
 }
 
-/**
- * Writes the access cache (or its invalidation, `accessSyncedAt: null`) and
- * re-derives dependent Trigger problems in one transaction.
- */
 async function storeAccess(
     dependencies: GithubAccessDependencies,
     row: { id: string; serverId: string },
@@ -152,10 +140,6 @@ async function storeAccess(
     });
 }
 
-/**
- * The repository picker reads GitHub live (the cache holds ids, not names)
- * and refreshes the cache on the way. `query` filters by name, ignoring case.
- */
 export async function readGithubPickerRepositories(
     dependencies: GithubAccessDependencies,
     installation: { id: string; serverId: string },

@@ -11,17 +11,14 @@ import { readAgentsWithConnection } from '../server-mcp/project-grants.ts';
 import { count, field, type Payload } from './event-projection/payload.ts';
 import { matchesGithubEvents, repositoryInScope } from './trigger-matching.ts';
 
-/** A cache older than this cannot vouch for what the connection's user may see. */
 export const githubAccessCacheMaxAgeMs = 24 * 60 * 60 * 1000;
 
 type Installation = typeof githubInstallationsTable.$inferSelect;
 
-/** Why a delivery reached no Trigger, recorded on its delivery row. */
 export type GithubIgnoredReason =
     | 'installation_suspended'
     | 'no_installation'
     | 'no_repository'
-    /** Recovery failed `maxRecoveryAttempts` sweeps running and dropped it. */
     | 'recovery_abandoned'
     | 'repository_inaccessible'
     | 'unknown_installation'
@@ -31,11 +28,6 @@ export type GithubRoute =
     | { ignored: GithubIgnoredReason; kind: 'ignored' }
     | { installation: Installation; kind: 'routed'; repositoryId: number };
 
-/**
- * Routes a delivery to the one live installation row that holds its GitHub
- * installation, and refuses a repository outside that installation's access
- * cache before any Trigger is considered.
- */
 export async function routeGithubDelivery(
     db: Pick<HausDatabase, 'select'>,
     payload: Payload
@@ -70,19 +62,11 @@ export async function routeGithubDelivery(
     return { installation, kind: 'routed', repositoryId };
 }
 
-/** One Trigger a delivery should fire, before its rate limit is consulted. */
 export interface GithubTriggerMatch {
     ownerAgentId: string;
     triggerId: string;
 }
 
-/**
- * Every armed, undeleted, problem-free `github` Trigger on the installation
- * that this delivery matches, split by whether it may fire. A connection that
- * is not connected, or an access cache older than a day, cannot vouch for the
- * user's access, so every match is `signInRequired`; a match whose owner lost
- * the connection grant is `accessRevoked`.
- */
 export async function matchGithubTriggers(
     db: Pick<HausDatabase, 'select'>,
     input: {

@@ -42,13 +42,6 @@ export interface ConfigureAgentResult {
     rotation: AgentConfigurationRotation | null;
 }
 
-/**
- * Changes an Agent's desired runtime/model on its existing Computer. The
- * Computer assignment is immutable and absent from the input, and the new pair
- * is validated only against that same Computer's last-reported inventory — so
- * an offline Computer's saved config still fails closed on a cross-Computer or
- * unreported reference.
- */
 export async function configureAgent(
     db: HausDatabase,
     member: HausUser | null,
@@ -227,7 +220,6 @@ export async function configureAgent(
     });
 }
 
-/** A new runtime or model is a human fix attempt: it lifts any wake pause. */
 async function liftWakePauseOnExecutionChange(
     tx: HausDatabase,
     current: { desiredModelId: string | null; desiredRuntimeId: string | null },

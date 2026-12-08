@@ -23,7 +23,6 @@ export async function readMessageRelations(
     reply: ChatMessage['reply'];
     taskLinks: ChatMessage['taskLinks'];
 }> {
-    // The caller may hold a transaction connection, so keep these reads sequential.
     const attachments = await readMessageAttachments(db, serverId, [messageId]);
     const images = await readLinkedImageGenerations(db, serverId, [messageId]);
     const reactions = await readChatMessageReactions(db, serverId, [messageId]);

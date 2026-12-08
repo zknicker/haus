@@ -61,7 +61,6 @@ export async function startComputerUpdate(input: {
 }) {
     const computer = await requireComputerAdmin(input);
     requireConnectedComputer(computer, input.connections);
-    // A socket can look attached until the heartbeat timeout; verify it answers now.
     if (!(await input.connections.probe(computer.id))) {
         throw new ComputerSetupDeniedError(unreachableComputerMessage);
     }

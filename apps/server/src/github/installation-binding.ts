@@ -39,7 +39,6 @@ export interface GithubBindInput {
     connectionId: string;
     githubInstallationId: number;
     serverId: string;
-    /** The Haus user binding; must be a Server Owner or Admin. */
     userId: string;
 }
 
@@ -85,10 +84,6 @@ export async function bindGithubInstallation(
     }
 }
 
-/**
- * Unbound installations the signed-in GitHub user owns, offered by "Add
- * existing installation". Each is display-only; binding reruns every check.
- */
 export async function listGithubInstallCandidates(
     dependencies: GithubBindingDependencies,
     input: Omit<GithubBindInput, 'githubInstallationId'>
@@ -149,7 +144,6 @@ async function storeBinding(
         )
         .for('update');
     if (live && (live.serverId !== input.serverId || live.connectionId !== input.connectionId)) {
-        // Never names the other Server.
         throw boundElsewhere();
     }
     const values = {

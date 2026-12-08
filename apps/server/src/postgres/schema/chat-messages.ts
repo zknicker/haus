@@ -46,9 +46,7 @@ export const chatMessagesTable = pgTable(
             .notNull()
             .default(sql`'{}'::text[]`),
         nonce: text('nonce').notNull(),
-        /** Direct parent of an inline reply; null for a top-level message. */
         replyToMessageId: text('reply_to_message_id'),
-        /** Root of the inline chain; top-level messages point at themselves. */
         replyRootMessageId: text('reply_root_message_id'),
         runId: text('run_id'),
         searchVector: tsvector('search_vector').generatedAlwaysAs(
@@ -56,7 +54,6 @@ export const chatMessagesTable = pgTable(
         ),
         sequence: integer('sequence').notNull(),
         serverId: text('server_id').notNull(),
-        /** The Agent session that wrote this; null for every human message. */
         sessionGeneration: integer('session_generation'),
     },
     (table) => [
@@ -98,8 +95,6 @@ export const chatMessagesTable = pgTable(
             'chat_messages_body_kind',
             sql`${table.bodyKind} in ('text', 'agent-created', 'decision', 'decision-reply')`
         ),
-        // Every durable Chat message is human-readable, so every row has a
-        // human or an Agent author. Agent-only deliveries ride the agent inbox.
         check(
             'chat_messages_author_shape',
             sql`(
@@ -131,17 +126,14 @@ export const chatMessagesTable = pgTable(
         ),
         index('chat_messages_search_idx').using('gin', table.searchVector),
         index('chat_messages_mentioned_users_idx').using('gin', table.mentionedUserIds),
-        // Range reads of one human's own Messages in a Chat.
         index('chat_messages_author_user_idx')
             .on(table.serverId, table.chatId, table.authorUserId, table.sequence)
             .where(sql`${table.authorUserId} is not null`),
-        // Reads of one Agent's own Messages by time.
         index('chat_messages_author_agent_idx').on(
             table.serverId,
             table.authorAgentId,
             table.createdAt
         ),
-        // A Chat's inline replies in sequence order.
         index('chat_messages_inline_reply_idx')
             .on(table.serverId, table.chatId, table.sequence)
             .where(sql`${table.replyToMessageId} is not null`),

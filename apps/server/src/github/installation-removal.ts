@@ -13,10 +13,6 @@ import { type GithubTriggerProblemEntered, markGithubTriggersProblem } from './t
 // `installation_removed` with one notice, then the installation becomes a
 // tombstone with no connection. The caller commits, then wakes the owners.
 
-/**
- * Tombstones the selected live installations inside the caller's transaction,
- * which already holds the Server row lock.
- */
 export async function tombstoneGithubInstallations(
     tx: HausDatabase,
     input: {
@@ -65,7 +61,6 @@ export async function tombstoneGithubInstallations(
     return entered;
 }
 
-/** `github.unbindInstallation`: an Owner or Admin removes one installation from Haus. */
 export async function unbindGithubInstallation(
     db: HausDatabase,
     member: HausUser | null,

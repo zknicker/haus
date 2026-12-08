@@ -20,7 +20,6 @@ export function fakeQuery(rows: unknown[]) {
     return query;
 }
 
-/** Records `.set(values)` payloads; `.where().returning()` resolves to `returned`. */
 export function fakeUpdate(updates: unknown[], returned: unknown[] = []) {
     return () => ({
         set: (values: unknown) => {
@@ -61,7 +60,6 @@ export function makeClient(name: string, plan: ClientPlan = {}) {
     return { client, state };
 }
 
-/** One granted (or ungranted) connected connection named Fixture. Invoke selects once. */
 export function grantDb(connectionId: string, grant = true, updates: unknown[] = []): HausDatabase {
     return {
         select: () =>

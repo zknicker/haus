@@ -7,10 +7,6 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { AgentConfigDeniedError } from './agent-config-errors.ts';
 
-/**
- * Authorizes a human Stop/Start of an Agent. Delivery control is an Owner or
- * Admin capability, mirroring Agent configuration.
- */
 export async function assertAgentDeliveryAccess(
     db: HausDatabase,
     member: HausUser | null,
@@ -28,7 +24,6 @@ export async function assertAgentDeliveryAccess(
     await requireAgent(db, input);
 }
 
-/** Authorizes a human session or full reset of an active Agent. */
 export async function assertAgentResetAccess(
     db: HausDatabase,
     member: HausUser | null,
@@ -37,7 +32,6 @@ export async function assertAgentResetAccess(
     await assertAgentDeliveryAccess(db, member, input);
 }
 
-/** Reads one Agent's Server-owned delivery state for any Server member. */
 export async function readAgentDeliveryState(
     db: HausDatabase,
     member: HausUser | null,
@@ -57,10 +51,6 @@ export async function readAgentDeliveryState(
     };
 }
 
-/**
- * Server membership and the Agent's existence, read at once. A membership
- * failure always wins, so a non-member never learns whether the Agent exists.
- */
 export async function requireMemberAgent(
     db: HausDatabase,
     member: HausUser | null,
@@ -77,7 +67,6 @@ export async function requireMemberAgent(
     }
 }
 
-/** Refuses any read or control targeting an id that is not a live Agent here. */
 export async function requireAgent(
     db: HausDatabase,
     input: { agentId: string; serverId: string }

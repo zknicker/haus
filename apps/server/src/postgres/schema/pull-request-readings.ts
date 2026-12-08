@@ -23,7 +23,6 @@ export const pullRequestReadingsTable = pgTable(
         number: integer('number').notNull(),
         observedAt: timestamp('observed_at', { withTimezone: true }).notNull(),
         refreshRequestedAt: timestamp('refresh_requested_at', { withTimezone: true }),
-        /** `owner/name`, lower-cased, as `parseGithubPullRequestUrl` reads it. */
         repository: text('repository').notNull(),
         review: text('review').notNull().default('unknown').$type<PullRequestReading['review']>(),
         serverId: text('server_id').notNull(),

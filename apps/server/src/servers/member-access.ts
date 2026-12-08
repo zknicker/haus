@@ -18,7 +18,6 @@ export class ServerConfirmationError extends Error {
     }
 }
 
-/** A refusal from the shared Owner/Admin/Member rule, in product language. */
 export class ServerMemberAuthorityError extends Error {
     readonly reason: ServerMemberAuthorityRefusal;
 
@@ -54,7 +53,6 @@ export interface CurrentMembership {
     userId: string;
 }
 
-/** One human's current standing, or nothing when they hold none. */
 export async function findCurrentMembership(
     db: MembershipReader,
     serverId: string,
@@ -86,10 +84,6 @@ export async function findCurrentMembership(
     return membership ?? null;
 }
 
-/**
- * Whether this human is the Server's only remaining Owner. Read under the
- * Server lock, so the answer cannot change before the caller commits.
- */
 export async function isLastOwner(
     db: MembershipReader,
     serverId: string,

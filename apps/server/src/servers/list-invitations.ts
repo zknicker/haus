@@ -9,7 +9,6 @@ import {
     toServerInvitation,
 } from './invitation-access.ts';
 
-/** Invitations an Owner or Admin may see. Tokens and hashes are never read. */
 export async function listServerInvitations(
     db: HausDatabase,
     member: HausUser | null,

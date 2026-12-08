@@ -20,10 +20,6 @@ export const messageClaimsTable = pgTable(
     {
         /** Claims are Agent work (ADR 0037): only an Agent ever holds one. */
         assigneeAgentId: text('assignee_agent_id'),
-        /**
-         * The Chat the claim's message lives in: it owns the claim number, the
-         * assignee pool, and access.
-         */
         chatId: text('chat_id').notNull(),
         claimedAt: timestamp('claimed_at', { withTimezone: true }),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -37,12 +33,6 @@ export const messageClaimsTable = pgTable(
             .notNull()
             .default('todo')
             .$type<'todo' | 'in_progress' | 'in_review' | 'done' | 'closed'>(),
-        /**
-         * When this claim stopped being a background claim for a reason its
-         * current row cannot show: the Agent asked for review, or its claiming
-         * run settled with the work unfinished. Tier is otherwise derived, so
-         * this one stamp is all that has to survive.
-         */
         trackedAt: timestamp('tracked_at', { withTimezone: true }),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
         version: integer('version').notNull().default(1),
@@ -102,9 +92,6 @@ export const messageClaimsTable = pgTable(
             sql`${table.claimedAt} is null or ${table.assigneeAgentId} is not null`
         ),
         index('message_claims_chat_status_idx').on(table.serverId, table.chatId, table.status),
-        // Every Agent turn settles by asking for that Agent's open claims. The
-        // predicate is the settle query's, so the index stays proportional to
-        // live claims rather than to claim history.
         index('message_claims_open_claim_idx')
             .on(table.serverId, table.assigneeAgentId)
             .where(sql`${table.origin} = 'claimed' and ${table.trackedAt} is null`),

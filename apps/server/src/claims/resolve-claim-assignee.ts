@@ -11,7 +11,6 @@ export class InvalidClaimAssigneeError extends Error {
 
 export interface ResolvedClaimAssignee {
     agentId: null | string;
-    /** The assignee's handle, for the assignment receipt. */
     handle: null | string;
 }
 

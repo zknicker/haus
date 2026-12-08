@@ -5,7 +5,6 @@ import { chatsTable } from '../postgres/schema.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { visibleChats } from './chat-visibility.ts';
 
-/** Channel autocomplete options for `#` mentions, scoped to what the member can see. */
 export async function listChannelMentionOptions(
     db: HausDatabase,
     member: HausUser | null,

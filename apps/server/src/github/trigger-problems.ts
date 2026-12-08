@@ -7,12 +7,10 @@ import { enqueueTriggerProblemNotice } from './problem-notice.ts';
 export interface GithubTriggerProblemMark {
     now: Date;
     problem: GithubTriggerProblem;
-    /** Every armed, undeleted `github` Trigger on an installation, or the named Triggers. */
     scope: { installationRowId: string } | { triggerIds: readonly string[] };
     serverId: string;
 }
 
-/** One Trigger that entered the problem, for the caller's after-commit notice dispatch. */
 export interface GithubTriggerProblemEntered {
     ownerAgentId: string;
     problem: GithubTriggerProblem;
@@ -98,7 +96,6 @@ export async function markGithubTriggersProblem(
     };
 }
 
-/** Clears the named Triggers' problems once the cause is gone. Clearing notifies nobody. */
 export async function clearGithubTriggersProblem(
     tx: HausDatabase,
     input: { now: Date; serverId: string; triggerIds: readonly string[] }
@@ -122,7 +119,6 @@ export async function clearGithubTriggersProblem(
     return ids;
 }
 
-/** One agent wake per owner with new notices, for `postCommitWork.wakeAgents`. */
 export function problemWakes(
     serverId: string,
     entered: readonly GithubTriggerProblemEntered[]

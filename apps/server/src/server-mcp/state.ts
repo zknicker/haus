@@ -38,7 +38,6 @@ export async function listMcpConnections(
         })
         .from(projectMcpConnectionGrantsTable)
         .where(eq(projectMcpConnectionGrantsTable.serverId, serverId));
-    // A pure read: icons resolve at write time and by startup repair, never here.
     return rows.map((row) =>
         shapeMcpConnection(
             row,
@@ -49,12 +48,10 @@ export async function listMcpConnections(
 
 type McpGrantChange = McpGrant & { enabled: boolean; serverId: string };
 
-/** Who may change a grant: a human Owner or Admin, or an Agent the Server made a connection admin. */
 export type McpGrantAuthority =
     | { kind: 'agent'; agentId: string }
     | { kind: 'member'; member: HausUser | null };
 
-/** The human path (`project.setConnection`): only a Server Owner or Admin. */
 export async function setProjectConnection(
     db: HausDatabase,
     member: HausUser | null,
@@ -64,17 +61,12 @@ export async function setProjectConnection(
     return { connectionId: input.connectionId, projectId: input.projectId };
 }
 
-/**
- * The one grant write both paths share; they differ only in who is authorized. Returns whether
- * the grant changed, so a repeated grant or revoke reads as a no-op.
- */
 export async function writeProjectConnection(
     db: HausDatabase,
     authority: McpGrantAuthority,
     input: McpGrantChange
 ): Promise<{ changed: boolean }> {
-    // Behind the Server lock, like a GitHub delivery's firing transaction, so a
-    // revoked grant never loses the race with a Trigger fire.
+    // WARNING: This write must hold the Server lock, or a revoked grant can lose the race with a Trigger fire.
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         await authorizeGrantChange(tx, authority, input.serverId);
@@ -140,7 +132,6 @@ export async function writeProjectConnection(
     });
 }
 
-/** Runs behind the Server lock, so a just-revoked role or flag is already visible. */
 async function authorizeGrantChange(
     tx: Pick<HausDatabase, 'select'>,
     authority: McpGrantAuthority,
@@ -160,7 +151,6 @@ async function authorizeGrantChange(
     }
 }
 
-/** Whether this active Agent of the Server holds the human-set connection admin flag. */
 export async function isConnectionAdmin(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
@@ -202,7 +192,6 @@ export function shapeMcpConnection(
     };
 }
 
-/** Same degrade-the-row rule as the icon: never fail the whole list. */
 function storedSummary(value: null | string): null | string {
     if (value === null) {
         return null;

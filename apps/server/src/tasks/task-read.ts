@@ -54,7 +54,6 @@ export async function readTask(
     return task;
 }
 
-/** Locks one Task row for a write; every mutation checks `expectedVersion` against it. */
 export async function lockTask(tx: TaskReader, serverId: string, taskId: string) {
     const [task] = await tx
         .select()
@@ -70,7 +69,6 @@ export async function lockTask(tx: TaskReader, serverId: string, taskId: string)
 
 export type LockedTask = Awaited<ReturnType<typeof lockTask>>;
 
-/** Clears each DM origin `viewer` cannot read; a Channel origin shows to everyone. */
 async function withVisibleOrigins(
     db: TaskReader,
     viewer: TaskActor,

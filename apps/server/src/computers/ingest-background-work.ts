@@ -13,12 +13,6 @@ import { agentUpdatedTopic } from '../realtime/topics.ts';
 import { recordAgentBackgroundWork } from '../server-agents/record-agent-background-work.ts';
 import type { ComputerConnections } from './connections.ts';
 
-/**
- * A Computer's work outside any run: a turn it cannot start itself (a sub-agent wake, whose
- * admission is answered on the same socket), a wake a non-wake run made moot, or the
- * background sub-agents its Agents run between turns. Returns whether `frame` was
- * one.
- */
 export async function ingestBackgroundWorkFrame(
     db: HausDatabase,
     delivery: AgentDelivery,

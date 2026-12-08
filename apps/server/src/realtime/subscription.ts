@@ -15,15 +15,7 @@ export interface RealtimeAccess {
 }
 
 export interface RealtimeSubscriptionOptions<Event extends { serverId: string }> {
-    /**
-     * The stream's role authority beyond membership. A role that fails it is
-     * refused with `role_required`, at start and on every delivery.
-     */
     authorize?: { allows(role: ServerRole): boolean; message: string };
-    /**
-     * Per-event visibility beyond Server and audience (Chat access). False skips
-     * the event without ending the stream.
-     */
     deliver?: (access: RealtimeAccess, event: Event) => Promise<boolean>;
     topic: RealtimeTopic<Event>;
 }
@@ -61,7 +53,6 @@ export function realtimeSubscription<Event extends { serverId: string }>(
         );
 }
 
-/** Membership first (`membership_lost`), then the stream's role (`role_required`). */
 async function requireStreamAccess(
     ctx: { hausDb: HausDatabase; member: HausUser | null },
     serverId: string,

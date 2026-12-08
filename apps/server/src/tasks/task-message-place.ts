@@ -5,12 +5,6 @@ import { chatsTable } from '../postgres/schema.ts';
 
 const originChannelsTable = alias(chatsTable, 'origin_channel');
 
-/**
- * What a read of messages joined to their Chat selects to name each one's
- * place: the Chat, and through `originChannelJoin` the Channel a Task's Chat
- * started in. Selecting it in the read a list already makes is what keeps a
- * Task message's place from costing a read per row.
- */
 export const messagePlaceColumns = {
     chatId: chatsTable.id,
     chatKind: chatsTable.kind,

@@ -22,10 +22,6 @@ interface AppendActivityInput {
     toolRef?: string;
 }
 
-/**
- * Appends one row while the caller owns the Server lock. The active-run guard
- * makes stale Computer frames and post-settlement retries no-ops.
- */
 export async function appendAgentActivity(
     tx: HausDatabase,
     input: AppendActivityInput

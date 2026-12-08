@@ -1,7 +1,6 @@
 import { parseHausRichReferences, parseTaskReferenceTarget } from '@haus/api';
 import { isProtectedRange, readCodeRanges } from '../chats/bare-reference-tokens.ts';
 
-/** One possible Task reference in written text, before the Server resolves it. */
 export interface TaskReferenceCandidate {
     start: number;
     taskId: string;

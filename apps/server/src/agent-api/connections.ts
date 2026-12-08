@@ -17,7 +17,6 @@ import {
 import { ConnectionAdminRequiredError } from '../server-mcp/grant-errors.ts';
 import { isConnectionAdmin, writeProjectConnection } from '../server-mcp/state.ts';
 
-/** A name matched nothing, or more than one record, on the runner's Server. */
 export class ConnectionTargetError extends Error {
     constructor(
         readonly code: 'AMBIGUOUS_TARGET' | 'CONNECTION_NOT_FOUND' | 'PROJECT_NOT_FOUND',
@@ -28,10 +27,6 @@ export class ConnectionTargetError extends Error {
     }
 }
 
-/**
- * `haus connection list`: every connection on the runner's Server with the Projects that have
- * it. Only a connection admin may read it; it carries no URL, header names, or secrets.
- */
 export async function listAgentConnections(
     db: HausDatabase,
     runner: ResolvedRunner
@@ -72,16 +67,11 @@ export async function listAgentConnections(
     };
 }
 
-/**
- * `haus connection grant` / `revoke`: one Project, one connection, through the same grant write
- * the human path uses. The authorization step (connection admin) runs inside that write.
- */
 export async function changeAgentConnectionGrant(
     db: HausDatabase,
     runner: ResolvedRunner,
     input: AgentConnectionGrantInput & { enabled: boolean }
 ): Promise<AgentConnectionGrantReceipt> {
-    // Refuse a non-admin before resolving names, so the refusal never reveals what exists.
     if (!(await isConnectionAdmin(db, runner.serverId, runner.agentId))) {
         throw new ConnectionAdminRequiredError();
     }
@@ -115,7 +105,6 @@ const projectKeyJoin = and(
     eq(taskKeysTable.id, projectsTable.taskKeyId)
 );
 
-/** A Project of this Server by id, key, or exact name, with or without its leading `#`. */
 async function resolveProject(
     db: HausDatabase,
     serverId: string,
@@ -137,7 +126,6 @@ async function resolveProject(
             )
         )
         .limit(5);
-    // An id or key is unique on the Server, so it wins over a name collision.
     const exact = matches.find(
         (project) =>
             project.id === reference || project.key.toLowerCase() === reference.toLowerCase()
@@ -145,7 +133,6 @@ async function resolveProject(
     return pickOne(exact ? [exact] : matches, reference, 'Project', 'PROJECT_NOT_FOUND');
 }
 
-/** A connection of this Server by id or exact (case-insensitive) name. */
 async function resolveConnection(
     db: HausDatabase,
     serverId: string,

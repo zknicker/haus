@@ -40,12 +40,6 @@ export async function resolveImageGenerationLinks(
     return applyImageGenerationLinks(input.content, visible);
 }
 
-/**
- * Keeps links whose generation id is in `allowed` and rewrites every other
- * `image-generation://` link to its label, repeating until none is left: a
- * rewrite can join text into new link syntax. Replay passes the links a
- * Message recorded, so a retry reproduces the stored content exactly.
- */
 export function applyImageGenerationLinks(
     content: string,
     allowed: ReadonlySet<string>
@@ -73,7 +67,6 @@ export function applyImageGenerationLinks(
     };
 }
 
-/** Inserts one Message's links; the caller already holds the Server lock. */
 export async function recordImageGenerationLinks(
     db: HausDatabase,
     input: { chatId: string; links: ImageGenerationLink[]; messageId: string; serverId: string }
@@ -92,7 +85,6 @@ export async function recordImageGenerationLinks(
     );
 }
 
-/** The content a replayed send must match: authorization the original send recorded. */
 export async function replayImageGenerationLinks(
     db: Pick<HausDatabase, 'select'>,
     input: { content: string; messageId: string; serverId: string }

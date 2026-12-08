@@ -23,12 +23,6 @@ import { generateCreationAvatar, sendAgentRouteFailure } from './agent-route-fai
 import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
 import { describeInvalidAgentProfileWrite } from './description-invalid.ts';
 
-/**
- * The Agent-scoped Agent routes. Any active managed Agent of the Server may
- * call them: the runner credential is the authority, exactly as it is for
- * messages and Claims. Cove's identity stays product-owned,
- * so update and avatar refuse it.
- */
 export function registerAgentAgentRoutes(
     app: FastifyInstance,
     dependencies: {
@@ -55,12 +49,7 @@ export function registerAgentAgentRoutes(
             );
         }
         try {
-            // Reject stale context or invalid channels before spending a generation.
             const precheck = await precheckAgentCreation(dependencies.db, runner, parsed.data);
-            // Generation is a long provider round trip, so it finishes before
-            // the transaction opens and never holds the Server row lock — and a
-            // replay skips it, because the Agent it would illustrate is already
-            // wearing the avatar the first request generated.
             const avatar = precheck.replayed
                 ? { bytes: null, outcome: { status: 'none' as const } }
                 : await generateCreationAvatar(
@@ -80,7 +69,6 @@ export function registerAgentAgentRoutes(
             }
             const configure = created.configure;
             if (configure) {
-                // Seed and configure first, so the greeting's turn finds its skills and Computer.
                 void dependencies.postCommitWork.run(
                     'agent.configure-after-agent-create',
                     async () => {
@@ -142,8 +130,6 @@ export function registerAgentAgentRoutes(
             return sendAgentApiError(reply, 400, 'INVALID_ARG', 'The avatar request was invalid.');
         }
         try {
-            // Resolve first: generation is a long, rate-limited provider call,
-            // and an unknown or protected target should not consume one.
             await resolveEditableAgent(dependencies.db, runner.serverId, parsed.data.agent);
             const image = await dependencies.avatarImageService.generate({
                 agentId: runner.agentId,

@@ -8,12 +8,6 @@ import { requireChatAccess } from './chat-access.ts';
 import { projectChatMessages } from './project-messages.ts';
 import { selectMessageRows } from './select-message-page.ts';
 
-/**
- * `chat.message`: one message entity, projected exactly as `chat.messages`
- * projects it, with the previews of the Tasks started from it. Same
- * authorization as `chat.messages`; null when the id no longer resolves in
- * `chatId`.
- */
 export async function readChatMessage(
     db: HausDatabase,
     member: HausUser | null,

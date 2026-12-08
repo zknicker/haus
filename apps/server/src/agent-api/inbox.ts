@@ -38,13 +38,9 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
             taskFollowReactivated?: boolean;
         }> = [];
         const automations: AgentAutomationEvent[] = [];
-        // Each resolver issues several queries. Bun's transaction client must not run those
-        // compound query sequences concurrently or it can wait on itself indefinitely.
+        // WARNING: Bun's transaction client can wait on itself forever when compound query sequences run concurrently; keep this loop sequential.
         for (const row of selected) {
             const target = await targetForChat(tx, runner.serverId, chatOf(row));
-            // A fire or a claim assignment writes no Chat message, so its
-            // pending row is keyed by its own identity and carries its own
-            // envelope body.
             if (!row.dedupeKey.startsWith('msg_')) {
                 automations.push({
                     content: row.content,
@@ -104,7 +100,6 @@ export async function attestAgentEvents(
         }
         const requested = new Map(identities.map((identity) => [identity.id, identity]));
         const messages: Awaited<ReturnType<typeof resolveAgentMessage>>[] = [];
-        // History and hold results are model-visible even when mute prevented a pending row.
         for (const identity of requested.values()) {
             const message = await resolveAgentMessage(tx, runner, identity.id);
             if (identity.chatId !== message.chat_id || identity.sequence !== message.sequence) {
@@ -125,13 +120,6 @@ export async function attestAgentEvents(
     });
 }
 
-/**
- * A freshness hold put these messages in front of the model, so their queued
- * rows are served to the active run as a pull receipt serves them and are not
- * delivered again (Raft marks a hold's shown messages delivered). The messages
- * a hold omitted are not passed here and stay queued. Off an active run,
- * nothing is attached.
- */
 export async function serveHeldMessages(
     tx: HausDatabase,
     runner: ResolvedRunner,
@@ -147,11 +135,6 @@ export async function serveHeldMessages(
     await serveReceiptRows(tx, runner, messageIds);
 }
 
-/**
- * Serves the rows of exactly these messages, looked up by identity so a
- * backlog of any depth cannot hide one: queued rows attach to the run, and
- * the run's own rows are marked served.
- */
 async function serveReceiptRows(tx: HausDatabase, runner: ResolvedRunner, messageIds: string[]) {
     const itemIds = (
         await listInboxItemsByDedupeKeys(tx, {
@@ -164,12 +147,6 @@ async function serveReceiptRows(tx: HausDatabase, runner: ResolvedRunner, messag
     await markInboxItemsServed(tx, { agentId: runner.agentId, itemIds, runId: runner.runId });
 }
 
-/**
- * `haus inbox check`: the busy notice's own rows and facts, read without
- * advancing anything. Each row carries the work facts the notice tags a target
- * with, derived from the same envelopes, so the CLI and the notice print one
- * row shape (`apps/computer/src/inbox-target-row.ts`).
- */
 export async function inspectAgentInbox(db: HausDatabase, runner: ResolvedRunner) {
     const pending = (await listQueuedItems(db, runner.agentId, 1000)).filter(
         (row) => !isNoticelessInboxSource(row.source)
@@ -188,8 +165,6 @@ export async function inspectAgentInbox(db: HausDatabase, runner: ResolvedRunner
         return [
             {
                 chatId,
-                // Where `message read --after` starts to show the pending messages;
-                // null when only fires or assignments wait.
                 firstSequence: firstMessageSequence(group),
                 firstShortId: shortId(first.id),
                 latestSender: latest.senderHandle,
@@ -209,11 +184,6 @@ function firstMessageSequence(group: Array<{ message?: unknown; sequence: number
     return sequences.length > 0 ? Math.min(...sequences) : null;
 }
 
-/**
- * The handle a bodiless delivery speaks under. Only rows with no Chat message
- * reach this: automation fires, and the claim assignment handoff, which is
- * Server-authored and so speaks as Haus.
- */
 function typedSenderHandle(source: string): AgentAutomationEvent['senderHandle'] {
     if (source === 'trigger') {
         return 'trigger';
@@ -221,13 +191,6 @@ function typedSenderHandle(source: string): AgentAutomationEvent['senderHandle']
     return source === 'reminder' ? 'reminder' : 'haus';
 }
 
-/**
- * The short id `haus inbox check` prints in a target's `first msg=`/`latest
- * msg=` slot, by the rule the notice's `shortInboxId` applies to the same item.
- * A Trigger or Reminder fire has no Chat message behind
- * it, so they print `-`; a claim assignment prints the claim message it hands
- * over, which is the id the Agent can actually address.
- */
 function shortId(id: string) {
     if (/^(?:car|rmf|trf)_/u.test(id)) {
         return '-';

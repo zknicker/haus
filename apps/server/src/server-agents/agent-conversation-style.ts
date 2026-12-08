@@ -16,10 +16,6 @@ interface AgentRef {
     serverId: string;
 }
 
-/**
- * The Agent's private conversation style and signature emoji, for the humans who may change
- * them. Both stay off the member-wide Agent record, so they have their own Owner/Admin read.
- */
 export async function readAgentConversationStyle(
     db: HausDatabase,
     member: HausUser | null,
@@ -33,7 +29,6 @@ export async function readAgentConversationStyle(
     return { conversationStyle: agent.conversationStyle, signatureEmoji: agent.signatureEmoji };
 }
 
-/** Owner/Admin write of any Agent's conversation style and signature emoji. */
 export async function updateAgentConversationStyle(
     db: HausDatabase,
     member: HausUser | null,
@@ -43,10 +38,6 @@ export async function updateAgentConversationStyle(
     return await writeAgentConversationStyle(db, input, input);
 }
 
-/**
- * Applies a conversation style change to one Agent. Absent fields stay; null or a blank style
- * clears.
- */
 export async function writeAgentConversationStyle(
     db: HausDatabase,
     agent: AgentRef,

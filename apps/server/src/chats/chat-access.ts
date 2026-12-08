@@ -85,7 +85,6 @@ export async function requireChatWriteAccess(
     return chat;
 }
 
-/** Agent routes authorize visibility separately, then share this lifecycle gate. */
 export async function requireChatWritable(
     db: ChatReader,
     input: { chatId: string; serverId: string }

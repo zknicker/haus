@@ -17,7 +17,6 @@ const SESSION_CODES = new Set<string>([
     SdkErrorCode.SendFailed,
 ]);
 
-/** Request failures keep sibling calls alive; broken transports and credentials retire the client. */
 export function classifyMcpClientFailure(cause: unknown): McpClientFailureScope {
     if (cause instanceof McpUpstreamError) {
         return classifyUpstreamFailure(cause);

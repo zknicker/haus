@@ -8,13 +8,6 @@ import {
 
 type CalendarRepeat = Exclude<ReminderRepeat, { kind: 'every' }>;
 
-/**
- * The zone and first fire a new reminder stores. A calendar repeat (`daily@`,
- * `weekly:`) is a wall-clock agreement, so it names its zone and its first fire
- * is a slot of that cadence: derived from now when omitted, refused when
- * supplied off-slot. One-shots and `every:` intervals keep their explicit
- * instant and store the Agent's home zone when none is given.
- */
 export function resolveScheduleTiming(
     input: { fireAt?: Date; timezone?: string },
     repeat: ReminderRepeat | null,
@@ -50,12 +43,6 @@ export function resolveScheduleTiming(
     };
 }
 
-/**
- * An update keeps a calendar reminder on its cadence: a new fire time must be a
- * slot of the cadence the reminder will have, and a new calendar repeat with no
- * fire time moves the next fire to that cadence's next slot from now. Snooze is
- * the one deliberate off-slot fire and never comes through here.
- */
 export function alignUpdateToCadence<Values extends { fireAt?: Date; repeat?: string | null }>(
     values: Values,
     reminder: { repeat: string | null; timezone: string },
@@ -96,7 +83,6 @@ function requireCadenceSlot(repeat: CalendarRepeat, fireAt: Date, timezone: stri
     }
 }
 
-/** An Agent-supplied zone must be a canonical IANA name; offsets carry no DST rule. */
 function explicitTimezone(timezone: string): string {
     const canonical = canonicalIanaTimezone(timezone);
     if (canonical === null) {

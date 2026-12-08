@@ -41,11 +41,9 @@ const projectors = {
 } satisfies Record<GithubTriggerEventName, (payload: Payload) => object>;
 
 export function projectGithubDelivery(input: {
-    /** The bound installation's account login; webhook bodies carry only its id. */
     installationAccount: string;
     event: GithubTriggerEventName;
     payload: Payload;
-    /** Marks a sample projection sent by `trigger.test`. */
     test?: boolean;
 }): GithubProjection {
     const { payload } = input;

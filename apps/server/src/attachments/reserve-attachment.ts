@@ -66,8 +66,6 @@ export async function reserveAttachment(
         !existing ||
         existing.chatId !== input.chatId ||
         existing.filename !== input.filename ||
-        // Finalize stores the type the bytes resolve to, so a ready row may no
-        // longer carry the declared type the retried reservation repeats.
         (existing.mediaType !== input.mediaType && !isFinalizedState(existing.state))
     ) {
         throw new AttachmentNonceConflictError();

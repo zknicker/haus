@@ -9,16 +9,6 @@ interface AgentChat {
     serverId: string;
 }
 
-/**
- * An Agent's durable read position in one Chat (`agent_chat_reads`): what
- * `haus inbox check` counts unread against and where `message read --unread`
- * starts. Every write here is monotonic. A missing row reads as 0.
- *
- * Per-Chat sequences are allocated by `update chats ... + 1` inside the
- * sending transaction, so the Chat row lock serializes them through commit:
- * no reader can see sequence N+1 before N. Raft's 3s settle window exists for
- * a store without that guarantee, so Haus advances without one.
- */
 export async function readAgentChatRead(db: ReadWriter, input: AgentChat): Promise<number> {
     const rows = (await db.execute(sql`
         select sequence from agent_chat_reads
@@ -29,12 +19,6 @@ export async function readAgentChatRead(db: ReadWriter, input: AgentChat): Promi
     return rows[0]?.sequence ?? 0;
 }
 
-/**
- * Starts (or restarts) the read position when the Agent becomes a member: a
- * channel join, a DM, a Task follow. History from before the membership is
- * not unread. A membership caused by a message — a reply or @mention that
- * follows the Agent into a Task — leaves that message unread.
- */
 export async function openAgentChatRead(
     db: ReadWriter,
     input: AgentChat & { causeMessageId?: string | null }
@@ -57,7 +41,6 @@ export async function openAgentChatRead(
     `);
 }
 
-/** Moves the read position through `through`: an `--unread` read. */
 export async function advanceAgentChatRead(db: ReadWriter, input: AgentChat & { through: number }) {
     await db.execute(sql`
         insert into agent_chat_reads (server_id, agent_id, chat_id, sequence)
@@ -67,11 +50,6 @@ export async function advanceAgentChatRead(db: ReadWriter, input: AgentChat & { 
     `);
 }
 
-/**
- * A plain history page `[from, through]` moves the read position only when it
- * continues it: no message sits between the position and `from`. Browsing
- * with `--after` above older unread leaves the position where it is.
- */
 export async function advanceAgentChatReadContiguous(
     db: ReadWriter,
     input: AgentChat & { from: number; through: number }
@@ -96,14 +74,6 @@ export async function advanceAgentChatReadContiguous(
     `);
 }
 
-/**
- * Delivery-seen, and the Agent's own send or claim create (Raft's
- * `markAgentOwnSendRead`): after exact visibility records bodies the model was shown,
- * each Chat's read position moves to the highest S such that every message in
- * (position, S] written by someone else is exactly visible to this Agent in
- * its current session. Earlier sessions advanced the position when they
- * recorded their own visibility.
- */
 export async function advanceAgentChatReadsSeen(
     db: ReadWriter,
     input: { agentId: string; chatIds: string[]; serverId: string }

@@ -24,28 +24,18 @@ import { SecretsReplyOffice } from './secrets-reply-office.ts';
 interface AttachedComputer {
     disconnect?(reason: string): void;
     diskStatus?: ComputerDiskStatus | null;
-    /** Whether the transport can still carry a frame; absent means always (in-process transports). */
     isOpen?(): boolean;
     ordinary: boolean;
-    /** Confirms the transport answers now; absent means always (in-process transports). */
     probe?(): Promise<boolean>;
     send(frame: unknown): void;
     serverId: string;
     updatePhase: ComputerUpdatePhase;
 }
 
-/**
- * The live registry of Computer attachment sockets — the Server→Computer side of
- * the typed protocol. It is pure transport: durable run, stop, and pending state
- * live in PostgreSQL and are owned by {@link AgentDelivery}. The socket layer
- * registers each accepted attachment; delivery resolves the target Computer and
- * hands a typed frame here to send.
- */
 export class ComputerConnections implements DeliveryTransport {
     readonly hostSkillFiles: HostSkillFileReplies;
     readonly inventoryRefresh: InventoryRefreshReplies;
     readonly repoFolders: RepoFolderReplies;
-    /** Every `server-runtime-settings` send, ordered per Server. */
     readonly runtimeSettings = new RuntimeSettingsSends(this);
     readonly secrets: SecretsReplyOffice;
     private readonly attached = new Map<string, AttachedComputer>();
@@ -76,7 +66,6 @@ export class ComputerConnections implements DeliveryTransport {
         this.secrets.disconnect(computerId);
     }
 
-    /** Drops one revoked Computer attachment without disturbing the Server's other Computers. */
     disconnectComputer(computerId: string): boolean {
         const computer = this.attached.get(computerId);
         if (!computer) {
@@ -85,9 +74,7 @@ export class ComputerConnections implements DeliveryTransport {
         this.unregister(computerId);
         try {
             computer.disconnect?.('Computer removed');
-        } catch {
-            // The credential is already revoked; disconnect is best-effort.
-        }
+        } catch {}
         return true;
     }
 
@@ -116,15 +103,10 @@ export class ComputerConnections implements DeliveryTransport {
         );
     }
 
-    /** A registered attachment whose socket can no longer send is not attached. */
     hasAttachment(computerId: string): boolean {
         return this.live(computerId) !== null;
     }
 
-    /**
-     * Verifies the attachment answers right now. An unanswered probe reaps the
-     * socket, so presence afterwards reads offline.
-     */
     async probe(computerId: string): Promise<boolean> {
         const computer = this.live(computerId);
         if (!computer) {
@@ -133,7 +115,6 @@ export class ComputerConnections implements DeliveryTransport {
         return (await computer.probe?.()) ?? true;
     }
 
-    /** Sends cleanup to every online Computer for a Server, then disconnects it without waiting. */
     cleanupServer(serverId: string): number {
         let sent = 0;
         for (const [computerId, computer] of this.attached) {
@@ -144,19 +125,14 @@ export class ComputerConnections implements DeliveryTransport {
             try {
                 computer.send({ type: 'server-delete' });
                 sent += 1;
-            } catch {
-                // Closing sockets and offline Computers never delay Server deletion.
-            }
+            } catch {}
             try {
                 computer.disconnect?.('Server deleted');
-            } catch {
-                // The credential is already revoked; disconnect is best-effort.
-            }
+            } catch {}
         }
         return sent;
     }
 
-    /** Sends a typed frame to every online Computer of the Server; returns how many took it. */
     sendToServer(serverId: string, frame: AgentCommand): number {
         let sent = 0;
         for (const [computerId, computer] of this.attached) {
@@ -167,7 +143,6 @@ export class ComputerConnections implements DeliveryTransport {
         return sent;
     }
 
-    /** Sends a typed frame to the Computer, reporting whether it was online. */
     send(computerId: string, frame: AgentCommand): boolean {
         const computer = this.live(computerId);
         if (!(computer?.ordinary && (frame.type === 'stop' || this.isOnline(computerId)))) {

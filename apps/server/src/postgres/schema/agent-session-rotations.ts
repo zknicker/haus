@@ -10,12 +10,6 @@ import {
 } from 'drizzle-orm/pg-core';
 import { agentsTable } from './agents.ts';
 
-/**
- * One durable record per Agent session rotation. A reset writes no Chat
- * message: Agent messages carry the generation that wrote them, and this row
- * records when the session started and why. `previousStartedAt` is the moment
- * the retired generation began, so a reader can name how long it lasted.
- */
 export const agentSessionRotationsTable = pgTable(
     'agent_session_rotations',
     {

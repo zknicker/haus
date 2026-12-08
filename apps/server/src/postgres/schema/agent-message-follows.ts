@@ -13,11 +13,6 @@ import { agentsTable } from './agents.ts';
 import { chatMessagesTable } from './chat-messages.ts';
 import { chatsTable } from './chats.ts';
 
-/**
- * One Agent's durable participation in an inline reply chain. A false row is
- * an explicit unfollow and therefore remains evidence that the chain has had
- * an Agent participant; an absent row means the Agent never joined it.
- */
 export const agentMessageFollowsTable = pgTable(
     'agent_message_follows',
     {

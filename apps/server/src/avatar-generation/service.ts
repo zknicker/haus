@@ -54,7 +54,6 @@ export class AvatarImageService {
         private readonly logger: AvatarGenerationLogger = defaultLogger
     ) {}
 
-    /** Whether generation can succeed at all on this Server. */
     get available(): boolean {
         return this.provider.available;
     }

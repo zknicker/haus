@@ -1,5 +1,3 @@
-// The attentions with no Chat (sub-agent wake, Drive conflict, process exit, Issue items) are a first-party
-// contract; `@haus/api` owns the list.
 import { chatlessInboxSources } from '@haus/api';
 
 /**
@@ -33,11 +31,6 @@ export function isConcreteInboxSource(source: string): boolean {
     return (concreteInboxSources as readonly string[]).includes(source);
 }
 
-/**
- * Typed attentions that exist nowhere but their inbox row. They carry no Chat
- * message, so a message pull can never return their bodies and the message
- * lanes exclude them by source.
- */
 export const bodilessInboxSources = [
     'greeting',
     'pull_request',
@@ -47,20 +40,12 @@ export const bodilessInboxSources = [
     ...chatlessInboxSources,
 ] as const;
 
-/**
- * Attentions no notice row, unread digest, or `haus inbox check` lists: the
- * chatless attentions, which lead their own runs and have no Chat to list them
- * under, and a new Agent's greeting, which rides a run rather than being read
- * (greeting.ts). Only Issue items reach a busy Agent at all, as a bare
- * count beside those rows (`planBusyNotice`).
- */
 export const noticelessInboxSources = ['greeting', ...chatlessInboxSources] as const;
 
 export function isNoticelessInboxSource(source: string): boolean {
     return (noticelessInboxSources as readonly string[]).includes(source);
 }
 
-/** The Chat of a row its lane already proved Chat-backed; a chatless row there is a bug. */
 export function chatOf(row: { chatId: string | null; dedupeKey: string }): string {
     if (row.chatId === null) {
         throw new Error(`Inbox item ${row.dedupeKey} has no Chat.`);

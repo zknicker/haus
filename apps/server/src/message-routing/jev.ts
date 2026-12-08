@@ -36,20 +36,13 @@ export type RoutingDecision =
           probability?: number;
           choice?: string;
       };
-/**
- * Why a judgment kept ordinary delivery. `kept` is a confident answer that does
- * not narrow (the channel, a human, unclear, or other Agents too); `uncertain`
- * is any answer below the confidence threshold.
- */
 export type RoutingKeepReason = 'kept' | 'uncertain' | 'failure' | 'timeout' | 'invalid';
 export interface MessageRouter {
     judge(state: RoutingState): Promise<RoutingDecision>;
-    /** Whether a message that @mentions Agents is for those Agents alone. */
     judgeMentionScope(state: RoutingState): Promise<MentionScopeDecision>;
 }
 export const routingModel = 'jev-1.13.0';
 export const routingPromptVersion = 'v2';
-/** Minimum Choice confidence to act on a judgment. The selected option's probability is recorded, not gated. */
 export const routingThreshold = 0.8;
 const probability = z.number().finite().min(0).max(1);
 const answerSchema = z.object({

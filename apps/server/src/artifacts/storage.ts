@@ -5,11 +5,8 @@ import { attachmentDisposition } from '../utils/content-disposition.ts';
 
 export interface ArtifactStorage {
     delete(key: string): Promise<void>;
-    /** With `saveAs`, the link downloads as that filename instead of rendering inline. */
     downloadUrl(key: string, saveAs?: string): string;
-    /** At most the first `maxBytes` bytes of an object (one ranged GET). */
     read(key: string, maxBytes: number): Promise<Uint8Array>;
-    /** The whole object as a stream, for public links; a missing object errors the stream. */
     stream(key: string): ReadableStream<Uint8Array>;
     upload(
         key: string,
@@ -30,14 +27,12 @@ export class ArtifactError extends Error {
         message: string,
         readonly status: number,
         readonly code: ArtifactErrorCode,
-        /** For `REVISION_CONFLICT`: the live head the write lost to, or null. */
         readonly current: ArtifactMetadata | null = null
     ) {
         super(message);
     }
 }
 export const artifactMaxBytes = 268_435_456;
-/** Per-Server shared-file cap: a product guard, not a cost limit. */
 export const artifactStorageBytes = 107_374_182_400;
 
 export function createR2ArtifactStorage(config: ArtifactR2Config): ArtifactStorage {
@@ -48,7 +43,6 @@ export function createR2ArtifactStorage(config: ArtifactR2Config): ArtifactStora
         },
         downloadUrl: (key, saveAs) =>
             client.file(key).presign({
-                // Signed as response-content-disposition, so R2 answers with the override.
                 ...(saveAs ? { contentDisposition: attachmentDisposition(saveAs) } : {}),
                 expiresIn: 300,
                 method: 'GET',
@@ -57,7 +51,6 @@ export function createR2ArtifactStorage(config: ArtifactR2Config): ArtifactStora
             try {
                 return await client.file(key).slice(0, maxBytes).bytes();
             } catch (error) {
-                // R2 refuses any byte range of an empty object; the object itself is fine.
                 if (error instanceof Error && 'code' in error && error.code === 'InvalidRange') {
                     return new Uint8Array();
                 }
@@ -110,12 +103,10 @@ export function createR2ArtifactStorage(config: ArtifactR2Config): ArtifactStora
     };
 }
 
-/** A revision's WebP thumbnail sits beside its original. */
 export function artifactThumbnailKey(objectKey: string) {
     return `${objectKey}.thumb.webp`;
 }
 
-/** Deletes a revision's original and its thumbnail; deleting a key that never existed succeeds. */
 export async function deleteRevisionObjects(storage: ArtifactStorage, objectKey: string) {
     await storage.delete(objectKey);
     await storage.delete(artifactThumbnailKey(objectKey));

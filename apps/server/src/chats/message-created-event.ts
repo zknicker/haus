@@ -21,7 +21,6 @@ export async function prepareMessageCreatedEvent(
         sequence: number;
         serverId: string;
     },
-    /** The inline parent's human author, when this is a reply to a human. */
     replyToAuthorUserId: string | null
 ) {
     const conversation = await readConversation(db, {

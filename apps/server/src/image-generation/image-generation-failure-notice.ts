@@ -7,10 +7,8 @@ import { chatsTable, imageGenerationLinksTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { ImageGenerationRow } from './image-generation-shape.ts';
 
-/** The inbox source of an image generation failure notice: concrete and bodiless (inbox-lanes.ts). */
 export const imageGenerationFailedInboxSource = 'image_generation_failed';
 
-/** The Agent to wake after a notice committed. */
 export interface ImageGenerationFailureWake {
     agentId: string;
     serverId: string;

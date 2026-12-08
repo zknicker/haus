@@ -24,69 +24,40 @@ import type { TriggerRateLimiter } from '../triggers/trigger-rate-limit.ts';
 import { publicOrigin } from '../triggers/trigger-url.ts';
 import type { SocketSession } from './socket-session.ts';
 
-/**
- * Request context for the Haus Server. It carries the Haus App session
- * for this request only — never process-shared identity — plus the Server's
- * PostgreSQL database.
- */
 export interface HausContext {
-    /** Server-owned durable Agent delivery: pending inbox, runs, and Stop state. */
     agentDelivery: AgentDelivery;
     appOrigin: string;
-    /** App provenance and exact wire-contract declaration for this request. */
     appProtocol: { productVersion: string | null; protocolVersion: number | null };
     artifactStorage: ArtifactStorage | null;
     artifactStorageBytes: number;
-    /** WebP thumbnails for raster revisions; null without artifact storage. */
     artifactThumbnails: ArtifactThumbnails | null;
     attachmentRoot: AttachmentRoot;
     avatarImageService: AvatarImageService;
     cloudflareAdmissions: CloudflareAdmissions;
-    /** Live attachment sockets for MCP configuration delivery. */
     computerConnections: ComputerConnections;
     computerReleaseManifestUrl: string;
     developmentAuth: { identitySubject: string; userId: string } | null;
-    /** The Haus GitHub App, or null when its credentials are not configured. */
     githubApp: GithubApp | null;
     hausDb: HausDatabase;
     hausSessions: HausSessions;
-    /** Open machine invocations; Stop Agent Input and Agent access revokes act through it. */
     invocations: Pick<InvocationRouter, 'archiveSession' | 'fenceAgent' | 'stopDesktop'>;
-    /** HTTP response handle for ending SSE subscriptions on local sign-out. */
     httpSessionConnection: HttpSessionConnection | null;
     managedSkills: ManagedSkillSeeder;
     mcpIconResolver: McpIconResolver;
     mcpOAuthRelay: McpOAuthRelay;
     mcpRuntime: McpRuntime;
     messageRouter?: MessageRouter;
-    /** Model connections on the runner link: snapshot pushes and App sign-ins. */
     modelConnections: ModelConnectionRelay;
     postCommitWork: ServerPostCommitWork;
-    /** The one attached runner, if any. */
     runnerLink: RunnerLink;
-    /** HTTP Host header, used only to constrain localhost development procedures. */
     requestHost: string | null;
-    /**
-     * The public origin this request reached the Server on, read from the same
-     * forwarded headers the Agent routes use. Trigger URLs are derived from it
-     * rather than from configuration, so an operator and an Agent name the same
-     * address.
-     */
     requestOrigin: string;
     runtime: EffectRuntime<never>;
     sessionConnections: SessionConnections;
     sessionId: string | null;
-    /** Haus access token from Authorization or tRPC connectionParams. */
     sessionToken: string | null;
-    /**
-     * The App WebSocket's live Haus session, when this operation rides one.
-     * Its token supersedes `sessionToken` (the opening token) once the App
-     * refreshes it in place. Null for HTTP requests.
-     */
     socketSession: SocketSession | null;
-    /** The one in-memory inbound fire budget, shared by the public route and test fires. */
     triggerRateLimiter: TriggerRateLimiter;
-    /** Present only after `humanProcedure` authenticates an opaque App access token. */
     userId: string | null;
 }
 
@@ -95,7 +66,6 @@ export interface HausContextDependencies {
     appOrigin: string;
     artifactStorage: ArtifactStorage | null;
     artifactStorageBytes: number;
-    /** WebP thumbnails for raster revisions; null without artifact storage. */
     artifactThumbnails: ArtifactThumbnails | null;
     attachmentRoot: AttachmentRoot;
     avatarImageService: AvatarImageService;
@@ -124,7 +94,6 @@ interface ContextCarrier {
     info?: { connectionParams?: Record<string, string | undefined> | null } | null;
     req?: {
         headers?: Record<string, string | string[] | undefined>;
-        /** Fastify resolves this per connection; a WebSocket upgrade carries none. */
         protocol?: string;
     } | null;
     res?: { raw?: HttpRawResponse } | null;

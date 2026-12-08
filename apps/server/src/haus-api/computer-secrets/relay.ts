@@ -14,7 +14,6 @@ export const computerSecretsTargetSchema = z
     .object({ computerId: computerIdSchema, serverId: serverIdSchema })
     .strict();
 
-/** Relays one operation to its Computer and maps failures to tRPC errors without echoing input. */
 export async function relayComputerSecrets(
     ctx: HausContext & { member: HausUser | null },
     input: z.infer<typeof computerSecretsTargetSchema>,

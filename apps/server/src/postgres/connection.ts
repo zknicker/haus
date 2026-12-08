@@ -11,33 +11,14 @@ export interface HausConnection {
     health(): Promise<boolean>;
 }
 
-/** Connections each pool opens. Two pools, so the Server's ceiling is twice this. */
 const poolSize = 10;
 
-/**
- * Opens the Server's DML-only PostgreSQL connection.
- *
- * Transactions get their own pool. Bun 1.3.5's `SQL` client will hand a pooled
- * connection to a plain query while that connection is still reserved by an
- * open transaction, once transactions run long enough to queue behind one
- * another — as every durable write does here, since they serialize on the
- * Server row. The stray query then runs inside that transaction, and the
- * transaction's own `select ... for update` is orphaned on a connection the
- * pool has already handed on: the Server row lock is never released and every
- * later durable write queues behind it forever. A client that only ever runs
- * transactions has no plain queries to leak into one, so the split holds the
- * invariant Bun's pool does not.
- *
- * Remove the split once Bun isolates reserved connections, and take
- * `transaction` straight off the query pool again.
- */
+// WARNING: Bun's SQL pool hands a transaction-reserved connection to plain queries, orphaning the Server row lock; keep transactions on their own pool until Bun fixes it.
 export async function connectHausDatabase(databaseUrl: string): Promise<HausConnection> {
     const queryClient = new SQL({ max: poolSize, url: databaseUrl });
     const transactionClient = new SQL({ max: poolSize, url: databaseUrl });
 
     try {
-        // Probed one at a time: a rejection nobody is awaiting yet is an
-        // unhandled rejection, and an unreachable database fails both.
         await queryClient`SELECT 1`;
         await transactionClient`SELECT 1`;
     } catch (cause) {
@@ -68,7 +49,6 @@ export async function connectHausDatabase(databaseUrl: string): Promise<HausConn
     };
 }
 
-/** One database to callers; `transaction` alone runs on the transaction pool. */
 function withIsolatedTransactions(queries: HausDatabase, transactions: HausDatabase): HausDatabase {
     return new Proxy(queries, {
         get: (target, property, receiver) =>

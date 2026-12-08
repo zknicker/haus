@@ -34,12 +34,6 @@ export interface AdventStats {
     stat<F extends AdventCountedFact>(fact: F): AdventFactStat<F>;
 }
 
-/**
- * Reads exactly the requested facts. Every fact drawn from the member's
- * messages shares one query, so the readable-Chat probe runs once per
- * request; the rest are one query each. Reads stay sequential, never fanned
- * out across the pool.
- */
 export async function readAdventStats(
     db: AdventReader,
     scope: AdventScope,
@@ -73,7 +67,6 @@ export async function readAdventStats(
     };
 }
 
-/** One query: the member's messages once, then one column per requested fact. */
 async function readMessagePass(
     db: AdventReader,
     scope: AdventScope,

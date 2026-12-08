@@ -8,7 +8,6 @@ import {
 } from './member-access.ts';
 import { requireServerMembership } from './server-access.ts';
 
-/** One current human member, readable by any other current Server member. */
 export async function getServerMember(
     db: HausDatabase,
     viewer: HausUser | null,

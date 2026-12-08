@@ -41,7 +41,6 @@ async function listAssignableAgents(
         displayName: agentsTable.displayName,
         handle: agentsTable.handle,
     };
-    // A retired Agent will never wake, so it must never be offered.
     const active = and(
         eq(agentsTable.serverId, input.serverId),
         isNull(agentsTable.retiredAt),

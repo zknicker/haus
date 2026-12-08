@@ -5,11 +5,8 @@ import { githubInstallationsTable, mcpConnectionsTable } from '../postgres/schem
 import { requireServerMembership } from '../servers/server-access.ts';
 import { GithubRefusedError } from './github-errors.ts';
 
-// Haus-side authority and reads for the GitHub connection's installations.
-
 type InstallationRow = typeof githubInstallationsTable.$inferSelect;
 
-/** Binding and removal are Server Owner or Admin work. */
 export async function requireGithubAdmin(
     db: HausDatabase,
     member: { id: string } | null,
@@ -25,7 +22,6 @@ export async function requireGithubAdmin(
     }
 }
 
-/** The Server's GitHub connection, or NOT_FOUND for any other connection. */
 export async function requireGithubConnection(
     db: HausDatabase,
     input: { connectionId: string; serverId: string }
@@ -51,7 +47,6 @@ export async function requireGithubConnection(
     return connection;
 }
 
-/** One live (not removed) installation on this Server, or NOT_FOUND. */
 export async function requireLiveGithubInstallation(
     db: HausDatabase,
     input: { installationId: string; serverId: string }
@@ -76,7 +71,6 @@ export async function requireLiveGithubInstallation(
     return row;
 }
 
-/** The connection's bound installations, oldest first. Tombstones belong to no connection. */
 export async function listGithubInstallations(
     db: HausDatabase,
     input: { connectionId: string; serverId: string }

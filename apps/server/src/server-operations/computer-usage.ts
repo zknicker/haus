@@ -11,11 +11,6 @@ import { agentsTable, agentTokenUsageDailyTable, computersTable } from '../postg
 import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 
-/**
- * Stores a Computer's usage snapshot. The Computer re-sends its cached snapshot
- * on a timer; an identical one writes nothing and resolves false, so only a
- * changed snapshot moves `usageReportedAt` or announces.
- */
 export async function recordComputerUsage(
     db: HausDatabase,
     input: {
@@ -74,13 +69,6 @@ export async function readServerUsage(
     };
 }
 
-/**
- * Fills in fields older Computers never stored and drops the retired
- * `runtimeUsage` transcript totals they did. Everything a current Computer
- * reports — including each provider's optional `stale` retention stamp — is
- * stored and returned verbatim, so the App reads the Computer's own account of
- * why a snapshot is last-known rather than current.
- */
 export function normalizeStoredUsage(usage: UsageOverview | null): UsageOverview | null {
     if (!usage) {
         return null;
@@ -113,10 +101,6 @@ const tokenFields = [
 
 type TokenTotals = TokenUsageOverview['totals'];
 
-/**
- * One Agent's slice of the token ledger, in the `stats.live` token shape: its
- * profile tile reads this rather than every Computer and every Agent's rows.
- */
 export async function readAgentTokenUsage(
     db: HausDatabase,
     member: HausUser | null,

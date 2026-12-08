@@ -1,6 +1,5 @@
 import type { AgentDelivery } from './delivery.ts';
 
-/** One Agent a sweep could not dispatch, and the kind of failure that stopped it. */
 export interface DispatchFailure {
     agentId: string;
     failureKind: string;
@@ -14,7 +13,6 @@ export class DeliverySweepError extends Error {
     }
 }
 
-/** Tries every candidate, so one Agent that cannot dispatch never blocks the rest. */
 export async function dispatchEach(
     delivery: Pick<AgentDelivery, 'dispatchAgent'>,
     candidates: { agentId: string; serverId: string }[]

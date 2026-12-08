@@ -17,7 +17,6 @@ export class RuntimeSettingsSends {
 
     constructor(private readonly transport: SettingsTransport) {}
 
-    /** A Computer attached. It holds every setting off, so it hears them only while one is on. */
     attached(serverId: string, computerId: string, read: ReadSettings): Promise<void> {
         return this.enqueue(serverId, async () => {
             const settings = await read();
@@ -27,7 +26,6 @@ export class RuntimeSettingsSends {
         });
     }
 
-    /** A setting changed: every attached Computer of the Server gets the stored settings. */
     changed(serverId: string, read: ReadSettings): Promise<void> {
         return this.enqueue(serverId, async () => {
             this.transport.sendToServer(serverId, await read());
@@ -36,7 +34,6 @@ export class RuntimeSettingsSends {
 
     private enqueue(serverId: string, job: () => Promise<void>): Promise<void> {
         const run = (this.queues.get(serverId) ?? Promise.resolve()).then(job);
-        // The next send waits for this one either way; its caller sees its failure.
         const settled = run.then(
             () => undefined,
             () => undefined

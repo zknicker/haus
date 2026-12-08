@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { mcpSecretsTable } from '../postgres/schema.ts';
 
-/** Per-connection credentials and OAuth state stored apart from the connection row. */
 export interface McpSecret {
     approvedAuthorizationServerOrigins: string[];
     clientInformation?: Record<string, unknown>;

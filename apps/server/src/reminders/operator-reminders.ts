@@ -34,11 +34,6 @@ export class ReminderOperatorAccessDeniedError extends Error {
     }
 }
 
-/**
- * The reminder is gone from this Server. Retention deletes settled reminders,
- * so an Agent profile or a bookmarked run history can outlive its row; that is
- * a narrow not-found, never a Server fault.
- */
 export class ReminderNotFoundError extends Error {
     constructor() {
         super('The reminder does not exist in this Server.');
@@ -113,8 +108,6 @@ export async function listOperatorReminderRuns(
         durationMs: row.durationMs,
         firedAt: row.firedAt.toISOString(),
         id: row.id,
-        // Null means the Computer has not settled this script fire yet, not
-        // that it already woke the Agent: never guess `woke` for it.
         outcome: row.outcome ?? 'not_reported',
         reminderId: row.reminderId,
         scheduledFor: row.scheduledFor.toISOString(),

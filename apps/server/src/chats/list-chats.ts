@@ -31,7 +31,6 @@ export async function listChats(
                     and captain_member.chat_id = "chats"."id"
                     and captain_member.user_id = ${member.id}
             )`,
-            // `chats_shape` keeps appearance channel-only, so DM and Captain rows read null.
             color: chatsTable.color,
             createdAt: chatsTable.createdAt,
             description: chatsTable.description,

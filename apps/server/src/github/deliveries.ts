@@ -18,17 +18,11 @@ export interface GithubDeliveryDependencies {
     db: HausDatabase;
     delivery: AgentDelivery;
     githubApp: GithubApp | null;
-    /** The same per-Trigger budget the webhook Trigger route spends. */
     limiter: TriggerRateLimiter;
     postCommitWork: ServerPostCommitWork;
     runtime: EffectRuntime<never>;
 }
 
-/**
- * The one ingest the webhook and recovery share, bound to the running
- * Server: lifecycle deliveries reconcile through the App, and problems found
- * at match are recorded with the shared problem writer.
- */
 export function githubDeliveryIngest(
     dependencies: GithubDeliveryDependencies
 ): (delivery: GithubDelivery) => Promise<GithubIngestOutcome> {

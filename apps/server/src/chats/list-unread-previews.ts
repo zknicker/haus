@@ -63,7 +63,6 @@ export async function listUnreadPreviews(
     return rows.map((row) => toUnreadPreview(row, messages, taskByChat));
 }
 
-/** A counted id that no longer projects is a corrupt row; fail rather than show a gap. */
 function toUnreadPreview(
     row: {
         chatId: string;

@@ -78,11 +78,6 @@ export async function updateClaim(
     });
 }
 
-/**
- * People in the App set status freely (member-level, no transition table);
- * the shared columns keep the claim stamp and tracked tier consistent with the
- * Agent path. An unchanged status is not a status change.
- */
 function claimPatchColumns(
     current: Parameters<typeof claimStatusColumns>[0],
     patch: { status?: ClaimStatus }

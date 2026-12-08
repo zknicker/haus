@@ -19,7 +19,6 @@ import {
 import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 
-/** One run's stored journal, replayed from its synced records. */
 export async function readAgentExecutionJournal(
     db: HausDatabase,
     member: HausUser | null,
@@ -37,7 +36,6 @@ export async function readAgentExecutionJournal(
             )
         )
         .orderBy(asc(agentExecutionJournalRecordsTable.sequence));
-    // Every row was validated against the upload contract when it was stored.
     const document = replayExecutionJournalUpload(
         rows.map((row) => row.record as ExecutionJournalUploadRecord)
     );
@@ -51,7 +49,6 @@ export async function readAgentExecutionJournal(
         : { agentId: input.agentId, runId: input.runId, status: 'missing' };
 }
 
-/** The stored outlines of many runs, in request order, under the journal's authorization. */
 export async function readAgentExecutionOutlines(
     db: HausDatabase,
     member: HausUser | null,

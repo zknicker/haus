@@ -42,10 +42,8 @@ export async function requestSubagentWake(
         }
         const dedupeKey = wakeDedupeKey(agentId, wakeId);
         if ((await findWake(tx, agentId, { dedupeKey })) || (await findWake(tx, agentId, {}))) {
-            // This request already queued (a resend), or a queued wake covers it.
             return { queued: false };
         }
-        // An active run settles the chain first; it either reset it or adopted the turn.
         if (
             !state?.activeRunId &&
             (await isAgentChainHeld(tx, agentId, state?.agentChainTurns ?? 0))
@@ -68,10 +66,6 @@ export async function requestSubagentWake(
     return admitted ? 'accepted' : 'refused';
 }
 
-/**
- * Retires one queued wake: a run that was not the wake adopted the turn it was for, so the
- * report is handled. A wake already leading a run is left to finish.
- */
 export async function retireSubagentWake(
     db: HausDatabase,
     input: { computerId: string; request: AgentSubagentWakeRetire; serverId: string }
@@ -94,10 +88,6 @@ export async function retireSubagentWake(
     });
 }
 
-/**
- * Retires an Agent's queued sub-agent wakes as `seen` when Stop or a session reset ends the
- * background work they would report.
- */
 export async function retireQueuedSubagentWakes(db: HausDatabase, agentId: string): Promise<void> {
     await db
         .update(agentInboxTable)
@@ -109,7 +99,6 @@ function wakeDedupeKey(agentId: string, wakeId: string): string {
     return `subagent:${agentId}:${wakeId}`;
 }
 
-/** The Agent's dispatch config when it is configured on this Server and Computer, else null. */
 async function readHostedConfig(
     tx: HausDatabase,
     input: { computerId: string; request: { agentId: string }; serverId: string }
@@ -122,7 +111,6 @@ async function readHostedConfig(
     return isConfigured(config) && config.computerId === input.computerId ? config : null;
 }
 
-/** A wake row by its identity (any state), or else any wake still queued. */
 async function findWake(tx: HausDatabase, agentId: string, by: { dedupeKey?: string }) {
     const [row] = await tx
         .select({ id: agentInboxTable.id })

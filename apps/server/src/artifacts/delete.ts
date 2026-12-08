@@ -21,11 +21,6 @@ import {
 
 type Artifact = typeof artifacts.$inferSelect;
 
-/**
- * Deletes a file the caller may write. The file keeps its head and every revision, restorable
- * until retention purges them. A `baseRevisionId` that is no longer the head leaves the file in
- * place with `REVISION_CONFLICT`, so an edit always beats a delete.
- */
 export async function deleteArtifact(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -54,7 +49,6 @@ export async function deleteArtifact(
     return { ok: true };
 }
 
-/** Purges one replaced revision of a live file at once; the head is never purged this way. */
 export async function deleteArtifactVersion(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -97,10 +91,6 @@ export async function deleteArtifactVersion(
     return { ok: true };
 }
 
-/**
- * Marks live files deleted, keeping each head, and records one delete per published file. A file
- * still taking an upload refuses the whole set. Call under the Server row lock.
- */
 export async function softDeleteArtifacts(
     tx: HausDatabase,
     serverId: string,
@@ -129,7 +119,6 @@ export async function softDeleteArtifacts(
             'UPLOAD_CONFLICT'
         );
     }
-    // A restore must not quietly re-expose a public link the delete killed.
     await tx
         .update(artifacts)
         .set({

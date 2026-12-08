@@ -7,7 +7,6 @@ import {
 } from '@haus/api';
 import { z } from 'zod';
 
-/** A standard RankWrangler error response, such as `TEMPORARILY_UNAVAILABLE`. */
 export class RankWranglerError extends Error {
     readonly code: string;
     readonly retryable: boolean;
@@ -66,10 +65,6 @@ const getPayloadSchema = z.object({
     }),
 });
 
-/**
- * `get` with `include: summaryFields`. RankWrangler waits for the short name
- * and cutout, settling unfinished ones as `null` / `unavailable`.
- */
 export function parseProductSummary(result: unknown): AmazonProductSummary {
     const { data } = getPayloadSchema.parse(rankWranglerPayload(result));
     return amazonProductSummarySchema.parse({ ...data.listing, ...identityOf(data) });

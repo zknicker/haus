@@ -1,12 +1,5 @@
 import { mcpSummarySchema } from '@haus/api';
 
-/**
- * The opening line of a server's `instructions`, as its description.
- *
- * `instructions` is written for a model — DeepWiki returns a 2,500-character
- * catalog of every tool it offers. The first line is the part that reads as a
- * description to a person; anything past it is guidance, not identity.
- */
 export function summarizeInstructions(instructions: unknown): string | null {
     if (typeof instructions !== 'string') {
         return null;

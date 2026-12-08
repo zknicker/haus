@@ -9,15 +9,9 @@ import { McpReconnectRequiredError, McpUpstreamError } from './errors.ts';
 
 type McpOperation = 'discovery' | 'invocation';
 
-/** MCP 2026-07-28 request-validation codes (header mismatch and friends). */
 const PROTOCOL_ERROR_CODES = new Set([-32_020, -32_021, -32_022]);
 const REASON_LIMIT = 200;
 
-/**
- * Map a foreign MCP failure to a stable runner code plus a safe reason. The Agent sees an
- * upstream HTTP status or JSON-RPC code, and for JSON-RPC errors a short sanitized copy of the
- * upstream message. HTTP response bodies, URLs, and library-composed text never leave Server.
- */
 export function classifyMcpUpstreamError(
     cause: unknown,
     operation: McpOperation
@@ -34,7 +28,6 @@ export function classifyMcpUpstreamError(
         );
     }
     const unavailable = `The MCP ${operation} is unavailable`;
-    // A JSON-RPC error is an upstream answer, even when its text mentions a timeout.
     const rpcCode = cause instanceof ProtocolError ? cause.code : undefined;
     if (rpcCode !== undefined && cause instanceof Error) {
         const reason = sanitizeUpstreamReason(cause.message);
@@ -62,7 +55,6 @@ export function classifyMcpUpstreamError(
     });
 }
 
-/** Single line, bounded, with URLs and credential-shaped runs redacted. */
 export function sanitizeUpstreamReason(message: string): string {
     const cleaned = message
         .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')

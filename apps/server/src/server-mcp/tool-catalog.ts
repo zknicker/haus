@@ -27,7 +27,6 @@ export async function listAllTools(client: Client, options: McpRequestOptions) {
     return result.tools;
 }
 
-/** The upstream tool behind a model-visible name, refreshing the listing once on a miss. */
 export async function findModelTool(
     client: Client,
     connectionId: string,
@@ -44,7 +43,6 @@ export async function findModelTool(
     );
 }
 
-/** One `tools/call`. */
 export async function callMcpTool(
     client: Client,
     request: {

@@ -52,7 +52,6 @@ export function createCleanupEvalChatsProcedure(
             await tx
                 .delete(remindersTable)
                 .where(remindersAnchoredIn(tx, { chatIds, serverId: input.serverId }));
-            // Like channel deletion: anchored Triggers, tombstones included, go with the Chats.
             await tx
                 .delete(triggersTable)
                 .where(

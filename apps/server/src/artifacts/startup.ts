@@ -11,11 +11,6 @@ import {
 } from './storage.ts';
 import { ArtifactThumbnails } from './thumbnails.ts';
 
-/**
- * Opens the configured artifact storage, finishes cleanup an earlier process left pending, and
- * starts thumbnail rendering inside the application Scope, so renders in flight settle before the
- * database pool closes.
- */
 export async function openArtifactStorage(
     options: {
         artifactR2?: ArtifactR2Config;

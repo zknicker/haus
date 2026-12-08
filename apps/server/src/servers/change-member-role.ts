@@ -27,12 +27,6 @@ export interface ChangeServerMemberRoleInput {
     userId: string;
 }
 
-/**
- * Moves one human between Member, Admin, and Owner. The Server row is locked
- * first so the last-Owner count is settled for the whole transaction, and both
- * the shared authority rule and the typed confirmation are judged here — the
- * App's version of either is presentation only.
- */
 export async function changeServerMemberRole(
     db: HausDatabase,
     member: HausUser | null,

@@ -18,16 +18,6 @@ import { appendSeedMessages, type SeedMessage } from './seed-inbox-messages.ts';
 
 const minuteMs = 60_000;
 
-/**
- * Adds **#automations**: Agent answers to Reminder and Trigger fires, so the
- * transcript's cause lines have real records behind them. Idempotent and
- * separate, so existing dev workspaces gain it too.
- *
- * The automations and fires are written directly, like the other seeds' records,
- * but each cause goes through the Server's own resolve-and-record path. The
- * scheduled Reminder's next fire is a week out, and the Trigger's secret is
- * discarded, so nothing here wakes an Agent on its own.
- */
 export async function seedDevelopmentAutomationCauses(
     db: HausDatabase,
     input: { serverId: string; userId: string }
@@ -186,8 +176,6 @@ export async function seedDevelopmentAutomationCauses(
             const cause = await resolveMessageCause(tx, { agentId, cause: fireId, serverId });
             await insertMessageCause(tx, { attribution: 'explicit', cause, messageId, serverId });
         }
-        // Deleting the Reminder after its cause is recorded is how one is archived:
-        // the cause keeps its snapshot and loses only its live half.
         await tx
             .delete(remindersTable)
             .where(and(eq(remindersTable.serverId, serverId), eq(remindersTable.id, stale.id)));
@@ -231,7 +219,6 @@ async function seedReminderFire(
     await tx.insert(remindersTable).values({
         ...reminder,
         createdAt,
-        // A scheduled repeat's next fire is a week out; a fired one-time keeps its fire time.
         fireAt: input.status === 'scheduled' ? new Date(Date.now() + 7 * 86_400_000) : firedAt,
         id,
         timezone: 'America/New_York',
@@ -273,7 +260,6 @@ async function seedTriggerFire(
         kind: 'webhook',
         lastFiredAt: input.firedAt,
         ownerAgentId: input.ownerAgentId,
-        // Discarded: nothing outside this seed can fire the sample Trigger.
         secretHash: createHash('sha256').update(randomBytes(32)).digest('hex'),
         serverId: input.serverId,
         status: 'armed',

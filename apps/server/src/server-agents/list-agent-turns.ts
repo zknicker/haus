@@ -7,13 +7,6 @@ import type { HausUser } from '../users/haus-user.ts';
 import { requireMemberAgent } from './agent-delivery-control.ts';
 import { resolveAgentTurnTriggers } from './agent-turn-trigger-previews.ts';
 
-/**
- * One Agent's settled turns, newest first. `outputProduced` is the field that
- * separates a silent turn from a lost one, so an observer can settle "did it
- * answer?" without reading Computer-local execution traces. Each turn names the
- * work that woke it, gated by the reader's Chat visibility: one joined read plus
- * one read quoting the waking messages.
- */
 export async function listAgentTurns(
     db: HausDatabase,
     member: HausUser | null,
@@ -33,10 +26,6 @@ export async function listAgentTurns(
     });
 }
 
-/**
- * Settled turns matching `where`, each with its trigger joined and gated by
- * the reader's Chat visibility. Callers must have required Server membership.
- */
 export async function readSettledTurns(
     db: HausDatabase,
     member: HausUser | null,
@@ -74,7 +63,6 @@ export async function readSettledTurns(
                 eq(chatsTable.serverId, agentRunTriggersTable.serverId),
                 eq(chatsTable.id, agentRunTriggersTable.chatId),
                 isNull(chatsTable.deletedAt),
-                // Callers required membership, so a null member never reaches here.
                 visibleChats(member?.id ?? '')
             )
         )

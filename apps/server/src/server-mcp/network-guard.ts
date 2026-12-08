@@ -3,8 +3,6 @@ import { isIP } from 'node:net';
 type Ipv4Range = readonly [base: number, prefix: number];
 type Ipv6Range = readonly [base: bigint, prefix: number];
 
-// 0.0.0.0/8 is "this network", but Linux treats 0.x.x.x as a loopback alias,
-// so it is a known SSRF bypass alongside 127.0.0.0/8, not just an edge case.
 const BLOCKED_IPV4_RANGES: Ipv4Range[] = [
     [requireIpv4('0.0.0.0'), 8],
     [requireIpv4('10.0.0.0'), 8],
@@ -15,7 +13,6 @@ const BLOCKED_IPV4_RANGES: Ipv4Range[] = [
     [requireIpv4('192.168.0.0'), 16],
     [requireIpv4('198.18.0.0'), 15],
     [requireIpv4('224.0.0.0'), 4],
-    // /4 numerically covers 255.255.255.255 (limited broadcast) too.
     [requireIpv4('240.0.0.0'), 4],
 ];
 
@@ -27,9 +24,6 @@ const BLOCKED_IPV6_RANGES: Ipv6Range[] = [
     [requireIpv6('ff00::'), 8],
 ];
 
-// The last two hex groups of ::ffff:, 64:ff9b::, and ::/96 all carry an
-// embedded IPv4 the same way; 6to4 (2002::/16) is the odd one out, packing it
-// into groups[1]/groups[2] instead of the trailing pair.
 const EMBEDDED_IPV4_PREFIXES = [
     '0000:0000:0000:0000:0000:ffff',
     '0064:ff9b:0000:0000:0000:0000',
@@ -148,9 +142,6 @@ function expandIpv6Groups(address: string): string[] {
     return missing < 0 ? [] : [...head, ...new Array(missing).fill('0'), ...tail];
 }
 
-// Rewrites a trailing dotted-decimal IPv4 (mixed notation, e.g.
-// `::ffff:127.0.0.1` or `64:ff9b::10.0.0.1`) into two hex groups up front, so
-// the rest of expansion always deals in pure hex groups.
 function rewriteDottedIpv4Tail(address: string): string | null {
     const lastColon = address.lastIndexOf(':');
     const tail = address.slice(lastColon + 1);

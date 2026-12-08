@@ -144,8 +144,6 @@ async function requireMayMutate(
             'New context exists in replies to this claimed message. Run haus message check before retrying.'
         );
     }
-    // Status is member-level: any Agent that can write here may move it along
-    // the transition table. Agents hold no Server role, so no force path.
     const refusal = claimStatusChangeError(current, status as ClaimStatus, { force: false });
     if (refusal) {
         throw new AgentClaimError(refusal);

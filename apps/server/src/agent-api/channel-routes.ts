@@ -6,7 +6,6 @@ import { readAgentChannelInfo, readAgentChannelMembers } from './directory.ts';
 
 const targetSchema = z.object({ target: z.string().trim().min(1).max(200) });
 
-/** What a channel is and who belongs to it. Agents have no channel membership to change. */
 export function registerAgentChannelRoutes(app: FastifyInstance, options: { db: HausDatabase }) {
     const { db } = options;
 

@@ -7,7 +7,6 @@ import { serverMembershipsTable } from '../postgres/schema.ts';
 type AgentMessageBodies = Pick<HausAgentMessage, 'agent_created' | 'decision'>;
 type AgentMessageDecision = NonNullable<AgentMessageBodies['decision']>;
 
-/** The typed Message bodies in the Agent API's own snake_case wire shape. */
 export function agentMessageBodies(input: {
     createdAgent: CreatedAgentSummary | undefined;
     decision: AgentMessageDecision | undefined;
@@ -18,7 +17,6 @@ export function agentMessageBodies(input: {
     };
 }
 
-/** Each Decision Message's `decision` field, keyed by message id, with its addressee's handle. */
 export async function readAgentMessageDecisions(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,

@@ -100,9 +100,6 @@ export async function reportComputerUpdateProgress(
     computerId: string,
     update: ComputerUpdateProgress
 ) {
-    // Idle is the bootstrap baseline, not a live transition. Older Computers
-    // without a progress file report a freshly timestamped idle snapshot on
-    // every poll; accepting it would erase Server-owned check/request state.
     if (update.phase === 'idle') {
         return false;
     }
@@ -122,7 +119,6 @@ export async function reportComputerUpdateProgress(
     return true;
 }
 
-/** Inserts the Computer's management events by stable id; true when any was new. */
 export async function recordComputerManagementEvents(
     db: HausDatabase,
     computerId: string,
@@ -207,7 +203,6 @@ async function pruneComputerSystemEvents(
     `);
 }
 
-/** Process startup has no live attachment registry, so persisted online state is stale. */
 export async function markAllComputersOffline(db: HausDatabase) {
     await db.transaction(async (tx) => {
         const connected = await tx

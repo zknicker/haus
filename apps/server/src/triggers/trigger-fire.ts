@@ -18,7 +18,6 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import { type TriggerSourceLines, triggerEnvelope } from './trigger-envelope.ts';
 import { hashTriggerSecret, type TriggerClock } from './trigger-model.ts';
 
-/** One trigger the caller has already proven the bearer secret for. */
 export interface AuthenticatedTrigger {
     id: string;
     serverId: string;
@@ -27,9 +26,7 @@ export interface AuthenticatedTrigger {
 
 export interface TriggerFireRequest {
     contentType: string | null;
-    /** The caller's `Idempotency-Key`, or null when it sent none. */
     dedupeKey: string | null;
-    /** A `github` fire's summary line and provenance segments. */
     github?: TriggerSourceLines;
     payload: string;
     trigger: AuthenticatedTrigger;
@@ -51,10 +48,6 @@ export interface TriggerFireDependencies {
     runtime: EffectRuntime<never>;
 }
 
-/**
- * Resolves a bearer secret to its trigger. An unknown id and a wrong secret are
- * indistinguishable to the caller, so this returns null for both.
- */
 export async function authenticateTrigger(
     db: Pick<HausDatabase, 'select'>,
     input: { secret: string; triggerId: string }
@@ -77,16 +70,6 @@ export async function authenticateTrigger(
     return trigger ?? null;
 }
 
-/**
- * Commits one accepted delivery atomically: the fire row, the Agent's pending
- * work, and the trigger counters. A fire writes nothing to the transcript; the
- * Agent's own reply, sent with `--cause`, is the chat-visible trace, and a fire
- * the Agent has nothing to say about stays visible only in Automations history.
- * The caller has already authenticated the trigger, so the only read here is
- * the locked one that pins the row for the transaction. Dispatch to the
- * Computer happens after the commit, so an offline Computer only delays the
- * wake — the ledger already holds it.
- */
 export async function fireTrigger(
     db: HausDatabase,
     dependencies: TriggerFireDependencies,
@@ -121,12 +104,6 @@ async function fireTriggerTransaction(
     return committed.outcome;
 }
 
-/**
- * Records one fire inside the caller's transaction, which already holds the
- * Server row lock: the fire row, the owner's queued wake, and the trigger
- * counters. The caller dispatches `dispatch` after it commits. A GitHub
- * delivery records every matching Trigger this way in one transaction.
- */
 export async function recordTriggerFire(
     tx: HausDatabase,
     delivery: Pick<AgentDelivery, 'enqueue'>,
@@ -148,16 +125,11 @@ export async function recordTriggerFire(
         )
         .for('update');
     if (!locked) {
-        // The trigger was deleted between authentication and the lock. An
-        // unknown trigger and a wrong secret are the same answer: the route
-        // must never confirm that a trigger exists.
         return { outcome: { code: 'unauthorized', status: 'refused' } as const };
     }
     if (locked.status === 'disabled') {
         return { outcome: { code: 'trigger_disabled', status: 'refused' } as const };
     }
-    // The route already answered a replay it could see; this catches the
-    // two concurrent deliveries that carry the same key.
     const duplicate = await findTriggerFireByDedupeKey(tx, {
         dedupeKey: request.dedupeKey,
         serverId: locked.serverId,
@@ -217,11 +189,6 @@ export async function recordTriggerFire(
     };
 }
 
-/**
- * The fire an `Idempotency-Key` already recorded for this trigger, if any. The
- * route asks before spending rate-limit budget: replaying a delivery Haus has
- * already accepted is not new traffic.
- */
 export async function findTriggerFireByDedupeKey(
     db: Pick<HausDatabase, 'select'>,
     input: { dedupeKey: string | null; serverId: string; triggerId: string }
@@ -244,7 +211,6 @@ export async function findTriggerFireByDedupeKey(
     return existing?.id ?? null;
 }
 
-/** The owning Agent is still active and can still write the anchored Chat. */
 async function anchorIsLive(
     db: HausDatabase,
     trigger: typeof triggersTable.$inferSelect
@@ -275,7 +241,6 @@ async function anchorIsLive(
     }
 }
 
-/** Lazy auto-disable: a trigger nobody can deliver stops accepting deliveries. */
 async function disableTrigger(
     db: HausDatabase,
     trigger: typeof triggersTable.$inferSelect,

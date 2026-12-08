@@ -18,16 +18,10 @@ import {
     markGithubTriggersProblem,
 } from './trigger-problems.ts';
 
-/** An access cache older than this puts dependent Triggers into `sign_in_required`. */
 export const githubAccessStaleMs = 24 * 60 * 60_000;
 
 type InstallationRow = typeof githubInstallationsTable.$inferSelect;
 
-/**
- * Derives every armed `github` Trigger's problem on one installation from the
- * installation's current state, then enters new problems (one notice each) and
- * clears problems whose cause is gone, inside the caller's transaction.
- */
 export async function syncGithubTriggerProblems(
     tx: HausDatabase,
     input: { installation: InstallationRow; now: Date; triggerIds?: readonly string[] }
@@ -97,12 +91,6 @@ export async function syncGithubTriggerProblems(
     return entered;
 }
 
-/**
- * Re-derives one `github` Trigger's problem when it is armed again. Problems
- * only track armed Triggers, so a Trigger disabled while its installation was
- * removed, suspended, or signed out would otherwise come back clean and
- * silently never fire.
- */
 export async function syncArmedGithubTrigger(
     tx: HausDatabase,
     input: { now: Date; serverId: string; triggerId: string }
@@ -139,7 +127,6 @@ interface ConnectionFacts {
     grantedAgentIds: Set<string>;
 }
 
-/** The first problem that applies, most fundamental first. */
 export function desiredProblem(
     installation: Pick<
         InstallationRow,

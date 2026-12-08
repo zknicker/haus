@@ -14,13 +14,6 @@ interface AgentScope {
     serverId: string;
 }
 
-/**
- * Settles items that can never reach the model, so they stop failing every
- * batch they join, and tells the Agent about each one with an ordinary inbox
- * item of its own. The note is built from
- * plain row fields, never the item's content, so it cannot fail the same way.
- * Rows settle `seen` because every other reader treats anything unseen as live.
- */
 export async function markItemsUndeliverable(
     db: HausDatabase,
     scope: AgentScope,
@@ -64,11 +57,6 @@ export async function markItemsUndeliverable(
     });
 }
 
-/**
- * Finds the queued items that fail to render by trying each alone, once a whole
- * batch has failed. Returns how many it set aside; zero means the failure lies
- * elsewhere and the caller should keep it.
- */
 export async function isolateUnrenderableItems(
     db: HausDatabase,
     scope: AgentScope
@@ -89,10 +77,6 @@ export async function isolateUnrenderableItems(
     return failed.length > 0 ? await markItemsUndeliverable(db, scope, failed) : 0;
 }
 
-/**
- * Renders one row the way its run would. A chatless attention never becomes an
- * inbox envelope; its run frames the attention alone, decoded the same way here.
- */
 async function renderAlone(db: HausDatabase, row: store.InboxItemRow): Promise<void> {
     if (isChatlessInboxSource(row.source)) {
         chatlessAttention({ activeRunId: null }, [row]);

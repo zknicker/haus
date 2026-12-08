@@ -115,8 +115,6 @@ async function fireNextDueReminder(
             if (canceled) {
                 return { dispatch: null, events: canceled, fired: true };
             }
-            // A fire posts no message, so the Chat sequence never moves. The
-            // locked read still pins the anchor for the rest of the commit.
             const [chat] = await tx
                 .select({
                     parentChatId: chatsTable.parentChatId,
@@ -148,12 +146,8 @@ async function fireNextDueReminder(
             const attentionId = createOpaqueId('rma');
             await tx.insert(reminderFiresTable).values({
                 firedAt: now,
-                // The fire records whether this wake ran a script. Editing the
-                // reminder later changes the next wake, never this one.
                 hasScript: reminder.script !== null,
                 id: fireId,
-                // A plain reminder always wakes its Agent; a script fire's
-                // outcome is unknown until the Computer reports its result.
                 outcome: reminder.script === null ? 'woke' : null,
                 reminderId: reminder.id,
                 scheduledFor: reminder.fireAt,
@@ -175,8 +169,6 @@ async function fireNextDueReminder(
             const nextFireAt = repeat
                 ? new Date(nextReminderFireAt(repeat, now.getTime(), reminder.timezone))
                 : null;
-            // A script reminder wakes its Agent only once the script settles, so
-            // its envelope can carry the run's outcome.
             if (delivery && reminder.script === null) {
                 await delivery.enqueue(tx, {
                     agentId: reminder.ownerAgentId,

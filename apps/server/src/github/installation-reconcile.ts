@@ -18,13 +18,6 @@ export interface GithubReconcileDependencies {
     transport?: GithubApiTransport;
 }
 
-/**
- * What reconciling one installation found. `unbound` means no live Haus row
- * holds that GitHub installation; `retry` means GitHub could not answer (429,
- * 5xx, rate-limited 403, network) and nothing changed. `entered` lists the
- * Triggers that newly entered a problem; their notices are already queued and
- * the caller may wake the owners after this returns.
- */
 export type GithubReconcileOutcome =
     | {
           entered: GithubTriggerProblemEntered[];
@@ -62,7 +55,6 @@ export async function reconcileGithubInstallation(
             throw cause;
         }
         if (cause.failure !== 'not_found') {
-            // Retryable, or a refusal (a bad JWT) that says nothing about the installation.
             return { kind: 'retry' };
         }
         facts = null;
@@ -75,7 +67,6 @@ export async function reconcileGithubInstallation(
     if (status !== 'active') {
         return applied;
     }
-    // A refused sign-in also enters problems, so its notices ride the outcome too.
     const access = await refreshGithubRepositoryAccess(dependencies, live);
     return access.kind === 'retry'
         ? applied

@@ -29,9 +29,7 @@ export interface ArtifactPublishOptions {
     input: ArtifactPublishInput;
     merges?: boolean;
     stream: AsyncIterable<Uint8Array>;
-    /** The Task the write was for; only a push names one. */
     taskId?: string | null;
-    /** Renders the new revision's thumbnail after it lands; never fails the publish. */
     thumbnails?: ArtifactThumbnails | null;
 }
 
@@ -50,7 +48,6 @@ export async function publishArtifact(options: ArtifactPublishOptions) {
         await requireSameBytes(reserved.revision, options.stream);
     } else {
         const landed = await upload(options, access, reserved, storage);
-        // Committed: nothing below may fail the publish or reach the upload's cleanup.
         artifactUpdatedTopic.announce({
             artifactId: reserved.artifact.id,
             serverId: access.serverId,
@@ -125,7 +122,6 @@ export async function dropUploadedBytes(
     }
 }
 
-/** A retry must resend the bytes the writer first sent, which a merged revision no longer holds. */
 async function requireSameBytes(
     revision: typeof revisions.$inferSelect,
     stream: AsyncIterable<Uint8Array>
@@ -148,7 +144,6 @@ async function requireSameBytes(
     }
 }
 
-/** A create whose only upload failed never existed: free its path for the next writer. */
 export async function releasePendingPath(db: HausDatabase, artifactId: string) {
     await db
         .update(artifacts)

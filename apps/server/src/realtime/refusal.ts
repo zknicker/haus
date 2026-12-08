@@ -21,7 +21,6 @@ export class RealtimeRefusalError extends TRPCError {
     }
 }
 
-/** The Chat a procedure names does not exist (or is not visible) in this Server. */
 export function chatMissingError(message: string, cause?: unknown) {
     return new RealtimeRefusalError('chat_missing', message, cause);
 }
@@ -37,7 +36,6 @@ export function roleRequiredError(message: string) {
     return new RealtimeRefusalError('role_required', message);
 }
 
-/** The `data` field the tRPC error shape carries for every error. */
 export function realtimeRefusalData(error: unknown) {
     return {
         [realtimeRefusalDataKey]: error instanceof RealtimeRefusalError ? error.refusal : undefined,

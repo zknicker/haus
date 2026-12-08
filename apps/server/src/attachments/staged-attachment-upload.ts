@@ -115,8 +115,6 @@ function runStagedUpload(
                 .update(attachmentsTable)
                 .set({
                     byteSize: sizeBytes,
-                    // Browsers declare an empty type for pasted and unknown files, and
-                    // the App's fallback is octet-stream: the bytes are authoritative.
                     mediaType: resolveAttachmentMediaType({
                         declared: claimed.mediaType,
                         filename: claimed.filename,

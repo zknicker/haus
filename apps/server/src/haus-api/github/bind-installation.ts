@@ -4,7 +4,6 @@ import { bindGithubInstallation } from '../../github/installation-binding.ts';
 import { problemWakes } from '../../github/trigger-problems.ts';
 import { githubClock, githubProcedure, requireGithubApp } from './procedure.ts';
 
-/** Binds an existing installation after rerunning the owner check. */
 export const bindInstallation = githubProcedure
     .input(githubBindInstallationInputSchema)
     .output(githubInstallationResultSchema)

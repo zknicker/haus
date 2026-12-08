@@ -9,18 +9,11 @@ import { matchesSelection } from './trigger-pattern.ts';
 
 const collaboratorAssociations = new Set(['COLLABORATOR', 'MEMBER', 'OWNER']);
 
-// `push`, `release`, and `deployment_status` get no `authors` gate: GitHub's
-// own access control already gates who can cause those events to exist (a
-// fork can't push to the base repo, publish its release, or deploy it).
-// Narrow further with `actors`/`actorsIgnore`, already on every event.
-
-/** A delivery's event when it is one a `github` Trigger may listen to. */
 export function triggerEventName(event: string): GithubTriggerEventName | null {
     const parsed = githubTriggerEventNameSchema.safeParse(event);
     return parsed.success ? parsed.data : null;
 }
 
-/** True when any of the Trigger's event entries matches this delivery. */
 export function matchesGithubEvents(
     events: GithubTriggerEvents,
     event: GithubTriggerEventName,
@@ -29,11 +22,6 @@ export function matchesGithubEvents(
     return events.some((entry) => entry.event === event && matchesEntry(entry, payload));
 }
 
-/**
- * A delivery's repository is visible to a Trigger only inside the
- * connection user's access cache and, for a repository-scoped Trigger, among
- * its selected repositories.
- */
 export function repositoryInScope(input: {
     accessibleRepositoryIds: readonly number[];
     repositoryId: number;
@@ -162,7 +150,6 @@ function matchesEntry(entry: GithubTriggerEvent, payload: Payload): boolean {
     }
 }
 
-/** A branch deletion never matches; a branch filter matches only `refs/heads/<branch>`. */
 function matchesPush(
     branches: readonly string[] | undefined,
     ignored: readonly string[] | undefined,
@@ -186,7 +173,6 @@ function oneOf(values: readonly string[] | undefined, value: string | null): boo
     return values === undefined || (value !== null && values.includes(value));
 }
 
-/** Labels compare without case: GitHub treats `Bug` and `bug` as the same label. */
 function anyLabel(filter: readonly string[] | undefined, labels: readonly string[]): boolean {
     if (!filter) {
         return true;
@@ -224,23 +210,11 @@ function associationTrusted(association: string | null): boolean {
     return association !== null && collaboratorAssociations.has(association);
 }
 
-/**
- * `workflow_run` is the only CI event that reports a head repository; it is
- * trusted when that matches the base repository the workflow ran in.
- */
 function sameRepository(headFullName: string | null, baseFullName: string | null): boolean {
     return headFullName !== null && baseFullName !== null && headFullName === baseFullName;
 }
 
-/**
- * `workflow_job` reports no `head_repository`, and GitHub's own documented
- * null-on-fork `head_branch` behavior covers only `check_suite`/`check_run`
- * (confirmed against GitHub's Checks API docs) — a fork PR's `workflow_job`
- * carries the fork's real branch name, non-null, so treating a non-null
- * `head_branch` as trusted would do nothing. With no reliable signal in the
- * payload, `workflow_job` is untrusted under the default gate; `authors:
- * anyone` is the only way to receive it.
- */
+// WARNING: A fork PR's `workflow_job` carries a real non-null `head_branch`, so nothing in its payload can mark it trusted.
 const workflowJobTrusted = false;
 
 /**

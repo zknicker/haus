@@ -25,7 +25,6 @@ export function clearAmazonProductCache(runtime: McpRuntime) {
     caches.delete(runtime);
 }
 
-/** One chip summary; `null` means the Server has no connected RankWrangler account. */
 export async function readAmazonProductSummary(
     db: HausDatabase,
     runtime: McpRuntime,
@@ -40,12 +39,10 @@ export async function readAmazonProductSummary(
         cache: source.caches.summaries,
         key: source.keyOf(input.product),
         lookup: () => lookupProductSummary(source.read, input.product),
-        // Transient and final misses are never cached.
         ttlOf: (result) => (result.status === 'found' ? cacheTtlMs : null),
     });
 }
 
-/** Rejects when RankWrangler cannot provide the product's market data. */
 export async function readAmazonProductDetail(
     db: HausDatabase,
     runtime: McpRuntime,

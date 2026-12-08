@@ -58,7 +58,6 @@ export function registerGithubSetupRoute(
         if (!attempt) {
             const githubInstallationId = query.installation_id;
             if (query.setup_action === 'update' && githubInstallationId) {
-                // Unauthenticated, so one reconcile per installation per window.
                 await updates.run(githubInstallationId, () =>
                     reconcileGithubInstallation(
                         {
@@ -75,7 +74,6 @@ export function registerGithubSetupRoute(
                             }
                         },
                         (error: unknown) => {
-                            // The hourly sweep reconciles again; the browser only needs a page.
                             console.error(
                                 '[haus] GitHub setup update reconcile failed',
                                 error instanceof Error ? error.name : 'unknown error'
@@ -98,7 +96,6 @@ export function registerGithubSetupRoute(
     });
 }
 
-/** Binds from a consumed state and names the outcome the connection page shows. */
 async function setupOutcome(
     dependencies: GithubSetupRouteDependencies & { clock: { now(): Date }; githubApp: GithubApp },
     attempt: GithubInstallAttempt,
@@ -143,14 +140,9 @@ async function githubSettingsPage(
     return `${origin}/s/${encodeURIComponent(server?.slug ?? '')}/settings/github`;
 }
 
-/** An update redirect reconciles one installation at most once per this window. */
 export const githubSetupUpdateWindowMs = 60_000;
 const throttleCapacity = 256;
 
-/**
- * Singleflight plus a quiet window per GitHub installation id: a request that
- * finds a reconcile running or recently started skips it.
- */
 function createUpdateThrottle(clock: { now(): Date }) {
     const started = new Map<number, number>();
     return {
@@ -167,7 +159,6 @@ function createUpdateThrottle(clock: { now(): Date }) {
                     }
                 }
                 if (started.size >= throttleCapacity) {
-                    // A flood of distinct ids; the hourly sweep still reconciles.
                     return;
                 }
             }

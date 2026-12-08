@@ -11,12 +11,6 @@ import {
 import { agentsTable } from './agents.ts';
 import { chatsTable } from './chats.ts';
 
-/**
- * One Agent's durable read position in one Chat (Raft's receiver read
- * cursor). Unlike `agent_inbox_cursors` it outlives session rotation: it is
- * what `haus inbox check` counts unread against and where
- * `haus message read --unread` starts. It only moves forward.
- */
 export const agentChatReadsTable = pgTable(
     'agent_chat_reads',
     {

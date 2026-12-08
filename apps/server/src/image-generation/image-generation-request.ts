@@ -28,13 +28,6 @@ export interface ResolvedImageGenerationRequest {
     request: ImageGenerationRequest;
 }
 
-/**
- * Checks a create request against the registry before any provider call and
- * derives what the record stores. A request the model cannot render exactly
- * fails naming the nearest supported option; nothing is coerced. Omitted size
- * options take a plain default (a 1024x1024 or 1:1 at 1K render) that the
- * record then states.
- */
 export function resolveImageGenerationRequest(input: CreateInput): ResolvedImageGenerationRequest {
     const model = findImageGenerationModel(input.model);
     if (!model) {
@@ -109,7 +102,6 @@ function aspectResolutionSizing(
     const aspect = input.aspect ?? defaultAspect;
     const resolution = input.resolution ?? defaultResolution;
     if (input.size) {
-        // The provider takes an aspect and a class, so a pixel size would be coerced: refuse it.
         const nearest = nearestAspectResolution(input.size, sizing);
         throw new ImageGenerationRequestError(
             `${model.displayName} takes an aspect plus a resolution, not --size. ` +

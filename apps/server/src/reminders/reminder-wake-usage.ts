@@ -3,13 +3,6 @@ import { and, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentRunTriggersTable, reminderFiresTable } from '../postgres/schema.ts';
 
-/**
- * Links a settled turn's reported usage back to the reminder fire that woke
- * it: `agent_run_triggers` already records the work (here, a fire id) that
- * dispatched the run, under `source: 'reminder'`. Best-effort: a run merged
- * from several queued items only names the first, so a wake batched behind
- * other work goes unattributed here.
- */
 export async function recordReminderWakeUsage(
     db: HausDatabase,
     run: { agentId: string; runId: string; serverId: string },

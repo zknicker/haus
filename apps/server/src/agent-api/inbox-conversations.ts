@@ -15,7 +15,6 @@ import {
 import { visibleChatSql } from './message-view.ts';
 
 export interface InboxConversationsQuery {
-    /** Rows strictly older than this position; null for the first page. */
     before: InboxActivityPosition | null;
     limit: number;
     view: AgentInboxView;
@@ -76,7 +75,6 @@ interface PositionedConversation {
     position: InboxActivityPosition;
 }
 
-/** A row is ordered by its newest message; without one it cannot be ordered truthfully. */
 function toPositioned(row: ConversationRow): PositionedConversation {
     if (row.activityAt === null || row.latestId === null) {
         throw new Error(`Inbox conversation ${row.chatId} has no newest message.`);
@@ -99,7 +97,6 @@ function toConversation(row: ConversationRow, activityKey: string): AgentInboxCo
     };
 }
 
-/** Exported for the outside-channel backlog regression test; the list goes through `listAgentInboxConversations`. */
 export function conversationsSql(runner: ResolvedRunner) {
     const { agentId, serverId } = runner;
     return sql`

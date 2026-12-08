@@ -5,12 +5,6 @@ import { artifactStorageBytes } from '../artifacts/storage.ts';
 import { cloudflareAccessAudience } from '../identity/cloudflare-access.ts';
 import { parseSecretsKey } from '../secrets/sealed-secret.ts';
 
-// There is no env-file loading here on purpose. The committed root
-// `.env.schema` is the environment contract and Varlock is the only loader:
-// operator entry points run under `varlock run`, and the hosted Server reads
-// the `config/server.env` the deploy job renders from that same schema. This
-// module only validates and shapes what it is given.
-
 function isTestEnvironment() {
     return process.env.NODE_ENV === 'test';
 }
@@ -49,7 +43,6 @@ export function getDefaultAppOrigin() {
 
 const envSchema = z
     .object({
-        // Format is checked by iPhone push setup, which disables push rather than failing boot.
         APPLE_TEAM_ID: z.string().optional(),
         HAUS_APNS_KEY_ID: z.string().min(1).optional(),
         HAUS_APNS_PRIVATE_KEY: z.string().min(1).optional(),
@@ -104,9 +97,6 @@ const envSchema = z
         HAUS_GITHUB_APP_PRIVATE_KEY: z.string().min(1).optional(),
         HAUS_GITHUB_APP_SLUG: z.string().min(1).optional(),
         HAUS_GITHUB_APP_WEBHOOK_SECRET: z.string().min(32).optional(),
-        // Operator/deploy-time only, for self-hosted or local-dev Servers. Never expose this as a
-        // per-Server admin setting in the UI or Postgres: it lifts SSRF protection for every MCP
-        // and OAuth fetch an admin can trigger.
         HAUS_MCP_ALLOW_PRIVATE_NETWORKS: z
             .enum(['false', 'true'])
             .default('false')

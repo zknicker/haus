@@ -3,10 +3,6 @@ import { bigint, check, date, foreignKey, pgTable, primaryKey, text } from 'driz
 import { agentsTable } from './agents.ts';
 import { serversTable } from './servers.ts';
 
-/**
- * Bounded reporting cube maintained from agent_turns by a PostgreSQL trigger.
- * Agent presentation stays normalized and is joined at read time.
- */
 export const agentTokenUsageDailyTable = pgTable(
     'agent_token_usage_daily',
     {

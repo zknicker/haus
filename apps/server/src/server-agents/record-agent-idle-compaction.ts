@@ -2,7 +2,6 @@ import { type AgentIdleCompactionReport, agentIdleCompactionReportSchema } from 
 import type { HausDatabase } from '../postgres/connection.ts';
 import { recordAgentTurnSummary } from './record-agent-turn.ts';
 
-/** Records `frame` when it is an `agent-idle-compaction` report; returns whether it was one. */
 export async function ingestAgentIdleCompaction(
     db: HausDatabase,
     computerId: string,
@@ -16,12 +15,6 @@ export async function ingestAgentIdleCompaction(
     return true;
 }
 
-/**
- * Records an idle compaction as the Agent's own completed turn under its compaction id: it
- * settles no delivery (no run asked for it), but its tokens land in the turn ledger and the daily
- * usage rollup like any turn's, so Usage stays accurate. The same assigned-Computer guard and
- * run-keyed upsert apply, so a resent report changes nothing.
- */
 export async function recordAgentIdleCompaction(
     db: HausDatabase,
     computerId: string,
@@ -45,7 +38,6 @@ export async function recordAgentIdleCompaction(
     });
 }
 
-/** "Compacted idle context: 812K → 41K tokens." */
 export function idleCompactionSummary(
     report: Pick<AgentIdleCompactionReport, 'tokensAfter' | 'tokensBefore'>
 ): string {

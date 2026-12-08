@@ -19,7 +19,6 @@ export class AgentTaskInputError extends Error {}
 
 type Action<Input> = (runner: ResolvedRunner, input: Input) => Promise<unknown>;
 
-/** Each retry means another write landed, so this rides out a burst of Agents on one Task. */
 export const implicitVersionAttempts = 8;
 
 export function agentTaskRead<Schema extends z.ZodType>(
@@ -60,11 +59,6 @@ export function agentTaskWrite<Schema extends z.ZodType>(
     });
 }
 
-/**
- * Runs a versioned write. An explicit `expected` fails closed like the App's. Without
- * one the last write wins for Agents: a write that lost the race to the version it
- * just read reads again and retries, at most `implicitVersionAttempts` times.
- */
 export async function withImplicitVersion<Result>(
     expected: number | undefined,
     readVersion: () => Promise<number>,

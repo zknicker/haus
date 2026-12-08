@@ -12,7 +12,6 @@ interface ActiveConnection extends SessionConnection {
     expire: () => void;
 }
 
-/** Tracks live App sockets and SSE responses so expiry and local sign-out end them immediately. */
 export class SessionConnections {
     private readonly byConnection = new WeakMap<object, ActiveConnection>();
     private readonly bySession = new Map<string, Set<ActiveConnection>>();

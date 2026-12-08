@@ -8,12 +8,6 @@ import { type ArtifactActor, artifactAccess } from './access.ts';
 import { softDeleteArtifacts } from './delete.ts';
 import { lockLiveServer } from './move.ts';
 
-/**
- * Deletes every named file the caller may write, in one transaction, and reports the files it
- * left: `forbidden` (in an area the caller may not write) and `missing` (already gone or never
- * here). A file still taking an upload refuses the whole batch, as a single delete would. Deleted
- * files stay restorable, and the batch announces one Files update.
- */
 export async function deleteManyArtifacts(
     db: HausDatabase,
     actor: ArtifactActor,

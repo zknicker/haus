@@ -44,12 +44,6 @@ export function publicContent(storedType: string): PublicContent {
     return { contentType: 'application/octet-stream', disposition: 'attachment' };
 }
 
-/**
- * Headers every public response carries. The sandbox CSP stops script in a top-level SVG or
- * anything else rendered on the App origin. Browser PDF viewers refuse to render under a
- * restrictive or sandboxing CSP, and their own script runs isolated from the page, so PDFs go
- * without one.
- */
 export function publicResponseHeaders(contentType: string): Record<string, string> {
     return {
         'cache-control': 'public, max-age=60',

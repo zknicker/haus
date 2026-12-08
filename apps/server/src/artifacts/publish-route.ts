@@ -14,7 +14,6 @@ const publishQuery = z
     .object({ replace: z.enum(['true', 'false']).optional() })
     .catchall(z.unknown());
 
-/** Raw-publish metadata rides the query string, so `replace` arrives as text. */
 export function publishInputFromQuery(query: unknown, defaults: { request_id?: string } = {}) {
     const { replace, ...metadata } = publishQuery.parse(query);
     return artifactPublishInputSchema.parse({
@@ -24,11 +23,6 @@ export function publishInputFromQuery(query: unknown, defaults: { request_id?: s
     });
 }
 
-/**
- * The App's write path: `PUT /artifacts/:serverId/publish` with raw bytes and the same query
- * metadata as the Agent raw-publish route (`path`, `base_revision_id` or `replace`,
- * `request_id`, optional `title` and `content_type`). Errors use the Agent API body shape.
- */
 export function registerArtifactPublishRoute(
     app: FastifyInstance,
     options: {
@@ -43,7 +37,6 @@ export function registerArtifactPublishRoute(
     app.put<{ Params: { serverId: string } }>(
         '/artifacts/:serverId/publish',
         {
-            // Consume the raw stream before Fastify's body parser can buffer it.
             onRequest: async (request, reply) => {
                 try {
                     const userId = await authenticate(

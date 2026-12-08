@@ -9,7 +9,6 @@ type AgentFact =
     | 'tasks-closed'
     | 'tokens-used';
 
-/** The member's Agents and the work they took on. */
 export const agentCopy: FactCopyBook<AgentFact> = {
     'agents-at-table': {
         empty: [line("No Agents at your table yet. There's always room for one more.")],

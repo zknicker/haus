@@ -7,13 +7,8 @@ import type {
 import { estimateImageGenerationUsd } from './image-generation-registry.ts';
 import type { ImageProviderUsage } from './providers/image-provider.ts';
 
-/** OpenAI image token prices, USD per million tokens. */
 const usdPerMillion = { imageInput: 8, imageOutput: 30, textInput: 5 } as const;
 
-/**
- * Cost from provider-reported usage when present (`usage`), otherwise the
- * registry estimate for the rendered resolution class (`estimate`).
- */
 export function costOfImageGeneration(input: {
     model: ImageGenerationModel;
     request: ImageGenerationRequest;

@@ -15,12 +15,10 @@ import { enqueueInboxItem, ensureDeliveryState, queuedFor } from './store.ts';
  */
 export const greetingInboxSource = 'greeting';
 
-/** One per Agent: the inbox's dedupe uniqueness is the claim, so a replay queues nothing. */
 export function greetingDedupeKey(agentId: string): string {
     return `greeting:${agentId}`;
 }
 
-/** Queues the greeting wake in `#all`, inside the creation transaction. */
 export async function enqueueAgentGreeting(
     tx: HausDatabase,
     input: { agentId: string; allChannelId: string; serverId: string }
@@ -40,13 +38,6 @@ export function isGreetingRow(row: { source: string }): boolean {
     return row.source === greetingInboxSource;
 }
 
-/**
- * Retires a greeting the Agent already acted on. A Stop or reset requeues a
- * run's rows even after the run posted its introduction, a reconnect replays an
- * accepted run into its saved session, and the Computer shows the greeting on
- * any run that carries it; so a greeting whose Chat already has a message from
- * this Agent is spent, queued or attached, rather than shown again.
- */
 export async function retireSpentGreeting(tx: HausDatabase, agentId: string): Promise<void> {
     await tx
         .update(agentInboxTable)
@@ -72,11 +63,6 @@ export async function retireSpentGreeting(tx: HausDatabase, agentId: string): Pr
         );
 }
 
-/**
- * Claims a queued greeting for the run being planned. Settlement consumes it
- * with the run's other rows; a run that fails without output, or a Stop,
- * requeues it.
- */
 export async function attachQueuedGreeting(
     tx: HausDatabase,
     input: { agentId: string; runId: string }

@@ -10,22 +10,6 @@ import {
 import type { HausUser } from '../users/haus-user.ts';
 import { requireReminderOperator } from './operator-reminders.ts';
 
-/**
- * History is the Agent's fire log, not a list of settled reminders: one entry
- * per `reminder_fires` row, so a recurring reminder contributes an entry every
- * time it wakes. The fire row carries what happened — including whether that
- * wake ran a script — while the reminder row carries how it is described now,
- * so title and cadence are read live and the script outcome is not.
- *
- * The answer comes from a lateral join, not a plain one: `message_causes` keys
- * on the message, so nothing stops an Agent attributing two messages to one
- * fire, and a flat join would split that fire into two entries and spend two
- * of the caller's rows on it. The lateral picks the earliest answer and keeps
- * the entry count equal to the fire count. The message row is the only place
- * its Chat is recorded — an explicitly attributed answer can land outside the
- * reminder's anchor Chat, so reading `chat_messages.chat_id` is correct where
- * reading the anchor would not be.
- */
 export async function listOperatorReminderHistory(
     db: HausDatabase,
     member: HausUser | null,
@@ -101,7 +85,6 @@ export async function listOperatorReminderHistory(
             ? {
                   durationMs: row.durationMs,
                   exitCode: row.scriptExitCode,
-                  // Null means the Computer has not settled this fire yet.
                   outcome: row.outcome ?? 'not_reported',
                   timedOut: row.scriptTimedOut,
               }

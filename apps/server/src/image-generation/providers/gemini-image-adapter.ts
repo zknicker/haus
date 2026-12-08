@@ -56,7 +56,6 @@ export class GeminiImageAdapter implements ImageProviderAdapter {
         }
         const payload: unknown = await response.json().catch(() => null);
         const image = readImage(payload);
-        // Gemini reports no priced usage for images; the cost is the registry estimate.
         return toProviderResult(Uint8Array.from(Buffer.from(image, 'base64')), null);
     }
 }

@@ -13,7 +13,6 @@ import { TriggerRequestRefusedError } from './trigger-model.ts';
 // installation (specs/github-triggers.md#agent-cli-and-manual). Grant,
 // suspension, and sign-in refusals stay with authoring, behind the Server lock.
 
-/** Swaps the Agent's `account` login for the Server's live installation on it. */
 export async function resolveAgentGithubConfig(
     db: HausDatabase,
     input: { agentId: string; config: AgentGithubTriggerConfigInput; serverId: string }
@@ -35,7 +34,6 @@ export async function resolveAgentGithubConfig(
     return { ...config, installationId: installation.id };
 }
 
-/** The Server's bound installations, marked usable when the Agent's grant reaches them. */
 async function liveInstallations(db: HausDatabase, input: { agentId: string; serverId: string }) {
     const rows = await db
         .select({

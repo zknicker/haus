@@ -28,7 +28,6 @@ import { toAgentTaskRefs, toAgentTaskRows } from './task-view.ts';
 
 const listLimit = 50;
 
-/** The Tasks surface behind `haus task`: every route addresses a Task by short id or id. */
 export function registerAgentTaskRoutes(
     app: FastifyInstance,
     options: {
@@ -42,7 +41,6 @@ export function registerAgentTaskRoutes(
 ) {
     const { agentDelivery, db, postCommitWork } = options;
 
-    /** After a write commits: publish, free archived sessions, wake. */
     const commit = async (runner: ResolvedRunner, result: TaskWriteResult) => {
         publishRealtime(result.events);
         announceTaskSessions(options.sessions, result.sessions ?? []);
@@ -90,7 +88,6 @@ export function registerAgentTaskRoutes(
     );
 }
 
-/** Matching Tasks, newest first, limited to one page. */
 async function listAgentTasks(db: HausDatabase, runner: ResolvedRunner, query: AgentTaskListQuery) {
     const { serverId } = runner;
     const project = query.project

@@ -7,9 +7,7 @@ import type { InboxSeedContext } from './seed-inbox-context.ts';
 
 interface TurnPlan {
     agentId: string;
-    /** Turns per day, oldest day first, ending with today. */
     countsByDay: number[];
-    /** How many days ago the one failed turn ran, or null for none. */
     failedDaysAgo: number | null;
     summaries: string[];
 }
@@ -38,12 +36,6 @@ const activityShapes: AgentTurnActivitySummary[] = [
     },
 ];
 
-/**
- * Seven days of settled turns for the demo Agents, so the roster reads a real
- * cadence: varied per-day counts, one failure, and a summary a person can
- * recognize. Turn rows are the Computer's compact report of work that already
- * happened, so seeding them claims nothing about a running Computer.
- */
 export async function seedAgentTurns(
     tx: HausDatabase,
     context: InboxSeedContext,
@@ -133,7 +125,6 @@ function turnRow(input: {
         outputProduced: !failed,
         outputTokens: failed ? 180 : 1450,
         reportedAt: new Date(input.startedAt.getTime() + turnSpacingMs / 2),
-        // Run ids are Server-unique (real ones are random), so each Agent's seeded runs carry its id.
         runId: `run_dev_turn_${input.plan.agentId}_${input.daysAgo}_${input.turnIndex}`,
         runtimeId: input.execution.runtimeId,
         serverId: input.context.serverId,
@@ -147,7 +138,6 @@ function turnRow(input: {
     };
 }
 
-/** Today's turns end just before the seed; every earlier day ends at 18:00. */
 function seededDayEnd(now: Date, daysAgo: number): Date {
     if (daysAgo === 0) {
         return new Date(now.getTime() - 4 * 60_000);

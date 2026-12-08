@@ -1,12 +1,6 @@
-/** How many of a run's shown lines in one Chat ride along as its previous status. */
 export const thoughtPreviousLineCount = 4;
-/** A run's lines in a Chat are forgotten once nothing new has shown there for this long. */
 export const thoughtPreviousLineTtlMs = 10 * 60_000;
 
-/**
- * One run's thoughts about one request as announced to one Chat. A message
- * steered into a running turn is a new request, so it starts with no lines.
- */
 export interface ThoughtLineScope {
     chatId: string;
     computerId: string;
@@ -20,7 +14,6 @@ export interface ThoughtLineScope {
  * Server's spacing guard: nothing is persisted, and a restart forgets them.
  */
 export interface ThoughtPreviousLines {
-    /** The scope's last shown lines, oldest first; empty before its first. */
     read(scope: ThoughtLineScope): readonly string[];
     remember(scope: ThoughtLineScope, text: string): void;
 }
@@ -34,7 +27,6 @@ export function createThoughtPreviousLines(now: () => number = Date.now): Though
         },
         remember(scope, text) {
             const at = now();
-            // Finished runs are never announced to again; their entries expire here.
             for (const [key, entry] of lines) {
                 if (at - entry.at >= thoughtPreviousLineTtlMs) {
                     lines.delete(key);

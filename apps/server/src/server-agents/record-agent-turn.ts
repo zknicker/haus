@@ -4,12 +4,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { agentRunTriggersTable, agentsTable, agentTurnsTable } from '../postgres/schema.ts';
 
-/**
- * Persists a Computer's compact turn summary. The `computer_id` guard means a
- * summary for an Agent not assigned to the reporting Computer writes nothing —
- * cross-Computer activity claims fail closed. The upsert is keyed by run so a
- * retried report never duplicates a turn row.
- */
 export async function recordAgentTurnSummary(
     db: HausDatabase,
     computerId: string,
@@ -72,10 +66,6 @@ export async function recordAgentTurnSummary(
         });
 }
 
-/**
- * Records the inbox work that woke a new run, once at dispatch, so its settled
- * turn can name what started it after the inbox row is requeued or retired.
- */
 export async function recordRunTrigger(
     db: HausDatabase,
     run: { agentId: string; runId: string; serverId: string },

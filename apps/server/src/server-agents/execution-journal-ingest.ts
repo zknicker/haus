@@ -63,8 +63,6 @@ export async function ingestExecutionJournalFrame(
             });
         const opening = stored[0];
         if (opensAt >= 0 && opening) {
-            // Only what came before the open: a late resend of this frame must
-            // not drop records stored after it.
             await tx
                 .delete(agentExecutionJournalRecordsTable)
                 .where(
@@ -138,7 +136,6 @@ async function writerServerId(
     return run?.serverId ?? null;
 }
 
-/** Every record parsed, in sequence order, and every `open` naming this run; else null. */
 function parseRecords(
     frame: RecordsEnvelope
 ): Array<{ record: ExecutionJournalUploadRecord; sequence: number }> | null {

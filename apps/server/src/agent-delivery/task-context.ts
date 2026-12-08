@@ -12,15 +12,10 @@ import { readAgentInboxCursor } from './cursors.ts';
 import { chatOf } from './inbox-lanes.ts';
 import type { InboxItemRow } from './store.ts';
 
-/** The replies a package quotes at most, newest kept first. */
 const maxRecentReplies = 10;
-/** Quoted text across the parent and replies: content, handles, and descriptions. */
 const maxQuotedChars = 4000;
-/** The parent alone may take half, so a long root never crowds out every reply. */
 const maxParentChars = 2000;
-/** Per quoted line: the `- [msg=… seq=… time=… type=…] @…: ` frame around the text. */
 const lineFrameChars = 80;
-/** The block's fixed lines, excluding the three targets it names. */
 const blockFrameChars = 260;
 
 /**
@@ -38,7 +33,6 @@ export async function readTaskContexts(
     if (!serverId) {
         return new Map();
     }
-    // A DM origin is private to that DM, so a Task started from one quotes nothing.
     const tasks = await db
         .select({
             id: tasksTable.chatId,
@@ -61,7 +55,6 @@ export async function readTaskContexts(
             )
         );
     const contexts = new Map<string, AgentTaskContext>();
-    // Sequential: planning runs inside the transaction holding the Server row.
     for (const task of tasks) {
         const row = mentions.find((mention) => mention.chatId === task.id);
         if (!(row && task.id && task.originChatId && task.originMessageId)) {
@@ -81,7 +74,6 @@ export async function readTaskContexts(
     return contexts;
 }
 
-/** An upper bound on the rendered block, counted against the drain budget. */
 export function taskContextChars(context: AgentTaskContext): number {
     const messages = [context.parentMessage, ...context.recentMessages];
     return (
@@ -93,11 +85,6 @@ export function taskContextChars(context: AgentTaskContext): number {
     );
 }
 
-/**
- * Keeps only the packages whose Task this Agent has no model-visible context
- * for in its current session: no verified boundary and no settled exact
- * visibility. A fresh session generation has none, so it sees the package again.
- */
 export async function withoutVisibleTasks(
     db: HausDatabase,
     input: { agentId: string; contexts: Map<string, AgentTaskContext>; rows: InboxItemRow[] }
@@ -207,7 +194,6 @@ async function readTaskContext(
     };
 }
 
-/** Newest replies first until the count or the quoted-text budget runs out. */
 function boundReplies(parent: AgentTaskContextMessage, newestFirst: AgentTaskContextMessage[]) {
     let remaining = maxQuotedChars - quotedChars(parent);
     const recent: AgentTaskContextMessage[] = [];

@@ -9,11 +9,6 @@ import { requireOperableConnection } from './connection-access.ts';
 import type { McpRuntime } from './runtime.ts';
 import { shapeMcpConnection } from './state.ts';
 
-/**
- * Deletes a connection and, with it, its secret and Agent grants. A built-in
- * connection first runs its `connectionDeleted` in the same transaction; `wake`
- * dispatches the Agents it returns after commit.
- */
 export async function deleteMcpConnection(
     db: HausDatabase,
     runtime: McpRuntime,

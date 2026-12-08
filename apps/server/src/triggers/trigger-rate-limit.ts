@@ -1,24 +1,12 @@
-/** Burst ceiling: at most this many fires per trigger in {@link triggerBurstWindowMs}. */
 export const triggerBurstLimit = 10;
 export const triggerBurstWindowMs = 10_000;
-/** Sustained ceiling: at most this many fires per trigger per rolling hour. */
 export const triggerHourlyLimit = 60;
 export const triggerHourlyWindowMs = 3_600_000;
-/** Above this many tracked triggers the limiter sweeps expired entries. */
 const sweepThreshold = 1000;
 
-/**
- * Per-trigger inbound rate limit. The Haus Server is a single node, so the
- * window lives in memory: a restart forgets it, which only ever admits traffic
- * the ceilings would have admitted a window later.
- */
 export class TriggerRateLimiter {
     private readonly fires = new Map<string, number[]>();
 
-    /**
-     * Records one fire and returns null, or returns how many seconds the caller
-     * should wait when either ceiling is already reached.
-     */
     admit(triggerId: string, now: number): { retryAfterSeconds: number } | null {
         if (this.fires.size >= sweepThreshold) {
             this.sweep(now);

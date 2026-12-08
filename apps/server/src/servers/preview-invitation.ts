@@ -7,17 +7,11 @@ import { InvitationNotAcceptableError } from './invitation-access.ts';
 import { hashInvitationToken } from './invitation-token.ts';
 
 export interface ServerInvitationPreview {
-    /** Whether the caller's verified addresses include the invitation address. */
     emailMatches: boolean;
     serverDisplayName: string;
     serverSlug: string;
 }
 
-/**
- * What an invited human may see before accepting: which Server invited them and
- * whether their signed-in identity can accept. The bound address is never
- * returned — a token holder must not learn someone else's email.
- */
 export async function previewServerInvitation(
     db: HausDatabase,
     userId: string,

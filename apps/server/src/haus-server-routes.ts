@@ -30,14 +30,11 @@ import { registerTriggerRoutes } from './triggers/trigger-route.ts';
 export interface HausServerRouteDependencies extends HausContextDependencies {
     cloudflareOAuthMetadataFetch?: typeof fetch;
     createContext: ReturnType<typeof createHausContextFactory>;
-    /** The GitHub delivery ingest the webhook shares with recovery. */
     githubIngest: GithubRouteOptions['ingest'];
-    /** Test seam: replaces the OpenAI and Gemini image adapters outright. */
     imageGenerationAdapters?: ImageProviderAdapters;
     releaseIdentity?: HausReleaseIdentity | null;
 }
 
-/** Registers every HTTP route the Server answers: REST surfaces, then tRPC. */
 export async function registerHausServerRoutes(
     app: FastifyInstance,
     dependencies: HausServerRouteDependencies
@@ -51,7 +48,6 @@ export async function registerHausServerRoutes(
         postCommitWork: dependencies.postCommitWork,
         root: dependencies.attachmentRoot,
     });
-    // A restart orphans claimed generations; they can never settle. Pending ones just run.
     await failInterruptedImageGenerations(db, imageGeneration.wake);
     void dependencies.postCommitWork.run('image-generation.sweep', () =>
         imageGeneration.sweepPending()

@@ -1,15 +1,5 @@
-/**
- * Runs push tasks at most `concurrency` at a time, so a burst of messages
- * cannot fan out into unbounded database reads and APNs requests. A task may
- * wait `delayMs` before it becomes runnable; the wait holds no concurrency
- * slot. A backlog — waiting plus delayed tasks — past `maxBacklog` drops new
- * tasks (push is best-effort) instead of growing without bound. Tasks must
- * handle their own errors.
- */
 export interface PushQueue {
-    /** Resolves once every delayed, queued, and running task has settled. */
     drain(): Promise<void>;
-    /** Queues a task; false when the backlog is full and it was dropped. */
     enqueue(task: () => Promise<void>, delayMs?: number): boolean;
 }
 

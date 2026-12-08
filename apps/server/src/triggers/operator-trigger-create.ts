@@ -13,14 +13,6 @@ import { createTriggerRow, type TriggerAnchor } from './trigger-writes.ts';
 
 export type CreateOperatorTriggerInput = TriggerCreateInput & { origin: string };
 
-/**
- * Creates one trigger on behalf of a Server Owner or Admin. A human has no
- * asking message to anchor to, so the trigger anchors on the DM between the
- * creator and the owning Agent and carries no anchor message at all: nothing is
- * written to the transcript. Every later fire lands in that DM, which is
- * exactly where the person who wired it will look. A webhook answers with its
- * one readable secret; a `github` Trigger has none and answers with itself.
- */
 export async function createOperatorTrigger(
     db: HausDatabase,
     member: HausUser | null,
@@ -63,7 +55,6 @@ export async function createOperatorTrigger(
     };
 }
 
-/** Re-checks the operator inside the transaction and anchors on the owning Captain's chat. */
 async function anchorOnCaptainChat(
     tx: HausDatabase,
     member: HausUser | null,

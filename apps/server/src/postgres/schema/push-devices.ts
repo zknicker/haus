@@ -2,11 +2,6 @@ import { sql } from 'drizzle-orm';
 import { check, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { usersTable } from './users.ts';
 
-/**
- * One iPhone's APNs registration for one human. The token is the identity: a
- * token registered again by another human moves to them. APNs rejecting the
- * token as gone deletes the row; any other refusal lands in `last_error`.
- */
 export const pushDevicesTable = pgTable(
     'push_devices',
     {

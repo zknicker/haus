@@ -5,11 +5,6 @@ import { GithubAppUnavailableError, GithubRefusedError } from '../../github/gith
 import { McpDeniedError } from '../../server-mcp/errors.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
-/**
- * GitHub connection work. Refusals keep their stable reason at the front of
- * the message (`github_owner_required: …`); a GitHub outage is BAD_GATEWAY
- * so the App can offer a retry instead of a fix.
- */
 export const githubProcedure = memberProcedure.use(async ({ next }) => {
     const result = await next();
     if (result.ok) {

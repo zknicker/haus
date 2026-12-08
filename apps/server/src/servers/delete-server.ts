@@ -30,15 +30,6 @@ export class ServerDeleteDeniedError extends Error {
     }
 }
 
-/**
- * The danger-zone first half: one current Owner, typing the immutable slug
- * exactly, disables the whole Server in a single transaction. Membership,
- * invitation, and live runner authority are revoked and every Agent is retired,
- * so humans lose access and no Computer — online or not — can keep or mint
- * authority. The `deletedAt` tombstone makes every membership gate fail closed
- * at once. The heavy row-and-file purge runs afterward and never blocks here,
- * so deletion never waits on an offline machine.
- */
 export async function markServerDeleting(
     db: HausDatabase,
     member: HausUser | null,
@@ -121,12 +112,6 @@ export async function markServerDeleting(
     });
 }
 
-/**
- * The danger-zone second half: purges one tombstoned Server. Deleting the row
- * cascades away every Server-scoped row in PostgreSQL; then its local
- * attachment subtree is removed. The `deletedAt` guard means a live Server is
- * never touched — a stray call can only ever finish a real deletion.
- */
 export async function purgeDeletedServer(
     db: HausDatabase,
     attachmentRoot: AttachmentRoot,
@@ -148,9 +133,6 @@ export async function purgeDeletedServer(
                 .where(and(eq(serversTable.id, input.serverId), isNotNull(serversTable.deletedAt)))
                 .returning({ id: serversTable.id });
             if (deleted.length > 0) {
-                // Avatar rows have no cascading parent: the Agent wearing one
-                // cascades away and leaves its bytes behind. Purge them, guarded
-                // by the delete above so a live Server is never touched.
                 const avatarIds = worn.map((row) => row.avatarId).filter((id) => id !== null);
                 if (avatarIds.length > 0) {
                     await tx.delete(avatarsTable).where(inArray(avatarsTable.id, avatarIds));
@@ -173,11 +155,6 @@ export async function purgeDeletedServer(
     }
 }
 
-/**
- * Startup recovery: finishes any purge interrupted by a crash between the
- * tombstone commit and the row-and-file removal. Idempotent, so it runs on
- * every boot alongside attachment reconciliation.
- */
 export async function purgeDeletedServers(
     db: HausDatabase,
     attachmentRoot: AttachmentRoot,

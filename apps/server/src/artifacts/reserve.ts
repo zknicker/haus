@@ -14,7 +14,6 @@ import { type ArtifactWriteExpectation, writeTarget } from './write-target.ts';
 type Artifact = typeof artifacts.$inferSelect;
 type Revision = typeof revisions.$inferSelect;
 
-/** A request_id seen before replays its revision; a new one reserves storage for an upload. */
 export type ArtifactReservation =
     | { retry: true; artifact: Artifact; revision: Revision }
     | { retry: false; artifact: Artifact; revision: Revision; expect: ArtifactWriteExpectation };
@@ -153,7 +152,6 @@ function publishTitle(input: ArtifactPublishInput) {
     return input.title ?? artifactPathBasename(input.path);
 }
 
-/** A retry names the same path, title, and content type; bytes are checked after reading them. */
 function verifyRetry(
     artifact: Artifact | undefined,
     revision: Revision,

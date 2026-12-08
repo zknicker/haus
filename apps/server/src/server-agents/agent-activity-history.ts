@@ -15,7 +15,6 @@ import {
     computersTable,
 } from '../postgres/schema.ts';
 
-/** One page of an Agent's committed activity, newest run first, without run triggers. */
 export async function listAgentActivityHistory(
     db: HausDatabase,
     input: AgentActivityHistoryInput
@@ -105,10 +104,6 @@ export async function readActiveAgentActivity(
             )
         )
         .where(and(eq(agentActivityTable.serverId, serverId), eq(computersTable.health, 'healthy')))
-        // `runOrder` is Agent-local for history pagination. The first recorded
-        // event is the only cross-Agent turn-start ordering fact available to
-        // this projection, so preserve each run's first-seen position while
-        // projecting its complete semantic sequence.
         .orderBy(asc(agentActivityTable.recordedAt), asc(agentActivityTable.id));
     const eventsByRun = new Map<string, AgentActivityEvent[]>();
     for (const { activity } of rows) {

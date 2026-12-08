@@ -4,27 +4,11 @@ import { type AdventScope, memberAgents } from '../year-scope.ts';
 import type { MessageColumns } from './message-columns.ts';
 import { type AdventReader, readRow } from './read-row.ts';
 
-/**
- * The member's Agents. A message is addressed to an Agent when it sits in that
- * Agent's DM or carries an `agent://` mention of it.
- * Message content is matched inside PostgreSQL and never selected out.
- */
-
-/** A rich Agent mention, `[@Name](agent://agt_…)`; group 1 is the Agent id. */
 export const agentMentionPattern = '\\(agent://([A-Za-z0-9_-]+)\\)';
 
-/**
- * Thank-you words, matched case-insensitively on word boundaries (PostgreSQL
- * `\m` / `\M`). Kept short on purpose: a miss is cheaper than a false thanks.
- */
 export const thanksPattern =
     '\\m(thanks|thank you|thank u|thankyou|thx|ty|tysm|tyvm|cheers|much appreciated|appreciate it)\\M';
 
-/**
- * CTE `addressed(message_id, agent_id, thanked)`: each Agent a message in
- * `mine` addresses, once per message, and whether that message thanks it.
- * The only reader of `mine.content`.
- */
 export function addressedCte(scope: AdventScope): SQL {
     return sql`addressed as materialized (
         select source.id as message_id, room.captain_agent_id as agent_id,
@@ -40,7 +24,6 @@ export function addressedCte(scope: AdventScope): SQL {
     )`;
 }
 
-/** Columns over the `addressed` CTE; the pass adds it when one is requested. */
 export const agentColumns: MessageColumns<'agents-at-table' | 'most-thanked-agent'> = {
     'agents-at-table': (scope) => sql`(
         select json_build_object('count', count(distinct agent.id)::int)
@@ -59,7 +42,6 @@ export const agentColumns: MessageColumns<'agents-at-table' | 'most-thanked-agen
     )`,
 };
 
-/** Tokens from the daily usage cube for the member's Agents, by UTC usage date. */
 export async function readTokensUsed(
     db: AdventReader,
     scope: AdventScope

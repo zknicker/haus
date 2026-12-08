@@ -17,11 +17,6 @@ export type RankWranglerRead = (args: Record<string, unknown>) => Promise<unknow
 
 const defaultRetryAfterSeconds = 2;
 
-/**
- * One chip summary from one RankWrangler `get`. A transient failure is
- * `temporarilyUnavailable`; any other failure, including an unknown ASIN, is
- * `unavailable`. Never rejects.
- */
 export async function lookupProductSummary(
     read: RankWranglerRead,
     product: AmazonProductIdentity
@@ -38,7 +33,6 @@ export async function lookupProductSummary(
             warn('Amazon product summary failed', error);
             return { ...product, status: 'unavailable' };
         }
-        // Retryable is retried by the App; stay quiet for it.
         return { ...product, status: 'temporarilyUnavailable', retryAfterSeconds: retryAfter };
     }
 }
@@ -54,7 +48,6 @@ export async function lookupProductDetail(
     return detail;
 }
 
-/** Seconds to wait before retrying a transient failure; null when retrying cannot help. */
 function transientRetryAfter(error: unknown): number | null {
     let seconds: number | null = null;
     if (error instanceof RankWranglerError) {

@@ -20,7 +20,6 @@ import { prepareTaskLinkEvents, readReminderTaskIds } from '../tasks/task-refere
 import type { HausUser } from '../users/haus-user.ts';
 import { AgentDeleteDeniedError } from './agent-config-errors.ts';
 
-/** Retires an Agent in the Server transaction; local Computer cleanup is never a prerequisite. */
 export async function deleteAgent(
     db: HausDatabase,
     member: HausUser | null,

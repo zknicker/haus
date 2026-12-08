@@ -13,12 +13,6 @@ export class ComputerSecretsDeniedError extends Error {
     }
 }
 
-/**
- * Relays one Computer Secrets operation to its Computer. Only the
- * Server Owner may manage a Computer's vault: it grants every Agent on that
- * Computer read access to the vault. A `connect` token passes through this
- * call in memory only; nothing here persists or logs the operation.
- */
 export async function requestComputerSecrets(
     db: HausDatabase,
     connections: ComputerConnections,

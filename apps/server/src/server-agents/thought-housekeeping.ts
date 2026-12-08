@@ -7,20 +7,12 @@
  */
 export function isHousekeepingThought(text: string): boolean {
     const lead = leadingSentence(text);
-    // "Reading memory for Zach's preference, then pulling sales" is about the request.
     if (/,? (?:and )?then\b/iu.test(lead)) {
         return false;
     }
     return housekeepingPatterns.some((pattern) => pattern.test(lead));
 }
 
-/**
- * The check on a summarizer's own line, which already describes the work in
- * plain words. Narrower than `isHousekeepingThought`: it catches only clear
- * reply drafting and the Agent's own bookkeeping ("Drafting the availability
- * reply", "Claiming the new task", "Updating my memory"), so a line about work
- * that merely names an inbox, a manual, memory usage, or a decision still shows.
- */
 export function isHousekeepingPhrase(phrase: string): boolean {
     return housekeepingPhrasePatterns.some((pattern) => pattern.test(phrase));
 }
@@ -31,7 +23,6 @@ function leadingSentence(text: string): string {
     return end === -1 ? trimmed : trimmed.slice(0, end);
 }
 
-// Its own reply, not a reply to someone the person asked it to write to.
 const ownReplyPattern =
     /\b(?:draft|compos|writ|polish|double-check)(?:e|es|s|ing)? (?:(?:the|my|this|that|a) )?(?:(?:quick|short|final|availability) )*(?:reply|response|answer)\b(?! (?:to|for) (?!them\b|him\b|her\b|you\b|the (?:channel|user|chat)\b))/iu;
 

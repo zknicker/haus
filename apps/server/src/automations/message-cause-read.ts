@@ -9,14 +9,6 @@ import {
     triggersTable,
 } from '../postgres/schema.ts';
 
-/**
- * The provenance mark for each message that has one. The App renders the header
- * mark and its hover card from the message alone, so everything the mark needs
- * rides the message: title, description, cadence or kind label, fire time, and owning Agent
- * come from the snapshot the cause carries, which is why a mark survives its
- * automation. `live` is the automation as it stands today — status, counters,
- * instruction — and is null once the automation or the answered fire is gone.
- */
 export async function readMessageCauses(
     db: HausDatabase,
     serverId: string,
@@ -156,7 +148,6 @@ export async function readMessageCauses(
     return causes;
 }
 
-/** How often each reminder has fired and when it last did, for the live half of a mark. */
 async function readReminderFireStats(
     db: HausDatabase,
     serverId: string,

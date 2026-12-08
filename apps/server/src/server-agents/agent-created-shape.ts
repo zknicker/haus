@@ -35,7 +35,6 @@ export async function readCreatedAgentsForMessages(
     );
 }
 
-/** The same projection addressed by Agent id, for the create and edit receipts. */
 export async function readCreatedAgent(
     db: AgentReader,
     serverId: string,

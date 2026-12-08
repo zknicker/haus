@@ -6,7 +6,6 @@ import {
 } from './jev.ts';
 import { decodeMentionScopeDecision, mentionScopeRequest } from './mention-scope.ts';
 
-/** The TypeSafe client behind both routing questions: one deadline, no retries, fail closed. */
 export function createJevRouter(
     apiKey: string,
     request: (url: string, init: RequestInit) => Promise<Response> = fetch

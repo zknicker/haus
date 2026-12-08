@@ -3,7 +3,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable } from '../postgres/schema.ts';
 import { findDevelopmentComputer } from './seed-computer-attachment.ts';
 
-/** Every record the Inbox seed writes against, resolved once and fully. */
 export interface InboxSeedContext {
     allChatId: string;
     blippyDmChatId: string;
@@ -16,15 +15,6 @@ export interface InboxSeedContext {
     userId: string;
 }
 
-/**
- * Resolves the demo workspace the Inbox activity hangs off, or null when this
- * Server is not that workspace. Every lookup is required: a missing Agent,
- * Chat, or Computer means the demo Server is not the one this seed describes,
- * and writing half of it would leave records the product's own reads refuse
- * to project. Null rather than a throw, because this runs inside every dev
- * bootstrap: a dev database that predates the seed, or a Server a developer
- * built by hand, must still boot — it simply gets no demo activity.
- */
 export async function findInboxSeedContext(
     tx: HausDatabase,
     input: { serverId: string; userId: string }

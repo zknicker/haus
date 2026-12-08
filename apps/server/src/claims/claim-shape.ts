@@ -7,7 +7,6 @@ import { resolveClaimTier } from './claim-tier.ts';
 
 export type MessageClaimRow = typeof messageClaimsTable.$inferSelect;
 
-/** What a claim row cannot answer alone: its lens and whether a run holds it. */
 export interface ClaimDerivation {
     live: boolean;
     tier: MessageClaim['tier'];
@@ -62,15 +61,6 @@ export async function toMessageClaim(
     return claim;
 }
 
-/**
- * Reads tier evidence and liveness once for a whole batch of rows.
- *
- * Sequential, never `Promise.all`: every claim write projects its result before
- * committing, so `db` is usually the caller's transaction, and overlapping
- * reads on that one reserved connection wedge it — the transaction goes idle
- * still holding the Server row lock it took first, and every later durable
- * write queues behind it forever.
- */
 export async function projectMessageClaims(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,

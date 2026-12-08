@@ -15,11 +15,6 @@ import { bunJsonb } from './bun-jsonb.ts';
 import { computersTable } from './computers.ts';
 import { serversTable } from './servers.ts';
 
-/**
- * Compact turn activity reported by a Computer after a launch settles. Durable
- * collaboration, this summary, and the synced execution journal live
- * Server-side; raw transcripts, logs, and the workspace stay Computer-local.
- */
 export const agentTurnsTable = pgTable(
     'agent_turns',
     {
@@ -29,12 +24,10 @@ export const agentTurnsTable = pgTable(
         agentId: text('agent_id').notNull(),
         computerId: text('computer_id').notNull(),
         endedAt: timestamp('ended_at', { withTimezone: true }).notNull(),
-        /** The Computer's failure classification for a failed turn. */
         failureKind: text('failure_kind'),
         id: text('id').primaryKey(),
         messageCount: integer('message_count').notNull().default(0),
         modelId: text('model_id'),
-        /** Whether the turn produced model-visible output (any durable send). */
         outputProduced: boolean('output_produced').notNull().default(false),
         reportedAt: timestamp('reported_at', { withTimezone: true }).notNull().defaultNow(),
         runId: text('run_id').notNull(),
@@ -55,8 +48,6 @@ export const agentTurnsTable = pgTable(
     (table) => [
         uniqueIndex('agent_turns_run_key').on(table.serverId, table.agentId, table.runId),
         index('agent_turns_agent_idx').on(table.serverId, table.agentId, table.reportedAt),
-        // Serves agent.serverTurns' newest-first (startedAt, runId) keyset pages by
-        // backward scan; ascending matches `ORDER BY ... DESC` (NULLS FIRST) exactly.
         index('agent_turns_server_started_idx').on(table.serverId, table.startedAt, table.runId),
         foreignKey({
             columns: [table.serverId, table.agentId],

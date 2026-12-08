@@ -11,11 +11,6 @@ import {
 } from './invitation-access.ts';
 import { lockServerRow } from './server-lock.ts';
 
-/**
- * Revocation is immediate and only applies to a live invitation. An already
- * accepted or revoked invitation is not found, so revoking never rewrites a
- * consumed one.
- */
 export async function revokeServerInvitation(
     db: HausDatabase,
     member: HausUser | null,

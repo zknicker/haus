@@ -12,11 +12,6 @@ import { readMessageTaskLinks } from '../tasks/task-reference-links.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { projectMessageClaims } from './claim-shape.ts';
 
-/**
- * The Board and List lens. Background claims are an Agent's own bookkeeping,
- * so they stay out of the default answer and are counted instead;
- * `includeBackground` widens the lens to everything.
- */
 export async function listClaims(
     db: HausDatabase,
     member: HausUser | null,

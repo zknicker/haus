@@ -5,7 +5,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable } from '../postgres/schema.ts';
 import { noticeable, queuedFor } from './store.ts';
 
-/** The digest is a hint, not an index: a long tail of chats stays bounded. */
 const maxUnreadElsewhereChats = 50;
 
 /**
@@ -30,8 +29,6 @@ export async function readUnreadElsewhere(
         excludeItemIds: input.drainedItemIds,
     });
     const entries: UnreadElsewhere[] = [];
-    // Sequential: planning runs inside the transaction holding the Server row,
-    // and overlapping reads on its one connection wedge it.
     for (const row of counts) {
         entries.push({
             count: row.count,
@@ -41,7 +38,6 @@ export async function readUnreadElsewhere(
     return entries.sort((left, right) => left.target.localeCompare(right.target));
 }
 
-/** Per-chat queued counts behind the digest; chatless attentions are never counted. */
 async function countQueuedItemsByChat(
     db: HausDatabase,
     input: { agentId: string; excludeChatIds: string[]; excludeItemIds: string[] }

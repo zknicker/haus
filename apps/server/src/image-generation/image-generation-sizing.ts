@@ -9,11 +9,9 @@ import { ImageGenerationRequestError } from './image-generation-errors.ts';
 
 type ExactPixels = Extract<ImageGenerationSizing, { kind: 'exact-pixels' }>;
 
-/** OpenAI's total-pixel bounds for GPT Image 2.5 renders (width x height). */
 const openAiMinPixels = 655_360;
 const openAiMaxPixels = 8_294_400;
 
-/** The long edge each resolution class asks for, on every model that takes a resolution. */
 const nominalLongEdge: Record<ImageGenerationResolution, number> = {
     '1K': 1024,
     '2K': 2048,
@@ -24,11 +22,6 @@ export function nominalLongEdgeOf(resolution: ImageGenerationResolution): number
     return nominalLongEdge[resolution];
 }
 
-/**
- * The resolution class of a rendered image, from its long edge. The thresholds
- * sit above the provider's wide renders (Gemini 16:9 at 1K is 1376 wide, at 2K
- * 2752) so a class never reads one step high.
- */
 export function resolutionClassOf(size: ImageGenerationSize): ImageGenerationResolution {
     const longEdge = Math.max(size.width, size.height);
     if (longEdge <= 1536) {
@@ -37,12 +30,6 @@ export function resolutionClassOf(size: ImageGenerationSize): ImageGenerationRes
     return longEdge <= 3072 ? '2K' : '4K';
 }
 
-/**
- * The class a finished render is recorded and priced under. Aspect plus
- * resolution models (Gemini) render to the class that was asked for, whatever
- * the aspect makes the long edge (21:9 at 1K is 1584x672); exact-pixel models
- * (OpenAI) class by the rendered long edge.
- */
 export function renderedResolutionClass(
     model: Pick<ImageGenerationModel, 'sizing'>,
     request: Pick<ImageGenerationRequest, 'resolution'>,
@@ -67,7 +54,6 @@ export function reduceRatio(size: { height: number; width: number }) {
     return { height: size.height / divisor, width: size.width / divisor };
 }
 
-/** The (up to) two supported aspects closest to the requested ratio. */
 export function nearestAspects(aspect: { height: number; width: number }, supported: string[]) {
     const target = Math.log(aspect.width / aspect.height);
     return supported
@@ -83,7 +69,6 @@ export function nearestAspects(aspect: { height: number; width: number }, suppor
         .map(({ candidate }) => candidate);
 }
 
-/** Why an exact-pixel size is not renderable, with the nearest renderable one; null when it is. */
 export function checkExactPixelSize(size: ImageGenerationSize, sizing: ExactPixels): string | null {
     const long = Math.max(size.width, size.height);
     const short = Math.min(size.width, size.height);
@@ -140,7 +125,6 @@ export function nearestExactPixelSize(size: ImageGenerationSize, sizing: ExactPi
             Math.max(sizing.multipleOf, Math.round(edge / sizing.multipleOf) * sizing.multipleOf)
         );
     const snapped = { height: snap(height), width: snap(width) };
-    // Snapping can land a hair outside the pixel bounds; step the long edge back inside.
     const stepKey = snapped.width >= snapped.height ? 'width' : 'height';
     while (
         snapped.width * snapped.height > openAiMaxPixels &&
@@ -157,11 +141,6 @@ export function nearestExactPixelSize(size: ImageGenerationSize, sizing: ExactPi
     return snapped;
 }
 
-/**
- * Maps aspect plus resolution to exact pixels, only when the mapping is exact:
- * the long edge is the resolution's nominal edge and the short edge lands on a
- * multiple. Otherwise fails with the nearest renderable size.
- */
 export function exactSizeForAspect(
     aspect: { height: number; width: number },
     resolution: ImageGenerationResolution,

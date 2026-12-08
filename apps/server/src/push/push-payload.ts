@@ -10,13 +10,6 @@ import { readStoredAuthor } from '../chats/message-shape.ts';
 import { messagePreview } from './message-preview.ts';
 import type { PushMessage } from './push-message.ts';
 
-/**
- * The iPhone alert for a new message: the author (and the Channel, outside a
- * DM) as the title, a plain-text preview as the body, the sender and conversation the Notification Service
- * extension renders as a Communication Notification, and the ids a tap routes
- * by. Returns null when the author or Channel name cannot be resolved, rather
- * than inventing either.
- */
 export function buildPushPayload(
     row: PushMessage,
     input: {
@@ -68,7 +61,6 @@ function readConversation(row: PushMessage): PushNotificationConversation | null
     return row.conversationName ? { kind: 'channel', name: row.conversationName } : null;
 }
 
-/** Cuts a name to the push budget on a code point boundary, with an ellipsis. */
 export function clampName(name: string): string {
     if (name.length <= pushNotificationSenderNameMaxLength) {
         return name;

@@ -7,12 +7,6 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import { publishCommittedAgentActivity } from './activity-events.ts';
 import * as store from './store.ts';
 
-/**
- * A Computer injected an inbox notice into a running turn: the named queued work
- * is now noticed by that run, which records one completed `received_message`
- * activity. An ack for a run that is no longer the Agent's accepted run marks
- * nothing. Each consumed ack logs one `inbox-notice-acked` line.
- */
 export async function consumeNoticeAck(
     db: HausDatabase,
     runtime: EffectRuntime<never> | undefined,
@@ -35,7 +29,6 @@ export async function consumeNoticeAck(
             itemIds: noticed.map((row) => row.id),
             runId: input.runId,
         });
-        // A notice window repeats work this run already noticed; only new work is received.
         const received = noticed.filter((row) => row.noticeRunId !== input.runId);
         const activity =
             received.length > 0

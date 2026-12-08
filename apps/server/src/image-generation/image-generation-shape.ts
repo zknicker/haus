@@ -8,7 +8,6 @@ import type { imageGenerationsTable } from '../postgres/schema.ts';
 
 export type ImageGenerationRow = typeof imageGenerationsTable.$inferSelect;
 
-/** The wire record for one row. The shape checks guarantee the ready and failed columns are whole. */
 export function toImageGeneration(row: ImageGenerationRow): ImageGeneration {
     return imageGenerationSchema.parse({
         agentId: row.agentId,

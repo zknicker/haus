@@ -22,41 +22,26 @@ import { startReminderRetentionSweep } from './reminders/retention-sweep.ts';
 import { startExecutionJournalRetentionSweep } from './server-agents/execution-journal-retention.ts';
 import { startTriggerRetentionSweep } from './triggers/retention-sweep.ts';
 
-/** Production recovery cadence; the dev stack and tests pass their own. */
 const githubRecoveryDefaultIntervalMs = 10 * 60_000;
-/** How soon a merged pull request or finished check reaches a card. */
 const pullRequestRefreshIntervalMs = 15_000;
 
 interface ServerSweepsInput {
     agentDelivery: Pick<AgentDelivery, 'enqueue'>;
-    /** The App origin iPhone push builds absolute avatar URLs against. */
     appOrigin: string;
-    /** Private R2; revision retention runs only when it is configured. */
     artifactStorage: ArtifactStorage | null;
     attachmentRoot: AttachmentRoot;
     clock: ReminderClock;
     db: HausDatabase;
-    /** The Haus GitHub App; its sweeps run only when configured. */
     githubApp: GithubApp | null;
-    /** The ingest the webhook and delivery recovery share. */
     githubIngest(delivery: GithubDelivery): Promise<GithubIngestOutcome>;
-    /** Delivery recovery cadence; `null` turns recovery off (the test harness). */
     githubRecoveryIntervalMs?: number | null;
-    /** How long a push waits for its human to read the message elsewhere; tests shorten it. */
     pushReadGraceMs?: number;
-    /** iPhone push; absent when no APNs key is configured. */
     pushSender: PushSender | null;
-    /** Seeds stale managed skills at start and hourly while it has storage. */
     managedSkills: Pick<ManagedSkillSeeder, 'storage'>;
     timers?: SweepTimers;
     wakeAgents?(wakes: { agentId: string; serverId: string }[]): void;
 }
 
-/**
- * Starts the Server's background listeners and boot sweeps inside the
- * application Scope, so each closes — waiting for work in flight — before the
- * database pool it writes to.
- */
 export async function startServerSweeps(
     runtime: EffectRuntime<never>,
     scope: Scope.Scope,
@@ -139,7 +124,6 @@ export async function startServerSweeps(
 
 type NamedSweep = readonly [name: string, start: () => BootSweep];
 
-/** The hourly installation sweep, delivery recovery, and the pull request refresher. */
 function githubSweeps(runtime: EffectRuntime<never>, input: ServerSweepsInput): NamedSweep[] {
     const { githubApp } = input;
     if (!githubApp) {

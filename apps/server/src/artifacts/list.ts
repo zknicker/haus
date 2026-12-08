@@ -15,16 +15,10 @@ import { type ArtifactActor, artifactAccess } from './access.ts';
 import { insideFolder, live } from './path.ts';
 import { artifactCreatorFilter, artifactRecord } from './read.ts';
 
-/** A drive page of App records; Agent routes narrow each to its metadata. */
 export type ArtifactDrivePage = Omit<ArtifactListResult, 'artifacts'> & {
     artifacts: ArtifactRecord[];
 };
 
-/**
- * Lists one drive folder: its immediate child folders (first page only, newest first) and its own
- * files, or with `recursive` every file under it, plus, for a recursive search, the folders whose
- * name matches. Filters apply to files; folder counts and the summary totals follow them.
- */
 export async function listArtifactDrive(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -79,12 +73,10 @@ function filePage(
         .offset(filters.offset);
 }
 
-/** The file name, ordered naturally (`2` before `10`) by migration 0093's ICU collation. */
 const naturalName = sql`regexp_replace(${artifacts.path}, '^.*/', '') collate "artifact_natural"`;
 
 const naturalPath = sql`${artifacts.path} collate "artifact_natural"`;
 
-/** Every order ends on the artifact id, so offset pages never repeat or skip a file. */
 function fileOrder(filters: Pick<ArtifactListFilters, 'direction' | 'order'>): SQL[] {
     if (filters.order === 'path') {
         return [asc(artifacts.pathKey), asc(artifacts.id)];
@@ -96,7 +88,6 @@ function fileOrder(filters: Pick<ArtifactListFilters, 'direction' | 'order'>): S
         case 'updated':
             return [by(revisions.createdAt), by(artifacts.id)];
         case 'name':
-            // Search hits can share a name; their folders then decide, naturally too.
             return [by(naturalName), by(naturalPath), by(artifacts.id)];
         case 'size':
             return [by(revisions.byteSize), asc(naturalName), asc(artifacts.id)];
@@ -111,7 +102,6 @@ async function childFolders(
     depth: number
 ): Promise<ArtifactFolderEntry[]> {
     const segment = depth + 1;
-    // Inlined, not bound: GROUP BY and ORDER BY must see the identical expression.
     const index = sql.raw(String(segment));
     const folderKey = sql<string>`split_part(${artifacts.pathKey}, '/', ${index})`;
     const updatedAt = sql<Date>`max(${revisions.createdAt})`;
@@ -126,7 +116,6 @@ async function childFolders(
         .innerJoin(revisions, currentRevision())
         .where(and(scope, gt(segmentCount, segment)))
         .groupBy(folderKey)
-        // Newest first, so a fresh upload leads; the path key breaks ties.
         .orderBy(desc(updatedAt), asc(folderKey));
     return rows.map((row) => ({
         file_count: row.fileCount,
@@ -137,10 +126,6 @@ async function childFolders(
     }));
 }
 
-/**
- * A search's folders: every folder under the listed one whose own name matches, with the count and
- * newest revision of the matching files under it, newest first. Capped, like a first page.
- */
 async function matchingFolders(
     db: HausDatabase,
     scope: SQL | undefined,
@@ -184,7 +169,6 @@ function likePattern(query: string) {
     return `%${query.replace(/[\\%_]/gu, '\\$&')}%`;
 }
 
-/** Exact totals for the listed folder, one aggregate pass, the same with or without `recursive`. */
 async function listSummary(
     db: HausDatabase,
     scope: SQL | undefined,

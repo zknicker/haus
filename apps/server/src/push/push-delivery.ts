@@ -2,10 +2,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { deletePushDevice, listPushDevices, recordPushDeviceError } from './push-devices.ts';
 import type { PushRequest, PushSender } from './push-sender.ts';
 
-/**
- * Sends one alert to every device a human registered, forgetting tokens the push
- * service says are gone and recording its other refusals on the device.
- */
 export async function sendToDevices(
     db: HausDatabase,
     sender: PushSender,

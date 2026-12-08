@@ -16,20 +16,13 @@ export interface MarkChatReadResult {
     receipt: ChatReadReceipt;
 }
 
-/**
- * Moves the member's read marker in a Chat forward to `sequence` (clamped to
- * its newest message).
- */
 export async function markChatRead(
     db: HausDatabase,
     member: HausUser | null,
     input: { chatId: string; sequence: number; serverId: string }
 ): Promise<MarkChatReadResult> {
     return await db.transaction(async (tx) => {
-        // Server row first, then authorize. Removal takes the Server row and
-        // then deletes read markers; without this order a read marker would hold
-        // its own row while waiting for the Server row, and the two would
-        // deadlock.
+        // WARNING: Server row first, then authorize; removal locks the Server row before read markers, so the reverse order deadlocks.
         await lockServerRow(tx, input.serverId);
         await requireChatAccess(tx, member, input);
 
@@ -70,11 +63,6 @@ export async function markChatRead(
     });
 }
 
-/**
- * Writes one marker forward-only and prepares its reader-only `chat.read` event. A marker
- * already at or past `sequence`, including one a concurrent read moved, is
- * left alone and emits nothing.
- */
 async function advanceReadMarker(
     tx: ReadTransaction,
     input: {

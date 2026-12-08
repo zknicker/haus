@@ -6,11 +6,6 @@ import { agentsTable } from '../postgres/schema.ts';
 import { readCreatedAgent } from './agent-created-shape.ts';
 import { AgentTargetNotFoundError, assertAgentDescriptionWrite } from './errors.ts';
 
-/**
- * Rewrites another Agent's description. The handle stays: it is derived from
- * the display name at creation and is the alias every `@mention` already in
- * history keys on, so renaming is a separate operation this one does not carry.
- */
 export async function updateAgentDescription(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -29,7 +24,6 @@ export async function updateAgentDescription(
     return updated;
 }
 
-/** One live Agent of this Server, addressed by `@handle` or `handle`. */
 export async function resolveEditableAgent(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,

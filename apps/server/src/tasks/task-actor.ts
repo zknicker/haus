@@ -39,7 +39,6 @@ export async function requireTaskActor(
     }
 }
 
-/** The signed-in person as a Task actor; a human with no Haus User is no member. */
 export function memberTaskActor(member: HausUser | null): TaskActor {
     if (!member) {
         throw new ServerAccessDeniedError();
@@ -53,7 +52,6 @@ export function creatorColumns(actor: TaskActor) {
         : { createdByAgentId: actor.agentId, createdByUserId: null };
 }
 
-/** Reads a stored exactly-one-of user/agent pair; a row with neither fails the mapping. */
 export function actorFromColumns(userId: string | null, agentId: string | null): TaskActor {
     if (userId !== null) {
         return { kind: 'user', userId };

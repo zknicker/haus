@@ -2,7 +2,6 @@ import { artifactPublicLinkInputSchema, artifactPublicLinkResultSchema } from '@
 import { unshareArtifact } from '../../artifacts/public-link.ts';
 import { artifactProcedure } from './procedure.ts';
 
-/** Disables the file's public link; its token answers 404 from now on. */
 export const unshareArtifactProcedure = artifactProcedure
     .input(artifactPublicLinkInputSchema)
     .output(artifactPublicLinkResultSchema)

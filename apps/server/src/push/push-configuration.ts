@@ -3,11 +3,6 @@ import type { PushSender } from './push-sender.ts';
 
 const appleTeamIdPattern = /^[A-Z0-9]{10}$/u;
 
-/**
- * iPhone push is optional: without an APNs key the Server runs with push
- * disabled and says so in one startup line. A key that cannot be read, or a
- * malformed team id, also disables push rather than failing boot, and names the reason.
- */
 export async function createPushSender(input: {
     keyId: string | undefined;
     privateKey: string | undefined;

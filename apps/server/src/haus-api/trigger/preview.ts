@@ -11,10 +11,6 @@ import { triggerProcedure } from './procedure.ts';
 
 const address = { serverId: z.string().min(1), triggerId: idSchema };
 
-/**
- * Selection preview over a caller-supplied GitHub webhook body and its event
- * name. Nothing is recorded or woken.
- */
 export const previewTriggerProcedure = triggerProcedure
     .input(githubTriggerPreviewInputSchema.extend(address))
     .output(githubTriggerPreviewResultSchema)

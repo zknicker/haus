@@ -6,10 +6,6 @@ import type { McpCatalogTool, McpToolDefinition } from './runtime.ts';
 const SEARCH_LIMIT = 50;
 const STOPWORDS = new Set(['and', 'the', 'for', 'with', 'from', 'into', 'tool', 'tools']);
 
-/**
- * Search matches any meaningful query word against a tool's name, title, description, and
- * connection labels, ranking tools by how many distinct words they match.
- */
 export function mcpCatalogResponse(
     tools: McpCatalogTool[],
     query: z.infer<typeof agentMcpCatalogQuerySchema>
@@ -39,7 +35,6 @@ export function mcpCatalogResponse(
     };
 }
 
-/** The connection name, preset, and URL host an Agent may search a connection's tools by. */
 export function connectionSearchText(
     connection: Pick<GrantedConnection, 'name' | 'preset' | 'url'>
 ) {
@@ -67,7 +62,6 @@ function matchCount(tool: McpCatalogTool, words: string[]) {
     return words.filter((word) => wordForms(word).some((form) => text.includes(form))).length;
 }
 
-/** A plural query word also matches its singular stem: "issues" finds "issue". */
 function wordForms(word: string) {
     return word.endsWith('s') && word.length > 3 ? [word, word.slice(0, -1)] : [word];
 }

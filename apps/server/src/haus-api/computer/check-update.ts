@@ -9,8 +9,6 @@ export const checkComputerUpdateProcedure = memberProcedure
     .input(computerUpdateInputSchema)
     .mutation(async ({ ctx, input }) => {
         try {
-            // A check writes the Computer's update phase and offered version,
-            // which is exactly what the Computer list renders.
             const checked = await checkComputerUpdate({
                 ...input,
                 connections: ctx.computerConnections,

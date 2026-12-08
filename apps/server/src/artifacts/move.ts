@@ -17,10 +17,6 @@ import { revisionConflict } from './conflict.ts';
 import { insideFolder, live, liveArtifactAtPath, placeArtifactPath } from './path.ts';
 import { ArtifactError } from './storage.ts';
 
-/**
- * Moves one file, or every file under a folder prefix, to a free destination in one
- * transaction. Only paths change: ids, revisions, object keys, and links stay put.
- */
 export async function moveArtifacts(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -115,7 +111,6 @@ export async function moveFolder(
     const to = await placeArtifactPath(tx, access.serverId, target.path, moving);
     const depth = input.from.split('/').length;
     const from = first.path.split('/').slice(0, depth).join('/');
-    // Each file keeps the segments below the moved folder; only the folder prefix changes.
     const rest = (column: typeof artifacts.path | typeof artifacts.pathKey) =>
         sql`array_to_string((string_to_array(${column}, '/'))[${sql.raw(String(depth + 1))}:], '/')`;
     const landed = await tx
@@ -143,7 +138,6 @@ export async function moveFolder(
     return { from, kind: 'folder', moved_count: rows.length, to };
 }
 
-/** Each published file leaves a delete at its old path and a put at its new one. */
 function movedChanges(
     files: readonly { from: string; id: string; revisionId: string | null; to: string }[],
     areas: { from: DriveAreaId; to: DriveAreaId }
@@ -168,7 +162,6 @@ function movedChanges(
     ];
 }
 
-/** The Server row lock that serializes every artifact insert, move, and delete. */
 export async function lockLiveServer(tx: HausDatabase, serverId: string) {
     const [server] = await tx
         .select({ id: serversTable.id })
@@ -180,7 +173,6 @@ export async function lockLiveServer(tx: HausDatabase, serverId: string) {
     }
 }
 
-/** The destination may hold neither another file nor a folder of files that stay behind. */
 async function requireFreeDestination(
     tx: HausDatabase,
     serverId: string,

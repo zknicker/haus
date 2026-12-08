@@ -16,7 +16,6 @@ import type { ArtifactAccess } from './access.ts';
 import { insideFolder, live } from './path.ts';
 import { ArtifactError } from './storage.ts';
 
-/** One archive member: the current revision's object, named relative to the selection root. */
 export interface ZipEntry {
     modifiedAt: Date;
     name: string;
@@ -30,12 +29,6 @@ export interface ZipPlan {
     totalBytes: number;
 }
 
-/**
- * Resolves a zip selection to the current revision of every file it names: a file path is that
- * file, a folder path every live file under it. Entries are named by their path relative to
- * `root`, sorted by path, each file once however many selected items contain it. Fails when a
- * path leaves `root`, when nothing is selected, or past the zip caps.
- */
 export async function planArtifactZip(
     db: HausDatabase,
     access: ArtifactAccess,
@@ -105,7 +98,6 @@ export async function planArtifactZip(
     };
 }
 
-/** A lone folder names its archive; any other selection takes the root folder's name. */
 function zipFilename(input: Pick<ArtifactZipInput, 'paths' | 'root'>): string {
     const [only] = input.paths;
     const name =

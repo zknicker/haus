@@ -9,10 +9,6 @@ import { subscribeToExecutionJournalChanges } from '../../server-agents/executio
 import type { HausUser } from '../../users/haus-user.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
-/**
- * Tells an open turn view that its run's journal changed, so it re-reads
- * `agent.executionJournal` instead of polling. Authorized like that read.
- */
 export const onAgentExecutionJournalProcedure = memberProcedure
     .input(agentExecutionJournalInputSchema)
     .use(async ({ ctx, input, next }) => {

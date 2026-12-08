@@ -13,9 +13,7 @@ const eventName = 'chat.engagement';
 const emitter = new EventEmitter();
 emitter.setMaxListeners(0);
 
-/** Chats each live run has been announced as engaging, so a repeat read stays quiet. */
 const announced = new Map<string, Set<string>>();
-/** Runs whose settlement was observed; a late start announcement for one is dropped. */
 const settledRuns = new Set<string>();
 const settledRunMemory = 1000;
 
@@ -25,16 +23,11 @@ interface RunIdentity {
     serverId: string;
 }
 
-/**
- * Announces every Chat the run newly engages. Called after a write that gave
- * the run exact visibility commits: a composed receipt, a pull, or a held send.
- */
 export async function announceRunEngagements(db: HausDatabase, run: RunIdentity) {
     if (settledRuns.has(run.runId)) {
         return;
     }
     const engagements = await readActiveRunEngagements(db, run);
-    // Settlement can be observed while the read is in flight.
     if (settledRuns.has(run.runId)) {
         return;
     }
@@ -55,20 +48,13 @@ export async function announceRunEngagements(db: HausDatabase, run: RunIdentity)
     }
 }
 
-/**
- * A `--done` send committed into a Chat ends the run's engagement there at once.
- * Interim sends end nothing; settlement ends the rest.
- */
 export function endChatEngagement(run: RunIdentity, chatId: string) {
-    // A run this process never announced (a restarted Server) may still be
-    // engaged in a reader's recovered snapshot, so it ends anyway.
     const chats = announced.get(run.runId);
     if (!chats || chats.delete(chatId)) {
         publishEnded(run, chatId, 'sent');
     }
 }
 
-/** Terminal turn proof (`settled`) ends every Chat the run still engaged. */
 export function installChatEngagementProjector(
     db: HausDatabase,
     postCommitWork: Pick<ServerPostCommitWork, 'run'>
@@ -82,7 +68,6 @@ export function installChatEngagementProjector(
         announced.delete(event.runId);
         const reason = event.outcome === 'completed' ? 'settled' : 'interrupted';
         void postCommitWork.run('chat.engagement.settle', async () => {
-            // A restarted Server announced nothing, so durable visibility is read too.
             for (const engagement of await readSettledRunEngagements(db, event)) {
                 chats.add(engagement.chatId);
             }

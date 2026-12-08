@@ -30,7 +30,6 @@ export async function readChatEngagements(
     );
 }
 
-/** The Chats an accepted, unsettled run engages now. Empty once the run settles. */
 export async function readActiveRunEngagements(
     db: HausDatabase,
     input: { agentId: string; runId: string; serverId: string }
@@ -38,10 +37,6 @@ export async function readActiveRunEngagements(
     return await selectEngagements(db, and(runFilter(input), activeRun()));
 }
 
-/**
- * The Chats a run engaged at the moment it settled. Settlement cleared the
- * active run, so this reads the run's own visibility rather than delivery state.
- */
 export async function readSettledRunEngagements(
     db: HausDatabase,
     input: { agentId: string; runId: string; serverId: string }
@@ -106,12 +101,7 @@ async function selectEngagements(db: HausDatabase, filter: SQL | undefined) {
         .sort((left, right) => left.startedAt.localeCompare(right.startedAt));
 }
 
-/** A served human message newer than the Agent's latest answer in its Chat. */
 function engagingMessage() {
-    // Postgres resolves the unaliased outer `chat_messages` columns inside the
-    // aliased subquery, so this is the Agent's latest answer in the same Chat:
-    // any message from another run, or this run's `--done` send. This run's
-    // interim posts answer nothing.
     const lastOwnSequence = sql`coalesce((
         select max(own.sequence) from chat_messages own
         where own.server_id = ${message.serverId}
@@ -134,10 +124,6 @@ function runFilter(input: { agentId: string; runId: string; serverId: string }) 
     );
 }
 
-/**
- * The visibility row belongs to its Agent's accepted, unsettled run. Driven
- * from the few active runs so the run index, not the whole ledger, is read.
- */
 function activeRun() {
     return sql`(${visibility.agentId}, ${visibility.servedRunId}) in (
         select ${agentDeliveryTable.agentId}, ${agentDeliveryTable.activeRunId}

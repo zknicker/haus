@@ -8,7 +8,6 @@ import { readStoredAuthorIdentity } from './message-shape.ts';
 const lastMessageAgentsTable = alias(agentsTable, 'last_message_agent');
 const lastMessageUsersTable = alias(usersTable, 'last_message_user');
 
-/** The shape the lateral join hands back, before the author is named. */
 export interface StoredChatLastMessage {
     authorAgentDisplayName: string | null;
     authorAgentId: string | null;
@@ -18,21 +17,9 @@ export interface StoredChatLastMessage {
     createdAt: Date | null;
 }
 
-/**
- * The newest top-level Message in each Chat, as one correlated lateral read
- * against `chat_messages (server_id, chat_id, sequence)`. A Task's messages are
- * stored in the Task's own Chat row, so scoping by `chat_id` already keeps
- * them out of its Channel's line — no extra predicate needed. `scope`
- * narrows which Messages qualify, as a predicate on `chat_messages`.
- */
 export function chatLastMessageLateral(db: HausDatabase, scope?: SQL) {
     return db
         .select({
-            // Both author tables carry `display_name`, so the lateral names each
-            // one explicitly; two same-named output columns are ambiguous. The
-            // author ids follow suit so `content` is the first plain column of
-            // the join: Drizzle reads that one to decide the whole record is
-            // absent, which is exactly true when no Message matched.
             authorAgentDisplayName: sql<string | null>`${lastMessageAgentsTable.displayName}`.as(
                 'author_agent_display_name'
             ),
@@ -72,10 +59,6 @@ export function chatLastMessageLateral(db: HausDatabase, scope?: SQL) {
         .as('chat_last_message');
 }
 
-/**
- * A Chat with no Message, and a Message whose author no longer resolves to a
- * name, both read as no last message. Nothing here invents an author.
- */
 export function toChatLastMessage(row: StoredChatLastMessage | null): ChatLastMessage | null {
     if (row === null || row.content === null || row.createdAt === null) {
         return null;

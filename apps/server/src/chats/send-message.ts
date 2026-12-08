@@ -44,21 +44,13 @@ export class ChatNonceConflictError extends Error {
 }
 
 export interface SendChatMessageResult {
-    /** Realtime events to publish once the send commits. */
     events: PreparedRealtimeEvent[];
-    /** Task agents whose live turn this send interrupts (`delivery: 'interrupt'`). */
     interrupts: Array<{ agentId: string; serverId: string }>;
     receipt: ChatMessageReceipt;
-    /** A Task session the send restored from archive, announced after commit. */
     sessions: TaskSessionReset[];
-    /** Agents whose durable pending inbox this send enqueued. */
     wakes: Array<{ agentId: string; serverId: string }>;
 }
 
-/**
- * A typed body a person's send carries, with the Server record it projects
- * from; `record` writes that record in the send's transaction.
- */
 export interface TypedSendBody {
     body: MessageBody;
     record: (tx: HausDatabase, messageId: string) => Promise<void>;
@@ -74,8 +66,6 @@ export async function sendChatMessage(
 ): Promise<SendChatMessageResult> {
     const preparedRouting = await prepareMessageRouting(db, member, input, messageRouter);
     return await db.transaction(async (tx) => {
-        // Server row first, then authorize: a send that started before a removal
-        // must re-read membership behind it rather than commit past it.
         await lockServerRow(tx, input.serverId);
 
         if (!member) {
@@ -197,8 +187,6 @@ export async function sendChatMessage(
             replyParent?.parent.authorUserId ?? null
         );
 
-        // Plan every Agent recipient under its Server-owned attention state in
-        // this same transaction. The wire nudge remains separately recoverable.
         const plannedRecipients = await planAgentMessageRecipients(tx, {
             authorAgentId: null,
             chatId: writeChatId,

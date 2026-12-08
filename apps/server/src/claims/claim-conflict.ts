@@ -6,12 +6,6 @@ import { agentsTable, type messageClaimsTable } from '../postgres/schema.ts';
 type ClaimConflictReader = Pick<HausDatabase, 'select'>;
 type ClaimRow = typeof messageClaimsTable.$inferSelect;
 
-/**
- * The claim lock covers conflicting execution and nothing else, so the blocked
- * set is closed and the unblocked list is illustrative. Everything a reader
- * needs to act correctly on a lost claim rides this object; the Agent CLI
- * renders it, so the Server never composes the prose.
- */
 const blockedActions = ['start_conflicting_execution'];
 
 const unblockedActionExamples = [

@@ -21,9 +21,7 @@ import { githubEnvelopeLines } from './trigger-envelope.ts';
 import { triggerEventName } from './trigger-matching.ts';
 import type { GithubTriggerProblemMark, markGithubTriggersProblem } from './trigger-problems.ts';
 
-/** A `processing` claim older than this belongs to a crashed attempt and is retried. */
 const staleClaimMs = 5 * 60 * 1000;
-/** Lifecycle deliveries are signals for reconciliation, never routed to Triggers. */
 const lifecycleEvents = new Set([
     'installation',
     'installation_repositories',
@@ -40,7 +38,6 @@ export interface GithubDelivery {
 export type GithubIngestOutcome =
     | { kind: 'accepted'; routed: number }
     | { kind: 'duplicate' }
-    /** Another attempt holds a fresh claim on this guid. */
     | { kind: 'in_progress' };
 
 export interface GithubIngestDependencies {
@@ -48,10 +45,8 @@ export interface GithubIngestDependencies {
     db: HausDatabase;
     delivery: AgentDelivery;
     limiter: TriggerRateLimiter;
-    /** Slice B's `markGithubTriggersProblem`; tests may stand in for it. */
     markProblem: typeof markGithubTriggersProblem;
     postCommitWork: ServerPostCommitWork;
-    /** Reconciles one installation from GitHub's answer (Slice B). */
     reconcile(input: { githubInstallationId: number }): Promise<unknown>;
     runtime: EffectRuntime<never>;
 }
@@ -107,7 +102,6 @@ async function ingest(
     if (!event) {
         return await finish(db, delivery.guid, { ignored: 'unsupported_event', routed: 0 });
     }
-    // An unlocked look first, so an unbound installation never takes a Server lock.
     const preview = await routeGithubDelivery(db, delivery.payload);
     if (preview.kind === 'ignored') {
         return await finish(db, delivery.guid, { ignored: preview.ignored, routed: 0 });
@@ -121,10 +115,6 @@ async function ingest(
 
     const committed = await db.transaction(async (tx) => {
         await lockServerRow(tx, serverId);
-        // Every eligibility fact (installation status, access cache, connection,
-        // grant, Trigger problem) is re-read behind the lock that grant,
-        // disconnect, and installation changes also take, so none can commit
-        // between this match and the fires below.
         const route = await routeGithubDelivery(tx, delivery.payload);
         if (route.kind === 'ignored' || route.installation.serverId !== serverId) {
             const ignored = route.kind === 'ignored' ? route.ignored : 'unknown_installation';
@@ -132,7 +122,6 @@ async function ingest(
             return { routed: 0, wakes: [] };
         }
         const { installation } = route;
-        // Independent of Triggers: a pull request Haus reads stays live either way.
         await markPullRequestReadings(tx, { event, now, payload: delivery.payload, serverId });
         const matched = await matchGithubTriggers(tx, {
             event,
@@ -214,7 +203,6 @@ async function ingest(
                 );
         }
         await finish(tx, delivery.guid, { ignored: null, routed });
-        // One wake per owner, however many of its Triggers matched.
         return { routed, wakes: [...new Map(wakes.map((wake) => [wake.agentId, wake])).values()] };
     });
     if (committed.wakes.length > 0) {
@@ -223,10 +211,6 @@ async function ingest(
     return { kind: 'accepted', routed: committed.routed };
 }
 
-/**
- * Inserts the guid as `processing`, or takes over a claim abandoned for longer
- * than five minutes. A `done` row is a duplicate; a fresh claim is in flight.
- */
 async function claimDelivery(
     db: HausDatabase,
     delivery: GithubDelivery,

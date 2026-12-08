@@ -16,12 +16,6 @@ import { ArtifactError } from './storage.ts';
 
 type MoveItem = ArtifactMoveManyInput['items'][number];
 
-/**
- * Moves a selection into one folder in a single transaction, keeping each item's name: every
- * item moves or none does, under the same rules as `artifact.move` for each. Items already in
- * the folder stay put, and an item inside another selected folder travels with that folder.
- * Announces one Files update for the whole batch.
- */
 export async function moveManyArtifacts(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -58,7 +52,6 @@ export async function moveManyArtifacts(
     return result;
 }
 
-/** Drops items that sit inside another selected folder: moving the folder carries them. */
 function outermostItems(items: readonly MoveItem[]): MoveItem[] {
     return items.filter(
         (item, index) =>
@@ -72,7 +65,6 @@ function outermostItems(items: readonly MoveItem[]): MoveItem[] {
     );
 }
 
-/** Two items with one name cannot land in one folder. */
 function requireDistinctNames(items: readonly MoveItem[], folder: string) {
     const seen = new Set<string>();
     for (const item of items) {

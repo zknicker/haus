@@ -1,4 +1,3 @@
-/** Wildcards: * stays in a path segment, ** crosses /, ? matches one character. */
 export function matchesPattern(pattern: string, value: string): boolean {
     if (value.length > 1024) {
         return false;

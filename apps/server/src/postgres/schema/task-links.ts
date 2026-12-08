@@ -13,18 +13,11 @@ import { chatMessagesTable } from './chat-messages.ts';
 import { remindersTable } from './reminders.ts';
 import { tasksTable } from './tasks.ts';
 
-/**
- * One Task reference in a Message, resolved when the Message was written: a
- * `task://` link or a bare key. These rows are the Task's **Mentioned in** and
- * the Message's `taskLinks`; content itself never changes. `text` is the exact
- * matched substring, kept so the App can render a chip over it.
- */
 export const taskMessageLinksTable = pgTable(
     'task_message_links',
     {
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         messageId: text('message_id').notNull(),
-        /** Position among this Message's Task references, in content order. */
         ordinal: integer('ordinal').notNull(),
         serverId: text('server_id').notNull(),
         taskId: text('task_id').notNull(),
@@ -48,7 +41,6 @@ export const taskMessageLinksTable = pgTable(
     ]
 );
 
-/** A Reminder whose description references a Task: the Task's **Reminders**. */
 export const taskReminderLinksTable = pgTable(
     'task_reminder_links',
     {
