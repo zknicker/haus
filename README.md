@@ -1,70 +1,41 @@
 # Haus
 
-Haus is a chat app for working with agents. Haus Server owns collaboration
-state, Haus App is the React product surface in browsers and Electron, and
-Haus Computer runs agents on an attached machine.
+Haus is a chat app for working with agents. Haus Server owns collaboration state and runs each
+Agent's loop in its runner. Haus App is the React product surface in browsers and Electron. Haus
+Computer runs an Agent's tools on an attached machine.
 
-The repository, package namespace, API types, environment variables, and dev
-state retain the internal `haus` name.
-
-## Architecture
+The repository, packages, API types, environment variables, and dev state keep the internal `haus`
+name.
 
 ```text
-Haus App -> Haus Server -> Haus Computer -> Codex / Claude Code / Grok Build
+Haus App -> Haus Server -> runner (Claude Agent SDK, Pi)
+                       \-> Haus Computer (tools, drive/ folder)
 ```
 
-`packages/haus-api` is the cross-boundary contract package. OpenAPI is the
-wire source of truth, and the package also owns shared first-party contracts.
+## Repo layout
 
-`packages/haus-sdk` is the TypeScript client over that API. Bots, webhooks,
-automations, local tools, tests, and the app use the SDK/API
-shape instead of a second protocol package.
-
-## Repo Layout
-
-* `packages/haus-api`: OpenAPI and shared Haus API contracts.
-* `packages/haus-sdk`: TypeScript client wrapper for Haus API.
-* `apps/server`: Haus Server and canonical collaboration state.
-* `apps/website`: Haus App, including the React UI and Electron shell.
-* `apps/computer`: Haus Computer and machine-local Agent execution.
+- `apps/server`: Haus Server and canonical collaboration state.
+- `apps/runner`: the Agent runner beside the Server.
+- `apps/computer`: Haus Computer.
+- `apps/website`: Haus App, the React UI and the Electron shell.
+- `apps/ios-swift`: Haus for iPhone.
+- `apps/hosted-mcp`: the Python MCP connectors the Server hosts.
+- `packages/haus-api`: `openapi.yaml` and the shared first-party contracts.
+- `packages/haus-sdk`: the TypeScript client over the Haus API.
 
 ## Development
 
-Install dependencies:
-
 ```bash
 bun run setup:worktree
-```
-
-The setup keeps lifecycle scripts disabled, installs the frozen Bun dependency
-graph, and explicitly downloads the pinned HeroUI React Pro artifacts. Both
-licensed registry credentials it needs resolve from 1Password through the
-committed `.env.schema`; there is no `.env` step. See
-[docs/operations/environment.md](docs/operations/environment.md).
-
-Run the full local stack:
-
-```bash
 bun run dev
 ```
 
-`bun run dev` starts PostgreSQL, Haus Server, Haus Computer, and the App dev
-server; `bun run dev-app` adds the Electron shell.
+`bun run dev` starts PostgreSQL, Haus Server, the runner, Haus Computer, and the App dev server.
+`bun run dev-app` adds the Electron shell. Each worktree gets its own state and ports; `dev-port`
+prints the port group. See [Development](docs/operations/development.md) and
+[Environment](docs/operations/environment.md).
 
-Dev state is isolated under the worktree-specific Haus dev root.
-
-Local dev ports are derived from the worktree path so multiple worktrees can run
-at once. Use `dev-port` to inspect the assigned port group.
-
-## Desktop Build
-
-Build a debug desktop app and DMG:
-
-```bash
-bun run desktop:build
-```
-
-The macOS outputs are written under `apps/website/electron-dist/`.
+`bun run desktop:build` builds the desktop app and DMG under `apps/website/electron-dist/`.
 
 ## Docs
 
