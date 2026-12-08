@@ -29,6 +29,8 @@ read_when:
 ---
 ```
 
+`bun run lint` holds it to one sentence of at most 120 characters and at most 3 hints of 80.
+
 ## Language
 
 Use the product nouns `CONTEXT.md` defines, such as Chat, Channel, DM, Task, Issue, Agent,
