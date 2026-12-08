@@ -153,7 +153,11 @@ test('each authoring check refuses with a code that names the fix', async () => 
             installationId: world.installationRowId,
             repositories: { scope: 'installation' },
         })
-    ).resolves.toMatchObject({ trigger: { github: { events: [{ event: "workflow_job" }, { event: "deployment_status" }] } } });
+    ).resolves.toMatchObject({
+        trigger: {
+            github: { events: [{ event: 'workflow_job' }, { event: 'deployment_status' }] },
+        },
+    });
     await harness.sql`
         update github_installations set permissions = ${{ actions: 'write', metadata: 'read' }}::jsonb
         where id = ${world.installationRowId}

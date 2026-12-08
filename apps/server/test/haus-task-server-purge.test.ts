@@ -78,9 +78,9 @@ test('a Server holding real Tasks purges completely', async () => {
         serverId,
     });
     await harness.restart();
-    expect(
-        await harness.sql`select status from server_deletions where id = ${deletionId}`
-    ).toEqual([{ status: 'completed' }]);
+    expect(await harness.sql`select status from server_deletions where id = ${deletionId}`).toEqual(
+        [{ status: 'completed' }]
+    );
     expect(await counts()).toEqual([
         {
             follows: 0,

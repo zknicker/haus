@@ -120,11 +120,10 @@ export async function startPostgresCluster(
         'full_page_writes=off',
         ...(options.maxConnections ? ['-c', `max_connections=${options.maxConnections}`] : []),
     ]);
-    const server = spawn(
-        postgres.command,
-        postgres.args,
-        { env: clusterEnvironment(), stdio: ['ignore', 'ignore', 'pipe'] }
-    );
+    const server = spawn(postgres.command, postgres.args, {
+        env: clusterEnvironment(),
+        stdio: ['ignore', 'ignore', 'pipe'],
+    });
     let startupErrors = '';
     server.stderr?.on('data', (chunk) => {
         startupErrors += String(chunk);

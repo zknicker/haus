@@ -99,7 +99,10 @@ test('a transient refresh failure with tokens intact keeps the connection connec
         provider.setTokenOutage(false);
     }
 
-    expect((await runtime.readSecret(connectionId)).tokens).toMatchObject({ access_token: "controlled-access", refresh_token: "controlled-refresh" });
+    expect((await runtime.readSecret(connectionId)).tokens).toMatchObject({
+        access_token: 'controlled-access',
+        refresh_token: 'controlled-refresh',
+    });
     expect(await readConnection()).toMatchObject({ connected: true });
     expect(await readGrants()).toEqual([agentId]);
 });

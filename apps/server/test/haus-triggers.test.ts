@@ -285,7 +285,7 @@ test('rate limits one noisy trigger and says when to come back', async () => {
 
     expect(limited.status).toBe(429);
     expect(limited.body).toEqual({ code: 'rate_limited' });
-    expect(limited.retryAfter).toBe("10");
+    expect(limited.retryAfter).toBe('10');
 });
 
 test('answers a replay from history without spending rate-limit budget', async () => {

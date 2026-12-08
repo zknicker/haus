@@ -1,4 +1,3 @@
-
 export const fixtureInstallationId = 4242;
 export const fixtureRepository = {
     archived: false,
