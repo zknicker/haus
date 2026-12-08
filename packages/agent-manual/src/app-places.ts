@@ -42,14 +42,14 @@ export const appPlaces: readonly AppPlace[] = [
     {
         area: 'you',
         task: 'Turn notifications on or off',
-        path: ['Settings', 'Notifications', "Notify me when I'm needed"],
+        path: ['Settings', 'Notifications', 'Notify when needed'],
         who: 'anyone',
         anchors: [
             settingsEntry(),
             settingsSection('notifications'),
             label(
                 'features/settings/notifications/notifications-section.tsx',
-                "Notify me when I'm needed"
+                'Notify when needed'
             ),
         ],
     },
