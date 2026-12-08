@@ -4,6 +4,10 @@ import { herouiCompoundChildren } from './heroui-compound-children.mjs';
 import { herouiDialogForm } from './heroui-dialog-form.mjs';
 import { herouiSpacingOverride } from './heroui-spacing-override.mjs';
 import { hugeiconsProOnly } from './hugeicons-pro-only.mjs';
+import { noCallOnlyAssertion } from './no-call-only-assertion.mjs';
+import { noLooseAssertion } from './no-loose-assertion.mjs';
+import { noSourceTextTest } from './no-source-text-test.mjs';
+import { noTestSleep } from './no-test-sleep.mjs';
 import { runnerBoundary } from './runner-boundary.mjs';
 import { updateRequiredCode } from './update-required-code.mjs';
 
@@ -17,6 +21,10 @@ export default {
         'heroui-dialog-form': herouiDialogForm,
         'heroui-spacing-override': herouiSpacingOverride,
         'hugeicons-pro-only': hugeiconsProOnly,
+        'no-call-only-assertion': noCallOnlyAssertion,
+        'no-loose-assertion': noLooseAssertion,
+        'no-source-text-test': noSourceTextTest,
+        'no-test-sleep': noTestSleep,
         'runner-boundary': runnerBoundary,
         'update-required-code': updateRequiredCode,
     },
