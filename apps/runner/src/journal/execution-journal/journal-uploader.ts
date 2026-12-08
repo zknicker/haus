@@ -1,14 +1,3 @@
-/**
- * Syncs every run's execution journal to the attached Server (ADR 0048).
- *
- * A live run's records leave as the journal writes them. Each frame waits for
- * the Server's ack and is resent after a reconnect, so the on-disk journal is
- * the outbox and nothing counts as synced before the Server stored it. A run
- * still unmarked (one a crash or restart dropped, one whose queue overflowed
- * while offline, one whose final ack was lost, or one whose `open` record the
- * uploader never saw) is resent whole from disk on every connect, newest first
- * and one run at a time, so this resend pass never starves live frames.
- */
 import {
     type AgentExecutionJournalAck,
     type AgentExecutionJournalRecordsFrame,
@@ -40,16 +29,13 @@ import {
 } from './journal-upload-run.ts';
 
 const defaultMaxQueuedBytes = 16 * 1024 * 1024;
-/** Frames of a whole-run resend in flight at once, so live frames interleave. */
 const resendWindow = 2;
 const retentionMs = EXECUTION_JOURNAL_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 export interface ExecutionJournalUploaderOptions {
     agentsDir: string;
-    /** Secret values this Computer or runner holds; an echo of one is masked exactly. */
     knownSecrets: readonly string[];
     log?: (message: string) => void;
-    /** A live run's unacknowledged bytes past this drop, and the run resends once settled. */
     maxQueuedBytes?: number;
     now?: () => number;
     send(frame: AgentExecutionJournalRecordsFrame): boolean;
@@ -65,7 +51,6 @@ export class ExecutionJournalUploader {
 
     constructor(private readonly options: ExecutionJournalUploaderOptions) {}
 
-    /** The sink one run's journal reports its durable writes to. */
     async journalSink(input: {
         agentId: string;
         agentRoot: string;
@@ -77,14 +62,12 @@ export class ExecutionJournalUploader {
                 try {
                     this.written(input, present, records, document);
                 } catch (error) {
-                    // Sync must never fail the local journal or the turn.
                     this.log(`journal upload of ${input.runId} failed: ${describe(error)}`);
                 }
             },
         };
     }
 
-    /** The attachment is ordinary again: resend what is pending, then backfill. */
     connected(): void {
         this.online = true;
         for (const run of this.runs.values()) {
@@ -103,7 +86,6 @@ export class ExecutionJournalUploader {
         }
     }
 
-    /** Consumes a Server frame when it is a journal ack. */
     receive(frame: unknown): boolean {
         const ack = agentExecutionJournalAckSchema.safeParse(frame);
         if (ack.success) {
@@ -131,7 +113,6 @@ export class ExecutionJournalUploader {
         run.idle?.();
     }
 
-    /** Settles once no backfill pass is running. */
     async drained(): Promise<void> {
         while (this.backfill) {
             await this.backfill;
@@ -233,11 +214,9 @@ export class ExecutionJournalUploader {
         }
     }
 
-    /** Uploads one run whole from disk and waits until the Server stored it. */
     private async resend(journal: UnsyncedJournal): Promise<void> {
         const key = runKey(journal.agentId, journal.runId);
-        // A live upload the Server stored after this pass listed it is settled, not lost:
-        // its mark is queued on the ledger, so wait for it rather than resend into silence.
+        // WARNING: a run stored after this pass listed it has its mark queued; resending it hangs.
         await this.ledger;
         if (this.runs.has(key) || (await isJournalSynced(journal.agentRoot, journal.runId))) {
             return;
@@ -264,14 +243,12 @@ export class ExecutionJournalUploader {
         return createJournalRecordPresenter({ agentRoot, knownSecrets: this.options.knownSecrets });
     }
 
-    /** Marks change in call order, so a stale mark never lands after a newer clear. */
     private updateLedger(change: () => Promise<void>): void {
         this.ledger = this.ledger
             .then(change)
             .catch((error) => this.log(`journal sync mark failed: ${describe(error)}`));
     }
 
-    /** Microsecond wall time, never repeating, so a later process sequences higher. */
     private nextSequence(): number {
         this.lastSequence = Math.max(this.lastSequence + 1, this.now() * 1000);
         return this.lastSequence;

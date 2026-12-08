@@ -1,8 +1,3 @@
-/**
- * Fits presented records into `agent-execution-journal-records` frames under the
- * contract's byte cap. The local journal keeps every byte; only a record that
- * alone outgrows a frame is clipped harder for upload, and says so.
- */
 import {
     type AgentExecutionJournalRecordsFrame,
     type AgentExecutionOutline,
@@ -10,7 +5,6 @@ import {
     type ExecutionJournalUploadRecord,
 } from '@haus/api';
 
-/** Room left for the envelope and an outline (at most ~150 KiB) under the 1 MiB frame cap. */
 export const RECORD_BUDGET_BYTES = 768 * 1024;
 const clipSteps = [65_536, 16_384, 4096, 1024] as const;
 const omitted = '[omitted: this value exceeded the journal upload size]';
@@ -21,7 +15,6 @@ export interface SequencedRecord {
     sequence: number;
 }
 
-/** The record as uploaded, and its serialized size. */
 export function fitRecord(record: ExecutionJournalUploadRecord): {
     bytes: number;
     record: ExecutionJournalUploadRecord;
@@ -46,7 +39,6 @@ export interface QueuedFrame {
     frame: AgentExecutionJournalRecordsFrame;
 }
 
-/** Consecutive frames for one run; the outline rides the last one. */
 export function packFrames(input: {
     agentId: string;
     outline?: AgentExecutionOutline;
@@ -86,7 +78,6 @@ export function packFrames(input: {
     }));
 }
 
-/** The sequence the Server's ack for this frame names. */
 export function frameSequence(frame: AgentExecutionJournalRecordsFrame): number {
     return frame.records.at(-1)?.sequence ?? 0;
 }
@@ -112,7 +103,6 @@ function clipStrings(value: unknown, cap: number): unknown {
     return value;
 }
 
-/** The last resort for a record with too many fields to clip under the cap. */
 function dropPayload(record: ExecutionJournalUploadRecord): ExecutionJournalUploadRecord {
     switch (record.type) {
         case 'tool-call':

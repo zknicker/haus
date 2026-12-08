@@ -1,9 +1,3 @@
-/**
- * Which local journals the Server already holds. A run is synced once the
- * Server stored every record through its settling one; the uploader then writes
- * `<runId>.uploaded` beside the journal. A run without that mark is resent by
- * the next connect's resend pass (backfill).
- */
 import type { Dirent } from 'node:fs';
 import { readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -19,7 +13,6 @@ export interface UnsyncedJournal {
     runId: string;
 }
 
-/** Every unmarked journal under one directory of Agents changed since `since`, newest first. */
 export async function listUnsyncedJournals(input: {
     agentsDir: string;
     since: number;
@@ -29,7 +22,6 @@ export async function listUnsyncedJournals(input: {
         whenMissing<Dirent[]>([])
     );
     const found: UnsyncedJournal[] = [];
-    // A stray file such as `.DS_Store` beside the Agent directories must not abort the pass.
     for (const agentId of entries.filter((entry) => entry.isDirectory()).map(nameOf)) {
         const agentRoot = join(agentsDir, agentId);
         const directory = journalDirectoryPath(agentRoot);
@@ -59,7 +51,6 @@ export async function listUnsyncedJournals(input: {
     return found.sort((left, right) => right.modifiedAt - left.modifiedAt);
 }
 
-/** Deletes each run the Server already holds whose upload mark is older than `before`. */
 export async function pruneSyncedJournals(input: { agentsDir: string; before: number }) {
     const entries = await readdir(input.agentsDir, { withFileTypes: true }).catch(
         whenMissing<Dirent[]>([])
@@ -111,7 +102,6 @@ function markerPath(agentRoot: string, runId: string): string {
     return join(journalDirectoryPath(agentRoot), `${runId}${markerSuffix}`);
 }
 
-/** A directory or file that does not exist reads as `fallback`; any other failure throws. */
 export function whenMissing<T>(fallback: T) {
     return (error: unknown): T => {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') {

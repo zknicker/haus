@@ -1,10 +1,3 @@
-/**
- * Scrubbing for action thoughts (ADR 0036): what may leave the Computer to
- * describe a command or tool call. URLs keep only their host and word-like
- * path segments; emails, credentials, token-like strings, and the values of
- * secret-named flags, headers, and variables are removed; absolute paths keep
- * their basename. Quotes go, so the result reads as plain words.
- */
 export function scrubCommandLine(command: string): string {
     const words: string[] = [];
     let redactNext = false;
@@ -24,7 +17,6 @@ export function scrubCommandLine(command: string): string {
         }
         const assignment = /^([^=]+)=(.*)$/u.exec(word);
         if (assignment?.[1] && secretName.test(assignment[1])) {
-            // `TOKEN=abc` → `TOKEN=…`; a bare `--token=` takes the next word as its value.
             words.push(assignment[2] ? `${assignment[1]}=…` : word);
             redactNext = !assignment[2];
             continue;
@@ -39,17 +31,9 @@ export function scrubCommandLine(command: string): string {
     return words.filter((word) => word.length > 0).join(' ');
 }
 
-/**
- * One line of a tool's output, scrubbed at least as hard as a command line:
- * everything `scrubCommandLine` removes, plus the value of any
- * environment-style assignment (`HOME=…`, `DATABASE_URL=…`) and of a
- * secret-named key joined to its value (`api_key:abc`, `"token":"abc"`,
- * `password = abc`).
- */
 export function scrubResultLine(line: string): string {
     const unjoined = line
         .replace(/\s+:/gu, ':')
-        // `password = hunter2` (TOML, INI, source) joins so its value reads as an assignment.
         .replace(/\s+=\s*|\s*=\s+/gu, '=')
         .replace(/\b([A-Z][A-Z0-9_]*)=\S*/gu, '$1=…')
         .replace(/(^|\s)([A-Za-z0-9_-]+):(?=\S)/gu, (match, lead: string, name: string) =>
@@ -58,12 +42,10 @@ export function scrubResultLine(line: string): string {
     return scrubCommandLine(unjoined);
 }
 
-/** Whether a flag, header, variable, or argument name carries a credential value. */
 export function isSecretName(name: string): boolean {
     return secretName.test(name);
 }
 
-/** A free-text argument (a query, a pattern, a file name) with the same removals. */
 export function scrubPhrase(text: string): string {
     return text
         .split(/\s+/u)
@@ -72,11 +54,6 @@ export function scrubPhrase(text: string): string {
         .join(' ');
 }
 
-/**
- * A flag, header, or variable whose value is a credential: `--token`,
- * `--api-key`, `-u`, `Authorization:`, `X-Api-Key`, `GITHUB_TOKEN=…`,
- * `password=…`.
- */
 const secretName =
     /^(?:-u|--user|-{0,2}[A-Za-z0-9_-]*(?:api[-_]?key|token|secret|passw(?:or)?d|auth(?:orization)?|credential|cookie|session)[A-Za-z0-9_-]*)$/iu;
 
@@ -93,7 +70,6 @@ function scrubWord(word: string): string {
     return looksLikeToken(name) ? '…' : name;
 }
 
-/** `https://user:pw@api.weather.gov/gridpoints/OKX/33,42/forecast?x=1` → `api.weather.gov/gridpoints/OKX/forecast`. */
 function reduceUrl(url: string): string {
     let parsed: URL;
     try {
@@ -108,7 +84,6 @@ function reduceUrl(url: string): string {
     return [parsed.hostname, ...words].join('/');
 }
 
-/** Long opaque runs and well-known credential prefixes. */
 function looksLikeToken(word: string): boolean {
     return (
         /[A-Za-z0-9_\-+=/]{24,}/u.test(word) ||

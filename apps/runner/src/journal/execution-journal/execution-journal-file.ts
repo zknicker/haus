@@ -14,12 +14,6 @@ import {
 import type { ComputerExecutionJournal, ExecutionJournalSink } from './execution-journal-types.ts';
 import { journalValue } from './execution-journal-values.ts';
 
-/**
- * The in-memory document stays the source of truth for the live turn; each
- * mutation also queues one log record, so a crash mid-turn loses nothing and no
- * write is larger than the mutation that caused it. The sink hears each batch
- * inside the write chain, right after it reached disk.
- */
 export class FileExecutionJournal implements ComputerExecutionJournal {
     private writeChain = Promise.resolve();
     private pending: ExecutionJournalMutation[] = [];
@@ -93,11 +87,6 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         await this.flush();
     }
 
-    /**
-     * Blocks past the contract's ceiling are dropped rather than written: a
-     * journal Server cannot parse loses every tool call too, not just the
-     * reasoning that overflowed.
-     */
     recordReasoningStart(input: { id: string; occurredAt?: string }): void {
         if (!input.id) {
             return;
@@ -156,7 +145,6 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         await this.flush();
     }
 
-    /** Settles the turn: the log is closed out and replaced by one snapshot. */
     async finish(status: Exclude<ExecutionJournalStatus, 'running'>, error?: unknown) {
         this.push({
             at: this.now().toISOString(),
@@ -172,11 +160,6 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         return structuredClone(this.document);
     }
 
-    /**
-     * Applies the record to the live document and queues it for the log.
-     * Consecutive reasoning deltas for one block coalesce, so a flush writes one
-     * record per block rather than one per streamed token.
-     */
     private push(record: ExecutionJournalMutation): void {
         if (!applyExecutionJournalMutation(this.document, record)) {
             return;
@@ -216,7 +199,6 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         return this.enqueueWrite(() => writeExecutionJournalSnapshot(this.path, serialized));
     }
 
-    // Serializes disk writes; the caller still observes the failure through the returned promise.
     private enqueueWrite(task: () => Promise<void>): Promise<void> {
         const write = this.writeChain.then(task);
         this.writeChain = write.catch(() => undefined);
