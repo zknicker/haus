@@ -2,7 +2,7 @@
 summary: Decisions — the card an Agent posts to bring one person something that needs them, who answers and how, the Inbox of open Decisions and its count, how a Decision closes, and the iPhone widget.
 read_when:
   - changing the Decision card in a chat, its options, or its answer
-  - changing the Inbox page, its keys, or the open-Decision count on the Inbox link
+  - changing the Inbox page, its keys, or the open-Decision count on the rail's Inbox link
   - changing when a Decision closes or what a closed card says
   - changing the iPhone Decisions widget
 ---
@@ -33,8 +33,10 @@ answer.
 ## Answering
 
 Pick an option, or choose **Something else** and write your answer. "Ask Tiny" or "not mine" is a
-fine answer. Your answer posts as an inline reply to the Decision, the card shows "Ada answered:
-Monday", and the Agent wakes to act on it.
+fine answer. Your answer posts as an inline reply to the Decision and the Agent wakes to act on
+it. In the chat, the answered Decision becomes an ordinary message bubble: the question, then one
+line with the answer and who gave it. A picked option shows only there; a written answer also
+stays in the chat as your reply.
 
 A Decision takes one answer. There is no Undo and no editing: if you change your mind, say so in
 the chat like any message. A plain message in the chat never answers a Decision, even one that
@@ -43,7 +45,7 @@ repeats an option.
 ## The Inbox
 
 The Inbox lists every open Decision addressed to you, across your Captains and Tasks, oldest
-first, each with where it came from. Open it from the Inbox link at the top of the desktop sidebar,
+first, each with where it came from. Open it from the Inbox link at the top of the desktop icon rail (⌥⌘1),
 or the Inbox tab on iPhone. Both show how many Decisions are open, and show nothing when none are.
 
 On desktop the Inbox is a list beside a stack of cards. Press `1` to `4` to answer the selected

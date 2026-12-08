@@ -167,7 +167,7 @@ and publishes nothing. A plain reply, even one that repeats an option label, lea
 open.
 
 The way into the Inbox shows the length of `decision.listOpen` as a count badge, once: an accent
-badge on the desktop sidebar's Inbox link (ADR 0066 rule 6), and the system tab badge on the iPhone's
+badge on the desktop icon rail's Inbox link (ADR 0066 rule 6), and the system tab badge on the iPhone's
 Inbox tab. No badge shows at zero. The app icon badge stays the unread Chat count.
 
 The answer wakes the asker through ordinary delivery with no new inbox kind

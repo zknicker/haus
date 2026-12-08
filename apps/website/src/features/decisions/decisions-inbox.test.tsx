@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { MemoryRouter } from 'react-router-dom';
 import { renderWithTrpc } from '../../test-support/trpc-test-provider.tsx';
 import { DecisionStack } from './decision-stack.tsx';
 import { inboxSelectedId } from './decisions-inbox.tsx';
@@ -45,15 +46,21 @@ describe('Inbox Decisions', () => {
         const open = entry('dcs_a', '2026-12-02T09:00:00.000Z', 'Merge the fix?');
         const done = entry('dcs_b', '2026-12-02T10:00:00.000Z', 'Raise the budget?');
         const html = renderWithTrpc(
-            <DecisionStack
-                chatHref={() => '/s/acme/chats/cht_1'}
-                decisions={[
-                    { entry: open, feedback: null, outcome: null },
-                    { entry: done, feedback: null, outcome: { answer: 'Raise', kind: 'answered' } },
-                ]}
-                onAnswer={() => undefined}
-                selectedId="dcs_a"
-            />
+            <MemoryRouter>
+                <DecisionStack
+                    chatHref={() => '/s/acme/chats/cht_1'}
+                    decisions={[
+                        { entry: open, feedback: null, outcome: null },
+                        {
+                            entry: done,
+                            feedback: null,
+                            outcome: { answer: 'Raise', kind: 'answered' },
+                        },
+                    ]}
+                    onAnswer={() => undefined}
+                    selectedId="dcs_a"
+                />
+            </MemoryRouter>
         );
         expect(html).toContain('Merge the fix?');
         expect(html).toContain('Merge it');

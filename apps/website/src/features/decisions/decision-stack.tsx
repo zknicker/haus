@@ -1,10 +1,11 @@
 import type { DecisionAnswer, OpenDecision } from '@haus/api';
-import { Card, Link } from '@heroui/react';
+import { Card } from '@heroui/react';
 import { Cancel01Icon, CheckmarkCircle02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { DecisionInboxCard } from './decision-inbox-card.tsx';
 import { decisionTransition } from './decision-motion.ts';
+import { OpenChatLink } from './open-chat-link.tsx';
 import type { InboxDecision, InboxOutcome } from './use-inbox-decisions.ts';
 import { useMeasuredHeight } from './use-measured-height.ts';
 
@@ -98,9 +99,7 @@ function DecisionOutcome({
                 />
                 <span className="text-foreground min-w-0 shrink truncate">{text}</span>
                 <span className="text-muted min-w-0 flex-1 truncate">· {question}</span>
-                <Link className="shrink-0 text-sm" href={href}>
-                    Open chat
-                </Link>
+                <OpenChatLink href={href} />
             </Card.Content>
         </Card>
     );

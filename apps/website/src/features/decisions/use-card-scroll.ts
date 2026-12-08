@@ -2,7 +2,7 @@ import { useReducedMotion } from 'motion/react';
 import * as React from 'react';
 import { scrollBehavior } from './decision-motion.ts';
 
-const cardTopGap = 4;
+const cardTopGap = 32;
 const activeLine = 120;
 
 export function useCardScroll(onActiveChange: (id: string) => void) {

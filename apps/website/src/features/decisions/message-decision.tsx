@@ -4,14 +4,16 @@ import { useAnswerDecision } from '../../hooks/decisions/use-answer-decision.ts'
 import { useAgentMark } from '../../hooks/members/use-agents.ts';
 import { useChatMessage } from '../../hooks/servers/use-chat-message.ts';
 import { useHumanDirectory } from '../../hooks/servers/use-human-directory.ts';
-import { ClosedDecisionLine, OpenDecisionChatCard } from './decision-chat-card.tsx';
+import { OpenDecisionChatCard } from './decision-chat-card.tsx';
 import {
     type ClosedDecision,
+    closedDecisionOutcome,
     closedDecisionText,
     decisionAnswerFailureCopy,
 } from './decision-copy.ts';
 import { DecisionOptionList, DecisionOptionSummary } from './decision-options.tsx';
 import { DecisionTextAnswer } from './decision-text-answer.tsx';
+import { ResolvedDecision } from './resolved-decision.tsx';
 
 export function MessageDecision({
     decision,
@@ -138,10 +140,12 @@ function ClosedMessageDecision({
     const freeAnswer = useChatMessage(serverId, decision.chatId, freeAnswerId ?? '', {
         enabled: freeAnswerId !== null,
     })?.message?.content;
+    const names = { addressee, asker, freeAnswer };
     return (
-        <ClosedDecisionLine
+        <ResolvedDecision
+            {...closedDecisionOutcome(decision, names)}
             decision={decision}
-            outcome={closedDecisionText(decision, { addressee, asker, freeAnswer })}
+            label={`Decision: ${closedDecisionText(decision, names)}`}
         />
     );
 }

@@ -36,6 +36,29 @@ export function closedDecisionText(
     }
 }
 
+export function closedDecisionOutcome(
+    decision: ClosedDecision,
+    names: { addressee: string; asker: string; freeAnswer?: string }
+) {
+    switch (decision.status) {
+        case 'answered':
+            return {
+                answer:
+                    (decision.answerOptionIndex === null
+                        ? names.freeAnswer
+                        : decision.options[decision.answerOptionIndex]) ?? null,
+                byline: `Answered by ${names.addressee}`,
+            };
+        case 'withdrawn':
+            return { answer: null, byline: `Withdrawn by ${names.asker}` };
+        case 'closed':
+            return {
+                answer: null,
+                byline: `Closed: ${closeReasonText(decision.closeReason, names)}`,
+            };
+    }
+}
+
 function closeReasonText(
     reason: Extract<Decision, { status: 'closed' }>['closeReason'],
     names: { addressee: string; asker: string }

@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { useOpenCaptain } from '../../../hooks/agents/use-open-captain.ts';
 import { useAgentAppearances } from '../../../hooks/members/use-agents.ts';
 import { readChatMessageEntity } from '../../../hooks/servers/chat-message-entities.ts';
+import type { ChatMessageLayout } from '../../../hooks/servers/chat-message-layout.ts';
 import { useAttachedWorkIds } from '../../../hooks/servers/use-attached-work-ids.ts';
 import { useAttachmentDownload } from '../../../hooks/servers/use-attachment-download.ts';
 import { useChatMessageReaction } from '../../../hooks/servers/use-chat-message-reaction.ts';
@@ -11,7 +12,6 @@ import { useChatAppearances } from '../../../hooks/servers/use-chats.ts';
 import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts';
 import type { TranscriptMessage } from '../../chats/chat-transcript-message.tsx';
 import type { TranscriptRenderContextValue } from '../../chats/chat-transcript-render-context.tsx';
-import { DecisionAnswerLine } from '../../decisions/decision-answer-line.tsx';
 import { MessageDecision } from '../../decisions/message-decision.tsx';
 import { useResolveActorProfile } from './chat-actor-profiles.ts';
 import {
@@ -69,9 +69,14 @@ export function useChatTranscript({
     const onToggleReaction = viewerUserId ? toggleReaction : undefined;
     // The skeleton changes only when ids, layout facts, or attached work do;
     // each row reads its own entity (`useEntityTranscriptEntry`).
+    // A picked option already shows on its Decision, so its reply message stays out of the transcript.
+    const transcriptEntries = React.useMemo(
+        () => messageList.filter((message) => !isOptionAnswer(message)),
+        [messageList]
+    );
     const projectedRows = useTranscriptSkeletonRows({
         attachedWork: useAttachedWorkIds(messageList),
-        entries: messageList,
+        entries: transcriptEntries,
     });
     const projectMessageEntity = useChatMessageEntityProjector(agentList);
     const pendingRows = React.useMemo(
@@ -175,12 +180,6 @@ export function useChatTranscript({
                             />
                         );
                     }
-                    if (
-                        message.body?.kind === 'decision-reply' &&
-                        message.body.reply.optionIndex !== null
-                    ) {
-                        return <DecisionAnswerLine answer={message.content} />;
-                    }
                     return (
                         <ServerChatMessageContent
                             agentsById={agentsById}
@@ -234,4 +233,8 @@ function useLatestRef<T>(value: T) {
     ref.current = value;
 
     return ref;
+}
+
+function isOptionAnswer(message: ChatMessageLayout) {
+    return message.body?.kind === 'decision-reply' && message.body.reply.optionIndex !== null;
 }

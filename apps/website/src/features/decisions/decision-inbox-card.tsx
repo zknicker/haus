@@ -1,9 +1,7 @@
 import type { DecisionAnswer, OpenDecision } from '@haus/api';
-import { Card, Chip, Link } from '@heroui/react';
-import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { Card, Chip } from '@heroui/react';
 import * as React from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
-import { Icon } from '../../components/ui/icon.tsx';
 import { useAgentMark } from '../../hooks/members/use-agents.ts';
 import { formatRelativeTime } from '../../lib/format.ts';
 import { decisionDueText, decisionSourceText } from './decision-copy.ts';
@@ -11,6 +9,7 @@ import { DecisionInboxActions } from './decision-inbox-actions.tsx';
 import { DecisionMedia } from './decision-media.tsx';
 import { askerTint } from './decision-motion.ts';
 import { DecisionTextAnswer } from './decision-text-answer.tsx';
+import { OpenChatLink } from './open-chat-link.tsx';
 
 export function DecisionInboxCard({
     chatHref,
@@ -51,10 +50,7 @@ export function DecisionInboxCard({
                         {decisionSourceText(source, askerName)} ·{' '}
                         {formatRelativeTime(decision.createdAt)}
                     </span>
-                    <Link className="text-muted shrink-0 text-sm" href={chatHref}>
-                        Open chat
-                        <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={14} />
-                    </Link>
+                    <OpenChatLink href={chatHref} />
                 </div>
                 <p className="text-foreground text-sm" data-selectable-text="">
                     {decision.evidence}

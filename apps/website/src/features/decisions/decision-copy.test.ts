@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import type { Decision } from '@haus/api';
 import { decisionAnswerFailure } from '../../hooks/decisions/use-answer-decision.ts';
-import { closedDecisionText, decisionDueText, decisionSourceText } from './decision-copy.ts';
+import {
+    closedDecisionOutcome,
+    closedDecisionText,
+    decisionDueText,
+    decisionSourceText,
+} from './decision-copy.ts';
 
 const base: Omit<Extract<Decision, { status: 'open' }>, 'status'> = {
     addresseeUserId: 'usr_zach',
@@ -50,6 +55,35 @@ describe('closedDecisionText', () => {
         expect(closed('addressee_left')).toBe('Closed: Zach left');
         expect(closed('asker_retired')).toBe('Closed: Blippy was retired');
         expect(closed('source_closed')).toBe('Closed: the chat was archived');
+    });
+});
+
+describe('closedDecisionOutcome', () => {
+    test('splits the answer from who settled the Decision', () => {
+        const answered = {
+            ...base,
+            answerMessageId: 'msg_2',
+            closedAt,
+            status: 'answered',
+        } as const;
+        expect(closedDecisionOutcome({ ...answered, answerOptionIndex: 1 }, names)).toEqual({
+            answer: 'Show me first',
+            byline: 'Answered by Zach',
+        });
+        expect(closedDecisionOutcome({ ...answered, answerOptionIndex: null }, names)).toEqual({
+            answer: null,
+            byline: 'Answered by Zach',
+        });
+        expect(closedDecisionOutcome({ ...base, closedAt, status: 'withdrawn' }, names)).toEqual({
+            answer: null,
+            byline: 'Withdrawn by Blippy',
+        });
+        expect(
+            closedDecisionOutcome(
+                { ...base, closeReason: 'source_closed', closedAt, status: 'closed' },
+                names
+            )
+        ).toEqual({ answer: null, byline: 'Closed: the chat was archived' });
     });
 });
 
