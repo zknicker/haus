@@ -46,7 +46,7 @@ settle, replace files atomically, and publish a new inventory.
 
 Haus ships release-owned skills (`factoryManagedSkillFiles` in `@haus/agent-workspace`). The Server
 (`apps/server/src/managed-skills/`) seeds them into each Agent's `agents/<handle>/skills/<id>/` as
-Haus-authored Drive revisions ([Drive](artifact-drive.md#revisions-and-attribution)) after the
+Haus-authored Drive revisions ([Drive](artifact-drive.md#revisions)) after the
 Agent is created, after a full reset, at Server start, and hourly for any Agent whose record misses
 a skill or names an older release.
 
