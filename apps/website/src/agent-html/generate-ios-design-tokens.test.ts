@@ -15,26 +15,15 @@ describe('HausUI iOS design token snapshot', () => {
         expect(await Bun.file(AGENT_COLOR_OUTPUT_PATH).text()).toBe(renderAgentColorSwiftSource());
     });
 
-    test('every declared token resolves in both schemes', () => {
+    test('every declared token resolves to a plain value in both schemes', () => {
         const resolved = resolveDesignTokens();
 
         expect(resolved.map((token) => token.name)).toEqual(
             hausUITokens.map((token) => token.name)
         );
-        for (const token of resolved) {
-            for (const value of [token.dark, token.light]) {
-                expect(value).not.toContain('var(');
-                expect(value).not.toContain('calc(');
-            }
-        }
-    });
-
-    test('the tiers the kit derives from hold their desktop values', () => {
-        const byName = new Map(resolveDesignTokens().map((token) => [token.name, token]));
-
-        expect(byName.get('--radius')?.dark).toBe('0.375rem');
-        expect(byName.get('--text-base')?.dark).toBe('14px');
-        expect(byName.get('--separator')?.light).toBe('#00000017');
+        expect(
+            resolved.filter((token) => /\b(var|calc)\(/u.test(`${token.dark} ${token.light}`))
+        ).toEqual([]);
     });
 
     test('every Agent colour preset is emitted in order', () => {

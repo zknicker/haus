@@ -24,10 +24,11 @@ test('each website build ships the same unique marker in its renderer and manife
             const manifest = JSON.parse(
                 await readFile(join(root, 'dist/haus-app-build.json'), 'utf8')
             );
-            const assets = await readdir(join(root, 'dist/assets'));
-            const script = assets.find((name) => name.endsWith('.js'));
-            expect(script).toBeDefined();
-            const renderer = await readFile(join(root, 'dist/assets', script ?? ''), 'utf8');
+            const scripts = (await readdir(join(root, 'dist/assets'))).filter((name) =>
+                name.endsWith('.js')
+            );
+            expect(scripts).toHaveLength(1);
+            const renderer = await readFile(join(root, 'dist/assets', scripts[0] ?? ''), 'utf8');
             expect(renderer).toContain(manifest.buildId);
             ids.add(manifest.buildId);
         }
