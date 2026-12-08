@@ -13,15 +13,9 @@ import type {
     TurnTraceHausStep,
 } from './turn-trace-step-types.ts';
 
-/**
- * One call. A row with evidence opens to it; a row without stays a plain
- * line. A failure tints its row and stays closed until someone opens it; an
- * image opens to what it made.
- */
 export function TraceCallStep({ step }: { step: TurnTraceCallStep }) {
     const { status, timing, tool } = step;
     const mark = traceMark(tool.kind, status, tool.image?.media ?? null);
-    // Settled bookkeeping reads as Haus upkeep: the muted Haus mark, not the tool's.
     const isQuiet = isQuietCall(tool.isBookkeeping, status);
     const cells = {
         bars: [
@@ -68,10 +62,6 @@ export function TraceCallStep({ step }: { step: TurnTraceCallStep }) {
     );
 }
 
-/**
- * Same-kind calls in a row, folded: `Read 3 files`. Members that ran side by
- * side draw as stacked lanes in the fold's one bar.
- */
 export function TraceFoldStep({ step }: { step: TurnTraceFoldStep }) {
     const mark = traceMark(step.toolKind, step.status);
     const kind = traceToolKind(step.toolKind);
@@ -103,7 +93,6 @@ export function TraceFoldStep({ step }: { step: TurnTraceFoldStep }) {
     );
 }
 
-/** The Agent's Haus bookkeeping when it made several calls, one muted row for the whole turn. */
 export function TraceHausStep({ step }: { step: TurnTraceHausStep }) {
     return (
         <TraceDisclosure
@@ -128,7 +117,6 @@ export function TraceHausStep({ step }: { step: TurnTraceHausStep }) {
     );
 }
 
-/** A fold's members: rows one depth in, on the same columns as the fold. */
 function TraceMembers({ members }: { members: readonly TurnTraceCallStep[] }) {
     return (
         <TraceGroup>
@@ -146,7 +134,6 @@ function TraceMembers({ members }: { members: readonly TurnTraceCallStep[] }) {
     );
 }
 
-/** A list of rows. Rows carry their own 32px line, so the list adds only a hairline gap. */
 export function TraceStack({ children }: { children: React.ReactNode }) {
     return <div className="grid min-w-0 gap-px">{children}</div>;
 }

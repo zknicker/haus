@@ -15,13 +15,11 @@ export type RuntimeFailureKind =
     | 'transport'
     | 'unknown';
 
-/** The retry category plus the stable cause; both are decided here so nothing downstream reads text. */
 export interface RuntimeFailure {
     code: AgentTurnFailureCode;
     kind: RuntimeFailureKind;
 }
 
-/** Typed signals first; the text classifier is the fallback for runtimes that only report prose. */
 export function classifyRuntimeFailureCause(error: unknown): RuntimeFailure {
     if (error instanceof AgentSessionResumeRejectedError) {
         return { code: 'session-resume-rejected', kind: 'session-resume' };
@@ -32,13 +30,11 @@ export function classifyRuntimeFailureCause(error: unknown): RuntimeFailure {
     if (error instanceof StoppedTurnTimeoutError) {
         return { code: 'turn-stalled', kind: 'timeout' };
     }
-    // A typed runtime failure names a rejected credential by category; its title may not.
     if (error instanceof RuntimeSessionFailureError && error.category === 'access') {
         return { code: 'authentication-required', kind: 'authentication' };
     }
     const normalized = runtimeErrorText(error).toLowerCase();
     const failure = classifyRuntimeFailureText(normalized);
-    // A failed compaction leaves history that cannot shrink; the cause matters more than the symptom.
     if (
         compactionFailurePattern.test(normalized) &&
         (failure.code === 'provider-error' || failure.code === 'context-too-large')
@@ -48,7 +44,6 @@ export function classifyRuntimeFailureCause(error: unknown): RuntimeFailure {
     return failure;
 }
 
-/** The failure fields a turn summary carries: kind, code, and a hash of the raw text when any. */
 export interface RuntimeFailureFields {
     failureCode: AgentTurnFailureCode;
     failureFingerprint?: string;
@@ -71,7 +66,6 @@ export function classifyRuntimeFailure(error: unknown): RuntimeFailureKind {
     return classifyRuntimeFailureCause(error).kind;
 }
 
-/** The session's history no longer fits the model; only a session reset recovers it. */
 export function isContextWindowOverflow(error: unknown): boolean {
     return contextOverflowPattern.test(runtimeErrorText(error).toLowerCase());
 }
@@ -80,9 +74,7 @@ export function isRetryableRuntimeFailure(kind: RuntimeFailureKind): boolean {
     return !['authentication', 'configuration', 'input'].includes(kind);
 }
 
-/** The raw runtime text (name, message, and cause chain). It never leaves the Computer. */
 export function runtimeErrorText(error: unknown, depth = 0): string {
-    // A runtime may report an error as a plain object rather than a native Error.
     if (depth > 4 || !error || typeof error !== 'object') {
         return typeof error === 'string' ? error : '';
     }
@@ -97,8 +89,6 @@ export function runtimeErrorText(error: unknown, depth = 0): string {
 const contextOverflowPattern =
     /context window|context.?length.?exceeded|maximum context length|prompt is too long/u;
 
-// Generic "Compaction failed"/"Failed to compact"; Claude Code: "Error during compaction";
-// Codex: "Error running remote compact task". No runtime surfaces a typed compaction failure.
 const compactionFailurePattern =
     /compaction failed|failed to compact|error during compaction|compact task/u;
 
@@ -126,7 +116,6 @@ function classifyRuntimeFailureText(normalized: string): RuntimeFailure {
     if (/rate.?limit|too many requests|quota|usage limit|at capacity|\b429\b/u.test(normalized)) {
         return { code: 'rate-limited', kind: 'rate-limit' };
     }
-    // A provider request that timed out; a turn stall is reported by the executor, not as text.
     if (/timed out|timeout/u.test(normalized)) {
         return { code: 'provider-unavailable', kind: 'timeout' };
     }

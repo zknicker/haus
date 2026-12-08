@@ -7,7 +7,6 @@ import {
     githubRequest,
 } from './github-api.ts';
 
-/** What one GitHub read says about a pull request. */
 export interface GithubPullRequestFacts {
     additions: number;
     changedFiles: number;
@@ -47,10 +46,6 @@ const failingConclusions = new Set([
     'timed_out',
 ]);
 
-/**
- * Reads one pull request as an installation: the pull request, its reviews,
- * and the check runs and commit statuses on its head.
- */
 export async function readGithubPullRequest(
     input: { number: number; repository: string; token: string },
     transport: GithubApiTransport
@@ -81,7 +76,6 @@ export async function readGithubPullRequest(
     };
 }
 
-/** Any failure wins, then anything unfinished, then a pass; nothing at all is `none`. */
 export function rollupChecks(
     checkRuns: readonly { conclusion: string | null; status: string }[],
     statuses: readonly { state: string }[]
@@ -101,10 +95,6 @@ export function rollupChecks(
     return checkRuns.length + statuses.length > 0 ? 'passing' : 'none';
 }
 
-/**
- * Each reviewer's latest deciding review, oldest first as GitHub lists them.
- * A comment decides nothing, and a dismissal withdraws that reviewer's verdict.
- */
 export function rollupReview(
     reviews: readonly { state: string; user: { id: number } | null }[]
 ): GithubPullRequestFacts['review'] {

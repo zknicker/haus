@@ -9,26 +9,17 @@ import { readPushRecipients } from './push-recipients.ts';
 import type { PushSender } from './push-sender.ts';
 
 export interface MessagePush {
-    /** Stops listening and waits for pushes already in flight. */
     close(): Promise<void>;
 }
 
 export interface MessagePushOptions {
-    /** The App origin avatar URLs in a push are absolute against. */
     appOrigin: string;
-    /** How long a push waits for the human to read the message elsewhere; tests shorten it. */
     readGraceMs?: number;
 }
 
-/**
- * A focused App window marks an open Chat read as messages arrive, so a push
- * that waits this long can skip a message its human already read elsewhere.
- */
 export const pushReadGraceMs = 4000;
 
-/** Enough to absorb an idempotent replay re-emitting a recent message. */
 const rememberedMessages = 1000;
-/** Messages pushed at once; each reads its recipients and sends to every device. */
 const pushConcurrency = 4;
 const pushBacklog = 1000;
 
@@ -58,8 +49,6 @@ export function startMessagePush(
         if (seen.size > rememberedMessages) {
             seen.delete(seen.values().next().value as string);
         }
-        // The grace wait lives in the in-memory queue, like the rest of push:
-        // a restart already drops queued pushes, and close() still sends them.
         const queued = queue.enqueue(
             () =>
                 pushMessage(db, sender, event, options).catch((error: unknown) => {
@@ -105,7 +94,6 @@ export function startMessagePush(
     };
 }
 
-/** Pushes one message to every human it notifies. Exported for tests. */
 export async function pushMessage(
     db: HausDatabase,
     sender: PushSender,

@@ -52,8 +52,6 @@ export async function buildComputerArtifact(input) {
             HAUS_COMPUTER_BUILD_VERSION: input.version,
         }
     );
-    // Bun's linker signature can be stale after embedding a large compiled payload.
-    // Seal the bundle ad hoc before executing release checks; production signing replaces it.
     run('/usr/bin/codesign', ['--force', '--sign', '-', appPath]);
     await verifyComputerIdentity(executablePath, input);
     verifyComputerReleaseAssets(executablePath);

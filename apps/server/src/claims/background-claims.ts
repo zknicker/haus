@@ -12,17 +12,6 @@ interface RunScope {
     serverId: string;
 }
 
-/**
- * Records the Agent's outstanding background claims when its run settles.
- *
- * A background claim is a lock the Agent took to do work inside one turn. A
- * settled run never proves that the work is finished: only the Agent's explicit
- * `done` mutation can close it. Any still-open claim is stamped tracked so a
- * person can see work that outlived the run.
- *
- * Each changed claim emits `claim.updated`, as does the liveness edge every
- * settling run crosses, so no client polls for either.
- */
 export async function settleAgentBackgroundClaims(
     db: ClaimWriter,
     scope: RunScope
@@ -62,7 +51,6 @@ export async function settleAgentBackgroundClaims(
     return [...changed.values()].map((claim) => claimUpdatedEvent(scope, claim));
 }
 
-/** `claim.updated` for every claim this run holds — the liveness edge, either way. */
 export async function runLivenessClaimEvents(
     db: ClaimWriter,
     scope: RunScope

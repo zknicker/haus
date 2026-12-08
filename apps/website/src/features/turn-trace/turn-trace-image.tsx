@@ -5,13 +5,6 @@ import { TurnTraceImageViewer } from './turn-trace-image-viewer.tsx';
 import { type TurnTraceWorkspace, useTurnTraceScope } from './turn-trace-scope.tsx';
 import type { TurnTraceImage } from './turn-trace-tool-model.ts';
 
-/**
- * What an image step made, shown in place: the picture itself, read from the
- * Agent's workspace copy through the same `agent.workspaceFile` read the
- * workspace pane uses, then the prompt behind it. Pressing the picture opens
- * it at the window's size. Nothing renders while the
- * file loads; a video, a host-only path, or a failed read names the file.
- */
 export function TurnTraceImagePreview({ image }: { image: TurnTraceImage }) {
     const { workspace } = useTurnTraceScope();
     const previewable = image.media === 'image' && image.workspacePath !== null && workspace;
@@ -55,8 +48,6 @@ function WorkspaceImage({
             <img
                 alt={path}
                 className="border-separator bg-background h-auto max-h-60 w-auto max-w-full rounded-md border object-contain"
-                // Generated images are square by default; the attributes only seed
-                // the aspect ratio before the data URI decodes.
                 height={1024}
                 src={src}
                 width={1024}
@@ -79,7 +70,6 @@ function ImageFileName({ image }: { image: TurnTraceImage }) {
     );
 }
 
-/** The one read behind an image step: the Agent's workspace file, cached like the workspace pane's. */
 function useTraceWorkspaceImage(path: string, workspace: TurnTraceWorkspace) {
     return hausTrpc.agent.workspaceFile.useQuery(
         { agentId: workspace.agentId, includeHidden: false, path, serverId: workspace.serverId },

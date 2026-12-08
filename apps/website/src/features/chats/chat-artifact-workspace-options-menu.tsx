@@ -8,18 +8,10 @@ import { formatHausResourceLink } from './haus-resource-link.ts';
 const menuIconSize = 16;
 const hiddenFilesKey = 'hidden';
 
-/** The view section's selection, as the one setting it holds. */
 export function showsHiddenFiles(keys: Selection): boolean {
     return keys === 'all' || keys.has(hiddenFilesKey);
 }
 
-/**
- * The Workspace page bar's one "…" menu: the hidden-files view toggle, the
- * open file's copy actions, then any sections the host adds (the Agent
- * profile puts its lifecycle verbs here, so the bar never shows two "…").
- * Without `files` — a workspace that cannot be browsed right now — only the
- * host's sections remain, and no sections at all means no menu.
- */
 export function WorkspaceOptionsMenu({
     files,
     hostSections,
@@ -43,8 +35,6 @@ export function WorkspaceOptionsMenu({
                 <Tooltip.Content>More options</Tooltip.Content>
             </Tooltip>
             <Dropdown.Popover placement="bottom end">
-                {/* Separators state their orientation: this menu opens from a
-                    Toolbar, whose context would otherwise turn them vertical. */}
                 <Dropdown.Menu aria-label="Workspace options">
                     {files ? <WorkspaceFileSections {...files} /> : null}
                     {files && hostSections ? <Separator orientation="horizontal" /> : null}

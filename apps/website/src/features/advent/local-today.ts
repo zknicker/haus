@@ -1,25 +1,17 @@
 import * as React from 'react';
 
-/** A calendar date in the member's local time zone; `month` is 1-based. */
 export interface LocalDay {
     readonly day: number;
     readonly month: number;
     readonly year: number;
 }
 
-/**
- * Dev-only override for seasonal features: `YYYY-MM-DD` in localStorage
- * pretends today is that date, so December flourishes can be checked in
- * November. Production builds ignore it.
- */
 export const debugTodayStorageKey = 'haus.debug-today';
 
-/** Today in local time; follows midnight and the dev override. */
 export function useLocalToday(): LocalDay {
     return React.useSyncExternalStore(subscribe, getLocalToday, getLocalToday);
 }
 
-/** Today from `now` in local time, or from a valid `YYYY-MM-DD` override. */
 export function readLocalToday(now: Date, override: string | null): LocalDay {
     return (
         parseDebugToday(override) ?? {
@@ -30,7 +22,6 @@ export function readLocalToday(now: Date, override: string | null): LocalDay {
     );
 }
 
-/** A real calendar date from `YYYY-MM-DD`, or null. */
 export function parseDebugToday(value: string | null): LocalDay | null {
     const match = value === null ? null : debugTodayPattern.exec(value.trim());
     if (!match) {
@@ -94,7 +85,6 @@ function scheduleMidnight() {
     clearMidnight();
     const now = new Date();
     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    // A second of slack lands safely on the new day.
     midnightTimer = setTimeout(
         () => {
             notify();

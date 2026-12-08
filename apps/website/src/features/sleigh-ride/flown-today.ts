@@ -1,22 +1,12 @@
 import * as React from 'react';
 
-/**
- * The day Santa's team last flew in this browser profile, so the ride is once
- * a day across every window. Follows rides flown in other windows.
- */
 export const sleighFlownStorageKey = 'haus.sleigh-ride.flown-on';
 
-/**
- * Dev-only: any value in localStorage forces a ride on the next Inbox show,
- * whatever the hour or the record; the departure clears it. Production builds
- * ignore it.
- */
 export const debugSleighStorageKey = 'haus.debug-sleigh';
 
 let flownOn: string | null = readFlownOn();
 const listeners = new Set<() => void>();
 
-/** The `YYYY-MM-DD` day the team last flew, or null. */
 export function useSleighFlownOn(): string | null {
     return React.useSyncExternalStore(subscribe, getSleighFlownOn, getSleighFlownOn);
 }
@@ -25,7 +15,6 @@ export function getSleighFlownOn(): string | null {
     return flownOn;
 }
 
-/** Records today's ride for this device (`null` storage records without persisting). */
 export function markSleighFlown(
     day: string,
     storage: Pick<Storage, 'setItem'> | null = safeLocalStorage()
@@ -36,9 +25,7 @@ export function markSleighFlown(
     flownOn = day;
     try {
         storage?.setItem(sleighFlownStorageKey, day);
-    } catch {
-        // Storage full or blocked: the ride is still once per window session.
-    }
+    } catch {}
     notify();
 }
 
@@ -59,15 +46,12 @@ export function clearDebugSleigh() {
     }
     try {
         safeLocalStorage()?.removeItem(debugSleighStorageKey);
-    } catch {
-        // Nothing to clear.
-    }
+    } catch {}
 }
 
 function subscribe(listener: () => void) {
     listeners.add(listener);
     if (listeners.size === 1 && typeof window !== 'undefined') {
-        // Another window may have flown while nothing here was listening.
         flownOn = readFlownOn();
         window.addEventListener('storage', followOtherWindows);
     }

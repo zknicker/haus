@@ -24,16 +24,9 @@ export interface AppPlace {
 }
 
 export type AppPlaceAnchor =
-    /** An id in `settingsNavItems`; its label is the segment after "Settings". */
     | { kind: 'settings-section'; id: string }
-    /**
-     * An id in `captainDrills`; its label is the segment after "All settings" for an editor
-     * All settings lists, else after "Captain panel".
-     */
     | { kind: 'captain-setting'; id: string }
-    /** A route in `serverPageRoutes`, under `/s/:slug`. Covers no segment. */
     | { kind: 'page'; path: string }
-    /** A repo-relative App source file that renders `text` as a UI label. */
     | { kind: 'label'; file: string; text: string };
 
 /** Source files and anchors several places share, so a moved label is fixed in one spot. */

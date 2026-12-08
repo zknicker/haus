@@ -41,7 +41,6 @@ export function registerAgentReactionRoutes(app: FastifyInstance, db: HausDataba
     });
 }
 
-/** Adds must be one emoji; a remove may clear anything so older reactions stay removable. */
 function agentReactionEmojiFor(input: { emoji: string; remove: boolean }): string | null {
     return normalizeReactionEmoji(input.emoji) ?? (input.remove ? input.emoji : null);
 }

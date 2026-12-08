@@ -1,9 +1,3 @@
-/**
- * How one journal mutation changes a document. The Computer's live journal, its
- * local log replay, and the Server's replay of uploaded records share these
- * appliers, so every reader reproduces the document the turn held.
- */
-
 import type {
     ExecutionJournalDocument,
     ExecutionJournalInterruptReason,
@@ -134,7 +128,6 @@ function applyToolResult(
 
 function applySubagent(document: ExecutionJournalDocument, record: Mutation<'subagent'>): boolean {
     const tool = findTool(document, record.toolCallId);
-    // Only a started sub-agent (which always reports a status) opens the record.
     if (!tool || (tool.subagent === undefined && record.patch.status === undefined)) {
         return false;
     }

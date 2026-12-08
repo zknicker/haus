@@ -24,7 +24,6 @@ export function sendDeferredConfiguration(
     transport.send(configuration.config.computerId, configureFrame(agentId, configuration.config));
 }
 
-/** Applies desired execution configuration only after the run using the old values settles. */
 export async function rotateDeferredConfiguration(
     db: HausDatabase,
     input: {

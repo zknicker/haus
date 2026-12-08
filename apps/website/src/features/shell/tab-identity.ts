@@ -5,13 +5,7 @@ import { parseArtifactPageKey } from '../../routes/app/desktop-page-paths.ts';
 import { type AppSection, resolveActiveSection } from '../../routes/app/server-route-state.ts';
 import { settingsPageLabel } from '../settings/layout/navigation.ts';
 
-/**
- * A desktop tab's mark and title, from its current location (ADR 0039). A tab
- * borrows the identity the sidebar already shows — a channel's icon and color,
- * a DM's or Agent's avatar, a section glyph — and a web page's favicon.
- */
 export interface TabIdentity {
-    /** Empty while the record behind the page loads; the tab keeps its slot. */
     label: string;
     mark: TabMark;
     place: string | null;
@@ -27,12 +21,10 @@ export type TabMark =
       }
     | { kind: 'none' };
 
-/** What a location shows, before any record is looked up. */
 export type TabPage =
     | { kind: 'agent'; agentId: string }
     | {
           kind: 'artifact';
-          /** A shared library file (`artifacts/<id>`); null for a workspace target key. */
           shared: { artifactId: string; revisionId: string | null } | null;
           title: string | null;
       }
@@ -48,12 +40,6 @@ export type TabPage =
     | { kind: 'settings'; page: string }
     | { kind: 'task'; shortId: string };
 
-/**
- * Parses a tab location. App paths are `/s/<slug>/<section>/<id>…`; desktop
- * Attachments and artifact pages are `files/<chatId>` and
- * `artifacts/<key>?title=…`; a shared library file is
- * `artifacts/<artifactId>`, titled from its record. A Task is `tasks/<shortId>`.
- */
 export function parseTabPage(location: TabLocation): TabPage {
     if (location.kind === 'browser') {
         return {
@@ -105,15 +91,11 @@ const idPages = {
 
 type IdSection = keyof typeof idPages;
 
-/** The records a page's identity reads; each is null until it loads. */
 export interface TabIdentityRecords {
     agents: readonly Pick<Agent, 'avatarUrl' | 'displayName' | 'id'>[] | null;
-    /** A shared artifact page's title, once its record loads. */
     artifactTitle: string | null;
-    /** The live web view's state, when Electron has reported it. */
     browserTab: Pick<BrowserTab, 'faviconUrl' | 'loading' | 'title' | 'url'> | null;
     chats: readonly TabChat[] | null;
-    /** A Task page's title, once its record loads. */
     taskTitle: string | null;
 }
 
@@ -142,7 +124,6 @@ export function resolveTabIdentity(page: TabPage, records: TabIdentityRecords): 
             return chatChildIdentity(page, records);
         case 'artifact':
             return {
-                // A shared file names itself once its record loads; until then the slot stays empty.
                 label: page.title ?? records.artifactTitle ?? (page.shared ? '' : 'Workspace'),
                 mark: { kind: 'glyph', glyph: 'artifact' },
                 place: null,
@@ -185,7 +166,6 @@ function glyphIdentity(
     }
 }
 
-/** The chat as context: a channel by name; a DM as "DM", its Agent already shown by the mark. */
 export function chatPlace(chat: Pick<Chat, 'kind' | 'name'>): string {
     return chat.kind === 'channel' ? `#${chat.name ?? 'channel'}` : 'DM';
 }
@@ -264,7 +244,6 @@ function artifactPage(key: string, search: URLSearchParams): TabPage {
     };
 }
 
-/** Null for `/tasks` itself, and for an address that names no Task short id. */
 function tasksPage(shortId: string, rest: string): TabPage | null {
     return shortId && !rest && isTaskShortId(shortId) ? { kind: 'task', shortId } : null;
 }
@@ -273,7 +252,6 @@ function sectionPage(pathname: string, slug: string): TabPage {
     return { kind: 'section', section: resolveActiveSection(pathname, slug) };
 }
 
-/** A malformed escape (`%E0`) keeps its raw text rather than throwing mid-render. */
 function decodeSegment(segment: string): string {
     try {
         return decodeURIComponent(segment);

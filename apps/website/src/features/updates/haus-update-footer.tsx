@@ -34,7 +34,6 @@ export function HausUpdateFooter({
 }) {
     const showUpdate = view.phase !== 'current';
     const showOffline = offlineComputers.length > 0;
-    // The inner presence propagates, so the section outlives its last button's exit.
     return (
         <AnimatePresence>
             {showUpdate || showOffline ? (

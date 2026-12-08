@@ -40,7 +40,6 @@ interface InlineReplyMessageRow {
     serverId: string;
 }
 
-/** Resolve one full or short Message id as an inline parent in an exact Chat. */
 export async function resolveInlineReplyParent(
     db: Pick<HausDatabase, 'select'>,
     input: { chatId: string; replyToMessageId: string; serverId: string }
@@ -114,10 +113,6 @@ export async function resolveInlineReplyParent(
     return { parent, root };
 }
 
-/**
- * Project ancestry for a set of stored Messages. The query is deliberately
- * one level deep: reply refs never contain another reply ref or a full body.
- */
 export async function readInlineReplyContexts(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,

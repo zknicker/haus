@@ -56,7 +56,6 @@ export async function planChatlessRun(
         itemIds: input.rows.map((row) => row.id),
         runId,
     });
-    // Reread in queue order, so this frame and every resend list the same rows alike.
     const rows = await store.listInboxItemsForRun(tx, { agentId, runId });
     const [lead] = rows;
     if (!lead) {
@@ -98,10 +97,6 @@ export async function planChatlessRun(
     };
 }
 
-/**
- * The chatless run's start frame, identical on first dispatch and every resend.
- * `rows` is the run's whole attention: several only for a batch of Issue items or crew finishes.
- */
 export function chatlessStartFrame(
     state: Pick<
         store.AgentDeliveryRow,
@@ -154,7 +149,6 @@ const chatlessAttentions: Record<
     drive_conflict: ([row]) => ({ driveConflict: decodeDriveConflict(row.content) }),
     memory_tidy: ([row]) => ({ memoryTidy: decodeMemoryTidy(row.content) }),
     process_exit: ([row]) => ({ processExit: decodeProcessExit(row.content) }),
-    // The runtime's own report is already in the conversation; the wake carries no body.
     subagent: ([row]) => ({
         subagentWake: { createdAt: row.createdAt.toISOString(), id: row.dedupeKey },
     }),
@@ -171,7 +165,6 @@ const chatlessAttentions: Record<
     }),
 };
 
-/** A chatless run's attention, decoded from its rows; throws when they cannot render. */
 export function chatlessAttention(
     state: Pick<store.AgentDeliveryRow, 'activeRunId'>,
     rows: readonly ChatlessRow[]

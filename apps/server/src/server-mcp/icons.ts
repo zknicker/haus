@@ -18,26 +18,6 @@ import { safeFetch } from './safe-remote-fetch.ts';
 export { iconRequestInit } from './icon-fetch.ts';
 export type { McpIconFetch } from './icon-loader.ts';
 
-/**
- * Resolving a connection's icon to inline bytes, at write time.
- *
- * Three sources, in order: the icons an MCP server advertises in `serverInfo`
- * (SEP-973), then the `/favicon.ico` of the site behind its host, then the
- * icon `<link>`s on that site's home page — for SPAs whose `/favicon.ico` is
- * an HTML fallback rather than an image. All are fetched here, by Haus
- * Server, when a connection is created, connected, or refreshed and by the
- * startup repair (`icon-repair.ts`) — never on a connection read, and never by
- * the App. An `img` in the
- * App pointed at a connection's own host would report the viewer's IP and page
- * views back to that operator, which is exactly the tracking channel this
- * module exists to close.
- *
- * The upstream `Icon` shape stays local to this file: it is a third-party
- * protocol shape, not a Haus contract. What crosses `@haus/api` is the
- * validated, inlined result.
- */
-
-/** The MCP spec's icon metadata. `sizes` is `"48x48"`-style, or `"any"`. */
 const upstreamIconSchema = z
     .object({
         mimeType: z.string().optional(),
@@ -49,15 +29,12 @@ const upstreamIconSchema = z
 
 type UpstreamIcon = z.infer<typeof upstreamIconSchema>;
 
-/** What ranking reads: an advertised icon or a page `<link>` both fit. */
 type RankableIcon = Pick<UpstreamIcon, 'mimeType' | 'sizes'>;
 
 const upstreamIconsSchema = z.array(upstreamIconSchema).max(24);
 
-/** Rows render around 32px; at 2x DPR anything from 64px up is plenty. */
 const preferredMinimumPixels = 64;
 
-/** Hosts prefixed with a service label usually front a site that has a favicon. */
 const serviceHostLabels = new Set(['api', 'connect', 'mcp', 'remote', 'server']);
 
 export interface McpIconResolverInput {
@@ -152,8 +129,6 @@ async function resolveAdvertisedIcon(
     if (!parsed.success || parsed.data.length === 0) {
         return null;
     }
-    // An untagged icon sits in both theme buckets; without this it would be
-    // fetched once per bucket.
     const loads = new Map<string, Promise<string | null>>();
     const context = { ...input, loads };
     const [light, dark] = await Promise.all([
@@ -174,7 +149,6 @@ async function loadVariant(
         timeoutMs: number;
     }
 ): Promise<string | null> {
-    // An untagged icon serves both themes, so it stays in every bucket.
     const candidates = rankIcons(icons.filter((icon) => (icon.theme ?? theme) === theme));
     for (const candidate of candidates) {
         const pending =
@@ -196,11 +170,6 @@ async function loadVariant(
     return null;
 }
 
-/**
- * Smallest that still covers a retina row, first. Candidates declaring a media
- * type we do not accept are dropped here rather than fetched and rejected —
- * an SVG-only server should cost zero requests, not one per theme.
- */
 function rankIcons<Icon extends RankableIcon>(icons: Icon[]): Icon[] {
     return icons
         .filter((icon) => !icon.mimeType || iconMediaTypes.has(icon.mimeType.toLowerCase()))
@@ -231,12 +200,6 @@ function largestDeclaredPixels(icon: RankableIcon): 'any' | null | number {
     return widths.length > 0 ? Math.max(...widths) : null;
 }
 
-/**
- * An icon URL is chosen by the remote server, which is a lower trust class than
- * the operator-configured connection URL. Restricting it to the connection's own
- * origin removes the SSRF surface outright; servers that host icons elsewhere
- * simply fall through to the favicon step.
- */
 function sameOriginIconUrl(src: string, connectionUrl: string): null | string {
     try {
         const icon = new URL(src);
@@ -250,17 +213,6 @@ function sameOriginIconUrl(src: string, connectionUrl: string): null | string {
     }
 }
 
-/**
- * MCP endpoints are API hosts, not websites: of six real remote MCP servers
- * checked, one served a favicon at its own origin while four served one from
- * the site behind it (`mcp.notion.com` -> `notion.com`).
- *
- * This is a heuristic, not a public-suffix lookup. Testing the leading label
- * happens to leave `example.co.uk` alone, but a connection on a shared
- * platform host (`mcp.vercel.app`, `api.onrender.com`) will strip to the
- * platform apex and show the platform's mark. Harmless — a public favicon,
- * no user data — but wrong, and the fix would be a real suffix list.
- */
 export function siteFaviconUrl(connectionUrl: string): null | string {
     try {
         const { hostname, protocol } = new URL(connectionUrl);
@@ -279,9 +231,6 @@ export function siteFaviconUrl(connectionUrl: string): null | string {
 }
 
 function asIcon(candidate: { dark: null | string; light: null | string }): McpIcon | null {
-    // One icon serving both themes is stored once; the App falls back to the
-    // light variant. `mcp.list` returns every connection's icon inline, so
-    // storing the same bytes twice would double that payload for no gain.
     const deduped =
         candidate.dark === candidate.light ? { dark: null, light: candidate.light } : candidate;
     const parsed = mcpIconSchema.safeParse(deduped);

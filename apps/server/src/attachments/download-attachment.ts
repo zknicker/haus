@@ -29,7 +29,6 @@ export async function openAttachmentDownload(
         throw new AttachmentUploadError('No attachment was found in that Server.', 'not_found');
     }
 
-    // A generated image has no Chat or Message; it is visible exactly when its generation is.
     let generated = false;
     if (attachment.chatId) {
         await requireChatAccess(db, member, {

@@ -1,17 +1,3 @@
-// Per-test Agent provisioning. A scenario's declared agents are CREATED for
-// that scenario and retired after its verdict, so isolation is by construction:
-// a fresh Agent has a fresh session, a fresh workspace, and a fresh own chat.
-//
-// Creation is globally bounded to two concurrent create-and-wait operations.
-// An Agent still missing its session after the repair window gets one full
-// reset.
-//
-// Every fresh Agent reserves a capped workspace volume against the Computer's
-// free disk, so a tight disk admits fewer live Agents than the lanes want. The
-// Computer reports that Agent as missing its "workspace"; no reset re-applies
-// it, so the provisioner retires it and creates a replacement once a sibling
-// scenario's retirement frees capacity.
-
 import { sleep } from '../eval-harness.mjs';
 import { createSemaphore, withTimeout } from './concurrency.mjs';
 import { ensureModelLogin, providerForModel } from './model-login.mjs';
@@ -21,7 +7,6 @@ export const agentKindDescriptions = Object.freeze({
     worker: 'Temporary agent-test fixture. Act only when explicitly addressed or assigned.',
 });
 
-/** Two concurrent creates is the Computer-safe ceiling for the whole process. */
 export const createConcurrency = 2;
 
 const handleAlphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -36,20 +21,12 @@ const workspaceRetryMs = 10_000;
 const gate = createSemaphore(createConcurrency);
 const targets = new WeakMap();
 
-/**
- * Creates one Agent per request and returns the hosted Agent rows, each tagged
- * with the kind it fulfills. `onCreated` fires the moment a Server record
- * exists — before readiness — so a crash mid-provision still leaves the id in
- * the caller's ledger.
- */
 export async function provisionAgents(
     harness,
     requests,
     { onCreated, onPhase, retryMs = workspaceRetryMs } = {}
 ) {
     const created = [];
-    // Settled, not raced: a failure must not abandon an Agent still being
-    // created in a sibling request.
     const results = await Promise.allSettled(
         requests.map((request, index) =>
             provisionAgent(harness, request, index + 1, {
@@ -64,17 +41,12 @@ export async function provisionAgents(
     );
     const failed = results.find((result) => result.status === 'rejected');
     if (failed) {
-        // A partially provisioned scenario still owns every Agent it created.
         await retireAgents(harness, created);
         throw failed.reason;
     }
     return results.map((result) => result.value);
 }
 
-/**
- * Deletes the given Agents. Best effort and bounded: a failure is reported to
- * the caller, never thrown, so teardown can never fail a settled verdict.
- */
 export async function retireAgents(harness, agents, { timeoutMs = retireTimeoutMs } = {}) {
     const failures = [];
     const retired = [];
@@ -105,11 +77,6 @@ export async function retireAgents(harness, agents, { timeoutMs = retireTimeoutM
     return { failures, retired };
 }
 
-/**
- * The Computer and the runner model a test Agent is built on. Every Agent runs
- * on the runner, so the runtime and model come from the runner's reported
- * catalog; the Computer is only the machine its tools run on.
- */
 export function pickAgentTarget(
     computers,
     runnerModels,
@@ -169,7 +136,6 @@ async function provisionAgent(harness, request, position, { onCreated, onPhase, 
                 const ownChatId = await readOwnChatId(harness, agent);
                 return { ...agent, kind: request.kind, ownChatId };
             }
-            // No workspace capacity: replace the Agent once a sibling frees some.
             const { failures } = await retireAgents(harness, [
                 { displayName, handle, id: agentId },
             ]);
@@ -186,12 +152,6 @@ async function provisionAgent(harness, request, position, { onCreated, onPhase, 
     }
 }
 
-/**
- * Waits for the Computer to report the Agent applied on the exact desired
- * runtime and model, or to report it missing its workspace (returned as is).
- * An Agent still missing its session after the repair window gets one full
- * reset.
- */
 async function waitForReady(harness, agentId, { deadline, handle, onPhase }) {
     const repairAt = Date.now() + repairAfterMs;
     let repaired = false;
@@ -218,7 +178,6 @@ async function waitForReady(harness, agentId, { deadline, handle, onPhase }) {
     );
 }
 
-/** One Computer lookup per harness: every scenario builds on the same target. */
 function resolveAgentTarget(harness) {
     const existing = targets.get(harness);
     if (existing) {
@@ -265,11 +224,6 @@ async function readEvalProjectId(harness) {
     return project.chatId;
 }
 
-/**
- * The runtime and model every test Agent is created on. `bun run eval --model`
- * sets HAUS_AGENT_TESTS_MODEL=<runtime>/<model>; creating on the target, rather
- * than reconfiguring afterwards, leaves nothing to restore on a retired Agent.
- */
 export function requestedTarget(value = process.env.HAUS_AGENT_TESTS_MODEL) {
     const at = value?.indexOf('/') ?? -1;
     if (!value || at <= 0) {

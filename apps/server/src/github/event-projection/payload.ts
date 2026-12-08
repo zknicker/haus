@@ -1,7 +1,3 @@
-// Read-only accessors over an untrusted GitHub webhook body. Every read
-// tolerates a missing or mistyped field: GitHub adds and drops fields across
-// API versions, and a malformed body must project to less, never throw.
-
 export type Payload = unknown;
 
 export function field(value: Payload, key: string): Payload {
@@ -30,7 +26,6 @@ export function list(value: Payload, key: string): unknown[] {
     return Array.isArray(read) ? read : [];
 }
 
-/** `login` of a nested user object such as `sender` or `pull_request.user`. */
 export function login(value: Payload, key: string): string | null {
     return text(field(value, key), 'login');
 }
@@ -41,7 +36,6 @@ export function labelNames(value: Payload): string[] {
         .filter((name): name is string => name !== null);
 }
 
-/** Pull request numbers a check or workflow run is attached to. */
 export function pullNumbers(value: Payload): number[] {
     return list(value, 'pull_requests')
         .map((pull) => count(pull, 'number'))

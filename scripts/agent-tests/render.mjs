@@ -1,7 +1,3 @@
-// Streaming console output for concurrent scenario lanes. On a TTY the active
-// lanes repaint in place ("▶ 01 name  turn active · 24s"); otherwise each phase
-// change is a plain appended line so CI logs stay readable.
-
 const nameColumn = 26;
 const repaintMs = 1000;
 const esc = String.fromCharCode(27);

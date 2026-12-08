@@ -8,13 +8,6 @@ import {
 import { GithubApiError, type GithubApiTransport } from './github-api.ts';
 import { GithubAppUnavailableError, GithubSignInRequiredError } from './github-errors.ts';
 
-// The connection's GitHub App user token (`ghu_`, 8 hours) and its refresh
-// token (`ghr_`, 6 months) live in `mcp_secrets` beside the hosted MCP's OAuth
-// state, written by the same sign-in. Server-side GitHub reads (owner checks,
-// repository access, pickers) use the access token and refresh it once when
-// GitHub answers 401. The MCP OAuth provider re-reads the stored tokens per
-// request, so a refresh here reaches live MCP clients too.
-
 const githubTokenUrl = 'https://github.com/login/oauth/access_token';
 
 export interface GithubUserTokenDependencies {
@@ -28,11 +21,6 @@ interface StoredTokens {
     [key: string]: unknown;
 }
 
-/**
- * Runs `use` with the connection's user access token. A 401 refreshes the
- * token once and retries; a connection that is not connected, has no token,
- * or whose refresh GitHub rejects is `GithubSignInRequiredError`.
- */
 export async function withGithubUserToken<T>(
     dependencies: GithubUserTokenDependencies,
     connection: { connectionId: string; serverId: string },
@@ -49,17 +37,8 @@ export async function withGithubUserToken<T>(
     return await use(await refreshGithubUserToken(dependencies, connection, token));
 }
 
-/** One refresh in flight per connection in this process; concurrent callers share it. */
 const refreshesInFlight = new Map<string, Promise<string>>();
 
-/**
- * Exchanges the stored refresh token for a new pair and stores it, keeping the
- * authorization-server facts the MCP client recorded on the token. GitHub
- * refresh tokens are single use, so concurrent callers in this process share
- * one exchange, and the write only lands while the stored pair is still the one
- * that was refreshed. When another path (the MCP OAuth provider) rotated the
- * pair first, its stored newer token wins.
- */
 export async function refreshGithubUserToken(
     dependencies: GithubUserTokenDependencies,
     connection: { connectionId: string; serverId: string },
@@ -145,7 +124,6 @@ async function requestRefresh(
     if (!response.ok) {
         return {};
     }
-    // GitHub answers a rejected refresh with 200 and `{ error }`.
     const body = (await response.json()) as StoredTokens;
     return typeof body.access_token === 'string' ? withoutUndefined(body) : {};
 }
@@ -184,11 +162,6 @@ async function readStoredTokens(
     return tokens && typeof tokens === 'object' ? (tokens as StoredTokens) : {};
 }
 
-/**
- * Stores `next` under the secret-row lock only while the stored refresh token
- * is still `refreshed`; otherwise another path rotated first and its stored
- * access token is answered instead. Returns the access token now current.
- */
 async function writeTokensIfUnchanged(
     db: HausDatabase,
     connectionId: string,

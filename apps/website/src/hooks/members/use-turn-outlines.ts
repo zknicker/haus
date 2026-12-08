@@ -9,18 +9,10 @@ import {
     turnOutlinesKey,
 } from './turn-outlines.ts';
 
-/** Settled outlines are immutable; keep them while the log is in use. */
 const outlinesGcMs = 30 * 60_000;
 
-/** Every log in this window shares one gate: at most 3 outline reads in flight. */
 const outlineReads = createReadGate(3);
 
-/**
- * The compact outlines of one Agent's settled turns, read in one batched
- * request (`agent.executionOutlines`) per set of runs. Settled outlines are
- * reused across days and revisits and never read again; runs whose outline has
- * not synced yet read again whenever the query is next used.
- */
 export function useTurnOutlines({
     agentId,
     enabled,

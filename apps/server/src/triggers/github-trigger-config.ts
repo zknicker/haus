@@ -25,7 +25,6 @@ import { TriggerRequestRefusedError } from './trigger-model.ts';
 
 type Installation = typeof githubInstallationsTable.$inferSelect;
 
-/** The stored half of a validated `github` configuration. */
 export type GithubTriggerConfigRow = Omit<
     typeof githubTriggerConfigsTable.$inferInsert,
     'serverId' | 'triggerId'
@@ -33,16 +32,9 @@ export type GithubTriggerConfigRow = Omit<
 
 export interface GithubAuthoringDependencies {
     db: HausDatabase;
-    /** GitHub's REST transport; tests point it at a fake. */
     transport: GithubApiTransport;
 }
 
-/**
- * Lists what the connection's GitHub user can reach in the installation, so
- * selected repository names resolve to GitHub's stable ids. Runs before the
- * authoring transaction: no GitHub call ever holds the Server lock. Scope
- * `installation` needs no lookup.
- */
 export async function lookupGithubRepositories(
     dependencies: GithubAuthoringDependencies,
     input: { config: GithubTriggerConfigInput; serverId: string }
@@ -83,17 +75,10 @@ export async function lookupGithubRepositories(
     }
 }
 
-/**
- * Validates a configuration inside the authoring transaction, behind the
- * Server lock: an active installation, the owner's grant on its connection, a
- * fresh access cache, every permission its events need, room under the cap,
- * and every selected repository inside the access cache.
- */
 export async function validateGithubTriggerConfig(
     tx: HausDatabase,
     input: {
         config: GithubTriggerConfigInput;
-        /** Excluded from the cap count when an existing Trigger is edited. */
         editingTriggerId: string | null;
         now: Date;
         ownerAgentId: string;
@@ -263,7 +248,6 @@ async function requireCapacity(
 
 const reachableListLimit = 10;
 
-/** "Reachable: a, b, and 3 more. " from repositories already fetched, or nothing. */
 function describeReachable(
     installation: Installation,
     repositories: GithubRepository[] | null

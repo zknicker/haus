@@ -1,8 +1,5 @@
 import * as React from 'react';
 
-// App-local pane visibility per chat. The tab set itself is Runtime state;
-// showing or hiding the pane is presentation, so collapsing never clears
-// tabs. No override means auto: visible whenever the chat has tabs.
 const overrides = new Map<string, boolean>();
 const listeners = new Set<() => void>();
 

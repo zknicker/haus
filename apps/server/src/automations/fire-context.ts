@@ -24,16 +24,6 @@ export class AutomationFireContextNotFoundError extends Error {
     }
 }
 
-/**
- * The context card for one caused message: the same provenance
- * the cause line shows, plus the fire's own detail. Authorization is ordinary
- * Chat access — anyone who can read the message can see why it was written.
- *
- * A message with a cause always has a context. Once the automation or its fire
- * has been archived the card falls back to the snapshot the cause carries: the
- * mark's own fields stand, and every counter and kind-specific detail the fire
- * row held reads null.
- */
 export async function readAutomationFireContext(
     db: HausDatabase,
     member: HausUser | null,
@@ -69,8 +59,6 @@ export async function readAutomationFireContext(
     if (!cause) {
         throw new AutomationFireContextNotFoundError();
     }
-    // A pre-snapshot cause has no anchor of its own; the answer's own Chat is
-    // the closest true thing we know about where the automation spoke.
     const anchorChatId = message.anchorChatId ?? message.chatId;
     if (!cause.live) {
         return archivedFireContext(cause, anchorChatId);
@@ -80,7 +68,6 @@ export async function readAutomationFireContext(
         : await reminderFireContext(db, { member, serverId: input.serverId }, cause, anchorChatId);
 }
 
-/** The context of a caused message whose automation or fire row is gone. */
 function archivedFireContext(cause: MessageCause, anchorChatId: string): AutomationFireContext {
     return {
         anchorChatId,
@@ -148,7 +135,6 @@ async function triggerFireContext(
         contentType: fire.contentType,
         firedAt: cause.firedAt,
         fireOrdinal: Math.max(ordinal?.total ?? 1, 1),
-        // Stored fires are pruned; the Trigger's own counter is the honest total.
         fireTotal: Math.max(cause.live?.fireCount ?? 1, stored?.total ?? 1, 1),
         nextFireAt: null,
         payload,
@@ -206,8 +192,6 @@ async function reminderFireContext(
                 lte(reminderFiresTable.firedAt, fire.firedAt)
             )
         );
-    // An older Task reminder anchors on the Task's origin, which can be a DM
-    // the reader of the Task cannot read.
     const anchor =
         fire.anchorMessageChatId && member
             ? await findChatAccess(db, member.id, { chatId: fire.anchorMessageChatId, serverId })

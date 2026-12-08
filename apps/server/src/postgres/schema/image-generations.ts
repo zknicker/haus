@@ -45,12 +45,10 @@ export const imageGenerationsTable = pgTable(
         id: text('id').primaryKey(),
         model: text('model').notNull(),
         modelDisplayName: text('model_display_name').notNull(),
-        /** The Agent CLI's idempotency key for the create request. */
         nonce: text('nonce').notNull(),
         prompt: text('prompt').notNull(),
         provider: text('provider').notNull().$type<ImageGenerationProvider>(),
         request: bunJsonb('request').notNull().$type<ImageGenerationRequest>(),
-        /** Resolution class of the rendered image; set only when ready. */
         resolution: text('resolution').$type<ImageGenerationResolution>(),
         serverId: text('server_id').notNull(),
         state: text('state').notNull().default('pending').$type<ImageGenerationState>(),

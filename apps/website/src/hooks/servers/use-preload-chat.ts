@@ -7,27 +7,22 @@ import { chatMessagesQueryKey, chatMessagesQueryOptions } from './use-chat-messa
 
 type HausUtils = ReturnType<typeof hausTrpc.useUtils>;
 
-/** Warm only the intended destination, using the same cache and freshness as its mounted reads. */
 export function usePreloadChat(serverId: string, chatId: string | undefined) {
     const utils = hausTrpc.useUtils();
     const queryClient = useQueryClient();
 
     const preload = React.useCallback(() => {
-        // The destination retries a failed module preload through its route loader.
         void serverRouteModules.chat().catch(() => undefined);
         if (!chatId) {
             return;
         }
         void preloadChatReads({ chatId, queryClient, serverId, utils });
-        // The chat view's live reads; their subscriptions reconcile them on mount.
         void utils.chat.engagements.prefetch(
             { chatId, serverId },
-            // Volatile state refetches only when its stream (re)starts, so warm it once.
             { staleTime: Number.POSITIVE_INFINITY }
         );
     }, [chatId, queryClient, serverId, utils]);
 
-    // Tree items expose hover events but not React focus handlers.
     const focusRef = React.useCallback(
         (element: HTMLDivElement | null) => {
             element?.addEventListener('focus', preload);
@@ -39,11 +34,6 @@ export function usePreloadChat(serverId: string, chatId: string | undefined) {
     return { focusRef, preload };
 }
 
-/**
- * A Chat's first paint: its record and newest message page. Every warm path
- * (hover, press, idle) goes through here so a message that lands mid-preload
- * still invalidates the in-flight read (`chat-navigation-cache.test.ts`).
- */
 export function preloadChatReads({
     chatId,
     queryClient,
@@ -63,7 +53,6 @@ export function preloadChatReads({
     ]);
 }
 
-/** Whether a Chat's first paint is already cached, fresh or not. */
 export function hasCachedChatReads(
     queryClient: QueryClient,
     utils: Pick<HausUtils, 'chat' | 'client'>,

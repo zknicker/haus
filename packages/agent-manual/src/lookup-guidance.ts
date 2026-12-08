@@ -80,7 +80,6 @@ function closestMatchLines(query: string, scope: ManualSearchScope): string[] {
     ];
 }
 
-/** Plain keywords from a missed id, safe inside double quotes in any shell. */
 function searchKeywords(topic: string): string {
     return normalizeLookup(topic) || 'the workflow I need';
 }

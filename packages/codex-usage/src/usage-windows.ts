@@ -56,9 +56,6 @@ function collectWindowSlots(options: {
     return slots;
 }
 
-// The two slots are classified together: the window id is a two-member union,
-// so one slot's evidence constrains the other's, and a collision must resolve
-// rather than drop a window the App still has to render.
 function assignWindowIds(slots: WindowSlot[]): CodexUsageWindowId[] {
     const candidates = slots.map((slot) => classifyWindowSlot(slot.rawWindow));
     const [first, second] = candidates;
@@ -71,10 +68,6 @@ function assignWindowIds(slots: WindowSlot[]): CodexUsageWindowId[] {
         return [first.id, second.id];
     }
 
-    // A promotion from a long countdown is evidence just like a reported
-    // duration. Weighing only the reported duration here dropped the promotion,
-    // and the promoted slot fell back to its position the moment a second slot
-    // existed.
     if (first.id !== null && second.id === null) {
         const remaining = otherWindowId(first.id);
         if (canTakeWindowId(second, remaining)) {
@@ -94,8 +87,6 @@ function assignWindowIds(slots: WindowSlot[]): CodexUsageWindowId[] {
 
 function classifyWindowSlot(rawWindow: Record<string, unknown> | undefined): WindowCandidate {
     const authoritativeId = classifyWindowDuration(numberField(rawWindow, 'limit_window_seconds'));
-    // reset_after_seconds is time remaining, not window length. A long countdown
-    // rules out a 5h window; a short one proves nothing, so it may only promote.
     const resetAfterSeconds = numberField(rawWindow, 'reset_after_seconds');
     const rejectsSession =
         resetAfterSeconds !== null && resetAfterSeconds > SESSION_WINDOW_MAX_SECONDS;

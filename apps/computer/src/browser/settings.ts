@@ -21,7 +21,6 @@ const storedBrowserConfigSchema = z
     .strict();
 type BrowserConfig = z.infer<typeof storedBrowserConfigSchema>;
 
-// Preserve the on-disk contract, but never resume ownership of a managed profile.
 const oldBrowserConfigSchema = z
     .object({
         enabled: z.boolean(),

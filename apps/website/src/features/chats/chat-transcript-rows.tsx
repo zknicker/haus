@@ -21,11 +21,6 @@ interface TranscriptRenderRowViewProps {
     row: TranscriptRenderRow;
 }
 
-/**
- * A skeleton render row becomes a rendered one here: the entry reads its own
- * message entities (`useEntityTranscriptEntry`), so an entity change
- * re-renders this row and no other.
- */
 export function TranscriptRenderRowItem({ activeReplies = [], row }: TranscriptRenderRowProps) {
     const entry = useEntityTranscriptEntry(row.kind === 'entry' ? row.entry : null);
     const rendered = React.useMemo(
@@ -43,8 +38,6 @@ export function TranscriptRenderRowItem({ activeReplies = [], row }: TranscriptR
     );
 }
 
-// Compared structurally (`areTranscriptRenderRowsEqual`) so historical rows
-// skip re-rendering while text streams into the live turn.
 const TranscriptRenderRowView = React.memo(({ activeReply, row }: TranscriptRenderRowViewProps) => {
     const { chatId, conversationLayout, currentSessionKey, defaultOpenWorkGroups, hiddenCount } =
         useTranscriptRenderContext();

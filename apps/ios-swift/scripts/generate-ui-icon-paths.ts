@@ -1,17 +1,3 @@
-/**
- * Emits the bundled app icon geometry for the native iPhone app.
- *
- * The two clients share one icon vocabulary and this script keeps it that way
- * mechanically: it reads the hugeicons names the App's own React source
- * imports, rather than curating a second list that could drift. `HausIconName`
- * on the Swift side then picks which of those names the phone actually shows.
- *
- * App iconography is the stroke-rounded family, not the solid-rounded one the
- * channel glyphs use, so every element arrives as a stroked path and keeps its
- * width, cap, and join for the Swift renderer.
- *
- *   bun apps/ios-swift/scripts/generate-ui-icon-paths.ts
- */
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,10 +19,6 @@ if (imported.length === 0) {
     throw new Error(`No hugeicons imports found under ${appSource}.`);
 }
 
-// The phone draws what `HausIconName` names, so those are read back out the
-// same way and are the ones that must resolve. Anything the App imports comes
-// along for free, which is what keeps a later Swift call site from having to
-// pick a second icon for a concept the App has already named.
 const required = [...new Set(collectSwiftNames(swiftIconSource))];
 const available = new Set(
     readdirSync(iconDistPath)
@@ -70,7 +52,6 @@ console.log(
     `  App names not in the stroke-rounded family: ${imported.filter((name) => !available.has(name)).join(', ') || 'none'}`
 );
 
-/** Every hugeicons name `HausIconName` carries as a raw value. */
 function collectSwiftNames(path: string): string[] {
     const source = readFileSync(path, 'utf8');
     return [...source.matchAll(/case\s+\w+\s*=\s*"([A-Z][A-Za-z0-9]*Icon)"/gu)].map(
@@ -78,7 +59,6 @@ function collectSwiftNames(path: string): string[] {
     );
 }
 
-/** Every `*Icon` identifier the App imports from a hugeicons package. */
 function collectImportedNames(root: string): string[] {
     const found: string[] = [];
 
@@ -91,9 +71,6 @@ function collectImportedNames(root: string): string[] {
         if (!(entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
             continue;
         }
-        // The generated channel catalog imports a thousand-name pictorial set
-        // that is already shipped as `channel-icons.json` in the solid family.
-        // App iconography is only what the product's own screens import.
         if (entry.name.endsWith('.generated.ts')) {
             continue;
         }

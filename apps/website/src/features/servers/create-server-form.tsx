@@ -16,7 +16,6 @@ export interface CreateServerFormState {
     submit: () => void;
 }
 
-/** Owns the create-Server fields and mutation so any layout can compose them. */
 export function useCreateServerForm(onCreated?: () => void): CreateServerFormState {
     const navigate = useNavigate();
     const createServer = useCreateServer();

@@ -9,7 +9,6 @@ import { prepareTaskUpdatedEvent } from './task-events.ts';
 import { lockTask, readTask } from './task-read.ts';
 import type { TaskWriteResult } from './task-write-result.ts';
 
-/** `task.update`: title or description. */
 export async function updateTask(
     db: HausDatabase,
     actor: TaskActor,

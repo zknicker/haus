@@ -7,23 +7,12 @@ import { toConnectionView } from './connection-view.tsx';
 import type { McpConnection } from './mcp-server-shared.ts';
 import type { ConnectionSignIn } from './use-connection-sign-in.ts';
 
-/** Which credentials form is open over the connection page. */
 export type CredentialsEditor = 'account-token' | 'headers' | 'token' | 'skool' | 'account-skool';
 
-/** Credentials held back until the switch for the Agents using them is confirmed. */
 type PendingCredentials =
     | { bearerToken: string; kind: 'token' }
     | { headers: Record<string, string>; kind: 'headers' };
 
-/**
- * Saving a connection's credentials and adding another account of its preset.
- * A bearer-token preset (X) takes a pasted token instead of generic headers or
- * an OAuth sign-in, so its replace and add-account paths open the token form.
- * An OAuth preset's new account is created and signed in from the one press,
- * and `onAccountCreated` moves the reader to it.
- * Replacing credentials that Agents rely on waits for `requestConfirmation`'s
- * dialog to call `confirmPending`; those Agents keep access on the new ones.
- */
 export function useConnectionCredentials({
     connection,
     onAccountCreated,
@@ -66,7 +55,6 @@ export function useConnectionCredentials({
     };
 
     return {
-        /** Adds another account of this connection's preset. */
         addAccount: () => {
             if (!(connection && preset)) {
                 return;
@@ -94,7 +82,6 @@ export function useConnectionCredentials({
             setPending(null);
         },
         editor,
-        /** Opens the form that adds or replaces this connection's credentials. */
         editCredentials: () =>
             setEditor(preset === 'skool' ? 'skool' : tokenPreset ? 'token' : 'headers'),
         saveHeaders: (headers: Record<string, string>) => replace({ headers, kind: 'headers' }),

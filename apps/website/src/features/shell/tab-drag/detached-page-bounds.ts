@@ -1,14 +1,6 @@
 import { pageBounds } from '../../../hooks/browser/use-browser-view-bounds.ts';
 import type { BrowserBounds } from '../../../lib/desktop-browser.ts';
 
-/**
- * Where a torn-off tab's web page will sit in its new window (ADR 0039), so
- * Electron can show the live page there before that window's App boots: the
- * new window has this one's size and one pane, so the page fills the whole
- * pane stage, inset by its own toolbar as measured on a page here. Prefers the
- * dragged tab's own page; any shown page has the same insets. Null when no
- * page is on screen to measure; the page then waits for the App to place it.
- */
 export function detachedPageBounds(document: Document, tabId: string): BrowserBounds | null {
     const stage = document.querySelector('.desktop-panes');
     const host = [

@@ -3,7 +3,6 @@ import { requireGithubAdmin } from '../../github/installation-access.ts';
 import { listGithubInstallCandidates } from '../../github/installation-binding.ts';
 import { githubClock, githubProcedure, requireGithubApp } from './procedure.ts';
 
-/** Unbound installations the connection's GitHub user owns ("Add existing installation"). */
 export const installCandidates = githubProcedure
     .input(githubInstallCandidatesInputSchema)
     .output(githubInstallCandidatesSchema)

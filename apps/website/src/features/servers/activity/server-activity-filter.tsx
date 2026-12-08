@@ -8,11 +8,6 @@ import type { ActivityLogAgent } from '../../members/agent-profile/agent-activit
 
 const agentsParam = 'agents';
 
-/**
- * The Activity page's Agent filter, kept in the URL (`?agents=a,b`) so a
- * narrowed view survives reload and can be linked. Ids no longer listed are
- * ignored; none selected means every Agent.
- */
 export function useActivityAgentFilter(agents: readonly ActivityLogAgent[]) {
     const [searchParams, setSearchParams] = useSearchParams();
     const listed = new Set(agents.map((agent) => agent.id));
@@ -35,7 +30,6 @@ export function useActivityAgentFilter(agents: readonly ActivityLogAgent[]) {
     return { select, selected };
 }
 
-/** A stock multi-select menu of the Server's Agents, for the log's day bar. */
 export function ActivityAgentFilter({
     agents,
     onSelectionChange,
@@ -83,7 +77,6 @@ export function ActivityAgentFilter({
     );
 }
 
-/** In the Agents' own order, so the URL reads the same however they were picked. */
 function readAgentIds(keys: Set<Key>, agents: readonly ActivityLogAgent[]): string[] {
     return agents.filter((agent) => keys.has(agent.id)).map((agent) => agent.id);
 }

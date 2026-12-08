@@ -11,13 +11,6 @@ import {
 } from '../../chats/message-media-strip.tsx';
 import { describeAttachment, type MessageAttachmentItem } from './attachment-view.ts';
 
-/**
- * One file in a message's media strip: a stock Pro file card in the strip's
- * box, with the Artifacts file icon, the name, and "PDF · 2.4 MB". With
- * `onDownload` the whole tile saves the file and the context menu offers the
- * same; without it (a pending send, whose bytes are still uploading) the tile
- * is a plain, inert label.
- */
 export function AttachmentFileTile({
     attachment,
     downloadDisabled = false,
@@ -32,8 +25,6 @@ export function AttachmentFileTile({
             className={
                 onDownload ? mediaStripTileClassName : `${mediaStripTileClassName} snap-start`
             }
-            // Always the file card, whatever the type: a video or image that
-            // reaches here has no drawable preview.
             mediaType="document"
             mimeType={attachment.mediaType}
             name={attachment.filename}

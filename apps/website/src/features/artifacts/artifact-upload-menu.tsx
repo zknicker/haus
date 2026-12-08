@@ -7,10 +7,6 @@ import {
 } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 
-/**
- * The band's Upload button: files or a whole folder into the open folder,
- * and the open folder's Recently deleted, the other way files arrive.
- */
 export function ArtifactUploadMenu({
     isPending,
     onRecentlyDeleted,

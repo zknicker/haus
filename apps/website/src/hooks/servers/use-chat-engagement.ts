@@ -6,19 +6,11 @@ import { useSubscriptionRestart } from '../realtime/use-subscription-restart.ts'
 
 const noEngagements: readonly ChatEngagement[] = [];
 
-/**
- * The Agents engaged in one Chat — each has read a human message there and
- * not yet answered it (ADR 0035). This hook owns the whole cache: the durable
- * read is the initial and reconnect catch-up, and live events patch it exactly.
- * `onEnded` hears each end that removes a cached engagement, for transient
- * presentation only.
- */
 export function useChatEngagement(
     serverId: string,
     ownChatId: string | undefined,
     onEnded?: (event: Extract<ChatEngagementEvent, { type: 'chat.engagement.ended' }>) => void
 ): readonly ChatEngagement[] {
-    // A deleted Chat stops its stream and read; it never retries against a missing Chat.
     const chatId = useChatLost(serverId, ownChatId) ? undefined : ownChatId;
     const utils = hausTrpc.useUtils();
     const enabled = chatId !== undefined;
@@ -51,7 +43,6 @@ export function useChatEngagement(
                 onEnded?.(event);
             }
         },
-        // The stream never replays, so every (re)connect re-reads the durable state.
         onStarted: () => {
             restart.started();
             if (chatId !== undefined) {
@@ -63,7 +54,6 @@ export function useChatEngagement(
     return query.data?.engagements ?? noEngagements;
 }
 
-/** Patches one live event into the cached list; unchanged input returns itself. */
 export function applyChatEngagementEvent(
     current: ChatEngagements,
     event: ChatEngagementEvent

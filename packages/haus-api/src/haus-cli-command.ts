@@ -48,7 +48,6 @@ export function readShellCommand(input: unknown): string | null {
     }
     if (Array.isArray(command) && command.every((part) => typeof part === 'string')) {
         const [shell, flags, script] = command as string[];
-        // ["bash", "-lc", "haus …"] runs the script; any other argv is the program itself.
         return command.length === 3 && isShell(shell) && flags?.includes('c')
             ? (script ?? null)
             : command.join(' ');
@@ -79,11 +78,6 @@ function isShell(program: string | undefined): boolean {
 
 const heredocOpener = /<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1\s*$/u;
 
-/**
- * The first line without its heredoc opener when the document runs to its
- * terminator and nothing follows; the script itself when there is no heredoc;
- * null when a heredoc is followed by more commands.
- */
 function stripHeredoc(script: string): string | null {
     const [first = '', ...rest] = script.split('\n');
     const opener = heredocOpener.exec(first);
@@ -98,7 +92,6 @@ function stripHeredoc(script: string): string | null {
     return first.slice(0, opener.index);
 }
 
-/** An unquoted `;`, `&&`, `||`, `|`, background `&`, or line break chains another command. */
 function hasControlOperator(script: string): boolean {
     let quote: string | null = null;
     for (let index = 0; index < script.length; index += 1) {
@@ -121,7 +114,6 @@ function isControlOperator(script: string, index: number): boolean {
     if (char !== '&') {
         return char === ';' || char === '|' || char === '\n';
     }
-    // `2>&1` and `&>` are redirections, not a second command.
     const previous = script[index - 1];
     return !(previous === '>' || previous === '<' || script[index + 1] === '>');
 }

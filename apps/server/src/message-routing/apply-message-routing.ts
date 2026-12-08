@@ -25,8 +25,6 @@ export async function applyMessageRouting(db: HausDatabase, input: RoutingCommit
     let finalRecipients = recipients;
     let audit: MessageRoutingAudit;
     if (prepared.kind === 'sole') {
-        // Rechecked in the transaction: a second Agent or human joining since
-        // preparation makes the message ordinary channel traffic again.
         const humanIds = await readChannelHumanIds(db, input.serverId, input.chatId);
         const addressed =
             candidateAgentIds.length === 1 &&
@@ -52,8 +50,6 @@ export async function applyMessageRouting(db: HausDatabase, input: RoutingCommit
     } else if (prepared.kind === 'mention-judged') {
         const stale = await isStale(db, input, prepared, candidateAgentIds);
         const mentioned = recipients.filter((row) => row.mentioned);
-        // Mentioned rows already carry `addressedReason: 'mention'`; a confident
-        // judgment only drops the unmentioned channel Agents.
         const narrowed = !stale && prepared.decision.kind === 'mentioned' && mentioned.length > 0;
         finalRecipients = narrowed ? mentioned : recipients;
         audit = mentionAudit(prepared, finalRecipients, stale, narrowed);
@@ -65,8 +61,6 @@ export async function applyMessageRouting(db: HausDatabase, input: RoutingCommit
                 ? recipients.filter((row) => row.agentId === decision.agentId)
                 : [];
         const narrowed = !stale && decision.kind === 'narrow' && selected.length === 1;
-        // A committed narrow is addressing: the surviving Agent is the sole
-        // conversational addressee, which is what a cold start drains on.
         finalRecipients = narrowed
             ? selected.map((row) => ({ ...row, addressedReason: 'routing' as const }))
             : recipients;
@@ -79,10 +73,6 @@ export async function applyMessageRouting(db: HausDatabase, input: RoutingCommit
     return finalRecipients;
 }
 
-/**
- * A judgment made before the transaction applies only to the same snapshot:
- * message sequence, eligible recipients, and active Agent metadata.
- */
 async function isStale(
     db: HausDatabase,
     input: RoutingCommit,
@@ -147,7 +137,6 @@ function judgedAudit(
     };
 }
 
-/** `bypassReason: 'mention'` records that the mention-scope question ran instead of the audience question. */
 function mentionAudit(
     prepared: Extract<PreparedMessageRouting, { kind: 'mention-judged' }>,
     recipients: AgentMessageRecipientPlan[],

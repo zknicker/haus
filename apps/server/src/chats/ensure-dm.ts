@@ -26,7 +26,6 @@ export class InvalidDmPeerError extends Error {
 
 export interface EnsuredDm {
     chat: Chat;
-    /** Null when the DM already existed; only its first resolution is a lifecycle change. */
     event: PreparedRealtimeEvent | null;
 }
 
@@ -63,10 +62,7 @@ export async function ensureDm(
             throw new DmPeerNotFoundError();
         }
 
-        // Byte order, matching the `collate "C"` comparison in `chats_shape`.
-        // User ids are ASCII (`usr_` plus base64url bytes), so JavaScript's
-        // code-unit `<` and PostgreSQL's `"C"` collation agree exactly; the
-        // database's default collation does not.
+        // WARNING: Order must match the `collate "C"` check in `chats_shape`; the database's default collation sorts differently.
         const [memberOne, memberTwo] = [actorStanding, peerStanding].sort((left, right) =>
             left.userId < right.userId ? -1 : 1
         );

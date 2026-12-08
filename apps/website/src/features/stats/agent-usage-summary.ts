@@ -8,18 +8,11 @@ export interface AgentUsageDay {
 }
 
 export interface AgentUsageSummary {
-    /** How many days the window covers; the profile tile is fixed at 30. */
     days: number;
     points: AgentUsageDay[];
     totalTokens: number;
 }
 
-/**
- * One Agent's processed-token volume as a headline number and a daily series —
- * what a profile tile needs, and nothing the full Usage dashboard exists for.
- * Every day in the window is present, including the silent ones, so the
- * sparkline reads as a timeline rather than as a list of busy days.
- */
 export function summarizeAgentTokenUsage(
     usage: TokenUsageOverview,
     agentId: string,
@@ -51,11 +44,6 @@ export function summarizeAgentTokenUsage(
     };
 }
 
-/**
- * The daily series as a sparkline takes it. `KPI.Chart` accepts
- * `Record<string, number | string>[]`, which a named interface cannot satisfy,
- * so the series is projected to the two fields the chart actually reads.
- */
 export function agentUsageSparkline(summary: AgentUsageSummary) {
     return summary.points.map((point) => ({ label: point.label, tokens: point.tokens }));
 }

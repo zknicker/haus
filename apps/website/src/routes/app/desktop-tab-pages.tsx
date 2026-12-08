@@ -3,11 +3,6 @@ import { ChatFiles } from '../../features/servers/chat/chat-files.tsx';
 import { useServerContext } from '../../features/servers/server-context.ts';
 import { useChatMessages } from '../../hooks/servers/use-chat-messages.ts';
 
-/**
- * A chat's Attachments as a desktop page (`files/:chatId`): the Attachments list in a
- * centered reading column, read from the chat's transcript cache so it lists
- * the same loaded messages the chat shows.
- */
 export function FilesPageRoute() {
     const { chatId = '' } = useParams();
     const { server } = useServerContext();

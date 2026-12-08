@@ -24,12 +24,6 @@ import {
     updateTriggerRow,
 } from './trigger-writes.ts';
 
-/**
- * The Agent's own trigger mutations. Authorization is ownership plus continued
- * access to the anchor; the row work itself is the shared core in
- * `trigger-writes.ts`, which the operator path uses with its own check.
- */
-
 export interface CreateTriggerInput {
     anchorChatId: string;
     anchorMessageId: string;
@@ -40,11 +34,6 @@ export interface CreateTriggerInput {
     title: string;
 }
 
-/**
- * Creates one armed trigger for the calling Agent, anchored to a message it can
- * already reach. The minted secret is returned once and never stored in the
- * clear.
- */
 export async function createTrigger(
     db: HausDatabase,
     agentId: string,
@@ -67,10 +56,6 @@ export async function createTrigger(
     );
 }
 
-/**
- * Creates one armed `github` Trigger for the calling Agent, anchored like a
- * webhook on the message where a person asked for it. It has no secret.
- */
 export async function createAgentGithubTrigger(
     dependencies: GithubAuthoringDependencies,
     agentId: string,
@@ -99,7 +84,6 @@ export async function createAgentGithubTrigger(
     return created.trigger;
 }
 
-/** The Agent is active and can still reach and write the message it anchors on. */
 async function anchorOnAskingMessage(
     tx: HausDatabase,
     agentId: string,
@@ -116,11 +100,6 @@ async function anchorOnAskingMessage(
     return { chatId: input.anchorChatId, messageId: input.anchorMessageId };
 }
 
-/**
- * Arms or disables one of the calling Agent's own triggers. A problem found on
- * arming is on the returned Trigger, and its notice waits in the Agent's own
- * inbox, so the running Agent needs no separate wake.
- */
 export async function setTriggerStatus(
     db: HausDatabase,
     agentId: string,
@@ -130,7 +109,6 @@ export async function setTriggerStatus(
     return (await setTriggerStatusRow(db, input, ownedBy(agentId, input), clock)).trigger;
 }
 
-/** Replaces the bearer secret. The previous secret stops working immediately. */
 export async function rotateTriggerSecret(
     db: HausDatabase,
     agentId: string,
@@ -140,7 +118,6 @@ export async function rotateTriggerSecret(
     return await rotateTriggerSecretRow(db, input, ownedBy(agentId, input), clock);
 }
 
-/** Removes one Trigger from active use while retaining its recent fire history. */
 export async function deleteTrigger(
     db: HausDatabase,
     agentId: string,
@@ -179,7 +156,6 @@ export async function updateAgentOwnedTrigger(
     return await updateTriggerRow(db, input, authorize, clock);
 }
 
-/** The Agent authorization every verb shares: it owns the row and can still reach the anchor. */
 function ownedBy(agentId: string, input: { origin: string; serverId: string; triggerId: string }) {
     return async (tx: HausDatabase) =>
         await readOwnedTrigger(tx, {

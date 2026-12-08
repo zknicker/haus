@@ -14,14 +14,7 @@ import { type TriggerClock, TriggerRequestRefusedError } from './trigger-model.t
 import { readTrigger } from './trigger-queries.ts';
 import type { TriggerAnchor, TriggerAuthorization } from './trigger-writes.ts';
 
-/**
- * Row writes for `github` Triggers, shared by the Agent and operator paths.
- * Repository names resolve against GitHub before the transaction; every other
- * check runs inside it, behind the Server lock, so the cap holds under races.
- */
-
 export interface CreateGithubTriggerRowInput {
-    /** The human who created it, or null when the owning Agent created it itself. */
     createdByUserId: string | null;
     github: GithubTriggerConfigInput;
     instruction: string | null;
@@ -31,7 +24,6 @@ export interface CreateGithubTriggerRowInput {
     title: string;
 }
 
-/** Creates one armed `github` Trigger. It has no secret and no URL. */
 export async function createGithubTriggerRow(
     dependencies: GithubAuthoringDependencies,
     input: CreateGithubTriggerRowInput,
@@ -82,11 +74,6 @@ export async function createGithubTriggerRow(
     });
 }
 
-/**
- * Replaces a `github` Trigger's configuration, and its title or instruction
- * when given. A validated configuration clears any standing problem: the edit
- * is the fix. The anchor, owner, and kind never move.
- */
 export async function updateGithubTriggerRow(
     dependencies: GithubAuthoringDependencies,
     input: {
@@ -143,7 +130,6 @@ export async function updateGithubTriggerRow(
     });
 }
 
-/** Narrows to a `github` Trigger, the only kind with a GitHub configuration. */
 export function requireGithubTrigger(trigger: Trigger): GithubTrigger {
     if (trigger.kind !== 'github') {
         throw new TriggerRequestRefusedError(

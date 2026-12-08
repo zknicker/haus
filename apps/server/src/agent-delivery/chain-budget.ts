@@ -15,30 +15,18 @@ import { type InboxItemRow, inboxItemColumns, inboxOrder, queuedFor } from './st
 // the ceiling restarts, so spaced, legitimate fires never accumulate.
 
 export const maxAgentChainTurns = 16;
-/** A drain starting this long after the chain last advanced starts from zero. */
 export const agentChainIdleResetMs = 30 * 60 * 1000;
 
 interface AuthoredWork {
-    /** Read only for an Issue item, whose attention names who made it. */
     content?: string;
     source: string;
 }
 
-/** The chain's persisted state on `agent_delivery`. */
 export interface AgentChain {
     agentChainAdvancedAt: Date | null;
     agentChainTurns: number;
 }
 
-/**
- * Automation-authored typed sources. Agent messages (`agent:*`) are the rest.
- * A sub-agent wake is the Agent's own earlier turn calling back, so an Agent that starts new
- * background work on every wake spends the chain instead of looping forever. A Drive conflict
- * answers the Agent's own push, so it spends the chain too, but it waits at the ceiling rather
- * than being refused: the copies it names stay in Drive until someone merges them. A process
- * exit answers the Agent's own background process and waits at the ceiling the same way. A memory
- * tidy is housekeeping no person asked for, so it never resets the chain.
- */
 const automationInboxSources = [
     'trigger',
     'trigger_problem',
@@ -52,7 +40,6 @@ const automationInboxSources = [
 ] as const;
 
 export function isAutomationAuthored(row: AuthoredWork): boolean {
-    // A crew finish is a Task agent's turn reaching its Captain: it always spends the chain and never resets it.
     if (row.source === 'crew_finish') {
         return true;
     }
@@ -69,13 +56,6 @@ export function canBeginAgentDrain(rows: AuthoredWork[], currentTurns: number): 
     return !isPureAutomationDrain(rows) || currentTurns < maxAgentChainTurns;
 }
 
-/**
- * Chooses the drain before admitting it: admission judges the rows that will
- * actually run, never the whole queue. At the ceiling an automation-only drain
- * holds, and the oldest work that resets the chain (a Reminder, a claim
- * assignment, a human message) leads instead, so the held automation drains
- * after it from zero. Null holds the Agent.
- */
 export function admitAgentDrain<Row extends AuthoredWork>(
     candidates: readonly Row[],
     lead: Row,
@@ -96,11 +76,6 @@ export function admitAgentDrain<Row extends AuthoredWork>(
         : null;
 }
 
-/**
- * {@link admitAgentDrain} over the drain candidate windows, widened at the
- * ceiling: reset work can queue behind more automation than the windows hold,
- * so the oldest of it anywhere in the queue may still lead.
- */
 export async function admitQueuedAgentDrain(
     tx: HausDatabase,
     drain: { agentId: string; candidates: InboxItemRow[]; chainTurns: number; lead: InboxItemRow },
@@ -121,11 +96,6 @@ export async function admitQueuedAgentDrain(
     return admitAgentDrain(widened, resetting, chainTurns, (lead) => select(widened, lead));
 }
 
-/**
- * The chain after a completed drain. A turn that settled only notices leaves
- * it untouched (null); an automation-only drain advances it and stamps when;
- * anything else resets it.
- */
 export function nextAgentChain(
     rows: AuthoredWork[],
     currentTurns: number,
@@ -139,11 +109,6 @@ export function nextAgentChain(
         : { agentChainAdvancedAt: null, agentChainTurns: 0 };
 }
 
-/**
- * The turns a drain starting `now` counts from. A chain below the ceiling
- * whose last advance is older than the idle window is reset to zero here, as
- * the drain is planned; an exhausted chain never times out.
- */
 export async function restartIdleAgentChain(
     tx: HausDatabase,
     agentId: string,
@@ -168,10 +133,6 @@ export async function restartIdleAgentChain(
     return restarted.length > 0 ? 0 : currentTurns;
 }
 
-/**
- * Whether automation work queued now would only hold: the chain is at its ceiling (which
- * never times out) and no work that resets it is queued to lead first.
- */
 export async function isAgentChainHeld(
     tx: HausDatabase,
     agentId: string,
@@ -183,7 +144,6 @@ export async function isAgentChainHeld(
     );
 }
 
-/** Records a completed drain's effect on the chain (see {@link nextAgentChain}). */
 export async function settleAgentChain(
     tx: HausDatabase,
     agentId: string,
@@ -205,10 +165,6 @@ function isPureAutomationDrain(rows: AuthoredWork[]): boolean {
     return rows.length > 0 && rows.every(isAutomationAuthored);
 }
 
-/**
- * The oldest drainable work that resets the chain, matching the drain
- * candidate windows: concrete work, or notice-lane work not yet offered.
- */
 async function findOldestQueuedChainResetItem(
     tx: HausDatabase,
     agentId: string
@@ -221,7 +177,6 @@ async function findOldestQueuedChainResetItem(
                 queuedFor(agentId),
                 notLike(agentInboxTable.source, 'agent:%'),
                 notInArray(agentInboxTable.source, [...automationInboxSources]),
-                // A case, so only an Issue item's content is ever read as JSON.
                 sql`case when ${agentInboxTable.source} in ('issue_assignment', 'issue_event')
                     then (${agentInboxTable.content}::jsonb ->> 'byAgent') = 'false'
                     else true end`,

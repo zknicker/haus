@@ -18,11 +18,6 @@ export class ServerAccessDeniedError extends Error {
     }
 }
 
-/**
- * The one authorization gate for Server-scoped work. Every query, mutation, and
- * subscription resolves membership through here before touching Server state.
- * A human with no Haus User yet is simply not a member.
- */
 export async function requireServerMembership(
     db: Pick<HausDatabase, 'select'>,
     member: Pick<HausUser, 'id'> | null,
@@ -58,7 +53,6 @@ export async function requireServerMembership(
     return { ...server, role: server.role as ServerRole };
 }
 
-/** Opens one Haus server at its human-facing address, with its Channels. */
 export async function openServerBySlug(
     db: HausDatabase,
     member: HausUser | null,

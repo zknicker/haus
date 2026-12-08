@@ -4,13 +4,8 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 
 type ReadUtils = Pick<ReturnType<typeof hausTrpc.useUtils>, 'chat'>;
 
-/**
- * How long a local read waits for its own `chat.read` event before refetching
- * the list itself: a read the Server found already done emits no event.
- */
 export const localReadSettleMs = 1000;
 
-// Rows this client cleared ahead of the Server, per cache, until a refetch confirms them.
 const pendingReads = new WeakMap<QueryClient, Set<string>>();
 
 export function patchLocalChatRead({
@@ -32,9 +27,6 @@ export function patchLocalChatRead({
     if (!(chats && chat && chat.unreadCount > 0 && sequence >= chat.lastMessageSequence)) {
         return false;
     }
-    // A list read already in flight predates this read and would land the old
-    // count back. Cancelling reverts it synchronously; the pending mark below
-    // forces the follow-up refetch that replaces it.
     void queryClient.cancelQueries({ queryKey: listQueryKey(serverId) });
     utils.chat.list.setData(
         key,
@@ -44,7 +36,6 @@ export function patchLocalChatRead({
     return true;
 }
 
-/** The backstop for a local read whose event never came: refetch if still unconfirmed. */
 export function settleLocalChatRead({
     chatId,
     queryClient,

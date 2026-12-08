@@ -13,23 +13,10 @@ import { ThemeRoofline } from './theme-roofline/theme-roofline.tsx';
 import { useSplitRowGeometry } from './use-split-row-geometry.ts';
 import { WorkspaceTabStrip } from './workspace-tab-strip.tsx';
 
-/**
- * The desktop window's full-width band: a leading segment over the icon rail
- * and the sidebar that holds the traffic lights, the window's Back and
- * Forward, and the sidebar toggle, then the tab rows (DesktopTabBand) from the
- * sidebar's edge on. The web keeps its topbar inside the main column instead.
- */
-export function WindowBand({
-    children,
-}: {
-    /** Band content before the desktop tabs provider mounts; ignored once it does. */
-    children?: React.ReactNode;
-}) {
+export function WindowBand({ children }: { children?: React.ReactNode }) {
     const desktop = useOptionalDesktopTabs() !== null;
-    // The window's one drag region; its controls opt out on themselves (shell.css).
     return (
         <div className="shell-window-band" data-window-drag-region="">
-            {/* Spans the whole band, behind the lead and the tab rows alike. */}
             <ThemeRoofline placement="band" />
             <WindowBandLead>
                 {desktop ? <WindowHistoryButtons /> : null}
@@ -40,10 +27,6 @@ export function WindowBand({
     );
 }
 
-/**
- * The desktop tab rows (ADR 0039): one row per pane, each as wide as its pane
- * below, so the second row starts on the divider's line.
- */
 function DesktopTabBand() {
     const { primary, secondary } = useDesktopTabs().state;
     const twoRows = secondary !== null;
@@ -65,12 +48,6 @@ function DesktopTabBand() {
     );
 }
 
-/**
- * The one band part that follows the sidebar width at pointer rate during a
- * resize: the traffic lights, Back and Forward beside them, and the sidebar
- * toggle at its end, just left of the sidebar's edge. It keeps the sidebar's
- * width while the sidebar is hidden, so nothing on it moves.
- */
 function WindowBandLead({ children }: { children: React.ReactNode }) {
     const sidebarWidth = useAppSidebarWidth();
     return (

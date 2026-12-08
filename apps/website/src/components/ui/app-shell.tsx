@@ -3,12 +3,6 @@
 import type React from 'react';
 import { cn } from '../../lib/utils.ts';
 
-/**
- * AppShell — root container for the desktop window. The body fills the
- * full window height (sidebar + main both reach y=0); the topbar overlays
- * the top edge so any page-level background extends
- * all the way under the topbar buttons.
- */
 export function AppShell({ className, ...props }: React.ComponentProps<'div'>): React.ReactElement {
     return (
         <div
@@ -22,11 +16,6 @@ export function AppShell({ className, ...props }: React.ComponentProps<'div'>): 
     );
 }
 
-/**
- * AppShellDragRegion — transparent native drag strip across the top of a
- * window with no window band (the activation frame). Its controls opt out on
- * themselves (shell.css), so empty chrome stays draggable.
- */
 export function AppShellDragRegion({
     className,
     ...props

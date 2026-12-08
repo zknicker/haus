@@ -18,7 +18,6 @@ export interface ReminderFire {
     durationMs: number | null;
     firedAt: string;
     id: string;
-    /** Null means the Computer has not settled this script fire yet; callers resolve it to `not_reported`. */
     outcome: ReminderRunOutcome | null;
     reminderId: string;
     scheduledFor: string;
@@ -39,12 +38,6 @@ export interface ReminderAgentAttention {
     script: string | null;
 }
 
-/**
- * A pathological cadence (sub-minute, over the whole retention window) is the
- * only realistic way to exceed this; it bounds worst-case memory without
- * affecting the summary for any sane cadence, since retention already caps
- * the window this reads from.
- */
 const REMINDER_FIRES_QUERY_LIMIT = 10_000;
 
 export async function listReminderFires(
@@ -52,14 +45,6 @@ export async function listReminderFires(
     input: {
         actor: { agentId: string; kind: 'agent' };
         reminderId: string;
-        /**
-         * Bounds the query to fires at or after this time. Optional, rather
-         * than always defaulting to the real clock, because write-path tests
-         * fire reminders under an injected `ReminderClock` far from real
-         * "now" and then read them straight back; the one production caller
-         * (`readAgentReminderLog`) always passes `REMINDER_HISTORY_RETENTION_DAYS`
-         * back from its own `now`.
-         */
         since?: Date;
         serverId: string;
     }
@@ -75,9 +60,6 @@ export async function listReminderFires(
                 ...(input.since ? [gte(reminderFiresTable.firedAt, input.since)] : [])
             )
         )
-        // Newest first under the cap, then restored to the caller's usual
-        // oldest-first order, so a long-lived reminder loses its oldest fires
-        // rather than its most recent ones if it ever exceeds the cap.
         .orderBy(desc(reminderFiresTable.scheduledFor), desc(reminderFiresTable.id))
         .limit(REMINDER_FIRES_QUERY_LIMIT);
     return rows.reverse().map((row) => ({
@@ -121,10 +103,6 @@ export async function listReminderAgentAttention(
     }));
 }
 
-/**
- * Ownership only. Mutations that need anchor access check that themselves;
- * cancel deliberately does not, so a left Chat can still be cleaned up.
- */
 export async function readOwnedReminder(
     db: HausDatabase,
     input: { agentId: string; reminderId: string; serverId: string }
@@ -154,11 +132,6 @@ export async function readOwnedReminder(
     return toReminder(row.reminder, row.agent.handle);
 }
 
-/**
- * Log visibility matches list: settled reminders whose anchor the author lost
- * are hidden; still-scheduled ones remain readable so the author can inspect
- * fires and cancel.
- */
 async function requireVisibleOwnedReminder(
     db: HausDatabase,
     serverId: string,

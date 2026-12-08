@@ -1,24 +1,19 @@
 import type { BrowserHistoryEntry } from '../../hooks/browser/use-browser-history.ts';
 import { classifyBrowserAddress, formatBrowserDisplayUrl } from './browser-address.ts';
 
-/** A matched span, as `[start, end)` offsets into the text it marks. */
 export type BrowserMatchRange = readonly [number, number];
 
-/** One row under the address field. */
 export type BrowserAddressSuggestion =
     | {
-          /** What committing the typed text does: open it as an address, or search for it. */
           kind: 'go' | 'search';
           id: 'input';
           label: string;
-          /** The text to navigate with; the toolbar resolves it. */
           value: string;
       }
     | {
           kind: 'history';
           id: string;
           entry: BrowserHistoryEntry;
-          /** The condensed URL shown beside the title. */
           displayUrl: string;
           title: string;
           titleMatch: BrowserMatchRange | null;
@@ -28,18 +23,11 @@ export type BrowserAddressSuggestion =
 
 export const browserAddressSuggestionLimit = 8;
 
-/**
- * The rows under the focused address field. Untouched (`query` null), it lists recent history
- * minus the page already open. Once the user types, the first row commits the text itself and
- * history matches follow, ranked by where the text matches, then by recency. Recency is each
- * entry's unique position, so tied rows never reorder between keystrokes.
- */
 export function selectBrowserAddressSuggestions({
     history,
     pageUrl,
     query,
 }: {
-    /** Most recent first. */
     history: BrowserHistoryEntry[];
     pageUrl: string;
     query: string | null;
@@ -75,10 +63,6 @@ export function selectBrowserAddressSuggestions({
     return [first, ...matches];
 }
 
-/**
- * Where `needle` falls in an entry, best first: 0 at the start of the address (its host), 1 at
- * the start of a word in the title or address, 2 anywhere in the title or full URL.
- */
 export function matchTier(entry: BrowserHistoryEntry, needle: string): number | null {
     const address = formatBrowserDisplayUrl(entry.url).toLowerCase();
     if (address.startsWith(needle)) {
@@ -94,7 +78,6 @@ export function matchTier(entry: BrowserHistoryEntry, needle: string): number | 
     return null;
 }
 
-/** The span to bold: the first word-start occurrence of `needle`, else its first occurrence. */
 export function findBrowserMatch(text: string, needle: string): BrowserMatchRange | null {
     if (!needle) {
         return null;

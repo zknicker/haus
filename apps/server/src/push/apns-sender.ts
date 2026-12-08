@@ -8,15 +8,11 @@ const apnsOrigins = {
     sandbox: 'https://api.sandbox.push.apple.com',
 } satisfies Record<PushEnvironment, string>;
 
-/** APNs reasons that mean the token will never be delivered to again. */
 const goneReasons = new Set(['BadDeviceToken', 'Unregistered']);
 
 export interface ApnsSenderOptions {
-    /** Test seam for the provider token clock. */
     now?: () => number;
-    /** Test seam: a local HTTP/2 APNs stand-in. */
     origins?: Record<PushEnvironment, string>;
-    /** How often an open session is pinged; an unanswered ping by the next one drops it. */
     pingIntervalMs?: number;
     requestTimeoutMs?: number;
 }
@@ -26,15 +22,8 @@ interface ApnsResponse {
     status: number;
 }
 
-/**
- * Token-based APNs over HTTP/2: one long-lived session per environment,
- * reopened after it closes, errors, times out a request, or misses a ping.
- * Each request is sent once; throttling and 5xx answers are reported, never
- * retried, so a burst cannot become a storm.
- */
 export class ApnsSender implements PushSender {
     private readonly sessions = new Map<PushEnvironment, http2.ClientHttp2Session>();
-    /** Set when APNs refuses the key itself: config is wrong until restart. */
     private disabledReason: string | null = null;
 
     private constructor(
@@ -125,7 +114,6 @@ export class ApnsSender implements PushSender {
             stream.setEncoding('utf8');
             stream.setTimeout(this.options.requestTimeoutMs, () => {
                 settle(() => reject(new Error('APNs request timed out')));
-                // A silent session fails every later push the same way; drop it so the next send reconnects.
                 this.discard(environment, session);
             });
             stream.on('response', (headers) => {
@@ -156,7 +144,6 @@ export class ApnsSender implements PushSender {
                 this.sessions.delete(environment);
             }
         };
-        // A session error fails its in-flight streams; the next send reconnects.
         session.on('error', forget);
         session.on('close', forget);
         session.on('goaway', forget);
@@ -171,7 +158,6 @@ export class ApnsSender implements PushSender {
         return session;
     }
 
-    /** A ping unanswered before the next one is due means the connection is dead. */
     private ping(environment: PushEnvironment, session: http2.ClientHttp2Session) {
         const deadline = setTimeout(
             () => this.discard(environment, session),
@@ -191,7 +177,6 @@ export class ApnsSender implements PushSender {
         }
     }
 
-    /** Destroys a session so its in-flight streams fail now and the next send reconnects. */
     private discard(environment: PushEnvironment, session: http2.ClientHttp2Session) {
         if (this.sessions.get(environment) === session) {
             this.sessions.delete(environment);

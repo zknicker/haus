@@ -32,8 +32,6 @@ export function resolveAgentContext(
             'Run this command from a Haus Computer Agent shell.'
         );
     }
-    // Agent ids are opaque in the public contract; require only a single
-    // path-safe token (same rule the Computer token store applies).
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u.test(agentId)) {
         throw bootstrapError(
             'MISSING_AGENT_ID',

@@ -13,22 +13,12 @@ import { CopyButton } from '../../components/copy-button.tsx';
 import { useServerInvitationCommands } from '../../hooks/servers/use-server-invitations.ts';
 import { invitationLink } from './server-routes.ts';
 
-/**
- * Issuing an invitation, from the Members toolbar.
- *
- * Haus sends no email: the Server discloses the raw token once, in the
- * response to `create`, and the Owner or Admin passes it on however they
- * choose. Losing it means revoking and reissuing, so the popover holds the
- * issued link until it is dismissed on purpose rather than clearing itself.
- */
 export function InvitePopover({ serverId }: { serverId: string }) {
     const [open, setOpen] = React.useState(false);
     const [email, setEmail] = React.useState('');
     const { create } = useServerInvitationCommands();
     const issued = create.data;
 
-    // Closing is the reset, however it happens: the token is gone from the
-    // client once this state clears, so reopening must never show a stale one.
     const close = () => {
         setOpen(false);
         setEmail('');

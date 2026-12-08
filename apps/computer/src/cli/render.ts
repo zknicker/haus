@@ -1,11 +1,5 @@
 import type { ComputerUpdateStatus } from './update-check.ts';
 
-/**
- * Dependency-free terminal styling for the haus-computer command surface.
- * Glyph prefixes (✓ ✗ ● ·) always print so piped output stays legible;
- * ANSI colors are gated on TTY plus the NO_COLOR/FORCE_COLOR conventions.
- */
-
 const tintCodes = {
     accent: '36',
     bold: '1',
@@ -60,12 +54,10 @@ export function createCliRenderer(options: { colors: boolean }): CliRenderer {
     };
 }
 
-/** Renderer for the current process; colors follow stdout. */
 export const stdoutRenderer: CliRenderer = createCliRenderer({
     colors: cliColorsEnabled(process.env, process.stdout.isTTY === true),
 });
 
-/** Glyphs without ANSI codes, for callers formatting outside a known stream. */
 export const plainCliRenderer: CliRenderer = createCliRenderer({ colors: false });
 
 function updateStatusLine(

@@ -26,12 +26,6 @@ interface ChatMarkdownProseBlock {
 const cachedBlockLimit = 256;
 const cachedBlocks = new Map<string, readonly ChatMarkdownBlock[]>();
 
-/**
- * `parseChatMarkdownBlocks`, cached by content. A row re-renders (and remounts
- * on a cold chat view) far more often than its text changes, so a parse is
- * reused across renders and mounts. Bounded LRU: a streaming reply passes
- * through many prefixes, and only recent ones are worth keeping.
- */
 export function readChatMarkdownBlocks(content: string): readonly ChatMarkdownBlock[] {
     const cached = cachedBlocks.get(content);
     if (cached) {
@@ -152,14 +146,6 @@ function matchFence(line: string) {
 
 const tableDelimiterPattern = /^\s{0,3}\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/u;
 
-/**
- * A GFM pipe table, recognized only once its delimiter row has arrived and its
- * cell count matches the header — the same gate remark-gfm applies when the
- * message settles. Until then the lines stay prose, so a half-typed table never
- * flickers into a one-column table and back. The body runs to the last
- * contiguous line that still carries a pipe: stopping there keeps a trailing
- * sentence out of the table rather than swallowing it as a row.
- */
 function matchTable(lines: readonly string[], index: number, lineStart: number) {
     const header = stripNewline(lines[index] ?? '');
     const delimiterLine = lines[index + 1];
@@ -199,9 +185,6 @@ function matchTable(lines: readonly string[], index: number, lineStart: number) 
     };
 }
 
-// `\|` is a literal pipe in GFM, so both of these drop escaped pairs before
-// looking at the line. Dropping the pair whole also disposes of `\\`, which
-// would otherwise escape the pipe that follows it.
 const escapedPairPattern = /\\./gu;
 
 function hasUnescapedPipe(line: string) {

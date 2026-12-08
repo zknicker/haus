@@ -2,13 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AgentCliError } from './agent-error.ts';
 
-// A newly created mode-0600 file that receives a secret the Server mints once,
-// so the secret never reaches stdout, stderr, or a transcript. Adapted from Raft
-// v1.21.23 packages/cli/src/commands/integration/privateSecretSink.ts: the file
-// is created exclusively before the Server is contacted (an existing path, a
-// symlink included, is refused, so a bad path costs nothing), and no failure
-// ever unlinks by pathname, because the path may no longer name our file.
-
 export interface PrivateSecretSink {
     dev: bigint;
     fd: number;
@@ -39,7 +32,6 @@ export function preparePrivateSecretSink(
     const filePath = path.resolve(output);
     let fd: number | undefined;
     try {
-        // `wx` is O_CREAT | O_EXCL: it refuses any existing path and never follows a symlink.
         fd = fs.openSync(filePath, 'wx', 0o600);
         const opened = fs.fstatSync(fd, { bigint: true });
         const sink = { dev: opened.dev, fd, filePath, ino: opened.ino };
@@ -115,9 +107,7 @@ function assertSinkPathIdentity(sink: PrivateSecretSink): void {
 function closeIgnoringErrors(fd: number): void {
     try {
         fs.closeSync(fd);
-    } catch {
-        // Already closed, or the descriptor is gone; the caller reports what remains.
-    }
+    } catch {}
 }
 
 function errorMessage(cause: unknown): string {

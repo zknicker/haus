@@ -3,13 +3,6 @@ import type { AdventFactStats } from '../fact-stats.ts';
 import { type AdventScope, inYear, readableChat } from '../year-scope.ts';
 import { type AdventReader, readCount, readRow } from './read-row.ts';
 
-/**
- * What the member did besides writing: files, reactions, tasks, new channels,
- * and being mentioned. Each is one query over its own table, limited to Chats
- * the member can read.
- */
-
-/** Files the member attached to a sent message. */
 export async function readFilesShared(
     db: AdventReader,
     scope: AdventScope
@@ -53,10 +46,6 @@ export async function readFavoriteReaction(
     );
 }
 
-/**
- * Messages by anyone else that mention the member, in Chats the member can
- * read: a mention inside another pair's DM is not theirs to count.
- */
 export async function readInDemand(
     db: AdventReader,
     scope: AdventScope
@@ -100,11 +89,6 @@ export async function readTasksClosed(
     );
 }
 
-/**
- * Channels the member created this year. Channel creation enrolls the creator
- * in the same transaction, so their participant row shares the Chat's
- * `created_at`; no other row can.
- */
 export async function readNewChannels(
     db: AdventReader,
     scope: AdventScope

@@ -19,9 +19,7 @@ import { ComputerSetupDeniedError, hashComputerSecret } from './service.ts';
 export interface ResolvedRunner {
     agentId: string;
     capabilities: string[];
-    /** The launch Chat; null for a chatless run. */
     chatId: string | null;
-    /** The minting Computer; null for a run credential the Server minted for the runner. */
     computerId: string | null;
     runId: string;
     runnerId: string;
@@ -31,12 +29,6 @@ export interface ResolvedRunner {
 const runnerLifetimeMs = 12 * 60 * 60 * 1000;
 const driveSyncLifetimeMs = 15 * 60 * 1000;
 
-/**
- * Mints one scoped runner credential for an Agent launch. The caller proves the
- * Computer credential; the credential is bound to one Agent and run on one
- * Server. The launch chat is retained as context while Agent API routes resolve
- * every product target and access under that same Agent/Server authority.
- */
 export async function mintRunnerCredential(db: HausDatabase, input: RunnerMintRequest) {
     const computer = await requireComputer(db, input.credentialHash);
 
@@ -72,10 +64,6 @@ export async function mintRunnerCredential(db: HausDatabase, input: RunnerMintRe
     );
 }
 
-/**
- * Mints the run credential the Server hands the runner in `runner-start`. No
- * Computer proves it, so it binds no Computer; it dies with the run like any other.
- */
 export async function mintServerRunCredential(
     db: HausDatabase,
     input: { agentId: string; chatId: string | null; runId: string; serverId: string }
@@ -84,10 +72,6 @@ export async function mintServerRunCredential(
     return runnerToken;
 }
 
-/**
- * The machine a run's Computer-scoped work belongs to: the minting Computer, or
- * for a Server-minted run credential the Agent's assigned Computer.
- */
 export async function readRunnerMachineId(db: HausDatabase, runner: ResolvedRunner) {
     if (runner.computerId) {
         return runner.computerId;
@@ -103,7 +87,6 @@ export async function readRunnerMachineId(db: HausDatabase, runner: ResolvedRunn
     return agent.computerId;
 }
 
-/** Revokes a runner credential at launch end. Idempotent for an already-gone row. */
 export async function revokeRunnerCredential(db: HausDatabase, input: RunnerRevokeRequest) {
     const computer = await requireComputer(db, input.credentialHash);
     await db
@@ -119,14 +102,6 @@ export async function revokeRunnerCredential(db: HausDatabase, input: RunnerRevo
     return { revoked: true };
 }
 
-/**
- * Revokes every live runner credential for one run. A human Stop calls this
- * durably, so the credential dies even when the Computer is offline: a Computer
- * that never got the Stop frame — or that restarts and re-runs the killed turn —
- * can no longer speak as the Agent, and the Stop stays effective. A drive-sync
- * credential stays: it reaches only Drive, expires on its own, and its push may
- * still be landing the run's edits.
- */
 export async function revokeRunnerCredentialsForRun(
     db: HausDatabase,
     input: { agentId: string; runId: string; serverId: string }
@@ -149,10 +124,6 @@ export async function revokeRunnerCredentialsForRun(
         );
 }
 
-/**
- * Resolves a runner token to its bound Agent, launch chat, and Server. Fails closed: a
- * drive-sync credential resolves only for a caller that serves a Drive sync route.
- */
 export async function resolveRunnerCredential(
     db: HausDatabase,
     token: string,

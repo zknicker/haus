@@ -18,14 +18,8 @@ import { messageSelection, toAgentMessages } from './message-view.ts';
 import { clearAgentDraft, readDraft, requireDraft, saveDraft } from './send-draft-state.ts';
 import { AgentSendModeError, requireContent, validateMode } from './send-mode-validation.ts';
 
-/** Raft's `ATTESTED_SEND_HELD_CONTEXT_LIMIT`: a hold shows at most this many messages. */
 const holdWindow = 3;
 
-/**
- * Raft suggests `--send-draft --anyway` once a draft was held three times
- * before the current hold, so from its fourth hold. Haus also refuses
- * `continueAnyway` before then.
- */
 const anywayAfterHolds = 3;
 
 export { AgentSendModeError, clearAgentDraft };
@@ -98,14 +92,6 @@ export async function prepareAgentSend(
     };
 }
 
-/**
- * The freshness check every Agent-authored post into a Chat runs: newer
- * messages delivered to this Agent (every message in a Task) that it has
- * neither seen nor been served (`unseenAttention`). A hold shows the latest
- * few, marks them and their queued rows served to this run, and records the newest as the session's
- * held-through boundary, so a re-post is held only for messages newer still
- * (Raft's hold `seenUpToSeq`). A clean check advances the seen cursor.
- */
 export async function readFreshnessHold(db: HausDatabase, runner: ResolvedRunner, chatId: string) {
     const hold = await resolveHold(db, runner, chatId);
     if (!hold) {
@@ -126,8 +112,6 @@ async function resolveHold(db: HausDatabase, runner: ResolvedRunner, chatId: str
         return null;
     }
     if (scope.latest <= scope.after) {
-        // The read position may already cover the head; carry the session's
-        // seen cursor up to it as a clean check does.
         await advanceSeenThroughVisible(db, scope);
         return null;
     }
@@ -227,7 +211,6 @@ export function countAgentFormalMentions(
     return messages.filter(({ content }) => mention.test(content)).length;
 }
 
-/** Whether a draft held `holds` times may be sent despite newer messages. */
 function canSendAnyway(holds: number) {
     return holds > anywayAfterHolds;
 }

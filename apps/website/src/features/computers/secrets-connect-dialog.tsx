@@ -7,10 +7,6 @@ import { Icon } from '../../components/ui/icon.tsx';
 import type { OnePasswordConnectStep } from '../../hooks/servers/use-onepassword-connect.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 
-/**
- * Connect 1Password: approve in 1Password, pick one vault, approve the new
- * read-only service account. Each approval happens in the 1Password app.
- */
 export function SecretsConnectDialog({
     computerName,
     onClose,

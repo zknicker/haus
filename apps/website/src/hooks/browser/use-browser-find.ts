@@ -3,23 +3,14 @@ import type { BrowserCommand } from '../../lib/desktop-browser.ts';
 
 export interface BrowserFind {
     close: () => void;
-    /** Bumps on every open request so the bar can refocus and select its field. */
     focusRequest: number;
-    /** Opens the bar on the selected browser tab, re-running the last search. */
     open: () => void;
     setText: (text: string) => void;
-    /** Steps to the next or previous match; opens the bar first when it is closed. */
     step: (forward: boolean) => void;
-    /** The tab the bar is open on, or null while closed. */
     tabId: string | null;
     text: string;
 }
 
-/**
- * Find in page for the selected browser tab. The bar belongs to one tab and
- * closes (clearing highlights) when another tab is selected. The last search
- * text survives closing, like Chrome.
- */
 export function useBrowserFind(
     activeId: string | null,
     command: (input: BrowserCommand) => void

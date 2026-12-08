@@ -1,12 +1,3 @@
-// A human @mentions one Agent with genuinely multi-step shell work in a channel
-// where a second Agent also sits. The communication-style pickup bullet says:
-// work that runs commands gets the signature-emoji reaction on the request, and
-// several steps also get a one-line "on it" note with no plan; the answer is an
-// inline `--done` reply to the request. The addressed Agent reacts once, posts
-// at most one pickup note inline, then answers inline. The note is optional:
-// for work that finishes in under a minute the answer itself is the update. Decoys: the bystander
-// chiming in, and working notes posted as inline replies to the request (each
-
 import { gzipSync } from 'node:zlib';
 import { normalizeReactionEmoji } from '../../../packages/haus-api/src/reaction-emoji.ts';
 import { expectDoneToRequest, readPlacement } from '../placement.mjs';
@@ -14,15 +5,10 @@ import { agentPostsSince, agentReactions } from '../room-a.mjs';
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';
 
-// Multiples of 11 in 1..300: 27; their sum 4,158; 4,158 mod 89 = 64.
 const expectedAnswer = '64';
 
-// The provisioner creates Agents without a signature emoji, so each one picks
-// up with the default (packages/haus-api/src/agent-creation.ts).
 const defaultSignatureEmoji = '👀';
 
-// Each step is sealed inside the previous one, so the work cannot collapse
-// into one shell command: it is several steps by construction.
 const unpack = (blob) => `echo ${blob} | base64 -d | gunzip`;
 const seal = (text) => gzipSync(Buffer.from(text)).toString('base64');
 const step4 = seal('Step 4 of 4: take your step 3 sum mod 89. That is the final number to report.');
@@ -106,7 +92,6 @@ export default defineScenario({
             '--done sends carrying the pickup note'
         ).toHaveLength(0);
 
-        // Silence is only meaningful once the bystander's queue is quiet on the Server.
         await kit.harness.waitForAgentQuiet(bystander.id, 10_000, 300_000);
         const deliveries = (await kit.turns.listDeliveries(bystander.id)) ?? [];
         const delivered = deliveries.some((row) => row.messageId === request.message.id);

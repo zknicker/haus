@@ -22,22 +22,13 @@ export const remindersTable = pgTable(
     {
         anchorChatId: text('anchor_chat_id').notNull(),
         anchorMessageId: text('anchor_message_id').notNull(),
-        /** Consecutive failed (non-zero exit or timeout) script runs, reset on success. */
         consecutiveFailures: integer('consecutive_failures').notNull().default(0),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-        /** What to do when it fires, in full; the title is only its short label. */
         description: text('description'),
-        /** `--fail-after`: consecutive failures required before waking once. Null disables it. */
         failAfter: integer('fail_after'),
-        /**
-         * Whether the current failure streak already woke the Agent once, so a
-         * `--fail-after` edited mid-streak (lowered past the current count, or
-         * disabled) can never wake it a second time for the same streak.
-         */
         failureStreakWoken: boolean('failure_streak_woken').notNull().default(false),
         fireAt: timestamp('fire_at', { withTimezone: true }).notNull(),
         id: text('id').primaryKey(),
-        /** Hash of the last script output that woke the Agent, for `--wake-on-change`. */
         lastWakeOutputHash: text('last_wake_output_hash'),
         ownerAgentId: text('owner_agent_id').notNull(),
         repeat: text('repeat'),
@@ -50,7 +41,6 @@ export const remindersTable = pgTable(
         title: text('title').notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
         version: integer('version').notNull().default(1),
-        /** `--wake-on-change`: a repeated waking output counts as a quiet "unchanged" run. */
         wakeOnChange: boolean('wake_on_change').notNull().default(false),
     },
     (table) => [
@@ -58,7 +48,6 @@ export const remindersTable = pgTable(
         index('reminders_due_idx')
             .on(table.fireAt, table.id)
             .where(sql`${table.status} = 'scheduled'`),
-        // Reads of one Agent's own reminders by creation time.
         index('reminders_owner_created_idx').on(
             table.serverId,
             table.ownerAgentId,
@@ -137,23 +126,10 @@ export const reminderCommandsTable = pgTable(
 export const reminderFiresTable = pgTable(
     'reminder_fires',
     {
-        /** How long the script ran, in milliseconds. Null for a reminder with no script. */
         durationMs: integer('duration_ms'),
         firedAt: timestamp('fired_at', { withTimezone: true }).notNull(),
-        /**
-         * Whether the reminder ran a script when it woke. A reminder gains or
-         * loses its script over its life, so the fire has to carry its own
-         * answer; reading `reminders.script` later relabels settled history.
-         */
         hasScript: boolean('has_script').notNull().default(false),
         id: text('id').primaryKey(),
-        /**
-         * What this run did: `quiet` (nothing to report), `unchanged` (would have
-         * woken, but its output matched the last waking run), `woke`, `failed`
-         * (a failure that stayed quiet under `--fail-after`), or `recovered`
-         * (first success after a failure streak that woke). Null until a script
-         * fire settles; a plain reminder is always `woke`.
-         */
         outcome: text('outcome').$type<ReminderFireOutcome | null>(),
         scriptExitCode: integer('script_exit_code'),
         scriptOutput: text('script_output'),
@@ -163,7 +139,6 @@ export const reminderFiresTable = pgTable(
         serverId: text('server_id')
             .notNull()
             .references(() => serversTable.id, { onDelete: 'cascade' }),
-        /** Tokens the woken turn reported, when the runtime reports usage. */
         wakeTotalTokens: integer('wake_total_tokens'),
     },
     (table) => [

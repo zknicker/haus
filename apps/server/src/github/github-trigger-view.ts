@@ -1,17 +1,11 @@
 import { type GithubTriggerView, githubTriggerEventsSchema } from '@haus/api';
 import type { githubTriggerConfigsTable } from '../postgres/schema.ts';
 
-/** A `github` Trigger's stored configuration and the login of its installation. */
 export interface GithubTriggerRow {
     config: typeof githubTriggerConfigsTable.$inferSelect;
     installationLogin: string;
 }
 
-/**
- * The wire `github` block. Stored events are validated on the way out, so a
- * row that no longer matches the contract fails the read instead of
- * reaching a client half-formed.
- */
 export function toGithubTriggerView(row: GithubTriggerRow): GithubTriggerView {
     const { config } = row;
     return {

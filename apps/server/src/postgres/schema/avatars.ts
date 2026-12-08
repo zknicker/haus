@@ -2,20 +2,10 @@ import type { AvatarMediaType } from '@haus/api/avatar';
 import { sql } from 'drizzle-orm';
 import { check, customType, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
-/**
- * Bun SQL encodes and decodes `bytea` as raw bytes. Drizzle has no stock
- * PostgreSQL binary column, so the driver's own representation passes through.
- */
 const bunBytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
     dataType: () => 'bytea',
 });
 
-/**
- * One uploaded square avatar, owned by exactly one Agent or human through
- * their `avatar_id`. Avatars are small and immutable — replacing one writes a
- * fresh row and drops the old one — so the bytes live here rather than in the
- * attachment object store.
- */
 export const avatarsTable = pgTable(
     'avatars',
     {

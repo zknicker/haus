@@ -1,10 +1,5 @@
 import type { UploadSource } from './upload-plan.ts';
 
-/**
- * Files from a file input. A folder pick (`webkitdirectory`) names each file
- * by its path inside the picked folder, folder name first, so the folder
- * lands as itself.
- */
 export function inputUploadSources(files: Iterable<File>): UploadSource<File>[] {
     return [...files].map((file) => ({
         file,
@@ -12,11 +7,6 @@ export function inputUploadSources(files: Iterable<File>): UploadSource<File>[] 
     }));
 }
 
-/**
- * Files from a drop, walking dropped folders so their structure survives.
- * Entries must be taken synchronously inside the drop event; the walk itself
- * is async. Browsers without the entries API fall back to the flat file list.
- */
 export function dropUploadSources(transfer: DataTransfer): Promise<UploadSource<File>[]> {
     const entries = [...transfer.items]
         .filter((item) => item.kind === 'file')
@@ -55,7 +45,7 @@ function entryFile(entry: FileSystemFileEntry): Promise<File> {
     return new Promise((resolve, reject) => entry.file(resolve, reject));
 }
 
-/** `readEntries` hands back a batch at a time (about 100 in Chromium) until it returns none. */
+// WARNING: `readEntries` returns one batch at a time (about 100 in Chromium); keep reading until it returns none.
 async function directoryEntries(entry: FileSystemDirectoryEntry): Promise<FileSystemEntry[]> {
     const reader = entry.createReader();
     const all: FileSystemEntry[] = [];

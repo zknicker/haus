@@ -36,7 +36,6 @@ import { useLibraryDrop } from './use-library-drop.ts';
 import { useLibrarySelection } from './use-library-selection.ts';
 import { useSelectionActions } from './use-selection-actions.tsx';
 
-/** What an area's workspace lends the library it hosts. */
 export interface LibraryWorkspace {
     add: DriveAdd;
     addMenu: ReactNode;
@@ -45,19 +44,6 @@ export interface LibraryWorkspace {
     upload: DriveUpload;
 }
 
-/**
- * The Server's shared drive as a Finder-style library: the open folder's
- * child folders, then its own files in the viewer's sort, as one selectable
- * collection. The band always carries the Drive trail ("Drive" at the root,
- * "Drive › Captains › Tiny" deeper), on the web and in a desktop tab. At the
- * Drive root it also carries every control. Inside a workspace the band is
- * only the trail to the workspace, identical for folders and files, and the
- * controls sit on the folder's path row. While several items are selected the controls give way to the
- * selection's actions. Folder, kind, and creator ride the URL; search and the
- * selection stay local to the folder. Files dropped anywhere, or picked from
- * Upload, land in the open folder; library items dragged onto a folder tile or
- * a crumb move there. One action owner feeds every menu.
- */
 export function ArtifactLibrary({
     serverId,
     slug,
@@ -69,7 +55,6 @@ export function ArtifactLibrary({
 }) {
     const params = useArtifactLibraryParams();
     const navigate = useNavigate();
-    // Search belongs to the folder it was typed in: opening another clears it.
     const [typed, setTyped] = React.useState({ folder: params.folder, text: '' });
     const search = typed.folder === params.folder ? typed.text : '';
     const query = React.useDeferredValue(search);
@@ -87,7 +72,6 @@ export function ArtifactLibrary({
     const filtered = Boolean(params.creator || searching || params.kind !== 'all');
     const folders = React.useMemo(() => {
         const sorted = sortLibraryFolders(library.folders, sort);
-        // The Drive's fixed places stand even while empty; a search lists only what matches.
         return searching ? sorted : driveFolderTiles(library.folder, sorted, agents);
     }, [library.folders, sort, searching, library.folder, agents]);
     const items = React.useMemo(
@@ -101,7 +85,6 @@ export function ArtifactLibrary({
     const picked = useLibrarySelection(library.folder, scrollRef, library.artifacts);
     const selection = {
         ...picked,
-        // Command-A selects every loaded item and loads the rest, up to one batch.
         onChange: (keys: Selection) => {
             if (keys === 'all' && library.hasMore) {
                 void library.loadAll(artifactBatchMaxItems);

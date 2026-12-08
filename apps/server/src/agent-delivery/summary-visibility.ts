@@ -5,11 +5,6 @@ import { chatMessagesTable } from '../postgres/schema.ts';
 import { recordExactMessagesServed } from './cursors.ts';
 import * as store from './store.ts';
 
-/**
- * Applies a settling run's reported visible messages: each identity that still
- * names its message exactly is recorded as served, and the queued rows it
- * matches attach to the run so settlement can mark them seen.
- */
 export async function attachSummaryVisibility(
     db: HausDatabase,
     state: store.AgentDeliveryRow,

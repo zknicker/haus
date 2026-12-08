@@ -45,10 +45,6 @@ export const agentExecutionJournalsTable = pgTable(
     ]
 );
 
-/**
- * The run's journal records in upload order. Append-only: a record is never
- * changed, and an `open` record supersedes every record of its run before it.
- */
 export const agentExecutionJournalRecordsTable = pgTable(
     'agent_execution_journal_records',
     {

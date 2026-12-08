@@ -4,14 +4,6 @@ interface McpToolResult {
     structuredContent?: unknown;
 }
 
-/**
- * Haus Server is the MCP client, so it chooses one form of a tool result rather
- * than forwarding both. A server that returns `structuredContent` also returns the
- * same JSON serialized into a text block, for clients that read only text; the
- * Agent reads the structured value, so that duplicate leaves here. Non-text blocks
- * and error results keep everything they arrived with — an error's message usually
- * lives in its only text block.
- */
 export function narrowMcpToolResult(result: unknown): unknown {
     const record = asToolResult(result);
     if (!record || record.isError === true || !hasStructuredContent(record)) {

@@ -11,10 +11,6 @@ import {
 } from './description-invalid.ts';
 import { readAgentProfile, updateAgentProfile } from './profile.ts';
 
-/**
- * `haus profile show` and `haus profile update`. The runner token fixes the Agent, so an update
- * only ever changes the caller; its conversation style is readable only on its own profile.
- */
 export function registerAgentProfileRoutes(app: FastifyInstance, db: HausDatabase) {
     app.get('/api/agent/profile', async (request, reply) => {
         const runner = await authorizeAgentRunner(db, request);

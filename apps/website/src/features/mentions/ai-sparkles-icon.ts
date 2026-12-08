@@ -1,7 +1,6 @@
 import type { IconSvgElement } from '@hugeicons/react';
 
-// HugeIcons catalogs Ai Sparkles, but its current icon packages do not export it yet.
-// Keep the official Solid Rounded geometry local until the package export ships.
+// WARNING: The HugeIcons packages do not export Ai Sparkles yet; swap this local geometry for the package export once it ships.
 export const AiSparklesIcon = [
     [
         'path',

@@ -1,23 +1,12 @@
 import * as React from 'react';
 import type { Slot } from './tab-drag-geometry.ts';
 
-/** What the rows draw while tabs ride this window's band: which tabs, at which slot. */
 export interface TabDragView {
-    /** The dragged tabs in row order; one, or a multi-selection. */
     draggingIds: readonly string[];
     slot: Slot;
-    /**
-     * The tabs ride here from another window (relayed): adopted only as a
-     * preview, so they are not viewed here until the drop commits them.
-     */
     visiting: boolean;
 }
 
-/**
- * The drag's React-facing state. It changes only when the dragged tabs change
- * slot, never per pointer move: the pointer offset is painted straight onto
- * the dragged tabs' elements.
- */
 export function createTabDragView() {
     let value: TabDragView | null = null;
     const listeners = new Set<() => void>();
@@ -43,11 +32,6 @@ export function createTabDragView() {
 
 export type TabDragViewStore = ReturnType<typeof createTabDragView>;
 
-/**
- * The window's one drag view, shared by the band (rows draw the dragged tab
- * at its slot) and the body (the tab layer previews which tab each pane
- * shows). Provided by the desktop Server layout above both.
- */
 export const TabDragViewContext = React.createContext<TabDragViewStore | null>(null);
 
 export function useTabDragViewStore(): TabDragViewStore {
@@ -58,7 +42,6 @@ export function useTabDragViewStore(): TabDragViewStore {
     return store;
 }
 
-/** The drag as drawn this frame, or null while no tabs ride this window's band. */
 export function useTabDragView(): TabDragView | null {
     const store = useTabDragViewStore();
     return React.useSyncExternalStore(store.subscribe, store.get, store.get);

@@ -30,9 +30,6 @@ export function RouteTabIcon({
             className={cn('shrink-0', className)}
             icon={getRouteTabIcon(tab)}
             size={size}
-            // Inline, so the sidebar's `size-4` rule — which scales with the
-            // panel's spacing token — cannot shrink the glyph along with the
-            // whitespace. Density should move padding, not iconography.
             style={{ height: size, width: size }}
         />
     );
@@ -57,7 +54,6 @@ export function getRouteTabIcon(tab: RouteTab): IconSvgElement {
     }
 }
 
-/** The glyph a routed section wears as the primary workspace tab's mark. */
 export function getSectionTabIcon(section: AppSection): IconSvgElement {
     switch (section) {
         case 'agent':

@@ -10,16 +10,6 @@ import {
 import { measureBand } from './tab-band-dom.ts';
 import { draggedBoxes, type Point } from './tab-drag-geometry.ts';
 
-/**
- * A press on a tab, Chrome's `Tab::OnMousePressed`: Shift-Command adds the
- * range from the anchor, Shift selects it, Command toggles the tab, and a
- * plain press on an unselected tab selects it alone. A plain press on a tab
- * already in a multi-selection changes nothing yet, so the whole selection can
- * drag; if it ends as a click (`collapseOnClick`), the tab is selected alone.
- * Returns the tabs a drag from here would carry (the pane's selection after
- * the press), or null when the press deselected the tab: Chrome does not drag
- * a tab Command-click just deselected.
- */
 export function pressTab(
     tabs: DesktopTabsApi,
     tabId: string,
@@ -46,11 +36,6 @@ export function pressTab(
     return tabIds.includes(tabId) ? { collapseOnClick, tabIds } : null;
 }
 
-/**
- * The pointer's offset from the dragged block's top left: inside the pressed
- * tab, plus the dragged tabs drawn before it, so the block gathers around the
- * pressed tab under the pointer.
- */
 export function blockGrab(
     band: HTMLElement,
     element: Element,
@@ -69,7 +54,6 @@ export function blockGrab(
 function selectionGesture(
     modifiers: Pick<PointerEvent, 'ctrlKey' | 'metaKey' | 'shiftKey'>
 ): SelectionGesture | null {
-    // macOS Control-click is a secondary click; Command is the selection modifier there.
     const command = isMacPlatform() ? modifiers.metaKey : modifiers.ctrlKey;
     if (modifiers.shiftKey) {
         return command ? 'addRange' : 'range';

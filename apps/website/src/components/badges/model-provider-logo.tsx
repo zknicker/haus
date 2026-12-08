@@ -14,10 +14,6 @@ interface ModelProviderLogoProps {
     fallbackIcon: IconSvgElement;
     iconClassName?: string;
     logo?: ModelProviderLogoSource | null;
-    /**
-     * Merged after the brand fill, so a caller that forces the box — a card's
-     * identity mark — can pair it with the matching radius step.
-     */
     style?: React.CSSProperties;
 }
 

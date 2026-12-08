@@ -7,11 +7,6 @@ import { agentExecutionJournalsTable } from '../postgres/schema.ts';
 const sweepIntervalMs = 60 * 60 * 1000;
 const retentionMs = EXECUTION_JOURNAL_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
-/**
- * Deletes the detailed journals of runs that started before the retention
- * window; their records cascade. Semantic Agent activity and turn summaries are
- * separate history and stay.
- */
 export async function deleteExpiredExecutionJournals(db: HausDatabase, now: Date) {
     const deleted = await db
         .delete(agentExecutionJournalsTable)
@@ -20,7 +15,6 @@ export async function deleteExpiredExecutionJournals(db: HausDatabase, now: Date
     return deleted.map((row) => row.runId);
 }
 
-/** Runs the retention delete on boot and hourly after that. */
 export function startExecutionJournalRetentionSweep(
     db: HausDatabase,
     clock: { now(): Date },

@@ -13,7 +13,6 @@ import { PageToolbarButton, pageToolbarClassName } from './page-toolbar.tsx';
 
 export function BrowserWorkspaceToolbar({ tab }: { tab: BrowserTab }) {
     const workspace = useBrowserViews();
-    // null while the field is at rest; the resting label always follows the live tab URL.
     const [draft, setDraft] = React.useState<string | null>(null);
     const address = draft ?? formatBrowserDisplayUrl(tab.url);
     const navigate = (value: string) => {

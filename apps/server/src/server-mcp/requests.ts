@@ -6,7 +6,7 @@ interface McpRequest {
     started: boolean;
 }
 
-/** Explicit cancellation also works when Bun's HTTP compatibility layer omits close events. */
+// WARNING: Bun's HTTP compatibility layer can omit close events, so requests need explicit cancellation.
 export class McpRequests {
     private readonly entries = new Map<string, McpRequest>();
 

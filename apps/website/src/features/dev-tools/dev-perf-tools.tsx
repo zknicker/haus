@@ -7,16 +7,6 @@ const ReactQueryDevtools = React.lazy(() =>
     }))
 );
 
-/**
- * Dev-build perf toggles, loaded only under `import.meta.env.DEV`
- * (lib/haus-server.tsx), so no prod bundle carries them:
- *
- * - Alt+Shift+Q: React Query Devtools for the Server query cache.
- * - Alt+Shift+R: render log, the top rendering components per second in the
- *   console (the same fiber walk as the App e2e render budgets).
- *
- * Each toggle persists per device until pressed again.
- */
 export default function DevPerfTools() {
     const [queryDevtools, toggleQueryDevtools] = useStoredToggle('haus.dev.queryDevtools');
     const [renderLog, toggleRenderLog] = useStoredToggle('haus.dev.renderLog');
@@ -50,14 +40,11 @@ export default function DevPerfTools() {
 function useStoredToggle(key: string) {
     const [on, setOn] = React.useState(() => readFlag(key));
     const toggle = React.useCallback(() => {
-        // Idempotent: StrictMode runs this updater twice in dev.
         setOn((current) => {
             const next = !current;
             try {
                 localStorage.setItem(key, next ? 'on' : 'off');
-            } catch {
-                // Storage can be unavailable; the toggle still works for this page.
-            }
+            } catch {}
             return next;
         });
     }, [key]);

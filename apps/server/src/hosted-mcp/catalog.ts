@@ -3,16 +3,10 @@ import type { McpPreset } from '@haus/api';
 
 export const skoolHostedUrl = 'https://hosted-mcp.haus.invalid/skool/mcp';
 
-/**
- * The only way a connection reaches a private connector socket: its logical
- * URL selects a connector here, and only a connection carrying that
- * connector's preset may use it. User-entered URLs never select a process.
- */
 const hostedConnectors: ReadonlyMap<string, { id: string; preset: McpPreset }> = new Map([
     [skoolHostedUrl, { id: 'skool', preset: 'skool' }],
 ]);
 
-/** The connector id serving a connection, or undefined for an ordinary remote MCP. */
 export function hostedConnectorId(connection: {
     preset: McpPreset | null;
     url: string;
@@ -21,7 +15,6 @@ export function hostedConnectorId(connection: {
     return connector && connector.preset === connection.preset ? connector.id : undefined;
 }
 
-/** The one logical URL a connector answers on. */
 export function hostedConnectorUrl(id: string): string | undefined {
     for (const [url, connector] of hostedConnectors) {
         if (connector.id === id) {

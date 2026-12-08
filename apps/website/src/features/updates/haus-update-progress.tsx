@@ -71,7 +71,6 @@ function updateStepLabel(step: HausUpdateStep) {
     }
 }
 
-/** A plain stage line for a phase that reports no progress. */
 export function updateStageLine(step: HausUpdateStep) {
     if (step.kind === 'desktop-app') {
         return updateStepLabel(step);

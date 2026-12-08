@@ -11,17 +11,10 @@ import { queryPolicy } from '../../lib/query-policy.ts';
 
 const activityPageSize = 50;
 
-/** The newest Activity History page an Agent's profile and Activity section read. */
 export function agentActivityHistoryInput(serverId: string, agentId: string) {
     return { agentId, limit: activityPageSize, serverId };
 }
 
-/**
- * An Agent's Activity History, a page at a time, with the trigger of every run
- * the pages name. The Server shell's activity stream writes live events into
- * the cached newest page (`agent-history-cache.ts`), so this read never
- * subscribes or refetches per event.
- */
 export function useAgentActivityHistory(serverId: string, agentId: string) {
     const utils = hausTrpc.useUtils();
     const scope = `${serverId}:${agentId}`;

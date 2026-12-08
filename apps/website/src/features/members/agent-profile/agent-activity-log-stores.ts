@@ -2,20 +2,8 @@ import * as React from 'react';
 import type { TraceBarKind } from '../../turn-trace/turn-trace-grid.tsx';
 import type { TurnTraceStatus } from '../../turn-trace/turn-trace-tool-model.ts';
 
-/**
- * Shared, high-churn log state lives in small
- * external stores so a hover or an admission re-renders only the rows that
- * read it, never the whole log and its traces.
- */
-
-/** At most this many journal reads in flight: a burst wedges the dev Server pool. */
 const maxInFlight = 3;
 
-/**
- * Admits open turns' journal reads in request order, a few at a time. A turn
- * stays admitted once its read settles, so collapsing and reopening it keeps
- * its trace without asking again.
- */
 export class JournalQueue {
     private readonly admitted = new Set<string>();
     private readonly inFlight = new Set<string>();
@@ -61,7 +49,6 @@ export class JournalQueue {
     }
 }
 
-/** A step's place inside its turn, as fractions of the turn's axis. */
 export interface LinkedSpan {
     readonly start: number;
     readonly width: number;
@@ -73,7 +60,6 @@ export interface LinkedHover {
     readonly span: LinkedSpan | null;
 }
 
-/** Which turn the pointer is on, in the overview or the log, so the other follows. */
 export class LinkedHoverStore {
     private current: LinkedHover | null = null;
     private readonly listeners = new Set<() => void>();
@@ -101,7 +87,6 @@ export class LinkedHoverStore {
     }
 }
 
-/** A top-level step's place on its turn's axis, for the overview's density marks. */
 export interface StepMark {
     readonly kind: TraceBarKind;
     readonly start: number;
@@ -109,12 +94,6 @@ export interface StepMark {
     readonly width: number;
 }
 
-/**
- * Each turn's step marks for the overview, so it draws a turn's inner rhythm
- * without reading any journal itself. A read turn's log group publishes marks
- * from its journal; every other settled turn's come from its Computer outline.
- * The journal's marks win once both exist.
- */
 export class StepMarksStore {
     private readonly journal = new Map<string, readonly StepMark[]>();
     private readonly outline = new Map<string, readonly StepMark[]>();
@@ -158,7 +137,6 @@ export interface ActivityLogStores {
     readonly hover: LinkedHoverStore;
     readonly marks: StepMarksStore;
     readonly queue: JournalQueue;
-    /** Opens a turn and brings it into view: the overview's click. */
     readonly reveal: (runId: string) => void;
 }
 
@@ -177,7 +155,6 @@ export function useLinkedHover(): LinkedHover | null {
     return React.useSyncExternalStore(hover.subscribe, hover.get);
 }
 
-/** Whether the overview is pointing at this turn: one boolean per row group. */
 export function useIsLinkedFromOverview(runId: string): boolean {
     const { hover } = useActivityLogStores();
     return React.useSyncExternalStore(hover.subscribe, () => {
@@ -191,7 +168,6 @@ export function useStepMarks(runId: string): readonly StepMark[] | null {
     return React.useSyncExternalStore(marks.subscribe, () => marks.get(runId));
 }
 
-/** Asks for this turn's journal while it is open; true once its read is admitted. */
 export function useJournalAdmission(runId: string, isOpen: boolean): boolean {
     const { queue } = useActivityLogStores();
     React.useEffect(() => {

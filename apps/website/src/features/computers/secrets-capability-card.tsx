@@ -12,11 +12,6 @@ import { SecretsCapabilityRow } from './secrets-capability-row.tsx';
 import { SecretsConnectDialog } from './secrets-connect-dialog.tsx';
 import { SecretsDisconnectDialog } from './secrets-disconnect-dialog.tsx';
 
-/**
- * 1Password in the Tools box: one vault every Captain on this device can read
- * through `haus-secrets`. The token lives on the device; the row reads the
- * device's own status report.
- */
 export function SecretsCapability({
     computerId,
     serverId,

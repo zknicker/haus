@@ -19,12 +19,6 @@ export function ToolRowHoverRoot({
     return React.createElement(ToolRowHoverContext.Provider, { value }, children);
 }
 
-/**
- * Fluid-functionalism moving hover for a work group's tool rows: one shared
- * rect glides to the row nearest the pointer (proximity tracking, the same
- * helper the Table primitive uses) instead of blinking per row. Scoped to the
- * rows content element so the group header keeps its own hover.
- */
 export function useToolRowHoverGroup({
     enabled,
     measureKey,

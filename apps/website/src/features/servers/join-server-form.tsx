@@ -11,7 +11,6 @@ export interface JoinServerFormState {
     submit: () => void;
 }
 
-/** Owns the invitation field and parsing so any layout can compose them. */
 export function useJoinServerForm(): JoinServerFormState {
     const navigate = useNavigate();
     const [invitation, setInvitation] = React.useState('');

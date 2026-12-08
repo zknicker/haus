@@ -7,16 +7,12 @@ import {
 import { shouldRetryFailure } from './failure-policy.ts';
 import { failureBackoffMs, rateLimitBackoffMs } from './retry-policy.ts';
 
-/** The same failure this many times in a row pauses automatic wakes. */
 export const sameFailurePauseThreshold = 3;
-/** This many counted failures in a row pause automatic wakes, whatever they were. */
 export const failurePauseThreshold = 5;
 
 const hourMs = 60 * 60_000;
-/** The wait before each probe: the pause opens at step 0, and each failed probe climbs one. */
 export const probeDelaysMs = [hourMs, 4 * hourMs, 24 * hourMs] as const;
 
-/** The `agent_delivery` columns the wake policy owns. */
 export interface WakeState {
     consecutiveFailures: number;
     failureFingerprint: string | null;
@@ -33,11 +29,9 @@ export interface TurnFailure {
     failureCode?: AgentTurnSummary['failureCode'];
     failureFingerprint?: AgentTurnSummary['failureFingerprint'];
     failureKind?: AgentTurnSummary['failureKind'];
-    /** Trailing rate-limit failures for this Agent, including this one. */
     rateLimitStreak: number;
 }
 
-/** A completed run, Start, Restart, reset, a runtime/model change, or a human lift. */
 export const releasedWakeState: WakeState = {
     consecutiveFailures: 0,
     failureFingerprint: null,
@@ -50,12 +44,6 @@ export const releasedWakeState: WakeState = {
     sameFailureStreak: 0,
 };
 
-/**
- * The wake state a failed turn leaves behind. Rate limits only back off. Every
- * other failure counts — output or not — and backs off briefly until the same
- * failure repeats, the streak grows too long, or the failure needs an operator;
- * then the pause opens with a one-hour probe. A failed probe climbs 1h → 4h → 24h.
- */
 export function nextWakeState(
     state: WakeState,
     failure: TurnFailure,
@@ -99,7 +87,6 @@ export function nextWakeState(
     };
 }
 
-/** The public pause, or null when automatic wakes are not paused. */
 export function toWakePause(
     row: Pick<
         WakeState,
@@ -126,13 +113,11 @@ export function toWakePause(
                 : null,
             kind: agentTurnFailureKindSchema.parse(row.lastFailureKind),
         },
-        // The probe is the active run: no further probe is scheduled while it runs.
         nextProbeAt: row.activeRunId ? null : (row.retryAfter?.toISOString() ?? null),
         pausedAt: row.pausedAt.toISOString(),
     };
 }
 
-/** Computer's hash of the raw error when present; otherwise the stable kind and code. */
 function failureFingerprintOf(failure: TurnFailure): string {
     return (
         failure.failureFingerprint ??

@@ -1,8 +1,3 @@
-// Crash recovery. A run that died mid-scenario left its Agents and chats on
-// the Server; the next run deletes exactly the ids that run recorded, and
-// forgets only what a delete confirmed. Nothing is matched by name or age, so
-// an unrelated Agent or chat can never be swept.
-
 import { cleanupEvalChats } from './cleanup-chats.mjs';
 import { retireAgents } from './provisioner.mjs';
 import { createRunLedger } from './state.mjs';

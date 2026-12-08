@@ -10,7 +10,6 @@ import type { MentionScopeDecision } from './mention-scope.ts';
 
 export type PreparedMessageRouting =
     | { kind: 'bypass'; reason: RoutingBypassReason }
-    /** One eligible Agent and one human member: the message is addressed without Jev. */
     | { kind: 'sole'; agentId: string; authorId: string }
     | {
           kind: 'judged';
@@ -20,7 +19,6 @@ export type PreparedMessageRouting =
           elapsedMs: number;
           sequence: number;
       }
-    /** An @mention with unmentioned Agents also eligible: Jev judged whether it is for the mentioned alone. */
     | {
           kind: 'mention-judged';
           agentsFingerprint: string;
@@ -51,7 +49,7 @@ export async function prepareMessageRouting(
         return bypass(chat.kind === 'task' ? 'task' : 'direct-message');
     }
     if (await readExistingChatMessage(db, input.serverId, input.chatId, input.nonce)) {
-        return bypass('disabled'); // The transaction returns the original receipt and audit.
+        return bypass('disabled');
     }
     const recipients = await planAgentMessageRecipients(db, {
         authorAgentId: null,
@@ -76,8 +74,6 @@ export async function prepareMessageRouting(
     if (!sole) {
         return bypass('recipient-count');
     }
-    // One eligible Agent: addressed outright when the author is the channel's
-    // only human, otherwise Jev decides between that Agent and the humans.
     const memberHumanIds =
         recipients.length === 1
             ? await readChannelHumanIds(db, input.serverId, input.chatId)
@@ -113,11 +109,6 @@ export async function prepareMessageRouting(
     };
 }
 
-/**
- * Mentioned Agents always receive the message. Jev only decides whether the
- * unmentioned eligible Agents can be left out, so there is nothing to ask when
- * every recipient is mentioned.
- */
 async function prepareMentionScope(
     db: HausDatabase,
     input: Extract<ChatSendInput, { chatId: string }>,
@@ -165,7 +156,6 @@ export function mentionedRecipientIds(
     return recipients.flatMap((row) => (row.mentioned ? [row.agentId] : []));
 }
 
-/** Message shapes that keep their deterministic delivery before any read. */
 function shapeBypass(input: ChatSendInput): RoutingBypassReason | null {
     if (input.replyToMessageId) {
         return 'reply';

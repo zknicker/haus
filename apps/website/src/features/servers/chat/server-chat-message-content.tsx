@@ -41,14 +41,7 @@ export function ServerChatMessageContent({
     onOpenArtifact: (target: HausResourceTarget) => void;
     onReferenceActivate?: ReferenceActivation;
 }) {
-    // Every Message the Server stores carries its own authored content (ADR
-    // 0025), including the ones that also carry a typed body — so this row
-    // renders that content and nothing else, and whatever the body projects
-    // renders as its own block below.
     const content = message.content;
-    // Generated images render where their link was written: a paragraph of
-    // backed image links becomes a card (or a strip of them) in place, so the
-    // raw link text is never shown beside its card.
     const segments = splitImageGenerationContent(content, message.imageGenerations ?? []);
     const firstCardIndex = firstCardIndexes(segments);
 
@@ -100,7 +93,6 @@ export function ServerChatMessageContent({
     );
 }
 
-/** Per segment, how many image cards come before it in the Message. */
 function firstCardIndexes(segments: readonly MessageImageSegment[]): number[] {
     let count = 0;
     return segments.map((segment) => {
@@ -110,10 +102,6 @@ function firstCardIndexes(segments: readonly MessageImageSegment[]): number[] {
     });
 }
 
-/**
- * A heading after a strip opens the next group, so it takes a second block gap
- * above it and reads as the title of the strip below rather than equidistant.
- */
 function opensSection(segments: readonly MessageImageSegment[], index: number): boolean {
     const segment = segments[index];
     return (
@@ -123,12 +111,10 @@ function opensSection(segments: readonly MessageImageSegment[], index: number): 
     );
 }
 
-/** Wraps only a section-opening segment, so every other text segment keeps its DOM. */
 function SectionGap({ children, open }: { children: React.ReactNode; open: boolean }) {
     return open ? <div className="mt-(--chat-block-gap)">{children}</div> : children;
 }
 
-/** Text and image cards stack one block-gap apart, like the other in-chat cards. */
 function SegmentColumn({ children }: { children: React.ReactNode }) {
     return <div className="flex min-w-0 flex-col gap-(--chat-block-gap)">{children}</div>;
 }

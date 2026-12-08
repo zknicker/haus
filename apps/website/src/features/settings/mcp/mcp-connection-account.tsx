@@ -6,13 +6,6 @@ import { Icon } from '../../../components/ui/icon.tsx';
 import { ConnectionSection } from './connection-section.tsx';
 import { connectionStatusLabel, type McpConnection } from './mcp-server-shared.ts';
 
-/**
- * The account this connection signs in as. A signed-in account is one row
- * with its own menu; until then the row states what is missing and carries
- * the one action that finishes setup. Adding another account of a built-in
- * service is the section header's control. A server that takes no
- * credentials has no account, so it renders no section.
- */
 export function McpAccountSection({
     connection,
     onAddAccount,
@@ -28,12 +21,10 @@ export function McpAccountSection({
     onAddAccount: () => void;
     onAddCredentials: () => void;
     onDisconnect: () => void;
-    /** Signs in again (OAuth) or replaces saved credentials (headers). */
     onReauthorize: () => void;
     onSignIn: () => void;
     saving: boolean;
     signingIn: boolean;
-    /** A bearer-token preset (X): its credentials are one pasted token. */
     usesToken: boolean;
 }) {
     if (connection.auth === 'none') {

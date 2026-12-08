@@ -74,7 +74,6 @@ export const connectionPresets: readonly ConnectionPreset[] = [
     },
 ];
 
-/** Presets the Server has no account for yet, in catalog order. */
 export function recommendedPresets(
     connections: readonly { preset?: McpPreset | null }[]
 ): readonly ConnectionPreset[] {

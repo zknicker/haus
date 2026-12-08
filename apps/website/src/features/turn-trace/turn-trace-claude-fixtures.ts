@@ -1,4 +1,3 @@
-/** Claude Code turns from the 2026-10-06 Activity review (see `turn-trace-test-fixtures.ts`). */
 import { call, host, journal, t, think } from './turn-trace-test-fixtures.ts';
 
 const glob =
@@ -15,7 +14,6 @@ function subagent(label: string, [start, end]: [string, string], usage: [number,
     };
 }
 
-/** Tiny / claude-code: three parallel sub-agents, then reads, edits, a test run, a reply. */
 export const complexTurn = journal(
     'run_BbBBDRC8yQF1mZpg',
     ['40:26.192', '41:50.838'],
@@ -138,7 +136,6 @@ export const complexTurn = journal(
     }
 );
 
-/** Tiny / claude-code: one script that claims, writes seven files, and runs the tests. */
 export const setupCommand = [
     'haus claim --target dm:@zach-knickerbocker --message-id 5QKFt9Q4 2>&1 | tail -3',
     'mkdir -p projects/tinylink/src projects/tinylink/test && cd projects/tinylink',

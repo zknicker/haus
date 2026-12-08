@@ -12,7 +12,6 @@ import { type GithubPullRequestFacts, readGithubPullRequest } from './pull-reque
 import { prepareLinkedTaskEvents } from './pull-request-task-events.ts';
 import { enqueuePullRequestWakes, pullRequestTransitions } from './pull-request-wake.ts';
 
-/** A burst of check events settles into one read after this long. */
 const coalesceMs = 5000;
 const rowsPerPass = 25;
 
@@ -26,7 +25,6 @@ export interface PullRequestRefreshDependencies {
     wakeAgents(wakes: { agentId: string; serverId: string }[]): void;
 }
 
-/** Reads marked pull requests on a fixed interval, one at a time. */
 export function startPullRequestRefresher(
     dependencies: PullRequestRefreshDependencies,
     options: { intervalMs: number; timers?: SweepTimers }
@@ -40,12 +38,6 @@ export function startPullRequestRefresher(
     });
 }
 
-/**
- * One serial pass over marked readings: never a fan-out, since each read holds
- * no database connection but its write does. A retryable failure ends the pass
- * with the mark in place, so a rate limit waits for the next interval. Any
- * other failure clears the mark and keeps the last reading: nothing is guessed.
- */
 export async function refreshPullRequestReadings(
     dependencies: PullRequestRefreshDependencies,
     options: { closing?: AbortSignal; now?: Date; tokens?: InstallationTokens } = {}
@@ -148,11 +140,6 @@ async function writeReading(
     }
 }
 
-/**
- * A mark that arrived during the read stays, so that change gets its own read.
- * Postgres keeps microseconds and the row read back as a JavaScript Date keeps
- * milliseconds, so the stored mark is compared at the precision that was read.
- */
 async function clearMark(db: Pick<HausDatabase, 'update'>, row: ReadingRow): Promise<void> {
     await db
         .update(pullRequestReadingsTable)

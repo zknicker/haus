@@ -5,12 +5,6 @@ const { isWebUrl } = require('./browser-page-links.cjs');
 
 const searchLabelLength = 32;
 
-/**
- * The native right-click menu for a page, built from Electron's
- * `context-menu` params. A link, image, selection, or editable field gets its
- * own actions; a bare page gets Back, Forward, and Reload. Inspect Element
- * appears only in development builds.
- */
 function browserPageMenuTemplate(params, { clipboard, contents, inspect, openExternal, openTab }) {
     const groups = [];
     const link = params.linkURL || '';
@@ -94,7 +88,6 @@ function browserPageMenuTemplate(params, { clipboard, contents, inspect, openExt
     );
 }
 
-/** `ownerWindow()` is read per menu: a page dragged to another window pops its menu there. */
 function installBrowserPageMenu(contents, ownerWindow, { Menu, ...actions }) {
     contents.on('context-menu', (_event, params) => {
         const template = browserPageMenuTemplate(params, { contents, ...actions });

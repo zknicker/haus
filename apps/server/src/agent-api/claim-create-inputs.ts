@@ -42,11 +42,6 @@ export async function resolveClaimAssignee(
     return agent.id;
 }
 
-/**
- * Replays a batch already created under this nonce, or returns null when the
- * nonce is fresh. Every index a batch could have used is looked up, so a retry
- * naming fewer or more titles than the original is a reuse, not a partial replay.
- */
 export async function replayAgentClaims(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -77,7 +72,6 @@ export async function replayAgentClaims(
         throw new AgentClaimNonceReusedError();
     }
     const byNonce = new Map(existing.map((message) => [message.nonce, message]));
-    // One title at a time: `db` is the caller's transaction connection.
     const rows: Awaited<ReturnType<typeof claimRow>>[] = [];
     for (const [index, title] of titles.entries()) {
         const message = byNonce.get(claimNonce(nonce, index));
@@ -103,7 +97,6 @@ export async function replayAgentClaims(
     return rows;
 }
 
-/** The message nonce for one title of a batch. */
 export function claimNonce(nonce: string, index: number) {
     return `${nonce}:${index}`;
 }

@@ -20,7 +20,6 @@ import {
     type McpConnectionSaveInput,
 } from './mcp-server-shared.ts';
 
-/** Footer actions live outside the form; they submit it by id. */
 const MCP_CONNECTION_FORM_ID = 'mcp-connection-form';
 
 export function McpConnectionFormDrawer({
@@ -37,9 +36,6 @@ export function McpConnectionFormDrawer({
     const [draft, setDraft] = useState(createConnectionDraft);
     const canSave = Boolean(draft.name.trim() && draft.url.trim());
 
-    // Header, Body, and Footer are the dialog's own layout children — wrapping
-    // them in the form collapsed that layout and floated the footer under the
-    // fields instead of pinning it.
     return (
         <Drawer.Backdrop isDismissable isOpen={open} onOpenChange={onOpenChange}>
             <Drawer.Content placement="right">
@@ -53,9 +49,6 @@ export function McpConnectionFormDrawer({
                         </p>
                     </Drawer.Header>
                     <Drawer.Body>
-                        {/* A column, not a grid: grid items refuse to shrink
-                            below their min-content, so one wide field would
-                            widen every other field past the drawer. */}
                         <Form
                             className="flex flex-col gap-6"
                             id={MCP_CONNECTION_FORM_ID}
@@ -104,8 +97,6 @@ function HttpConnectionFields({
 }) {
     return (
         <>
-            {/* Trust is a property of the address, so the caveat rides with
-                the field that names it rather than floating under the form. */}
             <LabeledField
                 description="Only connect servers from developers you trust. Their tools and behavior can change."
                 label="URL"

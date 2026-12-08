@@ -1,6 +1,5 @@
 import type { ComputerUsage } from '@haus/api';
 
-/** A Computer whose Codex weekly window reported and whose other logins did not. */
 export const usageFixture = {
     capturedAt: '2026-08-14T15:00:00.000Z',
     claude: providerError('claude'),

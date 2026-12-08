@@ -1,26 +1,4 @@
 #!/usr/bin/env node
-// Idle network audit: what the App sends while nobody touches it.
-// Process and past results: .agents/skills/perf-haus-app/SKILL.md ("Idle traffic").
-//
-// Usage: node scripts/perf/idle-network.mjs [flags]
-//   --scenario <name>   channel (default) | inbox | profile | hide-show | ws-drop | offline-online
-//                       channel/inbox/profile: land there and sit idle.
-//                       hide-show: channel, hidden for half the window, then shown.
-//                       ws-drop: channel; every App socket is closed at the midpoint.
-//                       offline-online: channel; the browser goes offline for 5s at the midpoint.
-//   --seconds <n>       measured window after the page settles. Default 180.
-//   --channel <name>    sidebar channel to idle on. Default product.
-//   --serve-dist <dir>  prod bundle on the dev origin (scripts/perf/build-prod-bundle.sh).
-//   --electron          drive the desktop App (dev bundle) through Playwright _electron
-//                       against the same dev stack instead of Chrome.
-//   --base <url>        website origin. Default HAUS_PERF_BASE, else this checkout's port group.
-//   --json <file>       also write the raw log and counts as JSON.
-//   --headed            show the browser.
-//
-// Logs every HTTP tRPC request (procedure names split out of batched URLs), every
-// other same-origin fetch, and each App WebSocket's opens, closes, subscription
-// starts, and in-place session refreshes; then prints per-procedure counts per
-// minute. "Idle" means after a settle period, so first-load reads are excluded.
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -63,7 +41,6 @@ watchNetwork(page, { base, record });
 await page.goto(`${base}/`);
 await page.waitForSelector('[data-slot="sidebar-menu-item"]', { timeout: 60_000 });
 await openScenarioView(page);
-// First-load reads, prefetch, and the first session-watch tick land here, not in the window.
 await page.waitForTimeout(15_000);
 
 windowStart = now();
@@ -98,7 +75,7 @@ async function openElectron() {
     const websiteRoot = path.join(repositoryRoot, 'apps/website');
     const websiteRequire = createRequire(path.join(websiteRoot, 'package.json'));
     const { _electron } = websiteRequire('@playwright/test');
-    // Electron must not inherit the dev-port vars, or its quit cleanup stops the stack's Vite.
+    // WARNING: Electron must not inherit the dev-port vars, or its quit cleanup stops the stack's Vite.
     const { HAUS_WEBSITE_PORT: _websitePort, ...inherited } = process.env;
     const env = {
         ...inherited,
@@ -122,7 +99,6 @@ async function openElectron() {
 
 async function openScenarioView(target) {
     if (scenario === 'inbox') {
-        // The desktop App routes by hash (`/#/s/<slug>/...`), the web by path.
         const url = new URL(target.url());
         const route = url.hash.startsWith('#/') ? url.hash.slice(1) : url.pathname;
         const inbox = route.replace(/^(\/s\/[^/]+).*$/u, '$1/inbox');
@@ -181,7 +157,6 @@ async function runScenario(target) {
     await target.waitForTimeout(seconds * 1000);
 }
 
-// A browser that dies mid-window would otherwise leave the run waiting forever.
 function abandon(reason) {
     if (windowStart !== null) {
         console.error(`[idle] ${reason}; discard this run`);

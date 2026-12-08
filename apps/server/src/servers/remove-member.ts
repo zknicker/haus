@@ -22,9 +22,7 @@ import { requireServerMembership } from './server-access.ts';
 import { lockServerRow } from './server-lock.ts';
 
 export interface RemovedServerMember {
-    /** Chats the human just lost, so live surfaces can drop volatile state. */
     departedChatIds: string[];
-    /** decision.changed events for the Decisions addressed to them, published after commit. */
     decisionEvents: PreparedRealtimeEvent[];
     serverId: string;
     userId: string;
@@ -33,19 +31,9 @@ export interface RemovedServerMember {
 export interface RemoveServerMemberInput {
     confirmation: string;
     serverId: string;
-    /** Absent when a human is leaving on their own behalf. */
     userId?: string;
 }
 
-/**
- * Ends one human's standing on one Server. Everything durable commits in a
- * single transaction under the Server lock: the revocation, the personal work
- * and Task assignments they held, and the last-Owner check that guards it.
- *
- * The membership row is revoked rather than deleted. Authored messages, DM
- * pairs, and read events point at it, so deleting the row would take
- * collaboration history with it.
- */
 export async function removeServerMember(
     db: HausDatabase,
     member: HausUser | null,

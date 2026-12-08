@@ -89,9 +89,7 @@ export async function runComputerLogin(options: {
         try {
             openUrlInBrowser(started.verificationUrl);
             browserOpenRequested = true;
-        } catch {
-            // The printed URL and code remain the manual fallback.
-        }
+        } catch {}
     }
 
     console.log('Sign in Haus Computer:');

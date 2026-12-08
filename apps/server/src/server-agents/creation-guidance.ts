@@ -22,7 +22,6 @@ export class AgentStandingBriefRequiredError extends Error {
     }
 }
 
-/** Search results and another Agent's or earlier run's reads cannot authorize a new hire. */
 export async function requireAgentCreationGuidance(
     db: Pick<HausDatabase, 'select'>,
     runner: ResolvedRunner,

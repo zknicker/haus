@@ -3,10 +3,6 @@ import { githubInstallStates } from '../../github/install-state.ts';
 import { requireGithubAdmin, requireGithubConnection } from '../../github/installation-access.ts';
 import { githubProcedure, requireGithubApp } from './procedure.ts';
 
-/**
- * Starts an install on GitHub with single-use Server-held state bound to this
- * Server, connection, and Haus user; `/github/setup` consumes it.
- */
 export const startInstall = githubProcedure
     .input(githubStartInstallInputSchema)
     .output(githubStartInstallResultSchema)
@@ -17,7 +13,6 @@ export const startInstall = githubProcedure
         const state = githubInstallStates.create({
             connectionId: input.connectionId,
             serverId: input.serverId,
-            // requireGithubAdmin refuses a caller with no Haus user.
             userId: ctx.member?.id ?? '',
         });
         const url = new URL(

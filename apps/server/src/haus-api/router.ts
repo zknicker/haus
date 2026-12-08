@@ -34,9 +34,6 @@ import { taskRouter } from './task/router.ts';
 import { triggerRouter } from './trigger/router.ts';
 import { createRouter } from './trpc.ts';
 
-/**
- * The whole Haus Server contract.
- */
 export const hausRouter = createRouter({
     advent: adventRouter,
     artifact: artifactRouter,

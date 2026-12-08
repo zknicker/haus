@@ -10,11 +10,8 @@ import {
 export const openInNewTabKey = 'open-new-tab';
 export const openOnRightKey = 'open-on-right';
 
-/** A sidebar row's tab openers; null on the web, which has no tabs. */
 export interface RowTabOpeners {
-    /** "Open in new tab": a background tab after the left pane's selected tab, like ⌘-click. */
     openInNewTab: (path: string) => void;
-    /** "Open on the right": the Open verb, a selected tab in the right pane. */
     openOnRight: (path: string) => void;
 }
 
@@ -34,7 +31,6 @@ export function rowTabOpeners(
     };
 }
 
-/** Runs a row menu's tab items; false for any other key. */
 export function runRowTabItem(
     openers: RowTabOpeners | null,
     key: React.Key,
@@ -54,7 +50,6 @@ export function runRowTabItem(
     return false;
 }
 
-/** The row menu's tab items; render them right after the row's Open item. */
 export function RowTabItems() {
     return (
         <>

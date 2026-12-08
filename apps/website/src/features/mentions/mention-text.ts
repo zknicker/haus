@@ -9,8 +9,6 @@ export function getActiveMentionQuery(
     }
 
     const beforeCaret = content.slice(0, caretIndex);
-    // `@` addresses agents; `$` references skills; `#` references channels.
-    // All three trigger at start-of-input or after whitespace.
     const mentionMatch = /(?:^|\s)([@$#])([^\s@$#]*)$/u.exec(beforeCaret);
 
     if (mentionMatch?.index !== undefined) {

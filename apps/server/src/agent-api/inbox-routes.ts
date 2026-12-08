@@ -22,7 +22,6 @@ const visibleEventsSchema = z.object({
         )
         .min(1)
         .max(100),
-    /** A drain the turn prompt carried: exact visibility only, rows stay offered. */
     composed: z.boolean().optional(),
 });
 

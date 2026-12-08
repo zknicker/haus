@@ -2,7 +2,6 @@ import { type TRPC_ERROR_CODE_KEY, TRPCError } from '@trpc/server';
 import { ArtifactError } from '../../artifacts/storage.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
-/** tRPC codes for the artifact HTTP statuses; anything else is a conflict. */
 const codes: Partial<Record<number, TRPC_ERROR_CODE_KEY>> = {
     400: 'BAD_REQUEST',
     403: 'FORBIDDEN',

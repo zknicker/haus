@@ -4,12 +4,6 @@ import { type ActivityLogDay, readOutlineMarks } from './agent-activity-log-entr
 import { useActivityLogStores } from './agent-activity-log-stores.ts';
 import type { TurnDetailAccess } from './agent-activity-model.ts';
 
-/**
- * Reads the outlines of the day's settled turns, one batched request per
- * Agent, and publishes their step marks for the overview. A running turn keeps
- * its live journal; an opened turn's journal marks take over from its outline.
- * Renders nothing.
- */
 export function ActivityLogDayOutlines({
     access,
     day,

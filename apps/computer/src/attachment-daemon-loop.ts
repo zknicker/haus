@@ -4,9 +4,7 @@ import { computerMachineUnlinkedExitCode } from './attachment-recovery.ts';
 import type { DaemonRuntime } from './daemon-runtime.ts';
 
 export interface AttachmentConnectionOutcome {
-    /** The socket opened, so the Server was reachable before this close. */
     connected: boolean;
-    /** The Server deleted itself; the attachment partition is being purged. */
     deleted: boolean;
 }
 
@@ -17,7 +15,6 @@ export interface AttachmentDaemonHooks {
     log(message: string): void;
     markTerminalUnlinked(): Promise<void>;
     oneshot: boolean;
-    /** Test seam; production uses the Effect clock. */
     sleep?: (ms: number) => Promise<void>;
     validate(): Promise<void>;
 }
@@ -25,16 +22,6 @@ export interface AttachmentDaemonHooks {
 export const attachmentDaemonInitialRetryMs = 500;
 export const attachmentDaemonMaxRetryMs = 15_000;
 
-/**
- * Runs the attachment daemon until a terminal outcome and returns the process
- * exit code. Transient failures — a restarting Server, a refused socket, a
- * failed validation — never end the daemon: the dev resident spawns daemons
- * under `bun --watch`, where a finished script leaves an idle watcher holding
- * the daemon's pid, so the resident's pid-liveness check would never respawn
- * it. The daemon owns its reconnect with capped exponential backoff instead,
- * exiting only for terminal unlink, Server deletion, a detached Server, or
- * oneshot test runs.
- */
 export function runAttachmentDaemon(
     runtime: DaemonRuntime,
     hooks: AttachmentDaemonHooks

@@ -5,27 +5,14 @@ import {
 } from '@haus/api';
 import type { QueryClient } from '@tanstack/react-query';
 
-/**
- * App-local keys, not tRPC keys: outlines stay out of the new-window cache
- * handoff (`query-cache-handoff.ts`), and a new window reads its own in one request.
- */
 export function turnOutlinesKey(serverId: string, agentId: string) {
     return ['haus-turn-outlines', serverId, agentId] as const;
 }
 
-/**
- * A settled turn's outline never changes. A missing or still-running outline
- * is read again: its Computer may still be syncing the run.
- */
 export function isSettledOutlineEntry(entry: AgentExecutionOutlineEntry): boolean {
     return entry.status === 'available' && entry.outline.status !== 'running';
 }
 
-/**
- * Every requested run's outline entry, reusing any settled entry an earlier
- * read of this Agent already holds and asking the Server only for the rest,
- * at most {@link EXECUTION_OUTLINES_MAX_RUNS} runs per request, one request at a time.
- */
 export async function readTurnOutlines({
     agentId,
     client,
@@ -54,7 +41,6 @@ export async function readTurnOutlines({
     );
 }
 
-/** Available outlines by run, for the readers that draw them. */
 export function indexOutlines(
     entries: readonly AgentExecutionOutlineEntry[] | undefined
 ): ReadonlyMap<string, AgentExecutionOutline> {
@@ -85,18 +71,11 @@ function readSettledEntries(
     return settled;
 }
 
-/**
- * Runs at most `limit` reads at once, the rest in arrival order. An all-Agents
- * log reads one outline batch per Agent; unbounded, a day with many Agents
- * would burst the Server's query pool.
- */
 export function createReadGate(limit: number) {
     let running = 0;
     const waiting: Array<() => void> = [];
     return async function run<T>(read: () => Promise<T>): Promise<T> {
         if (running >= limit) {
-            // A finishing read hands its slot straight to the next waiter, so
-            // a caller arriving in between can never take it too.
             await new Promise<void>((resolve) => waiting.push(resolve));
         } else {
             running += 1;

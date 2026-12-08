@@ -6,18 +6,10 @@ import { mcpUpdatedTopic } from '../realtime/topics.ts';
 import { readMcpConnectionIcon, resolveMcpConnectionIcon } from './connection-branding.ts';
 import type { McpIconResolver } from './icons.ts';
 
-/** Bounds one startup pass; a later boot picks up anything left over. */
 const repairBatchLimit = 200;
 
-/** Presets with a bundled mark never need remote branding. */
 const unbundledPresets = mcpPresetSchema.options.filter((preset) => !mcpPresetIcons[preset]);
 
-/**
- * Startup recovery for preset connections stored without usable branding,
- * such as rows saved while their icon lookup failed. Reads never
- * fetch icons, so this pass is how those rows regain theirs. It runs in the
- * background, one connection at a time, and never throws.
- */
 export async function repairMcpConnectionIcons(
     db: HausDatabase,
     resolveIcon: McpIconResolver
@@ -33,7 +25,6 @@ export async function repairMcpConnectionIcons(
         .from(mcpConnectionsTable)
         .where(inArray(mcpConnectionsTable.preset, unbundledPresets))
         .orderBy(asc(mcpConnectionsTable.id));
-    // Malformed stored icons only show up when parsed, so the stored-icon check stays here.
     const broken = rows.filter((row) => !readMcpConnectionIcon(row)).slice(0, repairBatchLimit);
     let repaired = 0;
     for (const row of broken) {
@@ -42,7 +33,6 @@ export async function repairMcpConnectionIcons(
             if (!icon) {
                 continue;
             }
-            // Only replace what this pass read, so a concurrent refresh's icon wins.
             const unchanged: SQL | undefined =
                 row.icon === null ? isNull(mcpConnectionsTable.icon) : undefined;
             const updated = await db
@@ -65,7 +55,6 @@ export async function repairMcpConnectionIcons(
     return { repaired };
 }
 
-/** Fire-and-forget wrapper for Server startup; boot never waits on remote icons. */
 export function startMcpConnectionIconRepair(db: HausDatabase, resolveIcon: McpIconResolver) {
     void repairMcpConnectionIcons(db, resolveIcon).then(
         ({ repaired }) => {

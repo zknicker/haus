@@ -21,11 +21,6 @@ import {
     githubValueLabel,
 } from './trigger-github-events-model.ts';
 
-/**
- * Which GitHub events wake the Agent: a multi-select of the closed event list,
- * then one fieldset per chosen event with its actions and filters. Filters
- * left empty match anything, so every one is optional.
- */
 export function TriggerGithubEvents({
     events,
     isDisabled,
@@ -226,7 +221,6 @@ function EventFieldset({
     );
 }
 
-/** A closed set of GitHub values as toggle tags; an empty filter matches anything. */
 function ChoiceTags({
     description,
     disallowEmpty = false,

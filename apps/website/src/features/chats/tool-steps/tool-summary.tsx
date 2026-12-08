@@ -45,9 +45,6 @@ export function ToolTimelineStep({
                 animateEnter && 'chat-step-enter'
             )}
             data-tool-row-hover-index={hoverItem.dataIndex}
-            // The proximity rail measures offsets against the rows container,
-            // so the registered element must be this outer row (its inner
-            // button's offsetParent is the row itself).
             ref={hoverItem.ref}
         >
             {isLast ? null : <div className="bg-separator absolute top-7 bottom-0 left-4 w-px" />}

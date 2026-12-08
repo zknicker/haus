@@ -43,11 +43,11 @@ test('typed text leads with Go to for addresses and Search for anything else', (
 
 test('history matches rank host prefix, then word prefix, then substring, then recency', () => {
     const history = [
-        entry('https://news.test/story', 'A story about git'), // word prefix in title, newest
-        entry('https://blog.test/legit', 'Legit tips'), // substring only
-        entry('https://www.github.com/zk', 'Zach'), // host prefix, www ignored
-        entry('https://docs.test/', 'Git handbook'), // word prefix in title, older
-        entry('https://gitlab.com/', 'GitLab'), // host prefix, older
+        entry('https://news.test/story', 'A story about git'),
+        entry('https://blog.test/legit', 'Legit tips'),
+        entry('https://www.github.com/zk', 'Zach'),
+        entry('https://docs.test/', 'Git handbook'),
+        entry('https://gitlab.com/', 'GitLab'),
         entry('https://other.test/', 'Unrelated'),
     ];
     const rows = selectBrowserAddressSuggestions({ history, pageUrl: '', query: 'git' });

@@ -68,10 +68,6 @@ export function registerAgentMessageSendRoute(
             const committed = await options.db.transaction(async (tx) => {
                 await lockServerRow(tx, runner.serverId);
                 const chatId = await resolveAgentSendTarget(tx, runner, input.target);
-                // Provenance is resolved before the hold check so an unknown or
-                // borrowed fire id is refused outright, never held. Without an
-                // explicit `--cause`, a sole served fire answered in its anchor
-                // Chat is inferred instead.
                 const cause = await resolveAgentMessageCause(tx, {
                     ...runner,
                     cause: input.cause,
@@ -104,7 +100,6 @@ export function registerAgentMessageSendRoute(
                 return { chatId, kind: 'sent' as const, result };
             });
             if (committed.kind === 'held') {
-                // The hold showed the run news it has now read and not answered.
                 void options.postCommitWork.run('chat.engagement.announce', () =>
                     announceRunEngagements(options.db, runner)
                 );

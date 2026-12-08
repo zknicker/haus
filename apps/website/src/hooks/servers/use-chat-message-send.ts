@@ -5,8 +5,6 @@ export function useChatMessageSend() {
     const coalescer = useTargetedReadCoalescer();
 
     return hausTrpc.chat.send.useMutation({
-        // `chat.onMessageCreated` owns the transcript response for a send. This
-        // is only the sender's ack fallback for when that event is slow: the
         onSuccess: ({ message }) => {
             coalescer.requestTail({
                 chatId: message.chatId,

@@ -29,8 +29,6 @@ export function CreateAgentDialog({
         [create.createAgent, serverId]
     );
 
-    // The dialog stays mounted across opens, so a failed submit's error would
-    // otherwise survive close and reappear stale the next time it opens.
     const handleOpenChange = React.useCallback(
         (next: boolean) => {
             if (!next) {

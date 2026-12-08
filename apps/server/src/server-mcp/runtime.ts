@@ -39,7 +39,6 @@ export interface McpToolDefinition {
     name: string;
     title: string | null;
 }
-/** A catalog tool plus Server-only search text naming its connection and service. */
 export interface McpCatalogTool extends McpToolDefinition {
     searchText: string;
 }
@@ -186,7 +185,6 @@ export class McpRuntime {
         clearAmazonProductCache(this);
         await this.clients.closeConnection(connectionId, this.closeTimeoutMs);
     }
-    /** Server product readers authorize membership and select a connected account before calling. */
     async readAmazonProducts(
         connectionId: string,
         args: Record<string, unknown>
@@ -267,8 +265,6 @@ export class McpRuntime {
                 use,
             });
         } catch (cause) {
-            // Background inventory and Agent calls both land here, so a provider that
-            // rejected the refresh shows up in Settings, not only in Agent errors.
             await markMcpSignInRequired(this.db, connectionId, cause).catch((error: unknown) =>
                 this.runtime.runSync(
                     Effect.logWarning('Could not mark the MCP connection sign-in required').pipe(

@@ -1,17 +1,11 @@
-// Eval tone judge: Jev answers an eval's judge question over one graded run,
-// and its yes-probability maps onto a 1-5 score (pass bar 4). Called the way
-// scripts/mention-scope-eval.ts calls the TypeSafe endpoint.
-
 import { routingModel } from '../../apps/server/src/message-routing/jev.ts';
 
 const endpoint = 'https://api.typesafe.ai/v1/systemone';
 
-/** Whether a judge can run at all: the eval names one and the key is set. */
 export function judgeEnabled(spec, apiKey = process.env.HAUS_TYPESAFE_API_KEY) {
     return Boolean(spec && apiKey);
 }
 
-/** `{ score, probability }`, or `{ score: null, error }` when Jev could not answer. */
 export async function judgeRun(grade, spec, apiKey = process.env.HAUS_TYPESAFE_API_KEY) {
     const body = {
         model: routingModel,

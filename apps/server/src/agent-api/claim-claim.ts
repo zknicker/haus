@@ -19,7 +19,6 @@ import { messageSelection } from './message-view.ts';
 
 type ClaimRecord = typeof messageClaimsTable.$inferSelect;
 
-/** `already_yours` still authorizes work: re-confirming your own claim is supported. */
 export type ClaimTakeOutcome = 'already_yours' | 'claimed' | 'refused';
 
 export interface ClaimTakeResult {
@@ -30,12 +29,6 @@ export interface ClaimTakeResult {
     reason: string | null;
 }
 
-/**
- * Claims every requested claim in one transaction and answers per claim. A
- * refusal is a row outcome, not a thrown error, so a batch never commits some
- * claims and then fails the request: every granted claim reaches the caller
- * and its `claim.updated` event reaches the route.
- */
 export async function claimAgentClaims(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -55,8 +48,6 @@ export async function claimAgentClaims(
         });
         const outcomes: Array<Omit<ClaimTakeResult, 'claim'> & { messageId: string | null }> = [];
         if (found.length === 0 && messageId) {
-            // `numbers` may have filtered out the message's own claim; promoting
-            // it again would violate the one-claim-per-message key.
             const [existing] = await queryAgentClaims(tx, runner, chatId, { messageId });
             if (existing) {
                 const taken = await takeClaimRow(tx, runner, existing.messageId);
@@ -119,9 +110,6 @@ async function takeClaimRow(tx: HausDatabase, runner: ResolvedRunner, messageId:
         await followClaim(tx, runner, current);
         return { event: null, outcome: grant(current, 'already_yours') };
     }
-    // Only the holder decides a claim. The row is locked under the Server
-    // lock, so status edits since the caller last read the claim cannot make
-    // the claim stale.
     if (claimHasOtherOwnerForAgent(current, runner.agentId)) {
         const conflict = await buildClaimConflict(tx, runner.serverId, current, new Date());
         return {

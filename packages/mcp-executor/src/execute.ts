@@ -57,7 +57,6 @@ export async function executeMcpCode(input: McpExecution): Promise<unknown> {
                     child.stdin.write(encodeMessage({ type: 'reply', id: message.id, value }));
                 });
             invocations.add(invocation);
-            // Failure ends the worker; the read loop then settles at EOF.
             void invocation.catch(abort).finally(() => invocations.delete(invocation));
         }
         signal.throwIfAborted();

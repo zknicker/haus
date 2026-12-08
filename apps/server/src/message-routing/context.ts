@@ -47,10 +47,6 @@ export async function readRoutingAgents(
         .limit(33);
 }
 
-/**
- * The channel's human members: participant rows whose Server membership is not
- * revoked. Channel visibility and write access come from these same rows.
- */
 export async function readChannelHumanIds(db: HausDatabase, serverId: string, chatId: string) {
     const rows = await db
         .select({ userId: channelParticipantsTable.userId })
@@ -83,11 +79,8 @@ export async function readRoutingState(
         content: string;
         agents: Awaited<ReturnType<typeof readRoutingAgents>>;
         eligibleAgentIds: string[];
-        /** Channel members to list even when they are absent from the history window. */
         memberHumanIds?: string[];
-        /** Agents the current message @mentions; the mention-scope question judges around them. */
         explicitAgentIds?: string[];
-        /** The mention-scope question can judge a channel's first message on its text alone. */
         allowEmptyHistory?: boolean;
     }
 ): Promise<RoutingState | null> {

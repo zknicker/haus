@@ -1,11 +1,3 @@
-// A direct mention wakes exactly the Agent it names, and the exchange stays
-// with that Agent. Turn one: the addressed worker answers once, as an inline
-// reply to the request. Turn two: the human follows up without a mention, as
-// an inline reply to that answer; the worker answers inline again. The second
-// Agent in the same channel writes nothing in either turn. Whether the Server
-// narrowed the follow-up away from the bystander or delivered it and the
-// bystander chose silence is logged, not gated.
-
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';
 
@@ -49,7 +41,6 @@ export default defineScenario({
             'follow-up answer stays inline in the exchange'
         ).toBe(true);
 
-        // Silence is only meaningful once the bystander's queue is quiet on the Server.
         await kit.harness.waitForAgentQuiet(bystander.id, 10_000, 300_000);
         const deliveries = (await kit.turns.listDeliveries(bystander.id)) ?? [];
         const delivered = deliveries.some((row) => row.messageId === followUp.message.id);

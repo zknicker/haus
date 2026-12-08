@@ -6,7 +6,6 @@ import { readLastServerSlug, resolveEntryServer } from '../../features/servers/s
 import { serverRoute } from '../../features/servers/server-routes.ts';
 import { useServerList } from '../../hooks/servers/use-server-list.ts';
 
-/** Resume a joined Server unless the human explicitly opens the chooser. */
 export function ServersPage() {
     const servers = useServerList();
     const [search] = useSearchParams();

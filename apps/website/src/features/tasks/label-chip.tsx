@@ -5,8 +5,6 @@ import { taskLabelChipClass, taskLabelDotClass } from './label-colors.ts';
 
 type TaskLabelColor = TaskLabel['color'];
 
-// task-label palette: labels own their nine product colors rather than the
-// chip status colors.
 export function LabelChip({ color, name }: { color: TaskLabelColor; name: string }) {
     return (
         <Chip className={taskLabelChipClass[color]} size="sm" variant="soft">
@@ -16,7 +14,6 @@ export function LabelChip({ color, name }: { color: TaskLabelColor; name: string
     );
 }
 
-// A bare color dot for select rows and swatch buttons.
 export function LabelDot({ className, color }: { className?: string; color: TaskLabelColor }) {
     return (
         <span

@@ -3,13 +3,6 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 
-/**
- * The cached Task reads a mutation writes through. `task.get` is addressed by
- * id or by short id and an event names only the id, so a read is matched by the
- * record it holds, never by its input.
- */
-
-/** Every cached `task.get` of the Server whose Task passes `matches`. */
 export function taskDetailKeys(
     queryClient: QueryClient,
     serverId: string,
@@ -23,11 +16,6 @@ export function taskDetailKeys(
         .map((query) => query.queryKey);
 }
 
-/**
- * A mutation's ack: the authoritative Task replaces the cached one, unless a
- * newer read already landed. Without it the next edit would send a version
- * `task.onUpdated` has not refreshed yet. List membership stays with the event.
- */
 export function writeTaskResult(queryClient: QueryClient, task: Task) {
     for (const query of listQueries(queryClient, task.serverId)) {
         const list = query.state.data as Task[] | undefined;
@@ -46,7 +34,6 @@ export function writeTaskResult(queryClient: QueryClient, task: Task) {
     }
 }
 
-/** The reader followed or unfollowed a Task: every cached read of it, so My tasks moves at once. */
 export function writeTaskFollow(
     queryClient: QueryClient,
     { followed, serverId, taskId }: { followed: boolean; serverId: string; taskId: string }
@@ -67,11 +54,6 @@ export function writeTaskFollow(
     }
 }
 
-/**
- * A detail with the acked Task's fields. Its resolved description was read for
- * the old text, so an edited one renders its own source until `task.onUpdated`
- * refetches; the Task links stay, since they match by text.
- */
 function withTask(detail: TaskDetail, task: Task): TaskDetail {
     return task.description === detail.description
         ? { ...detail, ...task }

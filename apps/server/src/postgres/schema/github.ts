@@ -28,11 +28,6 @@ import { usersTable } from './users.ts';
 // GitHub App state (specs/github-app-connection.md, specs/github-triggers.md).
 // GitHub's own ids are bigints; Haus row ids are opaque text.
 
-/**
- * One App installation bound to one Haus Server through one GitHub connection.
- * A `removed` row is a tombstone: it keeps dependent Triggers explainable, has
- * no connection, and is never revived by a different installation.
- */
 export const githubInstallationsTable = pgTable(
     'github_installations',
     {
@@ -70,9 +65,6 @@ export const githubInstallationsTable = pgTable(
             .on(table.installationId)
             .where(sql`${table.status} <> 'removed'`),
         index('github_installations_connection_idx').on(table.serverId, table.connectionId),
-        // No delete action: deleting a GitHub connection tombstones its
-        // installations first, in the same transaction. Deferred (migration
-        // 0082) so a Server purge cascades cleanly.
         foreignKey({
             columns: [table.serverId, table.connectionId],
             foreignColumns: [mcpConnectionsTable.serverId, mcpConnectionsTable.id],
@@ -99,7 +91,6 @@ export const githubInstallationsTable = pgTable(
     ]
 );
 
-/** The `github` half of a `github` Trigger: what it listens to and why it is not firing. */
 export const githubTriggerConfigsTable = pgTable(
     'github_trigger_configs',
     {
@@ -135,8 +126,6 @@ export const githubTriggerConfigsTable = pgTable(
             foreignColumns: [triggersTable.serverId, triggersTable.id],
             name: 'github_trigger_configs_trigger_fk',
         }).onDelete('cascade'),
-        // Installations are tombstoned, never deleted under a Trigger. No delete
-        // action, deferred (migration 0082) so a Server purge cascades cleanly.
         foreignKey({
             columns: [table.serverId, table.installationRowId],
             foreignColumns: [githubInstallationsTable.serverId, githubInstallationsTable.id],
@@ -169,10 +158,6 @@ export const githubTriggerConfigsTable = pgTable(
     ]
 );
 
-/**
- * One GitHub delivery seen by this Server, before routing (no `server_id`).
- * The guid dedupes redelivery and recovery; no payload is stored here.
- */
 export const githubWebhookDeliveriesTable = pgTable(
     'github_webhook_deliveries',
     {
@@ -198,7 +183,6 @@ export const githubWebhookDeliveriesTable = pgTable(
     ]
 );
 
-/** The recovery watermark over the App's delivery log, one row per App id. */
 export const githubDeliveryCursorTable = pgTable(
     'github_delivery_cursor',
     {

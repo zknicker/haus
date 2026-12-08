@@ -8,17 +8,11 @@ import { HostSkillPreview } from './host-skill-preview.tsx';
 import { SkillMark } from './skill-mark.tsx';
 import { formatSkillName } from './skill-name-format.ts';
 
-/** Enough of an Agent to name it and draw its mark. */
 export interface SkillAgent {
     avatarUrl: string | null;
     name: string;
 }
 
-/**
- * One installed skill, read like a product page: its mark and name, what it
- * does, and its SKILL.md. Where it lives sits behind Details, and who uses it
- * is one line beside Done — neither earns a section of its own.
- */
 export function HostSkillDialog({
     agents,
     entry,
@@ -36,8 +30,6 @@ export function HostSkillDialog({
             isOpen={entry !== null}
             onOpenChange={(open) => (open ? undefined : onClose())}
         >
-            {/* `inside` caps the dialog and scrolls the body, so a short
-                window never pushes the header and Done out of reach. */}
             <Modal.Container scroll="inside" size="lg">
                 <Modal.Dialog className="modal__dialog--document">
                     {entry ? (
@@ -77,7 +69,6 @@ export function HostSkillDialog({
     );
 }
 
-/** Where the skill lives — collapsed, because it is rarely what you came for. */
 function HostSkillDetails({ entry }: { entry: HostSkill }) {
     return (
         <Disclosure>
@@ -122,7 +113,6 @@ function HostSkillFact({ children, label }: { children: React.ReactNode; label: 
 
 const usedByAvatarCount = 3;
 
-/** Agents whose own library carries a skill of this name, as one footer line. */
 function HostSkillUsedBy({
     agentIds,
     agents,
@@ -135,7 +125,6 @@ function HostSkillUsedBy({
         return agent ? [{ id, ...agent }] : [];
     });
 
-    // `me-auto` holds the line at the footer's leading edge, across from Done.
     return (
         <p className="text-muted me-auto flex min-w-0 items-center gap-2 text-sm">
             {users.length > 0 ? (

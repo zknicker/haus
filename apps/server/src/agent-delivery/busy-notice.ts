@@ -52,10 +52,6 @@ export async function planBusyNotice(
     };
 }
 
-/**
- * Every queued item of one batched chatless kind (Issue items, crew finishes), the ones no notice
- * has named first, so an ack can reach them.
- */
 async function readBatchedNotice(
     tx: HausDatabase,
     agentId: string,

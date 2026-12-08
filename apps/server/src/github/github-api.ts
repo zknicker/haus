@@ -1,29 +1,20 @@
-// The one HTTP path to GitHub's REST API. Endpoint wrappers (installations,
-// memberships, the delivery log) build on `githubRequest`; its failure kinds
-// are the classification reconciliation and recovery act on.
-
 const githubApiBaseUrl = 'https://api.github.com';
 const githubApiVersion = '2022-11-28';
 
-/** Who a request acts as: the App itself (JWT), one installation, the connection's user, or nobody. */
 export type GithubCredential =
     | { jwt: string; kind: 'app' }
     | { kind: 'anonymous' }
     | { kind: 'installation' | 'user'; token: string };
 
 export interface GithubRequest {
-    /** A JSON request body. */
     body?: Record<string, unknown>;
     credential: GithubCredential;
     method?: 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT';
-    /** Path under the API root, such as `/app/installations/42`, or a full `Link` URL. */
     path: string;
     query?: Record<string, number | string | undefined>;
-    /** A `JSON.parse` reviver for bodies whose ids can exceed 2^53. */
     reviver?: GithubJsonReviver;
 }
 
-/** Bun passes the value's source text, so a reviver can keep large integers exact. */
 export type GithubJsonReviver = (
     key: string,
     value: unknown,
@@ -36,11 +27,6 @@ export interface GithubResponse {
     status: number;
 }
 
-/**
- * Why a request failed. `retryable` (429, 5xx, a rate-limited 403, a network
- * error) changes nothing durable and is tried again later; `not_found` and
- * `refused` are answers the caller acts on.
- */
 export type GithubApiFailure = 'not_found' | 'refused' | 'retryable';
 
 export class GithubApiError extends Error {
@@ -59,7 +45,6 @@ export interface GithubApiTransport {
     fetch?: typeof fetch;
 }
 
-/** Sends one request and answers the parsed 2xx body, or throws `GithubApiError`. */
 export async function githubRequest(
     request: GithubRequest,
     transport: GithubApiTransport = {}
@@ -97,7 +82,6 @@ export async function githubRequest(
     };
 }
 
-/** The `rel="next"` URL of a paginated answer, or null on the last page. */
 export function githubNextPage(headers: Headers): string | null {
     const link = headers.get('link');
     const next = link?.split(',').find((part) => /rel="next"/u.test(part));

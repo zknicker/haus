@@ -2,20 +2,12 @@ import { AlertDialog, Button, InputGroup, Label, TextField } from '@heroui/react
 import * as React from 'react';
 
 export interface PendingMemberChange {
-    /** Prose naming the human and exactly what will happen to them. */
     description: string;
     label: string;
     requiresSlug: boolean;
     run(confirmation: string): void;
 }
 
-/**
- * Destructive and Owner-level changes follow Haus's danger-zone interaction:
- * the Server's immutable address is typed in full, `/` renders as a fixed
- * prefix, and the confirming button stays disabled until the value matches
- * exactly. The Server verifies the same value inside its transaction, so this
- * is friction and clarity — never the authorization itself.
- */
 export function ServerMemberConfirmDialog({
     onOpenChange,
     pending,
@@ -28,9 +20,6 @@ export function ServerMemberConfirmDialog({
     const [typed, setTyped] = React.useState('');
     const [confirming, setConfirming] = React.useState(pending);
 
-    // Opening a different change clears what was typed for the previous one.
-    // Adjusting during render rather than in an effect keeps a stale
-    // confirmation from ever being briefly shown against the new change.
     if (confirming !== pending) {
         setConfirming(pending);
         setTyped('');

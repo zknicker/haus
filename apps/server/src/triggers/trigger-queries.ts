@@ -14,7 +14,6 @@ import { TriggerNotFoundError, toTrigger } from './trigger-model.ts';
 
 type TriggerReader = Pick<HausDatabase, 'select'>;
 
-/** Every trigger the calling Agent owns, oldest first. */
 export async function listOwnedTriggers(
     db: TriggerReader,
     input: { agentId: string; origin: string; serverId: string }
@@ -32,10 +31,6 @@ export async function listOwnedTriggers(
     return rows.map((row) => viewTrigger(row, input.origin));
 }
 
-/**
- * One trigger, refused unless the calling Agent owns it and can still reach the
- * Chat it is anchored to.
- */
 export async function readOwnedTrigger(
     db: TriggerReader,
     input: { agentId: string; origin: string; serverId: string; triggerId: string }
@@ -63,7 +58,6 @@ export async function readOwnedTrigger(
     return viewTrigger(row, input.origin);
 }
 
-/** Reads one trigger with no ownership check; callers own authorization. */
 export async function readTrigger(
     db: TriggerReader,
     input: { origin: string; serverId: string; triggerId: string }
@@ -83,7 +77,6 @@ export async function readTrigger(
     return viewTrigger(row, input.origin);
 }
 
-/** Fire history without payloads, newest first. */
 export async function listTriggerFires(
     db: TriggerReader,
     input: { limit?: number; serverId: string; triggerId: string }
@@ -102,7 +95,6 @@ export async function listTriggerFires(
     return rows.map(toTriggerFire);
 }
 
-/** One fire with the payload the Server stored verbatim. */
 export async function readTriggerFire(
     db: TriggerReader,
     input: { fireId: string; serverId: string; triggerId: string }
@@ -155,13 +147,6 @@ export function viewTrigger(row: TriggerRow, origin: string): Trigger {
     });
 }
 
-/**
- * One trigger with what a reader needs beside the row: the Agent that owns it,
- * the Server handle of the human who created it, and, for a `github` Trigger,
- * its configuration and installation. The creator join is a left join because an Agent-created trigger has no
- * creator, and a human keeps the trigger even after their handle or membership
- * is gone. The kind joins are left joins because only one kind matches.
- */
 export function triggerRows(db: TriggerReader) {
     return db
         .select({

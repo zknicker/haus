@@ -17,7 +17,6 @@ import type { LinkViewer } from './link-visibility.ts';
 export interface ResolvedMessageLinks {
     content: string;
     imageLinks: ImageGenerationLink[];
-    /** Task references (`task://` links and bare keys) in the final content. */
     taskLinks: TaskMessageLink[];
 }
 
@@ -60,11 +59,6 @@ export async function recordMessageLinks(
     await recordTaskMessageLinks(db, { ...input, links: input.taskLinks });
 }
 
-/**
- * `imageGeneration.onUpdated` and `task.updated` events for the records a
- * Message just linked. A Task's own record did not change, so its event repeats
- * the version: an open Task refetches its Mentioned in.
- */
 export async function prepareMessageLinkEvents(
     db: Pick<HausDatabase, 'select'>,
     input: { serverId: string } & Pick<ResolvedMessageLinks, 'imageLinks' | 'taskLinks'>

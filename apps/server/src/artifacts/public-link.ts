@@ -33,14 +33,12 @@ export async function shareArtifact(
         artifactUpdatedTopic.announce({ artifactId, serverId: access.serverId });
         return publicLinkView(created, access, origin);
     }
-    // A live link wins; one disabled between the two statements gets a fresh token.
     return (
         (await artifactPublicLink(db, actor, origin, artifactId)) ??
         (await shareArtifact(db, actor, origin, artifactId))
     );
 }
 
-/** Disables a file's public link; disabling a file without one succeeds. */
 export async function unshareArtifact(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -73,7 +71,6 @@ export async function unshareArtifact(
     }
 }
 
-/** One readable file's public link, or null when it has none. */
 export async function artifactPublicLink(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -85,7 +82,6 @@ export async function artifactPublicLink(
     return row.publicToken ? publicLinkView(row, access, origin) : null;
 }
 
-/** The public links among a page of files, keyed by artifact id. */
 export async function artifactPublicLinks(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -158,7 +154,6 @@ function canDisable(row: ArtifactRow, access: ArtifactAccess) {
     return access.userId !== null && row.publicLinkCreatorUserId === access.userId;
 }
 
-/** `artifacts_public_link_shape` guarantees exactly one creator while a link is live. */
 function publicLinkCreator(row: ArtifactRow): ArtifactPublicLink['creator'] {
     if (row.publicLinkCreatorAgentId) {
         return { type: 'agent', agent_id: row.publicLinkCreatorAgentId };

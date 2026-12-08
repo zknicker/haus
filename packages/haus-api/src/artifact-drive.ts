@@ -2,7 +2,6 @@ import * as z from 'zod';
 import { artifactFolderSchema, artifactPathSchema } from './artifact-path.ts';
 import { artifactCreatorSchema, artifactMetadataSchema } from './artifacts.ts';
 
-/** Drive browsing, bulk listing, and moves over shared-artifact paths (specs/artifact-drive.md). */
 const id = z.string().trim().min(1).max(128);
 export const artifactListPageMax = 200;
 export const artifactListOrderSchema = z.enum(['updated', 'path', 'name', 'size', 'kind']);

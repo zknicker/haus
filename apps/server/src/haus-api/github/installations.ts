@@ -6,7 +6,6 @@ import {
 import { requireServerMembership } from '../../servers/server-access.ts';
 import { githubProcedure } from './procedure.ts';
 
-/** The connection's bound installations; any Server member may read them. */
 export const installations = githubProcedure
     .input(githubInstallationsInputSchema)
     .output(githubInstallationsSchema)

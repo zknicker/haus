@@ -2,7 +2,6 @@ import { sql } from 'drizzle-orm';
 import type { StoredChatMessageAuthorRow } from '../chats/message-shape.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 
-/** One new message as a push renders it: its author, words, and place. */
 export interface PushMessage extends StoredChatMessageAuthorRow {
     authorAgentAvatarId: string | null;
     authorUserAvatarId: string | null;
@@ -11,17 +10,12 @@ export interface PushMessage extends StoredChatMessageAuthorRow {
     conversationChatId: string;
     conversationKind: 'captain' | 'channel' | 'dm';
     conversationName: string | null;
-    /** The DM's human members; empty outside a DM. */
     dmMemberUserIds: string[];
     messageId: string;
     taskId: string | null;
     taskShortId: string | null;
 }
 
-/**
- * Reads a new message for push, or null when it no longer exists or its
- * Chat — or the Channel above its Task — is archived or deleted.
- */
 export async function readPushMessage(
     db: Pick<HausDatabase, 'execute'>,
     input: { chatId: string; messageId: string; serverId: string }

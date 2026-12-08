@@ -112,15 +112,6 @@ export const taskStartInputSchema = z
     })
     .strict();
 
-/**
- * `POST /api/agent/tasks/start` (openapi `AgentTaskStartRequest`): a Captain starts crew in its
- * home Project with `brief` as the first message. `target` names the chat it answers in, and
- * `from` a message there that becomes the origin. `machine` and `model` default to the
- * Captain's crew Machine and crew model, then the Project's default Machine and the Captain's
- * own model. `issue` links and assigns that Issue to the Task without changing its state.
- * A start the freshness hold in `target` stops is saved; `sendDraft` starts that saved brief with
- * its saved flags and request id.
- */
 const agentTaskStartBriefSchema = z
     .object({
         brief: taskBriefSchema,
@@ -128,7 +119,6 @@ const agentTaskStartBriefSchema = z
         issue: z.string().trim().min(1).max(64).optional(),
         machine: z.string().trim().min(1).max(200).optional(),
         model: taskModelSchema.optional(),
-        /** A Server repo, `owner/name`, the Task checks out first; `ref` is its starting ref. */
         ref: z.string().trim().min(1).max(200).optional(),
         repo: z
             .string()

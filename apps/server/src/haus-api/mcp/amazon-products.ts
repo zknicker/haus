@@ -12,7 +12,6 @@ import { memberProcedure } from '../server/procedure.ts';
 
 const productInput = amazonProductIdentitySchema.extend({ serverId: z.string() });
 
-/** One chip's summary; `null` when no RankWrangler account is connected. */
 export const amazonProduct = memberProcedure
     .input(productInput)
     .output(amazonProductResultSchema.nullable())

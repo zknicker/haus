@@ -1,11 +1,6 @@
 import type { Reminder } from '@haus/api';
 import { dayKey, daysBetween, formatViewerCadence, isKnownTimeZone } from './reminder-cadence.ts';
 
-/**
- * A Reminder is one of two things — it runs once, or it repeats — and every
- * surface states which before anything else. Presentation only: the Server's
- * `fireAt` stays authoritative, including an off-slot first fire.
- */
 export type ReminderKind = 'once' | 'recurring';
 
 type ScheduleFields = Pick<Reminder, 'fireAt' | 'repeat' | 'timezone'>;
@@ -13,7 +8,6 @@ type ScheduleFields = Pick<Reminder, 'fireAt' | 'repeat' | 'timezone'>;
 export interface ScheduleContext {
     locale?: string;
     now?: number;
-    /** The viewer's saved zone (`useViewerTimeZone`), never assumed here. */
     viewerZone: string;
 }
 
@@ -25,13 +19,6 @@ export function reminderKindLabel(kind: ReminderKind): string {
     return kind === 'once' ? 'One-time reminder' : 'Recurring reminder';
 }
 
-/**
- * The row's one line, in the viewer's own time:
- * "Once · Tomorrow at 9:00 AM" or "Every Monday at 3:57 PM · Next run Mon, Oct 12".
- * A recurring row names the next run's clock only when the cadence does not
- * already say it — an interval has no clock, and an off-slot first fire has a
- * different one.
- */
 export function formatReminderRowSummary(
     reminder: ScheduleFields,
     context: ScheduleContext
@@ -49,15 +36,11 @@ export function formatReminderRowSummary(
 }
 
 export interface ReminderScheduleDetail {
-    /** When it runs next, in the viewer's time. */
     nextRun: string;
-    /** "Doesn't repeat", or the cadence in the viewer's time. */
     repeats: string;
-    /** The schedule's own zone, and the next run's clock there when it differs. */
     timezone: string;
 }
 
-/** The detail sheet's Schedule rows. This is where the schedule's own zone lives. */
 export function formatReminderScheduleDetail(
     reminder: ScheduleFields,
     context: ScheduleContext
@@ -99,11 +82,6 @@ function timezoneLine(fire: Date, zone: string, viewerZone: string, locale?: str
     return `${label} · ${there} there`;
 }
 
-/**
- * "today", "tomorrow", "yesterday" (a wake still waiting on an offline Agent),
- * otherwise the date — with its year only when it is not this year, unless the
- * caller wants the full date.
- */
 function dayPhrase(
     fire: Date,
     now: number,

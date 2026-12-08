@@ -42,7 +42,6 @@ export async function ensureInlineReplyParticipants(
     if (!chat || (chat.kind !== 'channel' && chat.kind !== 'dm' && chat.kind !== 'captain')) {
         return null;
     }
-    // Chain follows decide delivery only in channels; a Captain chat always reaches its Captain.
     if (chat.kind !== 'channel') {
         return rootMessageId;
     }
@@ -118,7 +117,6 @@ export async function ensureInlineReplyParticipants(
     return rootMessageId;
 }
 
-/** The claim path calls this inside its transaction after the lock succeeds. */
 export async function followInlineReplyForMessage(
     db: HausDatabase,
     input: { agentId: string; chatId: string; messageId: string; serverId: string }
@@ -151,8 +149,6 @@ export async function followInlineReplyForMessage(
         return false;
     }
     await ensureInlineReplyParticipants(db, {
-        // Claiming a later message adds only the claimant. Root inference must
-        // preserve any explicit false rows from earlier messages in the chain.
         authorAgentId: null,
         chatId: input.chatId,
         content: '',
@@ -195,8 +191,6 @@ export function mentionedAgentIds(
             return id ? [id] : [];
         })
     );
-    // A Haus link's label is display text, such as a Task title,
-    // never a plain-handle mention; an agent link already counted by its id.
     const plain = references.reduceRight(
         (text, reference) => `${text.slice(0, reference.start)} ${text.slice(reference.end)}`,
         content

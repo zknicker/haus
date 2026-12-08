@@ -1,20 +1,3 @@
-// Thought housekeeping eval (ADR 0036). Sends every labeled case in
-// apps/server/src/server-agents/evals/thought-housekeeping-cases.json through the
-// production Gemini thought summarizer and reports SKIP precision and recall, the
-// phrase shown for each case, wording checks on every shown phrase (filler "now",
-// length, per-case banned and required words, the share opening with "I"), and
-// the local fallback filter on the same set.
-//
-// This is a dev tool, not CI: each case is a real Gemini call.
-// Cases may carry a `request`, the human message the run is answering, and may be
-// an `action` (a scrubbed command, file, or tool description) instead of a title or excerpt.
-// An action may carry a `result`, the scrubbed excerpt of what it returned.
-// Cases with `previous` lines are judged by workstream too: `show` should answer
-// NEW, `still` STILL, `skip` SKIP.
-// Sequences replay one run's frames through the Server's workstream cadence
-// (thought-eval-sequences.ts); `--no-previous` sends them without the shown
-// lines, the baseline.
-// Usage: agent-varlock -- ./node_modules/.bin/varlock run -- bun scripts/thought-housekeeping-eval.ts [--only <ids or prefixes>] [--runs <n>] [--no-request] [--no-previous] [--sequences]
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -39,15 +22,11 @@ import {
 } from './thought-eval-sequences.ts';
 
 interface EvalCase {
-    /** `still` (only with `previous`) expects a STILL answer, and counts as shown for SKIP scores. */
     expected: 'show' | 'skip' | 'still';
     id: string;
     kind: EvalFrameKind;
-    /** Lines the run already showed, sent as the Server sends them after a first line. */
     previous?: string[];
-    /** The human message the run is answering, sent as `<request>` context. */
     request?: string;
-    /** For an action: the scrubbed excerpt of what it returned. */
     result?: string;
     rules?: ThoughtEvalRules;
     text: string;
@@ -59,7 +38,6 @@ interface Outcome {
     id: string;
     problems: string[];
     run: number;
-    /** The model's workstream label, for cases with `previous` lines. */
     stream: 'new' | 'skip' | 'still' | null;
 }
 
@@ -76,14 +54,10 @@ const corpus = JSON.parse(await readFile(corpusPath, 'utf8')) as {
 const flag = (name: string) =>
     process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined;
 const only = flag('--only');
-// Sends request cases without their request, to measure what the context adds.
 const withoutRequest = process.argv.includes('--no-request');
-// Sends sequence steps without the previous lines, to measure what they add.
 const withoutPrevious = process.argv.includes('--no-previous');
 const runs = Number(flag('--runs') ?? 1);
-// Runs only the sequences, for quick prompt iteration on repeats.
 const sequencesOnly = process.argv.includes('--sequences');
-// `--only` takes comma-separated ids or id prefixes ("finding-,still-").
 const picked = (id: string) => !only || only.split(',').some((prefix) => id.startsWith(prefix));
 const cases = corpus.cases.filter((item) => !sequencesOnly && picked(item.id));
 const sequences = corpus.sequences.filter((item) => picked(item.id));
@@ -191,7 +165,6 @@ function report(results: Outcome[]) {
     printScores(results.map((outcome) => [outcome.fallbackSkip, outcome.expected]));
 }
 
-/** What a case with shown lines should answer: show → NEW, still → STILL, skip → SKIP. */
 function expectedStream(outcome: Outcome): Outcome['stream'] {
     return outcome.expected === 'show' ? 'new' : outcome.expected;
 }

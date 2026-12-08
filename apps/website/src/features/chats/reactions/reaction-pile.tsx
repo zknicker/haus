@@ -9,11 +9,6 @@ import { buildReactionPile, pileWidths } from './reaction-pile-model.ts';
 import { ReactionSticker } from './reaction-sticker.tsx';
 import { useReactionStamps } from './use-reaction-stamps.ts';
 
-/**
- * A message's reactions as a pile of stickers on their own row under the
- * message body, left-aligned with the text. Every chatter's reactions render
- * here, human or Agent. The pile fans out on hover or focus.
- */
 export function ReactionPile({ row }: { row: TranscriptMessageRow }) {
     const context = useTranscriptRenderContextOptional();
     const toggle = context?.onToggleReaction;
@@ -31,7 +26,6 @@ export function ReactionPile({ row }: { row: TranscriptMessageRow }) {
     const stamps = useReactionStamps(messageId, pile, pileRef);
 
     React.useEffect(() => {
-        // The Server's copy has landed; the pending own add has done its job.
         for (const emoji of pending) {
             const confirmed = reactions.some(
                 (reaction) =>
@@ -93,12 +87,6 @@ export function ReactionPile({ row }: { row: TranscriptMessageRow }) {
 
 const emptyReactions: NonNullable<TranscriptMessageRow['message']['reactions']> = [];
 
-/**
- * A round-brush die-cut outline: blur the glyph's alpha, threshold it back to
- * a hard edge, fill it with the theme's die-cut color (`--reaction-diecut`),
- * then lay a soft, close shadow under it. Dilation would square off pointed
- * tips and stacked drop-shadows would stair-step.
- */
 function DiecutFilter({ id }: { id: string }) {
     return (
         <svg aria-hidden="true" className="reaction-pile__defs" height="0" width="0">

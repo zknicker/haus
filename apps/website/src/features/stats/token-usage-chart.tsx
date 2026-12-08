@@ -4,9 +4,6 @@ import { formatUsageDay, type TokenUsageView } from './token-usage-view.ts';
 import { formatTokens } from './usage-format.ts';
 
 export function TokenUsageChart({ view }: { view: TokenUsageView }) {
-    // An empty range still has real dates and a real scale, so draw the chart
-    // rather than a placeholder panel: the frame is the answer, and the caption
-    // says why it is flat.
     if (view.totals.totalTokens === 0) {
         return (
             <Widget>
@@ -18,9 +15,6 @@ export function TokenUsageChart({ view }: { view: TokenUsageView }) {
                         data={view.chartData.map((point) => ({ ...point, empty: 0 }))}
                         height={220}
                     >
-                        {/* The placeholder domain tops out at 1, a value that means
-                            nothing here; syncing to the axis ticks keeps the baseline
-                            and drops the gridline floating above it. */}
                         <BarChart.Grid syncWithTicks vertical={false} />
                         <BarChart.XAxis
                             dataKey="date"
@@ -33,8 +27,6 @@ export function TokenUsageChart({ view }: { view: TokenUsageView }) {
                             ticks={[0]}
                             width={48}
                         />
-                        {/* Recharts derives the numeric scale from the series, so
-                            a zero-height bar is what keeps the baseline drawn. */}
                         <BarChart.Bar dataKey="empty" fill="transparent" />
                     </BarChart>
                     <p className="text-muted text-sm">
@@ -98,10 +90,6 @@ export function TokenUsageChart({ view }: { view: TokenUsageView }) {
     );
 }
 
-/**
- * Rows read top-down like the stack: the last-drawn (top) segment first, so
- * Other leads when present.
- */
 export function TokenUsageTooltip({
     date,
     series,

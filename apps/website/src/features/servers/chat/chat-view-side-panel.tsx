@@ -5,11 +5,6 @@ import { ChatArtifactPanel } from '../../chats/chat-artifact-panel.tsx';
 import { ShellSidePane } from '../../shell/shell-side-pane.tsx';
 import { ChatFilesPanel } from './chat-files.tsx';
 
-/**
- * The website chat's own side panel: the Artifact Panel and Attachments share
- * it, portaled into the shell's side-pane column. Desktop has no chat side
- * panel; those surfaces open as workspace tabs in its one side pane.
- */
 export function ChatViewSidePanel({
     artifactState,
     chat,

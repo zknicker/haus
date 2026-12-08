@@ -4,26 +4,16 @@ import { boolean, check, foreignKey, integer, pgTable, text, timestamp } from 'd
 import { agentsTable } from './agents.ts';
 import { serversTable } from './servers.ts';
 
-/**
- * Durable per-Agent delivery state: the human Stop flag, the single in-flight
- * run, and the wake pause (`paused_at`) that holds automatic wakes after
- * repeated failures. Serialization is per Agent — one row, one active run — so
- * different Agents on one Computer run concurrently without a Computer-wide
- * queue. `acceptedAt` records the Computer's local-acceptance ack; a null
- * `acceptedAt` on an active run is what the retry sweep resends.
- */
 export const agentDeliveryTable = pgTable(
     'agent_delivery',
     {
         acceptedAt: timestamp('accepted_at', { withTimezone: true }),
-        /** The active run's Chat; a chatless run has none. */
         activeRunChatId: text('active_run_chat_id'),
         activeRunComputerId: text('active_run_computer_id'),
         activeRunId: text('active_run_id'),
         activeRunModelId: text('active_run_model_id'),
         activeRunReasoningEffort: text('active_run_reasoning_effort').$type<AgentReasoningEffort>(),
         activeRunRuntimeId: text('active_run_runtime_id'),
-        /** When `agent_chain_turns` last advanced; a long quiet gap restarts the chain. */
         agentChainAdvancedAt: timestamp('agent_chain_advanced_at', { withTimezone: true }),
         agentChainTurns: integer('agent_chain_turns').notNull().default(0),
         agentId: text('agent_id').primaryKey(),

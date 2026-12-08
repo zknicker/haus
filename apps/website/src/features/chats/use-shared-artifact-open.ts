@@ -5,11 +5,6 @@ import { opensPlaceAttribute } from '../../hooks/desktop-tabs/tab-open-gesture.t
 import { artifactPath } from '../artifacts/artifact-format.ts';
 import type { SharedArtifactLinkTarget } from './shared-artifact-link.ts';
 
-/**
- * Anchor props that open a library artifact's page in the App: a router push,
- * which desktop places by the open gesture (ADR 0039). On the web a modified
- * click keeps the browser's own new-tab behavior; the href is a real App path.
- */
 export function useSharedArtifactOpen(slug: string, target: SharedArtifactLinkTarget) {
     const navigate = useNavigate();
     const desktop = useOptionalDesktopTabs() !== null;

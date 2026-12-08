@@ -15,12 +15,6 @@ import { findAgentClaims, resolveAgentClaimTarget } from './claim-lookup.ts';
 import { claimRow, stripAt } from './claim-row.ts';
 import { messageSelection } from './message-view.ts';
 
-/**
- * `haus claim assign` / `unassign`: an Agent hands a claim to any member of its
- * Chat, or to nobody. Status never moves; `claim` stays the "I'm starting"
- * verb. The shared assignment path delivers to an assigned Agent exactly as an
- * App assignment does.
- */
 export async function assignAgentClaim(
     db: HausDatabase,
     runner: ResolvedRunner,

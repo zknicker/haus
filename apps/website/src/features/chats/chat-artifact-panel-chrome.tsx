@@ -17,17 +17,11 @@ import {
     type WorkspaceResourceTarget,
 } from './haus-resource-link.ts';
 
-// One chrome row: tabs, the active target's options, add, hide. The pane
-// intentionally has no second path/toolbar row — target navigation lives in
-// the content browsers themselves. In the tabs layout this row renders
-// inside the shell toolbar, aligned over the pane; in the sidebar layout the
-// pane hosts it directly.
 export function ArtifactPanelChrome({
     activeKey,
     activeTarget,
     agentId,
     className,
-    // Hidden when a toolbar-hosted toggle button plays the hide role instead.
     closeButtonHidden = false,
     onClose,
     onCloseTarget,
@@ -102,8 +96,6 @@ export function ArtifactOptionsMenu({ target }: { target: WorkspaceResourceTarge
                         <Icon icon={Link01Icon} size={16} />
                         <Label>Copy link</Label>
                     </Dropdown.Item>
-                    {/* Explicit: this menu also opens from a Toolbar (the desktop
-                        workspace page), whose context would otherwise turn it vertical. */}
                     <Separator orientation="horizontal" />
                     <Dropdown.Item id="copy-path" textValue="Copy path">
                         <Icon icon={File01Icon} size={16} />
@@ -120,9 +112,7 @@ async function copyArtifactText(value: string) {
         try {
             await navigator.clipboard.writeText(value);
             return;
-        } catch {
-            // Fall through to the textarea copy path for stricter webviews.
-        }
+        } catch {}
     }
 
     const textarea = document.createElement('textarea');

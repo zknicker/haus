@@ -31,7 +31,6 @@ const conversationLayouts = {
 } as const;
 const emptyPendingMessages: readonly PendingChatMessage[] = [];
 
-/** Rows and render context retain identity across unchanged refetches to avoid rerendering every turn. */
 export function useChatTranscript({
     agentMessages = 'bubble',
     agentNames,
@@ -52,8 +51,6 @@ export function useChatTranscript({
     const queryClient = useQueryClient();
     const { slug = '' } = useParams();
     const messageList = messages ?? emptyChatMessageLayouts;
-    // Availability flips on every Agent turn; rows read it per presence dot (`useAgentPresence`),
-    // so the rows' agent list changes only with the fields they render.
     const agentList = useAgentAppearances(serverId);
     const download = useAttachmentDownload();
     const humans = useHumanDirectory(serverId);
@@ -67,9 +64,6 @@ export function useChatTranscript({
         [reaction.mutate, serverId, viewerUserId]
     );
     const onToggleReaction = viewerUserId ? toggleReaction : undefined;
-    // The skeleton changes only when ids, layout facts, or attached work do;
-    // each row reads its own entity (`useEntityTranscriptEntry`).
-    // A picked option already shows on its Decision, so its reply message stays out of the transcript.
     const transcriptEntries = React.useMemo(
         () => messageList.filter((message) => !isOptionAnswer(message)),
         [messageList]
@@ -91,11 +85,7 @@ export function useChatTranscript({
         () => new Map(agentList.map((agent) => [agent.id, agent])),
         [agentList]
     );
-    // Reference chips read only a chat's mark; the list itself changes on every message.
     const chatsById = useChatAppearances(serverId);
-    // Read through a ref: these lookups answer a click or a row's own render,
-    // both of which already happen after the newest snapshot landed. Depending
-    // on them directly would rebuild the render context on every refetch.
     const lookupRef = useLatestRef({
         messagesById: React.useMemo(
             () => new Map(messageList.map((message) => [message.id, message])),
@@ -114,14 +104,11 @@ export function useChatTranscript({
     });
     const openAgentProfile = useOpenCaptain();
     const renderMessageMedia = useRenderMessageMedia({ download, lookupRef, serverId });
-    // A Decision's media renders inside its card, not below the Message.
     const renderMessageAttachments = React.useCallback(
         (message: TranscriptMessage) =>
             message.body?.kind === 'decision' ? null : renderMessageMedia(message),
         [renderMessageMedia]
     );
-    // A click reads the clicked message's entity from the cache: the row
-    // rendered from it, so it is there.
     const readEntity = React.useCallback(
         (messageId: string) => {
             const layout = lookupRef.current.messagesById.get(messageId);

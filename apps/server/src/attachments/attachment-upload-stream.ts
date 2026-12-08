@@ -29,7 +29,6 @@ export async function digestAttachmentStream(
             throw new AttachmentUploadError('Attachment exceeds the 50 MiB limit.', 'size_limit');
         }
         hash.update(chunk);
-        // Keep just enough leading bytes to sniff the media type at finalize.
         if (headBytes < attachmentMediaTypeSniffBytes) {
             headChunks.push(chunk.subarray(0, attachmentMediaTypeSniffBytes - headBytes));
             headBytes += headChunks.at(-1)?.byteLength ?? 0;

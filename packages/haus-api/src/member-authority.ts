@@ -142,7 +142,6 @@ function resolveRoleChange(
             return refuse('no-op');
         }
 
-        // Stepping down is always available; nobody grants themselves more.
         if (roleRank[nextRole] > roleRank[request.targetRole]) {
             return refuse('self-promotion');
         }
@@ -163,10 +162,6 @@ function resolveRoleChange(
     return request.targetIsLastOwner ? refuse('last-owner') : allowed;
 }
 
-/**
- * Owner authority is Owner-only in both directions. Otherwise an Admin reaches
- * strictly below their own rank, and an Owner reaches anyone.
- */
 function resolveTargetAuthority(
     request: ServerMemberAuthorityRequest,
     targetRole: ServerRole,

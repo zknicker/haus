@@ -13,11 +13,6 @@ export type McpOAuthStartResult =
     | { authorizationUrl: string; status: 'ready' }
     | { authorizationServerOrigin: string; status: 'trust-required' };
 
-/**
- * Starts a browser sign-in. Nothing the connection works with changes here:
- * its tokens stay until the callback replaces them, so an abandoned sign-in
- * leaves a working connection working.
- */
 export async function startMcpAuthorization(
     runtime: McpRuntime,
     input: {
@@ -51,7 +46,6 @@ export async function startMcpAuthorization(
         const configured = configuredOAuthClient(connection.preset);
         const result = await auth(provider, {
             fetchFn: provider.fetch,
-            // Stored tokens would otherwise be refreshed, returning no authorization URL.
             forceReauthorization: true,
             ...(configured?.scopeOverridesResource ? { scope: configured.scope } : {}),
             serverUrl: connection.url,
@@ -61,7 +55,6 @@ export async function startMcpAuthorization(
         }
         return { authorizationUrl, status: 'ready' };
     } catch (cause) {
-        // Undo this attempt, keeping any tokens the live client refreshed meanwhile.
         const current = await runtime.readSecret(input.connectionId);
         const restored = { ...existing, tokens: current.tokens };
         if (cause instanceof AuthorizationOriginError) {
@@ -76,7 +69,6 @@ export async function startMcpAuthorization(
     }
 }
 
-/** Exchanges the callback code; a failed exchange keeps the tokens the connection had. */
 export async function completeMcpAuthorization(
     runtime: McpRuntime,
     input: { code: string; connectionId: string; redirectUrl: string; state: string; iss?: string }

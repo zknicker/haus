@@ -13,7 +13,6 @@ interface WorkspaceBrowserRailProps {
     onSelectFile: (path: string) => void;
     onWidthChange: (width: number) => void;
     onWidthCommit: (width: number) => void;
-    /** The rail tops the page beside a column bar; see `WorkspacePageRailSearch`. */
     searchOnBandLine?: boolean;
     selectedPath: null | string;
     tree: WorkspaceTreeState;
@@ -63,8 +62,6 @@ export function WorkspaceBrowserRail({
                     query={query}
                 />
             )}
-            {/* `px-1` plus FileTree's own one-step padding puts row edges on the
-                search field's two-step inset, so the rail reads as one column. */}
             <div className="flex min-h-0 flex-1 overflow-hidden px-1 pb-2">
                 {status === 'loading' ? (
                     <div aria-busy="true">

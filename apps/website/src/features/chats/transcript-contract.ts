@@ -32,7 +32,6 @@ export interface TranscriptActiveReply {
 
 interface TranscriptActorProfileBase {
     avatarUrl: string | null;
-    /** An Agent's resolved preset; null for a human and for a Task agent shown under its model. */
     color: string | null;
     id: string;
     isSelf: boolean;
@@ -41,7 +40,6 @@ interface TranscriptActorProfileBase {
 
 export type TranscriptActorProfile =
     | (TranscriptActorProfileBase & {
-          /** A live Agent: its avatar reads current availability from the Server's Agent list. */
           availability: { kind: 'live'; serverId: string };
           deleted: false;
           kind: 'agent';
@@ -76,12 +74,7 @@ export interface TranscriptMessageReaction {
 
 export interface TranscriptMessage {
     actor?: TranscriptActor | null;
-    /** The typed body the Server projected onto this Message, such as a Decision. */
     body?: MessageBody;
-    /**
-     * The automation fire this message answers. A fire writes no transcript
-     * row of its own, so this is what the cause line renders from.
-     */
     cause?: MessageCause | null;
     claim?:
         | (MessageClaim & {
@@ -92,30 +85,18 @@ export interface TranscriptMessage {
           })
         | null;
     content: string;
-    /** The Drive files this Message cites, each bound to a revision at send. */
     driveCitations?: readonly DriveCitation[];
     hausAgentId?: string | null;
     id: string;
-    /**
-     * The image generations this Message links, in link order. Each renders
-     * as a card where its link was written.
-     */
     imageGenerations?: readonly ImageGeneration[];
     metadata?: TranscriptMessageMetadata;
     reactions?: TranscriptMessageReaction[];
-    /** The bounded direct parent/root context for an inline reply. */
     reply?: ChatMessage['reply'];
     sender: string;
     senderType: 'agent' | 'system' | 'user';
-    /**
-     * The client send nonce this message carries. It is known before the send
-     * resolves, so the pending row and the durable message it becomes share
-     * one transcript identity.
-     */
     sendNonce?: string | null;
     sourceSessionId?: string | null;
     sourceSessionKey: string;
-    /** The Tasks this Message references, in content order (ADR 0051); each renders as a chip. */
     taskLinks?: readonly TaskLink[];
     timestamp: string;
 }
@@ -124,10 +105,6 @@ export interface TranscriptMessageRow {
     actor: TranscriptActor;
     connectsToNext: boolean;
     connectsToPrevious: boolean;
-    /**
-     * Set on a skeleton row only (specs/realtime-events.md): the `chat.message`
-     * entity it renders, and whether that entity carries attached work.
-     */
     entity?: { attachedWork: boolean; chatId: string; serverId: string };
     id: string;
     isFirstInGroup: boolean;

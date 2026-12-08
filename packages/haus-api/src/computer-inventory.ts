@@ -143,11 +143,6 @@ export const computerInventorySchema = z
 
 export type ComputerInventory = z.infer<typeof computerInventorySchema>;
 
-/**
- * A Computer that predates the Pi retirement may still report a Pi sign-in issue; drop it so the
- * rest of its inventory is accepted. Remove once every attached Computer runs a release without
- * Pi (Computer upgrades past the runtime-driver release).
- */
 function dropRetiredPiIssues(value: unknown): unknown {
     return Array.isArray(value)
         ? value.filter((issue) => !(isRecord(issue) && issue.runtimeId === 'pi'))

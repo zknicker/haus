@@ -224,7 +224,6 @@ function renderPerson(
     return `[@${person.handle}](${formatUserReferenceTarget(person.id)})${timezoneSuffix(person.timezone)}${descriptionSuffix(person.description)}`;
 }
 
-/** A human's zone: what an Agent resolves their daily@/weekly: reminders in. */
 function timezoneSuffix(timezone: string | null | undefined): string {
     return ` [timezone: ${timezone ?? 'unknown'}]`;
 }

@@ -2,10 +2,6 @@ import { SQL } from 'bun';
 import { migrateHausDatabase } from './migrations.ts';
 import { assertHausDatabaseRole, grantHausRuntimePrivileges } from './roles.ts';
 
-/**
- * Creates a fresh Haus Server database from checked-in Drizzle
- * migrations. Schema changes never live in this bootstrap wrapper.
- */
 export async function bootstrapHausDatabase(
     databaseUrl: string,
     runtimeRole: string,

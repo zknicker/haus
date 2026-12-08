@@ -6,11 +6,6 @@ import {
     artifactFileKind,
 } from '../../artifacts/icons/artifact-file-kind.ts';
 
-/**
- * One attachment as every chat surface draws it: a durable Server attachment
- * or a staged file riding a pending send. Both resolve to the same tile, so a
- * send never changes shape when the Server confirms it.
- */
 export interface MessageAttachmentItem {
     filename: string;
     id: string;
@@ -39,7 +34,6 @@ export function localAttachmentItems(
     }));
 }
 
-/** "PDF · 2.4 MB": the format a reader scans for, then the size. */
 export function describeAttachment(
     attachment: Pick<MessageAttachmentItem, 'filename' | 'mediaType' | 'sizeBytes'>
 ) {
@@ -61,7 +55,6 @@ function attachmentFacts(attachment: AttachmentMetadata) {
     return {
         filename: attachment.filename,
         id: attachment.id,
-        // A legacy row stored as octet-stream still previews when its name says image.
         kind: artifactFileKind({
             content_type: attachment.mediaType,
             filename: attachment.filename,
@@ -72,5 +65,4 @@ function attachmentFacts(attachment: AttachmentMetadata) {
 }
 
 const extensionPattern = /\.([a-z0-9]{1,5})$/iu;
-// `png`, `pdf`, `mp4` read as a format; `octet-stream` or `vnd.…` do not.
 const readableSubtypePattern = /^[a-z0-9]{2,5}$/u;

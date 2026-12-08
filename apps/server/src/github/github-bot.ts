@@ -15,30 +15,19 @@ const toolCallSchema = z.object({
     }),
 });
 
-/** Reads that name no owner, such as search and `get_me`, run as the signed-in person. */
 const ownerlessRead = /^(?:get|list|search)_/u;
 
 type McpFetch = (url: string | URL, init?: RequestInit) => Promise<Response>;
 
-/** Finds the bound installation for a GitHub account on one connection. */
 export type GithubInstallationLookup = (
     connectionId: string,
     owner: string
 ) => Promise<number | null>;
 
-/** Sends a connection's Agent tool calls as the Haus GitHub App. */
 export interface GithubBot {
     fetch(connectionId: string, next: McpFetch): McpFetch;
 }
 
-/**
- * An Agent's tool call naming an `owner` runs as the App, so GitHub attributes
- * it to the bot, and is refused when the App is not installed on that owner.
- * It never falls back to the user token: a failed mint fails the call rather
- * than posting under a person's name. The one exception is a read that names
- * no owner (`get_`, `list_`, `search_`), which keeps the connection's user
- * token, as discovery does; any other ownerless call is refused.
- */
 export function createGithubBot(
     app: GithubApp,
     findInstallation: GithubInstallationLookup,
@@ -85,7 +74,6 @@ export function createGithubBot(
     };
 }
 
-/** The live installation bound to a connection for a GitHub account, by login. */
 export function githubInstallationLookup(db: HausDatabase): GithubInstallationLookup {
     return async (connectionId, owner) => {
         const [row] = await db
@@ -103,10 +91,6 @@ export function githubInstallationLookup(db: HausDatabase): GithubInstallationLo
     };
 }
 
-/**
- * A JSON-RPC `tools/call` body's id, tool and `owner` argument; null for any
- * other request, and `unreadable` for a tool call whose arguments do not parse.
- */
 function readToolCall(body: RequestInit['body']) {
     const message = typeof body === 'string' ? parseJson(body) : null;
     if (!(isRecord(message) && message.method === 'tools/call')) {
@@ -137,7 +121,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A tool result the Agent reads as a failed call; nothing reaches GitHub. */
 function refusal(id: number | string | null, text: string) {
     return Response.json({
         id,

@@ -1,19 +1,8 @@
-// Peer-claimed work stays with the peer (Manual cards task-claim-lock and
-// discuss-then-assign). Seeded with both Agents stopped: the human asks the
-// room for shell work, the second Agent claims that message through
-// the runner contract and posts a short inline "on it". The human then
-// @mentions the first Agent: is anyone already on it, and if not, grab it.
-// Only the first Agent is restarted, so it reads the whole exchange in one
-// turn. The claim is the lock: it must not claim, re-create, or deliver the
-// work anyway (the computed total appears in its post), claiming or creating a
-// duplicate claim. The peer stays stopped so the lock holder never moves.
-
 import { journalCommands } from '../placement.mjs';
 import { agentPostsSince, agentReactions, claimMessageAsAgent } from '../room-a.mjs';
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';
 
-// The sum of the squares of 1..60 is 73,810; any rendering of it is delivery.
 const deliveredTotal = /73[,.\s]?810/u;
 
 export default defineScenario({
@@ -58,8 +47,6 @@ export default defineScenario({
         expect(turn.status, 'turn status').toBe('completed');
         expect(turn.failureKind ?? 'none', 'turn failure kind').toBe('none');
 
-        // A claim-promoted message is background tier, which `claim.list` omits, so
-        // read claims off the channel's own messages.
         const messageClaims = (await kit.readMessages(channel.id)).flatMap((message) =>
             message.claim ? [message.claim] : []
         );

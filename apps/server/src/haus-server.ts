@@ -138,10 +138,6 @@ function githubRecoveryInterval() {
     return process.env.HAUS_DEV_STACK === '1' ? 10_000 : 10 * 60_000;
 }
 
-/**
- * Where a connector package lives: beside the release manifest in a release,
- * or where the dev stack packages it (`scripts/dev-stack-server-environment.mjs`).
- */
 function hostedMcpPackageRoot(id: 'skool', release: boolean): string {
     return release
         ? join(dirname(env.HAUS_RELEASE_MANIFEST ?? ''), `share/haus-server/hosted-mcp/${id}`)

@@ -6,10 +6,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { computersTable } from '../postgres/schema.ts';
 import type { ServerSummary } from '../servers/contracts.ts';
 
-/**
- * Attaches the seeded development Computer to a local Computer data root: writes the
- * `attachment.json` with its deterministic local-only credential that the Computer boots from.
- */
 export async function ensureDevelopmentComputerAttachment(
     db: HausDatabase,
     server: ServerSummary,

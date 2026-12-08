@@ -9,11 +9,6 @@ import { DmContextMenuItems } from '../servers/chat/chat-context-menu-items.tsx'
 import { useDmActions } from '../servers/chat/use-dm-actions.ts';
 import { RowTabItems, runRowTabItem, useRowTabOpeners } from './open-in-new-tab-item.tsx';
 
-/**
- * A DM row's right-click menu: open it, then every DM action the chat's own
- * menu has (Attachments only on desktop, which opens them as a page). Profile
- * opens the Captain profile modal over the current page.
- */
 export function DmNavigationContextMenu({
     agentId,
     chatId,

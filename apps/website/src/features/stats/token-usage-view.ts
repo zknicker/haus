@@ -35,7 +35,6 @@ export interface ConfigurationUsage extends TokenTotals, TokenUsageAgentIdentity
     runtimeLabel: string;
 }
 
-/** One stacked chart series: a single Agent, or every Agent past the color slots. */
 export type ChartSeries = TokenTotals & {
     color: string;
     id: string;
@@ -53,11 +52,6 @@ export interface TokenUsageView {
 
 export interface TokenUsageScope {
     agentIds?: string[];
-    /**
-     * Agents known to the Server regardless of whether they billed tokens. Usage
-     * rows alone cannot describe a roster, so a quiet Agent would otherwise
-     * vanish from the per-Agent filters instead of reading as zero.
-     */
     knownAgents?: TokenUsageAgentIdentity[];
     runtimeId?: string;
 }
@@ -86,9 +80,6 @@ export function buildTokenUsageView(
     );
     const selectedAgent = agents.find((agent) => agent.agentId === selectedAgentId) ?? null;
     const effectiveAgentId = selectedAgent?.agentId ?? null;
-    // Volume picks which Agents are named; the roster picks their colors (see
-    // agentSeriesColorMap). Naming ignores the selection, so narrowing to one
-    // Agent keeps the color it had in the full view.
     const roster = colorRoster(usage.breakdown, scope.knownAgents ?? []);
     const namedColors = agentSeriesColorMap(
         roster,
@@ -212,11 +203,6 @@ function buildConfigurations(breakdown: TokenUsageOverview['breakdown']): Config
     return [...configurations.values()].sort((a, b) => b.totalTokens - a.totalTokens);
 }
 
-/**
- * The stable color key: the Server's Agent list (oldest first), then Agents seen
- * only in usage rows, by id. It reads the whole overview, not the range or
- * scope, so neither can reorder it.
- */
 function colorRoster(
     breakdown: TokenUsageOverview['breakdown'],
     knownAgents: TokenUsageAgentIdentity[]
@@ -228,7 +214,6 @@ function colorRoster(
     return [...known, ...unlisted];
 }
 
-/** The inclusive UTC day range a usage window covers, oldest first. */
 export function usageDatesThroughToday(days: number, now: Date) {
     const end = new Date(now);
     end.setUTCHours(0, 0, 0, 0);
@@ -239,7 +224,6 @@ export function usageDatesThroughToday(days: number, now: Date) {
     });
 }
 
-/** One axis label for a UTC usage day. */
 export function formatUsageDay(date: string) {
     return new Intl.DateTimeFormat(undefined, {
         day: 'numeric',

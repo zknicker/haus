@@ -7,13 +7,11 @@ interface ConnectionBranding {
     url: string;
 }
 
-/** Branding belongs to the service, independently of its signed-in account. */
 export function readMcpConnectionIcon(connection: Pick<ConnectionBranding, 'icon' | 'preset'>) {
     const bundled = connection.preset ? mcpPresetIcons[connection.preset] : null;
     if (bundled) {
         return bundled;
     }
-    // One invalid stored image must not fail the entire connection list.
     const parsed = mcpIconSchema.safeParse(connection.icon);
     return parsed.success ? parsed.data : null;
 }

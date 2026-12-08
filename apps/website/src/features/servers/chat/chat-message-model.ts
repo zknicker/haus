@@ -7,7 +7,6 @@ import { messageImageGenerations } from '../../image-generation/message-image-ge
 
 export type ProjectedChatMessageRow = TranscriptMessageRow;
 
-/** The directories a message's claim fields are resolved against. */
 export interface ChatMessageDirectories {
     handleByAgentId: ReadonlyMap<string, string>;
 }
@@ -77,7 +76,6 @@ function messageClaim(
         assignee: claimAssignee(claim, handleByAgentId),
         claimed_at: claim.claimedAt,
         created_at: claim.createdAt,
-        // Tier and liveness are what the transcript's marks read: whether this
         live: claim.live,
         number: claim.number,
         origin: claim.origin,
@@ -101,12 +99,6 @@ function claimAssignee(
     };
 }
 
-/**
- * A transcript list's skeleton row: the layout facts the row model groups by,
- * with nothing mutable and no prose. The row renders the entity it names
- * (`useEntityTranscriptEntry`), projected by `projectChatMessage`; both share
- * the actor, run, session, and send identity, so grouping and keys agree.
- */
 export function projectChatMessageLayout(
     layout: ChatMessageLayout,
     attachedWork: boolean

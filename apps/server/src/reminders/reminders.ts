@@ -43,7 +43,6 @@ export {
 export { snoozeReminder, updateReminder } from './reschedule.ts';
 export { tickReminders } from './scheduler.ts';
 
-/** Reminder row for the owning Agent, with whether its anchor Chat is still reachable. */
 export interface AuthorReminder extends Reminder {
     anchorAccessible: boolean;
 }
@@ -55,7 +54,6 @@ export async function scheduleReminder(
     clock: ReminderClock
 ): Promise<{ idempotent: boolean; reminder: Reminder }> {
     const now = clock.now();
-    // Replay old commands before applying the current write contract.
     const title = input.title.trim();
     const description = input.description == null ? null : input.description.trim();
     const repeat = input.repeat ? parseReminderRepeat(input.repeat) : null;
@@ -64,8 +62,6 @@ export async function scheduleReminder(
         anchorMessageId: input.anchorMessageId,
         description,
         failAfter: input.failAfter ?? null,
-        // A derived calendar first fire is not part of the request, so a replay
-        // after that slot passes still matches.
         fireAt: input.fireAt?.toISOString() ?? null,
         repeat: repeat?.spec ?? input.repeat ?? null,
         script: input.script ?? null,
@@ -74,9 +70,6 @@ export async function scheduleReminder(
         ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
     });
 
-    // Pre-0060 commands did not include description. Retain this decoder until
-    // pre-0060 callers are unsupported and a migration marks or removes retained
-    // legacy fingerprints; recurring command receipts do not expire automatically.
     const legacyFingerprint = JSON.stringify({
         anchorChatId: input.anchorChatId,
         anchorMessageId: input.anchorMessageId,
@@ -86,8 +79,6 @@ export async function scheduleReminder(
         title,
     });
 
-    // Pre-wake-rules commands did not include failAfter/wakeOnChange. Retain
-    // this decoder for the same reason as the legacy decoder above.
     const preWakeRulesFingerprint = JSON.stringify({
         anchorChatId: input.anchorChatId,
         anchorMessageId: input.anchorMessageId,
@@ -187,9 +178,6 @@ export async function scheduleReminder(
                 wakeOnChange: input.wakeOnChange ?? false,
             })
             .returning();
-        // Scheduling posts nothing to the transcript. The Automations tab and the
-        // `reminder.updated` event carry the new Reminder; only the Agent's own
-        // message, sent with `--cause`, ever appears in Chat.
         const [anchorChat] = await tx
             .select({ sequence: chatsTable.lastMessageSequence })
             .from(chatsTable)
@@ -239,12 +227,6 @@ export async function scheduleReminder(
     return { idempotent: result.idempotent, reminder: result.reminder };
 }
 
-/**
- * Author-facing reminder list. Access is checked per reminder: settled
- * reminders whose anchor the author can no longer reach are omitted; still-
- * scheduled ones stay visible so the author can cancel or see that the
- * anchor is gone. One inaccessible sibling must not fail the whole list.
- */
 export async function listReminders(
     db: HausDatabase,
     input: {

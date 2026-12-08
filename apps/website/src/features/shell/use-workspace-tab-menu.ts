@@ -18,13 +18,6 @@ import { tabPaneMove } from './workspace-tab-move.ts';
 
 type WebLocation = Extract<TabLocation, { kind: 'browser' }>;
 
-/**
- * What the tab menu offers for the tab under the pointer (ADR 0039). Like
- * Chrome's `GetIndicesForCommand`, commands act on that row's whole
- * multi-selection when the tab is in it, else on that tab alone. Reload and
- * Open in default browser act on the web pages among them; Copy link needs
- * one tab. `run` returns false for a key it does not own (a chat action).
- */
 export function useWorkspaceTabMenu(target: string | null) {
     const tabs = useDesktopTabs();
     const browser = useBrowserViews();

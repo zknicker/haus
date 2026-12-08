@@ -7,11 +7,6 @@ import { ArtifactCreatorOptions, useCreatorLabel } from './artifact-creator-menu
 import { ArtifactKindOptions, kindTitles } from './artifact-kind-menu.tsx';
 import type { ArtifactKindFilter } from './library-params.ts';
 
-/**
- * The header's Filter button: File type and Created by as submenus, each
- * naming its current value, and Clear filters once one is set. Quiet until a
- * filter is on, when it counts them.
- */
 export function ArtifactFilterMenu({
     creator,
     kind,
@@ -76,7 +71,6 @@ export function ArtifactFilterMenu({
     );
 }
 
-/** How many of the band's file filters are narrowing the folder. */
 export function activeFilterCount(kind: ArtifactKindFilter, creator: ArtifactCreator | null) {
     return (kind === 'all' ? 0 : 1) + (creator === null ? 0 : 1);
 }

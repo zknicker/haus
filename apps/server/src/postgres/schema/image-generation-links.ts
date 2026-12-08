@@ -25,7 +25,6 @@ export const imageGenerationLinksTable = pgTable(
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         generationId: text('generation_id').notNull(),
         messageId: text('message_id').notNull(),
-        /** First-occurrence position among this Message's links; cards render in this order. */
         ordinal: integer('ordinal').notNull(),
         serverId: text('server_id').notNull(),
     },

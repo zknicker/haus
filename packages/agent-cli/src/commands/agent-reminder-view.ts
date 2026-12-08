@@ -10,13 +10,9 @@ export interface ReminderDeps {
     write(text: string): void;
 }
 
-// The reminder rows the Agent API returns, and how the CLI prints them.
-
 export const reminderViewSchema = z.object({
     anchorTarget: z.string(),
-    // A Server older than the title/description split omits it; the Computer ships separately.
     description: z.string().nullable().default(null),
-    // A Server older than wake rules omits these; they default to disabled.
     failAfter: z.number().int().positive().nullable().default(null),
     fireAt: z.string(),
     id: z.string(),
@@ -56,11 +52,9 @@ export const reminderLogSchema = z.object({
             output: z.string().nullable(),
             reminderId: z.string(),
             scriptExitCode: z.number().nullable(),
-            // Omitted by a Server older than wake rules.
             wakeTotalTokens: z.number().int().nullable().default(null),
         })
     ),
-    // Omitted by a Server older than wake rules.
     summary: z
         .object({
             '24h': reminderLogWindowSchema,
@@ -89,7 +83,6 @@ export function describeReminder(reminder: z.infer<typeof reminderViewSchema>): 
     return `${reminder.id} [${reminder.status}] "${reminder.title}"${description} — ${timing}${script}, anchored in ${reminder.anchorTarget}`;
 }
 
-/** Says which wake rules are in effect, for a script reminder's receipt. */
 function wakeRulesSuffix(reminder: z.infer<typeof reminderViewSchema>): string {
     const rules = [
         reminder.wakeOnChange ? 'wakes on change' : null,

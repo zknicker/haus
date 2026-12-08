@@ -1,8 +1,3 @@
-/**
- * A step's duration for the trace's right-hand column. A settled leaf call
- * under a second is noise beside a 45s one, so it shows nothing; a running
- * step always shows its elapsed whole seconds so the clock visibly ticks.
- */
 export function formatTraceDuration(
     durationMs: number | null,
     {

@@ -9,13 +9,6 @@ export type SidebarNavigate = (
 
 const SidebarNavigateContext = React.createContext<SidebarNavigate | null>(null);
 
-/**
- * One navigate for the sidebar's rows and menus that never changes. Router
- * hooks re-render their caller on every location change, and a desktop tab
- * switch moves the location, so every row read through `useNavigate`
- * re-rendered on each switch. The provider reads the router once; rows read
- * this context. A web push never duplicates the current route (`useRouteHistoryMode`).
- */
 export function SidebarNavigateProvider({ children }: { children: React.ReactNode }) {
     const navigate = useNavigate();
     const historyMode = useRouteHistoryMode();

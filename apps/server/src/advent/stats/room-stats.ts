@@ -10,10 +10,6 @@ type RoomFact =
     | 'loudest-channel'
     | 'quickest-reply';
 
-/**
- * Where the member wrote and whom they answered, read from the pass's `mine`
- * CTE. Every room in `mine` is already readable and live.
- */
 export const roomColumns: MessageColumns<RoomFact> = {
     'loudest-channel': (scope) => sql`(
         select json_build_object('name', '#' || room.name, 'count', count(*)::int)
@@ -24,8 +20,6 @@ export const roomColumns: MessageColumns<RoomFact> = {
         order by count(*) desc, room.name asc
         limit 1
     )`,
-    // The channel the member wrote in with the largest roster of people and
-    // Agents. A room of one is not a full house.
     'full-house': (scope) => sql`(
         select json_build_object('name', name, 'count', count)
         from (
@@ -47,7 +41,6 @@ export const roomColumns: MessageColumns<RoomFact> = {
         order by count desc, name asc
         limit 1
     )`,
-    // The DM, human or Agent, the member wrote in most, named by the other side.
     'closest-dm': (scope) => {
         const peer = sql`case
             when room.dm_member_one_user_id = ${scope.userId} then room.dm_member_two_user_id
@@ -105,8 +98,6 @@ export const roomColumns: MessageColumns<RoomFact> = {
           )
         having count(*) > 0
     )`,
-    // The member's message right after someone else's in the same Chat.
-    // Sub-second gaps are simultaneous sends, not replies.
     'quickest-reply': (scope) => sql`(
         select json_build_object('name', name, 'seconds', seconds)
         from (

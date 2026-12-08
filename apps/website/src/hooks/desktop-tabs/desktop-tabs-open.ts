@@ -8,19 +8,6 @@ import {
 } from './desktop-tabs-model.ts';
 import { focusedTabId, insertAfter, insertTab, putTab, selectTab } from './desktop-tabs-panes.ts';
 
-/**
- * The desktop navigation verbs (ADR 0039): the surface you click decides which.
- *
- * - `goTo`: the sidebar and the command menu. The left pane's selected tab navigates (push).
- * - `openPage`: anything activated inside a page, notifications, deep links, ⌘F. A selected tab
- *   in the right pane.
- * - `openTabFrom`: a modified click (⌘, middle, Shift). A tab right after the source.
- * - `openSettings`: ⌘, and the Settings button. Settings in the left pane's selected tab.
- *
- * Ids arrive on the action (`newId`): a new tab's id, or the new history entry's key.
- */
-
-/** Go: the left pane's selected tab pushes `location` and its pane takes focus. Never dedupes. */
 export function goTo(
     state: DesktopTabsState,
     input: { location: TabLocation; newId: string }
@@ -34,12 +21,6 @@ export function goTo(
     });
 }
 
-/**
- * Open: a right-pane tab already on that page is selected (pushing a deeper address onto it);
- * else a new selected tab in the right pane, created in a one-pane window. It lands after the
- * source when the source is in the right pane (stacking there), else after the right pane's
- * selected tab, so consecutive opens keep their order. The right pane takes focus.
- */
 export function openPage(
     state: DesktopTabsState,
     input: { fromTabId: string | null; location: TabLocation; newId: string }
@@ -52,7 +33,6 @@ export function openPage(
         }
         return appendSelected(state, 'secondary', location, newId);
     }
-    // Prefer the shown tab when duplicates match, so reopening never switches away from it.
     const existing = samePage(state, right.selectedTabId, location)
         ? right.selectedTabId
         : right.tabIds.find((id) => samePage(state, id, location));
@@ -67,11 +47,6 @@ export function openPage(
     return selectTab(insertAfter(created, after, newId), newId, { focus: true });
 }
 
-/**
- * A modified click: a new tab right after `fromTabId` in its pane (the left pane's selected tab
- * when null: the sidebar and the command menu), by the opener rule. Background for ⌘- or
- * middle-click, selected (its pane focused) with Shift. Never dedupes.
- */
 export function openTabFrom(
     state: DesktopTabsState,
     input: { background: boolean; fromTabId: string | null; location: TabLocation; newId: string }
@@ -88,10 +63,6 @@ export function openTabFrom(
     return background ? placed : selectTab(placed, newId, { focus: true });
 }
 
-/**
- * Settings is a page, as in Capy and Linear: the left pane's selected tab pushes it like a Go,
- * unless that tab already shows Settings at or below `location`, which keeps its section.
- */
 export function openSettings(
     state: DesktopTabsState,
     input: { location: TabLocation; newId: string }
@@ -109,7 +80,6 @@ export function openSettings(
     return selectTab(navigated, tabId, { focus: true });
 }
 
-/** ⌘T and the row's plus: a new selected tab at the end of the focused pane's row. */
 export function openNewTabAtEnd(
     state: DesktopTabsState,
     input: { location: TabLocation; newId: string }
@@ -121,12 +91,6 @@ export function openNewTabAtEnd(
     return selectTab(insertTab(created, pane, input.newId, end), input.newId, { focus: true });
 }
 
-/**
- * Chrome's opener rule (`TabStripModel::DetermineInsertionIndex`): a tab opened from
- * `openerTabId` lands right after it, or after the tab last opened from it while the run
- * lasts, so successive opens keep their order (opener, A, B, C). `tabId` is already in
- * `state.tabs`.
- */
 export function insertFromOpener(
     state: DesktopTabsState,
     openerTabId: string,
@@ -144,7 +108,6 @@ export function insertFromOpener(
     };
 }
 
-/** Push or replace inside one tab; a push to the address it already shows is a no-op. */
 export function navigateTab(
     state: DesktopTabsState,
     tabId: string,
@@ -162,7 +125,6 @@ export function navigateTab(
     });
 }
 
-/** A new selected tab after `pane`'s selected tab (the pane created when absent), focused. */
 function appendSelected(
     state: DesktopTabsState,
     pane: 'primary' | 'secondary',

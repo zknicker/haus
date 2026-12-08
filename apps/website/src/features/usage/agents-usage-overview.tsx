@@ -20,8 +20,6 @@ export function AgentsUsageOverview({ serverId }: { serverId: string }) {
     const [searchParams, setSearchParams] = useSearchParams();
     const requestedComputerId = searchParams.get('computer');
     const runtimeId = searchParams.get('runtime') || undefined;
-    // Agent scope is URL-backed like the Computer and runtime filters, so an
-    // Agent profile can link here already scoped to itself.
     const selectedAgentId = searchParams.get('agent');
     const computer = computers.data?.find((item) => item.id === requestedComputerId);
     const computerId = computer?.id;
@@ -44,8 +42,6 @@ export function AgentsUsageOverview({ serverId }: { serverId: string }) {
         }),
         [agents.data, computerId, requestedComputerId, runtimeId]
     );
-    // A scoped link must not paint Server-wide totals on its way to the scope
-    // it asked for, so every roster the scope depends on has to settle first.
     const isFilterPending =
         (Boolean(requestedComputerId) &&
             ((!agents.data && agents.isPending) || (!computers.data && computers.isPending))) ||
@@ -83,9 +79,6 @@ export function AgentsUsageOverview({ serverId }: { serverId: string }) {
     );
 
     return (
-        // A Settings section: the settings frame owns the band's breadcrumb.
-        // Scope and range stay in the column with the cards they filter; the
-        // 3rem band fits compact chrome only (Select has no compact size).
         <SettingsPageColumn>
             <SettingsPageHeader title="Usage" />
             {filterChips.length > 0 ? (

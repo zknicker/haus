@@ -4,10 +4,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { artifactsTable as artifacts } from '../postgres/schema.ts';
 import { ArtifactError } from './storage.ts';
 
-/**
- * Drive path placement. Call inside a transaction holding the Server row lock: every artifact
- * insert, move, and delete takes that lock, so a path checked free stays free until commit.
- */
 export async function liveArtifactAtPath(tx: HausDatabase, serverId: string, path: string) {
     const [artifact] = await tx
         .select()
@@ -17,12 +13,6 @@ export async function liveArtifactAtPath(tx: HausDatabase, serverId: string, pat
     return artifact;
 }
 
-/**
- * Checks that `path` can hold a file and returns it with existing folder casing adopted, so
- * `docs/b.md` lands as `Docs/b.md` beside `Docs/a.md`. A live file may never sit where a folder
- * is needed, and the path may not already be a folder. `moving` rows are ignored: they are the
- * files a move is relocating.
- */
 export async function placeArtifactPath(
     tx: HausDatabase,
     serverId: string,
@@ -63,7 +53,6 @@ export async function placeArtifactPath(
     return await adoptFolderCasing(tx, others, path, ancestors);
 }
 
-/** Live artifacts strictly inside `folder`, compared by key. */
 export function insideFolder(folder: string): SQL {
     return like(artifacts.pathKey, `${escapeLike(artifactPathKey(folder))}/%`);
 }

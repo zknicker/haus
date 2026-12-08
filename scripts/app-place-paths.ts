@@ -2,7 +2,6 @@ import { appPlaces } from '../packages/agent-manual/src/app-places.ts';
 
 const placeholder = /^\(.+\)$/u;
 const arrow = ' → ';
-/** Prose punctuation that ends one arrow chain inside a line. */
 const boundary = /[,;:!?`]|\.(?:\s|$)|\s\(/u;
 const uiWord = /\b(?:settings|profile|App)\b/iu;
 
@@ -15,7 +14,6 @@ export function isPlaceholder(segment: string): boolean {
     return placeholder.test(segment);
 }
 
-/** Every `A → B → …` chain in `text` that names App UI, as its segments. */
 export function appPathChains(text: string): string[][] {
     return text
         .split('\n')
@@ -25,7 +23,6 @@ export function appPathChains(text: string): string[][] {
         );
 }
 
-/** App path chains in `text` that are not a prefix of any `appPlaces` path. */
 export function unmappedAppPaths(text: string): string[][] {
     return appPathChains(text).filter(
         (chain) =>
@@ -51,7 +48,6 @@ function lineChains(line: string): string[][] {
     return chains;
 }
 
-/** The segment before an arrow: a known label ending the prose, else the last clause. */
 function chainStart(text: string): string {
     const trimmed = text.trimEnd();
     const known = longestFirst.find(
@@ -65,7 +61,6 @@ function chainStart(text: string): string {
     return (clauses.at(-1) ?? '').trim();
 }
 
-/** The segment after the last arrow: a known label opening the prose, else up to punctuation. */
 function chainEnd(text: string, end: number): string {
     const trimmed = text.trimStart();
     const known = longestFirst.find(

@@ -3,10 +3,6 @@ import { useArtifactThumbnailUrl } from '../../hooks/artifacts/use-artifact-thum
 import { hasLibraryPreview } from './artifact-format.ts';
 import { useDecodedImage } from './use-decoded-image.ts';
 
-/**
- * A raster file's decoded thumbnail link; null for files without one, while it renders or
- * loads, and when it is refused or broken, so callers show the kind icon instead of a blank box.
- */
 export function useArtifactPhoto(
     artifact: Pick<ArtifactMetadata, 'artifact_id' | 'content_type' | 'revision_id'>,
     serverId: string

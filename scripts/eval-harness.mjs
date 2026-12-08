@@ -1,5 +1,3 @@
-// Shared Server behavioral-eval plumbing: uses the loopback-only development
-// session, then drives real Server -> Computer -> model turns through tRPC.
 import { appProtocolHeaders, appProtocolVersion } from '../packages/haus-api/src/app-protocol.ts';
 import { resolveDevPorts } from './dev-ports.mjs';
 import { syncEvalHumanIdentity } from './eval-human-identity.mjs';

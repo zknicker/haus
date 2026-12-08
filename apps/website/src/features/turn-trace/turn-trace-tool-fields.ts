@@ -3,13 +3,11 @@ import { readString } from './turn-trace-values.ts';
 
 export type TurnTraceToolKind = ExecutionToolKind;
 
-/** Typed fields parsed out of one journal tool's runtime-shaped input. */
 export interface TurnTraceToolFields {
     readonly changeEvent: string | null;
     readonly command: string | null;
     readonly connection: string | null;
     readonly content: string | null;
-    /** A generic call's argument names, for a label that says more than "Used x". */
     readonly inputKeys: readonly string[];
     readonly kind: TurnTraceToolKind;
     readonly newText: string | null;
@@ -94,7 +92,6 @@ export function readToolFields(name: string, input: Record<string, unknown>): Tu
     }
 }
 
-/** `mcp__<connection>__<tool>_<hash>` — the trailing hex hash is noise here. */
 function readMcpName(name: string): { connection: string | null; remoteTool: string | null } {
     const [connection, ...rest] = name.slice('mcp__'.length).split('__');
     const remoteTool = rest.join('__').replace(/_[0-9a-f]{6,}$/i, '');
@@ -108,7 +105,6 @@ function readFilePath(input: Record<string, unknown>): string | null {
     return readString(input.file_path) ?? readString(input.path) ?? readString(input.filePath);
 }
 
-/** Codex's `browser` tool takes an argv (`["tab", "new", "https://…"]`). */
 function readArgsUrl(args: unknown): string | null {
     if (!Array.isArray(args)) {
         return null;

@@ -21,7 +21,6 @@ export interface ReminderScriptCommand {
 export interface ReminderScriptResult {
     agentId: string;
     attentionId: string;
-    /** Wall-clock time the script ran for. */
     durationMs: number;
     exitCode: number;
     fireId: string;
@@ -46,7 +45,6 @@ export function parseReminderScriptCommand(frame: unknown): ReminderScriptComman
     return frame as unknown as ReminderScriptCommand;
 }
 
-/** Executes once in the Agent workspace; a redelivered command replays the durable result. */
 export async function runReminderScript(input: {
     command: ReminderScriptCommand;
     dataRoot: string;
@@ -147,13 +145,6 @@ async function runExecution(
     return await settle(runtime, execution);
 }
 
-/**
- * The same PATH the Agent's own shell commands get, minus the live-turn-only
- * pieces (the proxy-backed `haus` wrapper and a specific launched runtime's own
- * directory) a standalone reminder script run has no equivalent of: the
- * Owner's `haus-secrets` install, when connected, then the stable service PATH
- * (`agentPath` in agent-path.ts composes the full set for a live Agent turn).
- */
 export function reminderScriptEnvironment(
     home: string,
     dataRoot: string,

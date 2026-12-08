@@ -191,19 +191,12 @@ export function getAssistantNarrationText(item: TranscriptItem) {
     return text.length > 0 ? text : null;
 }
 
-/**
- * Icon for a collapsed work group header: the running tool's icon while
- * work executes, the shared icon when every tool resolves to one kind, and
- * the generic tools icon for mixed groups.
- */
 export function getWorkGroupIcon(items: ActivityItem[]): ToolStepIcon | null {
     const toolNames = items.flatMap((item) =>
         item.row.kind === 'tool' && !isNarrationToolRow(item.row) ? [item.row.toolCall.name] : []
     );
 
     if (toolNames.length === 0) {
-        // Thinking-only groups carry the same header shape as tool groups:
-        // icon plus label.
         return items.some(isThinkingActivityItem) ? BrainIcon : null;
     }
 

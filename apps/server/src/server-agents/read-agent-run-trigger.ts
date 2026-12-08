@@ -8,11 +8,6 @@ import { requireMemberAgent } from './agent-delivery-control.ts';
 import { resolveAgentTurnTriggers } from './agent-turn-trigger-previews.ts';
 import type { AgentTurnTriggerRecord } from './agent-turn-trigger.ts';
 
-/**
- * The work that woke one run, recorded at dispatch, so a running turn can be
- * titled before it settles. Gated by the reader's Chat visibility exactly as
- * `agent.turns` gates a settled turn's trigger.
- */
 export async function readAgentRunTrigger(
     db: HausDatabase,
     member: HausUser | null,
@@ -25,10 +20,6 @@ export async function readAgentRunTrigger(
     return { trigger };
 }
 
-/**
- * The triggers of the runs on one Activity History page, so a run still working
- * is titled in the same read. Callers must have required Server membership.
- */
 export async function readAgentRunTriggers(
     db: HausDatabase,
     member: HausUser | null,
@@ -64,7 +55,6 @@ async function readTriggerRows(
                 eq(chatsTable.serverId, agentRunTriggersTable.serverId),
                 eq(chatsTable.id, agentRunTriggersTable.chatId),
                 isNull(chatsTable.deletedAt),
-                // Membership was required by the caller, so a null member never reaches here.
                 visibleChats(member?.id ?? '')
             )
         )

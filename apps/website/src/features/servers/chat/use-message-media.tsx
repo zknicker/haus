@@ -15,13 +15,6 @@ interface MessageLookup {
     pendingById: ReadonlyMap<string, PendingChatMessage>;
 }
 
-/**
- * The transcript's media renderer: a message's attachments and the library
- * artifacts its text links to, as one strip below it. Null, never an empty
- * strip, when a message carries neither, so a row has no media height it
- * does not use. Pending sends resolve the same way, so confirmation changes
- * nothing on screen.
- */
 export function useRenderMessageMedia({
     download,
     lookupRef,

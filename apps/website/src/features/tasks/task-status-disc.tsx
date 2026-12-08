@@ -5,17 +5,8 @@ import './task-status-disc.css';
 
 export type StatusDiscKind = ClaimStatus | 'planned';
 
-// A literal size, not a spacing step: menus tighten their spacing scale, and
-// a status glyph should not shrink just because the row around it did.
 const glyphSize = 'size-[15px]';
 
-/**
- * A claim's status icon: a dashed ring while it waits, a ring that fills
- * clockwise while it runs, a check or a cross when it lands. A change keeps
- * whatever the two statuses share, so a ring that stays never redraws: the
- * pie grows on, or the old mark shrinks out as the new one draws in. The
- * status it mounts with is drawn still, so lists don't animate on load.
- */
 export function TaskStatusDisc({
     className,
     status,

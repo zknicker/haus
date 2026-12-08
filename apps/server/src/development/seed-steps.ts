@@ -20,7 +20,6 @@ export interface SeedDevelopmentServerOptions {
     serverOrigin?: string;
 }
 
-/** Idempotent seed steps that run on every sign-in, for a fresh or an existing Server. */
 export async function ensureDevelopmentSeedSteps(
     db: HausDatabase,
     server: ServerSummary,

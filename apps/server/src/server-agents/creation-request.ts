@@ -21,9 +21,7 @@ export function agentCreationRequestHash(input: AgentCreateAgentRequest): string
                 input.description,
                 input.avatarConcept,
                 input.brief,
-                // The slot channel lists held, so a request without a Project keeps its hash.
                 input.project === null ? [] : [input.project],
-                // Appended only when set, so requests stored before the field keep their hash.
                 ...(input.signatureEmoji === null ? [] : [input.signatureEmoji]),
             ])
         )
@@ -48,7 +46,6 @@ export async function resolveCreationContext(
     return { chatId, chat };
 }
 
-/** Retry identity belongs to the created Agent, independently of any announcement. */
 export async function readAgentCreationReplay(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -90,7 +87,6 @@ export async function readAgentCreationReplay(
     };
 }
 
-/** Reject invalid requests before spending an avatar generation. Recheck under the lock. */
 export async function precheckAgentCreation(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -106,7 +102,6 @@ export async function precheckAgentCreation(
     return { replayed: false };
 }
 
-/** The live Project `--project` names, or else the creating Agent's own home. */
 export async function requireCreationHome(
     db: Pick<HausDatabase, 'select'>,
     runner: ResolvedRunner,

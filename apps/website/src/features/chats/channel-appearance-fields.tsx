@@ -17,16 +17,8 @@ export interface ChannelAppearance {
     icon: string | null;
 }
 
-// A channel with no chosen color renders in the neutral default box, so the
-// palette leads with a grey swatch that maps back to "no preset".
 const defaultColorValue = '#9ca3af';
 
-/**
- * The editable body of a channel's look: one toolbar row that searches the
- * catalog, picks the color, and resets to the hash, with the icon grid under
- * it. Shared by the create popover and the Icon & color dialog, which differ
- * only in how much room the grid gets.
- */
 export function ChannelAppearanceFields({
     appearance,
     gridSize = 'compact',
@@ -39,8 +31,6 @@ export function ChannelAppearanceFields({
     const [query, setQuery] = React.useState('');
     const [isColorOpen, setIsColorOpen] = React.useState(false);
     const selectedOption = channelColorOptions.find((option) => option.id === appearance.color);
-    // Stable across renders so the memoized catalog buttons stay put while the
-    // selection moves.
     const selectIcon = React.useEffectEvent((icon: string) => onChange({ ...appearance, icon }));
 
     return (
@@ -70,8 +60,6 @@ export function ChannelAppearanceFields({
                         </Button>
                         <Tooltip.Content>{selectedOption?.label ?? 'Default'}</Tooltip.Content>
                     </Tooltip>
-                    {/* Bounded so 19 swatches wrap into rows instead of one long
-                        strip hanging off the side of the dialog. */}
                     <Popover.Content className="w-60" placement="bottom end">
                         <Popover.Dialog>
                             <ColorSwatchPicker

@@ -1,12 +1,5 @@
 import * as React from 'react';
 
-/**
- * Publishes each pane's rect, relative to the body `stage`, as CSS custom
- * properties on the stage (`--desktop-pane-<side>-x|y|w|h`); tab frames in
- * the layer above position themselves from them (shell.css). A
- * ResizeObserver writes them before paint, outside React, so a divider drag
- * moves every frame without re-rendering one.
- */
 export function usePaneRects(stage: React.RefObject<HTMLElement | null>, split: boolean) {
     React.useLayoutEffect(() => {
         const root = stage.current;

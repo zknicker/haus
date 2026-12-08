@@ -8,13 +8,8 @@ export interface Reactor {
     name: string;
 }
 
-/** Tooltip avatar size: small enough to sit on one line with a name. */
 const faceSize = 18;
 
-/**
- * Names and faces for reactors through the transcript's one actor resolver,
- * so a reactor reads the same here as on their own messages.
- */
 export function useReactors() {
     const context = useTranscriptRenderContextOptional();
     const resolve = context?.resolveActorProfile;

@@ -8,7 +8,6 @@ const pathFields = new Set<PropertyKey>(['path', 'prefix', 'from', 'to']);
 export function sendArtifactError(reply: FastifyReply, cause: unknown) {
     if (cause instanceof ArtifactError) {
         if (cause.code === 'REVISION_CONFLICT') {
-            // The conflict carries the head the write lost to, so the Agent can merge and retry.
             return reply
                 .code(409)
                 .send({ code: cause.code, current: cause.current, message: cause.message });

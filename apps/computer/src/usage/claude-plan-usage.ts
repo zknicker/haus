@@ -16,20 +16,9 @@ const MAX_FALLBACK_DELAY_MS = 24 * 60 * 60_000;
 
 export interface ClaudePlanUsageReadOptions extends ClaudeUsageOptions {
     dataRoot?: string;
-    /**
-     * A user-initiated refresh makes one attempt past the guarded fallback
-     * backoff. Fresh evidence still short-circuits the read, and a failed
-     * forced attempt re-arms the backoff.
-     */
     force?: boolean;
 }
 
-/**
- * The reader owns freshness and the durable fallback backoff, not retention: a
- * failed read throws so the aggregate Computer usage cache can decide whether
- * last-known numbers are still worth showing, and say why. Only a persisted
- * snapshot that is still fresh short-circuits a provider call.
- */
 export function createClaudePlanUsageReader(
     options: {
         fallbackDelayMs?: number;

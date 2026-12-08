@@ -81,11 +81,6 @@ export function startHausWebSocketServer(server: Server, options: HausWebSocketS
     };
 }
 
-/**
- * Each App socket carries one live Haus session (see `SocketSession`). The
- * Server closes the socket at access-token expiry and the App reconnects with
- * a fresh access token.
- */
 function withSocketSession(
     options: HausWebSocketServerOptions,
     opts: CreateWSSContextFnOptions
@@ -106,20 +101,10 @@ function withSocketSession(
     return { ...ctx, socketSession };
 }
 
-/** Each socket's session, so a close log can name the human it belonged to. */
 const socketSessions = new WeakMap<object, SocketSession>();
 
-/** Normal closure, a page going away, and a client close without a code. */
 const quietCloseCodes = new Set([1000, 1001, 1005]);
 
-/**
- * A failed socket procedure — most often a subscription the Server ended — is
- * otherwise invisible: the App only sees the error shape. Logs the procedure
- * path, its tRPC code, the error class, the authenticated Haus user when the
- * socket has resolved one, and a timestamp; never input or payloads. An
- * unexpected failure adds its deepest cause's message, which the client
- * never sees.
- */
 function reportSocketProcedureError({
     ctx,
     error,

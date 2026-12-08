@@ -3,7 +3,6 @@
 const { appWindowOf } = require('./trusted-renderer.cjs');
 const { createBrowserWorkspace } = require('./browser-workspace.cjs');
 
-/** `page` is the page-facing service set `createBrowserWorkspace` documents. */
 function registerBrowserWorkspace({
     appUrl,
     BrowserWindow,
@@ -58,11 +57,6 @@ function registerBrowserWorkspace({
     ipcMain.handle('desktop:browser:layout', (event, placements) =>
         forSender(event).setLayout(placements)
     );
-    /**
-     * Moves the named live views from one window to another; ids not in `from`
-     * are skipped. `shown` ({ viewId, bounds }) shows that one view in `to` at
-     * once, before `to`'s App places it (a tear-off).
-     */
     const transfer = (from, to, viewIds, shown) => {
         const source = workspaces.get(from);
         const target = workspaces.get(to);
@@ -76,7 +70,6 @@ function registerBrowserWorkspace({
             }
         }
     };
-    /** Whether `to` has room under its view limit for the views of `viewIds` that `from` holds. */
     const canTransfer = (from, to, viewIds) => {
         const source = workspaces.get(from);
         const target = workspaces.get(to);

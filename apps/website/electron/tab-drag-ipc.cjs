@@ -12,20 +12,6 @@ const { createTabDragSession } = require('./tab-drag-session.cjs');
 const { isSafeWindowRoute } = require('./window-routing.cjs');
 const { trackWindowStack } = require('./window-stack.cjs');
 
-/**
- * Tab drag between windows (ADR 0039; the session is `tab-drag-session.cjs`).
- * Renderers report their band (`desktop:tab-strip:report`), so a drag can find
- * every same-Server window's band on screen; the pressing window opens the
- * session, any window the tab rides may detach it, and only the pressing
- * window ends it. A torn-off window claims its tabs synchronously while it
- * boots (`desktop:tab-drag:claim`). The session ends without undoing
- * anything when the pressing page crashes, navigates away, or closes, or a
- * window it involves closes, so polling never outlives it.
- *
- * `openWindow({ bounds, deferShow, opener, route })` creates a hidden App window
- * that starts with a copy of `opener`'s query cache;
- * `platform` and `timers` are injectable for tests.
- */
 function registerTabDrag({
     app,
     appUrl,
@@ -62,13 +48,6 @@ function registerTabDrag({
             window.webContents.send('desktop:tab-drag:event', message);
         }
     };
-    /**
-     * `activate` (a drop): front, focused, and the active app. The user's own
-     * drag ended there, so on macOS it may take over from whichever app took
-     * focus mid-drag; `window.focus()` alone never activates an inactive app.
-     * Otherwise (a band the tab entered mid-drag, Chrome-style): ordered front
-     * without focus, so the pressing window keeps the pointer.
-     */
     const raise = (window, { activate }) => {
         if (window.isDestroyed()) {
             return;
@@ -168,13 +147,6 @@ function registerTabDrag({
         }
         start(source, value);
     });
-    /**
-     * The tab menu's Move to new window: a tear-off without the pointer. The new
-     * window opens offset from the source (`openWindow`'s opener rule), claims the
-     * bundle as a torn-off window does, and gets its live views before this resolves,
-     * so the source releases tabs whose views are already gone. It shows focused once
-     * ready. Resolves false when the views have no room there.
-     */
     ipcMain.handle('desktop:tab:move-to-new-window', (event, value) => {
         const source = appWindow(event);
         if (!isDragStart(value)) {
@@ -210,7 +182,6 @@ function registerTabDrag({
         }
         return null;
     });
-    // Synchronous: the torn-off window's tab state initializes from it on first render.
     ipcMain.on('desktop:tab-drag:claim', (event, serverId) => {
         let handoff = null;
         try {
@@ -224,12 +195,10 @@ function registerTabDrag({
     });
 
     return {
-        /** For tests and diagnostics: the live session, if any. */
         session: () => current?.session ?? null,
     };
 }
 
-/** Calls `end` once the page is gone: crashed, navigated away, or destroyed. */
 function watchPage(window, end) {
     const contents = window.webContents;
     const navigated = (_event, _url, isInPlace, isMainFrame) => {

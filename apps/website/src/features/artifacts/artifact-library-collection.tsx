@@ -8,14 +8,6 @@ import type { DriveFolder } from './drive-places.ts';
 import type { ArtifactLibraryLayout } from './library-layout.ts';
 import { type LibrarySelection, librarySelectionProps } from './library-selection.ts';
 
-/**
- * The library as one React Aria collection: the folder tiles, then each run
- * of files, as sections of a single grid. One collection means one stock
- * multiple selection in visual order, so Shift-click and Shift+Arrow ranges
- * run across folders and date groups, Command-A takes everything loaded, and
- * dragging a selected item drags the whole selection. Folders and files are
- * secondary ListView rows in the list layout, folder and Card tiles in the grid.
- */
 export function ArtifactLibraryCollection({
     dragAndDropHooks,
     dropTarget,
@@ -30,7 +22,6 @@ export function ArtifactLibraryCollection({
     serverId,
 }: {
     dragAndDropHooks: DragAndDropHooks<object>;
-    /** The folder tile a drag of library items is over. */
     dropTarget: string | null;
     folder: string;
     folders: readonly DriveFolder[];

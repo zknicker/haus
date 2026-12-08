@@ -72,7 +72,6 @@ function summaryParts(
     }
 }
 
-/** GitHub's own vocabulary: lower-case words joined by underscores. */
 function enumerated(value: string | null): string | null {
     return value && /^[a-z_]{1,40}$/u.test(value) ? value : null;
 }

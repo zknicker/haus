@@ -8,15 +8,6 @@ import {
     varlockBuiltins,
 } from './lib/env-schema.ts';
 
-/**
- * Name-only contract check across the places a Haus environment value
- * appears: `.env.schema` (the contract), the Server's typed zod env module,
- * the bare `process.env.X` reads in the shipped Server and the release
- * scripts, the committed launchd delivery surface, and the deploy workflow.
- *
- * Nothing here resolves a value or contacts 1Password. `varlock audit` cannot
- * do this job — it sees neither the launchd surface nor the workflow.
- */
 const repositoryRoot = process.cwd();
 const schemaPath = join(repositoryRoot, '.env.schema');
 const runServerPath = join(repositoryRoot, 'apps/server/operations/run-server');
@@ -29,8 +20,6 @@ const releaseSetupActionPath = join(
     '.github/actions/setup-release-dependencies/action.yml'
 );
 
-// Supplied by the operating system, the toolchain, or GitHub Actions itself.
-// Out of the environment contract by design.
 const platformNames = new Set([
     'CI',
     'FORCE_COLOR',
@@ -51,10 +40,6 @@ const platformNames = new Set([
     'XDG_CONFIG_HOME',
 ]);
 
-// Values this repository's own processes compute and hand to their children:
-// per-worktree dev-stack ports and state roots, release-run switches, and the
-// literal names third-party build tools insist on. They arrive from a sibling
-// process, never from a secret store, so the schema does not own them.
 const processContractNames = new Set([
     'CSC_IDENTITY_AUTO_DISCOVERY',
     'CSC_NAME',
@@ -70,8 +55,6 @@ const processContractNames = new Set([
     'IOS_DEVELOPMENT_TEAM',
 ]);
 
-// Declared in the schema but read by an external tool rather than by our
-// source, so the "something reads this" scan cannot see the consumer.
 const externallyConsumedNames = new Map([
     ['AWS_ACCESS_KEY_ID', 'the aws CLI in scripts/release/publish-desktop.mjs'],
     ['AWS_SECRET_ACCESS_KEY', 'the aws CLI in scripts/release/publish-desktop.mjs'],
@@ -82,8 +65,6 @@ const externallyConsumedNames = new Map([
     ['RELEASE_AGENT_TOOLING_OP_TOKEN', 'varlock @initOp(id=tooling)'],
 ]);
 
-// Names run-server may set for itself. Everything else the Server receives
-// comes from the rendered config/server.env, which the schema owns.
 const runServerOwnedNames = new Set(['NODE_ENV']);
 
 const issues: string[] = [];
@@ -96,14 +77,10 @@ const grep = (args: string[], paths: string[]): string => {
             encoding: 'utf8',
         });
     } catch {
-        // grep exits 1 when nothing matches.
         return '';
     }
 };
 
-// Tracked files only. A filesystem walk would also read build output, local
-// caches, and downloaded artifacts — slow, and it would let a stale `dist/`
-// stand in for a real consumer.
 const trackedFilesContaining = (needle: string): string[] => {
     try {
         return execFileSync(
@@ -117,7 +94,6 @@ const trackedFilesContaining = (needle: string): string[] => {
             .split('\n')
             .filter(Boolean);
     } catch {
-        // git grep exits 1 when nothing matches.
         return [];
     }
 };
@@ -141,16 +117,12 @@ const schemaItems = readSchemaItems(schemaPath);
 const deliverable = deliverableNames(schemaItems);
 const schemaNames = new Set(schemaItems.map((item) => item.name));
 
-// 1. Sensitivity is stated, never inherited. The schema defaults to sensitive,
-//    so an unmarked item is safe but ambiguous to every later reader.
 for (const item of schemaItems) {
     if (!item.hasExplicitSensitivity) {
         issues.push(`${item.name} does not declare @sensitive or @public in .env.schema.`);
     }
 }
 
-// 2. A VITE_ value is inlined into the public Haus App bundle at build time.
-//    Marking one sensitive means a secret is about to ship to every visitor.
 for (const item of schemaItems) {
     if (item.name.startsWith('VITE_') && item.isSensitive) {
         issues.push(
@@ -159,9 +131,6 @@ for (const item of schemaItems) {
     }
 }
 
-// 3. The Server's typed env module is its consumer-side contract. Every key it
-//    validates must be a deliverable schema item, or the Server is validating
-//    something nothing delivers.
 const typedEnvNames = deliveredEnvironmentNames(repositoryRoot);
 if (typedEnvNames.size === 0) {
     issues.push('the Server typed env module exposed no keys; the contract check cannot see it.');
@@ -174,11 +143,6 @@ for (const name of sorted(typedEnvNames)) {
     }
 }
 
-// 4. Everything the shipped Server and the release scripts read directly must
-//    be a declared schema item, a platform value, or a declared process
-//    contract. These are the two places values enter from outside. The Server
-//    is held to the stricter bar: what it reads must also be deliverable,
-//    because `varlock run` never exports an @internal item to it.
 const scanIncludes = [
     '--include=*.ts',
     '--include=*.mjs',
@@ -205,8 +169,6 @@ for (const name of sorted(consumerNames)) {
     }
 }
 
-// 5. Every schema item has a consumer. The schema only ever receives variables
-//    something actually reads.
 for (const item of schemaItems) {
     if (varlockBuiltins.has(item.name) || externallyConsumedNames.has(item.name)) {
         continue;
@@ -217,11 +179,6 @@ for (const item of schemaItems) {
     }
 }
 
-// 6. The launchd job's start script must not own values of its own, and must
-//    never re-enter varlock: launchd stores a command line, and the package
-//    scripts wrap themselves in `varlock run`. A production service that
-//    re-resolved the schema at boot would do so under the development
-//    lifecycle.
 const runServer = readFileSync(runServerPath, 'utf8')
     .split('\n')
     .filter((line) => !line.trimStart().startsWith('#'))
@@ -239,9 +196,6 @@ for (const match of runServer.matchAll(/^export ([A-Z][A-Z0-9_]*)=/gmu)) {
     }
 }
 
-// 7. Workflows may hold only the deploy/CI bootstrap and the dedicated release
-//    Tooling bootstrap. Each maps to its named consumer role; the
-//    cloud-agent token never appears in GitHub Actions.
 const allowedWorkflowSecrets = new Map([
     [deployWorkflowPath, new Set(['GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN'])],
     [releaseHostWorkflowPath, new Set(['GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN'])],

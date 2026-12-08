@@ -1,6 +1,3 @@
-// Reads one scenario run's saved evidence: the runner transcript, the routing
-// those journals carry, and a display timeline for the report.
-
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -9,7 +6,6 @@ import { slug } from '../agent-tests/report.mjs';
 
 export const runsDirectory = '.context/agent-tests';
 
-/** `{ transcript, evidence }` for one scenario in one run; either may be null. */
 export async function readScenarioRun(root, stamp, name) {
     const runsDir = path.join(path.resolve(root), runsDirectory);
     const transcriptFile = path.join(runsDir, stamp, slug(name), 'transcript.json');
@@ -22,10 +18,6 @@ export async function readScenarioRun(root, stamp, name) {
     return { evidence, transcript };
 }
 
-/**
- * The routing evidence whose chats include the transcript's first chat. Evidence
- * stamps are the harness's clock, not the run stamp, so the match is by chat id.
- */
 export async function findEvidence(name, transcript, evidenceDir) {
     const rootChatId = transcript.chats?.[0]?.id;
     if (!rootChatId) {
@@ -39,7 +31,6 @@ export async function findEvidence(name, transcript, evidenceDir) {
         }
         const evidence = JSON.parse(await readFile(file, 'utf8'));
         if (evidence.chats.some((chat) => chat.chatId === rootChatId)) {
-            // A scenario may name the chat its request lands in (a Task chat it opened later).
             return {
                 ...evidence,
                 agentId: evidence.diagnostics?.[0]?.agentId,
@@ -50,7 +41,6 @@ export async function findEvidence(name, transcript, evidenceDir) {
     return null;
 }
 
-/** `--done` sends from the journals the evidence captured; unavailable journals add none. */
 export function doneSendsFrom(journals) {
     return parseDoneSends(
         journals
@@ -61,7 +51,6 @@ export function doneSendsFrom(journals) {
     );
 }
 
-/** Every message across the evidence chats, deduplicated and in time order. */
 export function evidenceMessages(evidence) {
     const all = evidence.chats.flatMap((chat) => chat.messages);
     return [...new Map(all.map((message) => [message.id, message])).values()].sort(byTime);
@@ -74,17 +63,11 @@ export function evidenceTaskChatIds(evidence) {
     ];
 }
 
-/** Whether a post's body is one the turn sent with `--done`. */
 export function sentWithDone(content, doneSends) {
     const body = content.trim();
     return body !== '' && doneSends.some((send) => send.body.trim() === body);
 }
 
-/**
- * The run as the report shows it: every message in the channel and in its Tasks.
- * Agent posts carry a placement label and whether they went out with `--done`.
- * Without routing evidence, the transcript's observed messages stand in, unlabeled.
- */
 export function buildTimeline({ evidence, transcript }, { labels = new Map() } = {}) {
     if (evidence) {
         const { agentId, rootChatId } = evidence;

@@ -9,13 +9,6 @@ import {
 import type { HausContext } from '../context.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
-/**
- * Operator trigger work. Domain refusals become the tRPC codes the App reacts
- * to: a caller who is not an Owner or Admin gets FORBIDDEN, an unknown trigger
- * gets NOT_FOUND, a trigger that cannot take the request right now — it is
- * disabled, rate limited, or its anchor is gone — gets CONFLICT, and a request
- * the Server will not do at all (rotating a secretless Trigger) gets BAD_REQUEST.
- */
 export const triggerProcedure = memberProcedure.use(async ({ next }) => {
     const result = await next();
     if (result.ok) {
@@ -39,7 +32,6 @@ export const triggerProcedure = memberProcedure.use(async ({ next }) => {
 
 export const triggerClock = { now: () => new Date() };
 
-/** The GitHub transport `github` authoring uses. */
 export function triggerAuthoring(ctx: Pick<HausContext, 'githubApp'>): TriggerAuthoringServices {
     return { githubTransport: ctx.githubApp?.transport ?? {} };
 }

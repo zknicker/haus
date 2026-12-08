@@ -1,32 +1,13 @@
-/**
- * Last-reported heights of inline visuals, so a re-mounted card reserves its
- * real box before the frame reports instead of opening at the fallback and
- * jumping. App-local presentation cache only: a miss or a stale entry costs one
- * visible resize, and the frame's next report always wins.
- *
- * Keyed by the visual's body (theme tokens are excluded — they change colors,
- * not layout) and by a width bucket, because a visual reflows with its column.
- * Persisted to localStorage as a bounded LRU so reloads open at the right size
- * too; storage failures degrade to the in-memory map.
- */
-
 export type VisualHeightStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export interface VisualHeightCache {
-    /** Persist pending writes now instead of after the debounce. */
     flush: () => void;
-    /**
-     * The best known height for a visual: the exact width bucket, else the
-     * nearest recorded width, else the most recent one when width is unknown.
-     */
     read: (identity: string, width: number | null) => number | null;
     record: (identity: string, width: number, height: number) => void;
 }
 
 export const visualHeightStorageKey = 'haus.visualHeights.v1';
 
-// Text reflows at any width; 16px buckets keep a resize from minting a new
-// entry per pixel while staying within a line of the real height.
 const widthBucketPx = 16;
 
 export function createVisualHeightCache({
@@ -40,7 +21,6 @@ export function createVisualHeightCache({
     storage: () => VisualHeightStorage | null;
     widthsPerVisual?: number;
 }): VisualHeightCache {
-    // Insertion order is recency: oldest first, so eviction takes the head.
     let visuals: Map<string, WidthHeight[]> | null = null;
     let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -56,9 +36,7 @@ export function createVisualHeightCache({
         }
         try {
             storage()?.setItem(visualHeightStorageKey, JSON.stringify([...entries()]));
-        } catch {
-            // Quota or disabled storage: the in-memory cache still serves this session.
-        }
+        } catch {}
     }
 
     function schedulePersist() {
@@ -117,7 +95,6 @@ export function createVisualHeightCache({
     };
 }
 
-/** A stable identity for a visual body: content hash plus length. */
 export function visualIdentity(html: string): string {
     return `${cyrb53(html).toString(36)}:${html.length.toString(36)}`;
 }
@@ -187,8 +164,6 @@ function widthBucket(width: number) {
     return Math.max(widthBucketPx, Math.round(width / widthBucketPx) * widthBucketPx);
 }
 
-// 53-bit string hash (cyrb53): fast, well-distributed, not cryptographic. A
-// collision only mis-sizes a card until its frame reports.
 function cyrb53(value: string) {
     let h1 = 0xde_ad_be_ef;
     let h2 = 0x41_c6_ce_57;

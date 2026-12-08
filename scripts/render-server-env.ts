@@ -1,22 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Renders the hosted Haus Server's delivered runtime environment.
- *
- * The launchd job runs `operations/run-server`, which shell-sources
- * `config/server.env`. That file is the analogue of Compose baking environment
- * into a container spec: the platform's delivered copy, never the authority.
- * The authority is the committed `.env.schema`, and this program is the only
- * thing that writes the copy — under `varlock run` with VARLOCK_ENV=production,
- * so every value arrives already resolved from 1Password.
- *
- * It writes the Server's typed configuration and native runtime flags.
- * It never prints a value.
- *
- * The contract travels with the repository, not with the artifact: this runs
- * from a checkout of the workflow's own revision, because the release being
- * deployed may predate the contract entirely. `--source-revision` names the
- * released commit so the two can be compared — see `assertContractsAgree`.
- */
 import { execFileSync } from 'node:child_process';
 import { chmodSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -50,20 +32,9 @@ function readReleasedEnvModule(revision: string) {
     }
 }
 
-/**
- * The delivered file is read by the Server from the *released* artifact, while
- * the values come from the contract in *this* checkout. Normally those two
- * revisions agree and this is a no-op. When they do not — a release cut before
- * a rename, or before the contract existed at all — delivering this checkout's
- * names would leave the running Server falling back to its own defaults for
- * every value it cannot find, silently and in production. Fail before
- * activation instead.
- */
 export function assertContractsAgree(released: string[], current: string[], revision: string) {
     const releasedSet = new Set(released);
     const currentSet = new Set(current);
-    // Native Bun flags are consumed before JavaScript starts and cannot appear
-    // in the released application's typed env module. Compare application names.
     const missing = current.filter(
         (name) => !(releasedSet.has(name) || serverRuntimeEnvironmentNames.has(name))
     );
@@ -106,11 +77,6 @@ function parseArguments(args: string[]) {
     return { sourceRevision, target };
 }
 
-/**
- * The delivered file's contents, from the delivered name set and an already
- * resolved environment. Pure, so the guard can be run against a rendered
- * fixture without a production host.
- */
 export function renderEnvironmentFile(names: string[], values: NodeJS.ProcessEnv) {
     const lines = [
         '# Delivered runtime copy of the Haus Server environment.',
@@ -122,9 +88,6 @@ export function renderEnvironmentFile(names: string[], values: NodeJS.ProcessEnv
 
     for (const name of [...names].sort()) {
         const value = values[name];
-        // Absent is absent: writing NAME='' would make the Server's zod schema
-        // treat the value as present and reject it instead of applying its
-        // default.
         if (value === undefined || value === '') {
             continue;
         }
@@ -173,9 +136,6 @@ function main() {
     const staging = `${target}.staging`;
     writeFileSync(staging, contents, { mode: 0o600 });
     chmodSync(staging, 0o600);
-    // The runner writes as `zknicker`; the launchd job reads as _haus_server.
-    // An explicit ACL grants exactly that one read, without widening the file's
-    // POSIX mode and without any privileged helper.
     execFileSync('/bin/chmod', ['+a', `${serviceUser} allow read`, staging]);
     renameSync(staging, target);
 

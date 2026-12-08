@@ -13,7 +13,6 @@ type RhythmFact =
     | 'quiet-month'
     | 'weekends-off';
 
-/** When the member wrote. */
 export const rhythmCopy: FactCopyBook<RhythmFact> = {
     'longest-streak': {
         empty: [line('No run of days to speak of. The door was always open.')],

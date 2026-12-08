@@ -14,11 +14,6 @@ import { readInlineReplyChain } from './inline-reply-recipients.ts';
 import { followMentionedIntoTask } from './task-recipients.ts';
 
 export interface AgentMessageRecipientPlan {
-    /**
-     * Why this delivery names the Agent personally: its own Captain or Task chat, an @mention, a
-     * committed Jev routing, or the sole Agent of a one-human channel. Null is an ordinary
-     * ambient delivery.
-     */
     addressedReason: AddressedReason | null;
     agentId: string;
     mentioned: boolean;
@@ -50,7 +45,6 @@ export async function planAgentMessageRecipients(
         return [];
     }
     if (chat.kind === 'captain') {
-        // A Captain chat reaches its own Captain and no other agent, even one @mentioned there.
         return chat.captainAgentId && chat.captainAgentId !== input.authorAgentId
             ? await activeAddressedRecipient(
                   db,
@@ -64,9 +58,7 @@ export async function planAgentMessageRecipients(
     if (!projectId) {
         return [];
     }
-    // Sequential, not Promise.all: `db` is often the caller's transaction, and
-    // overlapping reads on that one connection deadlocked the send against the
-    // Server row lock the same transaction already held.
+    // WARNING: Keep these reads sequential; overlapping reads on a transaction connection deadlock against its own Server row lock.
     const everyone = await listHearingCandidates(db, input.serverId);
     const place = await readHearingPlace(db, { projectId, serverId: input.serverId });
     const hearerIds = new Set(hearersOf(everyone, place).map((agent) => agent.id));
@@ -163,10 +155,6 @@ async function readTaskFollows(
     return { follows, place: 'task', reactivated };
 }
 
-/**
- * A retired agent keeps its chat as history but never receives new work, so its own chat
- * resolves a recipient only while the agent is active.
- */
 async function activeAddressedRecipient(
     db: HausDatabase,
     serverId: string,

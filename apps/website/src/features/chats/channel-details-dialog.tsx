@@ -4,10 +4,6 @@ import * as React from 'react';
 import { useChannelUpdate } from '../../hooks/servers/use-channel-update.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 
-/**
- * `#all`'s name and description. `#all` is no Project, so it has no Settings
- * page; its name is fixed, which leaves the description to edit.
- */
 export function ChannelDetailsDialog({ chat, onClose }: { chat: Chat; onClose: () => void }) {
     const updateChannel = useChannelUpdate(chat);
     const currentDescription = chat.description ?? '';
@@ -33,9 +29,7 @@ export function ChannelDetailsDialog({ chat, onClose }: { chat: Chat; onClose: (
             });
             toast.success(`#${chat.name} updated`);
             onClose();
-        } catch {
-            // The dialog stays open and shows the failure inline.
-        }
+        } catch {}
     });
 
     return (

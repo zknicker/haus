@@ -3,10 +3,6 @@ import { type EffectRuntime, settle } from '@haus/effect';
 import { Deferred, Effect } from 'effect';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 
-/**
- * Live relay for operator reads of a host-installed skill's `SKILL.md`. Content
- * exists only in flight between the Computer and the caller; nothing is stored.
- */
 export class HostSkillFileReplies {
     private readonly pending = new Map<
         string,
@@ -94,10 +90,8 @@ export class HostSkillFileReplies {
     }
 }
 
-/** The Computer could not be reached or did not answer in time. */
 export class HostSkillFileUnavailableError extends Error {}
 
-/** The Computer answered with a typed failure for the requested source. */
 export class HostSkillFileFailedError extends Error {
     constructor(readonly reason: HostSkillFileError) {
         super(hostSkillFileErrorMessages[reason]);

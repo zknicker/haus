@@ -1,13 +1,8 @@
-// Representative transcripts for the HTML report: one chat pane per build per
-// scenario, with a badge for where each Agent post landed and whether it went
-// out with `--done`.
-
 import { escapeHtml } from './markdown.mjs';
 import { representative, runnerCause } from './summary.mjs';
 
 const bodyLimit = 700;
 
-/** Plain-language placement badges, worded the way the asker experiences them. */
 export const placementBadges = {
     elsewhere: { text: 'some other chat', tone: 'warn' },
     'inline-reply': { text: 'reply in channel', tone: 'ok' },

@@ -5,17 +5,6 @@ import { mcpUpdatedTopic } from '../realtime/topics.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { McpUpstreamError } from './errors.ts';
 
-/**
- * After an upstream failure, marks an OAuth connection `connected: false` when
- * its provider rejected the refresh and its tokens are gone, so Settings shows
- * Sign in required instead of a connection that only Agents find broken.
- *
- * Tokens left in place mean the failure was transient (a network error, an
- * unavailable token endpoint) and the next attempt can recover, so the
- * connection stays connected. Grants are never touched: they stay stored,
- * contribute no tools while the connection is signed out, and apply again
- * once a sign-in completes.
- */
 export async function markMcpSignInRequired(
     db: HausDatabase,
     connectionId: string,
@@ -33,9 +22,7 @@ export async function markMcpSignInRequired(
         return;
     }
     const updated = await db.transaction(async (tx) => {
-        // `connected` gates GitHub Trigger fires, which commit behind this lock.
         await lockServerRow(tx, connection.serverId);
-        // One statement, so a sign-in that saves new tokens meanwhile always wins.
         return await tx
             .update(mcpConnectionsTable)
             .set({ connected: false })

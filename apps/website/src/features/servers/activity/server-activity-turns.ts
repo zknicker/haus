@@ -8,12 +8,6 @@ import {
     groupAgentActivityTurns,
 } from '../../members/agent-profile/agent-activity-turns.ts';
 
-/**
- * The Server Activity page's turns, per Agent: each Agent's settled turns
- * from `agent.serverTurns`, plus the run it is working on now from the
- * Server's current-activity projection. A run that already settled reads as
- * settled; turns of Agents no longer listed are dropped.
- */
 export function readServerActivityGroups({
     agents,
     current,
@@ -37,10 +31,6 @@ export function readServerActivityGroups({
     });
 }
 
-/**
- * A working run from its current activity. Its step history stays with the
- * live journal (Owner/Admin); the log needs only when it started.
- */
 function runningTurn(activity: AgentCurrentActivity, now: number): AgentActivityTurn {
     const startedAt = activity.runStartedAt ?? activity.occurredAt;
     return {

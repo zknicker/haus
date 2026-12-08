@@ -5,10 +5,8 @@ const featureLabels: Record<ComputerModelFeature, string> = {
     subagents: 'Sub-agents',
 };
 
-/** Codex image generation runs only on paid ChatGPT plans and drops silently on the rest. */
 const codexImageGenerationLabel = 'Image generation (ChatGPT paid plans)';
 
-/** The core features an Agent gets on a model, as the reporting Computer launches its runtime. */
 export function modelFeatureLabels(
     runtimeId: string,
     features: readonly ComputerModelFeature[] = []
@@ -20,7 +18,6 @@ export function modelFeatureLabels(
     );
 }
 
-/** One picker line for a model's features, or nothing when it reports none. */
 export function modelFeatureDescription(
     runtimeId: string,
     features: readonly ComputerModelFeature[] = []

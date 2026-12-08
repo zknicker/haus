@@ -6,14 +6,8 @@ export interface ChatMessageJumpTarget {
     sequence: number;
 }
 
-/** The transcript scroller's own jump, keyed by a scroller item's `messageId`. */
 export type ScrollToMessage = (id: string) => boolean;
 
-/**
- * The transcript's render window: only rows near the viewport render, so a
- * loaded message may have no element yet. `renderMessage` renders the rows
- * around it and returns true when the caller must wait a frame to find it.
- */
 type RenderWindow = React.RefObject<{ renderMessage(id: string): boolean } | null>;
 
 interface NavigationSnapshot {
@@ -25,24 +19,8 @@ interface NavigationSnapshot {
     transcript: Transcript;
 }
 
-/**
- * The Chat's own transcript. A window holds many copies of a message (a Task
- * preview quotes it, hidden tabs keep their transcripts), so a reveal looks
- * only inside this one.
- */
 type Transcript = React.RefObject<ParentNode | null>;
 
-/**
- * Reveals a message in a cursor-paginated transcript, loading older pages only
- * while the target sequence is outside the loaded range. A generation token
- * makes a pending jump harmless when the user starts another jump or changes
- * Chats before the request finishes.
- *
- * `scroller` is the transcript scroller's own jump. A reveal goes through it so
- * the scroller leaves its follow-the-end mode: a bare `scrollIntoView` leaves it
- * following the end, and the next resize (the older page that just loaded)
- * pins the transcript back to the bottom.
- */
 export function useChatMessageNavigation({
     chatId,
     fetchOlderHistory,
@@ -200,7 +178,6 @@ async function revealMessageInHistory({
     }
 }
 
-/** Renders the target's rows when the window has not, then reveals it; true when handled. */
 async function revealRenderedMessage(
     snapshot: { current: NavigationSnapshot },
     target: ChatMessageJumpTarget,
@@ -240,7 +217,6 @@ async function fetchOlderPage(
     return requestGeneration.current === generation;
 }
 
-/** React Query resolves page errors into an error result unless told to throw. */
 export function historyFetchFailed(result: unknown): result is { isError: true } {
     return (
         typeof result === 'object' &&

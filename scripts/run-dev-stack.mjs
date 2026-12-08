@@ -12,8 +12,7 @@ function main() {
         process.exit(1);
     }
     const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-    // Starting vite without these artifacts caches a broken @heroui-pro/react
-    // resolution that survives a restart, so refuse the boot instead.
+    // WARNING: Starting Vite without these artifacts caches a broken @heroui-pro/react resolution that survives a restart.
     if (!hasHeroUiArtifacts(heroUiPackageRoot(repositoryRoot))) {
         console.error(
             `${HEROUI_PACKAGE_PATH} is missing its downloaded artifacts. Run \`bun run setup:worktree\` before starting the dev stack.`

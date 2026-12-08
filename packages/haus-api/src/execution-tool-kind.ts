@@ -36,10 +36,6 @@ export function readExecutionToolKind(toolName: string): ExecutionToolKind {
         : 'generic';
 }
 
-/**
- * Wire names, lowercased. `compaction` and `filechange` are the reserved names
- * runtime drivers report their own runtime events under.
- */
 const toolKindsByName: Readonly<Record<string, ExecutionToolKind>> = {
     bash: 'shell',
     browser: 'web',
@@ -50,7 +46,6 @@ const toolKindsByName: Readonly<Record<string, ExecutionToolKind>> = {
     exec: 'shell',
     glob: 'search',
     grep: 'search',
-    // Codex and Grok Build native media tools (runner `generated-images.ts`).
     image_edit: 'image',
     image_gen: 'image',
     image_to_video: 'image',

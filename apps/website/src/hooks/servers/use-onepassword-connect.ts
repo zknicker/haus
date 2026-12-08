@@ -16,13 +16,6 @@ export type OnePasswordConnectStep =
     | { step: 'connected'; status: ComputerSecretsStatus }
     | { step: 'failed'; message: string };
 
-/**
- * Connect 1Password: list vaults, then list the chosen vault's items and mint
- * a read-only service account through desktop main, then relay the token and
- * item list once through Server to the Computer. The token stays in this
- * function's locals; it goes through the vanilla client, not a mutation hook,
- * so React Query never caches it as mutation variables.
- */
 export function useOnePasswordConnect(target: ComputerSecretsTarget, computerName: string) {
     const utils = hausTrpc.useUtils();
     const [state, setState] = useState<OnePasswordConnectStep>({ step: 'idle' });
@@ -77,7 +70,6 @@ export function useOnePasswordConnect(target: ComputerSecretsTarget, computerNam
                     token: reply.token,
                     vault,
                 },
-                // The Computer may install its Varlock runtime first; never hold a batch.
                 { context: { skipBatch: true } }
             );
             void utils.computer.list.invalidate({ serverId: target.serverId });

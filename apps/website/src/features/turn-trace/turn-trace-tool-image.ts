@@ -6,19 +6,13 @@ import type { TurnTraceToolFields } from './turn-trace-tool-fields.ts';
 import { formatTraceToolLabel } from './turn-trace-tool-label.ts';
 import { readRecord, readString } from './turn-trace-values.ts';
 
-/** A generated image or video: the workspace file a preview reads, and the prompt behind it. */
 export interface TurnTraceImage {
     readonly file: TracePath | null;
     readonly media: 'image' | 'video';
     readonly prompt: string | null;
-    /** Workspace-relative (`generated-images/…`), readable through `agent.workspaceFile`; null when only a host path exists. */
     readonly workspacePath: string | null;
 }
 
-/**
- * `haus image generate` is an image step, not Haus bookkeeping: it makes
- * something people look at, so it reads and opens like a native image tool.
- */
 export function readHausImageStep(
     fields: TurnTraceToolFields,
     output: unknown
@@ -55,12 +49,6 @@ export function readToolImage({
     return fields.kind === 'image' ? readImage(name, input, output) : null;
 }
 
-/**
- * Computer journals a finished image as its workspace copy (`path`) beside the
- * runtime's own file (`savedPath`); a call journaled before that copy, or a
- * video, carries only the runtime's host path, which no preview can read. The
- * prompt is Grok Build's input or Codex's revised prompt.
- */
 function readImage(name: string, input: unknown, output: unknown): TurnTraceImage {
     const record = readRecord(output);
     const path = readString(record?.path);
@@ -74,7 +62,6 @@ function readImage(name: string, input: unknown, output: unknown): TurnTraceImag
     };
 }
 
-/** A `haus image generate` receipt's file, with the prompt the Agent piped in on stdin. */
 function readHausImage(call: HausImageCall, input: unknown): TurnTraceImage {
     return {
         file: call.workspacePath ? readTracePath(call.workspacePath) : null,
@@ -84,7 +71,6 @@ function readHausImage(call: HausImageCall, input: unknown): TurnTraceImage {
     };
 }
 
-/** The document a `<<EOF` opener feeds the command, when the prompt rode in as a heredoc. */
 function readHeredocPrompt(command: string): string | null {
     const lines = unwrapShellCommand(command).split('\n');
     const opener = /<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1/u.exec(lines[0] ?? '');

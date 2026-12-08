@@ -14,15 +14,6 @@ import {
     relayPlaceClick,
 } from './desktop-open-clicks.ts';
 
-/**
- * Where desktop tabs meet the window (ADR 0039). The window hash mirrors the
- * focused tab's page (reload seeding and debugging only; it never drives a
- * tab). A window-router navigation to a page in this Server — code outside
- * every tab router — is Open (the right pane). The window tracks the in-flight
- * click or Return so router pushes from press handlers honor its gesture
- * (`tab-open-gesture.ts`), and owns the capture-phase click rules for the
- * universal modifiers (`desktop-open-clicks.ts`).
- */
 export function useDesktopTabWindow(windowLocation: Location, slug: string) {
     const tabs = useDesktopTabs();
     const latest = React.useRef(tabs);
@@ -35,7 +26,6 @@ export function useDesktopTabWindow(windowLocation: Location, slug: string) {
     const mirrorPath = focused?.kind === 'app' ? focused.path : null;
     React.useEffect(() => {
         if (mirrorPath && window.location.hash !== `#${mirrorPath}`) {
-            // `replaceState` keeps the router's own state and fires no router update.
             window.history.replaceState(window.history.state, '', `#${mirrorPath}`);
         }
     }, [mirrorPath]);

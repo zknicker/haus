@@ -5,16 +5,8 @@ import { SettingsEmptyRow } from '../layout/settings-empty.tsx';
 import { ConnectionSection } from './connection-section.tsx';
 import type { McpConnection } from './mcp-server-shared.ts';
 
-/** About two wrapped lines of names at the page's reading width. */
 const collapsedToolCount = 8;
 
-/**
- * What this server exposes — reference material, so it sits below the
- * actionable cards and starts collapsed. Haus Server reports tool names only,
- * so each tool is one small chip. The list grows inline when expanded; only
- * the page ever scrolls. While a refresh runs, the spinner beside the
- * title is the only progress signal and the list keeps what it has.
- */
 export function McpToolsSection({
     connection,
     pending,
@@ -64,8 +56,6 @@ export function McpToolsSection({
 }
 
 function ToolMessage({ connection, pending }: { connection: McpConnection; pending: boolean }) {
-    // Nothing to report is a fact once loaded, and nothing at all while a
-    // refresh is still running.
     if (connection.connected && pending) {
         return null;
     }

@@ -10,9 +10,6 @@ export const adventCalendarProcedure = memberProcedure
     .query(async ({ ctx, input }) => {
         try {
             return await readAdventCalendar(ctx.hausDb, ctx.member, input, {
-                // Development auth exists only on a dev or test Server
-                // (`HAUS_DEV_STACK=1`), never in production; there the App's
-                // debug date may preview doors out of season.
                 preview: ctx.developmentAuth !== null && process.env.NODE_ENV !== 'production',
             });
         } catch (cause) {

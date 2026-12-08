@@ -127,7 +127,6 @@ export async function createAgentClaims(
                 serverId: runner.serverId,
                 taskLinks,
             });
-            // Own messages count as read; unseen messages from others below stay unread.
             await advanceAgentChatReadsSeen(tx, {
                 agentId: runner.agentId,
                 chatIds: [chatId],
@@ -150,8 +149,6 @@ export async function createAgentClaims(
                 createdByAgentId: runner.agentId,
                 messageId: message.id,
                 number: numberedChat.claimNumber,
-                // Taking your own new work is a claim on a fresh message, not
-                // work a person composed for someone.
                 origin: selfClaim ? 'claimed' : 'composed',
                 serverId: runner.serverId,
                 status: selfClaim ? 'in_progress' : 'todo',
@@ -164,8 +161,6 @@ export async function createAgentClaims(
                     serverId: runner.serverId,
                 });
             }
-            // The handoff is a private Agent delivery: a typed inbox item keyed
-            // by the assignment identity, never a hidden Chat message.
             const assignmentEnvelope =
                 assigneeAgentId && assigneeAgentId !== runner.agentId
                     ? claimAssignmentEnvelope({
@@ -184,8 +179,6 @@ export async function createAgentClaims(
             });
             if (assigneeAgentId && assigneeAgentId !== runner.agentId) {
                 recipients.push({
-                    // The assignment's own concrete item carries the personal
-                    // attention; the canonical claim message stays ambient.
                     addressedReason: null,
                     agentId: assigneeAgentId,
                     mentioned: false,

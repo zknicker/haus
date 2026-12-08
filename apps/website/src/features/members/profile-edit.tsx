@@ -7,12 +7,6 @@ export interface ProfileDraft {
     displayName: string;
 }
 
-/**
- * One labeled Edit Profile action for the whole identity. Name and
- * description used to carry an icon pencil each, which read as orphaned
- * chrome; the identity mutation saves every field together anyway, so one
- * editor matches the contract instead of splitting it.
- */
 export function ProfileEdit({
     description,
     descriptionInfo,
@@ -44,7 +38,6 @@ export function ProfileEdit({
     }, [description, displayName, open]);
 
     const changed = nameDraft !== displayName || descriptionDraft !== description;
-    // A stored description that predates the cap may be resent unchanged; the Server allows it.
     const withinLimits =
         descriptionDraft === description || descriptionDraft.trim().length <= descriptionMaxLength;
     const canSave = changed && withinLimits && nameDraft.trim().length > 0 && !isDisabled;
@@ -57,9 +50,7 @@ export function ProfileEdit({
         try {
             await onSave({ description: descriptionDraft, displayName: nameDraft });
             setOpen(false);
-        } catch {
-            // The mutation owns the error toast; keep the editor open for retry.
-        }
+        } catch {}
     };
 
     return (

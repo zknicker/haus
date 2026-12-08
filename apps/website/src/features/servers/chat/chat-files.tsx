@@ -14,12 +14,6 @@ import {
     type MessageAttachmentItem,
 } from './attachment-view.ts';
 
-/**
- * Chat-scoped Attachments pane (website): the attachments carried by this chat's
- * loaded messages, listed in the shared side panel. Attachments are
- * message-scoped on the Server, so the chat's set is derived from its
- * transcript. Desktop opens an Attachments workspace tab instead.
- */
 export function ChatFilesPanel({
     messages,
     onClose,
@@ -68,7 +62,6 @@ export function ChatFilesPanel({
     );
 }
 
-/** The chat's Attachments list: the website's Attachments pane body and a desktop Attachments tab's body. */
 export function ChatFiles({ messages }: { messages: ChatFilesMessages }) {
     const download = useAttachmentDownload();
     const attachments =
@@ -117,7 +110,6 @@ export function ChatFiles({ messages }: { messages: ChatFilesMessages }) {
 
 type ChatFilesMessages = readonly Pick<ChatMessage, 'attachments' | 'serverId'>[] | undefined;
 
-/** An image's own pixels when they decode; otherwise the file's kind icon. */
 function ChatFileThumbnail({ attachment }: { attachment: MessageAttachmentItem }) {
     const isImage = attachment.kind === 'image';
     const { image } = useAttachmentImage(attachment.source, { enabled: isImage });
@@ -128,7 +120,6 @@ function ChatFileThumbnail({ attachment }: { attachment: MessageAttachmentItem }
             className="border-border size-8 shrink-0 border object-cover"
             height={32}
             src={image.url}
-            // A forced 32px box takes its corner from the box, like an identity mark.
             style={{ borderRadius: identityMarkRadius(32) }}
             width={32}
         />

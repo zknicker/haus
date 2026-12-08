@@ -10,7 +10,6 @@ import {
 import { createBrowserCover } from './browser-cover.ts';
 import { browserViewLayout } from './browser-view-layout.ts';
 
-/** A still of the page, sized in CSS pixels to the page region it was captured from. */
 export interface BrowserPageSnapshot {
     height: number;
     src: BrowserCapture;
@@ -20,12 +19,6 @@ export interface BrowserPageSnapshot {
 const overlaySelector =
     '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]';
 
-/**
- * Places one web view over `host` (ADR 0039: each shown browser page places its own view in the
- * window's layout). Native views paint above DOM, so while a product overlay overlaps the page,
- * or a tab drag covers every view (`coverBrowserViews`), the view hides and the returned snapshot
- * stands in for it.
- */
 export function useBrowserViewBounds(
     host: React.RefObject<HTMLDivElement | null>,
     viewId: string,
@@ -40,8 +33,6 @@ export function useBrowserViewBounds(
         }
         const capture = bridge.browserCapture;
         const setBounds = (bounds: BrowserBounds | null) => browserViewLayout.place(viewId, bounds);
-        // A release that lands while a snapshot is still decoding must win, or the stale
-        // snapshot sticks behind the revealed page.
         let paintRequest = 0;
         const cover = createBrowserCover({
             afterFrame: nextFrame,
@@ -118,7 +109,6 @@ export function useBrowserViewBounds(
     return snapshot;
 }
 
-/** A page host's bounds for its native view: `rect` plus the shell card's corner around `element`. */
 export function pageBounds(
     element: HTMLElement,
     rect: Pick<DOMRect, 'height' | 'width' | 'x' | 'y'>
@@ -128,17 +118,6 @@ export function pageBounds(
     return radius > 0 ? { ...bounds, radius } : bounds;
 }
 
-/**
- * The rounded shell card's inner corner (Canvas and Band window layouts) in CSS px,
- * so the native view clips like the DOM around it; 0 in the square shipped
- * shell. The card is the content column in canvas and the whole AppLayout in
- * band; the page touches the card's bottom-end corner, so that is the radius
- * read (in band, the bottom corner minus the card border).
- * Electron rounds a view's corners uniformly, so the page's other
- * three corners round too, over the white page ground: invisible on light
- * sites, small white notches on dark ones. Accepted over a
- * square corner poking past the card onto the canvas.
- */
 function shellCardRadius(element: HTMLElement) {
     for (const card of [element.closest('.app-shell-main'), element.closest('[data-app-layout]')]) {
         if (!card) {
@@ -173,7 +152,6 @@ function nextFrame() {
 async function decodeImage(src: string) {
     const image = new Image();
     image.src = src;
-    // A decode failure still renders as a broken image at worst; the native view hides regardless.
     await image.decode().catch(() => undefined);
 }
 

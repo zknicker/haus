@@ -76,7 +76,7 @@ test('a human messages in #all with only the hosted Server online', async ({ pag
     await composer.fill('Browser-authored durable message');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByText('Browser-authored durable message')).toBeVisible();
-    const readState = page.getByTestId('read-state').filter({ visible: true }); // kept Chats hide
+    const readState = page.getByTestId('read-state').filter({ visible: true });
     await expect(readState).toContainText(/Read through \d+/u);
     await page.reload();
     await openChannel(page, 'all');

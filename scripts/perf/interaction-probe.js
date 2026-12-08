@@ -1,13 +1,3 @@
-// Init script injected via page.addInitScript before any app code runs (after
-// interaction-probe-scenarios.js). Records interaction timing into window.__perf.
-// interaction-harness.mjs arms a scenario (__perfArm), triggers it, polls
-// __perfStatus() until the required regions are seen and the main pane is quiet,
-// then reads __perfCollect(). All times are performance.now() ms.
-//
-// Records: long tasks, long animation frames (blocking + top scripts), resource
-// timing (tRPC batches, chunk loads), history navigations, every childList /
-// characterData mutation inside [data-slot=app-layout-main], and per-region
-// first-seen + paint (rAF after first match) + later signature changes.
 (() => {
     const MAIN = '[data-slot="app-layout-main"]';
     const perf = { armed: null, loafs: [], longtasks: [], nav: [], resources: [] };
@@ -20,9 +10,7 @@
                     sink(e);
                 }
             }).observe({ buffered: true, type });
-        } catch {
-            // Entry type unsupported in this browser; that metric stays empty.
-        }
+        } catch {}
     };
     const scriptSummary = (s) => ({
         dur: Math.round(s.duration),
@@ -178,7 +166,6 @@
             tail: [],
         };
         runProbes(performance.now());
-        // Baseline: anything matched at arm time is pre-existing, not an outcome.
         for (const r of Object.values(regions)) {
             r.preMatched = r.sig !== null;
             r.seen = null;

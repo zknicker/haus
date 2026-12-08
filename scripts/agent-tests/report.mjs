@@ -1,6 +1,3 @@
-// Run reports: one summary.json per run plus one transcript.json per scenario,
-// under .context/agent-tests/<stamp>/.
-
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { agentTestsStateDirectory } from './state.mjs';
@@ -26,7 +23,6 @@ export function createReportWriter({ repositoryRoot = process.cwd(), stamp }) {
     };
 }
 
-/** The transcript a scenario leaves behind: what it saw, and what settled. */
 export function buildTranscript({ diagnostics = [], error, kit, result, scenario }) {
     const observed = kit?.transcript() ?? { chats: [], messages: [], turns: [] };
     return {

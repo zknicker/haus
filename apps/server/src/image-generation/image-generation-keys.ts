@@ -16,13 +16,6 @@ import { imageGenerationModelsFor } from './image-generation-registry.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-/**
- * The Server Owner's own provider keys. No function here returns a key to a
- * caller outside Server image generation: reads expose connection state and
- * `updatedAt` only; `readImageGenerationKey` serves the provider adapters.
- */
-
-/** Every provider, in registry order, with whether the Owner has connected it. */
 export async function readImageGenerationSettings(
     db: Reader,
     member: HausUser | null,
@@ -32,7 +25,6 @@ export async function readImageGenerationSettings(
     return { providers: await readProviderStatuses(db, serverId) };
 }
 
-/** Adds or replaces the provider's key and returns that provider's new status. */
 export async function setImageGenerationKey(
     db: HausDatabase,
     member: HausUser | null,
@@ -53,7 +45,6 @@ export async function setImageGenerationKey(
     return await readProviderStatus(db, input.serverId, input.provider);
 }
 
-/** Deletes the provider's key and returns that provider's new status. */
 export async function removeImageGenerationKey(
     db: HausDatabase,
     member: HausUser | null,
@@ -71,7 +62,6 @@ export async function removeImageGenerationKey(
     return await readProviderStatus(db, input.serverId, input.provider);
 }
 
-/** The providers whose key this Server holds. Never returns a key. */
 export async function readConnectedImageProviders(
     db: Reader,
     serverId: string
@@ -86,7 +76,6 @@ export async function readConnectedImageProviders(
     return new Map(rows.map((row) => [row.provider, row.updatedAt]));
 }
 
-/** The one read that returns a key: for the provider adapters, never an API response. */
 export async function readImageGenerationKey(
     db: Reader,
     serverId: string,

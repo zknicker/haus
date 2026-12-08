@@ -10,24 +10,12 @@ export interface ConnectionTrustRequest {
     origin: string;
 }
 
-/**
- * The OAuth sign-in flow for the connection page: open the provider in a new
- * tab, ask the reader to trust an unfamiliar authorization server first, and
- * treat the connection as connecting until Haus Server reports it connected.
- *
- * Owned by the route rather than the page, which remounts per connection, so
- * adding another account can create a connection, move to its page, and keep
- * signing in to it there. Connecting and failure states belong to the
- * connection they were started for.
- */
 export function useConnectionSignIn({
     connected,
     connectionId,
     serverId,
 }: {
-    /** Whether the shown connection is already connected. */
     connected: boolean;
-    /** The connection the page is showing. */
     connectionId: string;
     serverId: string;
 }) {
@@ -38,10 +26,7 @@ export function useConnectionSignIn({
     );
     const [trustRequest, setTrustRequest] = React.useState<ConnectionTrustRequest | null>(null);
     const [creating, setCreating] = React.useState(false);
-    // A second press while one create is in flight would add a second account.
     const creatingRef = React.useRef(false);
-    // A finished sign-in ends the connecting state once the Server reports it.
-    // Adjusted during render, so a later disconnect cannot revive the spinner.
     if (connectingId === connectionId && connected) {
         setConnectingId(null);
     }
@@ -84,10 +69,6 @@ export function useConnectionSignIn({
 
     return {
         begin: (target: McpConnection) => begin(target),
-        /**
-         * Creates a connection and signs in to it from one press. `onCreated`
-         * runs once the Server has the connection, before the provider opens.
-         */
         beginCreated: (
             create: () => Promise<McpConnection>,
             onCreated: (connection: McpConnection) => void

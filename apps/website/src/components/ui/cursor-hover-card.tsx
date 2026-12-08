@@ -8,13 +8,8 @@ const pointerGap = 15;
 
 export const entityHoverDelay = { close: 150, open: 400 } as const;
 
-/**
- * The one hover-card material: always-dark glass with a compact inset, in
- * both app themes. `dark` scopes HeroUI's own dark tokens onto the card.
- */
 export const hausHoverCardClassName = 'haus-hover-card dark';
 
-/** A hover card that follows the app theme: light on light, dark on dark. */
 export const hausThemedHoverCardClassName = 'haus-hover-card haus-hover-card--themed';
 
 interface CursorPositionInput {
@@ -39,13 +34,7 @@ export function CursorHoverCard({
     onHoverIntent?: () => void;
     onOpenChange?: (open: boolean) => void;
     revealed?: boolean;
-    /** `dark` is the always-dark glass; `app` follows the app theme. */
     theme?: 'app' | 'dark';
-    /**
-     * Layout for the trigger wrapper itself. The wrapper is a real box in its
-     * parent's layout, so a trigger inside a flex row needs `min-w-0` on it —
-     * the class cannot reach from inside `children`.
-     */
     triggerClassName?: string;
 }) {
     const [open, setOpen] = React.useState(false);
@@ -83,8 +72,6 @@ export function CursorHoverCard({
         },
         [applyOffset]
     );
-    // The surface's own box sits at the viewport origin, so a zero offset
-    // pins it top-left; pointerless opens anchor to the trigger instead.
     const anchorToTrigger = React.useCallback(() => {
         const bounds = triggerRef.current?.getBoundingClientRect();
         if (!bounds) {
@@ -147,14 +134,10 @@ export function CursorHoverCard({
             isOpen={open}
             onOpenChange={handleOpenChange}
         >
-            {/* Inline wrapper stays on the baseline: `vertical-align: middle` on a
-                plain inline span shifts the chip it wraps ~1.4px below the line. */}
             <Tooltip.Trigger<'span'>
                 className={triggerClassName}
                 onBlur={() => handleOpenChange(false)}
                 onFocus={(event) => {
-                    // A click focuses the link after React Aria closed the card on
-                    // press; only keyboard focus opens it.
                     if (
                         !(event.target instanceof Element && event.target.matches(':focus-visible'))
                     ) {

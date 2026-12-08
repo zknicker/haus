@@ -33,7 +33,6 @@ export function routingOutcomeLabel(audit: MessageRoutingAudit) {
     }[audit.outcome];
 }
 
-/** A judged audit whose trigger was an @mention asked the mention-scope question. */
 export function isMentionScopeJudgment(audit: MessageRoutingAudit) {
     return audit.model !== null && audit.bypassReason === 'mention';
 }
@@ -47,12 +46,6 @@ export function mentionScopeChoiceLabel(choice: string) {
     return mentionScopeChoices[choice] ?? choice;
 }
 
-/**
- * The choice behind a confident answer that kept ordinary delivery, or null.
- * Audits before 2026-09-25 recorded these as `uncertain`, so a stored
- * `uncertain` whose confidence met its threshold on a non-narrowing choice is
- * read as kept too.
- */
 export function keptChoice(audit: MessageRoutingAudit) {
     if (audit.outcome === 'kept') {
         return audit.choice ?? '';

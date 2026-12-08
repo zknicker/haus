@@ -67,7 +67,6 @@ export async function loadClaudeCredentials(
     options: ClaudeCredentialsLoadOptions = {}
 ): Promise<ClaudeLoadedCredentials | null> {
     const now = options.now ?? new Date();
-    // Match the execution adapter's file-first discovery, including on macOS.
     const readSources = [loadFileCredentials, loadKeychainCredentials, loadEnvironmentCredentials];
 
     let refreshable: ClaudeLoadedCredentials | null = null;
@@ -180,9 +179,6 @@ function credentialsExpired(credentials: ClaudeCredentials, now: Date): boolean 
 }
 
 async function readClaudeKeychain(service: string): Promise<string | null> {
-    // The Keychain is a macOS store. Everywhere else the honest answer is "no
-    // credential here" — spawning /usr/bin/security would just fail with
-    // ENOENT and take the file-credential fallback down with it.
     if (process.platform !== 'darwin') {
         return null;
     }
@@ -199,7 +195,6 @@ async function readClaudeKeychain(service: string): Promise<string | null> {
         return value.length > 0 ? value : null;
     } catch (error) {
         const exitCode = (error as { code?: number | string }).code;
-        // 44 is "item not found"; ENOENT is a machine without the binary.
         if (exitCode === 44 || exitCode === '44' || exitCode === 'ENOENT') {
             return null;
         }

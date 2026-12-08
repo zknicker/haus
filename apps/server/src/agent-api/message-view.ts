@@ -53,9 +53,7 @@ export async function toAgentMessages(
     rows: MessageRow[]
 ): Promise<HausAgentMessage[]> {
     const messageIds = rows.map(({ id }) => id);
-    // Sequential, not Promise.all: `db` is often the caller's transaction, and
-    // overlapping reads on that one connection deadlocked Agent delivery
-    // against the Server row lock its own transaction already held.
+    // WARNING: Keep these reads sequential; overlapping reads on a transaction connection deadlock against its own Server row lock.
     const claimsByMessage = await listMessageClaimMap(db, serverId, messageIds);
     const createdAgentByMessage = await readCreatedAgentsForMessages(db, serverId, messageIds);
     const decisionByMessage = await readAgentMessageDecisions(db, serverId, messageIds);
@@ -142,7 +140,6 @@ export async function toAgentMessages(
                 description: agent?.description ?? human?.description ?? null,
                 handle,
                 type: agent ? 'agent' : 'human',
-                // Validated on write; a human without a saved zone carries none.
                 ...(!agent && human?.timezone ? { timezone: human.timezone } : {}),
             },
             sequence: row.sequence,

@@ -10,10 +10,6 @@ import {
 } from '../postgres/schema.ts';
 import { reminderCadenceSummary, triggerKindSummary } from './automation-summary.ts';
 
-/**
- * The facts the provenance mark keeps once the automation is gone, read from
- * the live records at the moment the cause is recorded.
- */
 interface MessageCauseSnapshot {
     anchorChatId: string;
     description: string | null;
@@ -23,7 +19,6 @@ interface MessageCauseSnapshot {
     title: string;
 }
 
-/** One resolved, owner-checked fire, ready to record against a message. */
 export type ResolvedMessageCause = MessageCauseSnapshot &
     (
         | { fireId: string; kind: 'reminder_fire'; reminderId: string }
@@ -34,13 +29,11 @@ export type ResolvedMessageCause = MessageCauseSnapshot &
           }
     );
 
-/** That fire plus how the Server learned the Agent was answering it. */
 export interface AttributedMessageCause {
     attribution: MessageCauseAttribution;
     fire: ResolvedMessageCause;
 }
 
-/** A `--cause` the Server will not record, with the reason the Agent gets back. */
 export class MessageCauseError extends Error {
     constructor(message: string) {
         super(message);
@@ -48,15 +41,6 @@ export class MessageCauseError extends Error {
     }
 }
 
-/**
- * Resolves `haus message send --cause <fireId>` to the fire it names. Fire ids
- * carry their own prefix, so the kind is decided before any lookup. The sending
- * Agent must own the automation: provenance is a claim about who was woken, and
- * one Agent may not attribute its message to another's Trigger or Reminder.
- *
- * The same read collects the snapshot the mark keeps for good, so the title,
- * description, and cadence a reader sees are the ones that were true when the fire happened.
- */
 export async function resolveMessageCause(
     db: HausDatabase,
     input: { agentId: string; cause: string; serverId: string }
@@ -96,7 +80,6 @@ export async function resolveMessageCause(
         }
         return {
             anchorChatId: row.anchorChatId,
-            // A Trigger's standing instruction rides `live`; it has no description.
             description: null,
             firedAt: row.firedAt,
             fireId: input.cause,

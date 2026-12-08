@@ -8,22 +8,8 @@ import {
 } from '../../lib/targeted-read-coalescer.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/** At most one folder-listing refresh per window while an Agent pushes a burst of files. */
 export const artifactListingRefreshMs = 300;
 
-/**
- * `artifact.onUpdated`: a file in Files was published, moved, deleted, or lost a revision. Every
- * folder listing, the creator directory, and every page card's path read (`artifact.byPath`, keyed
- * by path, so a move can change its answer) refresh, so an open Files folder fills in while Agents
- * push; a named file also refreshes its own metadata, version history, and public link, and a null id (a folder
- * move or a retention sweep) refreshes every file's. Revision-keyed reads (download, text,
- * thumbnail) are immutable and never refresh.
- *
- * Listings refresh at once on the first event, then at most once per
- * `artifactListingRefreshMs` with a trailing refresh, so fifty sequential pushes cost a handful
- * of listing refetches instead of fifty. Per-file reads stay immediate; recovery after a start
- * refreshes everything at once.
- */
 export function useArtifactUpdateStream(serverId: string | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const [listings] = React.useState(createListingRefresh);
@@ -52,11 +38,6 @@ export function useArtifactUpdateStream(serverId: string | undefined) {
     );
 }
 
-/**
- * A leading and trailing throttle per Server: the first request runs now and opens a window; a
- * request inside the window runs once when it closes, which opens the next window. A window with
- * no request closes for good, so the timer never outlives a burst.
- */
 export function createListingRefresh(windowMs = artifactListingRefreshMs) {
     const windows = new Map<
         string,

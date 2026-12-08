@@ -1,10 +1,5 @@
 import * as z from 'zod';
 
-// The built-in GitHub connection's installation contracts
-// (specs/github-app-connection.md#installations). `installationId` always names
-// a Haus installation row (`ghi_…`); GitHub's own numeric installation id is
-// `githubInstallationId`. Account and repository ids are GitHub's numbers.
-
 const idSchema = z.string().trim().min(1);
 const timestampSchema = z.iso.datetime({ offset: true });
 const githubIdSchema = z.number().int().positive();

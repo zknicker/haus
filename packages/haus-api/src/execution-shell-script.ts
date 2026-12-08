@@ -28,13 +28,11 @@ export interface ShellScript {
     readonly lines: number;
 }
 
-/** Only an opener that ends its line (or precedes a redirect or pipe) starts a document. */
 const heredocOpener = /<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1(?=\s*(?:[|;&>].*)?$)/gu;
 const stderrRedirect = /\s*\d?>&\d|\s*\d>\s*\/dev\/null/gu;
 const writeRedirect = /(?:^|\s)\d?>>?\s*(?!&)("[^"]*"|'[^']*'|[^\s;|&<>]+)/u;
 const quotedString = /'[^']*'|"(?:\\.|[^"\\])*"/gu;
 const envAssignment = /^(?:env\s+)?(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/u;
-/** `if`/`then`/`while` lead the command they guard; the command is what ran. */
 const controlPrefix = /^(?:(?:if|then|else|elif|do|while|until|!)\s+)+/u;
 
 const shellWrapper = /^(?:\S*\/)?(?:sh|bash|zsh|dash|ksh)\s+(-[a-z]+)\s+([\s\S]+)$/u;
@@ -46,8 +44,6 @@ export function unwrapShellCommand(command: string): string {
     const flags = match?.[1];
     const script = match?.[2];
 
-    // `-l` and friends may precede it, but only `-c` means "the rest is the
-    // script"; without it the argument is a file to run, not a command line.
     if (!(flags?.includes('c') && script)) {
         return command;
     }
@@ -79,7 +75,6 @@ export function parseShellScript(script: string): ShellScript {
     return { commands, hasHeredoc, lines };
 }
 
-/** Lines outside heredoc bodies, with `\`-continued lines and quoted line breaks joined. */
 function readLogicalLines(script: string): string[] {
     const raw = script.split('\n');
     const result: string[] = [];
@@ -112,7 +107,6 @@ function readLogicalLines(script: string): string[] {
     return result;
 }
 
-/** Whether `text` ends inside an unclosed quote, so its line break belongs to a word. */
 function isInsideQuote(text: string): boolean {
     let quote: string | null = null;
     for (let index = 0; index < text.length; index += 1) {
@@ -164,7 +158,6 @@ function splitCommands(line: string): Segment[] {
     return segments;
 }
 
-/** An unquoted `;`, `&&`, `||`, `|`, or background `&` at `index`. */
 function readOperator(line: string, index: number): { length: number; pipes: boolean } | null {
     const char = line[index];
     if (char === ';') {
@@ -180,7 +173,6 @@ function readOperator(line: string, index: number): { length: number; pipes: boo
     return { length: doubled ? 2 : 1, pipes: char === '|' && !doubled };
 }
 
-/** `2>&1` and `&>` are redirections, not a second command. */
 function isRedirection(line: string, index: number): boolean {
     const previous = line[index - 1];
     return previous === '>' || previous === '<' || line[index + 1] === '>';
@@ -206,11 +198,6 @@ function readCommand(segment: string, piped: boolean): ShellCommand | null {
     };
 }
 
-/**
- * The file a `>`/`>>` redirect writes. Quoted text is masked first (same
- * length), so a `>` inside quoted code (`node -e 'a > b'`) is not a redirect,
- * while a quoted target (`> "out file.txt"`) still reads from the original.
- */
 function readWriteTarget(text: string): string | null {
     const masked = text.replace(
         quotedString,
@@ -235,6 +222,5 @@ function readQuoted(value: string): string {
     const end = value.length > 1 && value.endsWith(quote) ? value.length - 1 : value.length;
     const inner = value.slice(1, end);
 
-    // `'\''` is how a single-quoted wrapper spells a quote inside it.
     return quote === '"' ? inner.replace(doubleQuoteEscape, '$1') : inner.replace(/'\\''/gu, "'");
 }

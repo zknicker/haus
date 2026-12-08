@@ -16,10 +16,6 @@ export interface ChatTypingLauncher {
     stripRef: React.RefObject<HTMLDivElement | null>;
 }
 
-/**
- * Faces launch only while the page is in view: a hidden page drops them, and
- * one whose animation could not start promptly is dropped, never replayed.
- */
 export function useChatTypingLauncher(): ChatTypingLauncher {
     const dotsRef = React.useRef<HTMLSpanElement | null>(null);
     const stripRef = React.useRef<HTMLDivElement | null>(null);
@@ -64,7 +60,6 @@ function useDropLaunchesWhenHidden(queue: ChatTypingLaunchQueue) {
     }, [queue]);
 }
 
-/** Rises over the transcript from inside the strip without affecting layout. */
 export function ChatTypingLaunches({
     finish,
     launches,
@@ -97,9 +92,6 @@ function LaunchSlot({
     finish: (id: number) => void;
     item: ChatTypingLaunch;
 }) {
-    // Motion runs on animation frames. A late first frame means frames stalled
-    // while this face waited, as in a blurred or occluded window: drop it
-    // rather than play it with every other stalled face.
     const { admittedAt, id } = item;
     React.useEffect(() => {
         const frame = requestAnimationFrame(() => {

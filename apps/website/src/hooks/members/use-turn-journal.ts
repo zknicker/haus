@@ -13,7 +13,6 @@ import {
     type TurnJournalSnapshot,
 } from './turn-journal-relay.ts';
 
-/** Detailed evidence stays in this open view, outside the persisted query cache. */
 export function useTurnJournal(input: {
     access: TurnDetailAccess;
     agentId: string | null;
@@ -50,14 +49,11 @@ export function useTurnJournal(input: {
     }, [agentId, allowed, runId, scope, serverId, utils]);
 
     React.useEffect(() => {
-        // Settlement gets a final read even when its activity subscription closes first.
         if (allowed && !live) {
             void relay.current?.refresh();
         }
     }, [allowed, live]);
 
-    // Reasoning and sub-agent steps change the journal without a semantic
-    // activity event; the Server announces each stored change instead of a poll.
     const restart = useSubscriptionRestart('agent.onExecutionJournal', serverId, undefined, scope);
     const { reset } = hausTrpc.agent.onExecutionJournal.useSubscription(
         { agentId: agentId ?? '', runId: runId ?? '', serverId },
@@ -66,7 +62,6 @@ export function useTurnJournal(input: {
             onComplete: () => restart.completed(reset),
             onData: () => void relay.current?.changed(),
             onError: (error) => restart.failed(error, reset),
-            // A change between the first read and this subscription would otherwise wait.
             onStarted: () => {
                 restart.started();
                 void relay.current?.refresh();
@@ -85,7 +80,6 @@ export function useTurnJournal(input: {
         }
     });
 
-    // A websocket gap may have hidden journal changes; the first connection has not.
     const connection = useHausServerConnectionState();
     const previousConnection = React.useRef(connection);
     React.useEffect(() => {
@@ -95,8 +89,6 @@ export function useTurnJournal(input: {
             void relay.current?.refresh();
         }
     }, [allowed, connection]);
-    // A network gap can drop notices while the websocket survives it; follow
-    // the same online signal React Query refetches on.
     React.useEffect(() => {
         if (!allowed) {
             return;

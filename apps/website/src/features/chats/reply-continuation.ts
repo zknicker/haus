@@ -4,21 +4,6 @@ type MessageRow = Extract<TranscriptRow, { kind: 'message' }>;
 
 const continuationMaxGapMs = 5 * 60 * 1000;
 
-/**
- * Collapses an inline reply that continues its author's previous reply into
- * that message's group: same author, same parent, nothing in between, within
- * the grouping window and on the same day. The follow-up drops its avatar,
- * name, and quote line, so the quote shows once, on the group's header.
- * Each message keeps its own entry, hover, and actions. Display only — the
- * reply link, routing, and jump-to-parent are unchanged.
- *
- * Anything that would leave the follow-up reading as part of something else
- * breaks the group and the follow-up shows its own header and quote: another
- * entry in between (system entries included), or Task previews or a claim on the
- * previous message (its block sits between the two). A cause line on the
- * follow-up also keeps its header; the turn view decides that, since a
- * skeleton row does not carry the cause.
- */
 export function markReplyContinuations(entries: TranscriptEntry[]) {
     let previousMessage: MessageRow | null = null;
 

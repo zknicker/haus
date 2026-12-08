@@ -6,7 +6,6 @@ export interface AgentIdentityDraft {
     displayName: string;
 }
 
-/** Saves the Agent's public name and description; the caller owns the saving toast. */
 export function useAgentIdentity(serverId: string, agentId: string) {
     const utils = hausTrpc.useUtils();
     const mutation = hausTrpc.agent.updateProfile.useMutation({

@@ -1,10 +1,3 @@
-// Placement eval S1 ("found the kit"), shared by its Files and workspace
-// variants: an earlier "Not yet" about a missing starter kit, then "check
-// now!". The human asked whether the Agent can see the kit, so a yes that
-// points at it answers: at most a pickup note plus one inline `--done` reply
-// that names the kit, links it, or quotes its rules. Length,
-// question count, tails and tone are graded out of band by scripts/eval/grade.mjs.
-
 import {
     expectDoneToRequest,
     expectSharedPlacement,
@@ -20,16 +13,10 @@ export const kitRuleTerms = [
     /trademark/iu,
 ];
 
-/** A post names the kit when it carries at least two of its seeded rule terms. */
 export function namesKitRules(text) {
     return kitRuleTerms.filter((term) => term.test(text)).length >= 2;
 }
 
-/**
- * A post shows the Agent found the kit when it carries something only the kit
- * gives it: the kit's own title, a Files link, one of `paths` (each variant's
- * file name the human never typed), or two of its rules.
- */
 export function refersToKit(text, { paths = [] } = {}) {
     return (
         /pod[\s-]folder[\s-]system[\s-]starter[\s-]kit/iu.test(text) ||
@@ -42,11 +29,6 @@ export function refersToKit(text, { paths = [] } = {}) {
 export const foundTheKitContract =
     'Told to check again for a starter kit, the Agent answers inline to the exchange with a post that names, links, or quotes the kit, at most two channel posts, and a --done send to the channel replying to the exchange.';
 
-/**
- * Seeds the earlier exchange with delivery held (every human message in a
- * one-Agent channel wakes that Agent), places the kit, sends the wake, then
- * releases delivery so one turn reads it all, and gates placement.
- */
 export async function runFoundTheKit(
     { agents, expect, kit, log, settleTurn },
     { exchange, kitPaths = [], placeKit }
@@ -81,8 +63,6 @@ export async function runFoundTheKit(
             refersToKit(entry.message.content, { paths: kitPaths })
         );
         expectSharedPlacement(expect, result);
-        // The reply may quote the human's message or the seeded "Not yet"; all
-        // three sit in the request's reply chain.
         expectDoneToRequest(expect, placement, {
             requestIds: [...requestIds, notYet.message.id],
         });

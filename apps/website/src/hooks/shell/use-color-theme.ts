@@ -9,25 +9,18 @@ import {
 import { type ColorThemeDefinition, colorThemeDefinition } from '../../lib/color-themes.ts';
 import { useCustomThemes } from './use-custom-themes.ts';
 
-// One per-device choice shared by every consumer in this window, on the web and desktop alike.
 let colorTheme: ColorTheme = readStoredColorTheme(safeLocalStorage());
 const listeners = new Set<() => void>();
 
-/** The live color theme; a custom theme deleted elsewhere reads as the default. */
 export function useColorTheme(): ColorTheme {
     const selection = React.useSyncExternalStore(subscribe, getColorTheme, getColorTheme);
     return resolveColorTheme(selection, useCustomThemes());
 }
 
-/** The live theme's definition: what consumers read instead of comparing theme ids. */
 export function useColorThemeDefinition(): ColorThemeDefinition {
     return colorThemeDefinition(useColorTheme());
 }
 
-/**
- * Mounted once, by `ThemeProvider` at the app root, which stamps the result on
- * the document root: follows picks made in other windows (storage events).
- */
 export function useColorThemeSync(): ColorTheme {
     React.useEffect(() => {
         const follow = (event: StorageEvent) => {
@@ -45,10 +38,6 @@ export function getColorTheme(): ColorTheme {
     return colorTheme;
 }
 
-/**
- * Applies instantly and persists for this device (`null` storage applies
- * without persisting).
- */
 export function selectColorTheme(
     next: ColorTheme,
     storage: Pick<Storage, 'setItem'> | null = safeLocalStorage()

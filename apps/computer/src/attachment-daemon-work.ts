@@ -6,7 +6,6 @@ export interface AttachmentFrameSender {
     send(frame: unknown): boolean;
 }
 
-/** Owns accepted work and response routing for the full attachment-daemon lifetime. */
 export class AttachmentDaemonWork {
     readonly resettingAgents = new Set<string>();
     readonly retiredAgents = new Set<string>();

@@ -1,14 +1,3 @@
-/**
- * Emits the bundled emoji catalog for the iPhone reaction picker.
- *
- * Two pinned MIT datasets by the same author, built to pair:
- * `unicode-emoji-json` carries Unicode's order, groups, CLDR names, emoji
- * versions, and skin-tone support; `emojilib` carries the search keywords
- * ("dino" finds 🦖, whose name is only "T-Rex"). Bump both versions together,
- * rerun, and commit the JSON.
- *
- *   bun apps/ios-swift/scripts/generate-emoji-catalog.ts
- */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -45,7 +34,6 @@ try {
         source: `${unicodeEmojiJSON} + ${emojilib}, MIT`,
         groups: groups.map((group) => ({
             name: group.name,
-            // [emoji, name, emoji version, skin tones (1/0), extra keywords]
             emoji: group.emojis.map((entry) => [
                 entry.emoji,
                 entry.name,
@@ -77,7 +65,6 @@ function unpack(spec: string): string {
     return join(target, 'package');
 }
 
-/** Keywords the name does not already say, as one space-separated string. */
 function extraKeywords(name: string, words: string[]): string {
     const named = new Set(words.length > 0 ? tokens(name) : []);
     const extra = new Set<string>();

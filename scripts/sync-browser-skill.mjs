@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// Regenerates the managed Browser skill from the installed agent-browser
-// package. The sync is mechanical: it keeps upstream snapshot, reference,
-// navigation, interaction, screenshot, and troubleshooting guidance verbatim,
-// and changes only the Haus invocation surface (one `browser` tool) while
-// removing install, MCP, session-management, and shell-only guidance that the
-// Haus Computer owns. Any upstream drift in the touched anchors fails the
-// sync so skill updates stay deliberate.
-//
-// Usage: node scripts/sync-browser-skill.mjs
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,8 +16,6 @@ const outputPath = path.join(
     'browser-skill.generated.ts'
 );
 
-// Sections that do not apply inside Haus: Computer owns install, sessions,
-// the CDP connection, and skill distribution.
 const removedSections = [
     '## Quickstart',
     '## MCP integration',
@@ -38,8 +27,6 @@ const removedSections = [
     '## Full reference',
 ];
 
-// Paragraph spans that teach shell-only or CLI-only flows (stdin credential
-// entry, session flags, reference files that are not materialized).
 const removedSpans = [
     { endBefore: /^### /, start: 'Credentials in shell history are a leak.' },
     { endBefore: /^\*\*|^## /, start: '**Authentication expires mid-workflow**' },
@@ -53,8 +40,6 @@ const sentenceScrubs = [
     [/\s*\(see \[references\/[^)]+\)\)/g, ''],
 ];
 
-// Upstream heredoc examples teach shell chaining the Haus tool does not
-// have; the same commands work by passing the script as one argument.
 const exactReplacements = [
     [
         `cat <<'EOF' | agent-browser eval --stdin
@@ -87,8 +72,6 @@ agent-browser eval "document.querySelectorAll('[data-id]').length"
     ],
 ];
 
-// Tokens that must not survive the sync; leftovers mean upstream moved
-// guidance around and the transform list needs deliberate review.
 const forbiddenTokens = [
     'references/',
     'npm i -g',
@@ -139,8 +122,6 @@ function headingLevel(line) {
     return match ? match[1].length : null;
 }
 
-// Marks which lines sit inside fenced code blocks so bash comments never read
-// as Markdown headings.
 function fencedLineFlags(lines) {
     let inFence = false;
     return lines.map((line) => {
@@ -189,7 +170,6 @@ function removeSpan(lines, span) {
 const packageJson = JSON.parse(fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8'));
 const upstream = fs.readFileSync(path.join(packageDir, 'skill-data', 'core', 'SKILL.md'), 'utf8');
 
-// Drop upstream frontmatter and its H1; Haus supplies both.
 const frontmatterMatch = upstream.match(/^---\n[\s\S]*?\n---\n/);
 if (!frontmatterMatch) {
     fail('upstream SKILL.md frontmatter was not found.');

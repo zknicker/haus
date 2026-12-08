@@ -157,7 +157,6 @@ function chipHasPreview(
     return Boolean(content) || (preview && isPreviewReference(kind, id));
 }
 
-/** An openable chip: a click opens it, and on desktop a middle-click opens it in a new tab. */
 function openProps(onActivate: ReferenceActivation | undefined, target: ReferenceActivationTarget) {
     return onActivate ? { [opensPlaceAttribute]: '', onClick: () => onActivate(target) } : {};
 }

@@ -11,7 +11,6 @@ import { demoTokenUsage } from './demo-token-usage.ts';
 import { findInboxSeedContext, type InboxSeedContext } from './seed-inbox-context.ts';
 import { appendSeedMessages } from './seed-inbox-messages.ts';
 
-/** The first Message this step writes; its nonce marks the conversations as seeded. */
 const showcaseAnchorNonce = 'dev-inbox-showcase-product-anchor';
 
 const minute = 60_000;
@@ -35,7 +34,6 @@ export async function seedDevelopmentInboxShowcase(
     });
 }
 
-/** Ninety days for every demo Agent, missing days only, then today's runaway. */
 async function topUpTokenUsage(tx: HausDatabase, context: InboxSeedContext, now: Date) {
     await tx
         .insert(agentTokenUsageDailyTable)
@@ -47,8 +45,6 @@ async function topUpTokenUsage(tx: HausDatabase, context: InboxSeedContext, now:
         )
         .onConflictDoNothing();
 
-    // Tiny's afternoon on a second model: far over its usual day and over the
-    // spike floor, so its rail row and strip chip carry the warning.
     const spike = { cacheRead: 3_900_000, cacheWrite: 410_000, input: 5_800_000, output: 640_000 };
     const row = {
         agentId: context.tinyId,
@@ -78,11 +74,6 @@ async function topUpTokenUsage(tx: HausDatabase, context: InboxSeedContext, now:
         });
 }
 
-/**
- * Blippy's report in #product, with Tiny correcting it and Blippy asking the
- * owner to decide, as inline replies under the report: the conversation a
- * person gets notified about and has to find.
- */
 async function seedProductConversation(tx: HausDatabase, context: InboxSeedContext, now: Date) {
     const mention = await ownerMention(tx, context);
     const [anchor] = await appendSeedMessages(tx, {

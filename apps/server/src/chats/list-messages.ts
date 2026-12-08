@@ -19,8 +19,6 @@ export async function listChatMessages(
 ): Promise<ChatMessagePage> {
     const chatKind = (await requireChatAccess(db, member, input)).kind;
     const predicates = await buildMessagePredicates(db, input);
-    // Read before the page: a message committed after this read lands above the
-    // reported scan position, so the next tail read still finds it.
     const chatSequence = await readChatSequence(db, input);
     const page = await selectMessagePage(db, predicates, input);
     const lastSequence = page.messages.at(-1)?.sequence ?? 0;
@@ -30,8 +28,6 @@ export async function listChatMessages(
         messages,
         nextAfterSequence: page.nextAfterSequence,
         nextBeforeSequence: page.nextBeforeSequence,
-        // A page that reaches the newest match examined the whole Chat up to its
-        // head; a filtered read can scan past its last match (inline replies).
         scannedThroughSequence:
             page.nextAfterSequence === null ? Math.max(chatSequence, lastSequence) : lastSequence,
         tasks:

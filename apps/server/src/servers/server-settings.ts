@@ -10,7 +10,6 @@ import { serversTable } from '../postgres/schema.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { requireServerMembership } from './server-access.ts';
 
-/** Only a Server Owner changes Server settings. */
 export class ServerSettingsDeniedError extends Error {
     constructor() {
         super('Only a Server Owner can change Server settings.');
@@ -18,7 +17,6 @@ export class ServerSettingsDeniedError extends Error {
     }
 }
 
-/** Any member reads the Server's settings. */
 export async function readServerSettings(
     db: Pick<HausDatabase, 'select'>,
     member: HausUser | null,
@@ -28,7 +26,6 @@ export async function readServerSettings(
     return await readStoredSettings(db, serverId);
 }
 
-/** An Owner turns idle compaction on or off for every Agent on the Server. */
 export async function setServerIdleCompaction(
     db: HausDatabase,
     member: HausUser | null,
@@ -45,7 +42,6 @@ export async function setServerIdleCompaction(
     return await readStoredSettings(db, input.serverId);
 }
 
-/** The frame an attached Computer of the Server applies; sent on attach and on every change. */
 export async function readServerRuntimeSettingsCommand(
     db: Pick<HausDatabase, 'select'>,
     serverId: string
@@ -54,7 +50,6 @@ export async function readServerRuntimeSettingsCommand(
     return { idleCompaction: settings.idleCompaction, type: 'server-runtime-settings' };
 }
 
-/** The frame the runner applies: every live Server whose Agents may idle-compact. */
 export async function readRunnerRuntimeSettingsCommand(db: Pick<HausDatabase, 'select'>) {
     const rows = await db
         .select({ id: serversTable.id })

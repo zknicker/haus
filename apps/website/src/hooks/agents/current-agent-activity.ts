@@ -40,11 +40,6 @@ export function formatCurrentAgentActivityLabel(activity: AgentActivityEvent) {
     return activityLabels[activity.category];
 }
 
-/**
- * Reconciles one committed activity event into the current-run snapshot.
- * Array position is the run's stable presentation order; category changes only
- * replace the existing row, while terminal events remove it.
- */
 export function applyCurrentAgentActivityEvent(
     activities: readonly CurrentAgentActivity[],
     event: AgentActivityEvent
@@ -55,8 +50,6 @@ export function applyCurrentAgentActivityEvent(
     if (current && event.position <= current.position) {
         return [...activities];
     }
-    // Lifecycle settlement owns row removal alongside Agent availability. Keep
-    // the last semantic state until that event turns the Agent non-working.
     if (current && isAgentCurrentActivityTerminalEvent(event)) {
         return [...activities];
     }
@@ -78,11 +71,6 @@ export function applyCurrentAgentActivityEvent(
     return activities.map((activity, itemIndex) => (itemIndex === index ? projected : activity));
 }
 
-/**
- * Current activity is an accepted-run projection, not the durable journal.
- * Semantic completion means the Agent is between operations; only the
- * Server-owned working completion is authoritative turn settlement.
- */
 export function projectCurrentAgentActivitySnapshot(
     activities: readonly CurrentAgentActivity[]
 ): CurrentAgentActivity[] {
@@ -106,11 +94,6 @@ export function reconcileCurrentAgentActivity(
     );
 }
 
-/**
- * Compacts the live overlay to one event per Agent without losing event ordering.
- * The overlay may begin mid-run, after the snapshot listed sub-agents it never
- * saw start, so it remembers which sub-agents it saw settle for that run.
- */
 export interface CurrentAgentActivityLiveOverlay {
     event: CurrentAgentActivity;
     latestPosition: number;
@@ -161,7 +144,6 @@ export function mergeCurrentAgentActivityLiveEvent(
     });
 }
 
-/** Semantic activity describes only Agents whose canonical availability is working. */
 export function filterCurrentAgentActivityByAvailability(
     activities: readonly CurrentAgentActivity[],
     agents: readonly Pick<Agent, 'availability' | 'id'>[]
@@ -172,7 +154,6 @@ export function filterCurrentAgentActivityByAvailability(
     return activities.filter((activity) => workingAgentIds.has(activity.agentId));
 }
 
-/** Never carry one run's semantic presentation into a newer active lifecycle. */
 export function filterCurrentAgentActivityByLifecycle(
     activities: readonly CurrentAgentActivity[],
     lifecycles: ReadonlyMap<string, AgentLifecycleEvent>
@@ -183,10 +164,6 @@ export function filterCurrentAgentActivityByLifecycle(
     });
 }
 
-/**
- * Carries the snapshot's running sub-agents into an overlay of the same run,
- * minus those the overlay saw settle, so a mid-run reload keeps its count.
- */
 function withSnapshotDelegations(
     activities: readonly CurrentAgentActivity[],
     overlay: CurrentAgentActivityLiveOverlay

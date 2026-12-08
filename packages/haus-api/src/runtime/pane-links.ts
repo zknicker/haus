@@ -1,9 +1,5 @@
 import { type ChatPaneTarget, chatPaneTargetKey } from './contracts.ts';
 
-// The haus:// link scheme for chat pane targets. This is the one shared
-// parser for every consumer of the scheme — app link clicks and the Runtime
-// pane_open agent tool must agree on what a link means and what is unsafe.
-
 export function isWorkspaceChatPaneTarget(
     target: ChatPaneTarget
 ): target is Extract<ChatPaneTarget, { kind: `workspace${string}` }> {
@@ -14,10 +10,6 @@ export function isWorkspaceChatPaneTarget(
     );
 }
 
-// Open semantics shared by user gestures and agent UI intents. Workspace
-// targets merge into one workspace tab (tree + open file): a file open
-// replaces that tab in place, a directory or root open focuses it without
-// clobbering the open file. Everything else appends-or-focuses by key.
 export function mergeChatPaneOpenTarget(
     targets: ChatPaneTarget[],
     target: ChatPaneTarget

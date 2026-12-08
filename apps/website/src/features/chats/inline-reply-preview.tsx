@@ -7,25 +7,11 @@ import { useTranscriptRenderContextOptional } from './chat-transcript-render-con
 import { messagePreviewLine } from './message-preview-line.ts';
 import type { TranscriptReplyReference } from './transcript-reply-contract.ts';
 
-/**
- * Who replied, as the reply's caption reads it: the reply's author, and
- * whether that is the viewer.
- */
 export interface ReplyAuthor {
     name: string;
     self: boolean;
 }
 
-/**
- * Every reply, wherever its parent sits, opens with a faded copy of the parent
- * right above its first bubble, Messenger-style, and says who it answers. When
- * the turn shows its author's name (`named`), that goes on the name's own line
- * as a muted `note` ("↩ replied to you"), so the name never repeats and sits
- * one line from the quote. A turn without a name line keeps the full caption
- * ("You replied to Tiny") on the quote. A follow-up from the same author to
- * the same parent (`sharesQuote`) stacks under the first one's quote instead
- * of repeating it.
- */
 export function useReplyQuote(
     entry: TranscriptTurnEntry,
     sharesQuote: boolean,
@@ -131,7 +117,6 @@ export function replyCaption(
     return `${subject} replied to ${object}`;
 }
 
-/** A Decision quotes its question, not the Markdown fallback that opens with the mention. */
 export function replyReferenceExcerpt(
     reference: Pick<TranscriptReplyReference, 'content' | 'decision'>
 ) {

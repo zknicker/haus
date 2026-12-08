@@ -1,11 +1,5 @@
 import { seriesLinesSource } from './series-lines-source.ts';
 
-/**
- * The in-frame geometry collector, as plain JavaScript source. It is a string
- * rather than a serialized TypeScript function so a transpiler can never
- * rename or hoist something it depends on. It only measures; `analyzeLayout`
- * (layout-probe.ts) decides what is a finding.
- */
 export const layoutFactsSource = `function () {
     var maxBoxes = 600;
     var maxScan = 4000;

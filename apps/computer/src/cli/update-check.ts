@@ -2,13 +2,6 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isNewerVersion } from '../update.ts';
 
-/**
- * Best-effort freshness check behind the CLI status line. The latest release
- * version is cached in the data root so repeated commands stay instant; a
- * stale cache triggers one short network check, and failure degrades to the
- * stale value or "unknown" instead of blocking the command.
- */
-
 export type ComputerUpdateStatus =
     | { kind: 'development' }
     | { kind: 'unknown' }
@@ -90,7 +83,5 @@ async function writeReleaseCheckCache(dataRoot: string, cache: ReleaseCheckCache
         await writeFile(releaseCheckCachePath(dataRoot), `${JSON.stringify(cache)}\n`, {
             mode: 0o600,
         });
-    } catch {
-        // A read-only data root only costs a repeat check next run.
-    }
+    } catch {}
 }

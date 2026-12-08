@@ -13,25 +13,15 @@ import type { ArtifactLibraryLayout } from './library-layout.ts';
 import { useArtifactLibrarySort } from './library-sort.ts';
 import { useArtifactCreatorDirectory } from './use-artifact-creator-directory.ts';
 
-/** One run of files the library draws together: a date group, or every file in one run. */
 export interface ArtifactFileRun {
     key: string;
-    /** The date group's label; empty for the single run of a non-date sort. */
     label: string;
     rows: ArtifactRow[];
 }
 
-/**
- * The open folder's own files (or, while searching, every match under it) in
- * the viewer's sort, as runs. Sorted by Modified they group by when they last
- * changed; any other sort is one run. Rows name the file; a title that differs
- * from the name, and a search hit's folder (a link there), lead the meta line,
- * then who last changed it.
- */
 export function useArtifactFileRuns(input: {
     artifacts: readonly ArtifactRecord[];
     folder: string;
-    /** Where a search hit's folder link goes, and what it does on the way. */
     onShowFolder: (artifact: ArtifactRecord) => { href: string; onOpen: () => void };
     publicLinks: Readonly<Record<string, ArtifactPublicLink>>;
     serverId: string;
@@ -61,10 +51,6 @@ export function useArtifactFileRuns(input: {
     return runs.map((run) => ({ key: run.key, label: run.label, rows: run.artifacts.map(rowFor) }));
 }
 
-/**
- * One run as a section of the library's collection, under its date label:
- * ListView rows in the list, stock Card tiles in the grid.
- */
 export function ArtifactFileSection({
     layout,
     onOpen,
@@ -79,7 +65,6 @@ export function ArtifactFileSection({
     const Item = layout === 'grid' ? ArtifactFileTile : ArtifactFileRow;
     return (
         <GridListSection
-            // A date run is named by its label header; the single run of other sorts by this.
             aria-label={run.label ? undefined : 'All files'}
             className={layout === 'grid' ? 'artifact-file-grid' : 'artifact-file-run'}
             id={`files-${run.key}`}

@@ -4,14 +4,8 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, serverMembershipsTable } from '../postgres/schema.ts';
 import type { HausUser } from '../users/haus-user.ts';
 
-/**
- * Who is changing a claim. A person acts through the App as a Server member; an
- * Agent acts through the Agent API, which already resolved its target Chat
- * from the Agent's own participation.
- */
 export type ClaimActor = { agentId: string; kind: 'agent' } | { kind: 'human'; member: HausUser };
 
-/** Member-level write authority on the claim's Chat, for either kind of actor. */
 export async function requireClaimActorWrite(
     tx: HausDatabase,
     actor: ClaimActor,
@@ -24,7 +18,6 @@ export async function requireClaimActorWrite(
     await requireChatWritable(tx, input);
 }
 
-/** Locks the Server memberships an assignment reads, in a stable order. */
 export async function lockClaimMemberships(tx: HausDatabase, serverId: string, userIds: string[]) {
     for (const userId of [...new Set(userIds)].sort()) {
         await tx.execute(sql`

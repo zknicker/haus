@@ -12,20 +12,6 @@ import {
 } from './flown-today.ts';
 import { dayKey, departureHour, shouldArm } from './schedule.ts';
 
-/**
- * Santa's team flying over the Inbox greeting: the nightcap ghost's sleigh,
- * four pairs of reindeer, and Rudolph in the lead, left to right across the
- * whole page in the air between the "Haus › Inbox" trail and the greeting,
- * about eight seconds. Only under a Christmas theme (`snowy-roofline`), once
- * a day, the first time the Inbox is shown after the theme's hour
- * (`schedule.ts`).
- *
- * Mount contract: the first child of the greeting's `position: relative`
- * header, inside the row that leads the page's scrolling column. The layer
- * reaches out from there to the scroller's width and top, so it is clipped to
- * the empty strip and covers no text or control. Pure art: no pointer events,
- * no focus, hidden from assistive tech.
- */
 export function SleighRide(): React.ReactNode {
     const definition = useColorThemeDefinition();
     if (definition.scene !== 'snowy-roofline') {
@@ -46,8 +32,6 @@ function SleighRideSchedule({ departureHour: hour }: { departureHour: number }) 
     const flownOn = useSleighFlownOn();
     const [ride, setRide] = React.useState<Ride>(idle);
 
-    // Showing the Inbox is the trigger: this runs when the page mounts or its
-    // tab is shown again, and on a new day or record.
     React.useEffect(() => {
         const forced = readDebugSleigh();
         const armed = shouldArm({
@@ -96,7 +80,6 @@ function SleighRideLayer({
     const handleDepart = React.useEffectEvent(onDepart);
     const handleLand = React.useEffectEvent(onLand);
 
-    // Runs the ride against the browser's frame clock, the strip's size, and focus.
     React.useEffect(() => {
         const layer = layerRef.current;
         const canvas = canvasRef.current;
@@ -115,16 +98,10 @@ function SleighRideLayer({
         };
     }, []);
 
-    // Declared after the start effect, so on mount it hands the look to the
-    // ride before its first frame.
     React.useEffect(() => {
         flightRef.current?.setDark(dark);
     }, [dark]);
 
-    // The layer's box is measured (`strip.ts`); the canvas fills it below the page band.
-    // `z-1` lifts it over the Inbox's top edge wash (z-index 1, earlier in the
-    // frame), which would otherwise half-fade the team; the band (z-index 2)
-    // still covers it once the page scrolls.
     return (
         <div
             aria-hidden="true"

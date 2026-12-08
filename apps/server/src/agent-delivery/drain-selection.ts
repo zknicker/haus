@@ -15,15 +15,9 @@ import * as store from './store.ts';
 import { readTaskContexts, taskContextChars } from './task-context.ts';
 import { readUnreadElsewhere } from './unread-elsewhere.ts';
 
-/** Bounds one drain so the composed prompt stays well under command/env limits. */
 export const maxDrainRows = 50;
 const maxDrainChars = 24_000;
 
-/**
- * Rebuilds an in-flight run's frame from durable state. A resend must reproduce
- * the same drain sets and digest, or a replayed run composes a prompt the
- * ledger does not expect.
- */
 export async function startFrame(
     db: HausDatabase,
     state: AgentDeliveryRow,
@@ -38,7 +32,6 @@ export async function startFrame(
         | 'sessionGeneration'
     >
 ): Promise<AgentCommand> {
-    // A replay into a session that already posted the introduction must not greet again.
     await retireSpentGreeting(db, state.agentId);
     const attachedRows = state.activeRunId
         ? await store.listInboxItemsForRun(db, {
@@ -46,7 +39,6 @@ export async function startFrame(
               runId: state.activeRunId,
           })
         : [];
-    // A greeting rides the run without being one of its items (greeting.ts).
     const greets = attachedRows.some(isGreetingRow);
     const runRows = attachedRows.filter((row) => !isGreetingRow(row));
     const chatlessRows = runRows.filter((row) => isChatlessInboxSource(row.source));
@@ -95,12 +87,6 @@ export async function startFrame(
     };
 }
 
-/**
- * Claims the rows a fresh run carries: concrete rows attach to it, notice-lane
- * rows are offered within the notice window, and a queued greeting rides it
- * whatever leads (greeting.ts). {@link startFrame} rebuilds the same sets from
- * these persisted claims on every resend.
- */
 export async function claimRunItems(
     tx: HausDatabase,
     input: { agentId: string; concrete: boolean; runId: string; selected: store.InboxItemRow[] }
@@ -131,22 +117,12 @@ export async function claimRunItems(
         itemIds: noticeRows.map((row) => row.id),
         runId,
     });
-    // Derived from the rows this frame carries, not from the candidate slice,
-    // so a resend rebuilding from those same persisted rows reproduces them.
     const { drainRows, warmDrainRows } = await humanDrainSets(tx, noticeRows);
     return { drainRows, greets, noticeRows, selected, warmDrainRows };
 }
 
-/**
- * The candidates a fresh drain chooses from, the row it prefers to lead, and
- * which rows may lead now. A spent greeting is retired first, so it cannot lead
- * an empty run. `mayLead` applies to the candidates and again to the admitted
- * lead, since admission at the chain ceiling may widen to a row it was not offered.
- */
 export async function readDrainCandidates(tx: HausDatabase, agentId: string) {
     await retireSpentGreeting(tx, agentId);
-    // Sequential: planning runs inside the transaction holding the Server
-    // row, and overlapping reads on its one connection wedge it.
     const unnoticed = await store.listUnnoticedQueuedItems(tx, agentId, maxDrainRows);
     const concreteRows = await store.listQueuedConcreteItems(tx, agentId, maxDrainRows);
     const queued = [
@@ -177,18 +153,10 @@ function preferredDrainLead(rows: store.InboxItemRow[]): store.InboxItemRow | un
     );
 }
 
-/**
- * A chatless run cannot carry the greeting, so while one waits a Task assignment or
- * Drive conflict does not lead: it would otherwise open the new Agent's main session
- * without it.
- * A sub-agent wake is never held: it exists only after the main session ran, and
- * the greeting rides the next ordinary run, which shows it warm or cold.
- */
 function waitsForGreeting(source: string): boolean {
     return isChatlessInboxSource(source) && source !== 'subagent';
 }
 
-/** The rows a drain led by `lead` carries. */
 export function drainRowsFor(rows: store.InboxItemRow[], lead: store.InboxItemRow) {
     return boundedCompatibleRows(rows, lead.source);
 }
@@ -220,14 +188,6 @@ export function boundedCompatibleRows(
     return selected;
 }
 
-/**
- * The two drain sets a notice-lane frame offers, derived from the rows that
- * frame carries. Both the first dispatch and every resend compute them from the
- * same persisted notice window, so a replayed run composes the prompt the ledger
- * expects; the drain budget still bounds how much of it may become bodies. A
- * Task mention's context package counts against that budget whether or not
- * visibility later omits it, which keeps the sets identical on every resend.
- */
 export async function humanDrainSets(db: HausDatabase, noticeRows: store.InboxItemRow[]) {
     const humanRows = noticeRows.filter((row) => row.source === 'human');
     const contexts = await readTaskContexts(db, humanRows);

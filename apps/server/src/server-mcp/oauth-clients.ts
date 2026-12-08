@@ -1,25 +1,13 @@
 import type { McpPreset } from '@haus/api';
 import type { OAuthClientInformation } from '@modelcontextprotocol/client';
 
-/**
- * A Server-owned OAuth client for a preset whose authorization server offers no
- * dynamic client registration. Every Haus Server is a tenant of haus.chat, so
- * one registered client with the haus.chat callback serves them all.
- */
 export interface ConfiguredOAuthClient {
-    /** Authorization-server origins trusted without an operator prompt. */
     authorizationServerOrigins: readonly string[];
     clientIdVariable: string;
     clientSecretVariable: string;
     label: string;
-    /** Undefined for a GitHub App, which ignores OAuth scopes. */
     scope: string | undefined;
-    /**
-     * Send `scope` even when the resource advertises `scopes_supported`; the
-     * MCP client otherwise requests every advertised scope.
-     */
     scopeOverridesResource: boolean;
-    /** Advertised client metadata only; the MCP client picks the method from server metadata. */
     tokenEndpointAuthMethod: 'client_secret_basic' | 'client_secret_post';
 }
 
@@ -56,7 +44,6 @@ export function configuredOAuthClient(preset: McpPreset | null): ConfiguredOAuth
     return preset ? configuredOAuthClients[preset] : undefined;
 }
 
-/** Reads the client from the Server environment; throws when it is not configured. */
 export function configuredOAuthClientInformation(
     client: ConfiguredOAuthClient
 ): OAuthClientInformation {

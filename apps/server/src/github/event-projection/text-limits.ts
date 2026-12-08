@@ -2,7 +2,6 @@ import { triggerPayloadMaxBytes } from '@haus/api';
 
 const ellipsis = '…';
 
-/** Shortens `value` to at most `maxChars` UTF-16 units, never splitting a surrogate pair. */
 export function clip(value: string, maxChars: number): string {
     if (value.length <= maxChars) {
         return value;
@@ -15,12 +14,6 @@ export function clip(value: string, maxChars: number): string {
     return `${cut}${ellipsis}`;
 }
 
-/**
- * Serializes a projection (two-space JSON, so the envelope excerpt reads line
- * by line) within the stored payload ceiling. Text gives way first: the
- * longest string is halved until the whole fits. Structure never truncates,
- * so a stored projection always parses.
- */
 export function serializeProjection(projection: unknown): string {
     let current = projection;
     for (;;) {
@@ -53,7 +46,6 @@ function longestString(value: unknown): number | null {
     return longest;
 }
 
-/** Halves every string at the current maximum length; everything else is copied. */
 function shortenLongest(value: unknown, longest: number): unknown {
     if (typeof value === 'string') {
         return value.length === longest ? clip(value, Math.floor(longest / 2)) : value;

@@ -9,10 +9,6 @@ import { lockServerRow } from '../../servers/server-lock.ts';
 import { memberProcedure } from '../server/procedure.ts';
 import { assertDevTestRouteAllowed } from './dev-test-route-guard.ts';
 
-// Test-only: moves a scheduled reminder's fire time to now, so the next scheduler
-// tick (every 15 seconds) fires it through the product path. Gated like the other
-// dev test routes: never in production, and only from a localhost request.
-
 const fireReminderNowInputSchema = z.object({
     reminderId: z.string().min(1),
     serverId: z.string().min(1),

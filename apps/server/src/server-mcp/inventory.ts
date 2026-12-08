@@ -10,7 +10,6 @@ class McpInventoryError extends Data.TaggedError('McpInventoryError')<{
     readonly cause: unknown;
 }> {}
 
-/** Server-owned inventory. Agent reads never write this snapshot. */
 export class McpInventory {
     private readonly tools = new Map<string, readonly Tool[]>();
     private readonly paused = new Set<string>();

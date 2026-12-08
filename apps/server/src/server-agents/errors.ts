@@ -1,6 +1,5 @@
 import { agentDescriptionTooLongMessage, isAgentDescriptionWriteAllowed } from '@haus/api';
 
-/** The nonce already names a different creation request. */
 export class AgentCreateConflictError extends Error {
     constructor(message = 'That creation nonce already belongs to a different Agent.') {
         super(message);
@@ -8,7 +7,6 @@ export class AgentCreateConflictError extends Error {
     }
 }
 
-/** A new Agent inherits the caller's Computer, so the caller must have one. */
 export class AgentCreateNoComputerError extends Error {
     constructor() {
         super('The creating Agent has no assigned Computer to give the new Agent.');
@@ -16,7 +14,6 @@ export class AgentCreateNoComputerError extends Error {
     }
 }
 
-/** No live Agent of this Server answers to that handle. */
 export class AgentTargetNotFoundError extends Error {
     constructor(handle: string) {
         super(`No active Agent on this Server answers to "@${handle}".`);
@@ -24,7 +21,6 @@ export class AgentTargetNotFoundError extends Error {
     }
 }
 
-/** A changed description exceeds the role-line cap; an unchanged stored one never trips this. */
 export class AgentDescriptionTooLongError extends Error {
     constructor() {
         super(agentDescriptionTooLongMessage);
@@ -32,7 +28,6 @@ export class AgentDescriptionTooLongError extends Error {
     }
 }
 
-/** Every description update path calls this with the value it is about to replace. */
 export function assertAgentDescriptionWrite(next: string | null, stored: string | null): void {
     if (!isAgentDescriptionWriteAllowed(next, stored)) {
         throw new AgentDescriptionTooLongError();

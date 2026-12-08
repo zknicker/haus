@@ -39,7 +39,6 @@ const demoInventory = {
     ],
 };
 
-/** Creates the one idempotent Server-owned demo workspace for a signed-in dev user. */
 export async function seedDevelopmentServer(
     db: HausDatabase,
     userId: string,
@@ -61,7 +60,6 @@ export async function seedDevelopmentServer(
         const tinyId = createOpaqueId('agt');
         const mcpId = createOpaqueId('mcp');
         const now = new Date();
-        // Messages that later rows point at need stable ids, so mint them up front.
         const planMessageId = createOpaqueId('msg');
         const shipTaskMessageId = createOpaqueId('msg');
         const auditTaskMessageId = createOpaqueId('msg');
@@ -266,7 +264,6 @@ export async function seedDevelopmentServer(
             userId,
         });
 
-        // One Server-managed MCP connection for the Agent Connections surface to grant.
         await tx.insert(mcpConnectionsTable).values({
             auth: 'none',
             connected: true,
@@ -278,7 +275,6 @@ export async function seedDevelopmentServer(
             url: 'https://example.invalid/mcp',
         });
 
-        // Ninety days of usage populate every dashboard range.
         await tx.insert(agentTokenUsageDailyTable).values(
             demoTokenUsage(serverId, now, [
                 { id: blippyId, modelId: 'gpt-5.6-sol', weight: 1 },

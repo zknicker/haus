@@ -19,13 +19,6 @@ import {
 } from '@hugeicons-pro/core-stroke-rounded';
 import type { HugeiconsIconProps } from '@hugeicons/react';
 
-/**
- * Every action a file or folder offers, defined once. The row ⋮ menu, the
- * library's right-click menu, and the viewer's menu all render these lists,
- * so they cannot drift apart. An action the viewer cannot perform is left out
- * of its list rather than shown disabled. Each carries the icon the App's
- * other menus use for the same verb.
- */
 export type FileActionId =
     | 'open'
     | 'open-new-tab'
@@ -52,34 +45,25 @@ export type FolderActionId =
     | 'move'
     | 'recently-deleted';
 
-/** The library's empty area: what lands in the open folder, and what left it. */
 export type LibraryAreaActionId = 'upload-files' | 'upload-folder' | 'recently-deleted';
 
 export interface ArtifactAction<Id extends string = string> {
-    /** Destructive: drawn in the danger variant. */
     danger?: boolean;
-    /** Actions sharing a group sit together; a separator falls between groups. */
     group: number;
     icon: HugeiconsIconProps['icon'];
     id: Id;
     label: string;
 }
 
-/** Where the file's actions are offered: anywhere in the library, or its own viewer. */
 export type FileActionSurface = 'library' | 'viewer';
 
-/** Where the menu stands relative to the item: what it can do and what it can reach. */
 export interface ItemActionContext {
-    /** A desktop window, whose tabs an item can open into (ADR 0039); the web has none. */
     canOpenInTab: boolean;
-    /** The item lives somewhere other than the folder on screen (a viewer, a search hit). */
     canShowInFolder: boolean;
 }
 
 export interface FileActionAccess extends ItemActionContext {
-    /** The file's creator, or a human Owner/Admin (the Server's delete rule). */
     canDelete: boolean;
-    /** The file's public link exists and this viewer may turn it off. */
     canDisablePublicLink: boolean;
 }
 
@@ -132,7 +116,6 @@ const recentlyDeleted = {
     label: 'Recently deleted',
 } as const;
 
-/** `isFixed`: a Drive shelf or area root, whose place and name Drive owns. */
 export function folderActions(
     context: ItemActionContext & { isFixed: boolean }
 ): ArtifactAction<FolderActionId>[] {
@@ -155,11 +138,9 @@ export function folderActions(
     return actions.filter((action) => action !== null);
 }
 
-/** What a selection of several items offers; single-item actions (Open, Rename…) drop out. */
 export type SelectionActionId = 'download' | 'copy-links' | 'move' | 'delete';
 
 export function selectionActions(access: {
-    /** Selected files this member may delete; Delete… is hidden when there are none. */
     deletable: number;
 }): ArtifactAction<SelectionActionId>[] {
     const actions: (ArtifactAction<SelectionActionId> | null)[] = [
@@ -173,7 +154,6 @@ export function selectionActions(access: {
     return actions.filter((action) => action !== null);
 }
 
-/** Uploads only where files may land: never the Drive root or a shelf. */
 export function libraryAreaActions(access: { acceptsFiles: boolean }) {
     const actions: (ArtifactAction<LibraryAreaActionId> | null)[] = [
         access.acceptsFiles
@@ -187,7 +167,6 @@ export function libraryAreaActions(access: { acceptsFiles: boolean }) {
     return actions.filter((action) => action !== null);
 }
 
-/** Mirrors the Server's delete rule: the original author or a human Owner/Admin. */
 export function canDeleteArtifact(input: {
     creator: ArtifactCreator;
     isSelf: (creator: ArtifactCreator) => boolean;

@@ -10,11 +10,6 @@ import {
 import type { HausUser } from '../users/haus-user.ts';
 import { requireTriggerOperator } from './operator-triggers.ts';
 
-/**
- * Agent-wide Trigger fire history: one row per retained fire, including fires
- * whose Trigger was removed. The answer uses the first cause-linked message,
- * matching Reminder history and keeping one table row per fire.
- */
 export async function listOperatorTriggerHistory(
     db: HausDatabase,
     member: HausUser | null,

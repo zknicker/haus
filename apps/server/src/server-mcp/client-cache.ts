@@ -12,7 +12,6 @@ export type ClientFactory = (
     scope: Scope.CloseableScope
 ) => Promise<MCPClient>;
 
-/** `draining`: a session failure unlisted the entry; in-flight calls finish before it closes. */
 type ClientEntryState = 'acquiring' | 'ready' | 'draining' | 'retired';
 
 interface ClientEntry {
@@ -145,10 +144,6 @@ export class McpClientCache {
         return current;
     }
 
-    /**
-     * A failure while acquiring is an initialize failure: abort and discard. A session failure
-     * unlists a ready client so new calls rebuild, without aborting its in-flight calls.
-     */
     private retireAfterFailure(entry: ClientEntry, cause: unknown): void {
         if (entry.state === 'acquiring') {
             void this.discard(entry);
@@ -266,7 +261,6 @@ export class McpClientCache {
     }
 
     private async closeEntries(entries: ClientEntry[], timeoutMs: number): Promise<void> {
-        // Bounded so a hanging upstream close never blocks disconnect or shutdown.
         let timer: ReturnType<typeof setTimeout> | undefined;
         await Promise.race([
             Promise.allSettled(entries.map((entry) => this.discard(entry))),

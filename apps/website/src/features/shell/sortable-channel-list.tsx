@@ -34,18 +34,11 @@ const announcementsByNoun = {
     channel: reorderAnnouncements('channel'),
     project: reorderAnnouncements('project'),
 };
-// Module-level: dnd-kit memoizes the sensor on this object, and a new one per render
-// re-renders every sortable row through its context.
 const pointerSensorOptions = { activationConstraint: { distance: 3 } };
 interface KeyboardDrag extends SortableChannel {
     originalIds: string[];
 }
 
-/**
- * The Channels menu in the user's order. Memoized on the channel ids, which
- * keep their identity until a channel joins, leaves, or moves; rows read their
- * own entries.
- */
 export const SortableChannelList = React.memo(function SortableChannelList({
     channelIds,
     label = 'Projects',
@@ -69,8 +62,6 @@ export const SortableChannelList = React.memo(function SortableChannelList({
     const [activeId, setActiveId] = React.useState<string | null>(null);
     const [keyboardDrag, setKeyboardDrag] = React.useState<KeyboardDrag | null>(null);
     const [keyboardAnnouncement, setKeyboardAnnouncement] = React.useState('');
-    // SortableContext keys its context on this array's identity: a new array
-    // re-renders every row.
     const orderedIds = React.useMemo(
         () => orderChannelIds(channelIds, storedIds),
         [channelIds, storedIds]
@@ -136,8 +127,6 @@ export const SortableChannelList = React.memo(function SortableChannelList({
             `Moved project ${keyboardDrag.name} to position ${nextIndex + 1} of ${nextIds.length}.`
         );
     };
-    // Rows take one stable command function, so a keyboard drag or a reorder
-    // does not re-render every row through its props.
     const latestCommand = React.useRef(runKeyboardCommand);
     React.useLayoutEffect(() => {
         latestCommand.current = runKeyboardCommand;
@@ -167,8 +156,6 @@ export const SortableChannelList = React.memo(function SortableChannelList({
             if (!command) {
                 return;
             }
-            // HeroUI's Tree captures arrows for row focus. While its nested
-            // handle is picked up, the reorder interaction owns those keys.
             event.preventDefault();
             event.stopImmediatePropagation();
             handleKeyboardCommand(keyboardDrag, command);

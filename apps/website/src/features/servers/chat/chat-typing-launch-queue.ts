@@ -5,20 +5,13 @@ import {
     planChatTypingLaunch,
 } from './chat-typing-launch.ts';
 
-/**
- * A face whose first animation frame comes this long after it entered the strip
- * was admitted while frames were stalled (a hidden, minimized, or occluded
- * window). It is dropped rather than played late alongside every other stalled face.
- */
 export const chatTypingLaunchStaleMs = 500;
 
-/** Whether a face reaching its first animation frame at `now` is too late to play. */
 export function isStaleChatTypingLaunch(item: Pick<ChatTypingLaunch, 'admittedAt'>, now: number) {
     return now - item.admittedAt > chatTypingLaunchStaleMs;
 }
 
 export interface ChatTypingLaunch {
-    /** When the face entered the strip, on the queue's clock. */
     admittedAt: number;
     face: ChatTypingFace;
     id: number;
@@ -27,9 +20,7 @@ export interface ChatTypingLaunch {
 }
 
 export interface ChatTypingLaunchQueueOptions {
-    /** Whether the page is out of view; faces that arrive then are dropped. */
     isHidden: () => boolean;
-    /** Where the dots are in the strip, or null once they are gone. */
     measure: () => { x: number; y: number } | null;
     now: () => number;
     schedule: (run: () => void, delayMs: number) => () => void;
@@ -37,7 +28,6 @@ export interface ChatTypingLaunchQueueOptions {
 
 export interface ChatTypingLaunchQueue {
     dispose: () => void;
-    /** Drops every waiting and airborne face, as when the page is hidden. */
     drop: () => void;
     finish: (id: number) => void;
     getSnapshot: () => readonly ChatTypingLaunch[];
@@ -45,10 +35,6 @@ export interface ChatTypingLaunchQueue {
     subscribe: (listener: () => void) => () => void;
 }
 
-/**
- * Transient faces launched from the typing dots. They are presentation only:
- * never cached, dropped when throttled or out of view, and never replayed.
- */
 export function createChatTypingLaunchQueue(
     options: ChatTypingLaunchQueueOptions
 ): ChatTypingLaunchQueue {
@@ -78,8 +64,6 @@ export function createChatTypingLaunchQueue(
         publish(launches.filter((item) => item.id !== id));
     };
     const start = (face: ChatTypingFace) => {
-        // The dots are gone once typing ends; a reply's face still rises from
-        // where they were.
         const origin = options.measure() ?? gate.lastOrigin;
         if (!origin || options.isHidden()) {
             gate.inFlight = Math.max(0, gate.inFlight - 1);
@@ -125,7 +109,6 @@ export function createChatTypingLaunchQueue(
                 start(face);
                 return;
             }
-            // A reply or failure face waits out the gap rather than stacking on another.
             const cancel = options.schedule(() => {
                 pending.delete(cancel);
                 start(face);

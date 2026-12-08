@@ -2,17 +2,6 @@
 
 const { tabMenuItems, windowMenu, zoomMenuItems } = require('./browser-menu-items.cjs');
 
-/**
- * The App menu bar. Its Tab and View items follow the focused window's state,
- * which that window's renderer reports (`desktop:menu:state`, partial reports
- * merge): the template is rebuilt whenever the focused window or its state
- * changes. A window that never reported (still booting, signed out) gets its
- * Tab items disabled and no sidebar toggle.
- *
- * `actions`: `run(action)` (a shared window action, browser-window-actions.cjs),
- * `history(direction)`, `newWindow()`, `openSettings()`, `openDevtools()`,
- * `toggleDevMode()`, `toggleSidebar()`, `openWebsite()`.
- */
 function installAppMenu({ app, BrowserWindow, Menu, actions, platform = process.platform }) {
     const states = new WeakMap();
     let installed = null;
@@ -30,7 +19,6 @@ function installAppMenu({ app, BrowserWindow, Menu, actions, platform = process.
     app.on('browser-window-focus', install);
     install();
     return {
-        /** A renderer's report for its window; invalid reports throw. */
         report(window, value) {
             if (!isMenuState(value)) {
                 throw new Error('Invalid menu state.');
@@ -75,7 +63,6 @@ function appMenuTemplate({ actions, appName, platform, state }) {
                 { role: 'paste' },
                 { role: 'selectAll' },
                 { type: 'separator' },
-                // Finds in the focused web page; otherwise opens Search.
                 {
                     accelerator: 'CmdOrCtrl+F',
                     click: () => actions.run('find'),
@@ -125,12 +112,6 @@ function appMenuTemplate({ actions, appName, platform, state }) {
     ];
 }
 
-/**
- * Chrome's Tab menu, acting on the focused pane's current tab or selection.
- * Control-Tab and Command-Shift-[ / ] also cycle tabs; they stay with the
- * renderer and pages (browser-shortcuts.cjs), so only Command-Option-arrows
- * are the menu's own keys.
- */
 function tabCommandItems(run, tabs) {
     const item = (label, action, enabled, accelerator) => ({
         ...(accelerator ? { accelerator } : {}),
@@ -151,7 +132,6 @@ function tabCommandItems(run, tabs) {
 
 function viewMenuItems(actions, state, platform) {
     return [
-        // The focused web page reloads; an App page refetches its data.
         {
             accelerator: 'CmdOrCtrl+R',
             click: () => actions.run('reload'),

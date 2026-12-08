@@ -1,6 +1,5 @@
 import { toast } from '@heroui/react';
 
-/** Success note for settings that agents pick up once per session. */
 export const nextSessionNote = "Takes effect on each Captain's next session.";
 
 export async function withSavingToast<T>(
@@ -23,10 +22,6 @@ export async function withSavingToast<T>(
     }
 }
 
-/**
- * Error-only variant for optimistic saves: no loading toast (the UI already
- * reflects the change), just a failure toast when the save does not stick.
- */
 export async function withSaveErrorToast<T>(operation: () => Promise<T>): Promise<T> {
     try {
         return await operation();

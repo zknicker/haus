@@ -17,7 +17,6 @@ export interface AgentHistoryInput {
     before?: string;
     limit: number;
     target: string;
-    /** `message read --unread`: the page right after the read position, which it then advances. */
     unread?: boolean;
 }
 
@@ -27,11 +26,6 @@ interface ReadPosition {
     serverId: string;
 }
 
-/**
- * `haus message read`. A plain page moves the Agent's read position only when
- * it continues from it; `--unread` starts right after the position and moves
- * it through what it returned, before responding.
- */
 export async function readAgentHistory(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -153,11 +147,6 @@ async function historyPage(db: HausDatabase, runner: ResolvedRunner, page: Messa
     };
 }
 
-/**
- * The read position before this read moves it (Raft's pre-read `last_read`),
- * and the same position as `unread_after` while someone else's message sits
- * above it (-1 when nothing is unread).
- */
 async function readLastRead(db: HausDatabase, position: ReadPosition) {
     const [row] = (await db.execute(sql`
         select position.sequence as after, exists (

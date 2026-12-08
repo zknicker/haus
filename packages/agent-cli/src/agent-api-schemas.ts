@@ -11,11 +11,6 @@ import {
 import * as z from 'zod';
 import { chatMessageReplyResponseSchema } from './chat-message-reply-response-schema.ts';
 
-/**
- * Loosened at its own level so a newer Server's automation event field
- * (a Trigger or Reminder fire, or a claim assignment) does not strand an
- * older Computer reading `haus message check`.
- */
 const agentAutomationEventResponseSchema = z.looseObject(agentAutomationEventSchema.shape);
 
 const jsonObjectSchema = z.record(z.string(), z.unknown());
@@ -35,7 +30,6 @@ const messageClaimSchema = z.object({
     updated_at: z.string(),
 });
 
-/** The Agent one Agent created, as the creating Message carries it. */
 const messageAgentCreatedSchema = z.object({
     agent_id: z.string(),
     description: z.string().nullable(),
@@ -44,7 +38,6 @@ const messageAgentCreatedSchema = z.object({
     retired: z.boolean(),
 });
 
-/** The Decision a Decision Message carries, with its outcome once closed. */
 const messageDecisionSchema = z.object({
     addressee_handle: z.string().nullable(),
     answer_option_index: z.number().int().nonnegative().nullable(),
@@ -94,7 +87,6 @@ export const agentMessageSchema = z.object({
 
 export type AgentCliMessage = HausAgentMessage;
 
-/** A body kind from a newer or older Server reads as text, so one line never fails a page. */
 function knownBodyKind(kind: string) {
     return messageBodyKinds.find((known) => known === kind) ?? 'text';
 }
@@ -175,7 +167,6 @@ const directoryPersonSchema = z.object({
     description: z.string().nullable(),
     handle: z.string().min(1),
     id: z.string().min(1),
-    /** Humans only: their IANA zone, null when unknown. Absent on an older Server. */
     timezone: z.string().nullable().optional(),
 });
 

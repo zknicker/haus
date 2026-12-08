@@ -6,23 +6,15 @@ import { join } from 'node:path';
 import codexPackageJson from './pin/codex.package.json' with { type: 'text' };
 import codexLockfile from './pin/codex.pnpm-lock.yaml' with { type: 'text' };
 
-/**
- * The one Codex CLI every Haus Codex session runs: `@openai/codex` 0.159.0, installed once per
- * machine from a frozen lockfile and shared by every Agent. Nothing installs per turn or per
- * Agent.
- */
 export const CODEX_CLI_VERSION = '0.159.0';
 
 export interface CodexExecutable {
-    /** Env the npm launcher would set, so Codex knows how it was installed. */
     readonly env: Record<string, string>;
     readonly path: string;
 }
 
-/** The embedded pin manifest, as text (Bun's text loader keeps it in the standalone build). */
 export const codexPinManifest = codexPackageJson as unknown as string;
 
-/** Content hash of the pin; a changed pin restarts parked sessions (`bootstrapFingerprint`). */
 export const codexPinFingerprint = createHash('sha256')
     .update(codexPinManifest)
     .update('\0')
@@ -39,15 +31,10 @@ const PLATFORM_TRIPLES: Readonly<Record<string, string>> = {
 
 let installing: Promise<CodexExecutable> | null = null;
 
-/** Machine software, not Server-scoped Agent state. */
 export function codexInstallRoot(homeDirectory = homedir()): string {
     return join(homeDirectory, '.haus', 'cache', 'runtimes', 'codex');
 }
 
-/**
- * Resolves the pinned Codex binary, installing it on first use. Concurrent callers share one
- * install; a failed install is retried by the next call.
- */
 export function resolvePinnedCodex(signal?: AbortSignal): Promise<CodexExecutable> {
     installing ??= installPinnedCodex(signal).catch((error: unknown) => {
         installing = null;
@@ -94,7 +81,6 @@ async function installPinnedCodex(signal?: AbortSignal): Promise<CodexExecutable
     return binary;
 }
 
-/** The native binary under the platform package, run directly rather than through Node. */
 function locateBinary(dir: string): CodexExecutable | null {
     const triple = PLATFORM_TRIPLES[platformKey()];
     if (!triple) {
@@ -104,7 +90,6 @@ function locateBinary(dir: string): CodexExecutable | null {
     if (!existsSync(link)) {
         return null;
     }
-    // pnpm places the platform package beside the launcher package it is optional for.
     const packageRoot = realpathSync(link);
     const path = join(
         packageRoot,

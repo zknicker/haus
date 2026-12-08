@@ -3,11 +3,6 @@ import { and, eq, ne } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable } from '../postgres/schema.ts';
 
-/**
- * Stores each Agent's running background sub-agents as its Computer reports them. The
- * `computer_id` guard means a report for an Agent assigned elsewhere updates nothing.
- * Returns the Agents whose counts changed, so only they are announced.
- */
 export async function recordAgentBackgroundWork(
     db: HausDatabase,
     computerId: string,

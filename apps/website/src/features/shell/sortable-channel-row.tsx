@@ -8,17 +8,11 @@ import { ChatNavigationRow } from './chat-navigation-row.tsx';
 
 export type KeyboardCommand = 'cancel' | 'drop' | 'move-down' | 'move-up' | 'pick-up';
 
-/** The channel a keyboard command acts on, named for its announcements. */
 export interface SortableChannel {
     id: string;
     name: string;
 }
 
-/**
- * Memoized like `ChatNavigationRow`, and reads its own list entry: a
- * navigation re-renders only the two rows it moves between, and a chat-list
- * update only the rows whose entry changed (or every row, when the order moves).
- */
 export const SortableChannelRow = React.memo(function SortableChannelRow({
     chatId,
     isCurrent,
@@ -53,10 +47,6 @@ export const SortableChannelRow = React.memo(function SortableChannelRow({
             ? null
             : { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
     });
-    // The row element arrives after this component commits: React Aria renders
-    // collection items in a later pass. Holding it in state binds the gestures
-    // once it exists; reading a ref in an effect bound nothing until something
-    // else re-rendered the row, so the first drag after a load never started.
     const [row, setRow] = React.useState<HTMLDivElement | null>(null);
     const setRowRef = React.useCallback(
         (node: HTMLDivElement | null) => {
@@ -88,7 +78,6 @@ export const SortableChannelRow = React.memo(function SortableChannelRow({
             current.onKeyboardCommand({ id: current.chatId, name: current.name }, command);
         };
         row.addEventListener('keydown', handleKeyDown);
-        // Capture, so the drag sensor arms before the row's press navigation re-renders it.
         row.addEventListener('pointerdown', handlePointerDown, true);
         return () => {
             row.removeEventListener('keydown', handleKeyDown);

@@ -7,13 +7,6 @@ import { queryPolicy } from '../../lib/query-policy.ts';
 
 const pageSize = 30;
 
-/**
- * Every Agent's settled turns on one Server, newest first, a page at a time
- * (`agent.serverTurns`): one request per page, never one per Agent. `agentIds`
- * narrows the read; omitted, it covers every Agent. A settled turn anywhere on
- * the Server refreshes the loaded pages, from the Server shell's lifecycle
- * stream (`agent-history-cache.ts`).
- */
 export function useServerTurns(serverId: string, agentIds?: readonly string[]) {
     const utils = hausTrpc.useUtils();
     const input = {
@@ -29,8 +22,6 @@ export function useServerTurns(serverId: string, agentIds?: readonly string[]) {
         getNextPageParam: (page: { nextBefore: ServerTurnsCursor | null }) =>
             page.nextBefore ?? undefined,
         initialPageParam: undefined as ServerTurnsCursor | undefined,
-        // A filter change keeps the last pages (the log filters them itself)
-        // until the narrowed read lands, so the day bar never blanks.
         placeholderData: keepPreviousData,
         queryFn: async ({ pageParam }) =>
             await utils.client.agent.serverTurns.query(
@@ -51,7 +42,6 @@ export function useServerTurns(serverId: string, agentIds?: readonly string[]) {
     };
 }
 
-/** A turn settling between page reads can shift a page edge; keep each run once. */
 function dedupeTurns(pages: readonly { turns: readonly AgentTurn[] }[] | undefined): AgentTurn[] {
     const seen = new Set<string>();
     return (pages ?? []).flatMap((page) =>

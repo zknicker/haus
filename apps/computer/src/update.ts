@@ -170,7 +170,6 @@ export async function runSignedUpdate(input: {
         return { status: 'updated', version: targetVersion };
     } catch (cause) {
         if (failedPhase === 'restarting') {
-            // Already installed; the next start reports the version after a failed restart.
             throw cause;
         }
         const current = await readUpdateProgress(dataRoot);

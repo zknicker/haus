@@ -35,7 +35,6 @@ export const ThinkingSteps = forwardRef<HTMLDivElement, ThinkingStepsProps>(
             defaultOpen = true,
             onOpenChange,
             open,
-            // Collapsible did not use defaultValue; keep this compatible with the registry shape.
             defaultValue: _defaultValue,
             ...props
         },
@@ -104,11 +103,6 @@ interface ThinkingStepsContentProps extends HTMLAttributes<HTMLDivElement> {
     children: ReactNode;
 }
 
-/**
- * The panel animates itself rather than using `Disclosure.Content`: the work
- * group's hover rail measures this element while it is collapsed, so it has
- * to stay in layout at height 0 instead of being unmounted or hidden.
- */
 export const ThinkingStepsContent = forwardRef<HTMLDivElement, ThinkingStepsContentProps>(
     ({ children, className, ...props }, ref) => {
         const open = useContext(ThinkingStepsOpenContext);

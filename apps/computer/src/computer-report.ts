@@ -63,7 +63,6 @@ export async function sendEffectiveComputerReport({
             defaultReposFolder: reposRoot(dataRoot, serverId),
             importableSkills: await listImportableSkills(),
             name: computerName,
-            // An unreadable secrets state must not cost the whole report.
             secrets: await readSecretsStatus({
                 dataRoot,
                 keychain: loginKeychain(),

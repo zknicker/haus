@@ -5,9 +5,6 @@ import { agentTriggerResultResponseSchema } from '../agent-trigger-response-sche
 import type { ParsedArgs } from '../parse.ts';
 import { githubOnlyFlags, readGithubTriggerConfig } from './agent-trigger-github.ts';
 
-// Which outside stimulus a Trigger listens to, and the kind-specific flags that
-// configure it. A flag only another kind takes is refused, never ignored.
-
 export type TriggerConfig =
     | { kind: 'webhook' }
     | { github: AgentGithubTriggerConfigInput; kind: 'github' };

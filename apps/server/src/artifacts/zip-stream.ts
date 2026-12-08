@@ -9,14 +9,6 @@ interface OpenEntry {
     reader: ReadableStreamDefaultReader<Uint8Array>;
 }
 
-/**
- * Streams `entries` as one zip archive, each stored uncompressed (STORE): shared files are mostly
- * PNG, JPEG, and WebP, which deflate cannot shrink, so the archive costs no CPU and its bytes are
- * the originals. The stream is pull-driven: it reads the next storage chunk only when the client
- * is ready for more, so a slow download never buffers whole files, and one object is open at a
- * time. Cancelling (the client went away) cancels the open storage read. An object whose bytes
- * do not match its recorded size errors the stream rather than writing a corrupt member.
- */
 export function streamArtifactZip(
     storage: ArtifactStorage,
     entries: readonly ZipEntry[]
@@ -27,7 +19,6 @@ export function streamArtifactZip(
     let finished = false;
     let zip: Zip | null = null;
 
-    /** One step: open the next member, copy one storage chunk, close a member, or end. */
     const step = async () => {
         if (!zip) {
             return;
@@ -76,7 +67,6 @@ export function streamArtifactZip(
                 }
             });
         },
-        // A pull that enqueues nothing is never called again, so step until bytes come out.
         async pull() {
             const before = emitted;
             while (emitted === before && !finished) {

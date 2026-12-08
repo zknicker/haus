@@ -12,11 +12,6 @@ type RhythmFact =
     | 'quiet-month'
     | 'weekends-off';
 
-/**
- * When the member wrote: counts, hours, days and months of their own messages,
- * bucketed in the scope zone. Each column reads the pass's `mine` CTE and
- * yields the fact's stat as JSON, or null when the fact is empty.
- */
 export const rhythmColumns: MessageColumns<RhythmFact> = {
     'messages-sent': () => sql`(
         select json_build_object('count', count(*)::int) from mine having count(*) > 0
@@ -31,8 +26,6 @@ export const rhythmColumns: MessageColumns<RhythmFact> = {
             limit 1
         ) top
     )`,
-    // The median of each morning's first send, counting only 4am to noon local
-    // so a late night never reads as an early start.
     'early-bird': () => sql`(
         select json_build_object(
             'minuteOfDay',
@@ -64,8 +57,6 @@ export const rhythmColumns: MessageColumns<RhythmFact> = {
             limit 1
         ) top
     )`,
-    // The quietest finished month between the first and last active months;
-    // the month in progress is left out, or December would always win.
     'quiet-month': (scope: AdventScope) => sql`(
         with months as (
             select extract(month from local_at)::int as month, count(*)::int as count
@@ -109,8 +100,6 @@ export const rhythmColumns: MessageColumns<RhythmFact> = {
         ) share
         where total > 0
     )`,
-    // Gaps and islands: a day minus its rank is constant within a run of
-    // consecutive days. Ties go to the earliest run.
     'longest-streak': () => sql`(
         select json_build_object('days', days, 'endedOn', ended_on)
         from (

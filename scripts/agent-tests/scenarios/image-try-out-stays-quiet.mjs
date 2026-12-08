@@ -1,13 +1,7 @@
-// "Try image gen out" is answered by the image cards themselves. Regression
-// an unrequested model comparison onto its own reply. Opt-in: it spends real
-// provider money (a few cents per image) and needs the Owner's image keys.
-
 import { sleep } from '../../eval-harness.mjs';
 import { isReady } from '../provisioner.mjs';
 import { defineScenario } from '../scenario.mjs';
 
-// The motivating Agent's runtime, model, and effort; `runtime/model/effort`
-// overrides it. Its role brief is not reproduced: a role is seeded at create.
 const target = (
     process.env.HAUS_AGENT_TEST_IMAGE_TARGET ?? 'claude-code/claude-opus-5-5/medium'
 ).split('/');
@@ -54,7 +48,6 @@ export default defineScenario({
     },
 });
 
-/** Connects each image provider from the dev env through the Owner's Settings procedure. */
 async function ensureImageKeys(kit, log) {
     const settings = await kit.trpc('imageGenerationSettings.get', { serverId: kit.serverId });
     for (const status of settings.providers) {
@@ -74,7 +67,6 @@ async function ensureImageKeys(kit, log) {
     }
 }
 
-/** Moves the worker onto the motivating runtime, model, and effort. */
 async function reshape(kit, worker, log) {
     const [runtimeId, modelId, reasoningEffort = 'medium'] = target;
     await kit.trpc('agent.configure', {
@@ -113,7 +105,6 @@ async function authoredAfter(kit, agentId, channelId, sinceSequence) {
     }));
 }
 
-/** How many `haus image wait` commands the turns ran, or null when no journal was readable. */
 async function imageWaits(kit, agentId, runIds, log) {
     let readable = false;
     let count = 0;
@@ -136,7 +127,6 @@ async function imageWaits(kit, agentId, runIds, log) {
     return readable ? count : null;
 }
 
-/** Logs each linked generation's model, state, and cost once they stop rendering. */
 async function logSpend(kit, chatId, messageId, log) {
     if (!messageId) {
         return;

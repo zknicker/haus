@@ -10,11 +10,6 @@ import type * as z from 'zod';
 import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 
-// Turns `haus trigger create --kind github` flags into the wire config
-// (specs/github-triggers.md#agent-cli-and-manual). Each filter flag applies to
-// every listed event that takes it; a value lands on the events that accept it.
-
-/** Filter flags and the event field each one fills. */
 const filterFlags = {
     '--actor': 'actors',
     '--exclude-actor': 'actorsIgnore',
@@ -46,7 +41,6 @@ export const githubOnlyFlags = [
     ...Object.keys(filterFlags),
 ];
 
-/** `--branch` means the base branch on a pull request. */
 function fieldFor(flag: FilterFlag, event: GithubTriggerEventName): string {
     if (event === 'pull_request' && flag === '--branch') {
         return 'baseBranches';
@@ -126,7 +120,6 @@ export function readGithubTriggerEvents(args: ParsedArgs): GithubTriggerEvent[] 
     return parsed.data;
 }
 
-/** Each listed event takes the values it accepts; a value no event accepts is refused. */
 function applyFilter(args: ParsedArgs, flag: FilterFlag, entries: Record<string, unknown>[]) {
     const values = listValues(args, flag);
     if (values.length === 0) {
@@ -196,7 +189,6 @@ function applyAuthors(args: ParsedArgs, entries: Record<string, unknown>[]) {
     }
 }
 
-/** Names the group and, for an unknown key, the keys its event takes. */
 function eventsJsonError(value: unknown, issue: z.core.$ZodIssue | undefined): AgentCliError {
     const index = typeof issue?.path[0] === 'number' ? issue.path[0] : null;
     const group = index === null || !Array.isArray(value) ? null : value[index];
@@ -226,12 +218,10 @@ function eventsJsonError(value: unknown, issue: z.core.$ZodIssue | undefined): A
     );
 }
 
-/** Whether one event entry takes `field` with this single value. */
 function accepts(event: GithubTriggerEventName, field: string, value: string): boolean {
     return githubTriggerEventSchema.safeParse({ event, [field]: [value] }).success;
 }
 
-/** Whether the event has the field at all (a strict schema refuses unknown keys). */
 function acceptsField(event: GithubTriggerEventName, field: string): boolean {
     const result = githubTriggerEventSchema.safeParse({ event, [field]: 'probe' });
     return (
@@ -239,7 +229,6 @@ function acceptsField(event: GithubTriggerEventName, field: string): boolean {
     );
 }
 
-/** Repeated flags, each value also split on commas. */
 function listValues(args: ParsedArgs, flag: string): string[] {
     const raw = args.valueLists?.[flag] ?? (args.values[flag] ? [args.values[flag]] : []);
     return raw

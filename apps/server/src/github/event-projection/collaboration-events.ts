@@ -1,10 +1,6 @@
 import { count, field, flag, labelNames, list, login, type Payload, text } from './payload.ts';
 import { clip } from './text-limits.ts';
 
-// Projections for pull requests, reviews, pushes, issues, and releases. Bodies
-// are author-written text: they are clipped here and reach the Agent only in
-// the indented, untrusted excerpt.
-
 const bodyMaxChars = 4000;
 const commitMessageMaxChars = 200;
 const pushCommitsMax = 20;

@@ -5,12 +5,6 @@ import path from 'node:path';
 
 export const IOS_BUNDLE_ID = 'chat.haus.ios';
 
-/**
- * Every signed bundle in the IPA needs its own App Store profile: the app,
- * its Notification Service extension, and its Widgets extension.
- * `cleanupVariable` names the GITHUB_ENV key cleanup-apple-material.sh
- * deletes after the job.
- */
 export const IOS_RELEASE_PROFILES = Object.freeze([
     Object.freeze({
         bundleId: IOS_BUNDLE_ID,
@@ -111,7 +105,6 @@ function profilesRequestURL(name) {
 }
 
 function selectProfile(document, release, now) {
-    // Apple's name filter also returns profiles whose names contain the query.
     const profiles = (Array.isArray(document?.data) ? document.data : []).filter(
         (profile) => profile?.attributes?.name === release.name
     );

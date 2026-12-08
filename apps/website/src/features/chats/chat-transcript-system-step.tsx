@@ -85,8 +85,6 @@ export function SystemStep({
     );
 }
 
-// Exported for the turn drawer, which renders system rows as ChainOfThought
-// steps but reuses the same summaries and evidence bodies.
 export function getSystemBody({
     currentSessionKey,
     row,
@@ -203,10 +201,6 @@ function formatCompactionDescription(count: number | null | undefined) {
     return typeof count === 'number' ? `count ${count}` : undefined;
 }
 
-/**
- * The notice drawer for a turn that opened a fresh session, reached from the
- * message's right-click menu ("Session details").
- */
 export function SessionNoticeDrawer({
     isOpen,
     onOpenChange,

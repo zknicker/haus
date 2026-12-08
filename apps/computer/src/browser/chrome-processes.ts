@@ -19,10 +19,6 @@ export class SystemProcessList implements ProcessListReader {
     }
 }
 
-/**
- * Linux argv[0] is often a symlink or wrapper name (`exec -a "$0"`), so the
- * kernel-resolved executable also identifies the application.
- */
 export function isApplicationProcess(record: ProcessRecord, executablePath: string): boolean {
     return (
         record.executablePath === executablePath || record.command.startsWith(`${executablePath} `)
@@ -70,7 +66,6 @@ async function withLinuxExecutablePath(record: ProcessRecord): Promise<ProcessRe
     }
 }
 
-// ps etime formats: MM:SS, HH:MM:SS, or D-HH:MM:SS.
 function parseElapsedSeconds(value: string): number | null {
     const [dayPart, clockPart] = value.includes('-')
         ? (value.split('-', 2) as [string, string])

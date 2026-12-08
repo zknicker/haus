@@ -6,7 +6,6 @@ import { PickerPopover } from '../../agents/picker-popover.tsx';
 import { SkillMark } from '../../skills/skill-mark.tsx';
 import { formatSkillName } from '../../skills/skill-name-format.ts';
 
-/** Agent skill library: the Agent's own SKILL.md copies plus in-flight imports. */
 export function SkillList({
     addableSkills,
     canEdit,
@@ -65,9 +64,6 @@ export function SkillList({
                                     <SkillMark name={skill.name} />
                                 </ItemCard.Icon>
                                 <ItemCard.Content>
-                                    {/* The pretty name everywhere a human reads it —
-                                        the Add picker already formats, so raw kebab
-                                        names here read as two different products. */}
                                     <ItemCard.Title>
                                         {canEdit ? (
                                             <button
@@ -81,15 +77,6 @@ export function SkillList({
                                             formatSkillName(skill.name)
                                         )}
                                     </ItemCard.Title>
-                                    {/* One truncating line, so every row keeps one
-                                        height — full descriptions wrapped to three
-                                        lines and made the list read as uneven
-                                        blocks; the whole text lives in the skill
-                                        dialog. `max-w-full` because the stock
-                                        description is `width:fit-content`, which a
-                                        long nowrap line grows past its column,
-                                        painting under the action instead of
-                                        ellipsizing. */}
                                     <ItemCard.Description className="max-w-full">
                                         {skill.description}
                                     </ItemCard.Description>

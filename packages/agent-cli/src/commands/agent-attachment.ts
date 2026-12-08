@@ -71,7 +71,6 @@ export async function runAttachmentUpload(args: ParsedArgs, deps: AttachmentDeps
     if (data.byteLength > MAX_ATTACHMENT_BYTES) {
         throw new AgentCliError('INVALID_ARG', 'Attachment exceeds the 50MB limit.');
     }
-    // Unlike Raft, upload is independent of a target; message send attaches it later.
     const response = await deps.client.request(
         '/api/agent/attachments/upload',
         agentAttachmentUploadResponseSchema,

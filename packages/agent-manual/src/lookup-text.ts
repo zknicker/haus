@@ -1,9 +1,3 @@
-/**
- * Light lookup normalization shared by Manual search and get: case, punctuation,
- * path separators, and English plurals. Deliberately no synonyms; aliases carry
- * observed vocabulary instead.
- */
-
 const STOP_WORDS = new Set([
     'a',
     'about',
@@ -41,7 +35,6 @@ const STOP_WORDS = new Set([
     'your',
 ]);
 
-/** Shortest query term eligible for edit-distance-one typo matching. */
 const MIN_FUZZY_TERM_LENGTH = 5;
 
 /** Lowercase, collapse every non-alphanumeric run (`/ - _ . "`) to one space. */

@@ -1,9 +1,7 @@
-/** Codex turns from the 2026-10-06 Activity review (see `turn-trace-test-fixtures.ts`). */
 import { call, journal, think } from './turn-trace-test-fixtures.ts';
 
 const ws = { cwd: '<workspace>' };
 
-/** Blippy / codex: a failed `ls`, five parallel sleeps, a run of curl "searches". */
 export const codexFailureTurn = journal(
     'run_QQb81oCNI9CKv2pT',
     ['44:07.967', '46:08.228'],
@@ -73,7 +71,6 @@ export const codexFailureTurn = journal(
     }
 );
 
-/** Blippy / codex: image_gen plus upload and reply, among nine reasoning titles. */
 export const imageTurn = journal(
     'run_sAxbnKLjlx68PCI5',
     ['39:23.824', '40:49.438'],

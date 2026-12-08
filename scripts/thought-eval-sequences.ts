@@ -1,8 +1,3 @@
-// Sequence replay for the thought eval (ADR 0036): one run's frames at their
-// offsets through the Server's workstream cadence on a fake clock, each phrased
-// by the real summarizer against the lines already shown, then judged by the
-// Server's novelty checks. Reports shown lines with their times, the budget,
-// repeats, and the longest silent stretch after the first bubble.
 import type {
     ThoughtSource,
     ThoughtSummarizer,
@@ -17,11 +12,6 @@ import { type ThoughtRepeat, thoughtRepeat } from './thought-eval-checks.ts';
 
 export type EvalFrameKind = 'action' | 'reasoning' | 'title';
 
-/**
- * One run's frames in the order it produced them; `at` is seconds into the turn
- * (default five seconds per step), `endAt` when the turn ended (default five
- * seconds after the last step), and `minShown`/`maxShown` the budget.
- */
 export interface EvalSequence {
     endAt?: number;
     id: string;
@@ -34,7 +24,6 @@ export interface EvalSequence {
 export interface SequenceOutcome {
     dropped: string[];
     id: string;
-    /** Longest stretch in seconds without a bubble, from the first bubble to the turn's end. */
     longestQuiet: number;
     maxShown: number | null;
     minShown: number | null;
@@ -43,7 +32,6 @@ export interface SequenceOutcome {
     shown: { at: number; stream: string; text: string }[];
 }
 
-/** Replays a sequence's frames as the Server would for one run in one Chat. */
 export async function playSequence(
     item: EvalSequence,
     run: number,
@@ -69,7 +57,6 @@ export async function playSequence(
     });
     const shown: SequenceOutcome['shown'] = [];
     const dropped: string[] = [];
-    // Summaries take real time but land at the frame's own moment on the fake clock.
     const settle = async () => {
         while (tasks.length > 0) {
             await tasks.shift();

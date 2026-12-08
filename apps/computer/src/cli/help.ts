@@ -1,10 +1,5 @@
 import type { CliRenderer } from './render.ts';
 
-/**
- * The haus-computer help surface: one command registry drives the global
- * help page, per-command pages, and incomplete/unknown command recovery.
- */
-
 const commandGroups = ['Get started', 'Service', 'Repos', 'Inspect', 'Account'] as const;
 
 type CommandGroup = (typeof commandGroups)[number];
@@ -182,7 +177,6 @@ export function findComputerCommandHelp(name: string): ComputerCommandHelp | nul
     return computerCommands.find((command) => command.name === name) ?? null;
 }
 
-/** Maps explicit help invocations (bare, help, --help, -h) to a help page. */
 export function resolveComputerHelpRequest(args: string[]): ComputerHelpRequest | null {
     const [command, target] = args;
     if (command === undefined || command === 'help' || command === '--help' || command === '-h') {

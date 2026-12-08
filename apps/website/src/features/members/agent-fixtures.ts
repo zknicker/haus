@@ -1,11 +1,5 @@
 import type { Agent } from '@haus/api';
 
-/**
- * One live Agent, for tests that need a whole `Agent` to exercise something
- * else. Three suites used to carry their own full copy, so every field the
- * contract gained had to be pasted into each; they now name only what they
- * assert on.
- */
 export function testAgent(overrides: Partial<Agent> = {}): Agent {
     return {
         availability: 'idle',

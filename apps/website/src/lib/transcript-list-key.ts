@@ -7,7 +7,6 @@ export interface TranscriptListInput {
     serverId: string;
 }
 
-/** The input of a transcript list query, or null for any other query. */
 export function transcriptListInput(query: Pick<Query, 'queryKey'>): TranscriptListInput | null {
     const [path, options] = query.queryKey as [
         unknown,

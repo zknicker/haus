@@ -4,7 +4,6 @@ import { Button } from 'react-aria-components';
 import type { ReactionSticker } from './reaction-pile-model.ts';
 import { ReactorFace, useReactors } from './reactor-identity.tsx';
 
-/** The "+N" chip for reactions past the pile's first stickers, listing each one. */
 export function ReactionOverflowChip({
     entries,
     index,

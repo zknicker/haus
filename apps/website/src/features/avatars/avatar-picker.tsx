@@ -10,40 +10,18 @@ import type { AvatarImage } from './resize-avatar-image.ts';
 import { readAvatarImage } from './resize-avatar-image.ts';
 
 export interface AvatarPickerProps {
-    /**
-     * When set, the generate item renders disabled with this explanation as
-     * its description (a disabled menu item cannot host a tooltip).
-     */
     generateUnavailableReason?: string;
-    /**
-     * Lets a mark sit on its column's edge at any numeric size: the hover wash
-     * takes the avatar's own box instead of a `p-1` ring around it, and the
-     * camera badge shows only while the mark is hovered or focused. For record
-     * headers whose mark aligns with the content below.
-     */
     isFlush?: boolean;
     isDisabled?: boolean;
-    /** Noun the button and tooltip act on, e.g. `profile photo`. */
     label: string;
     name: string;
     onError?: (message: string | null) => void;
-    /**
-     * When present, the avatar opens a small menu (upload or generate)
-     * instead of jumping straight to the file dialog. Generation is an
-     * exceptional action — once an avatar exists it is rarely regenerated —
-     * so it lives behind the avatar itself rather than as standing chrome.
-     */
     onGenerate?: () => void;
     onSelect: (image: AvatarImage) => Promise<void> | void;
     size?: EntityAvatarProps['size'];
     src: string | null;
 }
 
-/**
- * The one avatar upload control: pick a file, crop and resize it here, and
- * hand the caller the finished image. Callers own where it is stored and how
- * a failure is presented.
- */
 export function AvatarPicker({
     generateUnavailableReason,
     isFlush = false,
@@ -76,10 +54,6 @@ export function AvatarPicker({
         }
     };
 
-    // The ghost button's own box is forced around large marks, so its hover
-    // radius must be re-derived too: outer radius = the avatar's identity
-    // radius + the p-1 inset, or the hover wash rounds differently than the
-    // avatar inside it.
     const forcesBox = typeof size === 'number' && (size > 48 || isFlush);
     const trigger = (
         <Button

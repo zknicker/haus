@@ -13,22 +13,12 @@ interface PendingSecretsReply {
     deferred: Deferred.Deferred<ComputerSecretsStatus, Error>;
 }
 
-/**
- * Connect and refresh may install the pinned Varlock runtime on the Computer
- * (Computer's own install gives up at 110 s), so they wait longer than a
- * disconnect, which only deletes files.
- */
 const replyTimeoutMs: Record<ComputerSecretsOperation['kind'], number> = {
     connect: 120_000,
     disconnect: 30_000,
     'refresh-items': 120_000,
 };
 
-/**
- * Correlates Computer Secrets requests with their results. A
- * `connect` operation carries a 1Password token: it lives only in this call's
- * frame and is never stored, traced, or logged here.
- */
 export class SecretsReplyOffice {
     private readonly pending = new Map<string, PendingSecretsReply>();
 

@@ -20,20 +20,10 @@ interface CommandMenuValue {
 
 const CommandMenuContext = createContext<CommandMenuValue | null>(null);
 
-/**
- * Whether the palette is open and what has been typed into it are one
- * interaction shared across sibling shell regions: the sidebar trigger opens
- * it, the dialog input drives the query, and each result group reads that query
- * to fetch its own matches. The shortcut lives here too, because Cmd+K belongs
- * to the palette rather than to whichever region happens to render it.
- */
 export function CommandMenuProvider({ children }: PropsWithChildren) {
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState('');
 
-    // Opening clears the previous query so the palette never reopens mid-search;
-    // closing leaves it alone, which keeps the exit animation from flickering
-    // through an empty result list.
     const open = useCallback(() => {
         setQuery('');
         setIsOpen(true);

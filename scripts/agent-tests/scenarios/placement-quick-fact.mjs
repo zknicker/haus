@@ -1,7 +1,3 @@
-// Placement eval S2: a quick factual question already answered earlier in the
-// channel gets exactly one inline reply, and nothing else: no reaction, no
-// scripts/eval/grade.mjs.
-
 import {
     expectDoneToRequest,
     expectSharedPlacement,
@@ -25,8 +21,6 @@ export default defineScenario({
 
         log('seeding the earlier fact');
         await kit.harness.send(channel.id, `fyi dev server port is ${port} this week`);
-        // The sole Agent in a one-human channel is addressed by every message,
-        // so the FYI wakes a turn of its own. Settle it before asking.
         await settleTurn(worker.id).catch((error) => {
             if (!/no turn started/u.test(String(error))) {
                 throw error;

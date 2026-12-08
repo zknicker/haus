@@ -14,13 +14,6 @@ import {
 } from './agent-model-connection-model.ts';
 import { AgentWakePauseAlert } from './agent-wake-pause-alert.tsx';
 
-/**
- * What stands between the Agent and its next turn. A runtime sign-in issue
- * outranks a wake pause: it names the concrete fix, and repeated sign-in
- * failures are usually why the Agent paused. A refused or missing model
- * connection, which only an Agent on the runner has, shows beside the wake
- * pause so Restart stays in reach.
- */
 export function AgentRuntimeIssue({ agent, canRestart }: { agent: Agent; canRestart: boolean }) {
     const computers = useComputers(agent.serverId);
     const connections = useModelConnections(agent.serverId);
@@ -75,8 +68,6 @@ function AgentConnectionAlert({
     slug: string | undefined;
 }) {
     const fix = connectionIssueFix[issue.kind];
-    // One scanline: the problem, then its fix as the alert's trailing action,
-    // the way the wake-pause alert carries Restart.
     return (
         <Alert status="warning">
             <Alert.Indicator />

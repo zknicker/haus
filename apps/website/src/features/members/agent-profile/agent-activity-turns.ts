@@ -27,7 +27,6 @@ interface ActivityTurnBase {
     readonly operations: readonly AgentTurnOperationCount[];
     readonly runId: string;
     readonly startedAt: string;
-    /** What woke the turn; known once the Server settles it. */
     readonly trigger: AgentTurnTrigger | null;
 }
 
@@ -115,10 +114,6 @@ export function groupAgentActivityTurns(
         .sort((left, right) => Date.parse(right.startedAt) - Date.parse(left.startedAt));
 }
 
-/**
- * Names each turn the settled read has not titled yet from the triggers its
- * Activity History pages carry, so a run still working is titled in that read.
- */
 export function withRunTriggers(
     turns: readonly AgentActivityTurn[],
     runTriggers: ReadonlyMap<string, AgentTurnTrigger | null>
@@ -129,7 +124,6 @@ export function withRunTriggers(
     });
 }
 
-/** One turn's start, at the density both the journal and its summary rows use. */
 export function formatActivityTurnTime(value: string): string {
     return new Date(value).toLocaleString([], {
         day: 'numeric',

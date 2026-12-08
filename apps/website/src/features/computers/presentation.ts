@@ -28,14 +28,6 @@ export function computerSystemLabel(computer: ComputerPresentation) {
     );
 }
 
-/**
- * The platform's own mark, for the chip that carries `computerSystemLabel`.
- *
- * Solid, not stroke: these are logos standing in for a manufacturer, and an
- * outlined Apple at 14px reads as a piece of fruit rather than as a brand. The
- * set has no penguin, so Linux and anything we have not seen before share the
- * generic machine glyph — a wrong-looking logo would say more than no logo.
- */
 export function computerPlatformIcon(computer: Pick<ComputerPresentation, 'operatingSystem'>) {
     switch (computer.operatingSystem?.toLowerCase()) {
         case 'darwin':
@@ -89,7 +81,6 @@ export function computerRuntimePresentations(
     ];
 }
 
-/** An Agent's status word; a Server wake pause reads as Paused rather than a generic error. */
 export function availabilityLabel(agent: {
     availability: Agent['availability'];
     wakePause?: Agent['wakePause'];

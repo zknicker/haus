@@ -1,29 +1,15 @@
-/**
- * Waterfall geometry: every step's place on the turn's own time axis, and the
- * lanes overlapping siblings share, so five parallel sleeps read as parallel
- * rather than as a sequence.
- */
-
 export interface TurnTraceTiming {
-    /**
-     * Wall time, elapsed-so-far while running. Null when start and end arrived
-     * together (no real span was measured) or the end is unknown.
-     */
     readonly durationMs: number | null;
     readonly isRunning: boolean;
-    /** Milliseconds from the turn's start to the step's start. */
     readonly offsetMs: number;
 }
 
-/** One step's lane inside a set of overlapping siblings. */
 export interface TurnTraceLane {
-    /** Stable within one sibling list: steps sharing it ran at the same time. */
     readonly group: number;
     readonly lane: number;
     readonly lanes: number;
 }
 
-/** The turn's start and the caller's clock; `now` only moves running steps. */
 export interface TraceClock {
     readonly now: number;
     readonly origin: number;
@@ -45,7 +31,6 @@ export function readTiming(
     };
 }
 
-/** The envelope of several timings: a folded group's bar. */
 export function spanTimings(timings: readonly TurnTraceTiming[]): TurnTraceTiming {
     const start = Math.min(...timings.map((timing) => timing.offsetMs));
     const end = Math.max(...timings.map(endOf));
@@ -56,16 +41,10 @@ export function spanTimings(timings: readonly TurnTraceTiming[]): TurnTraceTimin
     };
 }
 
-/** Two timings overlap when each starts before the other ends; instants never do. */
 export function overlaps(left: TurnTraceTiming, right: TurnTraceTiming): boolean {
     return left.offsetMs < endOf(right) && right.offsetMs < endOf(left);
 }
 
-/**
- * Lanes for siblings in start order: a run of steps that each start before the
- * run so far has ended is one parallel group, and each step takes the first
- * lane free at its start. A step that overlaps nothing gets null.
- */
 export function assignLanes(
     timings: readonly (TurnTraceTiming | null)[]
 ): (TurnTraceLane | null)[] {
@@ -98,7 +77,6 @@ export function assignLanes(
     };
 
     for (const [index, timing] of timings.entries()) {
-        // An instant spans nothing, so it neither joins nor breaks a group.
         if (!timing || endOf(timing) <= timing.offsetMs) {
             continue;
         }

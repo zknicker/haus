@@ -1,12 +1,6 @@
 import { agentInboxActivityKeySchema } from '@haus/api';
 
-/**
- * The opaque keyset position of an Agent inbox row: its newest message's
- * `created_at` (UTC, microseconds) and id. Clients copy it from the `More:`
- * line and never parse it.
- */
 export interface InboxActivityPosition {
-    /** Fixed-width UTC ISO with microseconds, so string order is time order. */
     createdAt: string;
     id: string;
 }
@@ -21,7 +15,6 @@ export function encodeInboxActivityKey(position: InboxActivityPosition): string 
     );
 }
 
-/** The position a key names, or null when the key is not one this Server issued. */
 export function decodeInboxActivityKey(key: string): InboxActivityPosition | null {
     if (!(agentInboxActivityKeySchema.safeParse(key).success && base64urlPattern.test(key))) {
         return null;
@@ -36,11 +29,9 @@ export function decodeInboxActivityKey(key: string): InboxActivityPosition | nul
         return null;
     }
     const position = { createdAt, id };
-    // Only the canonical spelling round-trips, so a key never aliases another.
     return encodeInboxActivityKey(position) === key ? position : null;
 }
 
-/** Newest first: later `created_at`, then the greater id on a tie. */
 export function compareInboxActivity(a: InboxActivityPosition, b: InboxActivityPosition): number {
     if (a.createdAt !== b.createdAt) {
         return a.createdAt < b.createdAt ? 1 : -1;

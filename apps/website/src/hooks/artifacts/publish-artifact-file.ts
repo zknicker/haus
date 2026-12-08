@@ -8,21 +8,14 @@ import { getHausServerOrigin } from '../../lib/haus-server.tsx';
 
 const contentTypePattern = /^[\w!#$&^_.+-]+\/[\w!#$&^_.+-]+$/u;
 
-/**
- * How long an upload may go without progress before it fails. The Server
- * streams bytes straight to storage, so a storage stall stops the upload's
- * progress (or, once every byte is sent, its answer) rather than failing it.
- */
 export const artifactUploadStallMs = 45_000;
 
-/** The upload was cancelled by the member, not refused or failed. */
 export class ArtifactUploadCancelled extends Error {
     constructor() {
         super('Upload cancelled.');
     }
 }
 
-/** The Server refused a write from `baseRevisionId`: the head moved and no merge applied. */
 export class ArtifactRevisionConflictError extends Error {
     readonly conflict: ArtifactRevisionConflict;
 
@@ -32,15 +25,6 @@ export class ArtifactRevisionConflictError extends Error {
     }
 }
 
-/**
- * Publishes one file through the member upload route
- * (`PUT /artifacts/:serverId/publish`): raw bytes, metadata in the query, a
- * fresh `request_id` per write. XHR rather than fetch so the upload reports
- * bytes sent. `replace` deliberately overwrites whatever head the path has;
- * `baseRevisionId` writes from that revision, which the Server merges onto a
- * newer head or refuses with `ArtifactRevisionConflictError`.
- * Fails after `stallMs` without progress, and aborts with `signal`.
- */
 export function publishArtifactFile(input: {
     baseRevisionId?: string;
     file: Blob;
@@ -85,7 +69,6 @@ export function publishArtifactFile(input: {
             request.abort();
             settle(() => reject(error));
         };
-        // Re-armed by every progress event: only silence counts as a stall.
         const watch = () => {
             clearTimeout(stall);
             stall = setTimeout(

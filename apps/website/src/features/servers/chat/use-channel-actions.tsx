@@ -16,31 +16,20 @@ import {
     ProjectRehomeDialog,
 } from '../../chats/project-rehome-dialog.tsx';
 
-/** Where a chat menu's links go; each surface places them its own way. */
 export interface ChatActionRoutes {
-    /** The chat's Attachments. Omitted where a surface cannot open them, which hides the item. */
     openFiles?: (chatId: string) => void;
 }
 
 export interface ChannelActions {
     canManage: boolean;
-    /** Mount next to the menu, outside its popover: the dialogs outlive the menu. */
     dialogs: React.ReactNode;
     filesAvailable: boolean;
     lifecyclePending: boolean;
     run: (chat: Chat, key: React.Key) => void;
 }
 
-// A Project's settings live on its Settings page; `#all`, which is no
-// Project and has no page, keeps these two small dialogs.
 type ChannelEditDialog = 'appearance' | 'rename';
 
-/**
- * Every channel menu's actions — the web topbar's •••, the sidebar row, and
- * a desktop tab — run through here, so each surface lists the same commands
- * and they behave the same. `run` takes the chat, so one menu can serve
- * whichever row or tab it opened on.
- */
 export function useChannelActions({
     onDeleted,
     openFiles,
@@ -48,7 +37,6 @@ export function useChannelActions({
     slug,
 }: ChatActionRoutes & {
     onDeleted?: (chat: Chat) => void;
-    /** The Project's page in Settings, where every Project setting lives. */
     openSettings: (chatId: string) => void;
     slug: string;
 }): ChannelActions {
@@ -56,8 +44,6 @@ export function useChannelActions({
     const archive = useChannelArchive();
     const unarchive = useChannelUnarchive();
     const deleteChannel = useChannelDelete();
-    // Each dialog holds the chat it opened for: the menu that opened it may
-    // already point somewhere else.
     const [editDialog, setEditDialog] = React.useState<{
         chat: Chat;
         kind: ChannelEditDialog;
@@ -118,8 +104,6 @@ export function useChannelActions({
     };
 
     const closeEditDialog = () => setEditDialog(null);
-    // Each edit dialog mounts on demand, so its draft starts from the channel
-    // as it is right now.
     const dialogs = (
         <>
             {editDialog?.kind === 'rename' ? (
@@ -168,7 +152,6 @@ export function useChannelActions({
     );
 
     return {
-        // Everyone can reach participants; only managers can reshape the channel.
         canManage: role === 'owner' || role === 'admin',
         dialogs,
         filesAvailable: Boolean(openFiles),

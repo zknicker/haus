@@ -39,10 +39,6 @@ export function WorkingLog({
     status: 'active' | 'completed';
 }) {
     const isActive = status === 'active';
-    // Group mode (no duration header) renders Codex-style: a collapsed
-    // drawer that exists from the first step. The header carries the active
-    // work summary while the drawer owns exact tool rows; only the text
-    // changes, never the structure.
     const groupMode = !showDurationHeader;
     const now = useNow(isActive && start !== null, start);
     const activeSeconds = isActive ? formatActiveActivitySeconds({ now, start }) : null;
@@ -89,11 +85,8 @@ export function WorkingLog({
     return (
         <ToolRowHoverRoot value={rowHover.contextValue}>
             <ThinkingSteps
-                // Group mode keeps the horizontal hover affordance without
-                // compressing the surrounding turn rhythm.
                 className={cn(
                     'w-full max-w-(--chat-card-width)',
-                    // The hover rail positions against this container.
                     groupMode && 'relative -ml-2 w-[calc(100%+0.5rem)]',
                     groupMode && animateEnter && 'chat-step-enter'
                 )}
@@ -213,7 +206,6 @@ function isThinkingOnly(items: ActivityItem[]) {
 
 function useNow(enabled: boolean, start: string | null) {
     const [now, setNow] = React.useState(() => Date.now());
-    // A hidden kept chat view (`KeptChatViews`) stops ticking until it shows.
     const viewShown = useViewShown();
     useViewShownChange((shown) => {
         if (shown && enabled) {

@@ -9,25 +9,15 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, mcpConnectionsTable } from '../postgres/schema.ts';
 
-/**
- * What the Server tells a Computer to run an Agent as: identity, desired
- * runtime and model, and the standing brief the Computer seeds
- * into a fresh workspace. Read on every dispatch and every reconnect, so it
- * lives apart from the delivery queue's own row bookkeeping.
- */
-
 export interface AgentDispatchConfig {
-    /** Private; rides only the start frame into the Agent's own prompt. */
     agentConversationStyle: string | null;
     agentDescription: string | null;
     agentDisplayName: string;
     agentName: string;
-    /** The Agent's pickup reaction; null leaves the Computer's default. */
     agentSignatureEmoji: string | null;
     brief: string | null;
     briefAuthorHandle: string | null;
     computerId: string | null;
-    /** Chips this Server's connections add to chat, read fresh on every dispatch. */
     connectionChips: ConnectionChipKind[];
     desiredModelId: string | null;
     desiredReasoningEffort: AgentReasoningEffort;
@@ -38,7 +28,6 @@ export interface AgentDispatchConfig {
     sessionResetKind: 'full' | 'session';
 }
 
-/** The Agent's assigned Computer and desired runtime/model, or nulls when unconfigured. */
 export async function readAgentDispatchConfig(
     db: HausDatabase,
     agentId: string
@@ -89,7 +78,6 @@ export async function readAgentDispatchConfig(
     return { ...config, connectionChips: availableChipKinds(connections) };
 }
 
-/** Agents whose Machine is one Computer, for reconnect reconciliation. */
 export interface ComputerAgentRow {
     agentDescription: string | null;
     agentId: string;
@@ -141,7 +129,6 @@ export async function listComputerAgents(
     return rows;
 }
 
-/** One reconnect row as the `agent-configure` frame its Computer expects. */
 export function reconcileConfigureFrame(
     agent: ComputerAgentRow & { desiredModelId: string; desiredRuntimeId: string }
 ): AgentCommand {
@@ -160,7 +147,6 @@ export function reconcileConfigureFrame(
     };
 }
 
-/** What a caller must name to push one Agent's configuration to its Computer. */
 export interface AgentConfigureRequest {
     agentDescription: string | null;
     agentId: string;
@@ -171,10 +157,6 @@ export interface AgentConfigureRequest {
     runtimeId: string;
 }
 
-/**
- * The Agent facts a start frame carries into the Agent's own prompt. The conversation style rides
- * here and nowhere else: never an inbox item, a configure frame, or another Agent's view.
- */
 export function startPromptFacts(
     config: Pick<
         AgentDispatchConfig,

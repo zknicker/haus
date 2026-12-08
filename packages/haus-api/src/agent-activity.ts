@@ -185,7 +185,6 @@ export function projectAgentCurrentActivity(
             runStartedAt,
         };
     };
-    // A noticed message is history, not work: it never displaces what the Agent is doing.
     if (event.category === 'received_message') {
         return previous;
     }
@@ -195,7 +194,6 @@ export function projectAgentCurrentActivity(
     if (event.phase === 'started' || isAgentFinishingActivityEvent(event)) {
         return project(event);
     }
-    // A settled operation falls back to the sub-agents still running, else to plain work.
     return previous
         ? project({
               ...event,
@@ -205,7 +203,6 @@ export function projectAgentCurrentActivity(
         : null;
 }
 
-/** Adds a started sub-agent and drops a settled one; at most the first sixteen are listed. */
 function projectActiveDelegations(
     delegations: readonly AgentActiveDelegation[],
     event: AgentActivityEvent

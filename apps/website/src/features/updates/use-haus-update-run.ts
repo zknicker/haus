@@ -17,10 +17,6 @@ export interface HausUpdateObservations {
     desktop: DesktopUpdateObservation;
 }
 
-/**
- * Owns the sequenced update run one press starts, and the restart offer it
- * leaves when a downloaded App is waiting.
- */
 export function useHausUpdateRun({
     canOperate,
     computers,
@@ -53,8 +49,6 @@ export function useHausUpdateRun({
             onSequence: setSequence,
             readView,
             updateComputer: async ({ computerId, targetVersion }) => {
-                // The Server fails an unanswered request on its own; never let a hung
-                // request hold every later Computer in the sequence.
                 await withTimeout(
                     updateComputer.mutateAsync({ computerId, serverId, targetVersion }),
                     expectedComputerRestartMs,
@@ -104,9 +98,7 @@ export function useHausUpdateRun({
 
     return {
         dismissRestartOffer: React.useCallback(() => setRestartOffered(false), []),
-        /** A run is active; other update starts must wait. */
         isRunning: sequence !== null,
-        /** The pressed run ended with a downloaded App waiting to restart. */
         isRestartOffered,
         restartApp,
         run,

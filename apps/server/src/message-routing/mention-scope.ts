@@ -6,12 +6,6 @@ import {
     routingThreshold,
 } from './jev.ts';
 
-/**
- * Whether a message that @mentions Agents is for those Agents alone. The
- * mentioned Agents always receive it; a confident `mentioned` answer only
- * removes the unmentioned channel Agents. Every other outcome keeps ordinary
- * delivery, because excluding an addressed Agent costs more than waking one.
- */
 export type MentionScopeDecision =
     | { kind: 'mentioned'; confidence: number; probability: number }
     | {
@@ -92,7 +86,6 @@ export function decodeMentionScopeDecision(value: unknown): MentionScopeDecision
     return { kind: 'mentioned', confidence: answer.confidence, probability: selected };
 }
 
-/** The request body for the mention-scope question over one routing state. */
 export function mentionScopeRequest(state: RoutingState) {
     return { model: routingModel, state, questions: mentionScopeQuestions() };
 }

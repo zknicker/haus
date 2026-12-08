@@ -12,7 +12,6 @@ import { configuredOAuthClient, configuredOAuthClientInformation } from './oauth
 import type { McpRuntime } from './runtime.ts';
 import { assertSecureOrLoopbackUrl, secureMcpFetch } from './secure-fetch.ts';
 
-/** An authorization-server origin the operator has not approved yet. */
 export class AuthorizationOriginError extends Error {
     constructor(readonly origin: string) {
         super(`Confirm ${origin} before continuing.`);
@@ -25,10 +24,6 @@ export async function createMcpOAuthProvider(
     redirectUrl: string,
     options: {
         allowAuthorizationServerOrigin: boolean;
-        /**
-         * A sign-in in progress never drops the working tokens: a rejected code
-         * or re-registered client leaves them for the callback to replace.
-         */
         keepTokens?: boolean;
         onRedirect(url: URL): void;
         routingState?: string;
@@ -43,8 +38,6 @@ export async function createMcpOAuthProvider(
     ]);
     let approvalAvailable = options.allowAuthorizationServerOrigin;
     const update = async (patch: Partial<McpSecret>) => {
-        // A sign-in runs beside the live client on the same row; writing a stale
-        // copy would drop the other's PKCE state or refreshed tokens.
         secret = { ...(await runtime.readSecret(connectionId)), ...patch };
         await runtime.writeSecret(connectionId, secret);
     };
@@ -90,8 +83,6 @@ export async function createMcpOAuthProvider(
                         : {}),
                 };
             }
-            // A Server-owned preset client is read fresh, never copied onto the
-            // connection, so a rotated secret reaches existing connections.
             if (configured) {
                 return {
                     ...configuredOAuthClientInformation(configured),
@@ -131,8 +122,6 @@ export async function createMcpOAuthProvider(
         },
         async redirectToAuthorization(url) {
             await trustOrigin(url);
-            // A configured client without a scope (the GitHub App) sends none,
-            // not the resource's advertised classic scopes.
             if (configured && configured.scope === undefined) {
                 url.searchParams.delete('scope');
             }
@@ -154,8 +143,6 @@ export async function createMcpOAuthProvider(
                 await update({ clientInformation: value as unknown as Record<string, unknown> });
             }
         },
-        // Only a sign-in (which brings routing state) persists PKCE state. The
-        // live client cannot finish a browser flow and must not overwrite one.
         async saveCodeVerifier(verifier) {
             if (options.routingState) {
                 await update({ verifier });
@@ -174,9 +161,6 @@ export async function createMcpOAuthProvider(
         },
 
         async tokens() {
-            // Re-read per request: the GitHub connection refreshes its user
-            // token outside this client (github/user-token.ts), and GitHub
-            // rotates the refresh token on every use.
             secret = await runtime.readSecret(connectionId);
             return secret.tokens as OAuthTokens | undefined;
         },

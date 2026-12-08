@@ -35,7 +35,6 @@ export interface CommandContext {
     chats: Chat[];
     devMode: boolean;
     navigate: (path: string) => void;
-    /** Opens an Agent's profile: a workspace tab on desktop, the profile route on web. */
     openAgentProfile: (agentId: string) => void;
     pathname: string;
     role: 'admin' | 'member' | 'owner';

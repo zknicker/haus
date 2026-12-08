@@ -2,27 +2,20 @@ import type { ArtifactPublicLink, ArtifactRecord } from '@haus/api';
 import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-/** One file as a library row or tile draws it. */
 export interface ArtifactRow {
     artifact: ArtifactRecord;
     facts: ArtifactRowFacts;
-    /** The file's public link, from its library page. */
     publicLink: ArtifactPublicLink | null;
 }
 
-/** The words around a file's name, resolved by the caller. */
 export interface ArtifactRowFacts {
-    /** Who published the current revision: "You", an Agent, or a person. */
     author: string;
-    /** A search hit's folder relative to the searched one, and where it opens. */
     folder: { href: string; label: string; onOpen: () => void } | null;
     kind: string;
     time: string;
-    /** The title, when it differs from the file name. */
     title: string | null;
 }
 
-/** A grid tile's meta line: "[title · ][folder · ]author · kind · time". A search hit's folder links there. */
 export function ArtifactRowMeta({ facts }: { facts: ArtifactRowFacts }) {
     const parts: { key: string; part: ReactNode }[] = [
         facts.title === null ? null : { key: 'title', part: facts.title },
@@ -43,18 +36,11 @@ export function ArtifactRowMeta({ facts }: { facts: ArtifactRowFacts }) {
     );
 }
 
-/**
- * The muted words after a list row's name, on the same line: what no column
- * shows (a title that differs from the name, a search hit's folder link),
- * then the facts whose columns the library is too narrow to show yet.
- * Narrow-only parts trail, so the theme's " · " joins stay right.
- */
 export function ArtifactRowAside({
     lead,
     narrow,
 }: {
     lead: readonly { key: string; part: ReactNode }[];
-    /** Parts that drop once their column appears: `detail` at 42rem, `modified` at 36rem. */
     narrow: readonly { column: 'detail' | 'modified'; key: string; part: ReactNode }[];
 }) {
     return (
@@ -76,7 +62,6 @@ export function ArtifactRowAside({
     );
 }
 
-/** A file row's aside: title and search folder always, author and time while narrow. */
 export function FileRowAside({ facts }: { facts: ArtifactRowFacts }) {
     return (
         <ArtifactRowAside
@@ -92,7 +77,6 @@ export function FileRowAside({ facts }: { facts: ArtifactRowFacts }) {
     );
 }
 
-/** The link keeps its own press: the row around it selects and opens on press. */
 function FolderLink({ folder }: { folder: NonNullable<ArtifactRowFacts['folder']> }) {
     const stop = (event: React.SyntheticEvent) => event.stopPropagation();
     return (

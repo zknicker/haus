@@ -32,8 +32,6 @@ export const chatProcedure = memberProcedure.use(async ({ next, type }) => {
     }
 
     if (cause instanceof ChatNotFoundError) {
-        // A stream is coded, so one for a Chat deleted while the App was away
-        // (a restored desktop tab) runs the Chat-loss purge instead of retrying.
         if (type === 'subscription') {
             throw chatMissingError(cause.message, cause);
         }

@@ -27,33 +27,26 @@ export const tasksTable = pgTable(
         /** The Task's hidden `task` agent (ADR 0062), one to one; null only on a Task older than step 5. */
         agentId: text('agent_id'),
         archivedAt: timestamp('archived_at', { withTimezone: true }),
-        /** The Captain whose crew this Task is; null for a Task a person started. */
         captainId: text('captain_id'),
         chatId: text('chat_id'),
-        /** The Task's Machine, fixed at start. */
         computerId: text('computer_id'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         createdByAgentId: text('created_by_agent_id'),
         createdByUserId: text('created_by_user_id'),
         description: text('description').notNull().default(''),
         id: text('id').primaryKey(),
-        /** The model the Task runs, fixed at start. */
         model: text('model'),
-        /** The Message the Task started from, both or neither; null for a filed Task. */
         originChatId: text('origin_chat_id'),
         originMessageId: text('origin_message_id'),
         projectId: text('project_id').notNull(),
-        /** The Server repo, `owner/name`, a crew Task checks out first, and its starting ref. */
         repo: text('repo'),
         repoRef: text('repo_ref'),
         serverId: text('server_id')
             .notNull()
             .references(() => serversTable.id, { onDelete: 'cascade' }),
         shortId: text('short_id').notNull(),
-        /** The starter's idempotency key: a retried start returns the same Task. */
         startRequestId: text('start_request_id'),
         title: text('title').notNull(),
-        /** True once a person or agent renamed it; an automatic title never replaces it. */
         titleCustom: boolean('title_custom').notNull().default(false),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
         version: integer('version').notNull().default(1),
@@ -121,8 +114,6 @@ export const tasksTable = pgTable(
             foreignColumns: [chatsTable.serverId, chatsTable.id, chatsTable.parentChatId],
             name: 'tasks_chat_project_fk',
         }),
-        // A bare `set null` would null the not-null `server_id` too; PostgreSQL 16
-        // takes the column list, which Drizzle passes through untyped.
         foreignKey({
             columns: [table.serverId, table.originChatId, table.originMessageId],
             foreignColumns: [

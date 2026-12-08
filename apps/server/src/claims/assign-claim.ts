@@ -28,24 +28,12 @@ export class ClaimClosedAssignError extends Error {
 /** Only an Agent holds a claim (ADR 0051); null unassigns. */
 export type ClaimAssigneeInput = { agentId: string } | null;
 
-/**
- * Assignment updates the claim and hands the assignee a typed delivery, so it
- * carries a list of events rather than the single event the other claim
- * mutations return, plus the Agents to wake.
- */
 export interface ClaimAssignResult {
     claim: MessageClaim;
     events: PreparedRealtimeEvent[];
     wakes: string[];
 }
 
-/**
- * Moves who a claim belongs to, and nothing else: status never changes and any
- * claim stamp clears, so the new owner still claims before starting. Any
- * member who can write in the claim's Chat may assign it to any Agent of that
- * Chat, including over another Agent's hold (Raft parity). `expectedVersion`
- * is optional for Agents, whose `--expected-revision` is opt-in.
- */
 export async function assignClaim(
     db: HausDatabase,
     actor: ClaimActor | null,
@@ -99,8 +87,6 @@ export async function assignClaim(
             chatId: current.chatId,
             serverId: input.serverId,
         });
-        // Re-assigning the current owner is success, not a version bump that
-        // would invalidate everyone else's expected revision.
         if (current.assigneeAgentId === assignee.agentId) {
             return { events: [], claim: current, wakes: [] };
         }
@@ -109,8 +95,6 @@ export async function assignClaim(
             .update(messageClaimsTable)
             .set({
                 assigneeAgentId: assignee.agentId,
-                // Assignment reserves; it never carries a claim. The new owner
-                // takes the lock itself before starting work.
                 claimedAt: null,
                 updatedAt: sql`now()`,
                 version: sql`${messageClaimsTable.version} + 1`,

@@ -35,7 +35,6 @@ export function attachmentCredentialHash(value: string) {
     return createHash('sha256').update(value).digest('hex');
 }
 
-/** Avoids a `ps` subprocess in the resident's 500ms supervision loop for children it spawned. */
 export class AttachmentDaemonProcessRegistry {
     private readonly verifiedProcesses = new Map<string, { inspectedAt: number; pid: number }>();
 
@@ -98,7 +97,6 @@ export class AttachmentDaemonProcessRegistry {
     }
 }
 
-/** Distinguishes the expected daemon from zombies and PID reuse. */
 export async function inspectAttachmentDaemonProcess(
     pid: number,
     serverId: string

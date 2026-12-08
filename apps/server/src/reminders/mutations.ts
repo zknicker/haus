@@ -40,8 +40,6 @@ export async function cancelReminder(
         await lockReminderCommand(tx, input.serverId, 'agent', agentId, input.commandId);
         const existing = await readExistingCommand(tx, input, agentId, fingerprint);
         if (existing) {
-            // Cancel is allowed after the author leaves the anchor Chat so the
-            // reminder can be cleaned up; do not re-check anchor access on replay.
             return { event: null, idempotent: true, reminder: existing };
         }
         const [reminder] = await tx
@@ -163,7 +161,6 @@ export async function readExistingCommand(
     if (command.fingerprint !== fingerprint) {
         throw new ReminderCommandConflictError();
     }
-    // The snapshot proves what was applied; the receipt must describe what exists now.
     return await readReminder(
         db,
         input.serverId,

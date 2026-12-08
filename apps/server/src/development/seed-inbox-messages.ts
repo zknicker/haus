@@ -11,7 +11,6 @@ export interface SeedMessage {
     bodyKind?: MessageBodyKind;
     content: string;
     createdAt: Date;
-    /** Minted up front when a record row has to point at this Message. */
     id?: string;
     nonce: string;
     reply?: { rootMessageId: string; toMessageId: string };
@@ -25,12 +24,6 @@ export interface SeededMessage {
 
 const historySpacingMs = 6 * 60_000;
 
-/**
- * Appends Messages to one Chat the way the product does: the Chat row
- * allocates the sequence block and carries the newest activity, and every row
- * carries a stable seed nonce, so a second seed collides rather than
- * duplicating. Messages must be given oldest first.
- */
 export async function appendSeedMessages(
     tx: HausDatabase,
     input: { chatId: string; messages: SeedMessage[]; serverId: string }
@@ -75,14 +68,6 @@ export async function appendSeedMessages(
     return rows.map((row) => ({ createdAt: row.createdAt, id: row.id, sequence: row.sequence }));
 }
 
-/**
- * Pulls a Chat's seeded history into the past, ending just before the activity
- * about to be appended. Every base Message is written at boot, so appending
- * hours-old activity after them would otherwise leave sequence and clock
- * pointing in opposite directions inside one transcript. Only seed-written rows
- * move: a Message a person actually sent in this development workspace keeps
- * the moment it was sent.
- */
 export async function backdateSeedHistory(
     tx: HausDatabase,
     input: { chatId: string; serverId: string; until: Date }

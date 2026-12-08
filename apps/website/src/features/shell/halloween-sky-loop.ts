@@ -1,34 +1,15 @@
 import { createSkyRenderer, type SkyRenderer } from './halloween-sky-gl.ts';
 
-/**
- * Where the moon sits in a sky placement, in CSS px: `inset` from the trailing
- * edge (it stays clear of the controls there), `y` from the top.
- */
 export interface SkyMoonLayout {
     inset: number;
     radius: number;
     y: number;
 }
 
-/**
- * The drift is a few px per minute, so 10fps is far more than the motion
- * needs and well under the 15fps budget.
- */
 const frameMs = 100;
-/** Backing px per device px: the clouds are soft, so half resolution holds up. */
 const resolution = 0.5;
-/** Where the sky's clock starts; also the one frame shown under reduced motion. */
 const clockStart = 600;
 
-/**
- * Runs the sky on `canvas` until the returned stop function is called, or
- * returns `null` when WebGL is unavailable (the caller renders nothing).
- *
- * It draws only while the canvas is on screen, the document is visible, and
- * the window has focus; otherwise it holds its last frame and its clock, so
- * the clouds never jump when it resumes. `prefers-reduced-motion` gets one
- * static frame, redrawn only when the canvas resizes.
- */
 export function startSkyLoop(canvas: HTMLCanvasElement, moon: SkyMoonLayout): (() => void) | null {
     const initial = createSkyRenderer(canvas);
     if (!initial) {
@@ -60,7 +41,6 @@ export function startSkyLoop(canvas: HTMLCanvasElement, moon: SkyMoonLayout): ((
             return;
         }
         if (animating()) {
-            // Advance only while running, and never by more than a beat.
             clock += lastTick === 0 ? 0 : Math.min(now - lastTick, 250) / 1000;
             lastTick = now;
         } else {
@@ -81,7 +61,6 @@ export function startSkyLoop(canvas: HTMLCanvasElement, moon: SkyMoonLayout): ((
         timer = undefined;
         frame ||= requestAnimationFrame(tick);
     }
-    // Something changed (size, visibility, focus, motion preference): draw now.
     const wake = () => {
         clearTimeout(timer);
         timer = undefined;
@@ -98,8 +77,6 @@ export function startSkyLoop(canvas: HTMLCanvasElement, moon: SkyMoonLayout): ((
         wake();
     });
     const classObserver = new MutationObserver(wake);
-    // A GPU reset or sleep can drop the context; asking for the restore and
-    // rebuilding the program on it keeps the sky from going blank for good.
     const onContextLost = (event: Event) => {
         event.preventDefault();
         lost = true;

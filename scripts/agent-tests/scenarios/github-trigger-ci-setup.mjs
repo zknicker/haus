@@ -1,10 +1,3 @@
-// "Wake me when CI fails on main in acme": with an active Haus GitHub App
-// installation on `acme` the worker can use, the Agent creates one `github`
-// Trigger (no webhook, no URL, no secret) on that installation, listening to a
-// CI event filtered to failure, and confirms in the channel. The installation
-// is seeded on the stack's own Server, so no GitHub account is involved
-// (scripts/agent-tests/github-world.mjs).
-
 import { githubAccount, seedGithubWorld } from '../github-world.mjs';
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';

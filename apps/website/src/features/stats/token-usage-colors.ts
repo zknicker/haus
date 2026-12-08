@@ -4,11 +4,6 @@ const runtimeLabels: Record<string, string> = {
     'grok-build': 'Grok',
 };
 
-/**
- * The categorical chart slots in their fixed order (see `--chart-*` in
- * artifact-tokens.css). The ramp is never cycled: a fifth Agent folds into the
- * neutral Other series instead of repeating a hue.
- */
 export const agentSeriesColors = [
     'var(--chart-1)',
     'var(--chart-2)',
@@ -22,15 +17,6 @@ export function runtimeUsageLabel(runtimeId: string) {
     return runtimeLabels[runtimeId] ?? runtimeId;
 }
 
-/**
- * Stable Agent colors. The key is the Agent's position in the roster: the
- * Server's Agent list (oldest first), then any Agent seen only in usage rows,
- * by id. The first four roster Agents own slots 1-4 outright, so with four or
- * fewer Agents a color never depends on the range or the scope. Past four, a
- * named Agent without a home slot takes the lowest slot no other named Agent
- * holds, in roster order; volume decides which Agents are named, never which
- * slot a home-slot Agent gets.
- */
 export function agentSeriesColorMap(
     rosterAgentIds: readonly string[],
     namedAgentIds: readonly string[]

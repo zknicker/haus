@@ -10,10 +10,6 @@ import { artifactCreator, artifactMetadata } from './read.ts';
 
 const previewLimit = 3;
 
-/**
- * One summary per creator with at least one live artifact: its count and up to three most
- * recently updated artifacts, ordered by latest update. Ranking and counting happen in one query.
- */
 export async function listArtifactCreators(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -61,7 +57,6 @@ export async function listArtifactCreators(
             summary.previews.push(preview);
             continue;
         }
-        // Rows arrive newest first, so the first row per creator carries its latest update.
         summaries.set(key, {
             artifact_count: Number(row.artifactCount),
             creator,

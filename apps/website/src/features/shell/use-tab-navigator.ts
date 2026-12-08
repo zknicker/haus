@@ -11,10 +11,8 @@ import type { ServerDetail } from '../../lib/haus-server.tsx';
 import { serverRoute } from '../servers/server-routes.ts';
 import { createTabNavigator } from './tab-router.tsx';
 
-/** What every desktop tab router shares: the window's Server and its own router. */
 export interface DesktopShell {
     server: ServerDetail;
-    /** The window router, for paths outside this Server (`/s`, another slug, `/invite/…`). */
     windowNavigate: (path: string, options: { replace: boolean }) => void;
 }
 
@@ -28,11 +26,6 @@ export function useDesktopShell(): DesktopShell {
     return shell;
 }
 
-/**
- * A stable navigator for one tab. It reads tabs through the stable commands,
- * never the rendered state: a new navigator, or a re-render here, would
- * re-render the whole page under that tab's `<Router>`.
- */
 export function useTabNavigator(tabId: string, policy: TabNavigationPolicy): Navigator {
     const tabs = useDesktopTabCommands();
     const { server, windowNavigate } = useDesktopShell();

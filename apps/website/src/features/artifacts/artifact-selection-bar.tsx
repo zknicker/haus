@@ -4,14 +4,6 @@ import { Icon } from '../../components/ui/icon.tsx';
 import { TooltipGroup, TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import type { ArtifactAction, SelectionActionId } from './artifact-actions.ts';
 
-/**
- * While several items are selected, the band's controls give way to this
- * stock Toolbar: what is selected ("4 selected · 120 MB"), the selection's
- * actions (the same list its right-click menu shows), and Clear. It sits
- * where the library's controls always sit, so the column stays all content
- * and nothing in it moves; clearing the selection brings the controls back.
- * Labels fold to icon buttons with tooltips when the band is narrow.
- */
 export function ArtifactSelectionBar({
     actions,
     onClear,

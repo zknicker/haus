@@ -27,7 +27,6 @@ export type TextKey =
 export interface GithubEventSpec {
     actions: readonly string[];
     authors: boolean;
-    /** What "Collaborators" means for this event, shown under the Authors control. */
     authorsHint?: string;
     choices: readonly { key: ChoiceKey; label: string; options: readonly string[] }[];
     defaultActions: readonly string[];
@@ -154,7 +153,6 @@ export const githubEventSpecs: Record<GithubTriggerEventName, GithubEventSpec> =
     },
 };
 
-/** Picker order: CI first, then review flow, then the rest. */
 export const githubEventOrder: readonly GithubTriggerEventName[] = [
     'workflow_run',
     'workflow_job',

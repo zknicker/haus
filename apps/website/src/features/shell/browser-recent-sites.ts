@@ -1,22 +1,14 @@
 import type { BrowserHistoryEntry } from '../../hooks/browser/use-browser-history.ts';
 
-/** One tile on the new-tab page: a site the user visited recently. */
 export interface BrowserRecentSite {
     faviconUrl: string | null;
-    /** The page title, or the host when the page had none. */
     label: string;
     origin: string;
-    /** The most recent page visited on this site; the tile reopens it. */
     url: string;
 }
 
 const recentSiteLimit = 8;
 
-/**
- * Picks the new-tab page's recent sites from history (most recent first): one tile per origin,
- * reopening the latest page there. A site whose latest visit has no favicon yet borrows the
- * icon from an older visit to the same origin.
- */
 export function selectRecentSites(history: BrowserHistoryEntry[]): BrowserRecentSite[] {
     const sites = new Map<string, BrowserRecentSite>();
     for (const entry of history) {

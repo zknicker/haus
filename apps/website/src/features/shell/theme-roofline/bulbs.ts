@@ -3,7 +3,6 @@ import { type BulbLight, bulbDelay, bulbLight, type LightsOn } from './lights-on
 
 type Rgb = readonly [number, number, number];
 
-/** Toy Box C9s, in order along the grid: red, gold, green, blue, pink. */
 const toyColors: readonly [Rgb, ...Rgb[]] = [
     [255, 64, 64],
     [255, 196, 46],
@@ -11,19 +10,14 @@ const toyColors: readonly [Rgb, ...Rgb[]] = [
     [58, 140, 255],
     [255, 104, 184],
 ];
-/** How long one swell lasts, in seconds. */
 const swellSeconds = 3.4;
-/** A bulb swells once every 9 to 23 seconds, on its own clock. */
 const swellPeriodMin = 9;
 const swellPeriodRange = 14;
-/** Incandescent warm white, which a halo leans toward as its bulb comes on. */
 const warmWhite: Rgb = [255, 214, 150];
 
 export interface BulbPaint {
     dark: boolean;
-    /** How far below the window edge the clips grip the snow, in CSS px. */
     hang: number;
-    /** The launch's lights-on sequence; `lit` paints the steady strand. */
     lights: LightsOn;
     time: number;
 }
@@ -32,11 +26,6 @@ export function bulbColor(slot: number): Rgb {
     return toyColors[slot % toyColors.length] ?? toyColors[0];
 }
 
-/**
- * How far into its occasional swell a bulb is at `time` (seconds): 0 for the
- * steady glow, rising to 1 and settling over 3.4s. Each slot keeps its own
- * period and phase, so the swells never sync up and nothing twinkles.
- */
 export function bulbSwell(slot: number, time: number): number {
     const seed = slotHash(slot + 11);
     const period = swellPeriodMin + seed * swellPeriodRange;
@@ -44,10 +33,6 @@ export function bulbSwell(slot: number, time: number): number {
     return phase < swellSeconds ? Math.sin((Math.PI * phase) / swellSeconds) ** 2 : 0;
 }
 
-/**
- * Paints every bulb, hanging from `hang` below the window edge. The caller
- * has cleared the canvas and scaled it to CSS px.
- */
 export function paintBulbs(
     ctx: CanvasRenderingContext2D,
     bulbs: readonly BulbSlot[],
@@ -68,11 +53,6 @@ export function paintBulbs(
     }
 }
 
-/**
- * One C9: roofline clip, ribbed socket, teardrop body, one gloss stroke, and
- * its halo. A swell lifts it about 14% brighter and widens the halo a little.
- * Unlit, the glass is a dim tint of its color with half the gloss and no halo.
- */
 function paintBulb(
     ctx: CanvasRenderingContext2D,
     {
@@ -106,11 +86,9 @@ function paintBulb(
             y: 14.5,
         });
     }
-    // The roofline clip.
     ctx.fillStyle = dark ? '#3f6e50' : '#1d4a2e';
     roundRect(ctx, -2.3, -1.4, 4.6, 3.6, 1);
     ctx.fill();
-    // The chunky ribbed socket.
     ctx.fillStyle = socket;
     roundRect(ctx, -3.1, 1.6, 6.2, 5.6, 1.8);
     ctx.fill();
@@ -122,7 +100,6 @@ function paintBulb(
     ctx.moveTo(-2.6, 5.3);
     ctx.lineTo(2.6, 5.3);
     ctx.stroke();
-    // The teardrop body.
     ctx.translate(0, 6.8);
     const body = ctx.createRadialGradient(-1.4, 5, 0.5, 0, 6.5, 11.5);
     body.addColorStop(0, rgb(mix(lift(dim(color, 0.55), 0.2), lift(color, 0.5 * bright), lit)));
@@ -135,7 +112,6 @@ function paintBulb(
     ctx.bezierCurveTo(6.4, 9.8, 6.6, 2.4, 2.9, 0);
     ctx.closePath();
     ctx.fill();
-    // The gloss: one stroke down the shoulder and a glint near the tip.
     ctx.lineCap = 'round';
     const gloss = 0.5 + 0.5 * lit;
     ctx.strokeStyle = `rgba(255,255,255,${0.85 * gloss})`;
@@ -151,7 +127,6 @@ function paintBulb(
     ctx.restore();
 }
 
-/** The glow: added light on dark grounds, a soft tint over light ones. */
 function halo(
     ctx: CanvasRenderingContext2D,
     {
@@ -173,7 +148,6 @@ function halo(
     ctx.globalCompositeOperation = 'source-over';
 }
 
-/** Shared by every bulb in a frame: it is drawn in each bulb's own translated space. */
 function socketGradient(ctx: CanvasRenderingContext2D, dark: boolean): CanvasGradient {
     const socket = ctx.createLinearGradient(-3.1, 0, 3.1, 0);
     socket.addColorStop(0, dark ? '#2a5a3a' : '#1f4d30');
@@ -221,7 +195,6 @@ const rgbChannels = (color: Rgb) => color.map((channel) => Math.round(channel)).
 
 const rgb = (color: Rgb) => `rgb(${rgbChannels(color)})`;
 
-/** A stable pseudo-random 0..1 per slot. */
 function slotHash(value: number): number {
     return Math.abs((Math.sin(value * 12.9898 + 4.1) * 43_758.5453) % 1);
 }

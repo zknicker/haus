@@ -15,12 +15,6 @@ import {
 import type { TraceIconTone } from './turn-trace-icons.ts';
 import { traceKindText } from './turn-trace-kind.ts';
 
-/**
- * A row that only states what happened: one line on the trace grid, no
- * disclosure, no tab stop. Its disclosure slot stays reserved and empty. In
- * the log it still takes the hover fill, since pointing at it lights its span
- * in the overview.
- */
 export function TraceRow(props: TraceCellsProps) {
     const layout = useTraceLayout();
     return (
@@ -37,13 +31,6 @@ export function TraceRow(props: TraceCellsProps) {
     );
 }
 
-/**
- * A row that opens to its evidence: stock Disclosure, whose trigger is the
- * whole row and its one tab stop, with the stock chevron in the disclosure
- * slot. The stock panel animates its height both ways (off under reduced
- * motion). The body mounts on first open, so a long turn pays only for what
- * someone reads.
- */
 export function TraceDisclosure({
     children,
     ...cells
@@ -76,11 +63,6 @@ export function TraceDisclosure({
     );
 }
 
-/**
- * Icon, label, muted detail (the place it happened, or a script's first
- * line), and any trailing fact. On a narrow label column the meta gives way
- * first, then the detail; the label and an alert keep their width. A running label shimmers.
- */
 export function TraceLine({
     alert,
     detail,
@@ -91,7 +73,6 @@ export function TraceLine({
     meta,
     tone = 'muted',
 }: {
-    /** A count that must survive any width, in danger: `2 failed`. */
     alert?: string | null;
     detail?: string | null;
     icon: IconSvgElement;
@@ -105,8 +86,6 @@ export function TraceLine({
         <span
             className={cn(
                 'min-w-0 truncate',
-                // Beside detail the label holds its width: flex shrinks by
-                // width, so a long detail would otherwise clip a short label.
                 detail && 'max-w-full shrink-0',
                 !(isRunning || isQuiet) && 'text-foreground',
                 isQuiet && !isRunning && 'text-muted'

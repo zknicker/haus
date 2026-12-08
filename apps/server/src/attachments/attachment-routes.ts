@@ -48,7 +48,6 @@ export async function registerAttachmentRoutes(
                 );
 
                 reply.headers({
-                    // Attachment bytes never change under an id; only this viewer's cache keeps them.
                     'cache-control': 'private, max-age=31536000, immutable',
                     'content-disposition': attachmentDisposition(download.filename),
                     'content-length': download.sizeBytes,
@@ -65,7 +64,6 @@ export async function registerAttachmentRoutes(
     app.put<{ Params: AttachmentParams }>(
         '/attachments/:serverId/:attachmentId',
         {
-            // Consume the raw stream before Fastify's body parser can buffer it.
             onRequest: async (request, reply) => {
                 try {
                     const userId = await authenticate(

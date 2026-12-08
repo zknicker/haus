@@ -2,14 +2,6 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { captureAgentDiagnostics } from './report.mjs';
 
-/**
- * Preserve every destination and resumed journal before the runner retires its Agents.
- *
- * The grader reads the first provisioned Agent in the first tracked chat. A scenario whose
- * graded Agent is created during the run (a Task's agent) or whose request lands in a chat it
- * opens later names them with `evidence.grade({ agent, rootChatId })`, and a Task chat that did
- * not start from a tracked chat with `evidence.taskChat(chatId)`.
- */
 export function withRoutingEvidence(run) {
     return async (context) => {
         const graded = { agents: [], rootChatId: null, taskChatIds: new Set() };

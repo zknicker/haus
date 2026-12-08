@@ -4,21 +4,12 @@ import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import { type OpenGesture, openIntentFromEvent } from '../desktop-tabs/tab-open-gesture.ts';
 import { getOpenLinksIn } from './open-links-preference.ts';
 
-/** An App web link click: its URL, gesture, and the tab it was clicked in (null in window chrome). */
 export interface WebLinkOpen {
     fromTabId: string | null;
     gesture: OpenGesture;
     url: string;
 }
 
-/**
- * Web links clicked in the App (an off-origin anchor, or any `target=_blank` web anchor: message
- * links, website and pull request chips) open as web tabs instead of navigating the App:
- * `open(request)`, with Chrome's dispositions (`tab-open-gesture.ts`). The source is the
- * link's own tab, not the focused one. With Settings → Preferences → Open links in your browser
- * on they open in the default browser instead, falling back to a tab if the system refuses. Desktop
- * only.
- */
 export function useBrowserWorkspaceLinks(open: (request: WebLinkOpen) => void) {
     React.useEffect(() => {
         const bridge = getDesktopBridge();
@@ -46,11 +37,6 @@ export function useBrowserWorkspaceLinks(open: (request: WebLinkOpen) => void) {
     }, [open]);
 }
 
-/**
- * The web link a left `click` or a middle `auxclick` opens, its gesture, and its tab; null for
- * any other button, a handled event, or an in-App link. `base` resolves relative hrefs and
- * names the App's origin.
- */
 export function webLinkOpen(
     event: Pick<
         MouseEvent,

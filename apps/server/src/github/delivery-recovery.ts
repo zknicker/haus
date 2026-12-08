@@ -27,16 +27,12 @@ import type { GithubApp } from './github-app.ts';
 // (specs/github-triggers.md#recovery-and-the-development-pull)
 
 const hourMs = 60 * 60 * 1000;
-/** GitHub keeps delivery logs for three days; the last hour of that is not trusted. */
 const retentionMs = 3 * 24 * hourMs;
-/** Each sweep re-reads an hour before its watermark, so clock skew loses nothing. */
 const overlapMs = hourMs;
-/** A delivery whose fetch or ingest fails this many sweeps running is recorded and dropped. */
 export const maxRecoveryAttempts = 5;
 
 export interface GithubRecoveryDependencies {
     app: GithubApp;
-    /** Failed attempts per guid across sweeps; process memory, like install state. */
     attempts?: Map<string, number>;
     clock: { now(): Date };
     db: HausDatabase;
@@ -45,22 +41,13 @@ export interface GithubRecoveryDependencies {
 }
 
 export interface GithubRecoverySweep {
-    /** Deliveries that failed `maxRecoveryAttempts` sweeps and were recorded done. */
     abandoned: number;
-    /** Attempts that threw; the watermark stays at or before each one. */
     failed: number;
     gap: { from: Date; to: Date } | null;
-    /** Deliveries fetched and ingested because they were not done locally. */
     ingested: number;
     pages: number;
 }
 
-/**
- * One recovery sweep. Pages run newest first, and paging stops only after a
- * page whose every entry predates the cutoff: the log's order is GitHub's,
- * not a contract, so a straggler near a page edge is still read. Entries are
- * filtered by their own `delivered_at`, never by position.
- */
 export async function sweepGithubDeliveries(
     dependencies: GithubRecoveryDependencies
 ): Promise<GithubRecoverySweep> {
@@ -97,8 +84,6 @@ export async function sweepGithubDeliveries(
         const exhausted = entries.length > 0 && recent.length === 0;
         next = exhausted ? null : githubNextPage(response.headers);
     }
-    // The watermark never passes an unresolved entry, and an entry that keeps
-    // failing is abandoned rather than holding the watermark until a false gap.
     await advanceGithubDeliveryCursor(db, {
         appId,
         sweptAt: startedAt,
@@ -113,13 +98,10 @@ type EntryResult = 'abandoned' | 'failed' | 'in_progress' | 'ingested';
 interface SweepState {
     attempts: Map<string, number>;
     counts: Record<EntryResult, number>;
-    /** The oldest kept entry still unresolved (failed, or another attempt holds it). */
     oldestUnresolved: Date;
-    /** Redeliveries share a guid; each is ingested once per sweep. */
     seen: Set<string>;
 }
 
-/** Reads the cursor and, past GitHub's retention, records and logs the gap. */
 async function sweepStart(
     dependencies: GithubRecoveryDependencies,
     appId: number,
@@ -146,7 +128,6 @@ async function sweepStart(
     return { cutoff: retentionEdge, gap };
 }
 
-/** Recovers every kept entry on one page that this Server has not finished. */
 async function recoverPage(
     dependencies: GithubRecoveryDependencies,
     sweep: SweepState,
@@ -174,12 +155,6 @@ async function recoverPage(
     }
 }
 
-/**
- * Fetches and ingests one log entry. `in_progress` is another attempt's fresh
- * claim: if its holder crashed the claim goes stale, so a later sweep must
- * still reach the entry. A fetch or ingest that throws `maxRecoveryAttempts`
- * sweeps running is abandoned.
- */
 async function recoverEntry(
     dependencies: GithubRecoveryDependencies & { attempts: Map<string, number> },
     input: { appId: number; entry: LogEntry; now: Date }
@@ -216,10 +191,6 @@ async function recoverEntry(
     }
 }
 
-/**
- * Runs recovery on boot and then every `intervalMs`: ten minutes in
- * production, ten seconds for the development pull.
- */
 export function startGithubDeliveryRecovery(
     dependencies: GithubRecoveryDependencies,
     options: { intervalMs: number; timers?: SweepTimers }
@@ -233,11 +204,6 @@ export function startGithubDeliveryRecovery(
     });
 }
 
-/**
- * Records a delivery that kept failing as done with `recovery_abandoned`, so
- * it stops holding the watermark, and logs it for the operator. A `done` row
- * is never touched.
- */
 async function abandonDelivery(
     dependencies: GithubRecoveryDependencies,
     appId: number,

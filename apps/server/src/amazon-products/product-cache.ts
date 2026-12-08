@@ -1,5 +1,4 @@
 const cacheLimit = 500;
-/** Covers the in-flight read until its settled value decides the real lifetime. */
 const inFlightTtlMs = 5 * 60_000;
 
 interface CacheEntry<T> {
@@ -8,11 +7,6 @@ interface CacheEntry<T> {
 }
 export type ProductCache<T> = Map<string, CacheEntry<T>>;
 
-/**
- * Serves a fresh entry or starts one lookup and caches it. An in-flight lookup
- * is shared; once settled, `ttlOf` sets the lifetime (`null` evicts), and a
- * rejection is evicted.
- */
 export function readThroughCache<T>(input: {
     cache: ProductCache<T>;
     key: string;

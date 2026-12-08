@@ -1,13 +1,3 @@
-/**
- * Curates the channel icon catalog from `@hugeicons-pro/core-solid-rounded`.
- *
- * The package ships ~5,100 icons; most are UI chrome (arrows, cursors,
- * alignment, brackets), gestures, brands, or numbered near-duplicates. This
- * script keeps one glyph per family, drops the chrome, and writes
- * `src/components/chats/channel-icon-catalog.generated.ts`.
- *
- *   bun apps/website/scripts/generate-channel-icon-catalog.ts
- */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +10,6 @@ const typesPath = join(
 );
 const outputPath = join(websiteRoot, 'src/components/chats/channel-icon-catalog.generated.ts');
 
-// Whole families that are UI chrome, gestures, brands, or shape variants.
 const deniedFirstTokens = new Set([
     'Absolute',
     'Add',
@@ -317,7 +306,6 @@ const deniedFirstTokens = new Set([
     'Blockchain',
 ]);
 
-// Substrings that mark a name as chrome or a variant of something else.
 const deniedSubstrings = [
     'Bracket',
     'Cursor',
@@ -353,7 +341,6 @@ const deniedSubstrings = [
     'Warp',
 ];
 
-// Modifier words that turn a noun into an action or state variant.
 const modifierWords = new Set([
     'Accept',
     'Add',
@@ -509,7 +496,6 @@ const modifierWords = new Set([
     'Selection',
 ]);
 
-// Explicit keeps that the family rules above would otherwise drop.
 const allowedNames = new Set([
     'CheckmarkBadge01Icon',
     'CheckmarkCircle02Icon',
@@ -1574,7 +1560,6 @@ const candidates: Candidate[] = exportNames.map((name) => {
         : { family: stem, name, number: null };
 });
 
-// One glyph per family: the unnumbered export when present, else the lowest number.
 const families = new Map<string, Candidate>();
 for (const candidate of candidates) {
     const current = families.get(candidate.family);
@@ -1604,8 +1589,6 @@ function groupFor(familyWords: string[]) {
     return null;
 }
 
-// The emoji table names icons by export, not by family, and it is the reason
-// a name is in the catalog at all — so it outranks every family rule above.
 const emojiByName = new Map<string, { emoji: string; group: string; terms: string }>();
 const groupNames = new Set(groups.map(([group]) => group));
 for (const [group, rows] of Object.entries(emojiIconMap)) {
@@ -1637,8 +1620,6 @@ const kept = [...families.values()]
     .map((candidate) => {
         const familyWords = words(candidate.family);
         const emojiEntry = emojiByName.get(candidate.name);
-        // The emoji characters ride in as one keyword so a pasted 👋 matches by
-        // substring the same way a typed word does.
         const keywords = [
             ...new Set([
                 ...familyWords.map((word) => word.toLowerCase()),

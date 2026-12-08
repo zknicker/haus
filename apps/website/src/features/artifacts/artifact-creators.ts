@@ -1,12 +1,9 @@
 import type { ArtifactAuthor, ArtifactCreator, ArtifactCreatorSummary } from '@haus/api';
 import type { HumanDirectory } from '../servers/human-identity.ts';
 
-/** Who made what, named the way every other surface names them. */
 export interface ArtifactCreatorDirectory {
-    /** The identity mark: the creator's real name (never "You") and uploaded image. */
     avatar(creator: ArtifactAuthor): { name: string; src: string | null };
     isSelf(creator: ArtifactAuthor): boolean;
-    /** "You" for the viewer, else the Agent's or person's display name. */
     name(creator: ArtifactAuthor): string;
 }
 
@@ -43,19 +40,12 @@ export function artifactCreatorDirectory(
     };
 }
 
-/** One choice in the "Created by" filter. */
 export interface ArtifactCreatorOption {
     creator: ArtifactCreator;
     key: string;
     label: string;
 }
 
-/**
- * The "Created by" choices after Anyone: the viewer as "You", then Agents,
- * then other people; within a group, most recently active first (the
- * Server's order). An open filter whose creator has no live files keeps its
- * entry so the menu still names it.
- */
 export function artifactCreatorOptions(
     summaries: readonly ArtifactCreatorSummary[],
     directory: ArtifactCreatorDirectory,
@@ -81,7 +71,6 @@ export function creatorKey(creator: ArtifactCreator): string {
     return creator.type === 'agent' ? `agent:${creator.agent_id}` : `user:${creator.user_id}`;
 }
 
-/** The inverse of `creatorKey`; null for anything malformed, which reads as Anyone. */
 export function parseCreatorKey(key: string | null): ArtifactCreator | null {
     const separator = key?.indexOf(':') ?? -1;
     if (!key || separator < 1 || separator === key.length - 1) {

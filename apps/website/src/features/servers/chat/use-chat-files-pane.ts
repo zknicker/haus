@@ -28,7 +28,6 @@ export function useChatFilesPane(chatId: string) {
     };
 }
 
-/** Desktop (an `openFilesTab`): the chat's Attachments tab. Website: the chat side panel. */
 export function routeChatFilesOpen(
     chatId: string,
     {

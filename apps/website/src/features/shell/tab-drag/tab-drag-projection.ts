@@ -5,11 +5,6 @@ import {
 } from '../../../hooks/desktop-tabs/desktop-tabs-model.ts';
 import type { Slot } from './tab-drag-geometry.ts';
 
-/**
- * What a row draws while tabs drag in this window: the dragged tabs (one, or
- * a multi-selection) leave their rows and sit side by side, in order, at
- * their slot. Nothing is committed until the drop.
- */
 export function projectRow(
     state: DesktopTabsState,
     row: PaneSide,
@@ -31,10 +26,6 @@ export function rowTabIds(state: DesktopTabsState, row: PaneSide): readonly stri
     return state[row]?.tabIds ?? [];
 }
 
-/**
- * A drag's starting slot: where `tabId` (the pressed tab) sits among the
- * row's tabs outside `tabIds`, so a dragged selection gathers around it.
- */
 export function slotOfTab(
     state: DesktopTabsState,
     tabId: string,
@@ -49,11 +40,6 @@ export function slotOfTab(
     return { index: before.length, row: pane };
 }
 
-/**
- * The `move` (or `adopt`) target a slot stands for, or null when the tabs
- * would land where they are (side by side, in order, at that slot). The tabs
- * may be absent from `state` (arriving from another window).
- */
 export function slotTarget(
     state: DesktopTabsState,
     tabIds: readonly string[],

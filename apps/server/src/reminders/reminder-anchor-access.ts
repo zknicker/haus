@@ -16,12 +16,6 @@ export interface AgentAnchorInput {
     serverId: string;
 }
 
-/**
- * The Agent can still reach where its automation lands. `anchorMessageId` is
- * null when the anchor is the Chat itself — a human wires a Trigger from the
- * Automations drawer with no asking message to point at — and then Chat access
- * is the whole check.
- */
 export async function requireAgentAnchor(
     db: Pick<HausDatabase, 'select'>,
     input: AgentAnchorInput
@@ -36,11 +30,6 @@ export async function requireAgentAnchor(
     return access.anchor;
 }
 
-/**
- * Soft read of whether the Agent can still reach a reminder or Trigger anchor.
- * List and log use this per reminder so one left Chat cannot fail the whole
- * command; schedule, update, and snooze keep calling `requireAgentAnchor`.
- */
 export async function agentCanAccessAnchor(
     db: Pick<HausDatabase, 'select'>,
     input: AgentAnchorInput
@@ -55,7 +44,6 @@ async function readAgentAnchorAccess(db: Pick<HausDatabase, 'select'>, input: Ag
     if (!anchor) {
         return { kind: 'missing' as const };
     }
-    // Projects are open, so only a deleted Chat, a person's DM, or another Captain's chat is out of reach.
     if (
         anchor.deletedAt ||
         anchor.chatKind === 'dm' ||

@@ -23,29 +23,13 @@ import { serversTable } from './servers.ts';
 
 const presetList = agentColorPresets.map((preset) => `'${preset.color}'`).join(', ');
 
-/**
- * Hosted Agent identity plus Server-owned desired execution configuration and
- * the Computer's last-reported effective state. Desired config survives Computer
- * downtime; effective state is what the assigned Computer actually resolved.
- */
 export const agentsTable = pgTable(
     'agents',
     {
-        /** The preset nearest the avatar's dominant colour; null without an avatar or for a grey one. */
         avatarColor: text('avatar_color').$type<AgentColor>(),
         avatarId: text('avatar_id').references(() => avatarsTable.id, { onDelete: 'set null' }),
-        /**
-         * The standing instruction the creating Agent wrote for this Agent. The
-         * Computer renders it into the workspace memory it seeds, so the row is
-         * what survives a reprovision, not the seeded file.
-         */
         brief: text('brief'),
-        /** A chosen preset hex (`agentColorSchema`); null lets the App derive one from the id. */
         color: text('color').$type<AgentColor>(),
-        /**
-         * A Server Owner or Admin made this Agent a connection admin: it may turn connection
-         * access on and off for any Agent on its Server, itself included. Only a human sets it.
-         */
         connectionAdmin: boolean('connection_admin').notNull().default(false),
         creationNonce: text('creation_nonce'),
         creationRequestHash: text('creation_request_hash'),
@@ -53,11 +37,8 @@ export const agentsTable = pgTable(
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         createdByAgentId: text('created_by_agent_id'),
         createdByUserId: text('created_by_user_id'),
-        /** The Agent-authored Message that carries this Agent's creation. */
         creationMessageId: text('creation_message_id'),
-        /** A Captain's crew Machine (Capy's "Crew runs on"); null falls back to the Project's. */
         crewComputerId: text('crew_computer_id'),
-        /** A Captain's crew model; null runs crew on the Captain's own model. */
         crewModel: text('crew_model'),
         desiredModelId: text('desired_model_id'),
         desiredReasoningEffort: text('desired_reasoning_effort')
@@ -67,7 +48,6 @@ export const agentsTable = pgTable(
         desiredRuntimeId: text('desired_runtime_id'),
         description: text('description'),
         displayName: text('display_name').notNull(),
-        /** Background sub-agents the assigned Computer last reported running past their turn. */
         effectiveBackgroundSubagents: integer('effective_background_subagents')
             .notNull()
             .default(0),
@@ -91,14 +71,7 @@ export const agentsTable = pgTable(
         id: text('id').primaryKey(),
         /** A Captain, or the hidden agent of one Task (ADR 0062), which no roster lists. */
         kind: text('kind').notNull().default('captain').$type<'captain' | 'task'>(),
-        /**
-         * The Agent's optional voice layer on top of the house personality, written by Owners,
-         * Admins, or the Agent itself. It rides only the Agent's own start frame and self profile;
-         * no roster, envelope, or other Agent reads it.
-         */
-        // Server 7.1.0 reads and writes this column during application rollback.
         conversationStyle: text('personality'),
-        /** The model connection a human chose; null runs on the default for its model's provider. */
         modelConnectionId: text('model_connection_id'),
         /** A Captain's active human owner (ADR 0062); a Task agent has none. */
         ownerUserId: text('owner_user_id'),
@@ -107,10 +80,8 @@ export const agentsTable = pgTable(
          * (a Drive push, a call routed to the default Machine) is refused.
          */
         placementGeneration: integer('placement_generation').notNull().default(0),
-        /** Counts full resets; a Drive push from a run of an earlier generation is refused. */
         resetGeneration: integer('reset_generation').notNull().default(0),
         retiredAt: timestamp('retired_at', { withTimezone: true }),
-        /** One fully qualified emoji: the Agent's pickup reaction. Null means the default. */
         signatureEmoji: text('signature_emoji'),
         sessionGeneration: integer('session_generation').notNull().default(1),
         sessionResetKind: text('session_reset_kind')
@@ -121,8 +92,6 @@ export const agentsTable = pgTable(
             .notNull()
             .references(() => serversTable.id, { onDelete: 'cascade' }),
     },
-    // The explicit return type breaks the type cycle with `chat_messages`,
-    // which references this table back for its author foreign key.
     (table): PgTableExtraConfigValue[] => [
         unique('agents_server_id_key').on(table.serverId, table.id),
         uniqueIndex('agents_server_handle_key')
@@ -138,11 +107,6 @@ export const agentsTable = pgTable(
             foreignColumns: [table.serverId, table.id],
             name: 'agents_created_by_agent_fk',
         }),
-        // A bare `set null` on a composite foreign key nulls every referencing
-        // column, including the not-null `server_id`, so deleting the creation
-        // message would fail instead of detaching the link. PostgreSQL 16 takes
-        // a column list on the action; Drizzle passes the action string through
-        // untouched but types it as the plain action union, hence the cast.
         foreignKey({
             columns: [table.serverId, table.creationMessageId],
             foreignColumns: [chatMessagesTable.serverId, chatMessagesTable.id],

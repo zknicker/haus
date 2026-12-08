@@ -59,7 +59,6 @@ export async function deleteExpiredReminderHistory(db: HausDatabase, now: Date):
         lt(remindersTable.updatedAt, settledBefore),
         notExists(reminderAwake)
     );
-    // The links cascade with the Reminders, so read them first.
     const linked = await db
         .select({
             serverId: taskReminderLinksTable.serverId,
@@ -97,7 +96,6 @@ export async function deleteExpiredReminderHistory(db: HausDatabase, now: Date):
     return deleted.map((row) => row.id);
 }
 
-/** Runs the retention delete on boot and hourly after that. */
 export function startReminderRetentionSweep(
     db: HausDatabase,
     clock: ReminderClock,

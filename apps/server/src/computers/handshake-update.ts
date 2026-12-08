@@ -5,10 +5,6 @@ import { computersTable } from '../postgres/schema.ts';
 
 type Transaction = Parameters<Parameters<HausDatabase['transaction']>[0]>[0];
 
-/**
- * Update columns a bootstrap handshake writes. A reconnect that repeats the stored snapshot keeps
- * its timestamp, so a Computer reconnecting in a loop still ages into the stall bounds.
- */
 export async function handshakeUpdateColumns(
     tx: Transaction,
     computerId: string,

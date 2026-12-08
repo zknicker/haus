@@ -9,7 +9,6 @@ export class TaskRefusalError extends Error {
     }
 }
 
-/** No Task with that id or key exists on the Server. */
 export class TaskNotFoundError extends Error {
     constructor(message = 'No task exists with that id on this Server.') {
         super(message);
@@ -17,7 +16,6 @@ export class TaskNotFoundError extends Error {
     }
 }
 
-/** A stale `expectedVersion`: someone changed the Task first. */
 export class TaskConflictError extends Error {
     constructor(current: number, expected: number) {
         super(`The task changed (version ${current}, expected ${expected}). Reload and retry.`);
@@ -25,11 +23,6 @@ export class TaskConflictError extends Error {
     }
 }
 
-/**
- * A write the Task rules refuse: an assignee who is not an active member or
- * Agent, an unknown label, an origin inside a Task, an unknown Project, or a
- * change to a chatless Task kept as history.
- */
 export class TaskInvariantError extends Error {
     constructor(message: string) {
         super(message);

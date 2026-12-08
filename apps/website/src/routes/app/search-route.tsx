@@ -13,8 +13,6 @@ export function SearchRoute() {
     return (
         <ChatSearch
             initialQuery={handoffQuery}
-            // A new handoff is a new search intent, so the page starts over
-            // rather than keeping the previous draft and filters.
             key={handoffQuery}
             onOpenResult={(result) =>
                 navigate(serverChatMessageRoute(server.slug, result.chatId, result.id))

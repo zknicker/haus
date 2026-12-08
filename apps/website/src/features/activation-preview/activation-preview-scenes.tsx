@@ -12,9 +12,7 @@ export interface ActivationPreviewScene {
     description: string;
     group: 'Sign in' | 'Servers' | 'Invitation' | 'Device login';
     id: string;
-    /** Path under the preview base; defaults to the scene id. */
     path?: string;
-    /** Scenes without a render mount a real routed page at `path`. */
     render?: () => React.ReactNode;
 }
 

@@ -1,9 +1,3 @@
-/**
- * The colour math the agent-HTML token generator needs: parse what the app's
- * stylesheets actually write (hex, `oklch()`, `color-mix()`, HeroUI's
- * `--alpha()`) and print a self-contained hex string an iOS build can ship.
- */
-
 export interface Rgba {
     a: number;
     b: number;
@@ -54,7 +48,6 @@ export function oklabToRgba(lightness: number, a: number, b: number, alpha: numb
     };
 }
 
-/** Mix two colours the way CSS `color-mix()` does (alpha-premultiplied). */
 export function mix(space: MixSpace, first: Rgba, firstShare: number, second: Rgba): Rgba {
     const secondShare = 1 - firstShare;
     const alpha = first.a * firstShare + second.a * secondShare;

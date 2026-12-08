@@ -4,7 +4,6 @@ import { agentMessageSchema, claimActorSchema } from '../agent-api-schemas.ts';
 import { AgentCliError } from '../agent-error.ts';
 import { shortMessageId } from '../agent-format.ts';
 
-/** Loosened so a newer Server's claim-conflict field does not strand an older Computer. */
 const claimConflictResponseSchema = z.looseObject(claimConflictSchema.shape);
 
 export const claimRowSchema = z.object({

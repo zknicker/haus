@@ -18,15 +18,9 @@ const workspaceDetachDeadlineMs = 10_000;
 export interface AttachmentPartition {
     dataRoot: string;
     serverId: string;
-    /** Test seam; production uses the host disk and the 10s workspace detach deadline. */
     volumes?: { detachDeadlineMs: number; disk: WorkspaceDisk | null; pacing?: DetachPacing };
 }
 
-/**
- * Owns one attachment daemon's lifetime: finishes interrupted Server purges and reclaims
- * stale workspace mounts before it runs and, on exit or signal, drains work then detaches
- * the Server's workspace volumes within a deadline.
- */
 export async function withAttachmentShutdown<T>(
     work: AttachmentDaemonWork,
     runtime: DaemonRuntime,
@@ -47,7 +41,6 @@ export async function withAttachmentShutdown<T>(
                                     3000,
                                     'Computer coordination shutdown timed out.'
                                 ),
-                            // Telemetry finalizers own their bounded flush deadlines.
                             () => runtime.dispose()
                         )
                 );
@@ -65,7 +58,6 @@ export async function withAttachmentShutdown<T>(
     }
 }
 
-/** Never blocks attachment start: a failed sweep only leaves what it names. */
 async function reclaimPartitionStorage(partition: AttachmentPartition) {
     const volumes = partitionVolumes(partition);
     await replayPendingServerPurges(volumes).catch((error: unknown) => {
@@ -76,10 +68,6 @@ async function reclaimPartitionStorage(partition: AttachmentPartition) {
     });
 }
 
-/**
- * Bounded and never throws, so it cannot hold the exit or replace run()'s result. A
- * volume still busy or unfinished at the deadline stays mounted and reopens next start.
- */
 async function detachPartitionWorkspaces(partition: AttachmentPartition) {
     try {
         await withShutdownDeadline(
@@ -128,7 +116,6 @@ export async function withShutdownDeadline(
     }
 }
 
-/** Update-triggered restarts and OS signals share the same awaited drain. */
 export function installAttachmentShutdown(close: () => Promise<void>): () => void {
     let closing: Promise<void> | null = null;
     const shutdown = () => {
@@ -160,7 +147,6 @@ export async function drainAttachmentDaemon(): Promise<void> {
     await drain?.();
 }
 
-// Covers both work stages plus sandbox, coordination, and telemetry finalizers.
 export async function stopAttachmentProcess(pid: number, timeoutMs = 60_000): Promise<void> {
     try {
         process.kill(pid, 'SIGTERM');

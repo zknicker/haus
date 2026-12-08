@@ -1,10 +1,6 @@
 import type { AgentTrigger, GithubTriggerEvent, GithubTriggerProblem } from '@haus/api';
 import { formatUtcTime } from '../agent-format.ts';
 
-// How `haus trigger` prints a Trigger. A webhook is reached at its URL; a
-// GitHub Trigger has none, so it prints its installation, scope, events, and
-// any problem instead. Neither view ever carries a secret.
-
 type GithubAgentTrigger = Extract<AgentTrigger, { kind: 'github' }>;
 
 /** One header line per Trigger, plus detail lines for a GitHub Trigger. */

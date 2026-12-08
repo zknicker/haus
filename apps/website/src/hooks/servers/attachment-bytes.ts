@@ -1,11 +1,6 @@
 import { getAppSessionAccessToken } from '../../lib/app-auth.tsx';
 import { getHausServerOrigin } from '../../lib/haus-server.tsx';
 
-/**
- * A download that did not return bytes. `retryable` separates a moment (no
- * session token yet, a 5xx, a dropped connection, a 403 while the message that
- * publishes the attachment is still landing) from an answer (the id is gone).
- */
 export class AttachmentFetchError extends Error {
     constructor(
         message: string,

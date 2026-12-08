@@ -1,10 +1,5 @@
 import * as React from 'react';
 
-// Selection→quote and any future "add to chat" affordance insert text into
-// the active chat composer through this command, mirroring
-// chat-composer-focus.ts. Presence registration lets quote affordances hide
-// on surfaces without a composer (e.g. the standalone Wiki page).
-
 const chatComposerInsertEventName = 'haus:chat-composer-insert-request';
 
 let composerTargetCount = 0;
@@ -32,7 +27,6 @@ export function useChatComposerInsertRequest(insert: (text: string) => void) {
     }, [insert]);
 }
 
-/** Whether any chat composer is currently accepting inserts. */
 export function useChatComposerInsertTarget() {
     return React.useSyncExternalStore(subscribeToPresence, getComposerTargetPresent, () => false);
 }

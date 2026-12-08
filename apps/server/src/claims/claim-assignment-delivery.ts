@@ -8,11 +8,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { chatMessagesTable, chatsTable } from '../postgres/schema.ts';
 import { claimAssignmentEnvelope, claimAssignmentKey } from './claim-assignment-envelope.ts';
 
-/**
- * Hands an assigned Agent its typed `claim_assignment` delivery and the
- * follows that keep the claim's replies reaching it. Runs inside the
- * assignment's transaction.
- */
 export async function deliverClaimAssignment(
     tx: HausDatabase,
     agentDelivery: AgentDelivery,
@@ -39,7 +34,6 @@ export async function deliverClaimAssignment(
         await followAgentTask(tx, { agentId, serverId, taskChatId: claim.chatId });
     }
 
-    // The claim's title is its canonical message's content, and its target is
     const [message] = await tx
         .select({ chatId: chatMessagesTable.chatId, content: chatMessagesTable.content })
         .from(chatMessagesTable)
@@ -50,9 +44,6 @@ export async function deliverClaimAssignment(
     if (!message) {
         throw new Error(`Claim message ${claim.messageId} is missing.`);
     }
-    // The handoff is a private Agent delivery, so it is typed pending work and
-    // never a Chat message. The delivery key carries the new version: a claim
-    // can be reassigned many times.
     await agentDelivery.enqueue(tx, {
         agentId,
         chatId: claim.chatId,

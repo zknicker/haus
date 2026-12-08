@@ -3,23 +3,6 @@ import * as React from 'react';
 import type { TargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
 import { useTargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
 
-/**
- * The Server-loss path (specs/realtime-events.md, "Refusal classes"): a
- * stream ended with `hausRefusal: 'membership_lost'`. Idempotent per Server,
- * in order:
- *
- * 1. Close every stream of that Server client-side (`useServerStreamsOpen`).
- * 2. Abort the coalescer's tail reads and recoveries, and drop its transcript
- *    lists and `chat.message` entities.
- * 3. Cancel, then drop, every other query scoped to the Server.
- *
- * Dropping, not invalidating, is the point: stale data stays readable while a
- * refetch runs or offline, and a removed human must stop seeing the Server. A
- * scoped query that a mounted view still observes is reset instead of removed,
- * so that view reads again and fails closed (the route's unavailable state);
- * a removed query would keep rendering its old data until something
- * re-rendered it.
- */
 export async function runServerLoss({
     coalescer,
     queryClient,
@@ -37,11 +20,6 @@ export async function runServerLoss({
     await queryClient.invalidateQueries({ queryKey: [['server', 'list']] });
 }
 
-/**
- * Cancels, then drops, the matching queries: observed ones reset (their views
- * refetch and fail closed), unobserved ones are removed. The set is taken
- * first: `server.bySlug` matches by cached data, which a reset clears.
- */
 async function dropQueries(queryClient: QueryClient, matches: (query: Query) => boolean) {
     const dropped = new Set(queryClient.getQueryCache().findAll({ predicate: matches }));
     const predicate = (query: Query) => dropped.has(query);
@@ -54,13 +32,6 @@ async function dropQueries(queryClient: QueryClient, matches: (query: Query) => 
     });
 }
 
-/**
- * The Chat-loss purge (`chat.onLifecycle` `deleted`): the coalescer drops the
- * Chat's transcript lists, entities, tails, pending rows, and kept views, then
- * every other read scoped to the Chat (its record, work list, engagements) is
- * cancelled and dropped the same way as a Server loss: a mounted view resets
- * and fails closed instead of rendering the deleted Chat from cache.
- */
 export async function runChatLoss({
     chatId,
     coalescer,
@@ -79,7 +50,6 @@ export async function runChatLoss({
     });
 }
 
-/** The loss path bound to the mounted App's caches. */
 export function useServerLoss(): (serverId: string) => void {
     const queryClient = useQueryClient();
     const coalescer = useTargetedReadCoalescer();
@@ -91,7 +61,6 @@ export function useServerLoss(): (serverId: string) => void {
     );
 }
 
-/** False once the Server was lost: every stream of it stays closed. */
 export function useServerStreamsOpen(serverId: string | undefined): boolean {
     const queryClient = useQueryClient();
     const store = lossStore(queryClient);
@@ -102,10 +71,6 @@ export function useServerStreamsOpen(serverId: string | undefined): boolean {
     );
 }
 
-/**
- * A lost Server listed again by a `server.list` read newer than the loss (the
- * human was re-invited) may open its streams again.
- */
 export function forgiveRelistedServers(
     queryClient: QueryClient,
     listedServerIds: readonly string[],
@@ -125,16 +90,9 @@ export function forgiveRelistedServers(
     }
 }
 
-/** tRPC reads that are never one Server's data, whatever their input. */
 export const globalReadNamespaces = ['dev', 'push', 'session'] as const;
 export const globalReads = ['server.list'] as const;
 
-/**
- * Whether a cached query is scoped to `serverId`: a tRPC read whose input
- * names the Server, `server.bySlug` (keyed by slug only) whose cached result
- * is that Server, or an App key that embeds the Server id. Global reads (the
- * Server list, account and session reads) never match.
- */
 export function isServerScopedQuery(
     query: { queryKey: QueryKey; state: { data?: unknown } },
     serverId: string
@@ -159,7 +117,6 @@ export function isServerScopedQuery(
 
 interface LossStore {
     emit(): void;
-    /** Lost Server id → when it was lost. */
     lost: Map<string, number>;
     subscribe(listener: () => void): () => void;
 }

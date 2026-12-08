@@ -8,18 +8,8 @@ import {
 import { deltaBeforeRun } from '../../hooks/desktop-tabs/desktop-tabs-history.ts';
 import { resolveActiveSection } from '../../routes/app/server-route-state.ts';
 
-/**
- * The tab window chrome reads its page from (the focused pane's selected tab), provided by
- * `ShellTabRouter`. Null on the web.
- */
 export const ShellTabIdContext = React.createContext<string | null>(null);
 
-/**
- * The Settings rail is the Settings page's own drill-down, not the app sidebar (ADR 0039): on
- * desktop its links push onto the Settings tab it belongs to, like an Agent profile's
- * sections, so they never Go. The rail only shows while that tab is the one chrome reads.
- * The web keeps the shell's router.
- */
 export function SettingsRailRouter({ children }: { children: React.ReactNode }) {
     const tabs = useOptionalDesktopTabs();
     const tabId = React.use(ShellTabIdContext);
@@ -37,22 +27,16 @@ export function useSettingsRailNavigate() {
     return tabs && tabId ? settingsRailNavigate(tabs, tabId) : (path: string) => navigate(path);
 }
 
-/** The tab the rail belongs to, for modified clicks on its links; null on the web. */
 export function useSettingsRailTabId(): string | null {
     const tabs = useOptionalDesktopTabs();
     const tabId = React.use(ShellTabIdContext);
     return tabs ? tabId : null;
 }
 
-/** A rail link: a push in the Settings tab itself. */
 export function settingsRailNavigate(tabs: Pick<DesktopTabCommands, 'navigate'>, tabId: string) {
     return (path: string) => tabs.navigate(tabId, { kind: 'app', path }, 'push');
 }
 
-/**
- * Desktop Back in Settings: the tab steps back to the page before Settings, as in Capy; a tab
- * that started in Settings shows `fallback` in place. Null on the web, whose row is a link.
- */
 export function useSettingsExit(slug: string, fallback: string): (() => void) | null {
     const tabs = useOptionalDesktopTabs();
     const tabId = React.use(ShellTabIdContext);

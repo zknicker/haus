@@ -6,11 +6,6 @@ import type { HausUser } from '../users/haus-user.ts';
 import { toServerMember } from './member-access.ts';
 import { requireServerMembership } from './server-access.ts';
 
-/**
- * Every current member can see who else is on the Server. The App needs it to
- * name authors and to drop live signals from humans who have left; management
- * affordances are gated by the viewer's own role, which rides along here.
- */
 export async function listServerMembers(
     db: HausDatabase,
     member: HausUser | null,

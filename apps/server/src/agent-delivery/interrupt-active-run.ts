@@ -7,13 +7,6 @@ import { rotateDeferredConfiguration } from './deferred-configuration.ts';
 import * as store from './store.ts';
 import { retireQueuedSubagentWakes } from './subagent-wake-request.ts';
 
-/**
- * Clears an Agent's active run for a stop or a reset: revokes its credential,
- * requeues its inbox items, records the interruption, and settles its background
- * claims. A human Stop (`stop: true`) also sets the flag and retires queued
- * sub-agent wakes. Returns what the caller must announce, or null when no run is
- * active.
- */
 export async function interruptActiveRun(
     db: HausDatabase,
     input: { agentId: string; serverId: string },
@@ -37,10 +30,6 @@ export async function interruptActiveRun(
     });
 }
 
-/**
- * {@link interruptActiveRun}'s work on a run the caller already read under the Server
- * lock: the active run ends `phase` (failed for a kill, interrupted for a yield).
- */
 export async function endActiveRun(
     tx: HausDatabase,
     input: { agentId: string; serverId: string },
@@ -82,9 +71,6 @@ export async function endActiveRun(
     };
 }
 
-/**
- * A stopped run leaves its open claims visible for recovery.
- */
 export function killedRun(
     input: { agentId: string; serverId: string },
     state: { activeRunId: string | null }

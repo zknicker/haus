@@ -1,12 +1,6 @@
 import type { DesktopTabsState, PaneSide } from '../../hooks/desktop-tabs/desktop-tabs-model.ts';
 import { paneOfTab } from '../../hooks/desktop-tabs/desktop-tabs-model.ts';
 
-/**
- * The tab menu's pane move (ADR 0039) for the tabs it acts on (one, or a
- * multi-selection of one row): right-pane tabs move to the end of the left
- * pane; left-pane tabs move to the end of the right pane, opening it when the
- * window shows one pane. Every tab of a one-pane window has nowhere to go.
- */
 export function tabPaneMove(
     state: DesktopTabsState,
     tabIds: readonly string[]

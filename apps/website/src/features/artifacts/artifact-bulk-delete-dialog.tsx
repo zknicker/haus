@@ -3,13 +3,6 @@ import { AlertDialog, Button, toast } from '@heroui/react';
 import { useArtifactDeleteMany } from '../../hooks/artifacts/use-artifact-delete-many.ts';
 import type { BulkDeletePlan } from './library-bulk.ts';
 
-/**
- * Confirms deleting a selection's files and every revision of each, in one
- * request. Only files this member may delete are sent (their own, or any for
- * a human Owner/Admin); when the selection holds others, or folders, the
- * dialog says how many it deletes and that the rest stay. The Server applies
- * the same rule and reports anything it still left.
- */
 export function ArtifactBulkDeleteDialog({
     onClose,
     onDeleted,
@@ -17,7 +10,6 @@ export function ArtifactBulkDeleteDialog({
     serverId,
 }: {
     onClose: () => void;
-    /** After the delete lands, before the dialog closes (the library clears its selection). */
     onDeleted: () => void;
     plan: BulkDeletePlan | null;
     serverId: string;
@@ -89,9 +81,7 @@ export function ArtifactBulkDeleteDialog({
                                     }
                                     onDeleted();
                                     close();
-                                } catch {
-                                    // The message renders above.
-                                }
+                                } catch {}
                             }}
                             variant="danger"
                         >

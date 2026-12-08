@@ -15,7 +15,6 @@ const gptSizing = {
     maxRatio: 3,
     multipleOf: 16,
 } as const;
-/** `auto` is the provider default; it and the unpriced top levels are estimated from a priced row. */
 const gptQualityLevels = ['low', 'medium', 'high', 'xhigh', 'max', 'auto'];
 const pricedQualityFor: Record<string, 'high' | 'medium'> = {
     auto: 'medium',
@@ -67,7 +66,6 @@ const registry: readonly ImageGenerationModel[] = [
         displayName: 'GPT Image 2.5 Flare',
         id: 'gpt-image-2.5-flare',
         isDefault: false,
-        // The OpenAI edits endpoint takes up to 16 input images, on Flare as on Sunburst.
         maxReferences: 16,
         priceEstimates: gptPrices({
             high: [0.07, 0.17, 0.4],
@@ -108,7 +106,6 @@ export function imageGenerationModelsFor(provider: ImageGenerationProvider) {
     return registry.filter((model) => model.provider === provider);
 }
 
-/** The registry with each model's availability, given the providers that have a key. */
 export function imageGenerationModelStatuses(
     connected: ReadonlySet<ImageGenerationProvider>
 ): ImageGenerationModelStatus[] {
@@ -119,12 +116,6 @@ export function imageGenerationModelStatuses(
     );
 }
 
-/**
- * The registry price estimate for a request: the entry matching the resolution
- * class and, for models priced by quality, the quality. Levels with no price
- * row price as a neighbor: `xhigh` and `max` as `high`, `auto` and no quality
- * as `medium`.
- */
 export function estimateImageGenerationUsd(
     model: ImageGenerationModel,
     input: { quality: string | null; resolution: ImageGenerationResolution }

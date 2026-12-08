@@ -3,8 +3,6 @@ import { AUTOMATION_HISTORY_RETENTION_DAYS } from './automation.ts';
 import { idSchema } from './chat.ts';
 import { triggerTitleMaxLength } from './triggers.ts';
 
-// The Agent profile's Trigger fire history.
-
 const timestampSchema = z.iso.datetime({ offset: true });
 
 /** Agent-profile history page size and shared fire-history retention window. */

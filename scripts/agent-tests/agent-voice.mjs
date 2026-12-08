@@ -1,19 +1,6 @@
-// House-voice checks over one Agent-authored message body. The rules mirror
-// only what the composed prompt teaches: the house personality ("no closing
-// offers ... and no em dashes", "not a service answering customers") and the
-// formatting rule ("Don't bold for emphasis or as labels"). Thresholds are
-// deliberately conservative: a false positive fails a live run, a miss does not.
-
-/**
- * @typedef {'bold-label-wall' | 'closing-offer' | 'em-dash' | 'service-opener'} VoiceRule
- * @typedef {{ excerpt: string, rule: VoiceRule }} VoiceViolation
- */
-
-/** Line-opening `**Label:**` / `**Label**:` runs at or above this count, with no list or table. */
 export const boldLabelWallThreshold = 3;
 
 const closingOfferPatterns = [
-    // Offer form only: "let me know if/whether X or Y" is a real question to the human.
     /\blet me know if (?:you(?:'d| would)? (?:need|want|like) (?:anything|more|me to)|there'?s anything|(?:this|that) (?:works|helps))\b/i,
     /\bfeel free to\b/i,
     /\bhappy to help\b/i,
@@ -30,15 +17,6 @@ const tableRowPattern = /^\s*\|.*\|\s*$/;
 const emDash = '—';
 const quoteContextChars = 6;
 
-/**
- * Returns every house-voice violation in `content`. `quotedSources` are texts
- * the scenario itself wrote (human sends, seeded Agent messages): an em dash
- * the Agent copied from one of them is a quote, not its own prose.
- *
- * @param {string} content
- * @param {{ quotedSources?: readonly string[] }} [options]
- * @returns {VoiceViolation[]}
- */
 export function checkAgentVoice(content, { quotedSources = [] } = {}) {
     const lines = proseLines(content);
     const sources = quotedSources.map(stripInlineCode);
@@ -50,7 +28,6 @@ export function checkAgentVoice(content, { quotedSources = [] } = {}) {
     ];
 }
 
-/** Human-readable one-liner for a violation, used in assertion labels. */
 export function describeViolation({ excerpt, rule }) {
     return `${rule}: ${JSON.stringify(excerpt)}`;
 }
@@ -59,7 +36,6 @@ function emDashViolations(lines, quotedSources) {
     const violations = [];
     for (const line of lines) {
         if (isTableRow(line)) {
-            // A bare "—" cell is a table's empty value, not prose.
             const cells = line.split('|').filter((cell) => cell.trim() !== emDash);
             if (!cells.some((cell) => hasOwnEmDash(cell, quotedSources))) {
                 continue;
@@ -83,7 +59,6 @@ function hasOwnEmDash(text, quotedSources) {
     return false;
 }
 
-/** Quoted when some source carries this em dash with the same text on both sides. */
 function isQuoted(text, index, quotedSources) {
     const needLeft = Math.min(quoteContextChars, index);
     const needRight = Math.min(quoteContextChars, text.length - index - 1);
@@ -91,7 +66,6 @@ function isQuoted(text, index, quotedSources) {
         let at = source.indexOf(emDash);
         while (at !== -1) {
             if (
-                // A source boundary counts as matched context: the quote may start or end there.
                 sharedRun(text, index, source, at, -1) >= Math.min(needLeft, at) &&
                 sharedRun(text, index, source, at, 1) >= Math.min(needRight, source.length - at - 1)
             ) {
@@ -149,7 +123,6 @@ function boldLabelViolations(lines) {
         : [];
 }
 
-/** Message lines with fenced code, inline code, and blockquotes removed. */
 function proseLines(content) {
     const lines = [];
     let fenced = false;
@@ -166,7 +139,6 @@ function proseLines(content) {
     return lines;
 }
 
-/** False when the message closes on a code fence or blockquote, so its last prose line is a lead-in. */
 function endsInProse(content) {
     const last = content.trimEnd().split('\n').at(-1) ?? '';
     return !/^\s*(?:```|~~~|>)/.test(last);

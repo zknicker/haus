@@ -1,5 +1,3 @@
-// Owner asks the first Agent for a one-minute follow-up in the channel, then,
-
 import { expectSettled, journaledSends, ownerSend, postsAcrossChannel, wait } from '../room-c.mjs';
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';

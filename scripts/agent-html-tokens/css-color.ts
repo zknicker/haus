@@ -1,9 +1,3 @@
-/**
- * Parse the colour syntaxes the app's stylesheets actually use into sRGB.
- * Anything that is not a single colour value — a shadow list, a duration, a
- * font stack — returns `null` and is shipped as its own literal text.
- */
-
 import { hexToRgba, type MixSpace, mix, oklabToRgba, type Rgba } from './color.ts';
 import { functionArguments, splitTop } from './css-syntax.ts';
 
@@ -77,7 +71,6 @@ function parseColorMix(value: string): Rgba | null {
     return mix(space, first, firstShare(firstArg, secondArg), second);
 }
 
-/** HeroUI's `--alpha(<color> / <percent>)` helper. */
 function parseAlpha(value: string): Rgba | null {
     const args = functionArguments(value, '--alpha');
 
@@ -91,10 +84,6 @@ function parseAlpha(value: string): Rgba | null {
     return color ? { ...color, a: ratio(percent) } : null;
 }
 
-/**
- * CSS normalizes `color-mix()` percentages when both are given and they do not
- * sum to 100% — HeroUI's soft-foreground mixes rely on exactly that.
- */
 function firstShare(firstArg: string, secondArg: string): number {
     const first = TRAILING_PERCENT.exec(firstArg);
     const second = TRAILING_PERCENT.exec(secondArg);

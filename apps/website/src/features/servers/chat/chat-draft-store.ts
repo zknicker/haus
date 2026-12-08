@@ -91,7 +91,6 @@ export function addChatDraftAttachments(key: string, files: readonly File[]) {
     }
 }
 
-/** Records the type a staged file's bytes resolved to, if it is still in the draft. */
 function setChatDraftAttachmentMediaType(key: string, nonce: string, mediaType: string) {
     const current = readChatDraftState(key);
     if (!current.draft.attachments.some((attachment) => attachment.nonce === nonce)) {
@@ -125,7 +124,6 @@ export function removeChatDraftAttachment(key: string, nonce: string) {
     });
 }
 
-/** Takes ownership of the current attachments until the send settles. */
 export function takeChatDraftForSend(key: string): ChatDraftContents {
     const current = readChatDraftState(key);
     const submitted = copyDraftContents(current.draft);
@@ -134,7 +132,6 @@ export function takeChatDraftForSend(key: string): ChatDraftContents {
     return submitted;
 }
 
-/** Returns an older failed send without replacing newer work. */
 export function recoverFailedChatDraft(key: string, submitted: ChatDraftContents) {
     const current = readChatDraftState(key);
     if (isEmptyDraft(current.draft)) {
@@ -151,7 +148,6 @@ export function recoverFailedChatDraft(key: string, submitted: ChatDraftContents
     });
 }
 
-/** Swaps a selected failed send into the editor, preserving the current draft in the queue. */
 export function restoreFailedChatDraft(key: string, failedId: string) {
     const current = readChatDraftState(key);
     const failed = current.failed.find((draft) => draft.id === failedId);

@@ -28,7 +28,6 @@ export async function toAgentTaskRows(
     }));
 }
 
-/** `haus task show`'s body beside the row: where each mention and Reminder lives, as targets. */
 export async function toAgentTaskRefs(db: HausDatabase, detail: TaskDetail) {
     const { serverId } = detail;
     const chatIds = new Set([

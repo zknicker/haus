@@ -19,16 +19,6 @@ import {
     resolveMessageReference,
 } from './message-reference-targets.ts';
 
-/**
- * Resolves the live Server directory once, then stores only immutable targets
- * in the Agent-authored message. Revoked human memberships, retired Agents,
- * and deleted Channels are not eligible. Channel lookup is Server-wide label
- * resolution; target routing and delivery still enforce the Agent's Chat access separately.
- *
- * `additionalAgents` names an Agent the directory cannot know yet — the one
- * being created in this same transaction, whose announcement is the Message
- * being written.
- */
 export async function canonicalizeAgentMessageContentForPersistence(
     db: Pick<HausDatabase, 'select'>,
     input: {
@@ -86,7 +76,6 @@ export async function canonicalizeAgentMessageContentForPersistence(
     });
 }
 
-/** Rewrites only known bare participant/channel references outside protected Markdown. */
 export function canonicalizeAgentMessageContent(
     content: string,
     input: {
@@ -152,13 +141,6 @@ export function canonicalizeAgentMessageContent(
     return result + content.slice(cursor);
 }
 
-/**
- * One label to one target, `null` when the label is genuinely ambiguous.
- *
- * A stored Message that names the same teammate twice yields the same target
- * twice, and a repeat of one target is not ambiguity: only two different ids
- * under one label disqualify it.
- */
 function uniqueTargetMap<T extends { id: string }>(targets: T[], keyOf: (target: T) => string) {
     const result = new Map<string, string | null>();
     for (const target of targets) {

@@ -7,11 +7,6 @@ import {
 } from './app-auth.ts';
 import type { GithubApiTransport } from './github-api.ts';
 
-/**
- * The configured Haus GitHub App as the running Server holds it: its
- * credentials, one JWT signer, and the REST transport (tests point it at a
- * fake). Null wherever the App is unconfigured.
- */
 export interface GithubApp {
     config: GithubAppConfig;
     signer: GithubAppJwtSigner;
@@ -25,7 +20,6 @@ export async function createGithubApp(
     return { config, signer: await createGithubAppJwtSigner(config), transport };
 }
 
-/** The App from the Server environment, or null when any credential is missing. */
 export async function githubAppFromEnvironment(
     environment: GithubAppEnvironment
 ): Promise<GithubApp | null> {

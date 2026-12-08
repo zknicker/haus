@@ -1,11 +1,6 @@
 import { toast } from '@heroui/react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 
-/**
- * A test fire rides the real fire path, so it changes both the Trigger's
- * counters and its history — this hook refreshes both, and reports the fire id
- * the operator can look up.
- */
 export function useTriggerTestFire(serverId: string, agentId: string, triggerId: string) {
     const utils = hausTrpc.useUtils();
     const mutation = hausTrpc.trigger.test.useMutation({

@@ -20,7 +20,6 @@ import { liveHistory, voiceTextChunks } from './voice-text.ts';
 
 export interface VoiceCallOptions {
     apiKey: string;
-    /** Test boundary for OpenAI's external WebSocket. */
     connectLive?: () => WebSocket;
     db: HausDatabase;
     delivery: AgentDelivery;

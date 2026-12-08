@@ -1,10 +1,5 @@
 import type { GithubTriggerEvent } from '@haus/api';
 
-/**
- * A minimal, plausible webhook body for one Trigger event entry, used by
- * `trigger.test` so a test fire carries the same projection shape a real
- * delivery would. Values are obviously sample data (`#0`, `sample`).
- */
 export function sampleGithubPayload(entry: GithubTriggerEvent, repository: string) {
     const [owner = 'sample'] = repository.split('/');
     const common = {

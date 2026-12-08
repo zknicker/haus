@@ -1,33 +1,4 @@
 #!/usr/bin/env node
-// Haus App interaction perf harness: channel/DM switch and Agent profile open,
-// measured from a real pointerdown in installed Chrome against a running dev stack.
-// Process, metric definitions, and past results: .agents/skills/perf-haus-app/SKILL.md.
-//
-// Usage: bun run perf:web [flags]      (= node scripts/perf/interaction-harness.mjs)
-//   --target dev|prod   dev = Vite dev bundle (2-3x inflated); prod = built bundle
-//                       served on the dev origin (default dist .perf/dist-prod; build it
-//                       with scripts/perf/build-prod-bundle.sh). Default dev.
-//   --serve-dist <dir>  prod bundle directory (implies --target prod).
-//   --base <url>        website origin. Default HAUS_PERF_BASE, else this checkout's dev
-//                       port group (honors HAUS_DEV_PORT_BASE / HAUS_DEV_STACK_ID).
-//   --reps <n>          fresh browser contexts (cold caches each rep). Default 3.
-//   --cpu <n>           CDP CPU throttling rate; 4 amplifies main-thread cost. Default 1.
-//   --channels [a,b]    bare = channel/DM passes only; with names = which channels
-//                       (default all,product,automations).
-//   --dms <a,b>         DM rows by sidebar label. Default Tiny,Blippy.
-//   --agents [A,B]      bare = profile passes only; with names = which Agents
-//                       (default Blippy,Tiny). --profile-from <channel> (default product).
-//   --quiet             silence progress logs.  --quiet-ms <n> stable window (default 300).
-//   --timeout <ms>      per-interaction cap (default 10000).  --headed  show the browser.
-//   --out <file>        result JSON. Default .perf/results-<target>-cpu<n>.json.
-//
-// Per rep: land on the default chat, switch to every channel/DM once ("cold" = first
-// visit this session) then again ("warm" = revisit, kept-alive view), then open Agent
-// profiles from a message avatar: "first" = first profile this session, "cold" =
-// another Agent's first open, "warm" = reopen. Each interaction hovers ~120ms (a real
-// cursor dwells, so hover prefetch counts), presses, and polls until the required
-// regions are displayed and [data-slot=app-layout-main] has had no childList /
-// characterData mutation for --quiet-ms. summarize.mjs and compare.mjs read the JSON.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -126,7 +97,7 @@ async function chatPasses(page, rep) {
         for (const { kind, name } of plan) {
             const href = await page.getAttribute(sidebarRow(name), 'data-href');
             if (pass === 'cold' && visited.has(href)) {
-                continue; // the landing chat is already warm
+                continue;
             }
             samples.push({ kind, pass, rep, ...(await switchChat(page, name, href)) });
             visited.add(href);
@@ -135,7 +106,6 @@ async function chatPasses(page, rep) {
     return samples;
 }
 
-// Open from a channel via the message avatar, go back, reopen the first Agent (warm).
 async function profilePasses(page, rep) {
     if (CHANNELS_ONLY) {
         return [];
@@ -180,8 +150,6 @@ async function visibleAvatar(page, agent) {
     throw new Error(`no visible avatar for ${agent} in #${PROFILE_FROM}`);
 }
 
-// Hover ~120ms, then pointerdown/up; poll until required regions are seen and the
-// main pane has been quiet for QUIET_MS.
 async function press(page, locator, required) {
     const box = await locator.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 2 });

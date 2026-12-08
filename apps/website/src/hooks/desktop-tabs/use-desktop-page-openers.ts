@@ -13,10 +13,6 @@ import { useTabId } from './tab-presence.ts';
 export interface DesktopPageOpeners {
     openArtifact: (target: ArtifactPageTarget, title?: string) => void;
     openFiles: (chatId: string) => void;
-    /**
-     * Any in-Server page by path. `gesture` defaults to the in-flight click's; a handler
-     * that navigates after an `await` reads `currentOpenGesture()` first and passes it.
-     */
     openPage: (path: string, gesture?: OpenGesture) => void;
 }
 

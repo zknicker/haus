@@ -1,7 +1,5 @@
 import path from 'node:path';
 
-// Ported from the retired standalone Runtime's workspace visibility boundary. Computer now
-// owns these reads, so the same exclusions travel with the files.
 const skippedDirectoryNames = new Set([
     '.git',
     '.hg',

@@ -31,7 +31,6 @@ const timeLabels: Record<SearchTimeWindow, string> = {
     week: 'Past week',
 };
 
-// Render order is chronological, not the record's lint-sorted key order.
 const timeWindows: SearchTimeWindow[] = ['any', 'day', 'week', 'month'];
 
 const timeWindowMs: Record<Exclude<SearchTimeWindow, 'any'>, number> = {
@@ -40,10 +39,7 @@ const timeWindowMs: Record<Exclude<SearchTimeWindow, 'any'>, number> = {
     week: 7 * 24 * 60 * 60 * 1000,
 };
 
-/** Maps the picker selection to the search API's filter input. */
 export function useSearchApiFilters(selection: SearchFilterSelection): ChatSearchFilters {
-    // Anchored when the window changes, not per render, so the query input
-    // stays stable instead of refetching on every paint.
     const after = React.useMemo(
         () =>
             selection.time === 'any'
@@ -64,10 +60,6 @@ export function useSearchApiFilters(selection: SearchFilterSelection): ChatSearc
     };
 }
 
-/**
- * The Tasks list's filter bar shape: quiet inline selects that read
- * `From Anyone`, `Chat Any`, `Time Any`, with the unset value muted.
- */
 export function ChatSearchFilterRow({
     agents,
     chats,
@@ -213,7 +205,6 @@ function SearchFilterSelect({
     );
 }
 
-/** Where a result sits, as its row names it; null while its Chat is unknown. */
 export function searchResultLabel(chat: Chat | undefined): string | null {
     return chat ? searchChatLabel(chat) : null;
 }

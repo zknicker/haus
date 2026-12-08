@@ -1,8 +1,3 @@
-// The agent-test kit: everything a scenario needs to drive real Server → Computer → model
-// behavior headlessly, and nothing that requires a browser. Agents are provisioned per scenario
-// and retired after its verdict; turns settle instead of polling content; assertions are
-// structural gates plus marker containment.
-
 import { createAgentAuthor } from './author.mjs';
 import { cleanupEvalChats } from './cleanup-chats.mjs';
 import { createEvalProject } from './eval-project.mjs';
@@ -14,11 +9,6 @@ import { createTurnObserver } from './turns.mjs';
 const markerAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const contexts = new WeakMap();
 
-/**
- * Builds a scenario-scoped kit over a shared harness. Turn observer, Agent
- * authoring, and the crash ledger are shared per harness; provisioned Agents,
- * observed messages, turns, and chats are per scenario.
- */
 export function createAgentTestKit(
     harness,
     { repositoryRoot = process.cwd(), scenarioName = 'agent-test' } = {}
@@ -48,7 +38,6 @@ export function createAgentTestKit(
         return record(await harness.readMessages(chatId));
     }
 
-    /** Registers a chat this scenario owns, so cleanup and crash recovery find it. */
     async function trackChat(chatId, { name = null } = {}) {
         ownedChats.set(chatId, name);
         await ledger.rememberChat(chatId);
@@ -135,7 +124,6 @@ export function createAgentTestKit(
         return messages;
     }
 
-    /** Settles the turn, then proves the Agent stayed silent in this chat. */
     async function assertSilence(agentId, chatId, { sinceSequence = 0, ...options } = {}) {
         const turn = await settleTurn(agentId, options);
         if (turn.outputProduced) {
@@ -154,10 +142,6 @@ export function createAgentTestKit(
         return turn;
     }
 
-    /**
-     * Creates this scenario's declared Agents. Fresh Agent, fresh everything. A fresh Agent
-     * greets #all in a turn of its own, so the scenario starts once that turn is over.
-     */
     async function provision(requests, { onPhase } = {}) {
         const agents = await provisionAgents(harness, requests, {
             onCreated: (agent) => ledger.rememberAgent(agent),
@@ -173,7 +157,6 @@ export function createAgentTestKit(
         return agents;
     }
 
-    /** Registers an existing Agent this scenario creates through a product action. */
     async function trackAgent(agent) {
         if (!provisioned.some((candidate) => candidate.id === agent.id)) {
             provisioned.push(agent);
@@ -182,7 +165,6 @@ export function createAgentTestKit(
         return agent;
     }
 
-    /** Retires this scenario's Agents. Unconfirmed deletes stay in the ledger. */
     async function retire() {
         const result = await retireAgents(harness, provisioned);
         if (result.retired.length > 0) {

@@ -1,12 +1,5 @@
 import type * as React from 'react';
 
-/**
- * The landing burst under a stamping sticker: a thin ground ring, 18 soft
- * puffs that spread sideways and rise, and 14 small specks that fly out fast.
- * Positions come from a seeded generator so a sticker's burst is the same
- * shape every time it plays. Purely decorative; `prefers-reduced-motion`
- * hides it in CSS.
- */
 export function StickerBurst({ seed }: { seed: number }) {
     const particles = burstParticles(seed);
 
@@ -31,7 +24,6 @@ export function StickerBurst({ seed }: { seed: number }) {
     );
 }
 
-/** The burst was tuned around a 26px sticker; it scales with the 20px one. */
 const spread = 20 / 26;
 
 interface BurstParticle {
@@ -61,7 +53,6 @@ export function burstParticles(seed: number): BurstParticle[] {
         });
     }
     for (let index = 0; index < 14; index += 1) {
-        // Most specks fly up and out; the last few skim sideways along the ground.
         const angle =
             index < 9
                 ? between(Math.PI * 1.05, Math.PI * 1.95)

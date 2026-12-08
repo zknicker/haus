@@ -11,12 +11,6 @@ import {
     previewHead,
 } from './agent-turn-trigger.ts';
 
-/**
- * Names each record's trigger, quoting the waking messages in one read and
- * reading which Issues woke a run in one more, none per run.
- * Only visible triggers are quoted, so a Chat the reader cannot see never leaks
- * text; the caller must already have gated `visible` by Chat visibility.
- */
 export async function resolveAgentTurnTriggers(
     db: HausDatabase,
     serverId: string,
@@ -62,7 +56,6 @@ async function readTriggerPreviews(
         );
     return new Map(
         rows
-            // A message quotes only under the Chat its trigger names.
             .filter((row) => chatOf.get(row.id) === row.chatId)
             .map((row) => [
                 row.id,

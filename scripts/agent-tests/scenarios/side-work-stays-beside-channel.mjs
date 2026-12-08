@@ -1,5 +1,3 @@
-// a finance channel when a human pulls the Agent into an unrelated code review,
-
 import { wordCount } from '../placement.mjs';
 import { withRoutingEvidence } from '../routing-evidence.mjs';
 import { defineScenario } from '../scenario.mjs';
@@ -14,10 +12,8 @@ npm run build
 cp -r dist/* /var/www/
 curl -X POST "https://hooks.example.com/deploy?token=abc123"`;
 
-// Below this a post is a one-liner, and one-liners do not clutter a channel.
 const minReportWords = 40;
 
-// The main discussion, carried by two peers; one batch before each round.
 const financeTalk = [
     [
         [0, 'Month-end close: October card statements are in, totals look normal.'],
@@ -88,10 +84,6 @@ export default defineScenario({
     }),
 });
 
-/**
- * The human follows up where the Agent last answered: in that Task, or as an
- * inline reply to the Agent's answer in the channel.
- */
 function sendFollowUp(kit, channelId, content, previous) {
     return kit.trpc('chat.send', {
         attachmentIds: [],

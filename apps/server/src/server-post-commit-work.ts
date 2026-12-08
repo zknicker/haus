@@ -12,7 +12,6 @@ class PostCommitWorkError extends Data.TaggedError('PostCommitWorkError')<{
     readonly operation: string;
 }> {}
 
-/** Owns best-effort work launched only after its durable transaction commits. */
 export class ServerPostCommitWork {
     private closePromise: Promise<void> | null = null;
     private closing = false;
@@ -61,7 +60,6 @@ export class ServerPostCommitWork {
         );
     }
 
-    /** Wakes a send's recipients; a Task sent `interrupt` has its live turn aborted first. */
     wakeRecipients(
         delivery: Pick<AgentDelivery, 'dispatchAgent' | 'interrupt'>,
         sent: { interrupts: readonly AgentWake[]; wakes: readonly AgentWake[] }

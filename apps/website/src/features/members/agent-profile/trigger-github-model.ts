@@ -9,7 +9,6 @@ import {
 } from '@haus/api';
 import { type GithubEventDraft, githubEventFromDraft } from './trigger-github-events-model.ts';
 
-/** The GitHub half of the create form. */
 export interface GithubTriggerDraft {
     events: GithubEventDraft[];
     installationId: string | null;
@@ -17,36 +16,22 @@ export interface GithubTriggerDraft {
     scope: 'installation' | 'repositories';
 }
 
-/** Why an active installation cannot take a Trigger for this Agent yet. */
 export type GithubInstallationBlocker =
     | 'project_access_required'
     | 'connect_github'
     | 'sign_in_required';
 
-/** The part of a GitHub connection that decides whether an Agent may author on it. */
 type GithubConnectionAccess = Pick<McpConnection, 'connected' | 'id'> & {
     grants: readonly Pick<McpConnection['grants'][number], 'projectId'>[];
 };
 
-/** One active installation the form lists, with what stops this Agent using it. */
 export interface GithubInstallationOption {
     blocker: GithubInstallationBlocker | null;
     installation: GithubInstallation;
 }
 
-/**
- * Mirrors the Server's access-cache freshness window
- * (`githubAccessCacheMaxAgeMs` in apps/server/src/github/delivery-routing.ts).
- * The Server's refusal stays authoritative; this only keeps the form honest.
- */
 const githubAccessFreshForMs = 24 * 60 * 60 * 1000;
 
-/**
- * The active installations, each checked the way the Server checks authoring:
- * its GitHub connection is signed in, its access cache is fresh, and the
- * Agent's Project has that connection. Suspended and removed installations
- * are not offered at all.
- */
 export function githubInstallationOptions(
     data: {
         connections: readonly GithubConnectionAccess[];
@@ -68,14 +53,12 @@ export function createGithubTriggerDraft(
     const usable = options.filter((option) => option.blocker === null);
     return {
         events: [],
-        // One installation is the common case; picking it for the reader saves a step.
         installationId: usable.length === 1 ? (usable[0]?.installation.id ?? null) : null,
         repositories: [],
         scope: 'installation',
     };
 }
 
-/** What a person does so this Agent can use the installation. */
 export function githubInstallationRemedy(
     blocker: GithubInstallationBlocker,
     agentName: string
@@ -92,11 +75,6 @@ export function githubInstallationRemedy(
     }
 }
 
-/**
- * The wire configuration, or null while the draft is incomplete: an
- * installation, at least one repository when scoped to repositories, and one
- * to ten valid events.
- */
 export function githubConfigFromDraft(draft: GithubTriggerDraft): GithubTriggerConfigInput | null {
     if (!draft.installationId) {
         return null;
@@ -140,12 +118,10 @@ const problemTitles: Record<GithubTriggerProblem, string> = {
     sign_in_required: 'Sign in required',
 };
 
-/** The short name a list row's chip and the detail banner's title share. */
 export function githubProblemTitle(problem: GithubTriggerProblem) {
     return problemTitles[problem];
 }
 
-/** What puts a GitHub Trigger's problem right, in one or two sentences. */
 export function githubProblemFix(
     problem: GithubTriggerProblem,
     context: { agentName: string; login: string }

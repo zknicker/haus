@@ -14,7 +14,6 @@ export async function runAttachmentUpdate(
         });
     } catch (error) {
         if (restarting) {
-            // The drain may have disposed our runtime. Let the resident replace this daemon.
             console.error(error);
             process.exit(1);
         }

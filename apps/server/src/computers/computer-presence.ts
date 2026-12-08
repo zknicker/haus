@@ -2,7 +2,6 @@ import type { ComputerUpdatePhase } from '@haus/api';
 import type { ComputerHealth } from '../postgres/schema/computers.ts';
 import type { ComputerConnections } from './connections.ts';
 
-/** A Server-requested update phase the Computer never advanced is failed after this long. */
 export const unansweredUpdateTimeoutMs = 2 * 60_000;
 
 interface StoredComputerPresence {
@@ -14,13 +13,6 @@ interface StoredComputerPresence {
     updateUpdatedAt: Date | null;
 }
 
-/**
- * Presents a stored Computer row as the App should see it. The live attachment
- * registry is the truth for connectivity: a persisted `health` can outlive its
- * socket. A `requested` or `checking` update with no Computer progress for
- * {@link unansweredUpdateTimeoutMs} is reported failed so it never reads as
- * updating forever.
- */
 export function presentComputer<T extends StoredComputerPresence>(
     computer: T,
     connections: ComputerConnections,

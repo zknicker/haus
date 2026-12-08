@@ -7,12 +7,6 @@ import { queryPolicy } from '../../../lib/query-policy.ts';
 import type { AgentActivityTurn } from './agent-activity-turns.ts';
 import { resolveTurnRowTitle, type TurnRowTitle } from './agent-turn-row-model.ts';
 
-/**
- * Titles for a list of turn rows from any number of Agents. A turn's trigger
- * quotes its message, so a row is titled from the read that listed it. Only a
- * running turn the list did not name (one that started after the read) asks
- * the Server for its own trigger. The Chat list is read once for the places.
- */
 export function useAgentsTurnRowTitles(
     serverId: string,
     turns: readonly { readonly agentId: string; readonly turn: AgentActivityTurn }[]
@@ -30,7 +24,6 @@ export function useAgentsTurnRowTitles(
     const runTriggerOf = new Map(
         running.map(({ turn }, index) => {
             const query = runTriggers[index];
-            // A failed read leaves the row untitled rather than pending forever.
             const trigger = query?.data ? query.data.trigger : query?.isError ? null : undefined;
             return [turn.runId, trigger] as const;
         })
@@ -42,7 +35,6 @@ export function useAgentsTurnRowTitles(
         );
 }
 
-/** One Agent's turn titles: {@link useAgentsTurnRowTitles} with a single Agent. */
 export function useTurnRowTitles(
     serverId: string,
     agentId: string,
@@ -54,13 +46,11 @@ export function useTurnRowTitles(
     );
 }
 
-/** The title of one run that is still working, for the hover card's live line. */
 export function useRunTitle(serverId: string, agentId: string, runId: string): TurnRowTitle {
     const trigger = useAgentRunTrigger(serverId, agentId, runId);
     return useTriggerTitles(serverId)(trigger);
 }
 
-/** `undefined` is a trigger still being read: the title holds blank, never the outcome. */
 function useTriggerTitles(
     serverId: string
 ): (trigger: AgentTurnTrigger | null | undefined) => TurnRowTitle {

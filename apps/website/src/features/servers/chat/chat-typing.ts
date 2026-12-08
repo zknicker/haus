@@ -6,10 +6,6 @@ export interface ChatTypist {
     displayName: string;
 }
 
-/**
- * One typist per engaged Agent, in engagement order. An Agent the roster does
- * not know yet is left out rather than named generically.
- */
 export function resolveChatTypists(
     engagements: readonly ChatEngagement[],
     agents: readonly Pick<Agent, 'avatarUrl' | 'displayName' | 'id'>[]
@@ -29,10 +25,6 @@ export function resolveChatTypists(
     return [...typists.values()];
 }
 
-/**
- * "Juniper is typing", "Juniper and Cove are typing", and from three on
- * "Juniper, Cove, and 2 others are typing". The dots after it are the ellipsis.
- */
 export function formatChatTypingLabel(names: readonly string[]): string | null {
     const [first, second] = names;
     if (first === undefined) {

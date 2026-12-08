@@ -12,10 +12,6 @@ interface ActivationSlots {
 
 const ActivationSlotsContext = createContext<ActivationSlots | null>(null);
 
-/**
- * Owns the frame and animated mark for the entire renderer lifetime. A desktop window opened
- * from another window paints the bare frame instead: blank ground until its content arrives.
- */
 export function ActivationFrame({
     children,
     showsMark = !getDesktopBridge()?.openedFromWindow,

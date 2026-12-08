@@ -5,11 +5,6 @@ import { artifactKindLabel, formatArtifactBytes } from './artifact-format.ts';
 import { ArtifactFileIcon } from './icons/artifact-file-icon.tsx';
 import { artifactFileKind } from './icons/artifact-file-kind.ts';
 
-/**
- * A file the App does not render inline: its sheet, its facts, and the way to
- * download it, in the quiet file well. `note` says why when the file would
- * otherwise have rendered (too large to preview).
- */
 export function ArtifactFileCard({
     artifact,
     note,

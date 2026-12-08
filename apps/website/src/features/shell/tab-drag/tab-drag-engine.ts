@@ -30,38 +30,21 @@ import type { TabDragViewStore } from './tab-drag-view.ts';
 export interface TabDragDeps {
     band: () => HTMLElement | null;
     bridge: () => HausDesktopBridge | null;
-    /** The band's layer that draws the dragged tabs above both rows (`tab-drag-layer.ts`). */
     layer: () => HTMLElement | null;
-    /** Where a torn-off window boots before it claims its tab. */
     route: string;
     serverId: string;
     tabs: () => DesktopTabsApi;
-    /** The window's drag view; the engine is its only writer. */
     view: TabDragViewStore;
 }
 
-/**
- * One window's tab drag (ADR 0039): runs `stepTabDrag` and carries out its
- * effects against the tabs, the band DOM, and Electron. A drag carries the
- * pressed tab's pane selection (one tab, or a multi-selection drawn side by
- * side), Chrome-style, drawn by the band's drag layer. The pressing window
- * holds the pointer for the whole gesture (macOS keeps delivering a pressed
- * pointer's events to the window that got the press, even over other windows),
- * so its window-level pointer listeners drive the drag wherever the tab goes;
- * Electron polls the screen cursor for everything between windows. If the
- * pointer up never arrives, losing pointer capture drops the tab where it is.
- */
 export function createTabDragEngine(deps: TabDragDeps) {
     const { view } = deps;
     let state: TabDragState = idleTabDrag;
     let pointerId: number | null = null;
     let uncover: (() => void) | null = null;
     let unlisten: (() => void) | null = null;
-    /** The dragged tab's width as last painted, so a row it enters can ease from it. */
     let paintedWidth: number | null = null;
-    /** A plain press on a tab of a multi-selection: a click (no drag) selects it alone. */
     let collapseOnClick: string | null = null;
-    /** Where cancelled tabs go back to when Electron returns them (`restore`). */
     let restoreAt: Slot | null = null;
     const layer = createTabDragLayer(deps);
 
@@ -89,8 +72,6 @@ export function createTabDragEngine(deps: TabDragDeps) {
                   }
                 : null
         );
-        // A new view repaints once React has laid it out (`useDraggedRow`); painting it
-        // now would measure the rows before they change.
         if (view.get() === drawn) {
             paint();
         }
@@ -106,7 +87,6 @@ export function createTabDragEngine(deps: TabDragDeps) {
     };
     const autoScroll = createTabAutoScroll(deps.band, () => state, move);
 
-    /** Draws the dragged tabs at the pointer; runs after every move and every row commit. */
     const paint = () => {
         const band = deps.band();
         if (!(band && (state.phase === 'attached' || state.phase === 'detaching'))) {
@@ -176,7 +156,6 @@ export function createTabDragEngine(deps: TabDragDeps) {
                 body: detachedPageBounds(band.ownerDocument, bundle.activeTabId),
                 bundle,
                 grab: state.grab,
-                // Every tab of the window is dragging: the window itself travels.
                 keepsWindow: owner === 'pointer' && allTabIds(tabs.state).length === tabIds.length,
                 slot: firstSlotPoint(measureBand(band), element.getBoundingClientRect().top),
             })
@@ -204,7 +183,6 @@ export function createTabDragEngine(deps: TabDragDeps) {
             if (event.pointerId !== pointerId) {
                 return;
             }
-            // Chrome's `Tab::OnMouseReleased`: a plain click inside a multi-selection selects that tab alone.
             if (state.phase === 'pressed' && collapseOnClick && event.type === 'pointerup') {
                 deps.tabs().select(collapseOnClick);
             }
@@ -217,7 +195,6 @@ export function createTabDragEngine(deps: TabDragDeps) {
                 dispatch({ kind: 'cancel' });
             }
         };
-        // Fallback: a capture lost without a pointerup (the OS took the pointer) drops the tab.
         const onLost = () => {
             if (state.phase !== 'idle' && state.phase !== 'pressed') {
                 dispatch({ kind: 'release' });
@@ -239,14 +216,9 @@ export function createTabDragEngine(deps: TabDragDeps) {
 
     return {
         dispatch,
-        /** Measures the band and moves a relayed tab. */
         move,
         paint,
         paintedWidth: () => paintedWidth,
-        /**
-         * Escape returned tabs that had left this window: adopt them where the
-         * drag began, synchronously, before their web views arrive.
-         */
         restore(bundle: TabBundle | null) {
             const origin = restoreAt;
             restoreAt = null;
@@ -260,7 +232,6 @@ export function createTabDragEngine(deps: TabDragDeps) {
                 tabs.adopt(bundle, target);
             }
         },
-        /** Press on a tab: Chrome's selection rules now (`pressTab`); its selection drags after a few pixels. */
         press(tabId: string, event: PointerEvent | React.PointerEvent) {
             const tabs = deps.tabs();
             const band = deps.band();

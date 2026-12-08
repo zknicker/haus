@@ -1,16 +1,5 @@
 import { mcpIconMaxBytes } from '@haus/api';
 
-/**
- * Turning fetched or advertised icon bytes into a contract-ready data URL.
- * The signature must identify a supported raster. PNG favicons served with an
- * ICO content type are accepted; HTML or SVG cannot pass as a raster image.
- */
-
-/**
- * Raster only. SVG is the one format that can carry script or pull
- * subresources, and screening it needs a parser rather than a token blocklist —
- * so it is refused outright and such a server falls through to its favicon.
- */
 export const iconMediaTypes = new Map<string, string>([
     ['image/jpeg', 'image/jpeg'],
     ['image/jpg', 'image/jpeg'],
@@ -49,7 +38,6 @@ function encodeIcon(bytes: Uint8Array, mediaType: null | string): string | null 
     return `data:${resolved};base64,${Buffer.from(bytes).toString('base64')}`;
 }
 
-/** Recognize raster bytes independently of the filename or declared type. */
 function rasterMediaType(bytes: Uint8Array): null | string {
     if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
         return 'image/png';

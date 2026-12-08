@@ -14,22 +14,12 @@ import type { LibrarySelection } from './library-selection.ts';
 import type { ArtifactActions } from './use-artifact-actions.tsx';
 import type { SelectionActions } from './use-selection-actions.tsx';
 
-/** What a right-click landed on. */
 export type LibraryMenuTarget =
     | { file: ArtifactMetadata; kind: 'file'; publicLink: ArtifactPublicLink | null }
     | { kind: 'folder'; path: string }
     | { items: LibraryItem[]; kind: 'selection' }
     | { kind: 'area' };
 
-/**
- * The library's one right-click menu, Finder's: it wraps the whole scroll
- * area, so a row, a tile, or the empty space between them each get their own
- * actions. Right-clicking inside a selection of several items acts on all of
- * them; right-clicking any other item selects it first; the empty area clears
- * the selection. Shift+F10 and the Menu key open the same menu at the focused
- * item. Keys follow Finder: F2 renames the one selected item in place,
- * Delete or Backspace deletes the selection, and Command-Shift-M moves it.
- */
 export function ArtifactLibraryContextMenu({
     actions,
     children,
@@ -44,9 +34,7 @@ export function ArtifactLibraryContextMenu({
     actions: ArtifactActions;
     children: React.ReactNode;
     className: string;
-    /** Every item on screen, in visual order. */
     items: readonly LibraryItem[];
-    /** The open folder takes files: the empty area offers Upload. */
     acceptsFiles: boolean;
     onAreaAction: (id: LibraryAreaActionId) => void;
     selection: LibrarySelection;
@@ -73,7 +61,6 @@ export function ArtifactLibraryContextMenu({
         setTarget(menuTarget(item));
     };
 
-    // A press on the empty area (not an item, not a control) clears the selection, as in Finder.
     const onPointerDown = (event: React.PointerEvent) => {
         if (event.button === 0 && !itemElementAt(event.target) && !controlAt(event.target)) {
             selection.clear();
@@ -137,7 +124,6 @@ function TargetMenu({
     target,
 }: {
     actions: ArtifactActions;
-    /** The open folder takes files: the empty area offers Upload. */
     acceptsFiles: boolean;
     onAreaAction: (id: LibraryAreaActionId) => void;
     selectionActions: SelectionActions;
@@ -183,11 +169,6 @@ function TargetMenu({
     }
 }
 
-/**
- * Finder's keys over the library: F2 renames, Delete or Backspace deletes,
- * Command-Shift-M moves (no Finder key exists; M for Move), and Shift+F10 or
- * the Menu key opens the context menu.
- */
 function libraryKeyCommand(
     event: React.KeyboardEvent
 ): 'delete' | 'menu' | 'move' | 'rename' | null {
@@ -220,7 +201,6 @@ function rename(actions: ArtifactActions, item: LibraryItem) {
     }
 }
 
-/** Opens the menu for the focused item (or the first selected one), at that item. */
 function openMenuAt(event: React.KeyboardEvent<HTMLDivElement>, selectedKey: string | null) {
     const root = event.currentTarget;
     const item =
@@ -241,7 +221,6 @@ function openMenuAt(event: React.KeyboardEvent<HTMLDivElement>, selectedKey: str
     );
 }
 
-/** React Aria marks every collection item with its key (`data-key`). */
 function itemElementAt(target: EventTarget | null): Element | null {
     return target instanceof Element ? target.closest('[data-key]') : null;
 }

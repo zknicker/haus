@@ -27,13 +27,11 @@ import {
 } from './creation-request.ts';
 import { AgentCreateNoComputerError } from './errors.ts';
 
-/** The avatar decision the route already made, generated outside this transaction. */
 export interface CreationAvatar {
     bytes: (AvatarBytes & { mediaType: AvatarMediaType }) | null;
     outcome: AgentCreatedAvatarOutcome;
 }
 
-/** What the Computer must apply after the transaction commits. */
 export interface AgentCreationConfiguration {
     agentDescription: string;
     agentId: string;
@@ -50,7 +48,6 @@ export interface CreateAgentFromAgentResult {
     receipt: AgentCreateAgentReceipt;
 }
 
-/** Creates one Agent in its home Project. Introductions are ordinary later sends. */
 export async function createAgentFromAgent(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -69,8 +66,6 @@ export async function createAgentFromAgent(
 
         await assertFreshAgentView(tx, runner, plan.chatId);
         await requireAgentCreationGuidance(tx, runner, input.brief);
-        // Nothing is written until the requested Project is there to live in, so
-        // a typo in `--project` creates nothing.
         const homeProjectId = await requireCreationHome(tx, runner, input.project);
         const caller = await requireCallerExecution(tx, runner);
         const execution = inheritedModel(catalog, caller);
@@ -149,7 +144,6 @@ export async function createAgentFromAgent(
     });
 }
 
-/** The new Agent inherits exactly what the creating Agent runs on. */
 async function requireCallerExecution(
     db: Pick<HausDatabase, 'select'>,
     runner: ResolvedRunner

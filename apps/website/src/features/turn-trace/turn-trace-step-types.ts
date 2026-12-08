@@ -2,14 +2,8 @@ import type { AgentActivityEvent, AgentExecutionJournalReasoning } from '@haus/a
 import type { TurnTraceLane, TurnTraceTiming } from './turn-trace-timing.ts';
 import type { TurnTraceStatus, TurnTraceTool, TurnTraceToolKind } from './turn-trace-tool-model.ts';
 
-/**
- * The grouped trace slice 3 renders: one union per row shape. Every step sits
- * on the turn's time axis (`timing`) and may share lanes with overlapping
- * siblings (`parallel`).
- */
 export interface TurnTraceStepBase {
     readonly key: string;
-    /** Overlapping siblings share a group; null when the step ran alone. */
     readonly parallel: TurnTraceLane | null;
     readonly timing: TurnTraceTiming;
 }
@@ -22,7 +16,6 @@ export interface TurnTraceCallStep extends TurnTraceStepBase {
 }
 
 export interface TurnTraceSubagentStep extends TurnTraceStepBase {
-    /** The sub-agent's own calls, folded and laned exactly like top-level steps. */
     readonly children: readonly TurnTraceStep[];
     readonly kind: 'subagent';
     readonly label: string;
@@ -30,9 +23,7 @@ export interface TurnTraceSubagentStep extends TurnTraceStepBase {
     readonly tool: TurnTraceTool;
 }
 
-/** Consecutive same-kind calls folded into one expandable row. */
 export interface TurnTraceFoldStep extends TurnTraceStepBase {
-    /** Every member overlapped another: `Ran sleep 45 ×5` ran side by side. */
     readonly isParallel: boolean;
     readonly kind: 'fold';
     readonly label: string;
@@ -41,7 +32,6 @@ export interface TurnTraceFoldStep extends TurnTraceStepBase {
     readonly toolKind: TurnTraceToolKind;
 }
 
-/** The Agent's Haus bookkeeping across the turn, folded into one muted row. */
 export interface TurnTraceHausStep extends TurnTraceStepBase {
     readonly kind: 'haus';
     readonly label: string;
@@ -55,14 +45,9 @@ export interface TurnTraceReasoningStep extends TurnTraceStepBase {
     readonly reasoning: AgentExecutionJournalReasoning;
 }
 
-/**
- * A run of title-only reasoning (Codex's `**Planning…**` lines) at its place
- * in time: one `Thought` row, the latest title as its detail.
- */
 export interface TurnTraceThoughtStep extends TurnTraceStepBase {
     readonly isStreaming: boolean;
     readonly kind: 'thought';
-    /** The run's titles, oldest first. */
     readonly thoughts: readonly string[];
 }
 

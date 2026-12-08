@@ -1,8 +1,3 @@
-/**
- * Journals trimmed from real turns on the 2026-10-06 Activity review stack
- * (`cnreview`). Inputs and timings are verbatim; long outputs are cut. Test
- * support only.
- */
 import type {
     AgentExecutionJournal,
     AgentExecutionJournalReasoning,
@@ -13,7 +8,6 @@ const day = '2026-10-06T17:';
 export const host =
     '/Users/zknicker/.haus/dev/cnreview/computer/servers/srv_WaQNQzGWyLYyqZDE/agents/agt_5Pu8v37EEX9Jrmsa/workspace';
 
-/** `mm:ss.mmm` past 17:00 UTC on the review day. */
 export function t(clock: string): string {
     return `${day}${clock}Z`;
 }

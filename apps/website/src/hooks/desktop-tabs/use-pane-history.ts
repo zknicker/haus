@@ -14,12 +14,6 @@ import {
 import { useDesktopTabCommands, useDesktopTabsSelector } from './desktop-tabs-context.ts';
 import { currentLocation, type DesktopTabsState, type PaneSide } from './desktop-tabs-model.ts';
 
-/**
- * One desktop pane's Back and Forward (ADR 0039): they step the pane's shown
- * tab — a web page's own history first, then the tab's (`pageHistoryStep`) —
- * and follow it when the pane switches tabs, so each pane walks only its own
- * history. Re-renders only when that pane's steps change.
- */
 export function usePaneHistory(pane: PaneSide) {
     const tabs = useDesktopTabCommands();
     const views = useBrowserViews();
@@ -42,7 +36,6 @@ export function usePaneHistory(pane: PaneSide) {
     };
 }
 
-/** Which way `pane`'s shown tab can step: its web page's own history first, then the tab's. */
 export function paneHistorySteps(
     state: DesktopTabsState,
     pane: PaneSide,

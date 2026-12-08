@@ -15,10 +15,6 @@ import { GITHUB_CREATE_FLAGS } from './agent-trigger-flags.ts';
 
 export * from './agent-trigger-actions.ts';
 
-// Family 9 — Triggers (ADR 0027, ADR 0045). Agent-owned wakes anchored to a
-// message: an outside system POSTs to a private URL (webhook) or a GitHub App
-// delivery matches (github). Never scheduled — time-based work stays with reminders.
-
 const idFlag = {
     description: 'Trigger id from haus trigger list',
     name: '--id',

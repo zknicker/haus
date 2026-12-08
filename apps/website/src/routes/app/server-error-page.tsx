@@ -12,11 +12,6 @@ export function ServerErrorPage() {
     return <ServerErrorView error={error} onBack={() => navigate(serverRoute(slug))} />;
 }
 
-/**
- * The page-level error surface. The web's route boundary reads the route
- * error; a desktop tab's own boundary passes the caught error (tab routers
- * are not data routers, so `useRouteError` is unavailable there).
- */
 export function ServerErrorView({ error, onBack }: { error: unknown; onBack: () => void }) {
     return (
         <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">

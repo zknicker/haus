@@ -22,7 +22,6 @@ import {
     readTraceText,
 } from './turn-trace-values.ts';
 
-/** The tool-kind-specific half of a trace row; shared status lives above it. */
 export function TurnTraceToolBody({ tool }: { tool: TurnTraceTool }) {
     switch (tool.kind) {
         case 'compaction':
@@ -49,7 +48,6 @@ export function TurnTraceToolBody({ tool }: { tool: TurnTraceTool }) {
     }
 }
 
-/** The runtime owns compaction; the trace only states what it did to the context. */
 function CompactionBody({ tool }: { tool: TurnTraceTool }) {
     const output = readRecord(tool.output);
     const before = readTokenCount(output?.tokensBefore);
@@ -105,7 +103,6 @@ function FileEditBody({ tool }: { tool: TurnTraceTool }) {
     );
 }
 
-/** A runtime's own file change: its result carries the file's text before and after. */
 function FileChangeBody({ tool }: { tool: TurnTraceTool }) {
     const diff = readFileDiff(tool.output, tool.path);
     if (!diff) {
@@ -133,8 +130,6 @@ function FileDiffBody(props: {
     children?: ReactNode;
     path: string | null;
 }) {
-    // The diff is character-bounded before it is computed: `structuredPatch` is
-    // superlinear, and a runtime can hand back an edit of any size.
     const before = clampTraceText(props.before).text;
     const after = clampTraceText(props.after).text;
     const stats = countDiffStats(buildDiffHunks(before, after));
@@ -202,8 +197,6 @@ function WebBody({ tool }: { tool: TurnTraceTool }) {
     );
 }
 
-// Favicons would send every visited host to a third-party icon service, so
-// sources fall back to ChatSource's own initial mark.
 function TurnTraceSources({ sources }: { sources: Array<{ title: string; url: string }> }) {
     if (sources.length === 0) {
         return null;
@@ -225,7 +218,6 @@ function TurnTraceSources({ sources }: { sources: Array<{ title: string; url: st
     );
 }
 
-/** A failed or unpreviewable media call: the file it named and the prompt behind it. */
 function ImageBody({ tool }: { tool: TurnTraceTool }) {
     const prompt = tool.image?.prompt ? clampTraceText(tool.image.prompt).text : null;
     return (
@@ -246,7 +238,6 @@ function ImageBody({ tool }: { tool: TurnTraceTool }) {
     );
 }
 
-/** An MCP call: its wire name for the developer reading it, then what went in and came back. */
 function McpBody({ tool }: { tool: TurnTraceTool }) {
     return (
         <>
@@ -268,10 +259,6 @@ function GenericBody({ tool }: { tool: TurnTraceTool }) {
     );
 }
 
-/**
- * An MCP result wraps its payload in `content: [{ type: 'text', text }]`;
- * the text is the result (often serialized JSON). Anything else is itself.
- */
 export function readToolResult(output: unknown): unknown {
     const content = readRecord(output)?.content;
     if (

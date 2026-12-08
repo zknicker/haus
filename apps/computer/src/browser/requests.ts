@@ -12,7 +12,6 @@ export function parseBrowserRequest(value: unknown): BrowserRequest | null {
     return parsed.success ? parsed.data : null;
 }
 
-/** Answers a `browser-request` frame; returns false for any other frame. */
 export function handleBrowserRequest(
     frame: unknown,
     input: {

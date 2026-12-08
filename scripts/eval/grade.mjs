@@ -1,7 +1,3 @@
-// Grades eval runs out of band, from saved run reports and routing evidence.
-// Scenarios gate structure only; a grader profile adds what the eval's spec
-// says about length, tails, questions, placement, and the finished flag.
-
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -18,7 +14,6 @@ import {
 import { judgeEnabled, judgeRun } from './judge.mjs';
 import { tailPhrases } from './profiles.mjs';
 
-/** Failures that are the stack's or the provider's, not the Agent's behavior. */
 const infraPatterns = [
     /never became ready/iu,
     /No attached Computer/iu,
@@ -33,10 +28,6 @@ export function isInfraFailure(error) {
     return Boolean(error) && infraPatterns.some((pattern) => pattern.test(String(error)));
 }
 
-/**
- * Grades every registered scenario in a build's runs. `runs` is
- * `[{ stamp, pass }]`; `root` is the checkout whose `.context/agent-tests` holds them.
- */
 export async function gradeBuild({ judge = null, names, profiles = {}, root, runs }) {
     const grades = [];
     const judging = judgeEnabled(judge);
@@ -55,7 +46,6 @@ export async function gradeBuild({ judge = null, names, profiles = {}, root, run
                 stamp,
             });
             grade.pass = pass;
-            // Graded posts keep the label the grader judged them by.
             grade.timeline = buildTimeline(run, {
                 labels: new Map(grade.posts.map((post) => [post.id, post.label])),
             });
@@ -108,7 +98,6 @@ export function gradeScenario({ entry, evidence, profile, stamp }) {
         requestId: requestIds,
         taskChatIds: evidenceTaskChatIds(evidence),
     };
-    // A profile can end the window where the scenario opens its own probe, which it judges itself.
     const until = profile.until?.(messages, rootChatId) ?? null;
     const authored = messages.filter(
         (message) =>
@@ -116,7 +105,6 @@ export function gradeScenario({ entry, evidence, profile, stamp }) {
             !seeded(message) &&
             (until === null || Date.parse(message.createdAt) < Date.parse(until))
     );
-    // A fire-answer profile grades from the first post the fire caused, not the human's anchor.
     const since = profile.since?.(authored) ?? wake.createdAt;
     const posts = authored
         .filter((message) => Date.parse(message.createdAt) >= Date.parse(since))
@@ -168,12 +156,10 @@ export function gradeScenario({ entry, evidence, profile, stamp }) {
 
 function gradeResult({ check, doneSends, grade, ownReactions, profile, result, wake }) {
     if (profile.inChat) {
-        // A fire answer has no request to reply to: it only has to land in the anchor chat.
         check('result in the anchor chat', result.chatId === wake.chatId);
     } else {
         check('result is an inline reply', result.label === 'inline-reply');
     }
-    // The journal is the source for both flags: `--done` ends the typing
     const send = doneSends.find((entry) => entry.body.trim() === result.content.trim());
     grade.finished = result.finished;
     grade.repliesToRequest =
@@ -190,12 +176,10 @@ function gradeResult({ check, doneSends, grade, ownReactions, profile, result, w
         check('no reaction on the question', ownReactions.length === 0);
     }
     if (profile.options) {
-        // The judge decides which option is the pick; naming both is worth seeing.
         grade.optionsNamed = profile.options.filter((option) => option.test(result.content)).length;
     }
 }
 
-/** A profile's `forbid` fails the run when any post in the root chat matches its pattern. */
 function checkForbidden({ channelPosts, check, forbid }) {
     if (forbid) {
         check(forbid.label, !channelPosts.some((post) => forbid.pattern.test(post.content)));

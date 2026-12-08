@@ -121,7 +121,6 @@ function unavailableReason(status: ImageGenerationModelStatus): string {
     return 'not available on this Server.';
 }
 
-/** `$0.05`, `$0.034`, `$0.24`: at least cents, at most thousandths. */
 function formatUsd(usd: number): string {
     const fixed = usd.toFixed(3);
     return `$${fixed.endsWith('0') ? fixed.slice(0, -1) : fixed}`;

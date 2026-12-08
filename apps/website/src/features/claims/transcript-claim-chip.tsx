@@ -2,11 +2,6 @@ import { useTranscriptRenderContextOptional } from '../chats/chat-transcript-ren
 import type { TranscriptMessageRow } from '../chats/transcript-contract.ts';
 import { type MessageClaimAssigneeProfile, MessageClaimChip } from './message-claim-chip.tsx';
 
-/**
- * The claim chip as a transcript row renders it. The assignee's face and name
- * resolve through the one actor resolver every other row already reads, so an
- * assignee who has since left the Server reads the same here as anywhere.
- */
 export function TranscriptClaimChip({ row }: { row: TranscriptMessageRow }) {
     const resolve = useTranscriptRenderContextOptional()?.resolveActorProfile;
     const claim = row.message.claim;

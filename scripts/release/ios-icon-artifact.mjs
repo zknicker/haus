@@ -6,15 +6,11 @@ import { repoRoot } from './release-utils.mjs';
 
 export const iosIconArtifactDirectory = path.join(repoRoot, 'assets', 'ios-icon');
 export const iosPrimaryIconName = 'mac-icon';
-// Alternate icons the user picks in Settings > App icon. actool emits no loose PNGs for
-// them; they ship only inside Assets.car plus the CFBundleAlternateIcons entry.
 export const iosAlternateIconNames = ['halloween-icon', 'christmas-icon'];
 export const iosIconNames = [iosPrimaryIconName, ...iosAlternateIconNames];
 export const iosIconSourceDirectories = Object.fromEntries(
     iosIconNames.map((name) => [name, path.join(repoRoot, 'assets', `${name}.icon`)])
 );
-// The launch screen image ships in the same compiled catalog: the release archive excludes
-// every catalog source and installs this one Assets.car, so anything left out never ships.
 export const iosLaunchCatalogSourceDirectory = path.join(
     repoRoot,
     'apps',
@@ -24,7 +20,6 @@ export const iosLaunchCatalogSourceDirectory = path.join(
     'Launch.xcassets'
 );
 export const iosLaunchImageName = 'LaunchGhost';
-// The release archive excludes every catalog source and installs the precompiled catalog instead.
 export const iosCatalogSourceFileNames = [
     ...iosIconNames.map((name) => `${name}.icon`),
     'Launch.xcassets',

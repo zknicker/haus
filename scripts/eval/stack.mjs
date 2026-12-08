@@ -1,7 +1,3 @@
-// One isolated dev stack per eval build. `HAUS_DEV_STACK_ID` gives the stack
-// its own ports, Postgres, and Computer state under ~/.haus/dev/<id>; the
-// agent-test runner resolves the same ports from the same id.
-
 import { execFileSync, spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
 import os from 'node:os';
@@ -11,9 +7,6 @@ import { resolveDevPorts } from '../dev-ports.mjs';
 const bootTimeoutMs = 6 * 60_000;
 const stopTimeoutMs = 90_000;
 
-/**
- * The environment every eval child runs with: this stack's id and no inherited port overrides.
- */
 export function stackEnvironment(stackId, extra = {}) {
     const env = {
         ...process.env,
@@ -31,10 +24,6 @@ export function stackPorts(root, stackId) {
     return resolveDevPorts({ baseEnvironment: stackEnvironment(stackId), repositoryRoot: root });
 }
 
-/**
- * Boots `scripts/run-dev-stack.mjs web` in `root` and resolves once it prints
- * "Ready to go". Output goes to `logFile`, never the terminal.
- */
 export async function bootStack({ logFile, root, stackId }) {
     const ports = stackPorts(root, stackId);
     const busy = listeningPids(ports);
@@ -44,7 +33,6 @@ export async function bootStack({ logFile, root, stackId }) {
         );
     }
     const log = createWriteStream(logFile, { flags: 'a' });
-    // `./scripts`, not `scripts`: peer sessions' cleanup kills `node scripts/run-dev-stack.mjs web`.
     const child = spawn('node', ['./scripts/run-dev-stack.mjs', 'web'], {
         cwd: root,
         env: stackEnvironment(stackId),
@@ -79,7 +67,6 @@ export async function bootStack({ logFile, root, stackId }) {
     return stack;
 }
 
-/** SIGTERM, wait for "haus stack stopped", then report anything left behind. */
 export async function stopStack(stack) {
     if (stack.child.exitCode === null && stack.child.signalCode === null) {
         stack.child.kill('SIGTERM');
@@ -88,7 +75,6 @@ export async function stopStack(stack) {
             delay(stopTimeoutMs).then(() => 'timeout'),
         ]);
         if (outcome === 'timeout') {
-            // A second SIGTERM takes the controller's forced path.
             stack.child.kill('SIGTERM');
             await Promise.race([stack.exited, delay(30_000)]);
         }
@@ -97,7 +83,6 @@ export async function stopStack(stack) {
     return { cleanStop: stack.output.stopped, leftovers: findLeftovers(stack) };
 }
 
-/** Mounted workspace images and listening processes still tied to this stack id. */
 export function findLeftovers({ ports, stackId }) {
     const leftovers = [];
     const stateRoot = path.join(os.homedir(), '.haus', 'dev', stackId);
@@ -123,7 +108,6 @@ function listeningPids(ports) {
     );
 }
 
-/** stdout of a read-only probe; a non-zero exit (lsof with no match) is an empty answer. */
 function run(command, args) {
     try {
         return execFileSync(command, args, {
@@ -135,7 +119,6 @@ function run(command, args) {
     }
 }
 
-/** An unref'd timer: a pending race never keeps the process alive on its own. */
 function delay(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms).unref?.());
 }

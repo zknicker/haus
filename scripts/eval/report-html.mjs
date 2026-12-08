@@ -1,7 +1,3 @@
-// Renders an eval's report.json as one self-contained HTML page: headline
-// tiles, pass-rate bars, the grader table, representative transcripts, the
-// optional "what was changed" notes, and caveats. No scripts.
-
 import { escapeHtml, renderMarkdown } from './markdown.mjs';
 import { reportCss, reportFonts } from './report-style.mjs';
 import { renderTranscripts } from './report-transcripts.mjs';

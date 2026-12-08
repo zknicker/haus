@@ -27,15 +27,9 @@ import { type AgentModelCatalog, assertModelAvailable } from './agent-model-cata
 import { toAgent } from './agent-shape.ts';
 import { resolveCaptainOwner } from './captain-owner.ts';
 
-/**
- * Who is creating an Agent. The App path carries a signed-in human and is
- * authorized by their Server role; the Agent path's authority is the runner
- * credential itself, which already proves an active managed Agent of the Server.
- */
 export type AgentCreator = { agentId: string; kind: 'agent' } | { kind: 'human'; user: HausUser };
 
 export interface CreatedAgentFromApp extends AgentCreated {
-    /** The home Project's change, for the App's Project and channel reads. */
     events: PreparedRealtimeEvent[];
 }
 
@@ -78,7 +72,6 @@ export async function createAgent(
     });
 }
 
-/** Shared write seam for the App's creation flow and one Agent creating another. */
 export async function createAgentInTransaction(
     db: HausDatabase,
     creator: AgentCreator,
@@ -159,8 +152,6 @@ export async function createAgentInTransaction(
         ownerUserId,
         serverId: input.serverId,
     });
-    // The new Agent introduces itself once in `#all`, as soon as it can run,
-    // rather than waiting for its first delivery. The caller dispatches after commit.
     await enqueueAgentGreeting(db, {
         agentId,
         allChannelId: await requireAllChannelId(db, input.serverId),
@@ -217,12 +208,10 @@ export async function createAgentInTransaction(
     };
 }
 
-/** The new Captain chat, announced so every member's chat list gains it. */
 export function captainChatCreatedEvents(serverId: string, chatId: string | null) {
     return chatId ? [prepareLifecycleEvent({ chatId, serverId }, 'created')] : [];
 }
 
-/** Authorizes the App's Agent-creation boundary and names the human creator. */
 async function requireAgentCreationAuthority(
     db: Pick<HausDatabase, 'select'>,
     member: HausUser | null,

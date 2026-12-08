@@ -130,7 +130,6 @@ function printGroupHelp(group: string, subcommands: SubCommand[]) {
     );
 }
 
-/** A group's bare action is listed by its flags, since it has no verb. */
 function subcommandLabel(subcommand: SubCommand): string {
     return subcommand.bare ? '[flags]' : subcommand.name;
 }
@@ -140,11 +139,6 @@ function bareUsage(subcommands: SubCommand[]): string[] {
     return bare ? [`Usage: ${bare.usage}`, ''] : [];
 }
 
-/**
- * Every family has a Manual topic named after its noun (the Manual resolves
- * `claim` to its plural id); the Manual itself starts at
- * its index.
- */
 function manualDetails(group: string): string {
     return `Details: haus manual get ${group === 'manual' ? 'index' : group} --intent <what you are doing> --reason <why you need it>`;
 }

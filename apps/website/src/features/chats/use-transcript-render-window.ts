@@ -7,17 +7,10 @@ import {
     type TranscriptWindowAnchor,
 } from './transcript-render-window.ts';
 
-/** What a caller outside the transcript (message reveal) can ask of its window. */
 export interface TranscriptRenderWindowHandle {
-    /** Renders the rows around a loaded message; true when the caller must wait a frame to find it. */
     renderMessage(messageId: string): boolean;
 }
 
-/**
- * The transcript's render window, opened where the transcript will first show:
- * the row the scroll memory restores, or the end. Heights come from
- * `window.innerHeight`, which reads no layout on the switch path.
- */
 export function useTranscriptRenderWindow(
     rows: readonly TranscriptRenderRow[],
     chatId: string | undefined,
@@ -52,7 +45,6 @@ export function useTranscriptRenderWindow(
     return renderWindow;
 }
 
-/** Server rendering has no window; without IntersectionObserver every row renders anyway. */
 function getViewportHeight() {
     return typeof window === 'undefined' ? 0 : window.innerHeight;
 }

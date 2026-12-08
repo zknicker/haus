@@ -1,18 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { fetchAttachmentBlob, isRetryableAttachmentError } from './attachment-bytes.ts';
 
-/**
- * A decoded attachment image: an object URL the browser has already decoded,
- * plus its natural size, so a tile can lay out at its final aspect ratio on
- * the first frame instead of growing when the bytes arrive.
- */
 export interface AttachmentImage {
     height: number;
     url: string;
     width: number;
 }
 
-/** The bytes are not an image this browser can draw (HEIC in Chrome, a corrupt file). */
 export class AttachmentImageDecodeError extends Error {
     constructor() {
         super('This image cannot be displayed.');
@@ -25,16 +19,9 @@ const gcTime = 10 * 60_000;
 export const attachmentImageKeys = {
     hosted: (serverId: string, attachmentId: string) =>
         ['attachment-image', 'hosted', serverId, attachmentId] as const,
-    /** Keyed by the composer attachment nonce, which is also the upload nonce. */
     local: (nonce: string) => ['attachment-image', 'local', nonce] as const,
 };
 
-/**
- * Attachment bytes never change under an id, so a decoded image is fresh
- * forever and survives virtualized remounts. Transient failures (no session
- * yet, a dropped connection, a 403 while the publishing message lands) retry
- * with backoff; an error state refetches on the next mount, so it never sticks.
- */
 export function hostedAttachmentImageQuery(input: { attachmentId: string; serverId: string }) {
     return {
         gcTime,
@@ -58,11 +45,6 @@ export function localAttachmentImageQuery(input: { file: Blob; nonce: string }) 
     };
 }
 
-/**
- * Hands an uploaded image to its durable id: the confirmed row then paints the
- * very URL the composer and pending row already decoded, so a send never
- * flashes or re-downloads. Without a local entry, the File is decoded instead.
- */
 export async function seedHostedAttachmentImage(
     queryClient: QueryClient,
     input: { attachmentId: string; file: Blob; nonce: string; serverId: string }
@@ -80,10 +62,6 @@ export async function seedHostedAttachmentImage(
     });
 }
 
-/**
- * A cancelled query discards its result, so no cache entry would ever own the
- * URL: once `signal` aborts, the URL is released here instead of leaking.
- */
 export async function decodeAttachmentImage(
     blob: Blob,
     signal?: AbortSignal
@@ -108,10 +86,6 @@ export async function decodeAttachmentImage(
     return { height: image.naturalHeight, url, width: image.naturalWidth };
 }
 
-/**
- * Each cache entry owns one reference to its object URL; the URL is revoked
- * when the last entry holding it is garbage-collected or replaced.
- */
 export function watchAttachmentImageRevocation(queryClient: QueryClient) {
     if (watchedClients.has(queryClient)) {
         return;

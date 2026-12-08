@@ -9,17 +9,6 @@ import {
     useArtifactLibrarySort,
 } from './library-sort.ts';
 
-/**
- * The list's column headers over the rows' column boxes: Name, then the
- * detail column, Modified, and Size (each shown once the library is wide
- * enough for it), and room for the ⋮ menu. The detail column reads Files
- * while the list holds only folders and Updated by once it holds files; the
- * theme picks the label from the rows below, so the header must stay the
- * list's sibling. Pressing a header sorts by it; pressing the sorted one
- * flips its direction, Finder's way. A plain group, not a fieldset: a
- * fieldset lays its flex items out in an anonymous content box of its own
- * height, so they sat at the top of the 32px row instead of on its midline.
- */
 export function ArtifactListHeader() {
     const sort = useArtifactLibrarySort();
     const header = (by: LibrarySortKey) => {

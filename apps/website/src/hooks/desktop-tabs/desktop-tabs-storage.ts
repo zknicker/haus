@@ -12,17 +12,6 @@ import type {
 import { syncMru } from './desktop-tabs-panes.ts';
 import { initialDesktopTabs } from './desktop-tabs-reducer.ts';
 
-/**
- * Per-window, per-Server persistence (ADR 0039): the window's sessionStorage
- * holds its own tabs; windows share nothing (`desktop-tabs-window-store.ts`). Stored:
- * panes, tab order and each pane's shown tab (not a multi-selection), focused pane, and each tab's
- * bounded history with page state. Not stored: `closed`, `mru`.
- *
- * Old shapes (`haus.workspaceTabs.<serverId>` from the primary-tab model) are
- * not migrated: anything that does not parse as the current shape starts one
- * pane with one tab at `fallback` (Inbox). Unknown fields, such as an
- * older window's `layout`, are ignored.
- */
 export const desktopTabsStorageVersion = 1;
 
 export function desktopTabsStorageKey(serverId: string) {
@@ -45,12 +34,10 @@ export function serializeDesktopTabs(state: DesktopTabsState): string {
     });
 }
 
-/** A multi-selection resets on reload, as in Chrome: only the shown tab is stored. */
 function storedPane(row: PaneState | null) {
     return row ? { selectedTabId: row.selectedTabId, tabIds: row.tabIds } : null;
 }
 
-/** Validates every field; malformed tabs drop out, and nothing usable left means one tab at `fallback`. */
 export function parseDesktopTabs(
     raw: string | null,
     fallback: TabLocation,
@@ -64,7 +51,6 @@ function parseStored(raw: string | null): DesktopTabsState | null {
     if (!isRecord(value) || value.version !== desktopTabsStorageVersion || !isRecord(value.tabs)) {
         return null;
     }
-    // fromEntries defines own keys, so a stored `__proto__` id cannot reach the prototype.
     const tabs: Record<string, DesktopTab> = Object.fromEntries(
         Object.entries(value.tabs).flatMap(([id, item]) => {
             const tab = parseTab(id, item);
@@ -89,11 +75,6 @@ function parseStored(raw: string | null): DesktopTabsState | null {
     });
 }
 
-/**
- * Tabs from outside this window (a cross-window drag), each validated like a
- * stored one. Every tab must parse, ids must be unique, and the active tab
- * must be among them; anything else is null.
- */
 export function parseTabBundle(value: unknown): TabBundle | null {
     if (!(isRecord(value) && Array.isArray(value.tabs) && typeof value.activeTabId === 'string')) {
         return null;
@@ -169,7 +150,6 @@ function parsePageState(value: unknown): TabPageState {
         : {};
 }
 
-/** Known, unique tab ids only; a selection outside the row falls to its first tab. */
 function parsePane(
     value: unknown,
     tabs: Record<string, DesktopTab>,

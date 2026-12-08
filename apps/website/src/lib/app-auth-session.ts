@@ -43,7 +43,6 @@ export function createDevSignOutPreference(getStorage: () => DevSignOutStorage) 
                 memoryOnly = false;
             } catch {
                 memoryOnly = true;
-                // The in-memory state still protects this page when storage is unavailable.
             }
         },
     };

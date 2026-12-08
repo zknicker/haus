@@ -22,7 +22,6 @@ export function registerMcpCancellation(app: FastifyInstance, db: HausDatabase) 
                 'The MCP cancellation was invalid.'
             );
         }
-        // A revoked runner may still cancel work it already started, never another runner's work.
         if (!requests.cancelExisting(token, parsed.data.requestId)) {
             if (!(await authorizeAgentRunner(db, request))) {
                 return sendAgentApiError(

@@ -54,12 +54,6 @@ export interface ConfiguredAgentRow extends Pick<
     stopped: boolean;
 }
 
-/**
- * Desired state is pending until a run dispatches on it, which records the
- * run's configuration as effective. A snapshot with missing resources is
- * degraded, and Haus never substitutes a different execution configuration to
- * hide the gap.
- */
 export function deriveAgentStatus(row: ConfiguredAgentRow): AgentStatus {
     if (!row.effectiveReportedAt) {
         return 'pending';
@@ -90,7 +84,6 @@ export function deriveAgentAvailability(row: ConfiguredAgentRow): AgentAvailabil
     return 'idle';
 }
 
-/** Projects a configured Agent row into its public contract for one viewer. */
 export function toAgent(row: ConfiguredAgentRow): Agent {
     if (!(row.computerId && row.desiredRuntimeId && row.desiredModelId)) {
         throw new Error('Only a fully configured Agent can be projected to the contract.');
@@ -100,7 +93,6 @@ export function toAgent(row: ConfiguredAgentRow): Agent {
         availability: deriveAgentAvailability(row),
         avatarColor: row.avatarColor,
         avatarUrl: avatarUrlFor(row.avatarId),
-        // An offline Computer's last count is stale: its sub-agents may already be gone.
         backgroundSubagents:
             row.computerHealth === 'healthy' ? row.effectiveBackgroundSubagents : 0,
         color: row.color,

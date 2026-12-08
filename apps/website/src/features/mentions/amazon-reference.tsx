@@ -15,10 +15,6 @@ import { AmazonProductPreview, lookupInProgress, productImage } from './amazon-p
 import { ReferenceChip } from './reference-chip.tsx';
 import { useAmazonProduct } from './use-amazon-product.ts';
 
-/**
- * An ASIN or Amazon link as a product chip while the Server has RankWrangler
- * connected; without it, the text or link it came from (`fallback`).
- */
 export function AmazonReference({
     fallback,
     href,
@@ -104,7 +100,6 @@ export function AmazonReferenceChip({
     );
 }
 
-/** A pointer-following preview cannot host controls, so copying the ASIN lives on right-click. */
 function AmazonProductContextMenu({ asin, children }: { asin: string; children: React.ReactNode }) {
     return (
         <ContextMenu>

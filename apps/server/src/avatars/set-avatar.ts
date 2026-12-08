@@ -12,11 +12,6 @@ import { avatarUrlFor } from './avatar-url.ts';
 
 export type AvatarWriter = Pick<HausDatabase, 'delete' | 'select' | 'update'>;
 
-/**
- * Replaces the avatar an Agent or the signed-in human wears. The previous row
- * is dropped in the same transaction, so an avatar only ever exists while
- * something points at it.
- */
 export async function setAvatar(
     db: HausDatabase,
     member: HausUser | null,
@@ -42,7 +37,6 @@ export async function setAvatar(
     });
 }
 
-/** Drops the avatar entirely; surfaces fall back to initials. */
 export async function clearAvatar(
     db: HausDatabase,
     member: HausUser | null,
@@ -86,10 +80,6 @@ async function authorizeAvatarWrite(
     return { id: target.agentId, kind: 'agent', serverId };
 }
 
-/**
- * Points one identity at an avatar row and drops whatever it wore before. An Agent also keeps the
- * preset nearest its avatar's colour (`avatarColorFor`), the App's default colour for it.
- */
 export async function assignAvatar(
     tx: AvatarWriter,
     owner: AvatarOwner,

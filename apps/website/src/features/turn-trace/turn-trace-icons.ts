@@ -21,10 +21,8 @@ import type { IconSvgElement } from '@hugeicons/react';
 import { type TraceKind, traceToolKind } from './turn-trace-kind.ts';
 import type { TurnTraceStatus, TurnTraceToolKind } from './turn-trace-tool-model.ts';
 
-/** An icon's ink: its kind's hue, unless its outcome says more. */
 export type TraceIconTone = 'danger' | 'muted' | 'warning' | TraceKind;
 
-/** A row's leading mark: what kind of work it was, unless its outcome says more. */
 export interface TraceMark {
     readonly icon: IconSvgElement;
     readonly tone: TraceIconTone;

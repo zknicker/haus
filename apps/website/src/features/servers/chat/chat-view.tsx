@@ -48,12 +48,9 @@ export function ChatView({
     onOpenChat: (chatId: string) => void;
     server: ServerDetail;
 }) {
-    // chat renders no side panel there.
     const desktopTabs = useOptionalDesktopTabs() !== null;
     const filesPane = useChatFilesPane(chat.id);
     const artifactState = useChatArtifactPanel(chat.id);
-    // Keep chat beside an open pane until the window is narrow enough
-    // that the pane needs to take over the content area.
     const paneTakeover = useViewportBelow(1024);
     const messages = useChatMessages(chat.serverId, chat.id);
     const { clearInlineReply, clearSentInlineReply, inlineReply, selectInlineReply } =
@@ -105,9 +102,6 @@ export function ChatView({
         >
             <WindowTitle title={chat.kind === 'channel' ? `#${chatName}` : chatName} />
             {desktopTabs ? (
-                // Desktop: the tab names the chat and its context menu (and the
-                // sidebar row's) carries the chat's actions, so the page leaves
-                // its band empty and the band collapses.
                 <h1 className="sr-only">{chatName}</h1>
             ) : (
                 <PageTopbar>

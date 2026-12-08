@@ -1,9 +1,3 @@
-/**
- * A Reminder's `repeat` grammar, parsed once and phrased for a person. Calendar
- * cadences (`daily@HH:MM`, `weekly:mon,wed@HH:MM`) are wall-clock promises in
- * the Reminder's own timezone; fixed intervals (`every:N[mhd]`) are durations
- * and never gain a clock time.
- */
 export type ReminderCadence =
     | { kind: 'calendar'; hour: number; minute: number; weekdays: readonly number[] | null }
     | { kind: 'interval'; label: string }
@@ -32,13 +26,6 @@ export function parseReminderCadence(repeat: string): ReminderCadence {
     return { hour, kind: 'calendar', minute, weekdays: weekdays.sort() };
 }
 
-/**
- * "Every Monday at 3:57 PM", with the slot moved into the viewer's zone. The
- * slot is converted on the date of the next fire, so DST and a slot that lands
- * on another calendar day for the viewer (Monday 9 AM New York is Monday 10 PM
- * Tokyo; Monday 9 PM New York is Tuesday morning there) both come out right.
- * An unknown schedule zone leaves the slot exactly as written.
- */
 export function formatViewerCadence(
     repeat: string,
     reference: { fireAt: string; timezone: string },
@@ -57,7 +44,6 @@ export function formatViewerCadence(
     return `${frequency(days ?? null, locale)} at ${slot.time}`;
 }
 
-/** History has no schedule timezone: frequency only, without an ambiguous clock time. */
 export function formatReminderCadence(repeat: string | null, locale?: string): string {
     if (!repeat) {
         return 'Once';
@@ -78,7 +64,6 @@ export function isKnownTimeZone(zone: string): boolean {
     }
 }
 
-/** A calendar day as a sortable `YYYY-MM-DD` key in one zone. */
 export function dayKey(date: Date, timeZone: string): string {
     const parts = new Intl.DateTimeFormat('en-US', {
         day: '2-digit',
@@ -90,7 +75,6 @@ export function dayKey(date: Date, timeZone: string): string {
     return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-/** Whole calendar days from one `dayKey` to another. */
 export function daysBetween(from: string, to: string): number {
     return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
@@ -118,10 +102,8 @@ function viewerSlot(
     };
 }
 
-/** The instant a zone's wall clock reads `wall` (a UTC-encoded wall time). */
 function zonedInstant(wall: number, timeZone: string): Date {
     const first = wall - offsetMinutes(new Date(wall), timeZone) * 60_000;
-    // A second pass settles the offset when the first guess crossed a DST edge.
     return new Date(wall - offsetMinutes(new Date(first), timeZone) * 60_000);
 }
 

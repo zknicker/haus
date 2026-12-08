@@ -32,7 +32,6 @@ const appContractRules = {
     'workspace-boundary': workspaceBoundary,
 };
 
-/** The repo's own Oxlint rules, registered as `haus/<rule>` in oxlint.config.mts. */
 export default {
     meta: { name: 'haus' },
     rules: {

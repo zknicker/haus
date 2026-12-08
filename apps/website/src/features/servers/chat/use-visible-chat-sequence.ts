@@ -1,10 +1,5 @@
 import * as React from 'react';
 
-/**
- * The chat's highest visible sequence, held outside React state: the
- * transcript reports it as rows scroll in and out, and only its reader
- * (`ChatReadState`) re-renders, never the whole chat view.
- */
 export interface VisibleChatSequence {
     get: () => number | undefined;
     set: (sequence: number | undefined) => void;

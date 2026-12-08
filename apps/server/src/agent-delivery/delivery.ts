@@ -93,7 +93,6 @@ import { recoverSessionResume, settleRun } from './turn-settlement.ts';
 import { isolateUnrenderableItems } from './undeliverable-items.ts';
 import { readUnreadElsewhere } from './unread-elsewhere.ts';
 
-/** The Server→Computer wire, narrowed to what durable delivery needs. */
 export interface DeliveryTransport {
     isOnline(computerId: string): boolean;
     send(computerId: string, frame: AgentCommand): boolean;
@@ -101,7 +100,6 @@ export interface DeliveryTransport {
 
 export interface DispatchPlan {
     activities?: AgentActivityEvent[];
-    /** What a run's start publishes after commit (see `startRun`). */
     startEvents?: PreparedRealtimeEvent[];
     computerId: string;
     configuration?: DeferredConfiguration;
@@ -109,24 +107,14 @@ export interface DispatchPlan {
     /** A Captain's placement generation, set when its run's start is bound for the runner so its Machine pulls its `drive/` folder. A Task agent has no folder (ADR 0062). */
     placementGeneration?: number;
     serverId: string;
-    /** A memory tidy run that yielded to real work; its runner turn is stopped before `frame` is sent. */
     stoppedRun?: { agentId: string; runId: string };
     suppressSend?: boolean;
 }
 
 interface DispatchOptions {
-    /** Resend even an acknowledged run — a reconnecting Computer lost its process. */
     resendActive?: boolean;
 }
 
-/**
- * Server-owned durable Agent delivery. PostgreSQL owns all run, stop, and pending-inbox state, so a restarted Server or reconnecting Computer resumes
- * without losing accepted work. Crash recovery is at least once, so lost
- * settlement evidence may repeat model-visible work. Agents serialize independently, and the
- * retry sweep resends unacknowledged
- * deliveries, reconnect reconciliation is idempotent, and a floating-session
- * run drains a bounded slice across all pending targets.
- */
 export class AgentDelivery {
     private readonly wakePauseLifts = new failureHold.WakePauseLifts();
     readonly route: AgentLoopRoute;
@@ -146,29 +134,18 @@ export class AgentDelivery {
         await advanceAgentMachine(this.machineDeps(), { agentId });
     }
 
-    /** Commits Machine switches made inside another transaction, such as a Device removal. */
     async commitMachineSteps(steps: readonly MachineChangeStep[]) {
         await commitMachineSteps(this.machineDeps(), steps);
     }
 
-    /**
-     * Records inbound work durably, inside the caller's transaction so the
-     * enqueue commits atomically with the message that produced it — a committed
-     * message can never leave its wake unqueued. Dispatch to the wire is the
-     * separate, recoverable step {@link dispatchAgent}.
-     */
     async enqueue(tx: HausDatabase, input: EnqueueInput): Promise<void> {
         const source = input.source ?? 'human';
         await inboxWork.enqueue(tx, { ...input, source });
-        // Only human intent lifts a wake pause, releases a failure hold, or
-        // releases the automation chain ceiling, even when older Agent or
-        // Trigger rows precede it. Agent and automation work queues behind any hold.
         if (source === 'human') {
             await failureHold.releaseHoldsForHuman(tx, input, this.wakePauseLifts);
         }
     }
 
-    /** Enqueues work in its own transaction and dispatches — the direct-caller path. */
     async deliver(input: EnqueueInput): Promise<void> {
         const plan = await traceAgentDispatch(this.runtime, input, async () =>
             this.db.transaction(async (tx) => {
@@ -181,7 +158,6 @@ export class AgentDelivery {
         this.emit(plan);
     }
 
-    /** Best-effort wire dispatch for an Agent; durable state already committed. */
     async dispatchAgent(
         agentId: string,
         serverId: string,
@@ -209,12 +185,6 @@ export class AgentDelivery {
         this.emit(plan);
     }
 
-    /**
-     * Human Stop: persist the flag, revoke the live run's runner credential so the
-     * Stop holds even if the Computer is offline or restarts, requeue the run's
-     * work, and best-effort kill the live turn and any background sub-agents the
-     * Agent left running between turns (their queued wakes retire with them).
-     */
     async stop(input: { agentId: string; serverId: string }): Promise<void> {
         await this.killActiveRun(input, { stop: true });
         const config = await readAgentDispatchConfig(this.db, input.agentId);
@@ -233,7 +203,6 @@ export class AgentDelivery {
         await this.dispatchAgent(input.agentId, input.serverId);
     }
 
-    /** Human Start: clear the flag and any backoff, then drain the pending inbox. */
     async start(input: { agentId: string; serverId: string }): Promise<void> {
         const plan = await this.db.transaction(async (tx) => {
             await lockServerRow(tx, input.serverId);
@@ -245,7 +214,6 @@ export class AgentDelivery {
         this.emit(plan);
     }
 
-    /** Restarts the executor while preserving the Agent's current session. */
     async restart(input: { agentId: string; serverId: string }): Promise<void> {
         const config = await readAgentDispatchConfig(this.db, input.agentId);
         const host = config?.computerId ? this.route.hostOf(config.computerId) : null;
@@ -259,7 +227,6 @@ export class AgentDelivery {
         await this.start(input);
     }
 
-    /** Rotates session identity; full reset also recreates Computer-local Agent state. */
     async reset(input: AgentResetRequest) {
         await resetAgent({ db: this.db, route: this.route, transport: this.transport }, input);
     }
@@ -310,15 +277,10 @@ export class AgentDelivery {
         await consumeNoticeAck(this.db, this.runtime, input);
     }
 
-    /** A run settled on the runner, for the Agent's machine `computerId`. */
     async onTurnSettled(computerId: string, summary: AgentTurnSummary): Promise<void> {
         await this.onHostedTurnSettled({ kind: 'runner', machineId: computerId }, summary);
     }
 
-    /**
-     * A run settled on `host`: consume or requeue its work, then drain when
-     * eligible. Only the host of the Agent's active run can settle it.
-     */
     async onHostedTurnSettled(host: AgentLoopHost, summary: AgentTurnSummary): Promise<void> {
         const recordingComputerId =
             host.machineId ?? (await readAgentDispatchConfig(this.db, summary.agentId))?.computerId;
@@ -407,21 +369,11 @@ export class AgentDelivery {
         await this.advanceMachineChange(summary.agentId);
     }
 
-    /**
-     * A Computer (re)connected: resend every in-flight run — acknowledged or not —
-     * because the Computer may have lost its live turn, then drain queued work.
-     * A live daemon suppresses concurrent duplicates. After process loss, an
-     * accepted-but-unsettled run intentionally replays at least once.
-     */
     async onComputerReconnect(computerId: string): Promise<void> {
         await reconcileComputerAgents(this.machineDeps(), computerId);
         await advancePendingMachines(this.machineDeps(), { fromComputerId: computerId });
     }
 
-    /**
-     * The runner (re)attached: like a Computer reconnect, resend every in-flight
-     * run, because a restarted runner lost its live turns, then drain queued work.
-     */
     async onRunnerReconnect(): Promise<void> {
         await dispatchEach(
             {
@@ -433,16 +385,10 @@ export class AgentDelivery {
         await this.sweep();
     }
 
-    /** Best-effort cleanup on every online Computer; `agent-held` replays it on reconnect. */
     retireAgent(input: { agentId: string; serverId: string }) {
         return retireOnServerComputers(this.db, this.transport, input);
     }
 
-    /**
-     * Applies a validated desired runtime/model snapshot. A changed pair rotates
-     * the authoritative session before the Computer receives the new config;
-     * a no-op pair only resends configuration.
-     */
     async applyAgentConfiguration(input: {
         agent: Agent;
         rotation: AgentConfigurationRotation | null;
@@ -457,7 +403,6 @@ export class AgentDelivery {
         );
     }
 
-    /** Best-effort immediate apply; reconnect reconciliation resends the full snapshot. */
     async configureAgent(input: AgentConfigureRequest): Promise<void> {
         await sendAgentConfiguration(this.db, this.transport, input);
     }
@@ -480,18 +425,11 @@ export class AgentDelivery {
         }
     }
 
-    /** Periodic reconciliation: resend unacknowledged deliveries, drain stragglers. */
     async sweep(): Promise<void> {
         await advancePendingMachines(this.machineDeps());
         await dispatchEach(this, await store.listDispatchCandidates(this.db));
     }
 
-    /**
-     * The single serialization point, run under the Server row lock. It resends an
-     * in-flight run (always when reconnecting, otherwise only while
-     * unacknowledged), notices a busy Agent about queued work, or drains one
-     * pending inbox into a fresh run. Returns the frame to send.
-     */
     private async planDispatch(
         tx: HausDatabase,
         agentId: string,
@@ -511,7 +449,6 @@ export class AgentDelivery {
         if (!(state && isConfigured(config)) || state.stopped) {
             return null;
         }
-        // An Agent waits, inbox intact, until the runner is up and the Agent is cut over to it.
         if (!(await this.route.canStart(tx, agentId))) {
             return null;
         }
@@ -519,9 +456,6 @@ export class AgentDelivery {
         if (state.activeRunId && state.activeRunComputerId) {
             if (!state.acceptedAt || options?.resendActive) {
                 await store.markDispatched(tx, { agentId, runId: state.activeRunId });
-                // Resend the run exactly as first dispatched: the runtime and
-                // model were frozen onto the run, so a mid-flight reconfigure
-                // never changes what an in-flight run launches with.
                 const frame = await startFrame(tx, state, config);
                 if (await abandonsResentRun(tx, { agentId, frame, serverId: state.serverId })) {
                     const activity = await appendServerAgentActivity(tx, {
@@ -602,15 +536,12 @@ export class AgentDelivery {
         }
         await invalidateFlush(tx, { agentId, serverId: state.serverId });
         const first = admitted.lead;
-        // Chatless work runs alone, except Issue items of one kind, which coalesce into one run.
         if (isChatlessInboxSource(first.source)) {
             const rows = isBatchedChatlessInboxSource(first.source) ? admitted.selected : [first];
             return await planChatlessRun(tx, { agentId, config, rows, state });
         }
         const runId = createOpaqueId('run');
         const concrete = isConcreteSource(first.source);
-        // The Server decides what may be drained; the Computer decides the lane,
-        // because only it knows whether the harness session is still alive.
         const { drainRows, greets, noticeRows, selected, warmDrainRows } = await claimRunItems(tx, {
             agentId,
             concrete,
@@ -667,11 +598,6 @@ export class AgentDelivery {
         };
     }
 
-    /**
-     * Locks the Server and returns the Agent's delivery state only while `host`
-     * still hosts the summarized run. A stale or duplicate summary for an
-     * already-cleared run gets null: its durable record upsert is the only effect.
-     */
     private async lockSettlingRun(
         tx: HausDatabase,
         host: AgentLoopHost,

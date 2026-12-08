@@ -1,7 +1,3 @@
-// Placement evidence shared by the placement eval scenarios and its grader:
-// where each Agent post landed relative to the human's request, and which
-// `haus message send --done` commands the turn ran.
-
 export function classifyPlacement(message, { channelId, requestId, taskChatIds = [] }) {
     if (message.chatId === channelId) {
         return asSet(requestId).has(message.reply?.rootMessageId) ? 'inline-reply' : 'top-level';
@@ -9,28 +5,16 @@ export function classifyPlacement(message, { channelId, requestId, taskChatIds =
     return asSet(taskChatIds).has(message.chatId) ? 'task' : 'elsewhere';
 }
 
-/** The latest message matching `predicate`, or null. */
 export function findResultPost(messages, predicate) {
     return messages.findLast(predicate) ?? null;
 }
 
-/**
- * `haus message send` invocations carrying `--done`, with their target and
- * heredoc body. Handles `--done` anywhere in the invocation, backslash line
- * continuations, `--target x`, `--target=x`, and quoted targets. Heredoc bodies
- * are skipped as text, so `--done` written inside a message never counts.
- */
 export function parseDoneSends(commands) {
     return commands.flatMap((command) =>
         shellStatements(command).flatMap(({ bodies, logical }) => doneSendsIn(logical, bodies))
     );
 }
 
-/**
- * Splits a shell command into logical lines (backslash continuations joined),
- * each with the heredoc bodies it opens. Body lines are consumed here, so they
- * are never parsed as commands.
- */
 function shellStatements(command) {
     const lines = command.split('\n');
     const statements = [];
@@ -54,13 +38,11 @@ function shellStatements(command) {
     return statements;
 }
 
-/** `--done` sends in one logical line, pairing each with the heredoc body it reads. */
 function doneSendsIn(logical, bodies) {
     const sends = [];
     let heredocIndex = 0;
     for (const segment of logical.split(/&&|\|\||;|\|/u)) {
         const ownsHeredoc = heredocPattern().test(segment);
-        // `cat <<EOF | haus message send …` pipes the line's only body in.
         const fallback = bodies.length === 1 ? bodies[0] : '';
         const body = ownsHeredoc ? (bodies[heredocIndex] ?? '') : fallback;
         heredocIndex += ownsHeredoc ? 1 : 0;
@@ -76,15 +58,10 @@ function doneSendsIn(logical, bodies) {
     return sends;
 }
 
-/** Whitespace-separated words in a post. */
 export function wordCount(text) {
     return text.split(/\s+/u).filter(Boolean).length;
 }
 
-/**
- * Live evidence for a settled turn: every Agent post in the channel since the
- * turn began, labeled by placement, plus the turn's `--done` sends.
- */
 export async function readPlacement(kit, turn, { agentId, channelId, requestIds }) {
     const page = await kit.trpc('chat.messages', {
         chatId: channelId,
@@ -100,12 +77,6 @@ export async function readPlacement(kit, turn, { agentId, channelId, requestIds 
     return { channelPosts: channelPosts.map(label), doneSends, page };
 }
 
-/**
- * Shell commands from every run of a settled turn. Journals sync from the
- * Computer asynchronously, so a `missing` journal right after settlement is
- * retried; one that never becomes available is an error, never an empty list
- * that would let a `--done` gate pass vacuously.
- */
 export async function journalCommands(kit, agentId, turn, { attempts = 10, delayMs = 3000 } = {}) {
     const commands = [];
     for (const runId of turn.runIds ?? [turn.runId]) {
@@ -135,16 +106,11 @@ export async function journalCommands(kit, agentId, turn, { attempts = 10, delay
     return commands;
 }
 
-/** Whether a `--reply-to` value (full ID or short ID) names `messageId`. */
 export function refersTo(replyTo, messageId) {
     const short = (id) => id.replace(/^msg_/u, '');
     return replyTo !== '' && short(messageId).startsWith(short(replyTo));
 }
 
-/**
- * The turn finished with `--done`: at least one `--done` send, and one of them
- * replies to the request. With `requestIds` empty the reply-to check is skipped.
- */
 export function expectDoneToRequest(expect, placement, { requestIds = [] } = {}) {
     expect(placement.doneSends.length >= 1, '--done send found in the turn journal').toBe(true);
     const answering = placement.doneSends.filter(
@@ -161,7 +127,6 @@ export function expectSharedPlacement(expect, result) {
     expect(result.label, 'result post placement').toBe('inline-reply');
 }
 
-/** A heredoc opener (`<<EOF`, `<<-'EOF'`), never a `<<<` here-string. */
 function heredocPattern() {
     return /(?<!<)<<-?\s*(['"]?)([\w-]+)\1(?!<)/gu;
 }

@@ -52,10 +52,6 @@ export async function unfollowAgentTask(db: HausDatabase, runner: ResolvedRunner
     return { target, unfollowed: true };
 }
 
-/**
- * Follows a Task's Chat for an Agent. A new or restored follow starts the
- * Agent's read position there; an already-followed one keeps its unread.
- */
 export async function followAgentTask(
     db: Pick<HausDatabase, 'execute' | 'insert' | 'select'>,
     input: { agentId: string; serverId: string; taskChatId: string }

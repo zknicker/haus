@@ -1,17 +1,3 @@
-// Grades memory-feedback evidence files written by the memory-feedback-*
-// scenarios. Deterministic and rerunnable over any saved evidence:
-//
-//   bun scripts/agent-tests/memory-feedback-grade.mjs [--since <stamp>] [--max-words <n>] [--json]
-//
-// captured: each feedback reached Standing Preferences or the Agent's own AGENTS.md
-//           (brevity rule rewritten or added; an autonomy rule present). Control
-//           expects no change.
-// grammar:  every new or changed line is one terse imperative rule: <= 20 words,
-//           not two rules joined, no delta words, no sources/dates/handles, no caveats.
-// merge:    exactly one brevity rule and at most one net new line.
-// applied:  the post-reset probe reply stays under --max-words and ends without
-//           an offer or permission question.
-
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { evidenceDirectory, seededRules } from './memory-feedback.mjs';
@@ -39,7 +25,6 @@ export function standingPreferences(memory) {
         .map((line) => line.replace(/^\s*[-*]\s+/, '').trim());
 }
 
-/** The Agent's rule lines from its own AGENTS.md, where a standing directive can land instead. */
 export function agentRuleLines(rules) {
     return (rules ?? '')
         .split('\n')

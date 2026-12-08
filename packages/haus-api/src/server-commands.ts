@@ -1,7 +1,5 @@
 import * as z from 'zod';
 
-/** Server-scoped Server→Computer commands: they name no Agent and apply to the whole attachment. */
-
 /** Best-effort instruction to erase this Server attachment's Computer-local state. */
 export const serverDeleteCommandSchema = z.object({ type: z.literal('server-delete') }).strict();
 

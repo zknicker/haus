@@ -6,10 +6,6 @@ import { fetchMcpIcon } from './icon-fetch.ts';
 
 export type McpIconFetch = (url: string, signal: AbortSignal) => Promise<Response>;
 
-/**
- * How much of a body to read. An icon past the cap is discarded whole; a page
- * keeps its leading bytes, because the `<head>` it is read for comes first.
- */
 export interface McpBodyLimit {
     maxBytes: number;
     overflow: 'discard' | 'truncate';
@@ -17,10 +13,6 @@ export interface McpBodyLimit {
 
 const iconBodyLimit: McpBodyLimit = { maxBytes: mcpIconMaxBytes, overflow: 'discard' };
 
-/**
- * Fetches one URL and hands its capped body to `encode`. Used for icon bytes
- * and, with a truncating limit, for the site page whose `<link>` tags name one.
- */
 export async function loadRemoteIcon<Result>(
     runtime: EffectRuntime<never>,
     input: {

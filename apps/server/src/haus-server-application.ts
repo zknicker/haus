@@ -55,7 +55,6 @@ export type { HausServerApplicationOptions } from './haus-server-options.ts';
 export interface HausServerApplication {
     app: FastifyInstance;
     close(): Promise<void>;
-    /** Binds the Server's port, closing the application if the bind fails. */
     listen(port: number): Promise<void>;
 }
 
@@ -120,8 +119,6 @@ export async function createHausServerApplication(
         const hostedMcps = options.hostedMcps
             ? await startHostedMcps({ ...options.hostedMcps, runtime, scope: hostedScope })
             : undefined;
-        // One inbound budget per trigger, shared by the public route, GitHub fires,
-        // and the operator's test fire: a test costs exactly what a real delivery does.
         const triggerRateLimiter = new TriggerRateLimiter();
         const startedMcpRuntime = new McpRuntime(connectedHaus.db, runtime, {
             githubBot: options.githubApp
@@ -132,7 +129,6 @@ export async function createHausServerApplication(
         handles.mcpRuntime = startedMcpRuntime;
         void startedMcpRuntime.start();
         const mcpIconResolver = makeMcpIconResolver(runtime);
-        // Background: reads never fetch icons, so stored rows missing branding recover here.
         startMcpConnectionIconRepair(connectedHaus.db, mcpIconResolver);
         const wakeAgents = (wakes: { agentId: string; serverId: string }[]) => {
             void startedPostCommitWork.wakeAgents(agentDelivery, wakes);
@@ -284,14 +280,12 @@ export async function createHausServerApplication(
                         async () => startedApp.listen({ host: '127.0.0.1', port })
                     );
                 } catch (cause) {
-                    // A failed bind must not leave the application and pool open.
                     await close().catch(() => undefined);
                     throw cause;
                 }
             },
         };
     } catch (cause) {
-        // The original failure is the useful one; teardown must not mask it.
         await settle(runtime, shutdown.close(scope, Exit.fail(cause))).catch(() => undefined);
         await runtime.dispose().catch(() => undefined);
         throw cause;

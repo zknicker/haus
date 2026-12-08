@@ -4,11 +4,6 @@ import { formatUtcTime } from '../agent-format.ts';
 import type { ParsedArgs } from '../parse.ts';
 import { clip, type ReminderDeps, reminderLogSchema } from './agent-reminder-view.ts';
 
-// Two opt-in wake rules cut noise from a script reminder's own ticks:
-// `--wake-on-change` skips a wake whose output repeats the last one that woke
-// you, and `--fail-after <n>` holds a failing script quiet until its Nth
-// consecutive failure, then wakes once more on recovery. Neither changes
-// behavior unless set (specs/reminders.md).
 export const wakeOnChangeFlag = {
     description: "Wake only when the script's output differs from the output that last woke you",
     name: '--wake-on-change',
@@ -112,11 +107,6 @@ export async function runReminderLog(args: ParsedArgs, deps: ReminderDeps): Prom
     return 0;
 }
 
-/**
- * A plain `woke` reads as a success; a failure that only woke because it hit
- * `--fail-after` says so, matching the website's `reminderOutcomeBadge`. A
- * never-settled fire prints its enum value with its underscore as a space.
- */
 function reminderRunOutcomeLabel(outcome: string, scriptExitCode: number | null): string {
     if (outcome === 'not_reported') {
         return 'not reported';
@@ -127,12 +117,10 @@ function reminderRunOutcomeLabel(outcome: string, scriptExitCode: number | null)
     return outcome;
 }
 
-/** A whole number of tokens, the way a person would say it: "65,697". */
 function formatReminderTokenCount(value: number): string {
     return new Intl.NumberFormat().format(value);
 }
 
-/** A run's duration in tenths of a second: "1.0s", "30.1s". */
 function formatReminderRunDuration(durationMs: number): string {
     return `${(durationMs / 1000).toFixed(1)}s`;
 }

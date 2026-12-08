@@ -4,11 +4,6 @@ import { isTabSelected } from '../../../hooks/desktop-tabs/desktop-tabs-selectio
 import type { Slot } from './tab-drag-geometry.ts';
 import { slotOfTab, slotTarget } from './tab-drag-projection.ts';
 
-/**
- * Keyboard reordering on a focused tab: Space picks it up, Left and Right
- * move it along its row (the row slides as it would for the pointer), Space
- * or Enter puts it down, Escape puts it back where it was.
- */
 export function createTabKeyboardMove(tabs: () => DesktopTabsApi) {
     let grabbed: { origin: Slot; tabId: string } | null = null;
     const moveTo = (tabId: string, slot: Slot) => {
@@ -61,11 +56,6 @@ type TabKey = Pick<
     'altKey' | 'ctrlKey' | 'key' | 'metaKey' | 'preventDefault' | 'shiftKey'
 >;
 
-/**
- * Chrome's `Tab::OnKeyPressed`: Shift-Left and Shift-Right on a focused tab
- * select it if it is not, extend the selection to its neighbor, and move
- * focus there.
- */
 function extendsSelection(api: DesktopTabsApi, tabId: string, event: TabKey): boolean {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (!(step && event.shiftKey) || event.altKey || event.ctrlKey || event.metaKey) {

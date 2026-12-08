@@ -6,12 +6,6 @@ import { resolveSlot, type Slot } from './tab-drag-geometry.ts';
 import type { TabDragState } from './tab-drag-machine.ts';
 import { slotTarget } from './tab-drag-projection.ts';
 
-/**
- * Electron's half of a cross-window drag, as this window sees it: dragged
- * tabs entering its band (adopted at the cursor, then riding it), the relayed
- * cursor, the drop, and Escape taking them back (`withdraw` here, `restore`
- * in the pressing window).
- */
 export function handleTabDragMessage(
     engine: TabDragEngine,
     deps: Pick<TabDragDeps, 'band' | 'tabs'>,
@@ -69,7 +63,6 @@ export function handleTabDragMessage(
             }
             return;
         case 'end':
-            // Relayed tabs stay where they rode; the pressing window just tears down.
             engine.dispatch(relayed ? { kind: 'release' } : { kind: 'withdrawn' });
             return;
         case 'measure':

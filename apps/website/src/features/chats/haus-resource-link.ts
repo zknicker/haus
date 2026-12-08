@@ -5,18 +5,10 @@ import {
     parseChatPaneTargetLink,
 } from '@haus/api/pane-links';
 
-// Pane targets and the haus:// link scheme are the Runtime contract's; the
-// app-local alias adds the authoring Agent for Server workspace targets. The
-// link itself remains portable; Server Chat derives ownership from the
-// durable message author rather than encoding identity in user-authored text.
 export type WorkspaceResourceTarget = Extract<ChatPaneTarget, { kind: `workspace${string}` }> & {
     agentId?: string;
 };
 
-/**
- * An Agent's `page` card: the fence's cwd-relative path, read from Drive
- * (`use-drive-page.ts`), at `revisionId` when the message pins one.
- */
 export interface DrivePageTarget {
     agentId?: string;
     kind: 'drivePage';
@@ -58,7 +50,6 @@ export function bindWorkspaceTargetToAgent(
 }
 
 export function getArtifactPanelTargetLabel(target: HausResourceTarget) {
-    // The workspace is one tab; it reads "Workspace" whenever no file is open.
     if (target.kind === 'workspaceDirectory' || target.kind === 'workspaceRoot') {
         return 'Workspace';
     }

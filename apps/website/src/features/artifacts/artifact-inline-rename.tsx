@@ -9,13 +9,6 @@ import {
     selectRenameStem,
 } from './artifact-rename.ts';
 
-/**
- * Finder's in-place rename: the row's or tile's name becomes a field with the
- * name selected up to its extension. Return or leaving the field commits,
- * Escape cancels. A refused name toasts its reason and, after Return, stays
- * in the field to fix. Every key and press stays inside the field, so the
- * collection around it (selection, typeahead, Return-to-open) never sees them.
- */
 export function ArtifactInlineRename({
     onDone,
     serverId,
@@ -27,11 +20,9 @@ export function ArtifactInlineRename({
 }) {
     const move = useArtifactMove(serverId);
     const [name, setName] = React.useState(artifactPathBasename(target.path));
-    // Refs, not state: a blur can land while a Return's move is still in flight.
     const settled = React.useRef(false);
     const pending = React.useRef(false);
 
-    /** Leaving the field gives up on a refused name; Return keeps it there to fix. */
     async function commit(leaving: boolean) {
         if (settled.current || pending.current) {
             return;

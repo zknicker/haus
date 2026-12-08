@@ -6,11 +6,6 @@ import { getTurnRowStatus, type TurnRowTitle } from './agent-profile/agent-turn-
 import { TurnDuration } from './agent-profile/agent-turn-row.tsx';
 import type { RecentActivityRow } from './agent-profile/recent-activity-rows.ts';
 
-/**
- * The hover card's rows. Every length and time sits in one right-aligned
- * numeric column, in the turn list's duration format, so the card reads like a
- * compact slice of Activity History.
- */
 export function AgentHoverTurn({ row, title }: { row: RecentActivityRow; title: TurnRowTitle }) {
     const now = useRelativeNow();
     const outcome = formatTurnOutcome(row.latest);
@@ -57,7 +52,6 @@ const statusDots = {
     working: 'bg-accent',
 } as const;
 
-/** Words on the left, their length in the numeric column. */
 export function HoverTimedRow({ className, line }: { className: string; line: HoverTimedLine }) {
     return (
         <p className="flex min-w-0 items-center gap-2">
@@ -67,7 +61,6 @@ export function HoverTimedRow({ className, line }: { className: string; line: Ho
     );
 }
 
-/** One step of the running turn's log, its time in the numeric column. */
 export function HoverLogRow({ line }: { line: HoverLogLine }) {
     return (
         <li className="flex min-w-0 items-center gap-2">
@@ -79,5 +72,4 @@ export function HoverLogRow({ line }: { line: HoverLogLine }) {
     );
 }
 
-/** The card's one right-aligned numeric column: every length and time shares its edge. */
 const numericColumn = 'w-14 shrink-0 whitespace-nowrap text-right text-muted tabular-nums';

@@ -7,7 +7,6 @@ import { loginDescription, loginTitle } from './computer-login-copy.tsx';
 
 const codeLength = 8;
 
-/** The URL and wire format is `ABCD-EFGH`; slots hold the eight characters. */
 function slotsFromCode(code: string): string {
     return code
         .replace(/[^a-zA-Z0-9]/gu, '')
@@ -48,8 +47,6 @@ export function ComputerLoginApproval({
         {
             enabled: userCode.length > 0,
             refetchInterval: (query) => (query.state.data?.status === 'approved' ? 1000 : false),
-            // A login code's standing is only ever true at the moment it is
-            // read, so this one opts below the app-wide staleness floor.
             staleTime: 0,
         }
     );
@@ -79,7 +76,6 @@ export function ComputerLoginApproval({
         deny.reset();
         setSlots(next.toUpperCase());
     };
-    // A complete code becomes the shareable canonical URL; checking is automatic.
     const completeCode = (complete: string) => {
         setSearchParams({ code: codeFromSlots(complete.toUpperCase()) });
     };
@@ -89,8 +85,6 @@ export function ComputerLoginApproval({
             description={loginDescription(status, signedIn)}
             footer={
                 status === undefined ? (
-                    // Checking is automatic on the eighth character; this anchor
-                    // keeps the screen actionable while the code is incomplete.
                     <Button
                         isDisabled={slots.length < codeLength}
                         isPending={userCode.length > 0 && statusQuery.isPending}

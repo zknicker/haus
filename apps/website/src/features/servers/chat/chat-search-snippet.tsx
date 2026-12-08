@@ -1,10 +1,6 @@
 import type * as React from 'react';
 import { messagePreviewLine } from '../../chats/message-preview-line.ts';
 
-// Snippets center on the first term hit so long messages still show why they
-// matched; every term occurrence inside the window is highlighted. The
-// message reads as its one plain line, so a link shows its label, not its
-// Markdown target.
 const snippetWindowChars = 220;
 const snippetLeadInChars = 40;
 
@@ -20,8 +16,6 @@ export function renderSnippet(content: string, query: string): React.ReactNode {
     const start = firstMatch <= snippetLeadInChars ? 0 : firstMatch - snippetLeadInChars;
     const window = text.slice(start, start + snippetWindowChars);
 
-    // Adjacent term hits separated only by whitespace merge into one run, so
-    // a phrase like "Send me" highlights as a single unbroken mark.
     const runs: { end: number; start: number }[] = [];
     for (const match of window.matchAll(pattern)) {
         const previous = runs.at(-1);

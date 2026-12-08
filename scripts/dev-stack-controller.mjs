@@ -388,7 +388,6 @@ export class DevStackController extends EventEmitter {
         this.maybeEnterSteadyState();
     }
 
-    /** Starts the worktree's Files gateway; returns its endpoint, or null when it is not needed. */
     async startObjectStorage(devStackEnvironment, startupUiEnv) {
         if (!shouldRunDevObjectStorage(devStackEnvironment)) {
             this.update((snapshot) => {

@@ -152,8 +152,6 @@ export async function deleteChannel(
         };
     });
 
-    // The committed tombstone is the deletion. A failed purge must not report
-    // failure for it; the boot sweep retries every tombstoned channel.
     try {
         await purgeDeletedChannel(db, attachmentRoot, input);
     } catch (error) {

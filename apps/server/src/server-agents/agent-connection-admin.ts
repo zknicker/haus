@@ -7,16 +7,11 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { AgentConfigDeniedError } from './agent-config-errors.ts';
 
-/**
- * Owner/Admin write of one Agent's connection admin flag. Only a human session reaches this; no
- * Agent API route sets it, so an Agent can never make itself or another Agent an admin.
- */
 export async function setAgentConnectionAdmin(
     db: HausDatabase,
     member: HausUser | null,
     input: SetAgentConnectionAdminInput
 ): Promise<AgentConnectionAdmin> {
-    // Behind the Server lock, like a grant write, so an in-flight Agent grant sees the change.
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const access = await requireServerMembership(tx, member, input.serverId);

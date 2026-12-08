@@ -1,41 +1,24 @@
 import { type ColorTheme, isCustomTheme, type PresetTheme } from './color-theme.ts';
 import type { BackgroundSource } from './home-background.ts';
 
-/**
- * Every color theme as one definition (.design/guidelines.md "Color themes"). Consumers
- * read the definition, never the id, so a new theme is a new entry here plus
- * its token CSS under `styles/themes/`.
- */
 export interface ColorThemeDefinition {
-    /** The app icon the web tab and the desktop Dock show while the theme is on. */
     readonly appIcon: AppIcon;
-    /** What Home draws behind its composer until this device picks another (`home-background.ts`). */
     readonly background: BackgroundSource;
-    /** A theme that only reads in one mode pins it; the stored Mode preference stays untouched. */
     readonly forcedMode: 'dark' | 'light' | null;
-    /** The Inbox greeting pools; `null` keeps the standard "Good morning, Name". */
     readonly greetings: GreetingSet | null;
-    /** `haus` layers over the default ladder; `palette` sets base colors and lets
-        `palette-ground.css` derive the rest of the ladder from them. */
     readonly ground: 'haus' | 'palette';
     readonly id: PresetTheme;
     readonly label: string;
-    /** The costume `HausMascot` wears. */
     readonly mascot: 'ghost' | 'pumpkin' | 'santa';
-    /** The ambient art in the shell's chrome: Halloween's moonlit sky behind the top-left
-        corner, or Christmas's snowy roofline of lights along the window's top edge. */
     readonly scene: 'none' | 'moonlit-sky' | 'snowy-roofline';
 }
 
-/** App icon artwork; `ghost` is the bundle's own icon, `santa` the ghost in its nightcap. */
 export type AppIcon = 'ghost' | 'pumpkin' | 'santa';
 
 export type DayPart = 'morning' | 'afternoon' | 'evening';
 
-/** Lines per part of the day. `{name}` stands for the reader's first name. */
 export type GreetingSet = Readonly<Record<DayPart, readonly [string, ...string[]]>>;
 
-/** An innkeeper by the fire: warm, unhurried, glad you came in out of the cold. */
 const innkeeperGreetings: GreetingSet = {
     afternoon: [
         'Pull up a chair, {name}',
@@ -72,7 +55,6 @@ const colorThemeDefinitions: Readonly<Record<PresetTheme, ColorThemeDefinition>>
         background: 'ghosts',
         forcedMode: 'dark',
         ground: 'haus',
-        // A haunted-house host: elegant, gently sinister, theatrical.
         greetings: {
             afternoon: [
                 "Ah, {name}. We've been expecting you",
@@ -122,10 +104,8 @@ const colorThemeDefinitions: Readonly<Record<PresetTheme, ColorThemeDefinition>>
     },
 };
 
-/** Picker order for Settings and Cmd+K. */
 export const colorThemes: readonly ColorThemeDefinition[] = Object.values(colorThemeDefinitions);
 
-/** A custom theme wears nothing but its colors, which are always a palette. */
 const customThemeDefinition: ColorThemeDefinition = {
     ...colorThemeDefinitions.default,
     background: 'none',

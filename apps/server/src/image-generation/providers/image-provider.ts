@@ -14,7 +14,6 @@ export type ImageProviderErrorKind =
     | 'provider-unavailable'
     | 'rate-limit';
 
-/** A provider call that did not produce an image. `cost` is set only when the provider billed it. */
 export class ImageProviderError extends Error {
     constructor(
         readonly kind: ImageProviderErrorKind,
@@ -36,11 +35,9 @@ export interface ImageProviderRequest {
     model: ImageGenerationModel;
     prompt: string;
     references: ImageProviderReference[];
-    /** The registry-validated, defaulted request the record stores. */
     request: ImageGenerationRequest;
 }
 
-/** Token usage a provider reported, split the way its price table prices it. */
 export interface ImageProviderUsage {
     imageInputTokens: number;
     outputTokens: number;
@@ -51,12 +48,10 @@ export interface ImageProviderResult {
     bytes: Uint8Array;
     height: number;
     mediaType: string;
-    /** Null when the provider reports no usage; the cost is then a registry estimate. */
     usage: ImageProviderUsage | null;
     width: number;
 }
 
-/** One provider behind one narrow interface; keys are passed per call and never stored here. */
 export interface ImageProviderAdapter {
     generate(request: ImageProviderRequest, apiKey: string): Promise<ImageProviderResult>;
 }
@@ -65,7 +60,6 @@ export type ImageProviderFetch = (input: string | URL, init?: RequestInit) => Pr
 
 export const imageProviderTimeoutMs = 5 * 60 * 1000;
 
-/** Runs a provider request, mapping a transport failure to a typed `network` error. */
 export async function fetchProvider(
     fetcher: ImageProviderFetch,
     url: string,
@@ -84,7 +78,6 @@ export async function fetchProvider(
     }
 }
 
-/** Maps a non-2xx provider response to the typed error the generation records. */
 export async function providerFailure(
     response: Response,
     provider: ImageGenerationProvider
@@ -92,8 +85,6 @@ export async function providerFailure(
     const { status } = response;
     const body = await readErrorBody(response);
     if (status === 401 || status === 403 || hasInvalidKeyReason(body)) {
-        // Fixed text only: a provider's auth error can echo a fragment of the key,
-        // and the reason is shown to everyone who reads the generation.
         const name = provider === 'openai' ? 'OpenAI' : 'Gemini';
         return new ImageProviderError(
             'auth',
@@ -134,7 +125,6 @@ async function readErrorBody(response: Response): Promise<string> {
     }
 }
 
-/** Gemini answers an invalid key with 400 INVALID_ARGUMENT and a typed API_KEY_INVALID detail. */
 function hasInvalidKeyReason(text: string): boolean {
     try {
         const parsed: unknown = JSON.parse(text);
@@ -155,13 +145,10 @@ function errorDetail(text: string): string {
             const message = typeof error.message === 'string' ? error.message : '';
             return `${code}${message}`.trim().slice(0, 500);
         }
-    } catch {
-        // Not JSON; fall through to the raw text.
-    }
+    } catch {}
     return text.trim().slice(0, 300);
 }
 
-/** Reads the rendered size and type from the bytes; an unreadable image is a provider failure. */
 export function toProviderResult(
     bytes: Uint8Array,
     usage: ImageProviderUsage | null

@@ -2,10 +2,6 @@ import { isKnownTimeZone } from '../../features/members/agent-profile/reminder-c
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 
-/**
- * The zone the viewer reads times in: their saved Profile timezone, else this
- * device's zone while it is blank, unrecognized, or still loading.
- */
 export function useViewerTimeZone(serverId: string): string {
     const saved = hausTrpc.member.list.useQuery(
         { serverId },

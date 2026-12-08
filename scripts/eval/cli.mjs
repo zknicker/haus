@@ -1,11 +1,3 @@
-// bun run eval <name> [--baseline <sha>] [--passes <n>] [--lanes <n>]
-//                     [--model <runtime/model>] [--notes <file>] [--list]
-//
-// Runs a named eval (live agent-test scenarios plus grader profiles) against
-// this checkout and, with --baseline, against that commit too; grades the runs
-// and writes report.json plus report.html under .context/evals/<eval>/<stamp>/.
-// Rates, not gates: exit 0 whenever the runs complete, 1 only on infra failure.
-
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +20,6 @@ const code = await main(process.argv.slice(2)).catch((error) => {
     terminal.error(error instanceof UsageError ? error.message : String(error.stack ?? error));
     return error instanceof UsageError ? 2 : 1;
 });
-// Eval children may retain connection timers; this process is done.
 setTimeout(() => process.exit(code), 0);
 
 async function main(argv) {

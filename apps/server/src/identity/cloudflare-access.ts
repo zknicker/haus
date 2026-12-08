@@ -81,9 +81,6 @@ export function createCloudflareAdmissions(
                 throw new Error('Cloudflare Access assertion is not a live human identity.');
             }
 
-            // Access's signed `email` claim is supplied by the identity provider
-            // as a verified address. `identity_nonce` is deliberately not used
-            // as a Haus session id or account key.
             return {
                 email: payload.email.trim().toLowerCase(),
                 expiresAt: payload.exp * 1000,

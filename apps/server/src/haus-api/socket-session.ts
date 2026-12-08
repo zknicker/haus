@@ -10,7 +10,6 @@ export interface SocketSessionTiming {
 
 export type SocketSessionRefreshResult = 'identity-mismatch' | 'refreshed' | 'unbound';
 
-/** One open App socket, bound to one canonical user and Haus session. */
 export class SocketSession {
     private bound: Pick<HausSessionIdentity, 'sessionId' | 'userId'> | null = null;
     private currentToken: string | null;

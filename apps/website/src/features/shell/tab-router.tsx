@@ -21,22 +21,6 @@ import {
 } from '../../hooks/desktop-tabs/tab-navigation.ts';
 import type { OpenGesture } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
 
-/**
- * Per-tab routing (ADR 0039, docs/internals/react.md#shell). The window
- * keeps its hash data router for the Server shell (`/s/:slug`). Each mounted
- * tab — and the shell chrome, bound to the focused pane's current tab —
- * renders under its own controlled `<Router>` whose location is the tab's
- * current history entry and whose navigator dispatches into the tab model. So
- * `useLocation`, `useParams`, `useNavigate`, `<Navigate>`, and `<Link>` inside
- * a page act on its tab with no call-site changes.
- *
- * React Router forbids a `<Router>` inside another; this adapter is the one
- * place that resets the outer router's contexts. It relies on React Router's
- * exported `UNSAFE_*` contexts: a router upgrade must re-run
- * `tab-router.test.tsx`. A declarative `<Router>`'s stock `useNavigate`
- * changes identity on every navigation; the React Router patch keeps it stable
- * here as on the web's data router (`tab-router-stability.test.tsx`).
- */
 export function IsolatedTabRouter({
     children,
     entryKey,
@@ -44,9 +28,7 @@ export function IsolatedTabRouter({
     navigator,
 }: {
     children: React.ReactNode;
-    /** The history entry key; a new key is a new React Router location. */
     entryKey: string;
-    /** An `app` location's path. */
     location: string;
     navigator: Navigator;
 }) {
@@ -71,17 +53,6 @@ export function IsolatedTabRouter({
     );
 }
 
-/**
- * A navigator for one tab. `policy: 'page'` turns a cross-page push into Open
- * (the right pane); `policy: 'shell'` (window chrome) into Go (the left pane's
- * selected tab). A push takes the gesture its router state names
- * (`tabIntentState`, for a handler that awaited), else the in-flight click's
- * (`gesture`), so Command-, Shift-, or middle-click on any press handler opens a
- * new tab beside the source: the page's own tab, or for chrome the left pane's. A page's
- * push with `tabStayState` navigates its own tab instead of Opening.
- * Paths outside this Server (`/s`, another slug, `/invite/…`) leave the tab
- * model and go to the window router.
- */
 export function createTabNavigator(input: {
     current: () => TabLocation;
     gesture: () => OpenGesture;
@@ -106,7 +77,6 @@ export function createTabNavigator(input: {
             stay: readTabStay(state),
             to: location,
         });
-        // Chrome has no source tab of its own: its new tabs open from the left pane's.
         const source = input.policy === 'page' ? input.tabId : null;
         switch (outcome.kind) {
             case 'navigate':
@@ -124,8 +94,6 @@ export function createTabNavigator(input: {
         }
     };
     return {
-        // Electron's window router is a hash router; hrefs must match it so a
-        // copied link or a native anchor still resolves.
         createHref: (to) => `#${typeof to === 'string' ? to : createPath(to)}`,
         go: (delta) => input.tabs.go(input.tabId, delta),
         push: (to, state) => route(to, state, 'push'),

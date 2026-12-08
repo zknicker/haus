@@ -1,10 +1,6 @@
 import type { TraceLabel } from './turn-trace-tense.ts';
 import type { TurnTraceTool, TurnTraceToolKind } from './turn-trace-tool-model.ts';
 
-/**
- * The label of a folded run of same-kind calls: `Read 3 files`, `Ran 5
- * commands`, or — when every member reads the same — that label `×5`.
- */
 export function formatFoldLabel(
     kind: TurnTraceToolKind,
     members: readonly TurnTraceTool[]
@@ -39,7 +35,6 @@ const foldVerbs: Record<string, readonly [string, string, string]> = {
     web: ['Made', 'Making', 'web requests'],
 };
 
-/** A media fold names what it made: `images`, `videos`, or both. */
 function mediaNoun(members: readonly TurnTraceTool[]): string {
     const videos = members.filter((member) => member.image?.media === 'video').length;
     if (videos === 0) {

@@ -1,4 +1,3 @@
-/** `<Modal.Header>` → `Modal.Header`, `<div>` → `div`; anything else → null. */
 export function jsxName(element) {
     const name = element?.openingElement?.name;
     if (name?.type === 'JSXIdentifier') {

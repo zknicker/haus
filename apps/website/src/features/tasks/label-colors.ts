@@ -2,8 +2,6 @@ import type { TaskLabel } from '@haus/api';
 
 export type TaskLabelColor = TaskLabel['color'];
 
-// The nine palette colors, in swatch order. Matches the runtime label color
-// enum so any catalog color resolves to a chip style below.
 export const taskLabelColors: TaskLabelColor[] = [
     'red',
     'orange',
@@ -28,8 +26,6 @@ export const taskLabelColorNames: Record<TaskLabelColor, string> = {
     teal: 'Teal',
 };
 
-// Chip fill + text, keyed by color. Static class strings so Tailwind keeps the
-// arbitrary product-token references.
 export const taskLabelChipClass: Record<TaskLabelColor, string> = {
     amber: 'bg-[var(--label-amber-bg)] text-[var(--label-amber-fg)]',
     blue: 'bg-[var(--label-blue-bg)] text-[var(--label-blue-fg)]',
@@ -42,7 +38,6 @@ export const taskLabelChipClass: Record<TaskLabelColor, string> = {
     teal: 'bg-[var(--label-teal-bg)] text-[var(--label-teal-fg)]',
 };
 
-// Solid dot/swatch, keyed by color. Reuses each color's foreground token.
 export const taskLabelDotClass: Record<TaskLabelColor, string> = {
     amber: 'bg-[var(--label-amber-fg)]',
     blue: 'bg-[var(--label-blue-fg)]',
@@ -55,5 +50,4 @@ export const taskLabelDotClass: Record<TaskLabelColor, string> = {
     teal: 'bg-[var(--label-teal-fg)]',
 };
 
-// Fallback for a name not yet in the catalog (e.g. an auto-create pending save).
 export const fallbackLabelColor: TaskLabelColor = 'gray';

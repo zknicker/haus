@@ -22,13 +22,6 @@ import {
     updateTriggerRow,
 } from './trigger-writes.ts';
 
-/**
- * The operator surface behind the Agent profile. Triggers are operator state:
- * only a Server Owner or Admin may read or change them, and the row work is the
- * same core the Agent path uses.
- */
-
-/** What `github` authoring reaches outside Haus with. */
 export interface TriggerAuthoringServices {
     githubTransport: GithubApiTransport;
 }
@@ -39,7 +32,6 @@ export interface OperatorTriggerInput {
     triggerId: string;
 }
 
-/** Triggers are operator state: only a Server Owner or Admin may read or change them. */
 export async function requireTriggerOperator(
     db: Pick<HausDatabase, 'select'>,
     member: HausUser | null,
@@ -52,7 +44,6 @@ export async function requireTriggerOperator(
     return member;
 }
 
-/** The operator's own Server handle, used to name who sent a test fire. */
 export async function readOperatorHandle(
     db: Pick<HausDatabase, 'select'>,
     input: { serverId: string; userId: string }
@@ -104,10 +95,6 @@ export async function listOperatorTriggerRuns(
     });
 }
 
-/**
- * The App's arm/disable switch. Setting the status it already has is a no-op.
- * `entered` names problem notices that arming queued, for the caller to wake.
- */
 export async function setOperatorTriggerStatus(
     db: HausDatabase,
     member: HausUser | null,
@@ -117,10 +104,6 @@ export async function setOperatorTriggerStatus(
     return await setTriggerStatusRow(db, input, operatorCheck(member, input), clock);
 }
 
-/**
- * Edits the title and standing instruction, and for a `github` Trigger its
- * configuration. The anchor and kind never move.
- */
 export async function updateOperatorTrigger(
     db: HausDatabase,
     member: HausUser | null,
@@ -146,7 +129,6 @@ export async function updateOperatorTrigger(
     return { trigger: await updateTriggerRow(db, input, operatorCheck(member, input), clock) };
 }
 
-/** Mints a replacement secret. The response is the only place it is readable. */
 export async function rotateOperatorTriggerSecret(
     db: HausDatabase,
     member: HausUser | null,
@@ -156,7 +138,6 @@ export async function rotateOperatorTriggerSecret(
     return await rotateTriggerSecretRow(db, input, operatorCheck(member, input), clock);
 }
 
-/** Removes the trigger from active use while retaining its recent fire history. */
 export async function deleteOperatorTrigger(
     db: HausDatabase,
     member: HausUser | null,

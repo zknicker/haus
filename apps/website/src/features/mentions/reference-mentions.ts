@@ -9,20 +9,12 @@ import {
 import type { Mention } from './mention-types.ts';
 import { applyTaskLinks } from './task-reference-scan.ts';
 
-/** The Server directory a rendered reference reads its live name, face, and color from. */
 export interface ReferenceDirectory {
     agentsById: ReadonlyMap<string, Pick<Agent, 'avatarUrl' | 'displayName'>>;
     chatsById: ReadonlyMap<string, Pick<Chat, 'color' | 'icon'>>;
     humans: HumanDirectory;
 }
 
-/**
- * The chips a stored text renders: its rich references, wearing the directory's
- * current appearance, and the Task references the Server resolved for it. A
- * Message renders its content and `taskLinks` through this, and a Task
- * description its `descriptionContent` and `descriptionTaskLinks`, so the two
- * read the same.
- */
 export function readReferenceMentions(
     content: string,
     taskLinks: readonly TaskLink[] | undefined,

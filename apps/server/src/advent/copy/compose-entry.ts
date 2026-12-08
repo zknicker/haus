@@ -14,7 +14,6 @@ import { roomCopy } from './room-copy.ts';
 
 export const factCopy: FactCopyBook = { ...rhythmCopy, ...roomCopy, ...agentCopy };
 
-/** One door's entry: the fact's title and a stable variant of its line. */
 export function composeFactEntry<F extends AdventCountedFact>(input: {
     day: number;
     fact: F;
@@ -32,7 +31,6 @@ export function composeFactEntry<F extends AdventCountedFact>(input: {
     };
 }
 
-/** What the recap summarizes; each part is null when that door was empty. */
 export interface AdventRecapStats {
     agents: AdventFactStats['agents-at-table'] | null;
     busiestHour: AdventFactStats['busiest-hour'] | null;
@@ -44,11 +42,6 @@ export interface AdventRecapStats {
     tokens: AdventFactStats['tokens-used'] | null;
 }
 
-/**
- * The Dec 24 recap: up to eight tiles, each omitted when it has no data, and a
- * closing line naming the loudest room. A year with nothing counted still
- * shows its true zero rather than an empty tile set.
- */
 export function composeRecapEntry(stats: AdventRecapStats, seed: string): AdventEntry {
     const tiles: { label: string; value: string }[] = [];
     const add = (label: string, value: string | null) => {

@@ -16,7 +16,6 @@ import {
     retryAmazonProduct,
 } from './amazon-product-retry.ts';
 
-// Slow upstream reads: their own HTTP request, so neither waits on nor holds a batch.
 const unbatched = { context: { skipBatch: true } };
 
 export function useAmazonProduct(
@@ -38,11 +37,9 @@ export function useAmazonProduct(
             }
             return result;
         },
-        // Shares the procedure key so `utils.mcp.amazonProduct.invalidate` reaches it.
         queryKey: getQueryKey(hausTrpc.mcp.amazonProduct, input, 'query'),
         refetchInterval: (query) => {
             const { data, errorUpdateCount } = query.state;
-            // Gave up after bounded retries: recover by itself while the card is open.
             return data === undefined && errorUpdateCount > 0 && previewOpen
                 ? amazonProductRecoveryMs
                 : false;

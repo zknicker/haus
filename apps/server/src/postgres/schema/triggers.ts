@@ -17,19 +17,6 @@ import { chatsTable } from './chats.ts';
 import { serversTable } from './servers.ts';
 import { usersTable } from './users.ts';
 
-/**
- * One Agent-owned inbound stimulus. A trigger has no schedule and no
- * recurrence: a `webhook` wakes its owner when an outside system POSTs to its
- * private URL, and a `github` Trigger when a matching GitHub App delivery
- * arrives (its configuration is `github_trigger_configs`). A webhook's bearer
- * secret is stored as a sha256 hash and is readable exactly once, at create
- * and rotate.
- *
- * The anchor says where fires land, and who created it decides that anchor: an
- * Agent anchors on the message where a person asked for the trigger, and a
- * human anchors on the DM with the owning Agent itself, with no anchor message
- * at all. `created_by_user_id` is null exactly when the Agent created it.
- */
 export const triggersTable = pgTable(
     'triggers',
     {
@@ -39,7 +26,6 @@ export const triggersTable = pgTable(
         createdByUserId: text('created_by_user_id').references(() => usersTable.id, {
             onDelete: 'set null',
         }),
-        /** Deletion tombstone; retained until Trigger history retention expires. */
         deletedAt: timestamp('deleted_at', { withTimezone: true }),
         disabledAt: timestamp('disabled_at', { withTimezone: true }),
         fireCount: integer('fire_count').notNull().default(0),
@@ -48,7 +34,6 @@ export const triggersTable = pgTable(
         kind: text('kind').notNull().$type<TriggerKind>(),
         lastFiredAt: timestamp('last_fired_at', { withTimezone: true }),
         ownerAgentId: text('owner_agent_id').notNull(),
-        /** Only a webhook has a secret; a `github` Trigger is fed by the App webhook. */
         secretHash: text('secret_hash'),
         serverId: text('server_id')
             .notNull()
@@ -103,11 +88,6 @@ export const triggersTable = pgTable(
     ]
 );
 
-/**
- * One inbound delivery. The payload is stored verbatim and bounded; the Server
- * never parses or interprets it. `dedupe_key` is the caller's `Idempotency-Key`
- * and is unique per trigger, so a retried delivery replays instead of firing.
- */
 export const triggerFiresTable = pgTable(
     'trigger_fires',
     {

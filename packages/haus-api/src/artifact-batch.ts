@@ -1,10 +1,6 @@
 import * as z from 'zod';
 import { artifactFolderSchema, artifactPathSchema } from './artifact-path.ts';
 
-/**
- * Batched Files actions over a selection (specs/artifact-drive.md, "Batches"): one move, one
- * delete, or one zip download per request, however many items the selection holds.
- */
 const id = z.string().trim().min(1).max(128);
 
 /** The most items one batched move, delete, or zip request may name. */

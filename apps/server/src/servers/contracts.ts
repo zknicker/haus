@@ -1,13 +1,7 @@
 import { z } from 'zod';
 
-/** Only humans may be Owners; a Server always keeps at least one. */
 export type ServerRole = 'admin' | 'member' | 'owner';
 
-/**
- * The slug is the globally unique, immutable, human-facing address of a Haus
- * server. It never carries authority — relationships and authorization use the
- * opaque Server id.
- */
 export const serverSlugSchema = z
     .string()
     .min(2)
@@ -38,7 +32,5 @@ export interface ServerDetail extends ServerSummary {
     viewerUserId: string;
 }
 
-/** The everyone channel, `#all`, which every Haus server creates for its whole membership. */
 export const allChannelName = 'all';
-/** Seeded on every new `#all`; migration 0068 backfilled the same text. */
 export const allChannelDescription = 'General channel for all members and team-wide announcements.';

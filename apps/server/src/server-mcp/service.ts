@@ -94,10 +94,6 @@ export async function createMcpConnection(
     return shapeMcpConnection(row);
 }
 
-/**
- * Starts a sign-in without touching the connection: it keeps working, and its
- * Agent grants stay, until the callback swaps in the new account.
- */
 export async function startMcpOAuth(
     db: HausDatabase,
     relay: McpOAuthRelay,
@@ -129,7 +125,6 @@ export async function disconnectMcpConnection(
         isMcpBearerTokenPreset(connection.preset) || connection.preset === 'skool';
     const headerNames = clearsHeaders ? [] : connection.headerNames;
     await db.transaction(async (tx) => {
-        // Grants and `connected` gate GitHub Trigger fires, which commit behind this lock.
         await lockServerRow(tx, input.serverId);
         await tx
             .delete(projectMcpConnectionGrantsTable)
@@ -141,7 +136,6 @@ export async function disconnectMcpConnection(
                     ...emptySecret(),
                     approvedAuthorizationServerOrigins: secret.approvedAuthorizationServerOrigins,
                     configuredClientInformation: secret.configuredClientInformation,
-                    // A bearer-token preset's token is its account, so it goes too.
                     headers: clearsHeaders ? {} : secret.headers,
                     oauthScopes: secret.oauthScopes,
                 } as unknown as Record<string, unknown>,
@@ -203,7 +197,6 @@ export async function replaceMcpHeaders(
     return await saveMcpHeaders(db, runtime, resolveIcon, connection, input.headers);
 }
 
-/** Swaps a header connection's secret headers and rediscovers; Agent grants carry over. */
 export async function saveMcpHeaders(
     db: HausDatabase,
     runtime: McpRuntime,

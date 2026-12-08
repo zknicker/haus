@@ -9,19 +9,12 @@ import {
     sessionSlots,
 } from './avatar-generation-session.ts';
 
-/** React Aria key events propagate only when a handler asks them to. */
+// WARNING: React Aria key events propagate only when a handler calls `continuePropagation`.
 interface PagerKeyEvent {
     continuePropagation: () => void;
     key: string;
 }
 
-/**
- * Browsing variants costs no layout: with two or more pages, a small pill
- * floats over the bottom of the stage. It rests dimmed so the art reads
- * first, and comes up fully on hover or keyboard focus. Left and Right page
- * while either button has focus; both ends wrap, so neither button ever
- * disables under the focus it holds.
- */
 export function AvatarStagePager({
     onStage,
     session,
@@ -79,7 +72,6 @@ export function AvatarStagePager({
     );
 }
 
-/** Left and Right page backward and forward; anything else is not ours. */
 export function pagerKeyDelta(key: string): number {
     if (key === 'ArrowLeft') {
         return -1;

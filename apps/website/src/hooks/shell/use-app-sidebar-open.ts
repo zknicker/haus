@@ -1,10 +1,6 @@
 import * as React from 'react';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 
-// Whether the app sidebar shows. Desktop only: View > Show/Hide Sidebar
-// (Control-Command-S) toggles it per window, so it lives in session storage
-// (a reload keeps it; a new window starts with it shown). An external store
-// because the AppLayout host and the window band's lead both read it.
 const storageKey = 'haus.appSidebar.open';
 
 let sidebarOpen = readInitialOpen();
@@ -25,18 +21,12 @@ export function setAppSidebarOpen(next: boolean) {
     sidebarOpen = next;
     try {
         window.sessionStorage.setItem(storageKey, String(next));
-    } catch {
-        // Storage can be unavailable; the toggle still works for this page load.
-    }
+    } catch {}
     for (const listener of listeners) {
         listener();
     }
 }
 
-/**
- * Wires View > Show/Hide Sidebar for this window: the menu's toggle flips the
- * sidebar, and the window reports the state so the item's label follows it.
- */
 export function useDesktopSidebarToggle(): boolean {
     const open = useAppSidebarOpen();
     React.useEffect(() => {

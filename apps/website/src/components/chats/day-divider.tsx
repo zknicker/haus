@@ -31,11 +31,6 @@ export function formatDayLabel(value: string | Date) {
     });
 }
 
-/**
- * Day marker for the transcript: a hairline broken by a centered chip. The
- * hairline is split into two flex rules rather than drawn behind the chip so
- * the chip needs no opaque backplate of its own.
- */
 export function DayDivider({ className, label }: { className?: string; label: string }) {
     return (
         <div

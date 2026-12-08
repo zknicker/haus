@@ -21,11 +21,6 @@ type Reader = Pick<HausDatabase, 'select'>;
 const mentionLimit = 50;
 const excerptMaxChars = 280;
 
-/**
- * A Task's **Mentioned in**: the messages that reference it, newest first, one
- * row per message, limited to Chats the reader can read. The Task is visible
- * to every member; a DM that mentions it is not.
- */
 export async function listTaskMentions(
     db: Reader,
     reader: TaskActor,

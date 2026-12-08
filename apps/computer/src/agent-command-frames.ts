@@ -1,8 +1,5 @@
 import type { AgentResetCommand, ServerDeleteCommand } from './agent-commands.ts';
 
-// Server→Computer command frame validation. Every parser fails closed to null.
-
-/** Validates a Server→Computer reset command. Fails closed to null. */
 export function parseResetCommand(frame: unknown): AgentResetCommand | null {
     if (
         !isRecord(frame) ||

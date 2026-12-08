@@ -118,11 +118,6 @@ export function AgentRuntimeDialog({
     );
 }
 
-/**
- * One resolved execution fact: a named thing on the left, its current value
- * on the right. A healthy value is a plain fact; only a problem earns a chip,
- * beside the title (Settings copy rule 4).
- */
 function ExecutionRow({
     label,
     problem,

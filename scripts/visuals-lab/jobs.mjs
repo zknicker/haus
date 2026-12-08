@@ -1,9 +1,3 @@
-// What the lab actually spends: the queue of model turns, and the free
-// fragment check beside it.
-//
-// Every queued job is a real model turn on this machine's own provider logins.
-// Five run at once and the rest wait, so a "run everything" press is bounded
-// by the queue rather than by how many processes Bun will start.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkUniqueResultsDir, repoRoot, stampFor } from './paths.mjs';
@@ -18,10 +12,8 @@ const jobs = [];
 const queue = [];
 let running = 0;
 
-/** The recent jobs the page shows; older ones fall off the end. */
 export const recentJobs = () => jobs.slice(-40);
 
-/** Queues one run of `column` (a model under a skill, see columns.mjs). */
 export const enqueue = (column, only, effort) => {
     const job = {
         effort,
@@ -34,7 +26,6 @@ export const enqueue = (column, only, effort) => {
         status: 'queued',
     };
     jobs.push(job);
-    // The column rides beside the job, not on it: the job is what the page polls.
     queue.push({ column, job });
     pump();
     return job;
@@ -84,9 +75,6 @@ const startJob = async (job, column) => {
     job.status = code === 0 ? 'done' : 'failed';
 };
 
-// The fragment check: the render-fragments engine over the working tree's own
-// fences. No model turn, so it costs nothing but a browser — one at a time,
-// and the page reads its output back verbatim.
 export const fragmentCheck = { finishedAt: null, output: '', startedAt: null, status: 'idle' };
 
 export const startFragmentCheck = async () => {
@@ -97,8 +85,6 @@ export const startFragmentCheck = async () => {
     fragmentCheck.output = '';
     fragmentCheck.startedAt = new Date().toISOString();
     fragmentCheck.status = 'running';
-    // Nobody awaits this, so a throw here would otherwise leave the check
-    // reading "running" forever and the page's button disabled for good.
     try {
         fragmentCheck.status = (await runFragmentCheck()) === 0 ? 'clean' : 'findings';
     } catch (error) {

@@ -10,12 +10,6 @@ import { AgentRuntime } from './agent-runtime.tsx';
 import { AgentSkills } from './agent-skills.tsx';
 import { ProfileListSection } from './profile-list-section.tsx';
 
-/**
- * The configuration drill-downs. Each owns its query and keeps its heading
- * while that query loads or fails, so a slow Computer never blanks the page.
- */
-
-/** Runs on: the Captain's Machine. */
 export function AgentMachineSection({ agent, server }: { agent: Agent; server: ServerDetail }) {
     const canEdit = server.role === 'owner' || server.role === 'admin';
     return (
@@ -27,7 +21,6 @@ export function AgentMachineSection({ agent, server }: { agent: Agent; server: S
     );
 }
 
-/** Model: the model, runtime and reasoning effort the Captain runs, with its Machine's health. */
 export function AgentModelSection({ agent, server }: { agent: Agent; server: ServerDetail }) {
     const computers = useComputers(server.id);
     const computer = computers.data?.find((candidate) => candidate.id === agent.computerId);
@@ -73,11 +66,6 @@ export function AgentSkillsSection({ agent, server }: { agent: Agent; server: Se
     );
 }
 
-/**
- * What this Agent may manage for other Agents. All settings lists it only for an Owner or
- * Admin (`canOpenCaptainDrill`); this check keeps the switches absent should it ever render
- * for a Member anyway.
- */
 export function AgentPermissionsSection({ agent, server }: { agent: Agent; server: ServerDetail }) {
     return (
         <AgentPermissions
@@ -88,7 +76,6 @@ export function AgentPermissionsSection({ agent, server }: { agent: Agent; serve
     );
 }
 
-/** A section that keeps its heading while its list is loading or unavailable. */
 function SectionShell({ children, title }: { children: React.ReactNode; title: string }) {
     return <ProfileListSection title={title}>{children}</ProfileListSection>;
 }

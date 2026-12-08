@@ -4,8 +4,6 @@ import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 import type { SubCommand } from '../subcommand.ts';
 
-// Tolerant copies of the `@haus/api` shapes: a key a newer Server adds is dropped, never
-// refused, so an older Computer keeps working (specs/haus-cli.md §8).
 const connectionProjectSchema = z.object({
     id: z.string(),
     key: z.string(),

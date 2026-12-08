@@ -8,9 +8,7 @@ import { authenticateTrigger, findTriggerFireByDedupeKey, fireTrigger } from './
 import { readBearerSecret, type TriggerClock } from './trigger-model.ts';
 import { TriggerRateLimiter } from './trigger-rate-limit.ts';
 
-/** PostgreSQL text cannot hold a NUL, so a body carrying one is not storable text. */
 const NUL = String.fromCharCode(0);
-/** Refuse well past the stored ceiling so the handler owns the 413, not Fastify. */
 const routeBodyLimit = triggerPayloadMaxBytes * 4;
 
 export interface TriggerRouteOptions {
@@ -22,12 +20,6 @@ export interface TriggerRouteOptions {
     runtime: EffectRuntime<never>;
 }
 
-/**
- * The public inbound edge. No Haus session or Computer: an outside system
- * proves one trigger's bearer secret and the Server records the delivery. The
- * body is captured raw for every content type — it is stored and relayed
- * verbatim, and the Server never parses it for meaning.
- */
 export function registerTriggerRoutes(app: FastifyInstance, options: TriggerRouteOptions) {
     const clock = options.clock ?? { now: () => new Date() };
     const limiter = options.limiter ?? new TriggerRateLimiter();
@@ -42,10 +34,6 @@ export function registerTriggerRoutes(app: FastifyInstance, options: TriggerRout
             { bodyLimit: routeBodyLimit },
             (request, reply) => handleTriggerRequest(options, limiter, clock, request, reply)
         );
-        // Only Fastify's own body-reading failures get a trigger refusal: a
-        // body it could not read is a body we cannot store. Anything else is a
-        // Server fault and belongs to the default handler, which logs it and
-        // answers 500 without leaking the cause.
         scope.setErrorHandler((error, request, reply) => {
             const refusal = bodyRefusal(error);
             if (!refusal) {
@@ -148,7 +136,6 @@ async function authorizeTriggerDelivery(
     if (!trigger) {
         return { code: 'unauthorized', kind: 'refusal', status: 401 };
     }
-    // A recorded replay is not new traffic, so it spends no rate-limit budget.
     const replayed = await findTriggerFireByDedupeKey(options.db, {
         dedupeKey: parsed.dedupeKey,
         serverId: trigger.serverId,
@@ -157,7 +144,6 @@ async function authorizeTriggerDelivery(
     if (replayed) {
         return { fireId: replayed, kind: 'replay', triggerId: trigger.id };
     }
-    // Disabled triggers are still metered so callers cannot hammer one for free.
     const limited = limiter.admit(trigger.id, clock.now().getTime());
     if (limited) {
         return {
@@ -185,10 +171,6 @@ function refuse(reply: FastifyReply, status: number, code: string) {
     return reply.code(status).send({ code });
 }
 
-/**
- * Maps one Fastify body-reading failure to its trigger refusal, or null when
- * the failure has nothing to do with the request body.
- */
 export function bodyRefusal(
     error: unknown
 ):
@@ -199,17 +181,11 @@ export function bodyRefusal(
     if (statusCode === 413 || code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
         return { code: 'payload_too_large', status: 413 };
     }
-    // Every other content-type-parser failure is a body Fastify could not read.
     return code?.startsWith('FST_ERR_CTP_')
         ? { code: 'unsupported_media_type', status: 415 }
         : null;
 }
 
-/**
- * Reads the raw body as UTF-8 text. Binary bodies — anything that is not valid
- * UTF-8, NUL included, since PostgreSQL text cannot hold it — are refused rather
- * than mangled.
- */
 function readPayload(
     request: FastifyRequest
 ):

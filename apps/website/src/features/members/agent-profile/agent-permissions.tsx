@@ -4,26 +4,18 @@ import { Switch } from '@heroui/react';
 import { useAgentConnectionAdmin } from '../../../hooks/members/use-agent-connection-admin.ts';
 import { ProfileListSection } from './profile-list-section.tsx';
 
-/**
- * The Permissions page: what this Agent may manage for other Agents, one row
- * per power. Today that is the connection admin role: an Owner or Admin lets
- * this Agent turn connection access on and off for every Agent
- * (`haus connection`). Members never see the page; the Server refuses them anyway.
- */
 export function AgentPermissions({
     agent,
     canManage,
     serverId,
 }: {
     agent: Agent;
-    /** Owner or Admin. Anyone else gets nothing at all, not a disabled list. */
     canManage: boolean;
     serverId: string;
 }) {
     if (!canManage) {
         return null;
     }
-    // Its heading repeats the page's trail, as every sibling section's does.
     return (
         <ProfileListSection title="Permissions">
             <ManageConnectionsRow agent={agent} serverId={serverId} />
@@ -31,7 +23,6 @@ export function AgentPermissions({
     );
 }
 
-/** The one permission row today; a later power is another row like it. */
 function ManageConnectionsRow({ agent, serverId }: { agent: Agent; serverId: string }) {
     const admin = useAgentConnectionAdmin(serverId, agent.id);
 

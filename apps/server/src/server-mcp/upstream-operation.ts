@@ -40,7 +40,6 @@ export async function runMcpUpstream<T>(input: McpUpstreamOperation<T>): Promise
                                 `The MCP ${input.operation} timed out.`
                             ),
                     }),
-                    // Closed enum only: the span never carries upstream text.
                     Effect.tapError((error) =>
                         Effect.annotateCurrentSpan('haus.failure.kind', error.failureKind)
                     ),

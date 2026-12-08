@@ -11,7 +11,6 @@ import { authorizeDriveAgent } from './drive-auth.ts';
 const moveBody = artifactMoveInputSchema.omit({ serverId: true });
 const resolveQuery = artifactResolveInputSchema.omit({ serverId: true });
 
-/** Path-addressed drive routes: exact path lookup and file or folder moves. */
 export function registerAgentArtifactDriveRoutes(
     app: FastifyInstance,
     options: { appOrigin: string; db: HausDatabase }

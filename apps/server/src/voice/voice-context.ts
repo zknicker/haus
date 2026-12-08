@@ -155,7 +155,6 @@ Agent description: ${target.description?.slice(0, 1500) ?? ''}
 Agent standing brief: ${target.brief?.slice(0, 2500) ?? ''}${conversationStyleBlock(target)}`;
 }
 
-// The Agent's own voice layer, so a call sounds like its chat; voice brevity still wins.
 function conversationStyleBlock(target: VoiceTarget) {
     return target.conversationStyle
         ? `\nConversation style (your voice; keep spoken replies brief): ${target.conversationStyle.slice(0, 2000)}`

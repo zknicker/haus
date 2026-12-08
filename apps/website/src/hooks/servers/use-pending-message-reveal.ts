@@ -8,11 +8,6 @@ import type { ChatMessageJumpTarget } from './use-chat-message-navigation.ts';
 const pending = new Map<string, ChatMessageJumpTarget>();
 const listeners = new Set<() => void>();
 
-/**
- * Asks a Chat's transcript to scroll to and flash one message the next time
- * it shows: "Started by" in the Task panel, or another surface outside the Chat,
- * requests the reveal, then navigates. A later request replaces an unserved one.
- */
 export function requestMessageReveal(chatId: string, target: ChatMessageJumpTarget) {
     pending.set(chatId, target);
     emitChange();
@@ -26,7 +21,6 @@ export function useHasPendingMessageReveal(chatId: string) {
     );
 }
 
-/** Serves the Chat's pending reveal once its transcript has loaded, through `reveal`. */
 export function usePendingMessageReveal({
     chatId,
     ready,
@@ -41,8 +35,6 @@ export function usePendingMessageReveal({
         () => pending.get(chatId) ?? null,
         () => null
     );
-    // A chat view kept mounted while hidden (`KeptChatViews`) leaves the
-    // reveal for a shown view of the Chat, or for its own reveal.
     const viewShown = useViewShown();
     const inFocusedPane = useInFocusedPane();
     const [revealCount, setRevealCount] = React.useState(0);
@@ -55,11 +47,7 @@ export function usePendingMessageReveal({
         if (!(ready && target && viewShown.isShown() && revealCount >= 0)) {
             return;
         }
-        // After the transcript's own first-paint scroll, which would otherwise win.
-        // Taken inside the frame: taking it re-renders, and that cleanup would cancel the frame.
         const frame = window.requestAnimationFrame(() => {
-            // Desktop: the reveal belongs to the tab "View in chat" opened, which takes
-            // focus (ADR 0039), not to a copy of the Chat already shown in the other pane.
             if (!inFocusedPane()) {
                 return;
             }
@@ -72,7 +60,6 @@ export function usePendingMessageReveal({
     }, [chatId, inFocusedPane, ready, reveal, revealCount, target, viewShown]);
 }
 
-/** Whether this view's tab is in the focused pane, read when called; always true on the web. */
 function useInFocusedPane(): () => boolean {
     const tabs = useOptionalDesktopTabs();
     const tabId = useTabId();
@@ -85,7 +72,6 @@ function useInFocusedPane(): () => boolean {
     }, [tabId, tabs]);
 }
 
-/** Removes and returns the Chat's pending reveal; exported for tests. */
 export function takeMessageReveal(chatId: string): ChatMessageJumpTarget | null {
     const target = pending.get(chatId) ?? null;
     if (target) {

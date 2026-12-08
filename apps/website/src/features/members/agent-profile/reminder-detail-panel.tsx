@@ -14,13 +14,6 @@ import {
 import { ReminderRunHistory } from './reminder-run-history.tsx';
 import { reminderKind, reminderKindLabel } from './reminder-schedule-presentation.ts';
 
-/**
- * One Reminder. The header names it and says which of the two kinds it is;
- * the body answers, in order, when it runs, what it will do, where it came
- * from, and — for a recurring one — how its past runs went. A one-time
- * Reminder that is still scheduled has by definition never run, so it carries
- * no history group to sit empty.
- */
 export function ReminderDetailPanel({
     agentId,
     agentName,
@@ -91,8 +84,6 @@ export function ReminderDetailPanel({
                 isOpen={isConfirming}
                 isPending={cancel.isPending}
                 onConfirm={() => {
-                    // Success removes the reminder from the schedule, which
-                    // closes this sheet on its own.
                     void cancel
                         .cancel(reminder)
                         .catch(() => undefined)

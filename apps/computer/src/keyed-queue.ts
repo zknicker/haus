@@ -1,7 +1,3 @@
-/**
- * Runs each key's operations one at a time, in call order, so a later write can never land
- * before an earlier one. A failed operation goes to `onError` and never blocks its successors.
- */
 export function createKeyedQueue(onError: (error: unknown) => void) {
     const tails = new Map<string, Promise<void>>();
     return {
@@ -15,7 +11,6 @@ export function createKeyedQueue(onError: (error: unknown) => void) {
             });
             return tail;
         },
-        /** Resolves once every operation queued for `key` so far has finished. */
         settled(key: string): Promise<void> {
             return tails.get(key) ?? Promise.resolve();
         },

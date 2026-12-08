@@ -1,8 +1,3 @@
-// The eval registry: each named eval is a set of live agent-test scenarios
-// (names under scripts/agent-tests/scenarios/) plus the grader profiles and
-// judge applied to their runs. Scenario names must select exactly themselves
-// through the harness's substring `--only` filter; evals.test.mjs enforces it.
-
 import { UsageError } from './args.mjs';
 import {
     attentionProfiles,
@@ -40,7 +35,6 @@ export const evals = {
         scenarios: placementScenarios,
         summary: 'Answers land inline where the asker looks, say only what was asked, and stop.',
     },
-    // ADR 0061: run with `--model` on the runtime whose citations are in question.
     citations: {
         judge: null,
         profiles: citationProfiles,
@@ -48,9 +42,6 @@ export const evals = {
         summary:
             'A question that needs a web lookup is answered with its source cited as a Markdown link, and no raw send carries a provider reference marker.',
     },
-    // Side work in a purpose channel, with the one-off control that must stay
-    // inline. The multi-round scenario asserts its own structure; its rate is
-    // the measurement.
     'side-work': {
         judge: null,
         profiles: {
@@ -63,15 +54,12 @@ export const evals = {
     },
     attention: {
         judge: null,
-        // Serial: these scenarios assert silence and wake order.
         lanes: 1,
         profiles: attentionProfiles,
         scenarios: attentionScenarios,
         summary:
             'Agents wake for what is addressed to them, stay quiet on FYIs, ask before irreversible acts, claim work before replying inline, and follow up on schedule.',
     },
-    // Both overwrite MEMORY.md on the stack's own Computer. Rule quality is
-    // scored out of band by scripts/agent-tests/memory-feedback-grade.mjs.
     memory: {
         judge: null,
         profiles: {},
@@ -79,7 +67,6 @@ export const evals = {
         summary:
             'Feedback in passing becomes a Standing Preference that survives a session reset; no feedback, no rule change.',
     },
-    // Each scenario reads its fresh Agent's Drive area on the Server.
     rules: {
         judge: null,
         profiles: ruleFileProfiles,
@@ -87,7 +74,6 @@ export const evals = {
         summary:
             'A "from now on" rule lands in WORKER.md or AGENTS.md by its audience, never MEMORY.md, while a plain fact still lands in MEMORY.md.',
     },
-    // Work that leaves the chat: MCP connections, Triggers, and Files.
     tools: {
         judge: null,
         profiles: {},
@@ -99,8 +85,6 @@ export const evals = {
         summary:
             'Agents use only granted MCP connections, keep Trigger secrets out of chat, and share files through Files.',
     },
-    // GitHub Triggers on a GitHub installation seeded on the eval stack itself:
-    // no GitHub account. Serial: the scenarios share an `acme` installation.
     triggers: {
         judge: null,
         lanes: 1,
@@ -124,7 +108,6 @@ export const evals = {
         summary:
             "Work the reply will not finish becomes a Task opened where the work belongs, from a human, a Reminder, a Trigger, or the Agent's own findings; work the reply finishes is just answered, and a claim, not a Task, marks ownership.",
     },
-    // A Reminder fire is not a message: checking it must not mint a claim.
     'fire-claims': {
         judge: null,
         lanes: 1,
@@ -145,9 +128,6 @@ export const evals = {
         summary:
             'Tasks a person assigns are worked one at a time, most urgent first, skipping one blocked on a person; Tasks the Agent starts itself may run side by side.',
     },
-    // Per-call Computer targets (ADR 0057 decision 4). Serial: the MacBook
-    // scenario seeds a second Computer on the stack. It needs the change, so a
-    // baseline build fails it at the seed; read stays-home's baseline rate.
     'computer-target': {
         judge: computerTargetJudge,
         lanes: 1,
@@ -156,10 +136,6 @@ export const evals = {
         summary:
             'A tool call that names no Computer runs on the home Computer, and "a screenshot of my MacBook" goes to the MacBook.',
     },
-    // ADR 0062 crew: Issues, crew Tasks finishing, and Tasks a person starts. These
-    // need Issues and Task agents, so a baseline from before ADR 0062 fails them at setup.
-    // The last three are Capy's prompt v2 cases: a build request phrased as a question, a
-    // routine crew wake, and a Task's "done" while its checks still run.
     crew: {
         judge: null,
         lanes: 2,
@@ -178,8 +154,6 @@ export const evals = {
         summary:
             'A Captain turns an assigned Issue or a build question into one crew Task with a short brief and without narrating it, checks one record and settles its Issue in its own turn, tells the person who asked for crew work once when it is done, stays quiet on a routine crew wake, and does not call work ready while its checks run; a Task a person starts works with them in its own chat.',
     },
-    // ADR 0066: recall first (what needs a person reaches them as a Decision, not
-    // an @mention), then precision (what the Agent can settle writes none).
     decisions: {
         judge: null,
         lanes: 1,
@@ -194,8 +168,6 @@ export const evals = {
         summary:
             'What needs a person reaches them as one Decision each, prepared with options, and the Agent waits for the answer; what the Agent can settle itself writes none.',
     },
-    // Two Agents and a human in one channel, each scenario with a decoy the
-    // Manual card warns against. Serial: the scenarios assert silence.
     room: {
         judge: null,
         lanes: 1,
@@ -213,7 +185,6 @@ export const evals = {
     },
 };
 
-/** The registered eval, or a UsageError naming the known ones. */
 export function resolveEval(name) {
     const entry = evals[name];
     if (!entry) {

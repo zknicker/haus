@@ -3,7 +3,6 @@ import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promi
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-/** Run only after stopping the resident Computer and its Agent processes. */
 export async function migrateComputerState(options) {
     const source = resolve(options.sourceRoot);
     const destination = resolve(options.destinationRoot);

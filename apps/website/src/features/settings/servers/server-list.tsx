@@ -8,14 +8,6 @@ import { Icon } from '../../../components/ui/icon.tsx';
 import type { ServerSummary } from '../../../lib/haus-server.tsx';
 import { serverRoute } from '../../servers/server-routes.ts';
 
-/**
- * The Servers you belong to, as the same pressable ItemCard row every other
- * settings list uses.
- *
- * This reused the sidebar-style ServerSwitcher, whose active row is a gray
- * fill. On a settings page that read as a stuck hover band, so the Server you
- * are in carries the switcher's own mark: an accent check, as in any menu.
- */
 export function ServerList({ servers }: { servers: ServerSummary[] }) {
     if (servers.length === 0) {
         return null;

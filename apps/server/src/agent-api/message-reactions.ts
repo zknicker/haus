@@ -4,7 +4,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 
 type AgentMessageReaction = NonNullable<HausAgentMessage['reactions']>[number];
 
-/** Projects the shared Chat reaction relation into the Agent API's stable shape. */
 export async function readMessageReactions(
     db: HausDatabase,
     serverId: string,

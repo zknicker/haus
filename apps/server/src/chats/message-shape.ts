@@ -47,12 +47,6 @@ export interface StoredChatMessageAuthorProfileRow extends StoredChatMessageAuth
     authorUserRevokedAt: Date | null;
 }
 
-/**
- * The one place a stored Message row becomes a named author. Every reader that
- * shows an author name — the Message reader and the Chat list's last-message
- * line — resolves it here, so the two can never disagree. An unresolvable row
- * returns undefined rather than an invented name.
- */
 export function readStoredAuthorIdentity(
     message: StoredChatMessageAuthorRow
 ): { displayName: string; kind: 'agent' | 'human' } | undefined {
@@ -68,10 +62,6 @@ export function readStoredAuthorIdentity(
     return undefined;
 }
 
-/**
- * The stored author's id, kind, name, and avatar id, for surfaces that build
- * their own avatar URL (iPhone push). Undefined when the author is unresolvable.
- */
 export function readStoredAuthor(
     message: Pick<StoredChatMessageAuthorProfileRow, 'authorAgentAvatarId' | 'authorUserAvatarId'> &
         StoredChatMessageAuthorRow
@@ -111,22 +101,15 @@ export function readStoredAuthorProfile(
     };
 }
 
-/** Everything the one Message reader joins onto a stored Message row. */
 export interface StoredChatMessageRelations {
     attachments?: AttachmentMetadata[];
     authorProfile?: StoredChatMessageAuthorProfile;
-    /** The typed body projected from its Server record; text needs none. */
     body?: MessageBody;
-    /** Why an Agent wrote this: the Trigger or Reminder fire it answered. */
     cause?: MessageCause;
-    /** The Drive files the Message cites, in link order. */
     driveCitations?: ChatMessage['driveCitations'];
-    /** The linked image generations the viewer can see, in link order. */
     imageGenerations?: ChatMessage['imageGenerations'];
     reactions?: ChatMessage['reactions'];
-    /** Bounded direct-parent and chain-root context for an inline reply. */
     reply?: ChatMessage['reply'];
-    /** The Task references recorded when the Message was written, in content order. */
     taskLinks?: ChatMessage['taskLinks'];
 }
 
@@ -167,10 +150,6 @@ export function toChatMessage(
     };
 }
 
-/**
- * A stored body kind and its projected record must agree. A missing record is a
- * failed mapping, never a Message silently downgraded to text.
- */
 function readBody(message: StoredChatMessage, body: MessageBody | undefined): MessageBody {
     if (message.bodyKind === 'text') {
         return { kind: 'text' };

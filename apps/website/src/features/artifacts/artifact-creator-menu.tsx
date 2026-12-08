@@ -13,17 +13,11 @@ interface CreatorFilterProps {
     serverId: string;
 }
 
-/** The open creator filter's name: "Anyone", "You", or the creator's display name. */
 export function useCreatorLabel(serverId: string, creator: ArtifactCreator | null): string {
     const directory = useArtifactCreatorDirectory(serverId);
     return creator ? directory.name(creator) : 'Anyone';
 }
 
-/**
- * "Created by" choices, the Filter menu's submenu: Anyone, then You, Agents,
- * and other people who have live files. One narrows the open folder (or the
- * search) to that creator's files; folders count only those files.
- */
 export function ArtifactCreatorOptions({ creator, onCreatorChange, serverId }: CreatorFilterProps) {
     const creators = useArtifactCreators(serverId);
     const directory = useArtifactCreatorDirectory(serverId);

@@ -158,9 +158,7 @@ async function checkForDesktopUpdateTask() {
     }
 }
 
-/** Downloads an available update without restarting; a ready update stays ready. */
 async function downloadDesktopUpdate() {
-    // checkForDesktopUpdate reports an unsupported App itself.
     if (!isPersistentUpdateStatus(readDesktopUpdateStatus())) {
         await checkForDesktopUpdate();
     }
@@ -169,7 +167,6 @@ async function downloadDesktopUpdate() {
     }
 }
 
-/** Restarts into a downloaded update; any other state has nothing to restart. */
 async function restartForDesktopUpdate() {
     const bridge = getDesktopBridge();
     const status = readDesktopUpdateStatus();
@@ -187,7 +184,6 @@ async function restartForDesktopUpdate() {
     }
 }
 
-// Read through a call so TypeScript does not carry narrowing across awaits.
 function readDesktopUpdateStatus() {
     return currentStatus;
 }
