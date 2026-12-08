@@ -2939,5 +2939,16 @@
             "computer": "27.6.0",
             "agent": "18.11.0"
         }
+    },
+    {
+        "version": "31.17.0",
+        "date": "2026-12-07",
+        "targets": {
+            "server": "30.13.0",
+            "app": "7.4.2",
+            "ios": { "version": "14.5.0", "buildNumber": 89 },
+            "computer": "27.6.1",
+            "agent": "18.11.1"
+        }
     }
 ]
