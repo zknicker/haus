@@ -25,7 +25,7 @@ export function isApplicationProcess(record: ProcessRecord, executablePath: stri
     );
 }
 
-export function parseProcessList(output: string): ProcessRecord[] {
+function parseProcessList(output: string): ProcessRecord[] {
     return output
         .split('\n')
         .map(parseProcessLine)

@@ -88,8 +88,6 @@ export function createProcessRecords(agentsRoot: string) {
     };
 }
 
-export type ProcessRecords = ReturnType<typeof createProcessRecords>;
-
 export async function readLogSlice(path: string, afterSeq: number, maxBytes: number) {
     const size = await logSize(path);
     const start = Math.min(afterSeq, size);

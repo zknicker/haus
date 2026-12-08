@@ -17,8 +17,6 @@ export interface WorktreeStart {
     signal?: AbortSignal;
 }
 
-export type WorktreeState = Awaited<ReturnType<typeof worktreeState>>;
-
 export async function addWorktree(start: WorktreeStart) {
     return await withFolderLock(start.folder, async () => {
         if (existsSync(join(start.path, '.git'))) {
@@ -167,7 +165,7 @@ export async function listWorktrees(root: string) {
     return found;
 }
 
-export async function commonDirOf(path: string) {
+async function commonDirOf(path: string) {
     const common = await runGit(['rev-parse', '--path-format=absolute', '--git-common-dir'], {
         action: `read the git dir of ${path}`,
         cwd: path,
@@ -179,7 +177,7 @@ export async function withFolderLock<T>(folder: string, work: () => Promise<T>) 
     return await serialized(lockKey(await commonDirOf(folder)), work);
 }
 
-export async function fetchFolder(cwd: string, credentials: GitCredentials, signal?: AbortSignal) {
+async function fetchFolder(cwd: string, credentials: GitCredentials, signal?: AbortSignal) {
     return await runGit(['fetch', '--quiet', 'origin'], {
         action: 'fetch origin',
         credentials,
@@ -213,7 +211,7 @@ export async function startPoint(start: Pick<WorktreeStart, 'credentials' | 'fol
     throw new RepoCheckoutError(`The starting ref ${ref} does not exist.`);
 }
 
-export async function removeEmptyFolders(folder: string, root: string) {
+async function removeEmptyFolders(folder: string, root: string) {
     for (let current = folder; current.startsWith(`${root}/`); current = dirname(current)) {
         const removed = await rmdir(current).then(
             () => true,

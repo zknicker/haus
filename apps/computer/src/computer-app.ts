@@ -25,7 +25,7 @@ export function installedComputerApp() {
     );
 }
 
-export function computerCliPath() {
+function computerCliPath() {
     return (
         process.env.HAUS_COMPUTER_INSTALL_PATH ?? join(homedir(), '.local', 'bin', 'haus-computer')
     );

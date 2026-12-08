@@ -11,7 +11,7 @@ interface PlannedFile {
     mode?: number;
 }
 
-export interface PlannedWrite {
+interface PlannedWrite {
     content: string;
     mode?: number;
     path: string;

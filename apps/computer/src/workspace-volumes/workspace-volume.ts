@@ -30,7 +30,7 @@ export function ensureAgentWorkspace(input: WorkspaceLocation): Promise<Workspac
     return withStorageLock(input.dataRoot, () => ensureWorkspaceLocked(input));
 }
 
-export async function ensureWorkspaceLocked(input: WorkspaceLocation): Promise<WorkspaceState> {
+async function ensureWorkspaceLocked(input: WorkspaceLocation): Promise<WorkspaceState> {
     await mkdir(input.agentRoot, { recursive: true, mode: 0o700 });
     const conversion = await workspaceConversion(input);
     if (conversion && conversion.stage !== 'complete') {

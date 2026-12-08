@@ -16,7 +16,7 @@ import {
 } from './update-install.ts';
 import { tryAcquirePidLock, withUpdateLock } from './update-locks.ts';
 
-export const productionComputerManifestUrl = 'https://releases.haus.chat/computer/latest.json';
+const productionComputerManifestUrl = 'https://releases.haus.chat/computer/latest.json';
 
 export async function readUpdateProgress(dataRoot: string): Promise<ComputerUpdateProgress> {
     try {

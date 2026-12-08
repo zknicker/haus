@@ -9,7 +9,7 @@ const versionSchema = z.object({
     webSocketDebuggerUrl: z.string().url(),
 });
 
-export function readDevToolsActivePort(
+function readDevToolsActivePort(
     userDataDir: string
 ): { port: number; webSocketPath: string } | null {
     let contents: string;

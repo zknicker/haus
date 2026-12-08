@@ -73,7 +73,7 @@ export const fileWriteRunner: OperationRunner<'file-write'> = async (operation, 
     return textResult('completed', `Wrote ${bytes.byteLength} bytes to ${operation.path}.`);
 };
 
-export async function viewImage(path: string, context: OperationContext) {
+async function viewImage(path: string, context: OperationContext) {
     const absolutePath = await resolveReadPath(path, context);
     try {
         const { size } = await stat(absolutePath);

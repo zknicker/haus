@@ -1,4 +1,4 @@
-export const stoppedTurnSettleMs = 20_000;
+const stoppedTurnSettleMs = 20_000;
 
 export class StoppedTurnTimeoutError extends Error {
     constructor(runtimeId: string, timeoutMs: number) {

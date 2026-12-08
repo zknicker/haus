@@ -26,7 +26,7 @@ export interface RepoCommandInput {
     render: CliRenderer;
 }
 
-export const repoFolderDisclosure =
+const repoFolderDisclosure =
     'Captains and Tasks work in git worktrees of this folder and share its `.git`. A Task can change its branches, including `main`, and its hooks and config.';
 
 export async function runRepoCommand(args: readonly string[], input: RepoCommandInput) {

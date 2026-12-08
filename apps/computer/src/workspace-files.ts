@@ -80,7 +80,7 @@ const mediaTypeByExtension: Record<string, string> = {
     '.xml': 'application/xml',
 };
 
-export function parseAgentWorkspaceRequest(frame: unknown): AgentWorkspaceRequest | null {
+function parseAgentWorkspaceRequest(frame: unknown): AgentWorkspaceRequest | null {
     const parsed = agentWorkspaceRequestSchema.safeParse(frame);
     return parsed.success ? parsed.data : null;
 }
@@ -108,7 +108,7 @@ export function handleAgentWorkspaceRequest(
     return true;
 }
 
-export async function runAgentWorkspaceRequest(input: {
+async function runAgentWorkspaceRequest(input: {
     dataRoot: string;
     request: AgentWorkspaceRequest;
     serverId: string;

@@ -28,7 +28,7 @@ export function githubAppGit(dataRoot: string, serverId: string, subject: Github
     return git;
 }
 
-export function githubGitConfig(git: GithubAppGit | null) {
+function githubGitConfig(git: GithubAppGit | null) {
     const pairs: Array<readonly [string, string]> = [['credential.helper', '']];
     if (git === null) {
         return pairs;

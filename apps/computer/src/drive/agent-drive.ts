@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as z from 'zod';
 
-export interface AgentDrive {
+interface AgentDrive {
     area: string;
     folder: string;
     handle: string;

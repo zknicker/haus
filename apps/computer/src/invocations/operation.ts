@@ -69,7 +69,7 @@ export interface InvocationHandler {
     settled: () => Promise<void>;
 }
 
-export class PayloadTooLargeError extends Error {
+class PayloadTooLargeError extends Error {
     constructor(readonly sizeBytes: number) {
         super(`Payload of ${sizeBytes} bytes does not fit in a frame.`);
     }

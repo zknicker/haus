@@ -25,7 +25,7 @@ export function reportUsageFailure(failure: UsageFailure): void {
     );
 }
 
-export function reportUsageRecovery(provider: string): void {
+function reportUsageRecovery(provider: string): void {
     console.info(`usage.provider.read_recovered provider=${provider}`);
 }
 

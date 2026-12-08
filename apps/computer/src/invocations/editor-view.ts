@@ -57,7 +57,7 @@ async function viewOpened(
     return viewText(command, await handle.readFile('utf-8'));
 }
 
-export function viewText(command: ViewCommand, content: string) {
+function viewText(command: ViewCommand, content: string) {
     const lines = content.split('\n');
     if (content.endsWith('\n')) {
         lines.pop();

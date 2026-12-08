@@ -1,7 +1,7 @@
 import { lstat, readdir, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 
-export type Spelling = 'exact' | 'linked' | 'none' | 'other' | 'variant';
+type Spelling = 'exact' | 'linked' | 'none' | 'other' | 'variant';
 
 export class SymlinkedFolderError extends Error {
     readonly code = 'ESYMLINKFOLDER';

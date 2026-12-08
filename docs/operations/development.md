@@ -113,9 +113,7 @@ against the vendor, so prove it end to end first: add it to `scripts/visuals-lab
 
 Haus Computer still embeds a Claude Code build pin (`claude-install.ts`) and a Codex manifest
 (`apps/computer/src/runtime/codex/pin/`, `CODEX_CLI_VERSION` in `codex-executable.ts`), which
-`validateComputerRuntimeAssets()` checks. To regenerate the Codex lockfile, run
-`corepack pnpm@10.32.1 install --ignore-workspace --lockfile-only` beside a copy of the edited
-manifest.
+`validateComputerRuntimeAssets()` checks.
 
 ## Haus Computer on your machine
 

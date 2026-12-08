@@ -46,7 +46,7 @@ export function handleComputerSecretsRequest(
     return true;
 }
 
-export function computerSecretsHost(dataRoot: string, serverId: string): SecretsHost {
+function computerSecretsHost(dataRoot: string, serverId: string): SecretsHost {
     return {
         dataRoot,
         installRuntime: (root) => installSecretsRuntime(root),
@@ -55,7 +55,7 @@ export function computerSecretsHost(dataRoot: string, serverId: string): Secrets
     };
 }
 
-export async function runComputerSecretsRequest(
+async function runComputerSecretsRequest(
     host: SecretsHost,
     request: ComputerSecretsRequest,
     runtime: EffectRuntime<never>

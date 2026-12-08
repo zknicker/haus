@@ -11,16 +11,6 @@ export type DaemonRuntime = EffectRuntime<never>;
 
 const serialWorkByRuntime = new WeakMap<DaemonRuntime, KeyedSerialWork<never>>();
 
-export function daemonSerialWork(runtime: DaemonRuntime): KeyedSerialWork<never> {
-    const current = serialWorkByRuntime.get(runtime);
-    if (current) {
-        return current;
-    }
-    const created = new KeyedSerialWork(runtime);
-    serialWorkByRuntime.set(runtime, created);
-    return created;
-}
-
 export async function closeDaemonCoordination(runtime: DaemonRuntime): Promise<void> {
     const serialWork = serialWorkByRuntime.get(runtime);
     serialWorkByRuntime.delete(runtime);

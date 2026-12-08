@@ -276,7 +276,7 @@ export async function revokeComputerLoginSession(
     return revoked;
 }
 
-export async function writeComputerLoginSession(
+async function writeComputerLoginSession(
     dataRoot: string,
     session: ComputerLoginSession
 ): Promise<string> {

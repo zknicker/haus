@@ -11,11 +11,11 @@ import {
 import type { DriveFileRecord, DriveFolderLayout } from './folder-state.ts';
 import { type FileStamp, sameStamp, stampOf, walkFolder } from './folder-walk.ts';
 
-export interface LocalFile extends FileStamp {
+interface LocalFile extends FileStamp {
     sha256: string;
 }
 
-export class LocalEditError extends Error {
+class LocalEditError extends Error {
     readonly code = 'ECHANGED';
     readonly syscall = 'copyfile';
 }

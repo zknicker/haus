@@ -14,7 +14,7 @@ import {
     reportsExit,
 } from './process-records.ts';
 
-export const processKillGraceMs = 5000;
+const processKillGraceMs = 5000;
 
 interface LiveProcess {
     child: ChildProcess;

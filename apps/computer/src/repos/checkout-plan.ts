@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import type { RepoCheckoutSource } from '@haus/api';
 import { repoParts } from './layout.ts';
 
-export type CheckoutPlan =
+type CheckoutPlan =
     | { kind: 'folder'; path: string }
     | { kind: 'clone'; target: string }
     | { kind: 'refused'; text: string };

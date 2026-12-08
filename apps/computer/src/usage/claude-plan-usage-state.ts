@@ -93,7 +93,7 @@ export async function scheduleClaudeUsageFallback(
     }));
 }
 
-export function claudePlanUsageStatePath(dataRoot: string): string {
+function claudePlanUsageStatePath(dataRoot: string): string {
     return join(dataRoot, 'providers', 'claude-plan-usage.json');
 }
 

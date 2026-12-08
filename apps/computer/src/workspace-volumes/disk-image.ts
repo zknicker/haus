@@ -121,7 +121,7 @@ export function parseMountpoints(table: string): string[] {
     });
 }
 
-export function parseHolders(listing: string): WorkspaceHolder[] {
+function parseHolders(listing: string): WorkspaceHolder[] {
     const holders: WorkspaceHolder[] = [];
     for (const line of listing.split('\n')) {
         if (line.startsWith('p')) {

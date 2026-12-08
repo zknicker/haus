@@ -19,7 +19,7 @@ export const driveChangesResponseSchema = z.looseObject({
     complete: z.boolean(),
     until: z.record(driveAreaIdSchema, z.number().int().nonnegative()),
 });
-export type DriveChangesPage = z.infer<typeof driveChangesResponseSchema>;
+type DriveChangesPage = z.infer<typeof driveChangesResponseSchema>;
 export type DriveChangeEntry = DriveChangesPage['changes'][number];
 
 const revision = z.looseObject({

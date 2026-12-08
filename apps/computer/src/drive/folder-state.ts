@@ -189,11 +189,6 @@ export function foldedRecord(state: DriveFolderState, path: string) {
     );
 }
 
-export async function readFolderState(layout: DriveFolderLayout) {
-    const loaded = await loadFolderState(layout);
-    return loaded === 'orphaned' ? null : loaded;
-}
-
 async function loadFolderState(layout: DriveFolderLayout) {
     const raw = await readFile(layout.stateFile, 'utf8').catch((error: unknown) => {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') {

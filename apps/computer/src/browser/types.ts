@@ -8,7 +8,7 @@ export interface ProcessRecord {
     rssBytes: number;
 }
 
-export type CdpProbeState = 'healthy' | 'unknown' | 'unreachable';
+type CdpProbeState = 'healthy' | 'unknown' | 'unreachable';
 
 export interface CdpSnapshot {
     latencyMs: number | null;

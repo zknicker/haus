@@ -116,7 +116,7 @@ export async function withShutdownDeadline(
     }
 }
 
-export function installAttachmentShutdown(close: () => Promise<void>): () => void {
+function installAttachmentShutdown(close: () => Promise<void>): () => void {
     let closing: Promise<void> | null = null;
     const shutdown = () => {
         closing ??= close();

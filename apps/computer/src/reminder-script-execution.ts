@@ -1,13 +1,13 @@
 import { existsSync } from 'node:fs';
 import { Data, Effect, Exit } from 'effect';
 
-export interface ReminderScriptChild {
+interface ReminderScriptChild {
     exited: Promise<number>;
     stderr: ReadableStream<Uint8Array>;
     stdout: ReadableStream<Uint8Array>;
 }
 
-export interface ReminderScriptExecution {
+interface ReminderScriptExecution {
     exitCode: number;
     output: string;
     timedOut: boolean;

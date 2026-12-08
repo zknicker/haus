@@ -74,7 +74,7 @@ export function isRetryableRuntimeFailure(kind: RuntimeFailureKind): boolean {
     return !['authentication', 'configuration', 'input'].includes(kind);
 }
 
-export function runtimeErrorText(error: unknown, depth = 0): string {
+function runtimeErrorText(error: unknown, depth = 0): string {
     if (depth > 4 || !error || typeof error !== 'object') {
         return typeof error === 'string' ? error : '';
     }

@@ -16,5 +16,3 @@ export function createKeyedQueue(onError: (error: unknown) => void) {
         },
     };
 }
-
-export type KeyedQueue = ReturnType<typeof createKeyedQueue>;

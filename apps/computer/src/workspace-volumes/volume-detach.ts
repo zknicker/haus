@@ -15,7 +15,7 @@ export interface DetachPacing {
     sleep(ms: number): Promise<void>;
 }
 
-export const defaultDetachPacing: DetachPacing = {
+const defaultDetachPacing: DetachPacing = {
     backoffMs: [250, 500, 1000, 2000],
     holderPollMs: 250,
     holderPolls: 40,
@@ -83,7 +83,7 @@ export async function detachWorkspaceVolume(input: {
     return { attempts, holders, kind: 'forced' };
 }
 
-export function describeHolders(holders: readonly WorkspaceHolder[]): string {
+function describeHolders(holders: readonly WorkspaceHolder[]): string {
     return holders.length === 0
         ? 'none reported'
         : holders.map((holder) => `${holder.command || '?'}[${holder.pid}]`).join(', ');

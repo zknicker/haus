@@ -93,7 +93,7 @@ export async function rollbackComputerApp(destination = installedComputerApp()) 
     await linkComputerCli(destination);
 }
 
-export async function verifyComputerApp(appPath: string) {
+async function verifyComputerApp(appPath: string) {
     if (process.platform !== 'darwin') {
         if (process.env.NODE_ENV === 'test') {
             return;

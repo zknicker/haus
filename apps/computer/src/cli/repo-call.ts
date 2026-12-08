@@ -5,7 +5,7 @@ export const repoUsage =
 
 type Slug = string | undefined;
 
-export type RepoCall =
+type RepoCall =
     | { kind: 'add'; path: string; slug: Slug }
     | { kind: 'folder'; path: string | null; slug: Slug }
     | { kind: 'list'; slug: Slug }

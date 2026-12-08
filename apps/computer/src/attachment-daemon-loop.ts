@@ -19,8 +19,8 @@ export interface AttachmentDaemonHooks {
     validate(): Promise<void>;
 }
 
-export const attachmentDaemonInitialRetryMs = 500;
-export const attachmentDaemonMaxRetryMs = 15_000;
+const attachmentDaemonInitialRetryMs = 500;
+const attachmentDaemonMaxRetryMs = 15_000;
 
 export function runAttachmentDaemon(
     runtime: DaemonRuntime,

@@ -97,7 +97,7 @@ export class AttachmentDaemonProcessRegistry {
     }
 }
 
-export async function inspectAttachmentDaemonProcess(
+async function inspectAttachmentDaemonProcess(
     pid: number,
     serverId: string
 ): Promise<AttachmentDaemonProcessInspection> {

@@ -2,7 +2,7 @@ import { computerHeartbeatAckSchema, computerHeartbeatConfigurationSchema } from
 
 export { computerBootstrapProtocolVersion, computerProtocolVersion } from '@haus/api';
 
-export type ComputerUpdatePhase =
+type ComputerUpdatePhase =
     | 'available'
     | 'checking'
     | 'complete'

@@ -11,7 +11,7 @@ export async function sendAgentHeld(
     send({ agentIds: await heldAgentIds(dataRoot, serverId), type: 'agent-held' });
 }
 
-export async function heldAgentIds(dataRoot: string, serverId: string) {
+async function heldAgentIds(dataRoot: string, serverId: string) {
     const agentsRoot = join(dataRoot, 'servers', serverId, 'agents');
     const entries = await readdir(agentsRoot, { withFileTypes: true }).catch((error: unknown) => {
         if (isMissing(error)) {

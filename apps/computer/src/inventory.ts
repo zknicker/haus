@@ -75,7 +75,7 @@ function supportedRuntime(
     };
 }
 
-export function reasoningEffortsForModel(
+function reasoningEffortsForModel(
     runtimeId: ComputerRuntimeId,
     modelId: string
 ): AgentReasoningEffort[] {
@@ -90,7 +90,7 @@ export function reasoningEffortsForModel(
     return ['low', 'medium', 'high', 'xhigh', 'max'];
 }
 
-export function featuresForRuntime(runtimeId: ComputerRuntimeId): ComputerModelFeature[] {
+function featuresForRuntime(runtimeId: ComputerRuntimeId): ComputerModelFeature[] {
     const features: ComputerModelFeature[] = [];
     if (supportsSubagents(runtimeId)) {
         features.push('subagents');

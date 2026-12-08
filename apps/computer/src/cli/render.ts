@@ -9,7 +9,7 @@ const tintCodes = {
     yellow: '33',
 } as const;
 
-export type CliTint = keyof typeof tintCodes;
+type CliTint = keyof typeof tintCodes;
 
 export interface CliRenderer {
     banner(identity: { version: string }): string;

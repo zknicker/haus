@@ -52,7 +52,7 @@ export interface AgentBrowserIdentity {
     readonly session: string;
 }
 
-export interface PlannedBrowserInvocation {
+interface PlannedBrowserInvocation {
     readonly nextOwnedTab: boolean;
     readonly preambleArgs: readonly string[] | null;
     readonly runArgs: readonly string[];

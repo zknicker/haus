@@ -18,7 +18,7 @@ export function isProcessGroupAlive(processGroupId: number | undefined): boolean
     return process.platform === 'linux' ? hasLiveLinuxMember(processGroupId) : true;
 }
 
-export function isSystemErrorCode(error: unknown, code: string): boolean {
+function isSystemErrorCode(error: unknown, code: string): boolean {
     return error instanceof Error && 'code' in error && error.code === code;
 }
 

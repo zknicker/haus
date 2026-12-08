@@ -7,7 +7,7 @@ import { reportStateError } from './computer-report.ts';
 import { readAgentDrive } from './drive/agent-drive.ts';
 import { readSkillBundle, skillNamePattern } from './host-skill-bundle.ts';
 
-export function parseAgentSkillFileRequest(frame: unknown): AgentSkillFileRequest | null {
+function parseAgentSkillFileRequest(frame: unknown): AgentSkillFileRequest | null {
     const parsed = agentSkillFileRequestSchema.safeParse(frame);
     return parsed.success ? parsed.data : null;
 }

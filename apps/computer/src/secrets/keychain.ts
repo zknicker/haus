@@ -17,7 +17,7 @@ export interface SecretsKeychain {
     write(account: string, token: string): Promise<void>;
 }
 
-export class KeychainLockedError extends Error {
+class KeychainLockedError extends Error {
     constructor() {
         super("This Computer's Keychain is locked. Log in on the Computer to unlock it.");
         this.name = 'KeychainLockedError';
