@@ -35,6 +35,10 @@ Agent's copy. A save made against a stale copy asks for a reload instead of over
 Agents manage their own library with `haus skill` (`list`, `view`, `create`, `patch`,
 `write-file`, `delete`). The commands resolve only inside the calling Agent's library.
 
+> NOTE: The runner sends `haus skill` to the Server's `/api/agent/skills` routes, which
+> `packages/haus-api/openapi.yaml` describes but no Server route serves since Agents moved to the
+> runner. Until that is fixed, Agents edit skills as Drive files.
+
 ## Factory-managed skills
 
 Haus ships a few release-owned skills, today `visuals`. The Server writes them into each Agent's

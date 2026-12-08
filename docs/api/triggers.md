@@ -46,9 +46,9 @@ and never parses it for semantics. It must be storable text: valid UTF-8 with no
 NUL byte, since PostgreSQL `text` cannot hold one. Only the excerpt carried in
 the Agent's envelope is altered: it arrives under a provenance line marking it as
 untrusted data, with every payload line indented two spaces so a body cannot forge
-an envelope header line, and the envelope's last line is
-`reply with: --cause <fireId> on haus message send (a fire is not a message: it takes no claim, so do not create one)`. See
-[specs/triggers.md](../../specs/triggers.md) for the exact envelope.
+an envelope header line, and the envelope ends with the `--cause <fireId>` reply instruction
+from `apps/server/src/automations/automation-envelope.ts`. See
+[specs/triggers.md](../../specs/triggers.md) for the envelope.
 
 A fire writes no Chat message and emits no durable event. It records the fire and
 enqueues the Agent's pending work; whether anything appears in a conversation is
@@ -72,7 +72,7 @@ trigger id answers `401` rather than `404` and the route never reveals whether a
 Trigger exists; then an `Idempotency-Key` replay, answered from the recorded
 fire without consuming rate-limit budget; then the rate limit; then
 `trigger_disabled`; and only then the fire itself. A request refused before the
-limiter costs nothing, and everything reaching the limiter is metered — a
+limiter costs nothing, and everything reaching the limiter is metered, so a
 disabled Trigger cannot be hammered for free.
 
 ## GitHub App webhook
@@ -111,8 +111,8 @@ there so its deliveries exist in GitHub's log for development stacks to pull.
 
 ## Managed Agent routes
 
-Managed Agents reach these through Computer's loopback proxy with the scoped
-runner credential, like every other `/api/agent/*` route. An Agent may address
+Managed Agents reach these with the per-run credential through the runner's
+loopback proxy, like every other `/api/agent/*` route. An Agent may address
 only its own Triggers. Anchor writability is enforced at `create` and at every
 fire; the other verbs require ownership plus continued access to the anchor
 message, matching the reminder precedent.
@@ -168,8 +168,8 @@ payload when `fire` is supplied.
 
 `url` is derived per request rather than from configuration: the Server has no
 public-origin setting and reads `x-forwarded-host` or `host` plus
-`x-forwarded-proto` or the connection protocol, so the address is the Server as
-seen through the Computer proxy. A reverse proxy must forward both headers with
+`x-forwarded-proto` or the connection protocol, so the address is the Server at
+the URL the runner reaches it on. A reverse proxy must forward both headers with
 the externally reachable host and scheme.
 
 Failures use the ordinary Agent API error shape: `401 MISSING_TOKEN` without a
@@ -182,31 +182,19 @@ call applies again rather than replaying an earlier result.
 
 ## Operator procedures
 
-The App uses the Server `trigger` tRPC router on the Agent profile's Automations
-tab. Only Server Owners and Admins may call it.
-
-- `trigger.list({ serverId, agentId?, status? })` → Triggers, oldest first
-- `trigger.runs({ serverId, triggerId })` → up to 100 fires, newest first, no payloads
-- `trigger.history({ serverId, agentId, limit? })` → retained fires across the Agent's Triggers, newest first
-- `trigger.create({ serverId, agentId, kind: 'webhook', title, instruction? })` → `{ trigger, secret, url, curl }`
-- `trigger.create({ serverId, agentId, kind: 'github', title, instruction?, github })` → `{ trigger }`
-- `trigger.update({ serverId, triggerId, title?, instruction?, github? })` → `{ trigger }`
-- `trigger.preview({ serverId, triggerId, event, payload })` (`github`) → the preview result
-- `trigger.setStatus({ serverId, triggerId, status: 'armed' | 'disabled' })` → `{ trigger }`
-- `trigger.rotate({ serverId, triggerId })` → `{ trigger, secret, url, curl }`
-- `trigger.delete({ serverId, triggerId })` → `{ deleted: true, id }`
-- `trigger.test({ serverId, triggerId })` → `{ fireId }`
+The App uses the Server `trigger` tRPC router (`apps/server/src/haus-api/trigger/`) on the Agent
+profile's Automations tab. Only Server Owners and Admins may call it. It lists, creates, updates,
+previews, arms or disables (`trigger.setStatus`), rotates, deletes, and test-fires Triggers, and
+reads one Trigger's recent fires (`trigger.runs`, at most 100, no payloads) or an Agent's retained
+fire history (`trigger.history`).
 
 `trigger.create` has no anchor message to take, so it finds or creates the DM
 between the calling human and the owning Agent and anchors the Trigger on that
 Chat with `anchorMessageId` null; the Agent then answers that Trigger's fires in
-that DM. It writes no Chat message — creating a Trigger announces nothing, and
+that DM. It writes no Chat message: creating a Trigger announces nothing, and
 the Trigger's existence is visible on the Automations tab (ADR 0026). It records
 the caller in `createdByUserId`, and the Trigger reports `createdByHandle`
 alongside it.
-
-`trigger.setStatus` arms and disables in one procedure. It replaces
-`trigger.disable`, which no longer exists.
 
 `trigger.update` needs at least one of `title`, `instruction`, and `github` and
 touches nothing else; an `instruction` of null or an empty string clears it, and
@@ -218,7 +206,7 @@ after the authoring checks and clears its problem; on a `webhook` Trigger it is
 `github_permissions_missing`, `github_repositories_unavailable`, or
 `github_trigger_limit` (25 undeleted `github` Triggers per installation). Every
 mutation bumps `version`,
-which is a change counter rather than an expected-version token — these
+which is a change counter rather than an expected-version token. These
 procedures carry no idempotency key and no concurrency check, so a repeated call
 applies again.
 
@@ -228,7 +216,7 @@ rows remain in `trigger.history` for 30 days, then the retention sweep deletes
 the tombstone and any remaining fire rows. A non-seen inbox row is unfinished
 work and blocks expiry; an in-flight row is requeued only while its Trigger is
 still live. Provenance is not part of that lifecycle: the Agent's own messages
-stay in canonical history and keep their mark, now archived — it still names
+stay in canonical history and keep their mark, now archived: it still names
 the Trigger that woke the Agent and drops only the live half.
 
 `trigger.history` is operator-only and returns one row per retained fire:
@@ -276,26 +264,7 @@ Every message the Server returns carries an optional `cause`
 so a client renders the mark from the message alone. The mark's own fields are
 snapshotted when the cause is recorded and outlive the automation; `live` is the
 automation as it stands now, and is null once the automation or the answered
-fire is gone:
-
-```ts
-cause?: {
-  kind: 'trigger' | 'reminder';
-  automationId: string;
-  ownerAgentId: string;   // the owning Agent, for "Manage in Automations"
-  fireId: string;
-  firedAt: string;        // when the answered fire happened
-  title: string;
-  summary: string;        // a reminder's cadence, or a Trigger's kind label
-  attribution: 'explicit' | 'inferred';
-  live: {
-    status: string;
-    lastFiredAt: string | null;
-    fireCount: number;
-    instruction: string | null; // bounded snippet
-  } | null;               // null once the automation or the fire is archived
-}
-```
+fire is gone.
 
 `automation.fireContext({ serverId, messageId })` returns the fire context for
 one caused message. It is authorized by access to the message rather than by

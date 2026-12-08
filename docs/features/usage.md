@@ -1,6 +1,7 @@
 ---
 summary: Where people read Agent token volume and plan capacity. The Settings → Usage dashboard, how tokens are counted, the daily rollup, and plan windows on model connections.
 read_when:
+  - changing the `stats` router or how clients read usage
   - changing the Usage dashboard, its filters, totals, chart, or Agent colors
   - changing how turn token counts are reported, counted, or rolled up
   - changing plan capacity shown on Settings → Models
@@ -33,6 +34,13 @@ The Server keeps a daily UTC rollup keyed by Server, date, Agent, runtime, and m
 (`apps/server/src/postgres/schema/agent-token-usage-daily.ts`), updated in the same transaction as
 each turn summary. Reads scan the rollup instead of every turn; the turn summaries stay the audit
 source. Prompts, transcripts, and raw provider events never reach the Server.
+
+## API
+
+The `stats` router has two member reads. `stats.live` returns the Server's token usage and each
+Computer's last stored plan-usage snapshot, readable while the Computer is offline. `stats.agentUsage`
+returns one Agent's slice in the same token shape. Shapes live in `packages/haus-api/src/stats.ts`
+and the reads in `apps/server/src/server-operations/computer-usage.ts`.
 
 ## Plan capacity
 

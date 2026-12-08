@@ -56,7 +56,7 @@ The prompt pairs the placement description with the command flags (`--reply-to`,
 Short plain sentences, a committed take, pushback with a one-line reason, and dry humor about the
 situation. No closing offers and no em dashes. An optional per-Agent conversation style changes
 tone but never rules. The signature emoji is the pickup reaction, chosen at creation. See
-[Agents](agents.md#identity-and-instructions).
+[Agents](agents.md#identity-and-personality).
 
 - Owner: `packages/agent-prompt/src/personality-sections.ts`;
   `apps/server/src/server-agents/agent-conversation-style.ts`.

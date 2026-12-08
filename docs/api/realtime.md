@@ -1,5 +1,5 @@
 ---
-summary: Realtime contract — focused per-event tRPC subscriptions as live notifications, React Query reads owning state and recovery, refusal classes, the App's restart and recovery triggers, and the volatile streams (composition, engagement, lifecycle, activity, thoughts).
+summary: Realtime contract. Focused per-event tRPC subscriptions as live notifications, React Query reads owning state and recovery, refusal classes, the App's restart and recovery triggers, and the volatile streams (composition, engagement, lifecycle, activity, thoughts).
 read_when:
   - changing websocket subscriptions, restart, or reconnect behavior
   - adding or changing a realtime event type or the reads an event invalidates
@@ -27,29 +27,14 @@ schema and exactly one App hook under `apps/website/src/hooks/realtime/` that ow
 response. There is no union stream, client registry, or `switch` over event types. Payloads carry
 ids and small facts, never rows.
 
-| Procedure | App hook | App response |
-| --- | --- | --- |
-| `chat.onMessageCreated` | `useMessageCreatedStream` | Tail read every cached transcript list of the Chat; invalidate `chat.list`, `chat.search`, `chat.unreadPreviews`; a Task message (`taskId`) also refreshes the Task's reads (`hooks/realtime/task-reads.ts`: its `task.get` and the origin Channel's loaded pages, which carry its preview) |
-| `chat.onMessageReactionUpdated` | `useMessageReactionStream` | Invalidate the `chat.message` entity, `chat.search`, `claim.list` |
-| `chat.onRead` (reader only) | `useChatReadStream` | Invalidate `chat.list` unless the settled list already shows zero; a Task read refreshes the Task's reads; any read that moves a list invalidates `chat.unreadPreviews` |
-| `chat.onLifecycle` | `useChatLifecycleStream` | Invalidate `chat.list`, `chat.listArchived`, `chat.get`, `agent.chats`, `chat.unreadPreviews`; `deleted` runs the Chat-loss purge |
-| `claim.onChanged` | `useClaimChangeStream` | Invalidate the claim Message's entity and `claim.list` |
-| `decision.onChanged` (Chat viewers, and always the addressee) | `useDecisionChangedStream` | Invalidate the Decision Message's entity; for the addressee, `decision.listOpen` |
-| `taskLabel.onUpdated` | `useTaskLabelStream` | Abort the Server's in-flight tail reads, then refetch its transcript lists and entities carrying the label; invalidate `taskLabel.list`, `claim.list` |
-| `task.onCreated` | `useTaskCreatedStream` | `task.list`, `task.listActive`, and the origin Channel's loaded pages so the new preview shows |
-| `task.onUpdated` | `useTaskUpdatedStream` | The Task's reads, `task.list`, `task.listActive` |
-| `task.onFollowUpdated` (follower only) | `useTaskFollowStream` | The Task's reads (its `followed` and unread) |
-| `imageGeneration.onUpdated` | `useImageGenerationStream` | One event per linking Message in a live Chat. Invalidate that Message's entity |
-| `reminder.onUpdated` (Owner/Admin) | `useReminderStream` | Invalidate the owner Agent's `reminder.list`, `reminder.history`, and the reminder's `reminder.runs` |
-| `agent.onUpdated` | `useAgentUpdateStream` | The Server detail, the named Agent's reads (or every Agent read), `agent.list`, `chat.list` |
-| `agent.onContextUpdated` | `useAgentContextStream` | The named Agent's `agent.context` (every Agent's on recovery), which feeds the Context section of the Captain hover card |
-| `computer.onUpdated` | `useComputerUpdateStream` | The Server detail, Computer list and log, Agent activity and delivery, `agent.list`, `stats.live` |
-| `mcp.onUpdated` | `useMcpUpdateStream` | `mcp.list`, `mcp.amazonProduct`, `mcp.amazonProductDetail` |
-| `server.onUpdated` | `useServerUpdateStream` | The Server detail and `server.list`; the membership sentinel |
-| `member.onUpdated` | `useMemberUpdateStream` | The named member, `member.list`, `chat.list`, the Server detail (the viewer's role) |
-| `invitation.onUpdated` (Owner/Admin) | `useInvitationUpdateStream` | `invitation.list` |
-| `modelConnections.onUpdated` | `useModelConnectionsStream` | `modelConnections.list`, `modelConnections.signIn` |
-| `artifact.onUpdated` | `useArtifactUpdateStream` | `artifact.list` (every folder) and `artifact.creators`, throttled to one refresh now and at most one per 300 ms after; the named file's `artifact.get`, `artifact.versions`, and `artifact.publicLink` (every file's for a null id) at once; revision-keyed reads never refresh |
+Each `use-*-stream.ts` hook in `apps/website/src/hooks/realtime/` names its procedure and the
+exact reads it invalidates or patches; `features/servers/server-realtime-listeners.tsx` lists which
+ones mount. A few streams have a narrower audience: `chat.onRead` and `task.onFollowUpdated` reach
+only the reader or follower, `decision.onChanged` reaches Chat viewers and always the addressee,
+and `reminder.onUpdated` and `invitation.onUpdated` reach only Owners and Admins. Two responses do
+more than invalidate: `chat.onMessageCreated` tail-reads every cached transcript list of the Chat,
+and `taskLabel.onUpdated` aborts in-flight tail reads before refetching. `artifact.onUpdated`
+throttles folder listings to one refresh now and at most one per 300 ms after.
 
 Every invalidation goes through the coalescer (`lib/targeted-read-coalescer.ts`) with
 `refetchType: 'active'`, coalesced per key within one animation frame: a message + read + follow
@@ -70,9 +55,8 @@ without ending the stream. Every publish that can revoke membership also publish
 for the active Server (`features/servers/server-realtime-listeners.tsx`, one tiny component per
 hook); `reminder.onUpdated` and `invitation.onUpdated` mount only for Owners and Admins. The
 Server shell hoists the one `agent.onLifecycle` and `agent.onActivity`. Each mounted Chat view
-adds `chat.onEngagement`, `chat.onThought`, and `chat.onComposition`. With three Servers and two
-mounted Chat views that is 31 streams for a member and 33 for an Admin, pinned by
-`features/servers/realtime-budget.test.tsx`.
+adds `chat.onEngagement`, `chat.onThought`, and `chat.onComposition`. The stream count is pinned
+by `features/servers/realtime-budget.test.tsx`.
 
 ### Transcript cache
 
@@ -137,7 +121,7 @@ dropped on a live, error-free stream in a window that never blurs stays missing 
 restart, reconnect, focus past the window, or related event; that residual is accepted.
 
 Haus access-token rotation does not reconnect: the App hands each rotated token to the open socket
-(`session.refresh`, [Auth](auth.md#socket-sessions)). A genuine identity change renders through a
+(`session.refresh`, [Auth](auth.md#realtime)). A genuine identity change renders through a
 newly keyed QueryClient and provider. A browser offline → online transition refetches nothing
 (`refetchOnReconnect: false`); the socket reconnect owns recovery.
 
@@ -203,7 +187,7 @@ every start. They restart with the same policy.
 
 ## What Is Intentionally Missing
 
-* An event log, cursor, or client replay (`chat_events` is gone).
+* An event log, cursor, or client replay.
 * WebSocket-only durable state, or rows in event payloads.
 * A union stream or client-side event registry.
 * Hidden chain-of-thought in realtime events.

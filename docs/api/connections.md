@@ -8,21 +8,12 @@ read_when:
 
 # Connections API
 
-The App uses the Haus Server `mcp` tRPC router:
+The App uses the Server `mcp` tRPC router (`apps/server/src/haus-api/mcp/router.ts`), with
+schemas in `packages/haus-api/src/mcp.ts`. A Project's connections are set with
+`project.setConnection`. The Server holds every MCP secret and talks to every upstream; neither a
+Computer nor the runner ever receives one.
 
-- `mcp.connectSkool`
-- `mcp.add`
-- `mcp.addPresetAccount`
-- `mcp.list`
-- `mcp.presetIcons`
-- `mcp.startOAuth`
-- `mcp.refresh`
-- `mcp.replaceHeaders`
-- `mcp.replacePresetToken`
-- `mcp.disconnect`
-- `mcp.delete`
-
-A Project's connections are set through the `project` router: `project.setConnection`.
+## Adding a connection
 
 `mcp.add` accepts one HTTPS remote endpoint plus no auth, secret headers, or MCP OAuth
 configuration. The endpoint, every OAuth discovery and token fetch, and connection icon requests
@@ -30,43 +21,21 @@ are rejected when the literal host or any DNS-resolved address (including redire
 in a private, loopback, link-local, CGNAT, or unspecified range, unless the operator-only
 `HAUS_MCP_ALLOW_PRIVATE_NETWORKS` env var is set. A cross-origin redirect drops every header
 outside a small safe list, and a cross-origin 307 or 308 is refused outright when the request
-carries a body, because those statuses resend it (for an OAuth token request, the client secret and code). Public connection reads expose header names and
-discovered tool names, never secret values. Preset creation resolves immutable Server-owned coordinates; each preset fixes its authentication kind. CoinGecko creates a keyless `none`
-connection to `https://mcp.api.coingecko.com/sse` and discovers tools immediately. `google-calendar` and `github` present a configured Server OAuth client
-(`HAUS_GOOGLE_OAUTH_CLIENT_*`, and the Haus GitHub App's `HAUS_GITHUB_APP_CLIENT_*`) because their
-authorization servers offer no dynamic client registration; without it, `mcp.startOAuth` fails
-with the client reported unavailable. Server reads that client from its environment on every use
-and never stores it on the connection, so a rotated secret reaches existing connections. The
-GitHub App client sends no `scope` (a GitHub App has permissions, not scopes), and its preset
-header asks the hosted MCP for `X-MCP-Toolsets: default,actions,code_security,dependabot`.
+carries a body, because those statuses resend it (for an OAuth token request, the client secret and
+code). Public connection reads expose header names and discovered tool names, never secret values.
 
-`mcp.delete` on a GitHub connection is GitHub-aware: in one transaction it marks every armed
-`github` Trigger on the connection's installations `installation_removed` (one `trigger_problem`
-notice each), tombstones the installations, and only then deletes the connection. The notified
-Agents are woken after commit.
+Presets are Server-owned coordinates in `apps/server/src/server-mcp/presets.ts`, and each fixes its
+authentication kind: OAuth, a bearer token, or none. Creating a connection grants no Agent access.
+Most OAuth presets use discovery and dynamic client registration. `google-calendar` and `github`
+present a configured Server OAuth client (`HAUS_GOOGLE_OAUTH_CLIENT_*`, and the Haus GitHub App's
+`HAUS_GITHUB_APP_CLIENT_*`) because their authorization servers offer no dynamic registration;
+without it, `mcp.startOAuth` fails with the client reported unavailable. The Server reads that
+client from its environment on every use and never stores it, so a rotated secret reaches existing
+connections. The GitHub client sends no `scope`, because a GitHub App has permissions, not scopes.
 
-`cloudflare` creates an OAuth connection to `https://mcp.cloudflare.com/mcp` through MCP OAuth
-discovery with no preset scope overrides or static credentials. Kittl uses
-`https://mcp.kittl.com/mcp` with OAuth discovery, PKCE, and dynamic client registration, also
-without preset scopes or packaged credentials. Creating an account grants no
-Agent access. `vercel` is not an accepted preset; previously saved Vercel accounts migrate to
-custom connections (`preset: null`) without changing their configuration, secrets, or grants.
-`linear` is not an accepted preset either; a Server migration deleted saved Linear connections
-together with their grants and Triggers.
-
-`merchbase-atlas` creates an OAuth connection to `https://atlas.merchbase.co/mcp`
-with Cloudflare Managed OAuth discovery and no preset scopes. It needs no
-configured Server client or static token.
-
-`handmade` creates an OAuth connection to `https://handmade.merchbase.co/mcp`
-with Cloudflare Managed OAuth discovery and no preset scopes. It needs no
-configured Server client or static token. Etsy shop authorization remains upstream in Handmade.
-Creating the connection grants no Agent access.
-
-`merchbase-fulfillment` creates an OAuth connection to
-`https://fulfillment.merchbase.co/mcp/printful` without preset scopes.
-It uses Cloudflare Managed OAuth discovery, with no configured Server client or static token.
-Printful store linking remains an upstream tool flow after MerchBase authentication.
+`mcp.delete` on a GitHub connection marks every armed `github` Trigger on its installations
+`installation_removed` (one `trigger_problem` notice each), tombstones the installations, and only
+then deletes the connection, in one transaction. The notified Agents are woken after commit.
 
 `mcp.addPresetAccount` is a union keyed by `preset`: OAuth and keyless presets accept no token, and a
 bearer-token preset (`x` or `factory`) requires `bearerToken`, a single header-safe token. Server stores it as an
@@ -78,8 +47,7 @@ and `mcp.delete` remove a connection's grants.
 `mcp.startOAuth` creates Server-held PKCE and routing state. On a loopback Server the App sends the
 callback as `http://127.0.0.1:<port>/mcp/oauth/callback`, never `localhost`, because providers such
 as GitHub accept an arbitrary port only for the IP literal (RFC 8252 §7.3). The hosted callback validates state;
-Server exchanges the code, persists tokens and client registration, and performs refresh. Computer
-does not participate. Starting a sign-in changes nothing the connection works with: it asks the SDK
+Server exchanges the code, persists tokens and client registration, and performs refresh. Starting a sign-in changes nothing the connection works with: it asks the SDK
 for a fresh authorization (`forceReauthorization`) without discarding stored tokens, so `connected`,
 `tools`, `accountLabel`, `summary`, the live client, and grants all stay until the callback
 completes. The callback then swaps in the new tokens, closes the old client, rediscovers, and writes
@@ -94,6 +62,8 @@ stores an ordinary header-auth connection. Its stable logical URL is
 `https://hosted-mcp.haus.invalid/skool/mcp`; only the Skool preset maps that identifier
 to private transport. The connector endpoint and control credential never enter the
 public API. No network route serves that logical URL.
+
+## Project grants
 
 `project.setConnection` (`{serverId, projectId, connectionId, enabled}` → `{projectId,
 connectionId}`, Owner or Admin) stores or removes one `(Server, Project, connection)` grant in
@@ -128,8 +98,10 @@ omits), `PROJECT_ARCHIVED` (409), `AMBIGUOUS_TARGET` (409), and
 the acting Agent id, Project id, connection id, `enabled`, and `changed`; a change publishes the
 connection event.
 
-Computer exposes a fixed `execute` tool. Its search, schema lookup, and invocation call scoped
-Server endpoints through the current per-run loopback proxy:
+## Agent tool calls
+
+The runner exposes a fixed `execute` tool (`apps/runner/src/tools/mcp-client.ts`). Its search,
+schema lookup, and invocation call scoped Server endpoints with the run's credential:
 
 ```txt
 GET  /api/agent/mcp/tools
@@ -148,7 +120,7 @@ Discovery with `?query=keywords` returns up to 50 matching tool summaries and th
 without input schemas. Search includes the connection name. `?name=exact-tool-name` returns only
 that tool's full schema; an unfiltered request returns the full granted catalog.
 Invocation resolves the tool, rechecks the grant, and invokes the upstream MCP from
-Server. Computer never receives MCP secrets, OAuth tokens, or upstream session state.
+Server. The runner never receives MCP secrets, OAuth tokens, or upstream session state.
 
 Server uses the official `@modelcontextprotocol/client` SDK. It negotiates modern HTTP MCP
 with legacy fallback, aggregates paginated tool lists, caches responses per connection, and derives
@@ -174,7 +146,7 @@ serializes it for text-only clients and Haus reads the structured form. Non-text
 Background discovery runs in batches of four with a five-second deadline per connection.
 Agent searches read the last successful in-memory definitions and current grants without upstream
 requests. Connections not yet successfully discovered contribute no tools. Invocation
-has a 30-second upstream deadline. Client cancellation interrupts the request through Computer
+has a 30-second upstream deadline. Client cancellation interrupts the request through the runner
 and Server without closing other Agents' healthy shared client operations.
 
 Server keeps one shared MCP client per connection and retires it only when a failure proves the
@@ -187,11 +159,11 @@ finish. Disconnecting the connection or stopping Server still aborts every in-fl
 
 Runner failures are JSON `{code, message, retryable?}` with stable codes:
 
-- `MCP_DENIED` (403) — the connection grant or requested tool is absent or revoked
-- `MCP_AUTH_REQUIRED` (424) — the upstream account must be reconnected, including a 401/403,
+- `MCP_DENIED` (403): the connection grant or requested tool is absent or revoked
+- `MCP_AUTH_REQUIRED` (424): the upstream account must be reconnected, including a 401/403,
   an OAuth refresh failure, or a grant that needs a new browser flow
-- `MCP_TIMEOUT` (424) — the bounded upstream operation expired
-- `MCP_UNAVAILABLE` (424) — another upstream or Server MCP failure
+- `MCP_TIMEOUT` (424): the bounded upstream operation expired
+- `MCP_UNAVAILABLE` (424): another upstream or Server MCP failure
 
 Upstream failures use 424 Failed Dependency, never 5xx: the production edge replaces origin 5xx
 bodies with an HTML page, which would erase the typed error. `MCP_UNAVAILABLE` messages name a
@@ -262,11 +234,9 @@ grants and replaces identity only when the sign-in completes.
 
 Custom resolution order is the MCP server's advertised `serverInfo.icons` (SEP-973), then `/favicon.ico`
 on the site behind its host, then the icon `<link>`s (`icon`, `shortcut icon`, `apple-touch-icon`)
-in that site's home page `<head>` — the step that covers SPAs whose `/favicon.ico` is the HTML
-shell. Page links are ranked like advertised icons (smallest declared size of at least 64px first;
-an unsized `apple-touch-icon` counts as 180px), must share the page's origin, and at most three are
-tried. The page itself must be `text/html` and is read up to 256 KiB. Server fetches and inlines the bytes, so the contract never carries a
-remote URL — an `img` pointed at a connection's own host would report the viewer's IP and page
+in that site's home page `<head>`, the step that covers SPAs whose `/favicon.ico` is the HTML
+shell. Page links must share the page's origin, and at most three are tried. The Server fetches and
+inlines the bytes, so the contract never carries a remote URL: an `img` pointed at a connection's own host would report the viewer's IP and page
 views back to that operator on every render.
 
 Constraints the Server enforces before storing: HTTPS only, PNG/JPEG/WebP/ICO only,
@@ -313,18 +283,7 @@ back to bundled marks or monograms until it arrives.
 Server takes it during discovery from the `instructions` the server returns at initialize, and
 clears it wherever identity is cleared.
 
-Those instructions are written for a model, not a reader — a real server returns thousands of
+Those instructions are written for a model, not a reader: a real server returns thousands of
 characters cataloguing every tool it offers. Server keeps only the opening line, trimmed and capped
 at 200 characters, because that is the part that reads as a description. A connection whose server
 sends no instructions has `summary: null`, and the App falls back to showing the endpoint.
-
-### Merchbase Cloudflare cutover
-
-Preset defaults use the API aliases. Existing saved URLs and OAuth secrets remain
-explicit migration work: disconnect, replace the exact intended legacy URL, clear
-old scopes/discovery/client credentials, approve the new authorization server,
-and reconnect. Preserve connection ownership. Signing in again keeps Agent grants;
-if the cutover uses the disconnect flow instead, record grants first, because disconnect
-clears them, and regrant explicitly after authentication.
-Factory bearer connections require a named Factory agent credential, not a
-Merchbase Account Center key. Do not change Haus's own authentication or tunnel.
