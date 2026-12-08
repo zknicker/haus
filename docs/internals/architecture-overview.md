@@ -1,39 +1,51 @@
 ---
-summary: Ownership and data flow across Haus Server, App, Computer, and execution runtimes.
+summary: Ownership and data flow across Haus Server, the Agent runner, Haus Computer, and Haus App.
 read_when:
-  - changing boundaries between Server, App, Computer, or execution runtimes
+  - changing boundaries between Server, runner, Computer, or App
   - deciding where new product state or behavior belongs
 ---
 
 # Architecture overview
 
-Haus has three supported first-party surfaces:
-
 ```mermaid
 flowchart LR
-  app["Haus App"] <--> server["Haus Server"]
+  app["Haus App (web, Electron, iPhone)"] <--> server["Haus Server"]
+  server <--> runner["Agent runner"]
   server <--> computer["Haus Computer"]
-  computer <--> runtimes["Codex / Claude Code / Grok Build"]
 ```
 
 | Surface | Owns |
 | --- | --- |
-| Haus Server | Identity, authorization, Servers, members, Chats, Messages, Tasks, Reminders, attachments, connections, desired Agent configuration, and reported execution summaries. |
-| Haus App | React presentation in browsers and Electron, local settings, cache, optimistic UI, and direct Server interaction. |
-| Haus Computer | Server attachments on a physical machine, Agent workspaces, queues, runtime/model discovery, effective execution state, and Agent turns. |
-| `@haus/api` | Typed contracts shared across those boundaries and the Agent CLI. |
-| `@haus/agent-cli` | The Agent CLI (`haus`) that Agents run. The runner runs it per call; the Computer embeds it behind `__agent`. |
+| Haus Server (`apps/server`) | Identity, authorization, Servers, members, Chats, Messages, Tasks, Issues, Reminders, Triggers, attachments, Drive, MCP clients, model logins, desired Agent configuration, durable delivery, and synced execution evidence. |
+| Agent runner (`apps/runner`) | Every Agent's loop: one long session per Agent on the Claude Agent SDK or Pi, kept on the runner's persistent volume, plus the `haus` CLI the Agent calls. |
+| Haus Computer (`apps/computer`) | A machine attached to one or more Servers. It runs the Agent's machine tools (bash, edit, browser, desktop), syncs each Agent's `drive/` folder, runs reminder scripts, and reports usage and inventory. |
+| Haus App (`apps/website`, `apps/ios-swift`) | Presentation, local settings, cache, optimistic rows, and direct Server calls. |
+| `@haus/api` | Typed contracts shared by all of the above and the Agent CLI. |
 
-The App never connects directly to Computer. Server sends typed delivery and control messages to
-the Agent's assigned Computer. Computer reports availability, state, progress, and bounded turn
-summaries back to Server. Full prompts, transcripts, tool traces, provider credentials, and Agent
-workspace files remain on the machine unless a specific product contract says otherwise.
-Normalized per-turn token counters are part of the bounded summary; they do not
-carry prompt or transcript content.
+[ADR 0057](../adr/0057-agents-run-on-the-server-and-machines-run-their-tools.md) moved the loop off
+Computers. A sleeping or crashed Mac no longer stops an Agent. It only fails that Agent's machine
+tool calls, which answer at once with an offline outcome.
 
-“Runtime” means a Computer-local execution runtime such as Codex, Claude Code, or Grok Build. There is no
-standalone Haus Runtime service, release, compatibility floor, updater, or deployment surface.
+## Who talks to whom
 
-See [ADR 0019](../adr/0019-servers-own-collaboration-computers-own-execution.md) for the ownership
-decision and [ADR 0020](../adr/0020-computer-ships-as-a-signed-standalone-release.md) for Computer
-distribution.
+- The App talks only to the Server. It never connects to a Computer or the runner, and never
+  builds runner, session, or Computer routing ids.
+- The runner holds one authenticated socket to the Server and serves every Server of a
+  deployment. It has no database credentials. It reaches Haus through the scoped Agent API, the
+  Server's MCP routes, and invocation frames.
+- Each Computer opens one outbound attachment socket per Server. The Server never dials in.
+- A machine tool call goes runner → Server → Computer. The Server resolves the target Computer
+  and its access gate, and records the invocation before it runs, so it never reruns after an
+  unknown outcome.
+
+## What crosses the Server boundary
+
+The Server stores canonical collaboration history, bounded turn summaries, token counts, and
+execution journals synced by the runner ([ADR 0048](../adr/0048-execution-journals-sync-to-the-server.md)).
+Model logins live encrypted on the Server, which pushes them to the runner's connection book
+(`apps/runner/src/model-connections/`). Computers never hold model or MCP credentials. Agent
+session state stays on the runner volume, and a Computer keeps only machine-local state: its
+attachment credential, Drive folders, the invocation ledger, Computer secrets, and cached usage.
+
+“Runtime” means a model family the runner serves. There is no standalone Haus Runtime service,
+release, or updater.
