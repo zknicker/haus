@@ -44,9 +44,10 @@ test('a rapid pending send keeps the same grouped turn shape when it commits', (
         timestamp: pending.submittedAt,
     });
 
-    expect(pendingSecond).toBeDefined();
-
-    const optimistic = buildTranscriptEntries({ rows: [first, pendingSecond!] });
+    if (!pendingSecond) {
+        throw new Error('The pending message projected no row.');
+    }
+    const optimistic = buildTranscriptEntries({ rows: [first, pendingSecond] });
     const committed = buildTranscriptEntries({ rows: [first, committedSecond] });
 
     expect(optimistic).toHaveLength(1);

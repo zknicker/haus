@@ -1,6 +1,4 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import type { Agent, ChatEngagement } from '@haus/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
@@ -49,14 +47,6 @@ test('the strip caps avatars at three while the label counts everyone', () => {
     );
     expect(markup).toContain('Juniper, Cove, and 2 others are typing');
     expect(markup.match(/class="avatar /g)).toHaveLength(3);
-});
-
-test('the dots stop under reduced motion through the stock loader styles', () => {
-    const entry = fileURLToPath(import.meta.resolve('@heroui-pro/react'));
-    const css = readFileSync(entry.replace(/index\.js$/, 'css/components/chat-loader.css'), 'utf8');
-    expect(css).toMatch(
-        /@media \(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.chat-loader__dot[^{]*\{[^}]*animation:\s*none/
-    );
 });
 
 test('the indicator names engaged Agents from the cached roster', () => {

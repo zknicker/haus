@@ -9,6 +9,7 @@ import {
     recoverFailedChatDraft,
     resetChatDraftsForTest,
     restoreFailedChatDraft,
+    subscribeChatDraft,
     takeChatDraftForSend,
     updateChatDraftContent,
     updateChatDraftMentions,
@@ -95,6 +96,12 @@ test('restoring a failed draft swaps, rather than discards, current work', () =>
 test('a pasted file with no browser type takes the type its bytes resolve to', async () => {
     const key = 'server:s:chat:sniff';
     const png = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13);
+    const sniffed = Promise.withResolvers<void>();
+    const unsubscribe = subscribeChatDraft(key, () => {
+        if (readChatDraft(key).attachments[0]?.mediaType === 'image/png') {
+            sniffed.resolve();
+        }
+    });
     addChatDraftAttachments(key, [
         new File([png], 'clipboard', { type: '' }),
         new File(['a,b'], 'table.csv', { type: '' }),
@@ -106,19 +113,14 @@ test('a pasted file with no browser type takes the type its bytes resolve to', a
         'text/csv',
         'text/plain',
     ]);
-    await waitFor(() => readChatDraft(key).attachments[0]?.mediaType === 'image/png');
+    await sniffed.promise;
+    unsubscribe();
     expect(readChatDraft(key).attachments.map((attachment) => attachment.mediaType)).toEqual([
         'image/png',
         'text/csv',
         'text/plain',
     ]);
 });
-
-async function waitFor(condition: () => boolean) {
-    for (let attempt = 0; attempt < 50 && !condition(); attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-}
 
 function takeAfterWriting(key: string, content: string) {
     updateChatDraftContent(key, content);

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { httpBatchLink } from '@trpc/client';
+import type { TRPCLink } from '@trpc/client';
+import { observable } from '@trpc/server/observable';
 import * as React from 'react';
 import { requestChatComposerInsert } from '../../../commands/chat-composer-insert.ts';
 import {
@@ -23,7 +24,6 @@ import {
 } from './use-visible-chat-sequence.ts';
 
 installKeptChatViewTestDom();
-const scope = globalThis as Record<string, unknown>;
 
 test('selecting an inline reply focuses only the shown composer, including reselection', async () => {
     const focuses: string[] = [];
@@ -143,58 +143,54 @@ test('a hidden kept view leaves a message reveal for its own reveal', async () =
 });
 
 test('a hidden kept view never marks its chat read, and a reveal marks through its sequence', async () => {
-    const marks: string[] = [];
-    const savedFetch = scope.fetch;
+    const marks: unknown[] = [];
+    let marked = Promise.withResolvers<void>();
+    const link: TRPCLink<never> =
+        () =>
+        ({ op }) =>
+            observable((observer) => {
+                if (op.path === 'chat.markRead') {
+                    marks.push(op.input);
+                    marked.resolve();
+                }
+                observer.error(new Error('offline') as never);
+            });
     const fakeDocument = document as unknown as Record<string, unknown>;
     fakeDocument.hasFocus = () => true;
     fakeDocument.visibilityState = 'visible';
-    scope.fetch = (input: unknown, init?: { body?: unknown }) => {
-        const url = String(input);
-        if (url.includes('chat.markRead')) {
-            marks.push(String(init?.body ?? url));
-        }
-        return Promise.reject(new Error('offline'));
-    };
     const sequences: Record<string, VisibleChatSequence> = {
         a: createVisibleChatSequence(),
         b: createVisibleChatSequence(),
     };
-    try {
-        const { show, unmount } = await mountKept(
-            (id) => (
-                <ChatReadState
-                    chatId={id}
-                    enabled
-                    serverId="s"
-                    visibleSequence={sequences[id] as VisibleChatSequence}
-                />
-            ),
-            StableTrpc
-        );
-        await show('a');
-        await show('b');
-        marks.length = 0;
+    const { show, unmount } = await mountKept(
+        (id) => (
+            <ChatReadState
+                chatId={id}
+                enabled
+                serverId="s"
+                visibleSequence={sequences[id] as VisibleChatSequence}
+            />
+        ),
+        ({ children }) => <StableTrpc link={link}>{children}</StableTrpc>
+    );
+    await show('a');
+    await show('b');
+    marks.length = 0;
+    marked = Promise.withResolvers<void>();
 
-        await React.act(() => sequences.a?.set(7));
-        await React.act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-        expect(marks).toEqual([]);
+    await React.act(() => sequences.a?.set(7));
+    expect(marks).toEqual([]);
 
-        await show('a');
-        await React.act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-        expect(marks.length).toBeGreaterThan(0);
-        expect(marks.join(' ')).toContain('7');
+    await show('a');
+    await React.act(() => marked.promise);
+    expect(marks).toEqual([{ chatId: 'a', sequence: 7, serverId: 's' }]);
 
-        await unmount();
-    } finally {
-        scope.fetch = savedFetch;
-    }
+    await unmount();
 });
 
-function StableTrpc({ children }: { children: React.ReactNode }) {
+function StableTrpc({ children, link }: { children: React.ReactNode; link: TRPCLink<never> }) {
     const [queryClient] = React.useState(() => new QueryClient());
-    const [client] = React.useState(() =>
-        hausTrpc.createClient({ links: [httpBatchLink({ url: 'http://127.0.0.1:1/trpc' })] })
-    );
+    const [client] = React.useState(() => hausTrpc.createClient({ links: [link as never] }));
     return (
         <QueryClientProvider client={queryClient}>
             <hausTrpc.Provider client={client} queryClient={queryClient}>
