@@ -956,17 +956,6 @@
                 "timer": 0
             }
         },
-        "apps/computer/src/durable-json.ts": {
-            "disposition": "finite-cleanup",
-            "reason": "A durable JSON write closes its file handle and removes only its own temporary file after the rename, whether or not the write finished.",
-            "risks": {
-                "abortController": 0,
-                "catchAndIgnore": 0,
-                "finallyBlock": 1,
-                "manualPromise": 0,
-                "timer": 0
-            }
-        },
         "apps/computer/src/repos/repo-clones.ts": {
             "disposition": "finite-cleanup",
             "reason": "A clone runs git into a staging folder beside its target and renames it into place; a lexical finally removes the staging folder whether the clone, the rename or a stop failed. It owns no timer or detached work.",
