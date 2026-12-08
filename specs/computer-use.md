@@ -1,5 +1,5 @@
 ---
-summary: Computer use contract (ADR 0057 decision 11). The `desktop` built-in relays agent-desktop commands to a macOS Device. A Device's Access (Private or Shared) gates every invocation kind; its Computer use switch (off by default) gates `desktop`. Covers command classes, the gate and refusal text, the screen preflight, the machine-wide lock, Stop Agent Input, and macOS permissions.
+summary: Computer use contract (ADR 0057 decision 11). The top-level `desktop` tool relays agent-desktop commands to a macOS Device. A Device's Access (Private or Shared) gates every invocation kind; its Computer use switch (off by default) gates `desktop`. Covers command classes, the gate and refusal text, the screen preflight, the machine-wide lock, Stop Agent Input, and macOS permissions.
 read_when:
   - changing computer use, agent-desktop, the `desktop` built-in, or the `desktop` invocation
   - changing the Device's Computer use switch, its Access, or the invocation gate
@@ -17,11 +17,12 @@ Device's attacher turns on Computer use
 
 ## The tool
 
-`desktop` is a built-in in the `execute` catalog beside `browser` ([MCP](mcp.md#agent-browser)).
-It needs no grant.
+`desktop` is a top-level runner tool beside `browser` ([MCP](mcp.md#agent-browser)), not part of
+the `execute` catalog; `execute` refuses both names. It needs no grant.
 
-- Input is `{ args: string[] }`, one [agent-desktop](https://github.com/vercel-labs/agent-desktop)
-  command. The Agent learns agent-desktop from its bundled skills (`skills get desktop`).
+- Input is `{ args: string[], computer?: string }`, one
+  [agent-desktop](https://github.com/vercel-labs/agent-desktop) command. The Agent learns
+  agent-desktop from its bundled skills (`skills get desktop`).
 - Each call is one `desktop` invocation ([runtime drivers](runtime-drivers.md#invocations)) with a
   60-second timeout.
 - A screenshot is written on the machine and the result names its path. Without a `.png` path it

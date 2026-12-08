@@ -251,10 +251,10 @@ while its machine is offline.
 
 ### `execute`
 
-`execute` runs on the runner ([MCP](mcp.md#agent-execution)). Its catalog holds the Agent's
-granted Server MCP tools and two built-ins: `browser`, which relays agent-browser as a `browser`
-invocation, and `desktop`, which relays agent-desktop as a `desktop` invocation
-([Computer use](computer-use.md)).
+`execute` runs on the runner ([MCP](mcp.md#agent-execution)). Its catalog holds only the Agent's
+granted Server MCP tools. `browser` (agent-browser) and `desktop` (agent-desktop,
+[Computer use](computer-use.md)) are top-level runner tools, each call one invocation of its kind;
+`execute` refuses both names (`topLevelMachineTools` in `apps/runner/src/tools/execute-tool.ts`).
 
 ### Web reach
 
@@ -336,8 +336,8 @@ contacts upstream. A repeat returns the stored result, waits for one in flight, 
 
 ## Invocations
 
-Every machine tool call is one invocation. An `execute` program makes one per `browser` or
-`desktop` call, and a `haus` command one per machine path. Operation kinds, default timeouts, and
+Every machine tool call is one invocation: each `bash`, edit, `browser`, or `desktop` call, and
+each machine path a `haus` command names. Operation kinds, default timeouts, and
 maximum timeouts are in `packages/haus-api/src/agent-invocations.ts`. A timeout above the maximum
 is clamped, the result says so, and the Computer clamps it again.
 
