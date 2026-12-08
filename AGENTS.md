@@ -49,6 +49,9 @@ so `docs:list` routes future agents correctly.
 
 ## Coding Rules
 
+[Quality strategy](docs/operations/quality-strategy.md) decides where a rule lives, what a test
+proves, and which tests, comments, and docs we never write.
+
 1. Keep TypeScript strictness enabled.
 2. Follow the repo-standard Ultracite config on Oxlint and Oxfmt. Use `bun run lint`.
 3. Build types and contracts first before implementation details.
