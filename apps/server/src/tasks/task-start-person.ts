@@ -11,7 +11,7 @@ import { TaskInvariantError } from './task-errors.ts';
 import { requireStartOrigin } from './task-origin.ts';
 import { requireFilingProject } from './task-project.ts';
 import { chooseTaskSession } from './task-session-choice.ts';
-import { insertStartedTask, readStartedByRequest } from './task-start-record.ts';
+import { insertStartedTask, readStartedByRequest, requireServerRepo } from './task-start-record.ts';
 import { startedResult } from './task-start.ts';
 import { autoTaskTitle } from './task-title.ts';
 import type { TaskWriteResult } from './task-write-result.ts';
@@ -42,6 +42,9 @@ export async function startPersonTask(
                 : { machine: { computerId: input.computerId } }),
             model: input.model,
             projectId: project.projectId,
+            ...(input.reasoningEffort === undefined
+                ? {}
+                : { reasoningEffort: input.reasoningEffort }),
             serverId,
         });
         await requireStarterMachine(tx, {
@@ -49,10 +52,14 @@ export async function startPersonTask(
             serverId,
             userId: starter.kind === 'user' ? starter.userId : '',
         });
+        const repo = input.repo
+            ? await requireServerRepo(tx, serverId, { name: input.repo, ref: input.ref ?? null })
+            : null;
         const record = await insertStartedTask(tx, {
             captainId: null,
             origin,
             projectId: project.projectId,
+            repo,
             requestId: input.requestId,
             serverId,
             session,

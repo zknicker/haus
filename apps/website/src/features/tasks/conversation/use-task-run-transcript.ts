@@ -3,7 +3,7 @@ import type { ChatMessageLayout } from '../../../hooks/servers/chat-message-layo
 import { useTaskRunOutlines } from '../../../hooks/tasks/use-task-run-outlines.ts';
 import { useTaskRuns } from '../../../hooks/tasks/use-task-runs.ts';
 import type { TaskRunTranscript } from './task-run-leads.tsx';
-import { placeTaskRuns } from './task-run-placement.ts';
+import { placeTaskRuns, readTurnBreaks } from './task-run-placement.ts';
 
 export function useTaskRunTranscript(input: {
     activeRunId: string | null;
@@ -18,13 +18,13 @@ export function useTaskRunTranscript(input: {
         () => placeTaskRuns({ hasOlderHistory, messages: messages ?? [], runs }),
         [hasOlderHistory, messages, runs]
     );
-    const turnBreaks = useStableIdSet(placement.beforeMessage.keys());
     const outlines = useTaskRunOutlines({
         agentId,
         enabled: Boolean(messages),
         runIds: placement.outlineRunIds,
         serverId,
     });
+    const turnBreaks = useStableIdSet(readTurnBreaks(placement, outlines));
     return React.useMemo(() => {
         const transcript: TaskRunTranscript | null = agentId
             ? { agentId, outlines, placement, serverId, turnBreaks }

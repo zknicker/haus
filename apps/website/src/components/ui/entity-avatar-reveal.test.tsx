@@ -4,12 +4,12 @@ import { installFakeDom } from '../../test-support/fake-dom.ts';
 import { createRenderCensus } from '../../test-support/render-census.tsx';
 
 // Desktop tabs hide under `<Activity>`, which tears effects down and re-runs
-// them on reveal. Stock Radix Avatar reset its image status to idle in that
+// them on reveal. Stock HeroUI Avatar resets its image status to idle in that
 // teardown, so every avatar re-rendered on hide and again on reveal (three
 // components each, every avatar of every transcript row). The patched
-// dependency keeps a loaded image loaded (`patches/@radix-ui%2Freact-avatar@1.2.6.patch`).
+// dependency keeps a loaded image loaded (`patches/@heroui%2Freact@3.2.9.patch`).
 //
-// Radix picks its layout-effect hook once, when its module first loads, and
+// HeroUI picks its layout-effect hook once, when its module first loads, and
 // without a document it picks a no-op. Another test file in the same run may
 // load it first, so this file re-runs itself in a fresh process when images
 // never load here.
@@ -56,7 +56,7 @@ if (await imagesLoadHere()) {
                 )
             );
         await show('visible');
-        expect(census.renders()).toContain('Primitive.img');
+        expect(census.renders()).toContain('HeroUI.Avatar.Image');
 
         census.reset();
         await show('hidden');

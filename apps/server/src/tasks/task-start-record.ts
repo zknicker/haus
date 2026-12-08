@@ -2,7 +2,7 @@ import type { TaskActor } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
-import { agentTaskFollowsTable, chatsTable, tasksTable } from '../postgres/schema.ts';
+import { agentTaskFollowsTable, chatsTable, reposTable, tasksTable } from '../postgres/schema.ts';
 import { creatorColumns } from './task-actor.ts';
 import { insertTaskAgent } from './task-agent.ts';
 import { TaskInvariantError } from './task-errors.ts';
@@ -74,6 +74,24 @@ export async function insertStartedTask(
     });
     const record: StartedTaskRecord = { agentId, chatId, shortId, taskId };
     return record;
+}
+
+export async function requireServerRepo(
+    tx: Pick<HausDatabase, 'select'>,
+    serverId: string,
+    repo: { name: string; ref: string | null }
+) {
+    const [known] = await tx
+        .select({ repository: reposTable.repository })
+        .from(reposTable)
+        .where(and(eq(reposTable.serverId, serverId), eq(reposTable.repository, repo.name)))
+        .limit(1);
+    if (!known) {
+        throw new TaskInvariantError(
+            `${repo.name} is not one of this Server's repos, so no Task started.`
+        );
+    }
+    return repo;
 }
 
 export async function readStartedByRequest(

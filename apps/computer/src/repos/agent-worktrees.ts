@@ -1,11 +1,18 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { agentRepoBranch, agentWorktreeIdleMs } from '@haus/api';
+import {
+    agentRepoBranch,
+    agentWorktreeIdleMs,
+    type RepoCheckoutSession,
+    taskRepoBranch,
+    taskRepoBranchPrefix,
+} from '@haus/api';
 import { withAgentCleanup } from './agent-use.ts';
 import { type GitCredentials, runGit, RepoCheckoutError } from './git.ts';
 import { type GithubAppGit, githubAppGit } from './github-git.ts';
 import { worktreePath, worktreesRoot } from './layout.ts';
 import { verifyRepoFolder } from './repo-clones.ts';
+import { deliverRepoRules, repoRulesText } from './repo-rules.ts';
 import {
     lastUseMs,
     markSessionGeneration,
@@ -34,6 +41,7 @@ export interface AgentCheckout {
     ref: string | null;
     repository: string;
     serverId: string;
+    session: RepoCheckoutSession;
     sessionGeneration: number;
     signal?: AbortSignal;
 }
@@ -41,7 +49,6 @@ export interface AgentCheckout {
 export async function checkoutAgentWorktree(input: AgentCheckout) {
     await verifyRepoFolder(input.folder, input.repository);
     const path = worktreePath(input.dataRoot, input.serverId, input.agentId, input.repository);
-    const branch = agentRepoBranch(input.agentId, input.repository);
     const existing = existsSync(join(path, '.git'));
     if (existing && (await worktreeGitDirs(path)) === null) {
         throw new RepoCheckoutError(
@@ -49,6 +56,7 @@ export async function checkoutAgentWorktree(input: AgentCheckout) {
         );
     }
     const before = existing ? await readMarker(path) : null;
+    const branch = before?.branch ?? (await sessionBranch(input));
     await runGit(['fetch', '--quiet', 'origin'], {
         action: `fetch ${input.repository} into ${input.folder}`,
         credentials: input.git,
@@ -76,15 +84,23 @@ export async function checkoutAgentWorktree(input: AgentCheckout) {
         from: moved?.from ?? added.start,
         path,
         reused: !added.created,
+        rules: await deliverRepoRules(path, input.sessionGeneration),
+        session: input.session.kind,
     };
 }
 export type AgentCheckoutReceipt = Awaited<ReturnType<typeof checkoutAgentWorktree>>;
 
 export function agentCheckoutText(receipt: AgentCheckoutReceipt) {
     const days = agentWorktreeIdleMs / 86_400_000;
+    const goes =
+        receipt.session === 'task'
+            ? `it goes when this Task is archived, or ${days} days after its last use; what you pushed stays on GitHub.`
+            : `it goes ${days} days after its last use; the branch stays.`;
+    const rules = repoRulesText(receipt.rules);
     return [
         `${receipt.reused ? 'Reused' : 'Made'} the worktree ${receipt.path} on ${receipt.branch}, from ${receipt.from}.`,
-        `Run \`cd ${receipt.path}\` to work there. Once nothing in it is uncommitted or unpushed, it goes ${days} days after its last use; the branch stays.`,
+        `Run \`cd ${receipt.path}\` to work there. Once nothing in it is uncommitted or unpushed, ${goes}`,
+        ...(rules === null ? [] : ['', rules]),
     ].join('\n');
 }
 
@@ -166,6 +182,23 @@ export async function touchAgentWorktreeAt(path: string, root: string, sessionGe
         await touchWorktree(worktree);
         await markSessionGeneration(worktree, sessionGeneration);
     }
+}
+
+async function sessionBranch(input: AgentCheckout) {
+    const { session } = input;
+    if (session.kind === 'captain') {
+        return agentRepoBranch(input.agentId, input.repository);
+    }
+    const kept = await runGit(
+        [
+            'for-each-ref',
+            '--count=1',
+            '--format=%(refname:lstrip=2)',
+            `refs/heads/${taskRepoBranchPrefix(session.shortId)}*`,
+        ],
+        { action: `list the branches of Task ${session.shortId}`, cwd: input.folder }
+    );
+    return kept || taskRepoBranch(session.shortId, session.title);
 }
 
 function cleanupGit(scope: { dataRoot: string; serverId: string }, agentId: string) {

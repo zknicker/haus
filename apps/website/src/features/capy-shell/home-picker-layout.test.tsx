@@ -35,7 +35,7 @@ afterEach(async () => {
     unmount = null;
 });
 
-test('the Machine and Model pickers sit under the composer, with the send button staying in the card', async () => {
+test('the Machine, model and repo pickers sit under the composer, with the send button staying in the card', async () => {
     const harness = createTranscriptHarness();
     harness.setChats([chat('cht_eng', { participantAgentIds: ['agt_blippy'] })]);
     harness.utils.project.list.setData({ serverId: 'srv_render' }, [
@@ -59,6 +59,11 @@ test('the Machine and Model pickers sit under the composer, with the send button
 
     expect(pickersIn('prompt-input__toolbar')).toHaveLength(0);
     expect(pickersIn('home-composer__pickers')).toHaveLength(2);
+    expect(
+        within(composer(), 'home-composer__pickers').flatMap((node) =>
+            within(node, 'model-selector__trigger')
+        )
+    ).toHaveLength(1);
     expect(
         within(composer(), 'prompt-input__toolbar').flatMap((node) =>
             within(node, 'prompt-input__send')

@@ -20,7 +20,7 @@ export async function insertTaskAgent(
         createdByAgentId: input.starter.kind === 'agent' ? input.starter.agentId : null,
         createdByUserId: input.starter.kind === 'user' ? input.starter.userId : null,
         desiredModelId: input.session.modelId,
-        desiredReasoningEffort: 'default',
+        desiredReasoningEffort: input.session.reasoningEffort ?? 'default',
         desiredRuntimeId: input.session.runtimeId,
         displayName: input.title,
         handle: taskAgentHandle(input.shortId),

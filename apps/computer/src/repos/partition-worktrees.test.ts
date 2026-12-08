@@ -26,6 +26,7 @@ describe('worktrees when a Server or an Agent goes', () => {
                 git: githubAppGit(dataRoot, serverId, { access: 'write', invocationId: 'inv_t' }),
                 ref: null,
                 repository: 'acme/app',
+                session: { kind: 'captain' },
                 sessionGeneration: 1,
                 serverId,
             })
@@ -38,6 +39,7 @@ describe('worktrees when a Server or an Agent goes', () => {
             git: githubAppGit(dataRoot, serverId, { access: 'write', invocationId: 'inv_t' }),
             ref: null,
             repository: 'acme/app',
+            session: { kind: 'captain' },
             sessionGeneration: 1,
             serverId,
         });
@@ -69,6 +71,7 @@ describe('worktrees when a Server or an Agent goes', () => {
             git: githubAppGit(dataRoot, serverId, { access: 'write', invocationId: 'inv_t' }),
             ref: null,
             repository: 'acme/app',
+            session: { kind: 'captain' },
             sessionGeneration: 1,
             serverId,
         });

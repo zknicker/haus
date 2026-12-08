@@ -73,5 +73,5 @@ function rowWithList() {
 test('a Captain has a Connection row with one separator', () => {
     const row = rowWithList();
     expect(row).toContain('>Connection</span>');
-    expect(row.match(/role="separator"/gu)?.length).toBe(1);
+    expect(row.match(/data-slot="separator"/gu)?.length).toBe(1);
 });

@@ -17,7 +17,12 @@ test('repos belong to the Server and haus repo list shows the Computers that hol
 
 test('haus repo checkout makes your own worktree on a named branch, cloning the repo when needed', () => {
     expect(body).toContain('`haus repo checkout <owner/name> [--ref <ref>]`');
-    expect(body).toContain('on your own branch `haus/<agent-id>/<name>`');
+    expect(body).toContain(
+        "a Captain's is `haus/<agent-id>/<name>`, a Task's is `haus/<short-id>-<slug>`"
+    );
+    expect(body).toContain(
+        "The first receipt in a session also carries the repo's root `AGENTS.md`"
+    );
     expect(body).toContain('`cd` into the path and work there');
     expect(body).toContain(
         'A different `--ref` resets a clean worktree to that ref and refuses one with uncommitted or unpushed work.'
@@ -30,6 +35,7 @@ test('haus repo checkout makes your own worktree on a named branch, cloning the 
         'A clone fails when the App cannot reach the repo, and the error says so.'
     );
     expect(body).toContain('goes 7 days after its last use, and the branch stays');
+    expect(body).toContain("A Task's clean worktree also goes when the Task is archived.");
 });
 
 test('Agents push and open pull requests as the bot, with a co-author trailer per asker', () => {

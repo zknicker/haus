@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { idSchema } from './chat-contract-primitives.ts';
+import { taskShortIdSchema } from './task-short-id.ts';
 
 /**
  * A repo on the Server's list (ADR 0060): a GitHub `owner/name`, lower-cased at
@@ -116,11 +117,67 @@ export const agentRepoListSchema = z
     .strict();
 export type AgentRepoList = z.infer<typeof agentRepoListSchema>;
 
+/**
+ * Whose session a `repo-checkout` is for, which names its branch. The Server's
+ * gate sets it, like `source`: a Captain works on `haus/<agent-id>/<name>`, a
+ * Task on `haus/<short-id>-<slug>` with the slug of its title at first checkout
+ * (ADR 0062).
+ */
+export const repoCheckoutSessionSchema = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('captain') }).strict(),
+    z
+        .object({
+            kind: z.literal('task'),
+            shortId: taskShortIdSchema,
+            title: z.string().trim().min(1).max(200),
+        })
+        .strict(),
+]);
+export type RepoCheckoutSession = z.infer<typeof repoCheckoutSessionSchema>;
+
+/**
+ * `haus repo checkout` (ADR 0060): the runner never sends `source` or
+ * `session`; the Server's gate sets them, and refuses a repo that is not on the
+ * Server's list.
+ */
+export const repoCheckoutOperationSchema = z
+    .object({
+        kind: z.literal('repo-checkout'),
+        ref: z.string().trim().min(1).max(200).nullable(),
+        repository: repoNameSchema,
+        session: repoCheckoutSessionSchema.optional(),
+        source: repoCheckoutSourceSchema.optional(),
+    })
+    .strict();
+
 /** An Agent's worktree goes 7 days after it was last used, once it is clean. */
 export const agentWorktreeIdleMs = 7 * 24 * 60 * 60 * 1000;
 
-/** Every Agent branch starts here: `haus/<agent-id>/<name>`. */
+/** A Captain's branch: `haus/<agent-id>/<name>`. */
 export function agentRepoBranch(agentId: string, repository: string) {
     const name = repository.split('/')[1] ?? repository;
     return `haus/${agentId}/${name}`;
 }
+
+/** A Task's branch: `haus/<short-id>-<slug>`, the slug a short kebab form of its title. */
+export function taskRepoBranch(shortId: string, title: string) {
+    return `${taskRepoBranchPrefix(shortId)}${titleSlug(title) || 'task'}`;
+}
+
+/** Every branch of a Task starts with this, whatever its title was at first checkout. */
+export function taskRepoBranchPrefix(shortId: string) {
+    return `haus/${shortId}-`;
+}
+
+function titleSlug(title: string) {
+    return title
+        .normalize('NFKD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/gu, '-')
+        .replace(/^-+/u, '')
+        .slice(0, maxSlugLength)
+        .replace(/-+$/u, '');
+}
+
+const maxSlugLength = 40;

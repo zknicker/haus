@@ -2,12 +2,13 @@ import type {
     DispatchKey,
     InvocationOperation,
     InvocationResultFrame,
+    RepoCheckoutSession,
     RepoCheckoutSource,
 } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import { recordGateRefusal } from '../agent-invocations/invocation-store.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { computersTable } from '../postgres/schema.ts';
+import { computersTable, tasksTable } from '../postgres/schema.ts';
 import { isRepoOnServer, readRepoFolder } from './repo-folder-read.ts';
 
 type AnswerKey = DispatchKey & { agentId: string };
@@ -45,9 +46,25 @@ export async function gateRepoCheckout(
             kind: operation.kind,
             ref: operation.ref,
             repository,
+            session: await readCheckoutSession(db, {
+                agentId: input.key.agentId,
+                serverId: input.serverId,
+            }),
             source,
         } satisfies InvocationOperation,
     };
+}
+
+async function readCheckoutSession(db: HausDatabase, scope: { agentId: string; serverId: string }) {
+    const [task] = await db
+        .select({ shortId: tasksTable.shortId, title: tasksTable.title })
+        .from(tasksTable)
+        .where(and(eq(tasksTable.serverId, scope.serverId), eq(tasksTable.agentId, scope.agentId)))
+        .limit(1);
+    const session: RepoCheckoutSession = task
+        ? { kind: 'task', shortId: task.shortId, title: task.title }
+        : { kind: 'captain' };
+    return session;
 }
 
 async function readReposFolder(db: HausDatabase, scope: { computerId: string; serverId: string }) {

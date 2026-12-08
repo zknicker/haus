@@ -1,5 +1,5 @@
 import type { Agent, Reminder } from '@haus/api';
-import { Sheet } from '@heroui-pro/react';
+import { Sheet } from '@heroui/react';
 import * as React from 'react';
 import { ReminderDetailPanel } from './reminder-detail-panel.tsx';
 
@@ -31,14 +31,7 @@ export function ReminderSheet({
     const shown = reminder ?? held.current;
 
     return (
-        <Sheet
-            // Nothing in here is draggable, and a side sheet treats every
-            // horizontal drag as a dismiss — which would fight text selection.
-            isHandleOnly
-            isOpen={reminder !== null}
-            onOpenChange={onOpenChange}
-            placement="right"
-        >
+        <Sheet isOpen={reminder !== null} onOpenChange={onOpenChange} placement="right">
             <Sheet.Backdrop>
                 {/* The Trigger sheet's measure, so switching between the two
                     sections never changes the sheet's shape. */}

@@ -21,6 +21,11 @@ import { ComposerAttachments } from './composer-attachments.tsx';
 import { ComposerDropOverlay } from './composer-drop-overlay.tsx';
 import { useComposerFileDrop } from './composer-file-drop.ts';
 import { pastedFiles } from './composer-paste.ts';
+import {
+    type ComposerStop,
+    canSubmitComposer,
+    readComposerSendAction,
+} from './composer-send-action.ts';
 import { type ChatComposerTarget, submitChatComposer } from './submit-chat-composer.ts';
 import { useChatComposerCommands } from './use-chat-composer-commands.ts';
 import { useChatDraft } from './use-chat-draft.ts';
@@ -46,6 +51,7 @@ export function ServerChatComposer({
     ref,
     serverId,
     status,
+    stop = null,
     target,
 }: {
     /** Focus on mount and on a kept view's reveal; an Inbox row passes false and focuses via `ref`. */
@@ -68,6 +74,7 @@ export function ServerChatComposer({
     serverId: string;
     /** The typing row; the composer reserves its height above the shell. */
     status?: React.ReactNode;
+    stop?: ComposerStop | null;
     target: ChatComposerTarget;
 }) {
     // Mentions read who each Agent is, never its availability.
@@ -124,16 +131,27 @@ export function ServerChatComposer({
         updateContent,
     });
 
+    const errorMessage = attachmentError ?? upload.error?.message ?? send.error?.message;
+    const hasPayload = hasChatComposerPayload({
+        attachmentCount: attachments.length,
+        content: draft,
+    });
+    const canSubmit = canSubmitComposer({ hasPayload, stop });
+    const sendAction = readComposerSendAction({ hasPayload, stop });
+    const sendDisabled = sendAction === 'send' ? !canSubmit : sendAction === 'stopping';
+
     // Sending is optimistic: the draft leaves the editor immediately and the
     // transcript's pending row carries it, so nothing here waits on a round
     // trip. A failed send becomes a recoverable draft without replacing newer work.
-    function handleSubmit(event?: React.FormEvent) {
-        return submitChatComposer({
+    async function handleSubmit() {
+        if (!canSubmit) {
+            return;
+        }
+        await submitChatComposer({
             attachmentInput,
             chatId,
             clearAttachmentError,
             draftKey,
-            event,
             focusTextEditor: mentionComposer.focusTextEditor,
             inlineReply,
             onMaterialized,
@@ -146,13 +164,6 @@ export function ServerChatComposer({
             upload,
         });
     }
-
-    const errorMessage = attachmentError ?? upload.error?.message ?? send.error?.message;
-    const hasPayload = hasChatComposerPayload({
-        attachmentCount: attachments.length,
-        content: draft,
-    });
-    const canSubmit = hasPayload;
 
     return (
         <div className="chat-composer-dock" ref={fileDrop.anchorRef}>
@@ -170,9 +181,12 @@ export function ServerChatComposer({
                 data-expanded={isExpanded || undefined}
                 data-replying={Boolean(inlineReply) || undefined}
                 layout="compact"
+                lockInputOnRun={false}
+                onStop={stop?.onStop}
                 onSubmit={() => {
                     void handleSubmit();
                 }}
+                status={sendAction === 'send' ? 'ready' : 'streaming'}
                 value={draft}
                 variant="primary"
             >
@@ -252,7 +266,10 @@ export function ServerChatComposer({
                             ) : null}
                         </PromptInput.ToolbarStart>
                         <PromptInput.ToolbarEnd>
-                            <PromptInput.Send aria-label="Send" isDisabled={!canSubmit} />
+                            <PromptInput.Send
+                                aria-label={sendAction === 'send' ? 'Send' : 'Stop'}
+                                isDisabled={sendDisabled}
+                            />
                         </PromptInput.ToolbarEnd>
                     </PromptInput.Toolbar>
                 </PromptInput.Shell>

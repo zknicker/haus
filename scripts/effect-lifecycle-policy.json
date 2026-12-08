@@ -1065,6 +1065,17 @@
                 "manualPromise": 1,
                 "timer": 0
             }
+        },
+        "apps/computer/src/repos/repo-rules.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "Reading a repo rules file opens one no-follow handle, checks it is a regular file, reads it and closes it in lexical finally. It owns no timer or detached work.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 0,
+                "timer": 0
+            }
         }
     },
     "staticRuntimeCeilings": {}

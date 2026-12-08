@@ -3,7 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { agentUpdatedTopic } from '../../realtime/topics.ts';
 import { AgentConfigDeniedError } from '../../server-agents/agent-config-errors.ts';
 import {
-    assertAgentDeliveryAccess,
+    assertAgentRestartAccess,
     readAgentDeliveryState,
 } from '../../server-agents/agent-delivery-control.ts';
 import { memberProcedure } from '../server/procedure.ts';
@@ -13,7 +13,7 @@ export const restartAgentProcedure = memberProcedure
     .output(agentDeliveryStateSchema)
     .mutation(async ({ ctx, input }) => {
         try {
-            await assertAgentDeliveryAccess(ctx.hausDb, ctx.member, input);
+            await assertAgentRestartAccess(ctx.hausDb, ctx.member, input);
             await ctx.agentDelivery.restart(input);
             agentUpdatedTopic.announce({
                 agentId: input.agentId,

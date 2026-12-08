@@ -90,6 +90,7 @@ describe('remove-clone', () => {
             }),
             ref: null,
             repository: 'acme/app',
+            session: { kind: 'captain' },
             sessionGeneration: 1,
         });
 
@@ -124,6 +125,7 @@ describe('remove-clone', () => {
                 }),
                 ref: null,
                 repository: 'acme/app',
+                session: { kind: 'captain' },
                 sessionGeneration: 1,
             }),
             answerRepoFolderOperation(

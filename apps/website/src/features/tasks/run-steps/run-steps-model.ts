@@ -1,11 +1,18 @@
-import type { AgentExecutionJournal, AgentExecutionOutline } from '@haus/api';
+import type { AgentExecutionJournal } from '@haus/api';
 import type { ToolPartState } from '@heroui-pro/react/chat-tool';
 import { formatTraceDuration } from '../../turn-trace/turn-trace-duration.ts';
 import { readReasoning } from '../../turn-trace/turn-trace-reasoning.tsx';
 import type { TurnTraceStatus, TurnTraceTool } from '../../turn-trace/turn-trace-tool-model.ts';
 import { buildTurnTraceView, type TurnTraceStep } from '../../turn-trace/turn-trace-view.ts';
+import {
+    addCount,
+    countKeyOf,
+    type RunStepsPhase,
+    type WorkCounts,
+    type WorkSummary,
+} from './work-summary.ts';
 
-export type RunStepsPhase = 'completed' | 'failed' | 'interrupted' | 'running';
+export type { RunFailure, RunStepsPhase } from './work-summary.ts';
 
 export type RunStepStatus = 'done' | 'failed' | 'interrupted' | 'running';
 
@@ -34,48 +41,9 @@ export interface RunReasoningStep extends RunStepBase {
 
 export type RunStep = RunGroupStep | RunReasoningStep | RunToolStep;
 
-export interface RunStepsHeader {
-    readonly durationLabel: string | null;
-    readonly failure: RunFailure | null;
-    readonly phase: RunStepsPhase;
-    readonly stepCount: number;
-    readonly summary: string;
-}
-
-export interface RunFailure {
-    readonly reason: string | null;
-    readonly step: { readonly key: string; readonly label: string } | null;
-}
-
-export interface RunStepsView extends RunStepsHeader {
+export interface RunStepsView extends WorkSummary {
     readonly activeKey: string | null;
     readonly steps: readonly RunStep[];
-}
-
-export function buildOutlineHeader(
-    outline: AgentExecutionOutline,
-    phase: RunStepsPhase,
-    reason: string | null = null
-) {
-    const steps = outline.steps.filter((step) => step.kind !== 'subagent');
-    const failedStep =
-        outline.steps.filter((step) => step.status === 'failed' && step.depth === 0).at(-1) ??
-        steps.filter((step) => step.status === 'failed').at(-1);
-    const failure =
-        phase === 'failed'
-            ? {
-                  reason,
-                  step: failedStep?.label ? { key: failedStep.id, label: failedStep.label } : null,
-              }
-            : null;
-    const stepCount = steps.length + (outline.omittedSteps ?? 0);
-    return {
-        durationLabel: formatTraceDuration(outline.durationMs),
-        failure,
-        phase,
-        stepCount,
-        summary: readSummary(phase, stepCount, failure),
-    } satisfies RunStepsHeader;
 }
 
 export function buildRunStepsView(input: {
@@ -87,26 +55,27 @@ export function buildRunStepsView(input: {
     const trace = buildTurnTraceView(input.journal, [], input.now);
     const steps = trace.steps.flatMap(toRunStep);
     const phase = input.phase;
-    const durationLabel = formatTraceDuration(trace.totals.durationMs, {
-        isRunning: phase === 'running',
-    });
-    const stepCount = countLeaves(steps);
     const failedStep = steps.filter(isFailed).at(-1);
-    const failure =
-        phase === 'failed'
-            ? {
-                  reason: readFailureReason(trace.error?.message) ?? input.reason ?? null,
-                  step: failedStep ? { key: failedStep.key, label: failedStep.label } : null,
-              }
-            : null;
+    const active = phase === 'running' ? trace.steps.filter(isTraceRunning).at(-1) : undefined;
+    const work = countTrace(trace.steps);
     return {
         activeKey: phase === 'running' ? (steps.filter(isRunning).at(-1)?.key ?? null) : null,
-        durationLabel,
-        failure,
+        counts: work.counts,
+        durationLabel: formatTraceDuration(trace.totals.durationMs, {
+            isRunning: phase === 'running',
+        }),
+        failedStep: phase === 'failed' ? null : (failedStep?.label ?? null),
+        failure:
+            phase === 'failed'
+                ? {
+                      reason: readFailureReason(trace.error?.message) ?? input.reason ?? null,
+                      step: failedStep ? { key: failedStep.key, label: failedStep.label } : null,
+                  }
+                : null,
+        liveLabel: active ? readLiveLabel(active) : null,
         phase,
-        stepCount,
         steps,
-        summary: readSummary(phase, stepCount, failure),
+        workCount: work.count,
     } satisfies RunStepsView;
 }
 
@@ -127,28 +96,6 @@ export function toolPartState(status: RunStepStatus) {
               ? 'output-error'
               : 'output-available';
     return state;
-}
-
-function readSummary(phase: RunStepsPhase, count: number, failure: RunFailure | null) {
-    const steps = count === 0 ? null : `${count} ${count === 1 ? 'step' : 'steps'}`;
-    switch (phase) {
-        case 'running':
-            return joinSummary('Working', steps);
-        case 'failed': {
-            const lead = failure?.step
-                ? `Failed at ${failure.step.label}`
-                : joinSummary('Failed', failure?.reason ?? null);
-            return joinSummary(lead, steps);
-        }
-        case 'interrupted':
-            return steps ? `Stopped after ${steps}` : 'Stopped';
-        default:
-            return steps ?? 'No steps';
-    }
-}
-
-function joinSummary(lead: string, rest: string | null) {
-    return rest ? `${lead} · ${rest}` : lead;
 }
 
 const toRunStep: (step: TurnTraceStep) => RunStep[] = (step) => {
@@ -202,6 +149,54 @@ const toRunStep: (step: TurnTraceStep) => RunStep[] = (step) => {
     }
 };
 
+function countTrace(steps: readonly TurnTraceStep[]) {
+    return steps.reduce(
+        (work: { count: number; counts: WorkCounts }, step) => {
+            switch (step.kind) {
+                case 'call': {
+                    const key = countKeyOf(step.tool.kind);
+                    return {
+                        count: work.count + 1,
+                        counts: key ? addCount(work.counts, key) : work.counts,
+                    };
+                }
+                case 'fold': {
+                    const key = countKeyOf(step.toolKind);
+                    const size = step.members.length;
+                    return {
+                        count: work.count + size,
+                        counts: key ? addCount(work.counts, key, size) : work.counts,
+                    };
+                }
+                case 'subagent':
+                    return { count: work.count + 1, counts: addCount(work.counts, 'subagent') };
+                case 'reasoning':
+                case 'thought':
+                    return { ...work, count: work.count + 1 };
+                default:
+                    return work;
+            }
+        },
+        { count: 0, counts: {} }
+    );
+}
+
+function readLiveLabel(step: TurnTraceStep) {
+    switch (step.kind) {
+        case 'call':
+        case 'fold':
+        case 'subagent':
+            return step.label;
+        case 'haus':
+            return step.members.filter(isTraceRunning).at(-1)?.label ?? step.label;
+        case 'reasoning':
+        case 'thought':
+            return 'Thinking';
+        default:
+            return null;
+    }
+}
+
 function group(
     base: Pick<RunStepBase, 'durationLabel' | 'key'>,
     label: string,
@@ -223,16 +218,14 @@ function toStepStatus(status: TurnTraceStatus) {
     return stepStatus;
 }
 
-const countLeaves: (steps: readonly RunStep[]) => number = (steps) =>
-    steps.reduce(
-        (count, step) => count + (step.kind === 'group' ? countLeaves(step.members) : 1),
-        0
-    );
-
 function isFailed(step: RunStep) {
     return step.status === 'failed';
 }
 
 function isRunning(step: RunStep) {
     return step.status === 'running';
+}
+
+function isTraceRunning(step: TurnTraceStep) {
+    return 'status' in step ? step.status === 'running' : step.kind !== 'event' && step.isStreaming;
 }

@@ -1,43 +1,46 @@
 import { ChainOfThought, ChatLoader } from '@heroui-pro/react';
+import { Spinner } from '@heroui/react';
 import { CancelCircleIcon, StopCircleIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { cn } from '../../../lib/utils.ts';
 import { RunStepItem } from './run-step-item.tsx';
-import type { RunStep, RunStepsHeader } from './run-steps-model.ts';
+import type { RunStep } from './run-steps-model.ts';
+import { describeWork, type WorkLine, type WorkSummary } from './work-summary.ts';
 
 export function RunSteps({
     activeKey = null,
     expanded,
-    header,
     onExpandedChange,
     steps,
+    summary,
 }: {
     activeKey?: string | null;
     expanded: boolean;
-    header: RunStepsHeader;
     onExpandedChange: (expanded: boolean) => void;
     steps: readonly RunStep[] | null;
+    summary: WorkSummary;
 }) {
-    const open = expanded || header.phase === 'running';
-    const frame = cn('min-w-0', open ? 'w-full max-w-(--chat-card-width)' : 'w-fit max-w-full');
-    if (header.stepCount === 0 && header.phase !== 'running') {
+    const running = summary.phase === 'running';
+    const frame = cn('min-w-0', expanded ? 'w-full max-w-(--chat-card-width)' : 'w-fit max-w-full');
+    const line = describeWork(summary);
+    if (summary.workCount === 0 && !running) {
         return (
-            <div className={frame} data-run-phase={header.phase}>
+            <div className={frame} data-run-phase={summary.phase}>
                 <p className="text-muted flex min-w-0 items-center gap-2 text-sm">
-                    <RunSummary header={header} />
+                    <WorkRow line={line} summary={summary} />
                 </p>
             </div>
         );
     }
     return (
-        <div className={frame} data-run-phase={header.phase}>
+        <div className={frame} data-run-phase={summary.phase}>
             <ChainOfThought
                 isExpanded={expanded}
-                isStreaming={header.phase === 'running'}
+                isStreaming={running}
                 onExpandedChange={onExpandedChange}
             >
                 <ChainOfThought.Trigger>
-                    <RunSummary header={header} />
+                    <WorkRow line={line} summary={summary} />
                 </ChainOfThought.Trigger>
                 <ChainOfThought.Content>
                     {steps ? (
@@ -57,23 +60,27 @@ export function RunSteps({
     );
 }
 
-function RunSummary({ header }: { header: RunStepsHeader }) {
-    const failed = header.phase === 'failed' && header.summary.startsWith('Failed');
-    const rest = failed ? header.summary.slice('Failed'.length) : header.summary;
-    const worked = header.phase === 'completed' && header.durationLabel !== null;
-    const duration = header.durationLabel && !worked ? ` · ${header.durationLabel}` : '';
-    const lead = worked ? `Worked for ${header.durationLabel} · ` : '';
+function WorkRow({ line, summary }: { line: WorkLine; summary: WorkSummary }) {
+    const rest = line.failed ? line.text.slice('Failed'.length) : line.text;
     return (
         <>
-            {failed ? (
+            {summary.phase === 'running' ? (
+                <Spinner aria-hidden="true" color="current" size="sm" />
+            ) : null}
+            {line.failed ? (
                 <Icon className="text-danger size-3.5 shrink-0" icon={CancelCircleIcon} />
             ) : null}
-            {header.phase === 'interrupted' ? (
+            {summary.phase === 'interrupted' ? (
                 <Icon className="size-3.5 shrink-0" icon={StopCircleIcon} />
             ) : null}
             <span className="min-w-0 truncate tabular-nums">
-                {failed ? <span className="text-danger">Failed</span> : null}
-                {`${lead}${rest}${duration}`}
+                {line.failed ? <span className="text-danger">Failed</span> : null}
+                {rest}
+                {line.note ? (
+                    <span className={line.noteTone === 'danger' ? 'text-danger' : 'text-muted'}>
+                        {` · ${line.note}`}
+                    </span>
+                ) : null}
             </span>
         </>
     );

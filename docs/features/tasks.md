@@ -2,6 +2,7 @@
 summary: Tasks in the App — a Task as a place an Agent starts from a message, named by a short id, active or archived; its page with its chat and the Task panel, the Channel preview under its origin message, the sidebar's active Tasks, the Tasks page grouped by activity, and following.
 read_when:
   - changing the Task page, its started-from element, its header, its composer, the Task delivery setting, or its panel
+  - changing how a Task transcript collapses its agent's work between messages, or the Task composer's Stop button
   - changing how a Task opens as a tab beside its Captain chat
   - changing the Channel's Task previews under an origin message
   - changing the sidebar's Task rows or the Tasks page and its filter
@@ -45,7 +46,23 @@ messages, mentions, unread, and a composer that sits flush like a Channel's, wit
 it. What a message does to a working Task is a setting, **When a Task is working, new messages**
 (Settings → Preferences, per device): **Steer** (the default) reaches the Task at its next step,
 **Interrupt** stops the current turn and starts with the message, **Queue** sends it after the
-current turn finishes. Every Task composer sends with it.
+current turn finishes. Every Task composer sends with it. While the Task's agent is working, an
+empty composer's send button is a **Stop** button, as in Claude Code and Capy: it stops the
+current turn (`agent.stop`), the turn settles as stopped, and the button returns to send.
+Typing a message turns it back into send, so a person can still steer. Anyone who may send to an
+active Task may stop or start its agent; resetting an agent stays an Owner or Admin action.
+
+The agent's messages always show in full. The work between them collapses the way the Claude
+Code app does it: each stretch of tool calls and reasoning before a message is one muted row
+with a chevron that names what happened ("Read 3 files, ran 4 commands, edited 2 files", or
+"Worked for 25s" when it was only thinking). Pressing it lists the steps, and each step still
+opens to its command and output or its diff. While the agent works, the newest stretch is the
+same single row with a spinner, the step running now ("Running bun test…") and its counts so
+far; it can be opened while it runs. A failed run keeps where and why it failed on the row
+("Failed at Ran bun test"), a failed step inside finished work is named beside the counts, and a
+stopped turn reads "Stopped". A stretch is cut at each agent message by time: message times are
+Server time and step times Machine time, so a large clock skew can move a step across a message.
+Captain and Project chats never show this work.
 
 The header band holds the trail (Tasks › title), Follow, and the Task menu: **Rename**, **Copy reference** (a Markdown link to
 the Task, which is what a message references), **Copy task id** (the short id), and **Archive** or

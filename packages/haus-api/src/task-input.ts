@@ -1,5 +1,7 @@
 import * as z from 'zod';
+import { agentReasoningEffortSchema } from './agent-execution.ts';
 import { idSchema } from './chat-contract-primitives.ts';
+import { repoNameSchema } from './repos.ts';
 import { taskShortIdSchema } from './task-short-id.ts';
 import { taskDescriptionSchema, taskTitleSchema } from './task.ts';
 
@@ -93,10 +95,24 @@ export const taskModelSchema = z.string().trim().min(1).max(128);
 
 const agentTaskStartTargetSchema = z.string().trim().min(1).max(200);
 
+/** A git ref a Task starts from: a branch, tag or commit, never whitespace or a revision range. */
+export const taskStartRefSchema = z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .regex(/^[^\s~^:?*[\\]+$/u, 'Name a branch, tag or commit.');
+
+/** The reasoning effort a person picks for a Task; it must be one the model supports. */
+export const taskReasoningEffortSchema = agentReasoningEffortSchema.exclude(['default']);
+export type TaskReasoningEffort = z.infer<typeof taskReasoningEffortSchema>;
+
 /**
  * `task.start`: a person starts a Task in a Project (ADR 0062). The prompt is its first message.
  * The Machine defaults to the Project's default Machine, and the title to a summary of the
- * prompt. With `origin`, that Channel message becomes its origin. Answers with
+ * prompt. With `origin`, that Channel message becomes its origin. `repo`, one of the Server's
+ * repos, is checked out before the first turn, on `ref` or else its default branch.
+ * `reasoningEffort` defaults to the model's own default. Answers with
  * `taskMutationResultSchema`; the same `requestId` answers the same Task.
  */
 export const taskStartInputSchema = z
@@ -106,11 +122,18 @@ export const taskStartInputSchema = z
         origin: z.object({ chatId: idSchema, messageId: idSchema }).strict().optional(),
         projectId: idSchema,
         prompt: taskBriefSchema,
+        reasoningEffort: taskReasoningEffortSchema.optional(),
+        ref: taskStartRefSchema.optional(),
+        repo: repoNameSchema.optional(),
         requestId: taskStartRequestIdSchema,
         serverId: idSchema,
         title: taskTitleSchema.optional(),
     })
-    .strict();
+    .strict()
+    .refine((input) => input.ref === undefined || input.repo !== undefined, {
+        message: 'Name the repo of the `ref` with `repo`.',
+        path: ['repo'],
+    });
 
 /**
  * `POST /api/agent/tasks/start` (openapi `AgentTaskStartRequest`): a Captain starts crew in its

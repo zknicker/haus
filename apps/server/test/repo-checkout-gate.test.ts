@@ -11,6 +11,7 @@ import {
     type RunnerClient,
     testRunnerToken,
 } from './runner.fixture.ts';
+import { seedTaskAgent } from './task-agent.fixture.ts';
 
 let setup: InvocationHarness;
 let runner: RunnerClient;
@@ -64,7 +65,27 @@ test('a checkout reaches the Computer with the folder the Server knows', async (
         kind: 'repo-checkout',
         ref: 'main',
         repository: 'haus/haus',
+        session: { kind: 'captain' },
         source: { kind: 'folder', path: '/Users/ada/src/haus' },
+    });
+});
+
+test("a Task's checkout carries its short id and title, so its branch is haus/<short-id>-<slug>", async () => {
+    await addRepo('haus/haus');
+    const [project] = await setup.harness.sql<{ id: string }[]>`
+        select chat_id as id from projects where server_id = ${setup.serverId} limit 1`;
+    const task = await seedTaskAgent(setup.harness, {
+        captainId: setup.agentId,
+        computerId: setup.computerId,
+        projectId: project?.id ?? '',
+        serverId: setup.serverId,
+    });
+    checkout('run_task', 'toolu_task', 'haus/haus', task.agentId);
+
+    const invoke = await computer.next(frameOfType('invoke', { runId: 'run_task' }));
+
+    expect(invoke.operation).toMatchObject({
+        session: { kind: 'task', shortId: task.shortId, title: 'Seeded Task' },
     });
 });
 
@@ -165,9 +186,9 @@ function acksOf(invocationId: unknown) {
     ).length;
 }
 
-function checkout(runId: string, toolCallId: string, repository: string) {
+function checkout(runId: string, toolCallId: string, repository: string, agentId = setup.agentId) {
     runner.send({
-        agentId: setup.agentId,
+        agentId,
         operation: {
             kind: 'repo-checkout',
             ref: runId === 'run_folder' ? 'main' : null,

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
     repoAddInputSchema,
+    repoBranchesSchema,
     repoGithubAccessSchema,
     repoListSchema,
     repoReachableSchema,
@@ -115,4 +116,18 @@ test('the picker lists reachable repos only when GitHub is ready', () => {
     expect(repoReachableSchema.safeParse({ ...ready, status: 'github-unavailable' }).success).toBe(
         false
     );
+});
+
+test('branches are ready with a default branch, or unavailable with nothing else', () => {
+    expect(
+        repoBranchesSchema.safeParse({
+            branches: ['feature/a'],
+            defaultBranch: 'main',
+            status: 'ready',
+            truncated: false,
+        }).success
+    ).toBe(true);
+    expect(
+        repoBranchesSchema.safeParse({ defaultBranch: 'main', status: 'unavailable' }).success
+    ).toBe(false);
 });

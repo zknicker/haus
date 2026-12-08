@@ -1,9 +1,11 @@
-import type { TaskStartInput } from '@haus/api';
+import type { TaskReasoningEffort, TaskStartInput } from '@haus/api';
 
 export interface HomeAsk {
     computerId: null | string;
     model: string;
     projectChatId: string;
+    reasoningEffort: null | TaskReasoningEffort;
+    repo: { name: string; ref: null | string } | null;
     requestId: string;
     serverId: string;
     text: string;
@@ -19,6 +21,9 @@ export function planHomeTask(ask: HomeAsk) {
         model: ask.model,
         projectId: ask.projectChatId,
         prompt,
+        ...(ask.reasoningEffort ? { reasoningEffort: ask.reasoningEffort } : {}),
+        ...(ask.repo ? { repo: ask.repo.name } : {}),
+        ...(ask.repo?.ref ? { ref: ask.repo.ref } : {}),
         requestId: ask.requestId,
         serverId: ask.serverId,
     } satisfies TaskStartInput;

@@ -1,6 +1,7 @@
 import type { TaskDeliveryMode } from '@haus/api';
 import type * as React from 'react';
 import { useTaskDelivery } from '../../../hooks/tasks/task-delivery-preference.ts';
+import { useStopTask } from '../../../hooks/tasks/use-stop-task.ts';
 import { type ChatComposerHandle, ServerChatComposer } from './chat-composer.tsx';
 import { chatDraftKey } from './chat-draft-store.ts';
 import type { ChatInlineReplyTarget } from './chat-inline-reply.tsx';
@@ -32,7 +33,11 @@ export function ChatComposer(props: {
     );
 }
 
-export function TaskComposer(props: {
+export function TaskComposer({
+    agent,
+    ...props
+}: {
+    agent: { activeRunId: string | null; id: string } | null;
     chatId: string;
     chatName: string;
     inlineReply?: ChatInlineReplyTarget | null;
@@ -42,6 +47,7 @@ export function TaskComposer(props: {
     status?: React.ReactNode;
 }) {
     const delivery = useTaskDelivery();
+    const stopTask = useStopTask(props.serverId, agent?.id ?? null);
     const draftKey = chatDraftKey(props.serverId, props.chatId);
 
     return (
@@ -50,6 +56,11 @@ export function TaskComposer(props: {
             draftKey={draftKey}
             key={draftKey}
             pendingChatId={props.chatId}
+            stop={
+                agent?.activeRunId
+                    ? { isStopping: stopTask.isStopping, onStop: stopTask.stop }
+                    : null
+            }
             target={taskChatTarget(props.chatId, delivery)}
         />
     );

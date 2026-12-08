@@ -140,3 +140,26 @@ export const repoReachableSchema = z.discriminatedUnion('status', [
     z.object({ status: z.literal('github-unavailable') }).strict(),
 ]);
 export type RepoReachable = z.infer<typeof repoReachableSchema>;
+
+/** `repo.branches`: the branches a Task can start a Server repo on. */
+export const repoBranchesInputSchema = z
+    .object({ repository: repoNameSchema, serverId: idSchema })
+    .strict();
+
+/**
+ * The repo's default branch and its other branches, by name, as the Server's GitHub App reads
+ * them. `unavailable` when GitHub is not connected, the App cannot reach the repo, or GitHub
+ * does not answer; a Task can still start on a typed ref.
+ */
+export const repoBranchesSchema = z.discriminatedUnion('status', [
+    z
+        .object({
+            branches: z.array(z.string().min(1).max(255)).max(500),
+            defaultBranch: z.string().min(1).max(255),
+            status: z.literal('ready'),
+            truncated: z.boolean(),
+        })
+        .strict(),
+    z.object({ status: z.literal('unavailable') }).strict(),
+]);
+export type RepoBranches = z.infer<typeof repoBranchesSchema>;

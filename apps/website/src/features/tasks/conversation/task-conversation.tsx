@@ -112,6 +112,7 @@ export function TaskConversation({
                             visibleSequence={visibleSequence}
                         />
                         <TaskComposer
+                            agent={agent}
                             chatId={chatId}
                             chatName={title}
                             inlineReply={inlineReply}

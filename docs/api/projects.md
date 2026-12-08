@@ -5,7 +5,7 @@ read_when:
   - creating or renaming a channel, or changing its description, icon, color, or key
   - handling `TASK_KEY_TAKEN`, `PROJECT_KEY_FIXED`, `PROJECT_HAS_AGENTS`, `PROJECT_NAME_FIXED`, or `COVE_HOME_FIXED`
   - reading a Project's home Agents or moving an Agent's home (`agent.setHome`)
-  - calling or changing `repo.list`, `repo.add`, `repo.remove` or `repo.reachable`
+  - calling or changing `repo.list`, `repo.add`, `repo.remove`, `repo.reachable` or `repo.branches`
   - calling or changing `computer.repos`, `setReposFolder`, `scanRepoFolders`, `linkRepoFolders`, `changeRepoFolder`, `removeRepoFolder`, `repoFolderStates`, or `/computer/repos/*`
   - changing the `repo-checkout` gate, its folder or clone source, or the git credential gate
 ---
@@ -77,6 +77,7 @@ text a person can read.
 | `repo.reachable` (query) | Owner, Admin | The repos the App's active installations reach (`GET /installation/repositories` with each installation's token, not the connected person's view), filtered by `query`, each with `onServer` and `private`; `truncated` past 500. `github-not-connected`, `no-installation` and `github-unavailable` are results, not errors |
 | `repo.add` | Owner, Admin | Adds `owner/name` with no Device involved; `added: false` when already listed. Refuses `failed` when GitHub is not connected, no installation is live, GitHub does not answer, or the owner's installation cannot read the repo (`GET /repos/{owner}/{name}` with its token), so a typo adds nothing even on an all-repositories installation |
 | `repo.remove` | Owner, Admin | Drops the repo and every Device's folder record for it. It never contacts a Device, so it neither waits for an offline one nor checks for Haus worktrees; files and worktrees stay on disk, and a later checkout or git credential request for the repo is refused until it is added again |
+| `repo.branches` (query) | `repoBranchesInputSchema`: `serverId`, `repository` | Any member. `ready` with the repo's `defaultBranch` and up to 500 other `branches` (`truncated` past that), read with the owner's installation token; `unavailable` when the repo is not on the list, GitHub is not connected, no active installation covers the owner, or GitHub does not answer. Home's base-branch picker reads it |
 
 `repo.add` and `repo.remove` publish `repo.onUpdated`; `repo.remove` also publishes
 `computer.updated` for each Device that held a folder.
@@ -112,6 +113,16 @@ folder or null for its default. The Computer clones into `<reposFolder>/<owner>/
 Haus GitHub App, or reuses a valid clone already there, one clone per repo per Device under a
 per-repo lock, then makes the worktree. Its `invoke-result` carries `repoClone`, and the Server
 records it as the Device's `haus-clone` folder before answering the runner.
+
+The gate also sets the invocation's `session`, which names the branch: `{ kind: 'captain' }` makes
+`haus/<agent-id>/<name>`, and `{ kind: 'task', shortId, title }` makes `haus/<shortId>-<slug>`
+(`taskRepoBranch` in `packages/haus-api/src/repos.ts`). A Computer refuses a checkout without
+`source` or `session`. An existing worktree keeps its branch, and a Task whose worktree was removed
+reuses its local `haus/<shortId>-*` branch, so a renamed Task keeps the branch its first checkout
+made. The receipt says how the worktree goes (a Task's at archive or after 7 days unused, a
+Captain's after 7 days unused) and carries the worktree's root `AGENTS.md`, or `CLAUDE.md` without
+one, cut at 16,000 characters with a line naming the file. Each session gets the rules once per
+worktree; a repeat checkout in the same session says they came earlier.
 `POST /api/agent/repos/co-authors` (`haus repo co-author @handle…`) answers a `Co-authored-by:`
 trailer per person, from their Haus account name and email, and names who has no email.
 

@@ -7,7 +7,7 @@ import {
 } from './agent-processes.ts';
 import { idSchema } from './chat-contract-primitives.ts';
 import { desktopRefusalSchema, screenRefusalSchema } from './computer-use.ts';
-import { repoCheckoutFoundSchema, repoCheckoutSourceSchema, repoNameSchema } from './repos.ts';
+import { repoCheckoutFoundSchema, repoCheckoutOperationSchema } from './repos.ts';
 
 /**
  * A machine tool call's optional `computer` field: a Computer id or a unique
@@ -155,10 +155,8 @@ export const invocationEditSchema = z.discriminatedUnion('command', [
 export type InvocationEdit = z.infer<typeof invocationEditSchema>;
 
 /**
- * One machine operation. `repo-checkout` is `haus repo checkout` (ADR 0060): the
- * runner never sends its `source`; the Server's gate sets it from the target
- * Computer's folder for the repo or its Repos folder, and refuses a repo that
- * is not on the Server's list.
+ * One machine operation. `repo-checkout` is `haus repo checkout`
+ * (`repoCheckoutOperationSchema`).
  */
 export const invocationOperationSchema = z.discriminatedUnion('kind', [
     z
@@ -198,14 +196,7 @@ export const invocationOperationSchema = z.discriminatedUnion('kind', [
             kind: z.literal('desktop'),
         })
         .strict(),
-    z
-        .object({
-            kind: z.literal('repo-checkout'),
-            ref: z.string().trim().min(1).max(200).nullable(),
-            repository: repoNameSchema,
-            source: repoCheckoutSourceSchema.optional(),
-        })
-        .strict(),
+    repoCheckoutOperationSchema,
     processReadOperationSchema,
     processKillOperationSchema,
 ]);

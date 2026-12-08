@@ -302,6 +302,11 @@ agents. Decisions 4 to 6 apply to a Task as to an Agent, because a Task is a hid
   ([specs/tasks.md](../../specs/tasks.md#archive)).
 - Decision 5's Worker rule (one repo per Worker, cloned on demand) and decision 8 (cloud Workers)
   retire with Workers in step 7. A Task may check out several repos.
+- *2026-12-08:* checkout now makes the Task branch above (it had made `haus/<agent-id>/<name>`):
+  the Server's gate sends the Task's short id and title, and a later checkout keeps the branch the
+  first one named. Every checkout receipt also carries the worktree's root `AGENTS.md`, or
+  `CLAUDE.md` without one, up to 16,000 characters, once per worktree per session, so an Agent
+  learns the rules of the repo it picked from the Server-wide list.
 
 ## Considered and rejected
 

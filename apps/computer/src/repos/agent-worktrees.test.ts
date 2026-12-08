@@ -34,6 +34,7 @@ function setup() {
             ref,
             repository: 'acme/app',
             serverId: 'srv_1',
+            session: { kind: 'captain' },
             sessionGeneration,
         });
     const path = join(fixture.dataRoot, 'servers', 'srv_1', 'worktrees', agentId, 'acme', 'app');
@@ -52,6 +53,8 @@ describe('haus repo checkout', () => {
             from: 'origin/main',
             path,
             reused: false,
+            rules: { kind: 'none' },
+            session: 'captain',
         });
         expect(second).toMatchObject({ reused: true });
         expect(git(path, 'log', '--format=%s')).toBe('agent work\nfirst');

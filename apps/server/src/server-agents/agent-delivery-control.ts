@@ -1,15 +1,17 @@
 import type { AgentDeliveryControlInput, AgentDeliveryState } from '@haus/api';
 import { and, eq, isNull } from 'drizzle-orm';
 import { countQueuedInboxItems, readDeliveryState } from '../agent-delivery/store.ts';
+import { findChatAccess } from '../chats/chat-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentsTable } from '../postgres/schema.ts';
+import { agentsTable, tasksTable } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { AgentConfigDeniedError } from './agent-config-errors.ts';
 
 /**
  * Authorizes a human Stop/Start of an Agent. Delivery control is an Owner or
- * Admin capability, mirroring Agent configuration.
+ * Admin capability, mirroring Agent configuration. A Task's own agent is also
+ * controlled by anyone who may send to that active Task.
  */
 export async function assertAgentDeliveryAccess(
     db: HausDatabase,
@@ -20,21 +22,34 @@ export async function assertAgentDeliveryAccess(
     if (!member) {
         throw new AgentConfigDeniedError('Sign in to control an Agent.');
     }
-    if (server.role !== 'owner' && server.role !== 'admin') {
+    if (
+        server.role !== 'owner' &&
+        server.role !== 'admin' &&
+        !(await canWriteAgentTask(db, member, input))
+    ) {
         throw new AgentConfigDeniedError(
-            'Only a Server Owner or Admin can Stop or Start an Agent.'
+            'Only a Server Owner or Admin, or someone who can write in its Task, can Stop or Start an Agent.'
         );
     }
     await requireAgent(db, input);
 }
 
-/** Authorizes a human session or full reset of an active Agent. */
-export async function assertAgentResetAccess(
+/** Authorizes a human restart of an Agent's session: Owner or Admin only. */
+export function assertAgentRestartAccess(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentDeliveryControlInput
 ): Promise<void> {
-    await assertAgentDeliveryAccess(db, member, input);
+    return assertAgentAdminAccess(db, member, input, 'restart');
+}
+
+/** Authorizes a human session or full reset of an active Agent: Owner or Admin only. */
+export function assertAgentResetAccess(
+    db: HausDatabase,
+    member: HausUser | null,
+    input: AgentDeliveryControlInput
+): Promise<void> {
+    return assertAgentAdminAccess(db, member, input, 'reset');
 }
 
 /** Reads one Agent's Server-owned delivery state for any Server member. */
@@ -75,6 +90,48 @@ export async function requireMemberAgent(
             throw check.reason;
         }
     }
+}
+
+async function assertAgentAdminAccess(
+    db: HausDatabase,
+    member: HausUser | null,
+    input: AgentDeliveryControlInput,
+    action: 'reset' | 'restart'
+) {
+    const server = await requireServerMembership(db, member, input.serverId);
+    if (!member) {
+        throw new AgentConfigDeniedError('Sign in to control an Agent.');
+    }
+    if (server.role !== 'owner' && server.role !== 'admin') {
+        throw new AgentConfigDeniedError(`Only a Server Owner or Admin can ${action} an Agent.`);
+    }
+    await requireAgent(db, input);
+}
+
+async function canWriteAgentTask(
+    db: HausDatabase,
+    member: HausUser,
+    input: AgentDeliveryControlInput
+) {
+    const [task] = await db
+        .select({ chatId: tasksTable.chatId })
+        .from(tasksTable)
+        .where(
+            and(
+                eq(tasksTable.serverId, input.serverId),
+                eq(tasksTable.agentId, input.agentId),
+                isNull(tasksTable.archivedAt)
+            )
+        )
+        .limit(1);
+    if (!task?.chatId) {
+        return false;
+    }
+    const chat = await findChatAccess(db, member.id, {
+        chatId: task.chatId,
+        serverId: input.serverId,
+    });
+    return Boolean(chat && !chat.archivedAt && !chat.parentArchivedAt);
 }
 
 /** Refuses any read or control targeting an id that is not a live Agent here. */

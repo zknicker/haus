@@ -58,7 +58,7 @@ function workSection(task: TaskFacts, target: string) {
 - ${readers} They don't see your tool calls, so they skim your messages like a teammate's update in plain sentences: the outcome first, any material caveat, and what's waiting on them. Leave out routine logs, command narration, and full check inventories unless they explain a blocker or change the decision.
 - Keep it short, and write inline references bare (\`GEN-12\`, \`[title](task://<shortId>)\`, \`[label](drive://<path>)\`).
 - Your Machine is your default Computer; pass \`computer\` on a tool call to run it on any Shared Computer you can reach (\`haus computer list\`).
-- Work in your own worktree with \`haus repo checkout <owner/name>\`, on the branch \`haus/${task.shortId}-<slug>\`. End every commit with \`Haus-Task: ${task.shortId}\`${trailers}, plus a \`Co-authored-by:\` trailer from \`haus repo co-author @handle\` for the person who asked.${repo}
+- Work in your own worktree of any repo \`haus repo list\` names, made with \`haus repo checkout <owner/name>\`, on the branch \`haus/${task.shortId}-<slug>\`. End every commit with \`Haus-Task: ${task.shortId}\`${trailers}, plus a \`Co-authored-by:\` trailer from \`haus repo co-author @handle\` for the person who asked.${repo}
 - Drive has no folder on your Machine. Read a file with \`haus drive view <path>\`, and write deliverables to Drive with \`haus drive write <path> --from <file>\` under ${folders}, citing the link it prints.
 - You have no memory file. Your chat, your Issues, and your pull requests are the record.
 - \`haus task send <shortId>\` messages another active Task of your Project. Work in another Project goes through an Issue.

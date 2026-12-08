@@ -98,7 +98,16 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   above a compact stock `PromptInput` (size `sm`, a `max-w-xl` measure) placed a little above the
   middle, as in Capy. The placeholder is "Start a Task", and Send sits in the card's bottom
   corner. A quiet row under the card holds a Machine picker (the Server's attached Computers; no
-  Cloud in v1) and a model picker (the runner's catalog, connected providers first). The Project
+  Cloud in v1), the model picker, and a repo picker. The model picker is HeroUI Pro's stock
+  `ModelSelector` (`home-model-picker.tsx`): a chip with the model's mark and name opens a
+  popover with "Search models" over the runner's catalog grouped by provider, unconnected
+  providers disabled, and the stock Effort slider under the list. The slider steps through only
+  the picked model's efforts and hides when a model has fewer than two; Max carries the stock
+  Max sheen. Effort starts at the model's default, and a picked effort carries to the next model
+  when it supports it. There is no Fast mode or favorites. The repo picker offers "No repo" and the
+  Server's repos (`repo.list`); with a repo picked a branch picker follows, listing its default
+  branch first and its other branches (`repo.branches`), and reads "Default branch" disabled
+  when GitHub cannot list them. Nothing here is remembered between visits. The Project
   chip and the pickers row start their marks on the placeholder's text edge. There is no
   attachment action or mic. The Project chip lists only real
   Projects (`project.list`), and the Machine defaults to that Project's default Machine. Behind the composer sits the
@@ -136,8 +145,10 @@ projects its own entry through `features/capy-shell/sidebar-model.ts` from a nar
 
 ## Home's send path
 
-Sending starts a Task with `task.start` in the chosen Project, on the picked Machine and model,
-with the ask as its first message; the Server titles it (`planHomeTask` in
+Sending starts a Task with `task.start` in the chosen Project, on the picked Machine and model at
+the picked reasoning effort, with the picked repo checked out on the picked branch (sent as
+`ref` only when it is not the default branch) before its first turn, and with the ask as its
+first message; the Server titles it (`planHomeTask` in
 `features/capy-shell/home-send.ts`). Each ask carries a `requestId`, kept until a start succeeds,
 so a retried send answers the same Task. `useHomeSend` starts the Task and then opens
 `/tasks/<shortId>`. While the start is in flight the composer shows its submitted state, and a

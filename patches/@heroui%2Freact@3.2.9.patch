@@ -1,0 +1,27 @@
+diff --git a/dist/components/avatar/avatar.js b/dist/components/avatar/avatar.js
+index b2a2d3d10b6109e6dafdbf61b392979edb38bacf..b60f6fb749aecefba064e49500619107adb7b5fa 100644
+--- a/dist/components/avatar/avatar.js
++++ b/dist/components/avatar/avatar.js
+@@ -86,7 +86,7 @@ const AvatarImage = ({
+   // Share the status with `Avatar.Fallback`, which hides once the image loads.
+   useIsomorphicLayoutEffect(() => {
+     setImageLoadingStatus(imageLoadingStatus);
+-    return () => setImageLoadingStatus("idle");
++    // Haus patch: keep the status through an effect teardown (an <Activity> hide).
+   }, [imageLoadingStatus, setImageLoadingStatus]);
+   const previousStatusRef = React__default.useRef(imageLoadingStatus);
+   useIsomorphicLayoutEffect(() => {
+diff --git a/dist/utils/use-image-loading-status.js b/dist/utils/use-image-loading-status.js
+index fd62c84f8adb8806a9cf5dcfcc34ecdb68141c8b..f3110519532c5fcea9dba989d7c50519d925755d 100644
+--- a/dist/utils/use-image-loading-status.js
++++ b/dist/utils/use-image-loading-status.js
+@@ -40,7 +40,8 @@ function useImageLoadingStatus(src, {
+     return () => {
+       image.removeEventListener("load", handleLoad);
+       image.removeEventListener("error", handleError);
+-      setStatus("idle");
++      // Haus patch: keep the status through an effect teardown (an <Activity> hide).
++      // A new src sets its own status on the next run; a removed image remounts the root.
+     };
+   }, [src, crossOrigin, referrerPolicy]);
+   return status;

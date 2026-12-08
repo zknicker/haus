@@ -43,7 +43,8 @@ const CHECKOUT_COMMAND: SubCommand = {
     ],
     name: 'checkout',
     notes: [
-        'Your worktree of the repo is on your own branch, haus/<agent-id>/<name>; cd into the path the receipt prints.',
+        "Your worktree is on your own branch: a Captain's is haus/<agent-id>/<name>, a Task's haus/<short-id>-<slug>. cd into the path the receipt prints.",
+        "The receipt carries the repo's root AGENTS.md (or CLAUDE.md) the first time you check it out in a session.",
         "Any repo on the Server's list works; a Computer without the repo clones it into its Repos folder first.",
         'A different --ref resets a clean worktree and refuses one with unpushed or uncommitted work.',
     ],

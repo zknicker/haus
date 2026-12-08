@@ -1,5 +1,5 @@
 import type { Agent, Trigger } from '@haus/api';
-import { Sheet } from '@heroui-pro/react';
+import { Sheet } from '@heroui/react';
 import * as React from 'react';
 import type { TriggerSheetMode } from './agent-trigger-model.ts';
 import { TriggerCreatePanel } from './trigger-create-panel.tsx';
@@ -43,11 +43,6 @@ export function TriggerSheet({
 
     return (
         <Sheet
-            // Nothing in here is draggable. A side-placed sheet treats every
-            // horizontal drag as a dismiss, which would fight text selection
-            // and the code blocks' own horizontal scroll; with no handle
-            // rendered, handle-only dragging is no dragging at all.
-            isHandleOnly
             isOpen={mode !== null}
             onOpenChange={(open) => {
                 if (!open) {

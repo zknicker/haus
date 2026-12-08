@@ -25,6 +25,13 @@ export function createRepoCheckoutRunner(agentsRoot: string) {
         if (plan.kind === 'refused') {
             return textResult('failed', plan.text);
         }
+        const { session } = operation;
+        if (session === undefined) {
+            return textResult(
+                'failed',
+                `Haus Server sent no session for the checkout of ${operation.repository}. Update Haus Server and Haus Computer, then check out again.`
+            );
+        }
         const git = githubAppGit(scope.dataRoot, scope.serverId, {
             access: 'write',
             invocationId: context.invocationId,
@@ -50,6 +57,7 @@ export function createRepoCheckoutRunner(agentsRoot: string) {
                 git,
                 ref: operation.ref,
                 repository: operation.repository,
+                session,
                 sessionGeneration: context.sessionGeneration,
                 signal: context.signal,
             });

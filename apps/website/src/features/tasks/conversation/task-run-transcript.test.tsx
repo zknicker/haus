@@ -14,7 +14,7 @@ import {
     TaskRunTranscriptProvider,
     TaskTrailingRuns,
 } from './task-run-leads.tsx';
-import { placeTaskRuns } from './task-run-placement.ts';
+import { placeTaskRuns, readTurnBreaks } from './task-run-placement.ts';
 import { messageRow, renderTranscript, transcriptContext } from './task-run-transcript.fixture.tsx';
 
 const rows: TranscriptRow[] = [
@@ -37,8 +37,37 @@ test('a Task transcript puts a run block under the name above its message, and t
     assert.ok(name >= 0 && settled > name, 'the settled block sits under the agent name');
     assert.ok(reply > settled, 'the settled block sits above its message');
     assert.ok(running > reply, 'the running block trails the last row');
-    assert.match(markup, /2 steps/);
+    assert.match(markup, /Read 1 file, ran 1 command/);
     assert.match(markup, /Working/);
+});
+
+test('a run that posts twice shows one collapsed row before each message, prose in full', () => {
+    const replies: TranscriptRow[] = [
+        messageRow('msg_ask', 'participant', 'Profile the export', at(1)),
+        messageRow('msg_plan', 'agent', 'Reading the export first.', at(3), 'run_1'),
+        messageRow('msg_done', 'agent', 'Found the slow query.', at(30), 'run_1'),
+    ];
+    const markup = renderTask(
+        replies,
+        transcript(replies, [
+            { endedAt: at(31), runId: 'run_1', startedAt: at(2), status: 'completed' },
+        ])
+    );
+    const order = [
+        'Read 1 file<',
+        'Reading the export first.',
+        'Ran 1 command<',
+        'Found the slow query.',
+    ].map((marker) => markup.indexOf(marker));
+    assert.ok(
+        order.every((index) => index >= 0),
+        String(order)
+    );
+    assert.deepEqual(
+        order,
+        [...order].sort((left, right) => left - right)
+    );
+    assert.equal(markup.match(/data-task-run-lead="run_1"/g)?.length, 2);
 });
 
 test('a run between two person messages splits their turn and lands between them', () => {
@@ -122,12 +151,13 @@ function transcript(transcriptRows: TranscriptRow[], runs: TaskRun[]) {
         ),
         runs,
     });
+    const outlines = new Map(runs.map((run) => [run.runId, outline(run.runId)]));
     const value: TaskRunTranscript = {
         agentId: 'agt_task',
-        outlines: new Map(runs.map((run) => [run.runId, outline(run.runId)])),
+        outlines,
         placement,
         serverId: 'srv_1',
-        turnBreaks: new Set(placement.beforeMessage.keys()),
+        turnBreaks: new Set(readTurnBreaks(placement, outlines)),
     };
     return value;
 }
@@ -153,7 +183,7 @@ function outline(runId: string) {
                 id: 's2',
                 kind: 'tool',
                 label: 'Ran bun test',
-                startOffsetMs: 10,
+                startOffsetMs: 10_000,
                 status: 'completed',
                 toolKind: 'shell',
             },

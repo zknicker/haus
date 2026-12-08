@@ -1,7 +1,13 @@
 import { expect, test } from 'bun:test';
 import { invocationOperationSchema, invokeResultSchema } from './agent-invocations.ts';
 import { repoFolderAnswerSchema, repoFolderRequestSchema } from './repo-folder-requests.ts';
-import { agentRepoBranch, repoFolderSchema, repoNameSchema } from './repos.ts';
+import {
+    agentRepoBranch,
+    repoFolderSchema,
+    repoNameSchema,
+    taskRepoBranch,
+    taskRepoBranchPrefix,
+} from './repos.ts';
 
 test('a repo is a lower-cased owner/name, .github included, and never a . or .. segment', () => {
     expect(repoNameSchema.parse(' ZKnicker/Grotto ')).toBe('zknicker/grotto');
@@ -12,10 +18,41 @@ test('a repo is a lower-cased owner/name, .github included, and never a . or .. 
     expect(repoNameSchema.safeParse('owner/name/extra').success).toBe(false);
 });
 
-test('an Agent branch is haus/<agent-id>/<name>', () => {
+test('a Captain branch is haus/<agent-id>/<name>', () => {
     expect(agentRepoBranch('agt_1234567890abcdef', 'zknicker/grotto')).toBe(
         'haus/agt_1234567890abcdef/grotto'
     );
+});
+
+test('a Task branch is haus/<short-id>-<slug>, the slug a short kebab form of its title', () => {
+    expect(taskRepoBranch('k3mq7xta', 'Fix the login flow!')).toBe(
+        'haus/k3mq7xta-fix-the-login-flow'
+    );
+    expect(taskRepoBranch('k3mq7xta', '  Café: naïve   résumé  ')).toBe(
+        'haus/k3mq7xta-cafe-naive-resume'
+    );
+    expect(
+        taskRepoBranch('k3mq7xta', 'Rework the whole onboarding flow for new teams and their bots')
+    ).toBe('haus/k3mq7xta-rework-the-whole-onboarding-flow-for-new');
+    expect(taskRepoBranch('k3mq7xta', '🚀🚀')).toBe('haus/k3mq7xta-task');
+    expect(taskRepoBranch('k3mq7xta', 'x').startsWith(taskRepoBranchPrefix('k3mq7xta'))).toBe(true);
+});
+
+test("a checkout's session is a Captain, or a Task with its short id and title", () => {
+    const operation = { kind: 'repo-checkout', ref: null, repository: 'acme/app' } as const;
+    for (const session of [
+        { kind: 'captain' },
+        { kind: 'task', shortId: 'k3mq7xta', title: 'Fix login' },
+    ]) {
+        expect(invocationOperationSchema.safeParse({ ...operation, session }).success).toBe(true);
+    }
+    for (const session of [
+        { kind: 'task', shortId: 'K3MQ', title: 'Fix login' },
+        { kind: 'task', shortId: 'k3mq7xta', title: '' },
+        { kind: 'captain', shortId: 'k3mq7xta' },
+    ]) {
+        expect(invocationOperationSchema.safeParse({ ...operation, session }).success).toBe(false);
+    }
 });
 
 test('a linked folder names who linked it and a Haus clone names nobody', () => {

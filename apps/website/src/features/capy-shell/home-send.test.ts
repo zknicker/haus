@@ -5,9 +5,26 @@ const ask = {
     computerId: 'cmp_mini',
     model: 'claude-opus-5-5',
     projectChatId: 'cht_eng',
+    reasoningEffort: null,
+    repo: null,
     requestId: 'req_1',
     serverId: 'srv_haus',
 };
+
+test('a Home ask carries its repo, base branch and reasoning effort', () => {
+    expect(
+        planHomeTask({
+            ...ask,
+            reasoningEffort: 'high',
+            repo: { name: 'haus/web', ref: 'release/31' },
+            text: 'Fix it',
+        })
+    ).toMatchObject({ reasoningEffort: 'high', ref: 'release/31', repo: 'haus/web' });
+    const onDefault = planHomeTask({ ...ask, repo: { name: 'haus/web', ref: null }, text: 'Go' });
+    expect(onDefault).toMatchObject({ repo: 'haus/web' });
+    expect(onDefault).not.toHaveProperty('ref');
+    expect(onDefault).not.toHaveProperty('reasoningEffort');
+});
 
 test('a Home ask starts a Task in its Project with the prompt as its first message', () => {
     expect(

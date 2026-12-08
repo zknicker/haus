@@ -1,6 +1,15 @@
 import { type Agent, type Trigger, triggerTitleMaxLength } from '@haus/api';
-import { Sheet } from '@heroui-pro/react';
-import { Alert, Button, FieldError, Form, Input, Label, TextArea, TextField } from '@heroui/react';
+import {
+    Alert,
+    Button,
+    FieldError,
+    Form,
+    Input,
+    Label,
+    Sheet,
+    TextArea,
+    TextField,
+} from '@heroui/react';
 import * as React from 'react';
 import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { useServerGithubInstallations } from '../../../hooks/github/use-server-github-installations.ts';

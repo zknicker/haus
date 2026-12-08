@@ -29,6 +29,9 @@ order below builds it. Supersedes [ADR 0056](0056-agents-run-quiet-workers-anywh
 
 Amended 2026-12-01 by [ADR 0066](0066-decisions-are-what-needs-you.md): Needs you and person-waiting are removed.
 
+Amended 2026-12-08: `haus repo checkout` makes a Task's `haus/<shortId>-<slug>` branch, which it
+had not; see ADR 0060's 2026-11-26 amendment.
+
 ## Context
 
 A Haus Task today is three things at once. It is a place (a `task` Chat under its Project,

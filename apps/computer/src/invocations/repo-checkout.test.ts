@@ -19,12 +19,19 @@ test('a repo-checkout invocation makes the worktree, and a file read inside it c
         kind: 'repo-checkout',
         ref: null,
         repository: 'acme/app',
+        session: { kind: 'captain' },
         source: { kind: 'folder', path: folder },
     });
     const sourceless = await run('inv-2', {
         kind: 'repo-checkout',
         ref: null,
         repository: 'acme/app',
+    });
+    const sessionless = await run('inv-4', {
+        kind: 'repo-checkout',
+        ref: null,
+        repository: 'acme/app',
+        source: { kind: 'folder', path: folder },
     });
     const admin = (await worktreeGitDirs(path))?.admin ?? '';
     const old = new Date(Date.now() - 86_400_000);
@@ -44,6 +51,10 @@ test('a repo-checkout invocation makes the worktree, and a file read inside it c
         kind: 'text',
         text: 'Haus Server sent no folder or clone for acme/app. Update Haus Server and Haus Computer, then check out again.',
     });
+    expect(sessionless?.output).toEqual({
+        kind: 'text',
+        text: 'Haus Server sent no session for the checkout of acme/app. Update Haus Server and Haus Computer, then check out again.',
+    });
     expect((await lastUseMs(path)) ?? 0).toBeGreaterThan(Date.now() - 60_000);
 });
 
@@ -57,6 +68,7 @@ test('a clone checkout clones into the Repos folder once, reports the clone, and
         kind: 'repo-checkout',
         ref: null,
         repository: 'acme/app',
+        session: { kind: 'captain' },
         source: { kind: 'clone', reposFolder },
     } satisfies InvocationOperation;
 

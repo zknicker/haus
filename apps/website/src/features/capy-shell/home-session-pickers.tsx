@@ -1,6 +1,6 @@
 import { InlineSelect } from '@heroui-pro/react';
 import { Label, ListBox } from '@heroui/react';
-import { AiBrain01Icon, LaptopIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { LaptopIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useProjects } from '../../hooks/projects/use-projects.ts';
@@ -40,8 +40,7 @@ export function useHomeModels(serverId: string) {
                 (option, index, all) =>
                     all.findIndex((other) => other.model.id === option.model.id) === index
             );
-        const models = options.map((option) => ({ id: option.model.id, label: option.label }));
-        return { fallback: models[0] ?? null, models };
+        return { fallback: options[0] ?? null, models: options };
     }, [read]);
 }
 
@@ -62,27 +61,6 @@ export function HomeMachinePicker({
             label="Machine"
             onChange={onChange}
             selected={machine}
-        />
-    );
-}
-
-export function HomeModelPicker({
-    model,
-    models,
-    onChange,
-}: {
-    model: HomeChoice | null;
-    models: readonly HomeChoice[];
-    onChange: (id: string) => void;
-}) {
-    return (
-        <HomeChoicePicker
-            choices={models}
-            empty="No models"
-            icon={AiBrain01Icon}
-            label="Model"
-            onChange={onChange}
-            selected={model}
         />
     );
 }

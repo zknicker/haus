@@ -116,10 +116,13 @@ test('a Task working an Issue carries its code, title and description, and its t
     );
     expect(prompt).toContain('### GEN-12: Rotate it\n\nThe key leaked.');
     expect(prompt).toContain(
+        'worktree of any repo `haus repo list` names, made with `haus repo checkout <owner/name>`, on the branch `haus/k3mq7xta-<slug>`'
+    );
+    expect(prompt).toContain(
         '`Haus-Task: k3mq7xta` and `Haus-Issue: GEN-12`, plus a `Co-authored-by:` trailer'
     );
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4325);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4366);
 });
