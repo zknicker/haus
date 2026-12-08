@@ -166,7 +166,8 @@ count.
 
 `apps/server/src/agent-delivery/chain-budget.ts` applies to every Trigger kind:
 
-- `agent:*`, `trigger`, and `trigger_problem` rows, and Issue items an agent caused, are
+- `agent:*` rows, the sources in `automationInboxSources` (`trigger`, `trigger_problem`,
+  `crew_finish`, `drive_conflict`, `process_exit`, and others), and Issue items an agent caused are
   automation-authored. A drain made only of them increments `agent_chain_turns`. Any other row (a
   human message, reminder, claim assignment, a person's Issue change) resets it to 0.
 - At `maxAgentChainTurns` (16) the drain holds. Rows stay queued and human input releases them.
