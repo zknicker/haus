@@ -26,7 +26,7 @@ export type StandInRoutes = Record<
     (body: unknown, url: URL, request: Request) => Response | Promise<Response>
 >;
 
-export interface StandInRequest {
+interface StandInRequest {
     readonly authorization: string | null;
     readonly body: unknown;
     readonly dispatchId: string | null;

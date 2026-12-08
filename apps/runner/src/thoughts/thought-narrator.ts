@@ -10,7 +10,7 @@ import type { TurnEvent } from '../turn/turn-event.ts';
 
 export const thoughtIntervalMs = 4000;
 
-export type ReasoningTurnEvent = Extract<
+type ReasoningTurnEvent = Extract<
     TurnEvent,
     { type: 'reasoning-delta' | 'reasoning-end' | 'reasoning-start' }
 >;

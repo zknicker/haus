@@ -1,11 +1,11 @@
 import type { RuntimeTokenUsage } from '../turn/turn-event.ts';
 import type { CompactedContextBasis } from './idle-compaction-context.ts';
 
-export const IDLE_COMPACTION_FRACTION = 0.9;
-export const IDLE_COMPACTION_LATE_MS = 60_000;
+const IDLE_COMPACTION_FRACTION = 0.9;
+const IDLE_COMPACTION_LATE_MS = 60_000;
 export const ONE_HOUR_CACHE_MS = 60 * 60_000;
-export const IDLE_COMPACTION_FLOOR_TOKENS = 100_000;
-export const IDLE_COMPACTION_DEFAULT_MIN_TOKENS = 200_000;
+const IDLE_COMPACTION_FLOOR_TOKENS = 100_000;
+const IDLE_COMPACTION_DEFAULT_MIN_TOKENS = 200_000;
 
 export interface IdleCompactionSnapshot {
     readonly activityAt: number;

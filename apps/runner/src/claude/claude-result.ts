@@ -20,7 +20,7 @@ export function claudeTokenUsage(usage: ClaudeUsage | null | undefined) {
     return tokens;
 }
 
-export type ClaudeResultOutcome =
+type ClaudeResultOutcome =
     | { readonly error: Error; readonly kind: 'failed' }
     | { readonly kind: 'reported' }
     | { readonly kind: 'success' };

@@ -42,7 +42,7 @@ export interface ToolResultTurnEvent extends ToolFacts {
     readonly type: 'tool-result';
 }
 
-export interface ToolErrorTurnEvent extends ToolFacts {
+interface ToolErrorTurnEvent extends ToolFacts {
     readonly error: unknown;
     readonly type: 'tool-error';
 }

@@ -27,7 +27,7 @@ export async function createJournalRecordPresenter(input: {
     return presentJournalRecord((text) => wellFormed(relativize(redact(text))));
 }
 
-export function presentJournalRecord(text: (value: string) => string): JournalRecordPresenter {
+function presentJournalRecord(text: (value: string) => string): JournalRecordPresenter {
     const value = (input: ExecutionJournalValue | undefined) => mapValue(input, text);
     const label = (input: string) => clip(text(input), EXECUTION_JOURNAL_SUBAGENT_LABEL_MAX_CHARS);
     const result = (input: ExecutionJournalResult | undefined) =>

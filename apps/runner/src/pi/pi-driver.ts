@@ -164,7 +164,7 @@ export function createPiHarness(options: {
     };
 }
 
-export async function piBootstrapFingerprint(toolset: PiToolset) {
+async function piBootstrapFingerprint(toolset: PiToolset) {
     packageVersion ??= readPiDurableVersion();
     const tools = piTools(
         toolset.family,

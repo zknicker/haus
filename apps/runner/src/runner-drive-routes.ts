@@ -27,7 +27,7 @@ export function driveRoutes(
     return routes;
 }
 
-export function captainSession(handle: string, projectKey: string | null) {
+function captainSession(handle: string, projectKey: string | null) {
     const session: RunnerSessionPolicy = {
         idleCompaction: true,
         kind: 'captain',

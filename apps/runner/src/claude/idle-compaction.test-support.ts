@@ -3,7 +3,7 @@ import { claudeHarnessContext } from './claude-context.ts';
 import type { CompactedProcess } from './idle-compaction-reporter.ts';
 import type { IdleCompactionOwner } from './idle-compaction.ts';
 
-export const compactedUsage = claudeHarnessContext(
+const compactedUsage = claudeHarnessContext(
     {
         categories: [
             { color: 'g', id: 'system_prompt', kind: 'used', name: 'System prompt', tokens: 9000 },

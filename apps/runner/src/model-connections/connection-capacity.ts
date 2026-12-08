@@ -13,7 +13,7 @@ import {
     readWindows,
 } from './connection-capacity-readers.ts';
 
-export const capacityReadEveryMs = 15 * 60 * 1000;
+const capacityReadEveryMs = 15 * 60 * 1000;
 const accessFailureGapMs = 60 * 1000;
 const refusedPauseMs = 6 * 60 * 60 * 1000;
 const rateLimitHoldCapMs = 60 * 60 * 1000;

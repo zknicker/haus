@@ -9,7 +9,7 @@ import {
     type WordPart,
 } from 'sh-syntax';
 
-export type BashCommandRoute =
+type BashCommandRoute =
     | { readonly argv: readonly string[]; readonly kind: 'haus'; readonly stdin: string | null }
     | { readonly kind: 'haus-not-alone' }
     | { readonly kind: 'machine' };

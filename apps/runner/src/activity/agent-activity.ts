@@ -12,13 +12,3 @@ export type ComputerAgentActivityCategory =
     | 'updating_instructions'
     | 'using_tool'
     | 'working';
-
-export type ComputerAgentActivityPhase = 'completed' | 'failed' | 'interrupted' | 'started';
-
-export interface ComputerAgentActivityUpdate {
-    category: ComputerAgentActivityCategory;
-    occurredAt: string;
-    operationId?: string;
-    phase: ComputerAgentActivityPhase;
-    toolRef?: string;
-}

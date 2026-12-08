@@ -7,9 +7,9 @@ import {
 } from '../runner-test-server.ts';
 import { createCapacityReader } from './connection-capacity.ts';
 
-export const farFuture = 4_102_444_800_000;
+const farFuture = 4_102_444_800_000;
 export const minute = 60 * 1000;
-export const claudePath = '/api/oauth/usage';
+const claudePath = '/api/oauth/usage';
 export const chatgptPath = '/backend-api/wham/usage';
 let barriers = 0;
 

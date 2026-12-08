@@ -6,7 +6,7 @@ import type { RunTools, ToolOutcome } from '../run-context.ts';
 import { computerTargetBounds, computerTargetDescription } from '../tools/computer-target.ts';
 import { hausServerName } from './claude-tool-events.ts';
 
-export const hausToolNames = [
+const hausToolNames = [
     'bash',
     'str_replace_based_edit_tool',
     'browser',

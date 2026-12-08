@@ -36,7 +36,7 @@ const familyTools = {
     ],
 } as const satisfies Record<PiToolFamily, readonly RunnerToolName[]>;
 
-export function piToolNames(family: PiToolFamily, search: WebSearchRoute) {
+function piToolNames(family: PiToolFamily, search: WebSearchRoute) {
     const names: readonly RunnerToolName[] = [
         ...familyTools[family],
         'web_fetch',

@@ -5,7 +5,7 @@ import { invocationToolOutcome } from '../invocations/invocation-client.ts';
 
 type RepoCheckoutOperation = Extract<InvocationOperation, { kind: 'repo-checkout' }>;
 
-export type RepoCheckoutCall =
+type RepoCheckoutCall =
     | { readonly kind: 'help' }
     | { readonly kind: 'invoke'; readonly operation: RepoCheckoutOperation }
     | { readonly kind: 'refused'; readonly text: string };

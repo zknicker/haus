@@ -1,6 +1,6 @@
 import TurndownService from 'turndown';
 
-export const modelTextLimits = { maxBytes: 50 * 1024, maxLines: 2000 } as const;
+const modelTextLimits = { maxBytes: 50 * 1024, maxLines: 2000 } as const;
 
 export function contentKind(contentType: string | null) {
     const { essence } = parseContentType(contentType);

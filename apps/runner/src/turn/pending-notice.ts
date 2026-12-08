@@ -12,8 +12,6 @@ const storedSchema = z.object({
     receipt: z.object({ runId: z.string(), workIds: z.array(z.string()) }).optional(),
 });
 
-export type StoredNotice = z.infer<typeof storedSchema>;
-
 export async function readPendingNotice(runtimeDir: string) {
     try {
         const parsed = storedSchema.safeParse(

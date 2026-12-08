@@ -21,7 +21,7 @@ const recordSchema = z.discriminatedUnion('state', [
     }),
 ]);
 
-export type DispatchRecord = z.infer<typeof recordSchema>;
+type DispatchRecord = z.infer<typeof recordSchema>;
 
 const settledRunSchema = z.object({ settledAt: z.iso.datetime() });
 

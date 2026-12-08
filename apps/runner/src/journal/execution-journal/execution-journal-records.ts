@@ -4,7 +4,7 @@ import {
     type ExecutionJournalMutation,
 } from '@haus/api';
 
-export interface JournalOpenRecord {
+interface JournalOpenRecord {
     document: ExecutionJournalDocument;
     type: 'open';
 }

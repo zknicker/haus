@@ -32,7 +32,7 @@ import { type TurnFacts, turnFacts } from './turn-summary.ts';
 import type { TurnTimings } from './turn-timings.ts';
 import { unknownToolCalls } from './unknown-tool-calls.ts';
 
-export const turnSettleBoundMs = 20_000;
+const turnSettleBoundMs = 20_000;
 
 export type RunTurnResult = TurnFacts &
     (

@@ -10,7 +10,7 @@ export interface CapacityUsageUrls {
     readonly chatgpt?: string;
 }
 
-export type ReadFailure =
+type ReadFailure =
     | { readonly kind: 'failed' }
     | { readonly kind: 'rate-limited'; readonly retryAfterMs: number | null }
     | { readonly kind: 'refused' };

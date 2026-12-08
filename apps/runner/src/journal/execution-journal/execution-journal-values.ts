@@ -4,7 +4,7 @@ import {
     type ExecutionJournalValue,
 } from '@haus/api';
 
-export function capJournalString(value: string): string {
+function capJournalString(value: string): string {
     if (value.length <= EXECUTION_JOURNAL_VALUE_MAX_CHARS) {
         return value;
     }
@@ -87,7 +87,7 @@ function isReasoningList(value: unknown): boolean {
     );
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
 }
 

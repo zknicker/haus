@@ -1,7 +1,7 @@
 import { isHausCliCommand } from '@haus/api/haus-cli-command';
 import type { ComputerAgentActivityCategory } from './agent-activity.ts';
 
-export interface ComputerToolActivity {
+interface ComputerToolActivity {
     category: ComputerAgentActivityCategory;
     outcome: 'activity';
     toolRef?: string;
@@ -55,18 +55,6 @@ export const computerSyntheticHarnessToolFixtures = {
     compaction: 'skip',
     fileChange: 'editing_files',
 } as const satisfies Readonly<Record<string, ComputerAgentActivityCategory | 'skip'>>;
-
-export function syntheticHarnessToolActivity(
-    toolName: string,
-    providerExecuted: boolean
-): ComputerAgentActivityCategory | 'skip' | undefined {
-    if (!providerExecuted) {
-        return undefined;
-    }
-    return computerSyntheticHarnessToolFixtures[
-        toolName as keyof typeof computerSyntheticHarnessToolFixtures
-    ];
-}
 
 export function knownToolCategory(
     runtimeId: string,

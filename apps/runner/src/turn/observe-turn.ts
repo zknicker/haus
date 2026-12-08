@@ -12,7 +12,7 @@ import type { ToolGate } from './turn-notices.ts';
 
 export const turnNoProgress = { checkEveryMs: 60_000, deadlineMs: 15 * 60_000 };
 
-export interface TurnObservation {
+interface TurnObservation {
     readonly aborted: boolean;
     readonly compacted: boolean;
     readonly contextTokens: number | null;

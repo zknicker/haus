@@ -11,7 +11,7 @@ import type { RunAuthority } from '../run-context.ts';
 
 const storedPayloadSchema = invocationPayloadReferenceSchema.omit({ kind: true });
 
-export async function readInvocationPayload(
+async function readInvocationPayload(
     authority: RunAuthority,
     reference: InvocationPayloadReference,
     signal?: AbortSignal
@@ -51,7 +51,7 @@ export async function fileWriteBytes(
     return inline;
 }
 
-export async function uploadInvocationPayload(
+async function uploadInvocationPayload(
     authority: RunAuthority,
     key: Pick<DispatchKey, 'seq' | 'toolCallId'>,
     payload: { bytes: Uint8Array; mediaType: string },

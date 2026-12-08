@@ -29,7 +29,7 @@ export interface RuntimeLaunch {
 
 export type RuntimeDriverFactory = (launch: RuntimeLaunch) => RuntimeDriver;
 
-export interface RuntimeDriver {
+interface RuntimeDriver {
     bootstrapFingerprint(signal?: AbortSignal): Promise<string>;
     readonly harness: HarnessId;
     openSession(options: OpenSessionOptions): Promise<RuntimeSession>;

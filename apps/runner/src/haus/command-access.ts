@@ -9,7 +9,7 @@ type CommandAccess =
     | { readonly kind: 'run'; readonly machineFlags: readonly MachineFlag[] }
     | { readonly kind: 'repo-checkout' };
 
-export type HausCommandAccess =
+type HausCommandAccess =
     | { readonly kind: 'run'; readonly machineFlags: readonly MachineFlag[] }
     | { readonly kind: 'refused'; readonly text: string }
     | { readonly kind: 'repo-checkout' };

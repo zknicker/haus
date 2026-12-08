@@ -5,7 +5,7 @@ import type { ClaudeResult, ParsedClaudeMessage } from './claude-messages.ts';
 import { answeredMessages } from './claude-result.ts';
 import type { IdleCompactionResult } from './idle-compaction.ts';
 
-export const DEFAULT_COMPACTION_TIMEOUT_MS = 10 * 60_000;
+const DEFAULT_COMPACTION_TIMEOUT_MS = 10 * 60_000;
 
 export type CompactionPort = Pick<
     ClaudeConnection,

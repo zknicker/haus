@@ -3,7 +3,7 @@ export function shellCommandOf(argv: readonly string[]) {
     return { command, script: wrappedScript(argv) ?? command };
 }
 
-export function quoteWord(word: string) {
+function quoteWord(word: string) {
     return plainWord.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
 }
 

@@ -137,7 +137,7 @@ const rateLimitSchema = z.looseObject({
 });
 export type ClaudeRateLimitInfo = NonNullable<z.infer<typeof rateLimitSchema>['rate_limit_info']>;
 
-export type ClaudeMessage =
+type ClaudeMessage =
     | { readonly kind: 'conversation'; readonly message: ClaudeConversationMessage }
     | { readonly kind: 'invalid'; readonly nativeType: string }
     | { readonly kind: 'lifecycle'; readonly message: ClaudeCommandLifecycle }

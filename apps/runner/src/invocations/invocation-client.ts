@@ -196,7 +196,7 @@ export function invocationText(answer: InvocationAnswer) {
     ].join('\n');
 }
 
-export function invocationOutputText(output: InvocationOutput) {
+function invocationOutputText(output: InvocationOutput) {
     switch (output.kind) {
         case 'text':
             return output.text;

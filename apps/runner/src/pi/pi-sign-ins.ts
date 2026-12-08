@@ -18,8 +18,6 @@ import { noAmbientAuth, piProviderFor } from './pi-models.ts';
 
 const detailMax = 500;
 
-export type SignIns = ReturnType<typeof createSignIns>;
-
 export function createSignIns(input: {
     link: RunnerLink;
     provider?: (provider: ModelSignInProvider) => Provider;

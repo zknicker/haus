@@ -47,7 +47,7 @@ export async function writeAgentSession(agentDir: string, record: AgentSessionRe
     await rename(temporary, destination);
 }
 
-export function sessionAfterCompaction(session: AgentSessionRecord) {
+function sessionAfterCompaction(session: AgentSessionRecord) {
     const record: AgentSessionRecord = {
         ...session,
         deliveredMemoryDigest: null,

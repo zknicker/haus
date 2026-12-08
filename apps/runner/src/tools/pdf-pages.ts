@@ -3,7 +3,7 @@ import { getDocumentProxy, getResolvedPDFJS, renderPageAsImage } from 'unpdf';
 
 export type PdfPages = ReturnType<typeof openedPages>;
 
-export const maxImagePixels = 2 ** 24;
+const maxImagePixels = 2 ** 24;
 
 export interface PageLook {
     readonly kind: 'figure' | 'scanned' | 'text';

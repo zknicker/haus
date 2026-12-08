@@ -18,7 +18,7 @@ export interface SearchBackend {
     search(input: { count: number; query: string; signal: AbortSignal }): Promise<SearchAnswer>;
 }
 
-export const defaultSearchCount = 10;
+const defaultSearchCount = 10;
 
 export async function webSearch(input: {
     backend: SearchBackend | null;
@@ -45,7 +45,7 @@ export async function webSearch(input: {
     }
 }
 
-export function formatSearch(query: string, found: SearchAnswer) {
+function formatSearch(query: string, found: SearchAnswer) {
     if (found.results.length === 0 && !found.answer) {
         return `No results for "${query}".`;
     }

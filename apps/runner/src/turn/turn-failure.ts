@@ -37,7 +37,7 @@ export function turnFailureFields(error: unknown) {
     };
 }
 
-export function classifyFailure(error: unknown) {
+function classifyFailure(error: unknown) {
     const failure = (
         failureCode: FailureFields['failureCode'],
         failureKind: FailureFields['failureKind']

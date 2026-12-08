@@ -7,7 +7,7 @@ import type { AgentReasoningEffort } from '@haus/api';
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import { hausAllowedTools } from './haus-tools.ts';
 
-export interface ClaudePaths {
+interface ClaudePaths {
     readonly configDir: string;
     readonly homeDir: string;
 }
@@ -21,7 +21,7 @@ export interface ClaudeLaunchFacts {
     readonly reasoningEffort: AgentReasoningEffort;
 }
 
-export const providerTools = ['WebSearch', 'WebFetch'];
+const providerTools = ['WebSearch', 'WebFetch'];
 
 export function claudePaths(agentDir: string) {
     const paths: ClaudePaths = {

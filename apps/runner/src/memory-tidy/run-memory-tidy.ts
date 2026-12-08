@@ -99,7 +99,7 @@ async function tidyTurn(input: RunTurnInput, live: RuntimeSession, prompt: strin
     return finished;
 }
 
-export function lastReply() {
+function lastReply() {
     let text = '';
     let current: string | null = null;
     return {

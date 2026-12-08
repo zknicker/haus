@@ -9,7 +9,7 @@ import {
     vetHost,
 } from './public-address.ts';
 
-export const webFetchLimits = {
+const webFetchLimits = {
     maxBodyBytes: 5 * 1024 * 1024,
     maxRedirects: 5,
     timeoutMs: 30_000,

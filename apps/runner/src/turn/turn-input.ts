@@ -19,7 +19,7 @@ export interface TurnSessionView {
     readonly sessionKind: 'captain' | 'task' | null;
 }
 
-export interface TurnInput {
+interface TurnInput {
     readonly drained: readonly AgentInboxItem[];
     readonly notice: string | null;
     readonly turnContent: string;

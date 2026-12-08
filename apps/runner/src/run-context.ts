@@ -16,7 +16,7 @@ export interface RunAuthority {
     readonly traceparent?: string;
 }
 
-export interface BashToolInput {
+interface BashToolInput {
     readonly background?: boolean;
     readonly command: string;
     readonly computer?: string;
@@ -24,12 +24,12 @@ export interface BashToolInput {
     readonly timeout?: number;
 }
 
-export interface BrowserToolInput {
+interface BrowserToolInput {
     readonly args: readonly string[];
     readonly computer?: string;
 }
 
-export interface DesktopToolInput {
+interface DesktopToolInput {
     readonly args: readonly string[];
     readonly computer?: string;
 }
@@ -45,11 +45,11 @@ export interface EditToolInput {
     readonly view_range?: readonly [number, number];
 }
 
-export interface ExecuteToolInput {
+interface ExecuteToolInput {
     readonly code: string;
 }
 
-export interface ShellToolInput {
+interface ShellToolInput {
     readonly background?: boolean;
     readonly command: readonly string[];
     readonly computer?: string;
@@ -57,18 +57,18 @@ export interface ShellToolInput {
     readonly workdir?: string;
 }
 
-export interface ApplyPatchToolInput {
+interface ApplyPatchToolInput {
     readonly computer?: string;
     readonly input: string;
 }
 
-export interface ProcessReadToolInput {
+interface ProcessReadToolInput {
     readonly afterSeq: number;
     readonly computer?: string;
     readonly processId: string;
 }
 
-export interface ProcessKillToolInput {
+interface ProcessKillToolInput {
     readonly computer?: string;
     readonly processId: string;
 }
@@ -78,7 +78,7 @@ export interface SubagentToolInput {
     readonly prompt: string;
 }
 
-export interface ViewImageToolInput {
+interface ViewImageToolInput {
     readonly computer?: string;
     readonly path: string;
 }
@@ -134,7 +134,7 @@ export interface CommittedSend {
     readonly done: boolean;
 }
 
-export interface RunVisibility {
+interface RunVisibility {
     readonly sendCount: number;
     readonly sends: readonly CommittedSend[];
     readonly servedAutomationIds: readonly string[];

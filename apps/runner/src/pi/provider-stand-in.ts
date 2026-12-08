@@ -7,7 +7,7 @@ import { createPiHarness } from './pi-driver.ts';
 import { agentDir, collect, launch } from './pi-faux-run.ts';
 import { connectionModels, piProviderFor } from './pi-models.ts';
 
-export interface StandInRequest {
+interface StandInRequest {
     readonly body: Record<string, unknown>;
     readonly path: string;
 }

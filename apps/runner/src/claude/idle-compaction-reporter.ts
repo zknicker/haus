@@ -70,11 +70,7 @@ export function createIdleCompactionReporter(deps: {
     return hooks;
 }
 
-export function idleCompactionReport(
-    agentId: string,
-    runtimeId: string,
-    result: IdleCompactionResult
-) {
+function idleCompactionReport(agentId: string, runtimeId: string, result: IdleCompactionResult) {
     const report: AgentIdleCompactionReport = {
         agentId,
         compactionId: `compaction-${crypto.randomUUID()}`,

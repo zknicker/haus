@@ -157,7 +157,7 @@ export class PiTurnEvents {
     }
 }
 
-export function piTokenUsage(usage: Usage) {
+function piTokenUsage(usage: Usage) {
     const inputTokens = usage.input + usage.cacheRead + usage.cacheWrite;
     const tokens: RuntimeTokenUsage = {
         cacheReadTokens: usage.cacheRead,

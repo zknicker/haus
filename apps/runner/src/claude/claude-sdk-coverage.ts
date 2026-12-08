@@ -7,7 +7,7 @@ type ClaudeSdkKey<Message extends SDKMessage = SDKMessage> = Message extends {
     ? `system/${Subtype}`
     : Message['type'];
 
-export const claudeSdkCoverage = {
+const claudeSdkCoverage = {
     assistant: 'handled',
     auth_status: 'ignored',
     conversation_reset: 'ignored',
@@ -53,7 +53,7 @@ type ClaudeHandledKey = {
     [Key in ClaudeSdkKey]: (typeof claudeSdkCoverage)[Key] extends 'handled' ? Key : never;
 }[ClaudeSdkKey];
 
-export type ClaudeHandledType = ClaudeHandledKey extends infer Key
+type ClaudeHandledType = ClaudeHandledKey extends infer Key
     ? Key extends `system/${string}`
         ? 'system'
         : Key

@@ -5,7 +5,7 @@ import {
     type ExecutionJournalUploadRecord,
 } from '@haus/api';
 
-export const RECORD_BUDGET_BYTES = 768 * 1024;
+const RECORD_BUDGET_BYTES = 768 * 1024;
 const clipSteps = [65_536, 16_384, 4096, 1024] as const;
 const omitted = '[omitted: this value exceeded the journal upload size]';
 

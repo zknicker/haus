@@ -12,7 +12,7 @@ const byPathSchema = z.object({ artifact: artifactSchema });
 const listSchema = z.object({ artifacts: z.array(artifactSchema) });
 const downloadSchema = z.object({ download_url: z.string().min(1) });
 
-export class AgentDriveReadError extends Error {
+class AgentDriveReadError extends Error {
     constructor(what: string, status: number) {
         super(`Reading ${what} from the Server failed with HTTP ${status}.`);
         this.name = 'AgentDriveReadError';
