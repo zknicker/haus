@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { extractFragment, fragmentFiles } from '../../../scripts/visuals-lab/engine/skill-fragments.mjs';
+import {
+    extractFragment,
+    fragmentFiles,
+} from '../../../scripts/visuals-lab/engine/skill-fragments.mjs';
 import { visualsSkillFiles } from './managed-skills.ts';
 
 const comparators = [

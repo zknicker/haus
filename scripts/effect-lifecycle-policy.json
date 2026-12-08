@@ -164,6 +164,17 @@
                 "timer": 0
             }
         },
+        "apps/computer/src/file-events.test-support.ts": {
+            "disposition": "test-support",
+            "reason": "Tests wait on a directory watch until a file condition holds; the watcher closes in finally once the condition resolves the promise.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 1,
+                "timer": 0
+            }
+        },
         "apps/computer/src/index.ts": {
             "disposition": "external-adapter",
             "reason": "The Computer composition root bridges WebSocket closure and the terminal restart timer to owned services.",

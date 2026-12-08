@@ -1,9 +1,7 @@
 import { expect, test } from 'bun:test';
 import { getManualTopic, type ManualRecipeTopic, manualTopics } from './index.ts';
 
-const recipes = manualTopics.filter(
-    (topic): topic is ManualRecipeTopic => topic.kind === 'recipe'
-);
+const recipes = manualTopics.filter((topic): topic is ManualRecipeTopic => topic.kind === 'recipe');
 const topicIds = new Set(manualTopics.map((topic) => topic.id));
 
 test('every related id and recipe reference names a published topic', () => {
