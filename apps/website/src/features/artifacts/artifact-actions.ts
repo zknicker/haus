@@ -70,7 +70,7 @@ export type FileActionSurface = 'library' | 'viewer';
 
 /** Where the menu stands relative to the item: what it can do and what it can reach. */
 export interface ItemActionContext {
-    /** A desktop window, whose tabs an item can open into (ADR 0046); the web has none. */
+    /** A desktop window, whose tabs an item can open into (ADR 0039); the web has none. */
     canOpenInTab: boolean;
     /** The item lives somewhere other than the folder on screen (a viewer, a search hit). */
     canShowInFolder: boolean;

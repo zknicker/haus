@@ -21,7 +21,7 @@ const moonLayouts: Record<HalloweenSkyPlacement, SkyMoonLayout> = {
  * The `moonlit-sky` scene: a dim moon veiled by slowly drifting clouds.
  * Mounted only when the color theme's definition names it, so a theme without
  * a scene pays nothing. Pure art: hidden from assistive tech, no pointer
- * events, and no `app-region` of its own (desktop-window-layout.md → Window drag).
+ * events, and no `app-region` of its own (the window-drag contract in `shell.css`).
  */
 export function HalloweenSky({ placement }: { placement: HalloweenSkyPlacement }) {
     const { scene } = useColorThemeDefinition();

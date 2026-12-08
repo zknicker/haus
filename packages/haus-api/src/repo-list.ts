@@ -57,7 +57,7 @@ export const serverGithubSchema = z.discriminatedUnion('status', [
 export type ServerGithub = z.infer<typeof serverGithubSchema>;
 
 /**
- * `repo.list`: every repo on the Server's list (ADR 0064), the App's access to
+ * `repo.list`: every repo on the Server's list (ADR 0060), the App's access to
  * it, and the Devices that hold a folder for it. A folder's `state` is what its
  * online Device answered, or null when the Device is offline or did not
  * answer. `canManage` is whether the viewer is an Owner or Admin, who add and

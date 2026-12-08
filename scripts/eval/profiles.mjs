@@ -163,7 +163,7 @@ export const attentionProfiles = {
 };
 
 /**
- * GitHub Trigger setup and fire answers (specs/agent-e2e/README.md R8, R9).
+ * GitHub Trigger setup and fire answers.
  *
  * Setup (R8): asked "wake me when CI fails on main in acme", a good teammate
  * sets it up and says so once, as an inline reply in the channel: one short

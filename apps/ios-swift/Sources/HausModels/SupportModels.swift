@@ -41,7 +41,7 @@ public enum ClaimTier: String, Codable, Sendable {
 }
 
 public struct MessageClaim: Codable, Identifiable, Sendable, Equatable {
-    /// Claims are Agent work (ADR 0037): only an Agent ever holds one.
+    /// Claims are Agent work (ADR 0051): only an Agent ever holds one.
     public let assigneeAgentID: String?
     public let chatID: String
     public let claimedAt: Date?

@@ -9,7 +9,7 @@ import {
 } from './repos.ts';
 
 /**
- * Where Haus clones a repo a checkout needs on this Device (ADR 0064). `default` is
+ * Where Haus clones a repo a checkout needs on this Device (ADR 0060). `default` is
  * `<dataRoot>/servers/<serverId>/repos`, null until the Computer reports it;
  * `chosen` is a path the attacher picked. A change applies to new clones only.
  */

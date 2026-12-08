@@ -59,7 +59,7 @@ export function usePendingMessageReveal({
         // Taken inside the frame: taking it re-renders, and that cleanup would cancel the frame.
         const frame = window.requestAnimationFrame(() => {
             // Desktop: the reveal belongs to the tab "View in chat" opened, which takes
-            // focus (ADR 0046), not to a copy of the Chat already shown in the other pane.
+            // focus (ADR 0039), not to a copy of the Chat already shown in the other pane.
             if (!inFocusedPane()) {
                 return;
             }

@@ -33,7 +33,7 @@ export function librarySelectionProps(selection: LibrarySelection) {
  * shape the selection instead. Keyboard and touch already open through the
  * collection's action. On desktop the window relays a middle click as a plain
  * click whose open gesture is a background tab, so it still opens there
- * (ADR 0046). The second press of a double click lands, at the same spot, on
+ * (ADR 0039). The second press of a double click lands, at the same spot, on
  * whatever replaced the item, so a press that quick and that close to the last
  * open is ignored (`isDoubleClickEcho`). Returns each item's `onPress`.
  */

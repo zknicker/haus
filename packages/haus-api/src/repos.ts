@@ -31,7 +31,7 @@ export const repoFolderAdderSchema = z
     .strict();
 
 /**
- * How a folder came to be (ADR 0064): `linked` is a person's own checkout,
+ * How a folder came to be (ADR 0060): `linked` is a person's own checkout,
  * linked by the Device's attacher; `haus-clone` is a clone Haus made in the
  * Device's Repos folder when a checkout needed the repo.
  */
@@ -79,7 +79,7 @@ export const repoCheckoutFoundSchema = z
 export type RepoCheckoutFound = z.infer<typeof repoCheckoutFoundSchema>;
 
 /**
- * Where a `repo-checkout` gets its repo on the Computer (ADR 0064): `folder` is
+ * Where a `repo-checkout` gets its repo on the Computer (ADR 0060): `folder` is
  * the Computer's folder for it; `clone` has the Computer clone it as the Haus
  * GitHub App into `<reposFolder>/<owner>/<name>`, or reuse a clone already
  * there, with a null `reposFolder` naming the Computer's default.

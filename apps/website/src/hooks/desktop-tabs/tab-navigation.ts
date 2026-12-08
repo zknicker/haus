@@ -33,7 +33,7 @@ export function tabIntentState(
 
 /**
  * Router state key for a push that navigates its own tab instead of Opening to the right:
- * an Inbox card going to its conversation (ADR 0046). Modified clicks still open tabs.
+ * an Inbox card going to its conversation (ADR 0039). Modified clicks still open tabs.
  */
 export const tabStayStateKey = 'hausTabStay';
 

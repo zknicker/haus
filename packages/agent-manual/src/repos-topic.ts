@@ -1,6 +1,6 @@
 import type { ManualNavigationTopic } from './types.ts';
 
-/** Repos belong to the Server, and an Agent works in its own worktree of one (ADR 0060, ADR 0064). */
+/** Repos belong to the Server, and an Agent works in its own worktree of one (ADR 0060). */
 export const reposTopic: ManualNavigationTopic = {
     aliases: ['repo folders', 'repo checkout', 'worktree', 'git push', 'co-author'],
     body: `# Repos

@@ -1,7 +1,7 @@
 import HausModels
 
 /// The six root tabs, in tab-bar order, after the desktop rail
-/// (docs/plans/ios-desktop-parity.md, A4). Projects live in Home; the Inbox
+/// (specs/ios-app.md). Projects live in Home; the Inbox
 /// is its own tab; Settings open from the viewer's avatar as a sheet.
 public enum HausTab: String, CaseIterable, Hashable, Sendable {
     case home
@@ -125,8 +125,7 @@ public enum HausSheet: Hashable, Identifiable, Sendable {
     /// Settings on their own stack (`HausRouter.settingsPath`), opened from
     /// the viewer's avatar or a settings link.
     case settings
-    /// One Captain's profile, the only profile editor
-    /// (docs/plans/ios-desktop-parity.md, B1).
+    /// One Captain's profile, the only profile editor.
     case captainProfile(agentID: String)
 
     public var id: Self { self }

@@ -15,7 +15,7 @@ import { resolveActiveSection } from '../../routes/app/server-route-state.ts';
 export const ShellTabIdContext = React.createContext<string | null>(null);
 
 /**
- * The Settings rail is the Settings page's own drill-down, not the app sidebar (ADR 0046): on
+ * The Settings rail is the Settings page's own drill-down, not the app sidebar (ADR 0039): on
  * desktop its links push onto the Settings tab it belongs to, like an Agent profile's
  * sections, so they never Go. The rail only shows while that tab is the one chrome reads.
  * The web keeps the shell's router.

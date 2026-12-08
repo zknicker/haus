@@ -1,4 +1,4 @@
-// Evidence for scenarios where an Agent needs a human (ADR 0037). An Agent
+// Evidence for scenarios where an Agent needs a human (ADR 0038).
 
 /** The immutable link a resolved human mention serializes to. */
 export function humanMentionLink(userId) {

@@ -60,7 +60,7 @@ export function applyMessageCreated(
         });
     }
     invalidateChatListAndSearch(coalescer, event.serverId);
-    // Any message can join an unread row's waiting messages (ADR 0050).
+    // Any message can join an unread row's waiting messages (ADR 0038).
     invalidateUnreadPreviews(coalescer, event.serverId);
 }
 

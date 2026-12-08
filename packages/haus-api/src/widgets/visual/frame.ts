@@ -30,7 +30,7 @@ export const agentHtmlSandbox =
  * The allowed external scripts, pinned by version. Charts are hand-drawn SVG
  * with no library (ADR 0033), so these two exist only for maps. Bumping a pin —
  * or adding one — is a deliberate supply-chain decision: update the skill
- * guidance and this CSP together (docs/internals/widgets.md).
+ * guidance and this CSP together (docs/internals/agent-html.md).
  */
 export const visualD3Url = 'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js';
 export const visualTopojsonClientUrl =

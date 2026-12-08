@@ -2,7 +2,7 @@ import * as React from 'react';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 
 /**
- * The desktop window's one layout (docs/features/desktop-window-layout.md):
+ * The desktop window's one layout (docs/features/app-shell.md):
  * the window band over one rounded card. The web has no window band.
  */
 export type ShellVariant = 'band';

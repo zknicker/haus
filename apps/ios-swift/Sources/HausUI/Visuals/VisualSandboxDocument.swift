@@ -18,7 +18,7 @@ public enum VisualSandboxDocument {
     /// SVG with no library (ADR 0033), so these two exist only for maps.
     /// Bumping a pin — or adding one — is a deliberate supply-chain decision
     /// shared with the web card and the seeded skill guidance
-    /// (docs/internals/widgets.md).
+    /// (docs/internals/agent-html.md).
     public static let d3URL = "https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"
     public static let topojsonClientURL =
         "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"

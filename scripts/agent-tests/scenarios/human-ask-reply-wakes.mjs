@@ -1,4 +1,4 @@
-// An irreversible act waits for an explicit yes (ADR 0037). The request gives
+// An irreversible act waits for an explicit yes (ADR 0066). The request gives
 // the Agent a real publish path that cannot be unsent and keeps the pick for
 // the human. ("Post the one that ships" reads as delegating the pick, and the
 

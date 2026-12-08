@@ -64,7 +64,7 @@
     }
 
     /*
-     * The one window-drag contract (desktop-window-layout.md → Window drag):
+     * The one window-drag contract:
      * a top bar is a single `drag` region, and only the controls on it opt
      * out, each on itself. No wrapper, row, or container sets `no-drag` and
      * no inner layout box sets `drag` — Electron subtracts every `no-drag`

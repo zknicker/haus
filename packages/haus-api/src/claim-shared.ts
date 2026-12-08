@@ -20,7 +20,7 @@ export const claimTiers = ['background', 'tracked'] as const;
 
 export const messageClaimSchema = z
     .object({
-        /** Claims are Agent work (ADR 0037): only an Agent ever holds one. */
+        /** Claims are Agent work (ADR 0051): only an Agent ever holds one. */
         assigneeAgentId: claimIdSchema.nullable(),
         chatId: claimIdSchema,
         claimedAt: z.iso.datetime({ offset: true }).nullable(),

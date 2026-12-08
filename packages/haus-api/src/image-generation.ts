@@ -103,8 +103,8 @@ export type ImageGeneration = z.infer<typeof imageGenerationSchema>;
 
 /**
  * `imageGeneration.onUpdated`: a generation was created, changed state, or was
- * newly linked. One event per linking Message in a live Chat (ADR 0044
- * pattern), Chat access scoped. Ids only: the App invalidates that Message
+ * newly linked. One event per linking Message in a live Chat (ADR 0047),
+ * Chat access scoped. Ids only: the App invalidates that Message
  * (`chat.message`).
  */
 export const imageGenerationUpdatedEventSchema = z

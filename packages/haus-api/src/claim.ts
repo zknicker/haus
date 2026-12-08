@@ -42,7 +42,7 @@ export const claimAssigneesInputSchema = z
 
 /**
  * Who a claim may be handed to: any active Agent on the Server, and in a DM only
- * that DM's Agent. Humans are never assignees (ADR 0037); an Agent hands work to
+ * that DM's Agent. Humans are never assignees (ADR 0051); an Agent hands work to
  * a human by @mentioning them in the conversation.
  */
 export const claimAssigneeSchema = z

@@ -14,7 +14,7 @@ export type AdventCalendarRead =
  * The answer moves at most once a day, and the day (`throughDay`) is in the
  * key, so a new day is a new read; within a day, half a day is never stale
  * enough to matter. Finite, because the staleness contract keeps every
- * changing Server read able to go stale (query-policy-contract.test.ts).
+ * changing Server read able to go stale (the `haus/query-policy` lint rule).
  * Reconnect never refetches (the client default), and focus refetches only
  * stale reads, so neither recounts it.
  */

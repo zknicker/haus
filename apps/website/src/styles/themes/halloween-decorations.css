@@ -8,7 +8,7 @@
  * The sky is a WebGL canvas (`features/shell/halloween-sky.tsx`), mounted only
  * under this theme. These rules only place it.
  *
- * Drag contract (desktop-window-layout.md → Window drag): the sky takes no
+ * Drag contract (`features/shell/shell.css`): the sky takes no
  * pointer events and has no `app-region`, and it stacks behind the band's
  * controls. It adds no drag or no-drag box.
  */
