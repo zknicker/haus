@@ -37,9 +37,22 @@ test('Agent profile shows only the latest unresolved import per source', () => {
         sourceId: 'hsk_1234567890123456',
         updatedAt: '2026-07-28T20:00:00.000Z',
     };
+    const failed = {
+        ...base,
+        error: 'Disk full',
+        requestId: 'req_4444444444444444',
+        sourceId: 'hsk_other',
+        status: 'failed' as const,
+    };
     expect(
         selectOutstandingImports(
             [
+                failed,
+                {
+                    ...failed,
+                    error: 'Older failure',
+                    requestId: 'req_5555555555555555',
+                },
                 {
                     ...base,
                     requestId: 'req_3333333333333333',
@@ -62,5 +75,5 @@ test('Agent profile shows only the latest unresolved import per source', () => {
             ],
             base.agentId
         )
-    ).toEqual([]);
+    ).toEqual([failed]);
 });

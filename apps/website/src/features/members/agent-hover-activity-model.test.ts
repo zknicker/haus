@@ -36,7 +36,7 @@ test('stale starts give way to the past-tense steps that ended them', () => {
     ];
     const lines = selectHoverLogLines(events, { id: 'e9', runId: 'run_one' });
     expect(lines.map((line) => line.label)).toEqual(['Edited files', 'Read files']);
-    expect(lines[0]?.time).toBeTruthy();
+    expect(lines[0]?.time).toMatch(/^\d{1,2}:\d{2}/u);
     expect(lines[1]?.time).toBeNull();
 });
 

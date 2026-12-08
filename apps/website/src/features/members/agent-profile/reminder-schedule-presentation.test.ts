@@ -3,7 +3,6 @@ import {
     formatReminderRowSummary,
     formatReminderScheduleDetail,
     reminderKind,
-    reminderKindLabel,
 } from './reminder-schedule-presentation.ts';
 
 const now = Date.parse('2026-10-08T16:00:00.000Z');
@@ -16,11 +15,9 @@ const reminder = {
 const row = (overrides: Partial<typeof reminder>, viewerZone = 'America/New_York') =>
     formatReminderRowSummary({ ...reminder, ...overrides }, { ...context, viewerZone });
 
-test('the kind is one of two, and says so', () => {
+test('a reminder without a repeat is one-time, any repeat recurring', () => {
     expect(reminderKind({ repeat: null })).toBe('once');
     expect(reminderKind({ repeat: 'daily@09:00' })).toBe('recurring');
-    expect(reminderKindLabel('once')).toBe('One-time reminder');
-    expect(reminderKindLabel('recurring')).toBe('Recurring reminder');
 });
 
 test('a one-time row leads with Once and reads in the viewer time, without zone text', () => {
