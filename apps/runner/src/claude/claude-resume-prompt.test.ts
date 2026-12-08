@@ -92,8 +92,10 @@ async function turn(prompt: string, options: Options) {
 
 function requestCarrying(prompt: string) {
     const first = requests.find((body) => body.includes(prompt));
-    expect(first).toBeDefined();
-    return first ?? '';
+    if (first === undefined) {
+        throw new Error(`No request carried ${prompt}`);
+    }
+    return first;
 }
 
 function answerStream(text: string) {

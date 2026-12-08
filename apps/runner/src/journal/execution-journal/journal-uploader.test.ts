@@ -1,88 +1,17 @@
-import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { mkdir, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-    type AgentExecutionJournalRecordsFrame,
     EXECUTION_JOURNAL_UPLOAD_FRAME_MAX_BYTES,
     EXECUTION_JOURNAL_VALUE_MAX_CHARS,
     type ExecutionJournalUploadRecord,
     replayExecutionJournalUpload,
 } from '@haus/api';
 import { createComputerExecutionJournal, executionJournalPath } from './execution-journal.ts';
-import { listUnsyncedJournals } from './journal-upload-ledger.ts';
-import { ExecutionJournalUploader } from './journal-uploader.ts';
-
-const roots: string[] = [];
-afterEach(async () => {
-    await Promise.all(roots.splice(0).map((root) => rm(root, { force: true, recursive: true })));
-});
-
-async function harness(options: { maxQueuedBytes?: number; now?: () => number } = {}) {
-    const dataRoot = await mkdtemp(join(tmpdir(), 'haus-journal-upload-'));
-    roots.push(dataRoot);
-    const sent: AgentExecutionJournalRecordsFrame[] = [];
-    let accepting = true;
-    const uploader = new ExecutionJournalUploader({
-        agentsDir: join(dataRoot, 'servers', 'srv_up', 'agents'),
-        knownSecrets: [],
-        log: () => undefined,
-        send: (frame) => {
-            if (accepting) {
-                sent.push(structuredClone(frame));
-            }
-            return accepting;
-        },
-        ...options,
-    });
-    const agentRoot = (agentId: string) => join(dataRoot, 'servers', 'srv_up', 'agents', agentId);
-    return {
-        agentRoot,
-        dataRoot,
-        sent,
-        uploader,
-        /** Acknowledges every frame sent so far, as a Server that stored them. */
-        ackAll() {
-            for (const frame of sent.splice(0)) {
-                uploader.acknowledge({
-                    agentId: frame.agentId,
-                    runId: frame.runId,
-                    status: 'stored',
-                    throughSequence: frame.records.at(-1)?.sequence ?? 0,
-                    type: 'agent-execution-journal-ack',
-                });
-            }
-        },
-        offline() {
-            accepting = false;
-            uploader.disconnected();
-        },
-        online() {
-            accepting = true;
-            uploader.connected();
-        },
-        unsynced: () =>
-            listUnsyncedJournals({
-                agentsDir: join(dataRoot, 'servers', 'srv_up', 'agents'),
-                since: 0,
-            }),
-    };
-}
-
-async function liveJournal(h: Awaited<ReturnType<typeof harness>>, agentId: string, runId: string) {
-    const agentRoot = h.agentRoot(agentId);
-    return createComputerExecutionJournal(
-        { agentRoot, runId },
-        await h.uploader.journalSink({ agentId, agentRoot, runId })
-    );
-}
-
-function records(frames: readonly AgentExecutionJournalRecordsFrame[]) {
-    return frames.flatMap((frame) => frame.records);
-}
+import { liveJournal, uploadedRecords, uploadHarness } from './journal-uploader.test-support.ts';
 
 test('a live run uploads as it writes and is marked synced once the Server stored its finish', async () => {
-    const h = await harness();
+    const h = await uploadHarness();
     h.online();
     const journal = await liveJournal(h, 'agt_live', 'run_live');
     await journal.recordToolCall({
@@ -98,7 +27,7 @@ test('a live run uploads as it writes and is marked synced once the Server store
         toolName: 'bash',
     });
     await journal.finish('completed');
-    const uploaded = records(h.sent);
+    const uploaded = uploadedRecords(h.sent);
     expect(uploaded.map(({ record }) => record.type)).toEqual([
         'open',
         'tool-call',
@@ -115,7 +44,7 @@ test('a live run uploads as it writes and is marked synced once the Server store
     );
     expect(replayed?.tools[0]).toMatchObject({ output: 'README.md', status: 'completed' });
 
-    expect(await h.unsynced()).toHaveLength(1);
+    expect((await h.unsynced()).map(({ runId }) => runId)).toEqual(['run_live']);
     h.ackAll();
     await h.uploader.drained();
     expect(await h.unsynced()).toEqual([]);
@@ -125,7 +54,7 @@ test('a live run uploads as it writes and is marked synced once the Server store
 });
 
 test('frames the Server never acknowledged are resent unchanged after a reconnect', async () => {
-    const h = await harness();
+    const h = await uploadHarness();
     h.online();
     const journal = await liveJournal(h, 'agt_gap', 'run_gap');
     await journal.recordToolCall({ toolCallId: 'one', toolName: 'bash' });
@@ -137,7 +66,7 @@ test('frames the Server never acknowledged are resent unchanged after a reconnec
 
     h.sent.splice(0);
     h.online();
-    expect(records(h.sent).map(({ record }) => record.type)).toEqual([
+    expect(uploadedRecords(h.sent).map(({ record }) => record.type)).toEqual([
         'open',
         'tool-call',
         'tool-call',
@@ -150,7 +79,7 @@ test('frames the Server never acknowledged are resent unchanged after a reconnec
 });
 
 test('backfills journals already on disk, newest first, one run at a time', async () => {
-    const h = await harness();
+    const h = await uploadHarness();
     const writes = [
         ['agt_a', 'run_old', 3000],
         ['agt_b', 'run_new', 1000],
@@ -166,7 +95,6 @@ test('backfills journals already on disk, newest first, one run at a time', asyn
         const at = new Date(Date.now() - secondsAgo * 1000);
         await utimes(executionJournalPath(h.agentRoot(agentId), runId), at, at);
     }
-    // A run a crash left open uploads from its log, still running.
     const crashed = await createComputerExecutionJournal({
         agentRoot: h.agentRoot('agt_b'),
         runId: 'run_crashed',
@@ -176,7 +104,7 @@ test('backfills journals already on disk, newest first, one run at a time', asyn
     h.online();
     const order: string[] = [];
     for (let pass = 0; pass < 4; pass++) {
-        await waitFor(() => h.sent.length > 0);
+        await h.until(() => h.sent.length > 0);
         expect(new Set(h.sent.map((frame) => frame.runId)).size).toBe(1);
         order.push(h.sent[0]?.runId ?? '');
         const frame = h.sent.at(-1);
@@ -189,7 +117,7 @@ test('backfills journals already on disk, newest first, one run at a time', asyn
 });
 
 test('a live run that overflowed while offline resends whole once it settles', async () => {
-    const h = await harness({ maxQueuedBytes: 2048 });
+    const h = await uploadHarness({ maxQueuedBytes: 2048 });
     h.offline();
     const journal = await liveJournal(h, 'agt_big', 'run_big');
     for (let index = 0; index < 8; index++) {
@@ -201,8 +129,10 @@ test('a live run that overflowed while offline resends whole once it settles', a
     }
     await journal.finish('completed');
     h.online();
-    await waitFor(() => h.sent.length > 0);
-    const uploaded = records(h.sent).map(({ record }) => record as ExecutionJournalUploadRecord);
+    await h.until(() => h.sent.length > 0);
+    const uploaded = uploadedRecords(h.sent).map(
+        ({ record }) => record as ExecutionJournalUploadRecord
+    );
     expect(uploaded[0]?.type).toBe('open');
     expect(replayExecutionJournalUpload(uploaded)?.tools).toHaveLength(8);
     h.ackAll();
@@ -211,7 +141,7 @@ test('a live run that overflowed while offline resends whole once it settles', a
 });
 
 test('keeps every frame under the cap by clipping only a record that alone outgrows it', async () => {
-    const h = await harness();
+    const h = await uploadHarness();
     h.online();
     const journal = await liveJournal(h, 'agt_wide', 'run_wide');
     const wide = '界'.repeat(EXECUTION_JOURNAL_VALUE_MAX_CHARS);
@@ -227,66 +157,51 @@ test('keeps every frame under the cap by clipping only a record that alone outgr
             EXECUTION_JOURNAL_UPLOAD_FRAME_MAX_BYTES
         );
     }
-    const result = records(h.sent).find(({ record }) => record.type === 'tool-result');
+    const result = uploadedRecords(h.sent).find(({ record }) => record.type === 'tool-result');
     expect(JSON.stringify(result)).toContain('more characters for upload]');
 });
 
 test('a later uploader sequences above every earlier one', async () => {
     let clock = 1_000_000;
-    const first = await harness({ now: () => clock });
+    const first = await uploadHarness({ now: () => clock });
     first.online();
     const journal = await liveJournal(first, 'agt_seq', 'run_seq');
     for (let index = 0; index < 5; index++) {
         await journal.recordToolCall({ toolCallId: `call_${index}`, toolName: 'bash' });
     }
-    const highest = Math.max(...records(first.sent).map(({ sequence }) => sequence));
+    const highest = Math.max(...uploadedRecords(first.sent).map(({ sequence }) => sequence));
     clock += 1;
-    const second = await harness({ now: () => clock });
+    const second = await uploadHarness({ now: () => clock });
     second.online();
     const resumed = await liveJournal(second, 'agt_seq', 'run_seq');
     await resumed.finish('completed');
-    expect(Math.min(...records(second.sent).map(({ sequence }) => sequence))).toBeGreaterThan(
-        highest
-    );
+    expect(
+        Math.min(...uploadedRecords(second.sent).map(({ sequence }) => sequence))
+    ).toBeGreaterThan(highest);
 });
 
 test('a stray file beside the Agent directories does not stop the backfill', async () => {
-    const h = await harness();
+    const h = await uploadHarness();
     const journal = await createComputerExecutionJournal({
         agentRoot: h.agentRoot('agt_a'),
         runId: 'run_kept',
     });
     await journal.finish('completed');
-    await mkdir(join(h.dataRoot, 'servers', 'srv_up', 'agents'), { recursive: true });
-    await writeFile(join(h.dataRoot, 'servers', 'srv_up', 'agents', '.DS_Store'), '');
+    await mkdir(h.agentsDir, { recursive: true });
+    await writeFile(join(h.agentsDir, '.DS_Store'), '');
 
     expect((await h.unsynced()).map((entry) => entry.runId)).toEqual(['run_kept']);
     h.online();
-    await waitFor(() => h.sent.length > 0);
-    expect(h.sent[0]?.runId).toBe('run_kept');
+    await h.until(() => h.sent.length > 0);
+    expect(h.sent.map((frame) => frame.runId)).toEqual(['run_kept']);
 });
 
 test('a refused run stops resending and counts as handled', async () => {
-    const h = await harness();
+    const h = await uploadHarness();
     h.online();
     const journal = await liveJournal(h, 'agt_gone', 'run_gone');
     await journal.finish('completed');
-    for (const frame of h.sent.splice(0)) {
-        h.uploader.acknowledge({
-            agentId: frame.agentId,
-            runId: frame.runId,
-            status: 'refused',
-            throughSequence: frame.records.at(-1)?.sequence ?? 0,
-            type: 'agent-execution-journal-ack',
-        });
-    }
+    h.acknowledge(h.sent.splice(0), 'refused');
     await h.uploader.drained();
     expect(await h.unsynced()).toEqual([]);
 });
-
-async function waitFor(condition: () => boolean): Promise<void> {
-    for (let attempt = 0; attempt < 200 && !condition(); attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 5));
-    }
-    expect(condition()).toBe(true);
-}
