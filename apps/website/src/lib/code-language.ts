@@ -5,7 +5,6 @@ export interface CodeLanguage {
 
 const plainText: CodeLanguage = { id: 'text', label: 'Text' };
 
-/** Shiki language for a workspace file, by file name then extension; plain text otherwise. */
 export function codeLanguageForPath(path: string): CodeLanguage {
     const name = path.split('/').at(-1)?.toLowerCase() ?? '';
     const byName = languageByFileName[name] ?? (name.startsWith('.env') ? dotenv : undefined);
@@ -19,11 +18,6 @@ export function codeLanguageForPath(path: string): CodeLanguage {
     return languageByExtension[name.slice(dot + 1)] ?? plainText;
 }
 
-/**
- * Shiki language for a Markdown fence's info string (`ts`, `python`, `bash`):
- * by extension, language name, or Shiki id; plain text when it names none. An
- * unknown name passes through, and CodeBlock paints it unhighlighted.
- */
 export function codeLanguageForFence(info: string | undefined): CodeLanguage {
     const name = info?.trim().toLowerCase();
     if (!name) {
@@ -32,23 +26,12 @@ export function codeLanguageForFence(info: string | undefined): CodeLanguage {
     return languageByFenceName[name] ?? { id: name, label: name };
 }
 
-/**
- * Largest file a code view tokenizes. Shiki runs on the main thread and emits a
- * span per token, so past this a (server-truncated, up to 512 KB) file renders
- * as plain text instead of stalling the pane.
- */
 export const maxHighlightedCodeLength = 100_000;
 
-/** Shiki language a code view highlights `content` with: by path, plain text when too large. */
 export function codeHighlightLanguage(path: string, content: string): string {
     return content.length > maxHighlightedCodeLength ? plainText.id : codeLanguageForPath(path).id;
 }
 
-/**
- * Lines a code view shows for `content`: one per newline-separated line, where
- * a final trailing newline ends the last line rather than opening an empty one
- * (a `<pre>` renders it that way, so the gutter must count it that way).
- */
 export function countCodeLines(content: string): number {
     const lines = content.split('\n').length;
     return content.endsWith('\n') ? lines - 1 : lines;

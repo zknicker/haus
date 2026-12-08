@@ -2,11 +2,6 @@ import type { AgentTurnOperationCategory } from '@haus/api';
 import { formatAgentActivityEvent } from './agent-activity-model.ts';
 import type { AgentActivityTurn } from './agent-activity-turns.ts';
 
-/**
- * What a turn did, in words, most telling first: `Ran 2 sub-agents · edited 3
- * files · read 4 · sent 1 message`. A noun the previous action already named
- * is not repeated. Failed or interrupted calls follow their count.
- */
 export function formatTurnOutcome(turn: AgentActivityTurn): string {
     const actions = [...turn.operations]
         .sort(
@@ -28,12 +23,10 @@ export function formatTurnOutcome(turn: AgentActivityTurn): string {
         actions.push({ ...outcomeAction('sending_message', turn.messageCount), suffix: '' });
     }
     const parts = [
-        // The row's status mark already says "Failed"; only a known reason adds anything.
         ...(turn.kind === 'settled' && turn.status === 'failed' && turn.failureKind
             ? [failureReasons[turn.failureKind]].filter((reason) => reason !== undefined)
             : []),
         ...actions.map((action, index) => {
-            // `Searched the web` needs no count of one, and its `times` never carries over.
             if (action.isRepeat) {
                 const count = action.count === 1 ? '' : ` ${action.count} ${action.noun}`;
                 return `${action.verb}${count}${action.suffix}`;
@@ -46,12 +39,9 @@ export function formatTurnOutcome(turn: AgentActivityTurn): string {
         return parts.map((part, index) => (index === 0 ? part : lowerFirst(part))).join(' · ');
     }
     if (turn.kind === 'active') {
-        // Nothing has settled yet: say what the Agent is doing right now.
         const latest = turn.events.at(-1);
         return latest ? formatAgentActivityEvent(latest) : 'Starting…';
     }
-    // `outputProduced` is false here (no messages), so a completed turn is the
-    // Agent's positive choice to stay quiet, not a lost run.
     return turn.status === 'completed' ? 'Stayed quiet' : 'Ended before any action';
 }
 
@@ -79,7 +69,6 @@ const outcomeOrder: readonly AgentTurnOperationCategory[] = [
     'checking_messages',
 ];
 
-/** Verb, then the singular and plural noun its count takes. */
 const outcomeWords: Record<
     AgentTurnOperationCategory | 'sending_message',
     readonly [string, string, string]

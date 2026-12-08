@@ -7,7 +7,6 @@ const moveMessages: Partial<Record<string, string>> = {
     REVISION_CONFLICT: 'A file changed in the meantime. Try again.',
 };
 
-/** A refused move in words: the drive's reason when it names one, else the error's message. */
 export function artifactMoveMessage(error: unknown): string {
     const data = (error as { data?: { artifact?: unknown } } | null)?.data;
     const code = artifactErrorDataSchema.safeParse(data?.artifact);
@@ -17,10 +16,6 @@ export function artifactMoveMessage(error: unknown): string {
     );
 }
 
-/**
- * Renames or moves a drive file or folder (`artifact.move`); only paths
- * change. Refreshes the library and any open file once the move lands.
- */
 export function useArtifactMove(serverId: string) {
     const utils = hausTrpc.useUtils();
     const move = hausTrpc.artifact.move.useMutation({

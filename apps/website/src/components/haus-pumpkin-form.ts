@@ -1,14 +1,3 @@
-/**
- * The pumpkin's volume: the form shading and interior color that turn a flat
- * orange silhouette into a round, satin-glazed gourd lit from the upper left.
- * Shared verbatim by the in-app mark and the app icon's mesh, in the mark's
- * own user space (the 192×204 box, before `PUMPKIN_FRAME`).
- *
- * Lobes, left to right: the outer left lobe (x 2–50), the broad centre lobe
- * (50–146) with the eyes on it (x 85–143, y 82–126), and the outer right lobe
- * (146–189). The crown meets the stem around y 48–55.
- */
-
 import {
     FORM_BODY,
     type FormGradient,
@@ -22,20 +11,10 @@ import {
     PUMPKIN_STEM_PATH,
 } from './haus-pumpkin-paths.ts';
 
-/** A step deeper than the orange flesh, so the lobe creases still read on an
-    opaque body. */
 export const PUMPKIN_RIB = '#e2531a';
 
-/**
- * How much the centre crease eases where it runs behind the left eye, from 0
- * to 1. At 0 it matches the outer creases end to end; at 0.3 it keeps 70% of
- * their strength behind the eyes, so the face keeps a little clean ground.
- */
 export const CENTRE_CREASE_EYE_EASE = 0;
 
-/** Where the ease sits, in y: the left eye spans y 82–126 over the crease, so
-    the ease holds across it and ramps back to full strength over 12 units
-    either side. Offsets are along a vertical ramp from `y1` to `y2`. */
 export const CENTRE_CREASE_EASE_SPAN = {
     y1: 50,
     top: 74,
@@ -45,15 +24,12 @@ export const CENTRE_CREASE_EASE_SPAN = {
     y2: 185,
 } as const;
 
-/** How one surface strokes its outer ribs, so the centre crease can match. */
 export interface RibStroke {
     readonly blur: number;
     readonly opacity: number;
     readonly width: number;
 }
 
-/** The mark's outer ribs: `.haus-ghost__ribs` in `haus-ghost.css` (width 12,
-    opacity 0.65) under the glass's light blur (5). */
 export const MARK_RIB: RibStroke = { blur: 5, opacity: 0.65, width: 12 };
 
 const EMBER = '#b8340a';
@@ -63,14 +39,8 @@ const BOUNCE = '#ffb27a';
 const STEM_LIGHT = '#d9f08c';
 const STEM_DARK = '#1f3006';
 
-/** Covers the whole box; the body clip gives it the silhouette. */
 const FIELD = 'M-40 -40H240V250H-40z';
 
-/** Soft, drifting color inside the opaque body: amber high on the left,
-    orange low on the left, coral under the eyes and a little rose at the lower
-    right. Not see-through, just the glaze's color moving. Each rides one of
-    the ghost's drift loops, and none crosses the face, so the eyes keep a calm
-    ground. */
 export const PUMPKIN_PATCHES: readonly MeshBlob[] = [
     { id: 'amber', drift: 'azure', color: '#ffb02e', cx: 52, cy: 78, r: 32, opacity: 0.75 },
     { id: 'ember', drift: 'violet', color: '#ff5a14', cx: 30, cy: 150, r: 32, opacity: 0.7 },
@@ -78,11 +48,6 @@ export const PUMPKIN_PATCHES: readonly MeshBlob[] = [
     { id: 'magenta', drift: 'azure', color: '#ff3f8a', cx: 166, cy: 150, r: 24, opacity: 0.45 },
 ];
 
-/**
- * The form for a surface whose outer ribs are stroked as `rib`. The centre
- * crease repeats both layers the outer creases get: that surface's rib stroke
- * first, under the light, then the same ember recess.
- */
 export function pumpkinForm(rib: RibStroke): readonly FormPaint[] {
     return [
         {
@@ -108,7 +73,6 @@ export function pumpkinForm(rib: RibStroke): readonly FormPaint[] {
     ];
 }
 
-/** Recess at the outer creases, where the lobes press together. */
 const CREASE_RECESS = {
     id: 'crease-recess',
     d: PUMPKIN_RIBS_PATH,
@@ -120,9 +84,6 @@ const CREASE_RECESS = {
 } as const satisfies FormPaint;
 
 const FORM_UNDER_RECESS: readonly FormPaint[] = [
-    /* Core shadow: the body turning away from an upper-left light. Clear over
-       the lit half, rolling off to ember across the right third and the
-       belly. */
     {
         id: 'core-shadow',
         d: FIELD,
@@ -142,9 +103,6 @@ const FORM_UNDER_RECESS: readonly FormPaint[] = [
             ]),
         },
     },
-    /* Each lobe's crown catches the light: a soft lift on its upper-left
-       swell, so the three read as separate rounded forms. The right lobe is on
-       the shadow side and takes the least. */
     crown('crown-left', 24, 98, 26, 0.5),
     crown('crown-centre', 80, 86, 40, 0.42),
     crown('crown-right', 160, 96, 22, 0.24),
@@ -152,7 +110,6 @@ const FORM_UNDER_RECESS: readonly FormPaint[] = [
 ];
 
 const FORM_OVER_RECESS: readonly FormPaint[] = [
-    /* Contact shadow under the crown, where the stem sinks into it. */
     {
         id: 'crown-occlusion',
         d: ellipse(98, 56, 30, 9),
@@ -161,9 +118,6 @@ const FORM_OVER_RECESS: readonly FormPaint[] = [
         opacity: 0.32,
         paint: UMBER,
     },
-    /* Bounce light: a thin warm line just inside the right and bottom
-       silhouette, the ground lighting the shadow side. The body clip keeps
-       only the stroke's inner half. */
     {
         id: 'bounce',
         d: FORM_BODY,
@@ -185,9 +139,6 @@ const FORM_OVER_RECESS: readonly FormPaint[] = [
             ]),
         },
     },
-    /* The stem as a smooth satin cylinder: a soft lift on its lit left side,
-       a mid-tone, and a darker right side, across its leaning axis. No stripe
-       and no ridges, so it matches the body's glaze. */
     {
         id: 'stem-cylinder',
         d: PUMPKIN_STEM_PATH,
@@ -208,7 +159,6 @@ const FORM_OVER_RECESS: readonly FormPaint[] = [
             ],
         },
     },
-    /* Where the stem enters the crown. */
     {
         id: 'stem-occlusion',
         d: ellipse(98, 52.5, 20, 3.5),
@@ -219,8 +169,6 @@ const FORM_OVER_RECESS: readonly FormPaint[] = [
     },
 ];
 
-/** The in-app mark's form. The icon mesh builds its own from `pumpkinForm`
-    with its stronger crease stroke. */
 export const PUMPKIN_FORM = pumpkinForm(MARK_RIB);
 
 function easedBehindEyes(color: string): FormGradient | string {

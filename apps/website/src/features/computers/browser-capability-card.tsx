@@ -3,7 +3,6 @@ import { useBrowserSettings } from '../../hooks/servers/use-browser-settings.ts'
 import { withSavingToast } from '../../lib/saving-toast.ts';
 import { BrowserSettingsCard } from '../settings/browser/browser-settings-card.tsx';
 
-/** Chrome in the Tools box. Browser is a device capability: every operation keeps its target. */
 export function BrowserCapabilityRow({
     computerId,
     serverId,

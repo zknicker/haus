@@ -23,10 +23,6 @@ import {
     githubInstallationRemedy,
 } from './trigger-github-model.ts';
 
-/**
- * The GitHub half of the create form, in the order it narrows: which
- * installation, which of its repositories, then which events.
- */
 export function TriggerGithubFields({
     agentName,
     draft,
@@ -39,7 +35,6 @@ export function TriggerGithubFields({
     agentName: string;
     draft: GithubTriggerDraft;
     isDisabled: boolean;
-    /** Why some or all installations could not be listed. */
     loadError: string | null;
     onChange: (draft: GithubTriggerDraft) => void;
     options: readonly GithubInstallationOption[];
@@ -48,7 +43,6 @@ export function TriggerGithubFields({
     return (
         <>
             <Select
-                // Listed rather than hidden, so each one says what unlocks it.
                 disabledKeys={options
                     .filter((option) => option.blocker !== null)
                     .map((option) => option.installation.id)}
@@ -149,7 +143,6 @@ export function TriggerGithubFields({
     );
 }
 
-/** Searchable over what the connection's GitHub user can reach in the installation. */
 function RepositoryPicker({
     installationId,
     isDisabled,

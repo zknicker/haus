@@ -1,11 +1,5 @@
 import type { PaneSide } from '../../../hooks/desktop-tabs/desktop-tabs-model.ts';
 
-/**
- * Pure geometry for dragging a tab along the window band (ADR 0039), all in
- * client CSS px. The DOM is measured once per pointer move into a
- * `BandLayout`; everything here decides from that snapshot.
- */
-
 export interface Point {
     x: number;
     y: number;
@@ -23,13 +17,11 @@ export interface Span {
     right: number;
 }
 
-/** Where the dragged tabs sit: the first one's index among the row's other tabs. */
 export interface Slot {
     index: number;
     row: PaneSide;
 }
 
-/** One tab's layout box: its untransformed position, so animations never skew the math. */
 export interface TabBox {
     id: string;
     left: number;
@@ -37,41 +29,27 @@ export interface TabBox {
 }
 
 export interface RowLayout {
-    /** The whole row, new-tab button included: the horizontal span the row claims. */
     bounds: Rect;
-    /** The space between neighboring tabs. */
     gap: number;
-    /**
-     * The span of the row's tab list that shows tabs: narrower than its tabs
-     * when the row is crowded, which scrolls it (`tab-reveal.ts`).
-     */
     port: Span;
     row: PaneSide;
-    /** The first slot's left edge, also when the row has no tabs. */
     start: number;
     tabs: readonly TabBox[];
 }
 
 export interface BandLayout {
-    /** Every tab row of the window band together. */
     band: Rect;
     rows: readonly RowLayout[];
     viewportWidth: number;
 }
 
-/** Pointer travel before a press becomes a drag. */
 export const dragActivationPx = 5;
-/** How far outside the band the pointer may stray before the tab tears off. */
 export const detachThresholdPx = 25;
 
 export function isDragActivated(start: Point, current: Point): boolean {
     return Math.hypot(current.x - start.x, current.y - start.y) >= dragActivationPx;
 }
 
-/**
- * Tear-off: more than the threshold above or below the band, or off either
- * side of the window. Inside that margin the tab stays on its row.
- */
 export function shouldDetach(pointer: Point, layout: BandLayout): boolean {
     const { band, viewportWidth } = layout;
     return (
@@ -82,7 +60,6 @@ export function shouldDetach(pointer: Point, layout: BandLayout): boolean {
     );
 }
 
-/** The row whose span holds `x`, else the nearest one. */
 export function rowAt(rows: readonly RowLayout[], x: number): RowLayout | null {
     let nearest: RowLayout | null = null;
     let distance = Number.POSITIVE_INFINITY;
@@ -99,14 +76,6 @@ export function rowAt(rows: readonly RowLayout[], x: number): RowLayout | null {
     return nearest;
 }
 
-/**
- * Chrome's insertion rule (`TabStrip::CalculateInsertionIndex`): the slot
- * whose resting left edge is nearest the dragged block's painted left edge.
- * Resting edges pack the row's other tabs from `start` as if the block sat at
- * that slot, so the answer never depends on where the block is drawn now: a
- * block of any width swaps with a neighbor once it has covered half the
- * neighbor's step, and swaps back at the same point.
- */
 export function slotIndex(
     left: number,
     row: Pick<RowLayout, 'gap' | 'start'>,
@@ -126,11 +95,6 @@ export function slotIndex(
     return best;
 }
 
-/**
- * What rides the pointer: one tab or a multi-selection drawn side by side
- * (Chrome gathers dragged tabs), `width` wide with its gaps, held `grabX` from
- * its left edge.
- */
 export interface DraggedBlock {
     draggedIds: readonly string[];
     draggedWidth: number;
@@ -138,7 +102,6 @@ export interface DraggedBlock {
     pointer: Point;
 }
 
-/** The slot under the pointer, holding the dragged tabs at their grab offset. */
 export function resolveSlot(layout: BandLayout, input: DraggedBlock): Slot | null {
     const row = rowAt(layout.rows, input.pointer.x);
     if (!row) {
@@ -148,15 +111,7 @@ export function resolveSlot(layout: BandLayout, input: DraggedBlock): Slot | nul
     return { index: slotIndex(shownLeft(layout, input), row, others), row: row.row };
 }
 
-/**
- * Where the dragged block's left edge is painted, in client px: under the
- * pointer at the grab offset, clamped between the band's first slot and its
- * last (after every other tab of the rightmost row) — never to its own row —
- * so it glides from one row to the next without a jump. Which row draws it,
- * and that row's tab width, never move the limits.
- */
 export function draggedLeft(layout: BandLayout, input: DraggedBlock): number {
-    // A narrower tab than the grab offset keeps the pointer on its far edge.
     const wanted = input.pointer.x - Math.min(input.grabX, input.draggedWidth);
     const rows = [...layout.rows].sort((a, b) => a.bounds.left - b.bounds.left);
     const first = rows[0];
@@ -171,13 +126,6 @@ export function draggedLeft(layout: BandLayout, input: DraggedBlock): number {
     return Math.min(Math.max(wanted, first.start), Math.max(first.start, end));
 }
 
-/**
- * The dragged left edge the slot is chosen from: the painted one, held
- * inside what a crowded outer row shows. Its scrolled-off slots are reached
- * by scrolling the row under the pointer (`tab-drag-autoscroll.ts`), never by
- * reaching past its edge. Only the paint follows the pointer past it, so the
- * block stays glued.
- */
 export function shownLeft(layout: BandLayout, input: DraggedBlock): number {
     const left = draggedLeft(layout, input);
     const rows = [...layout.rows].sort((a, b) => a.bounds.left - b.bounds.left);
@@ -192,13 +140,6 @@ export function shownLeft(layout: BandLayout, input: DraggedBlock): number {
     return Math.min(Math.max(left, low), Math.max(low, high));
 }
 
-/**
- * How far a row's other tabs reach past its shown span on each side: the
- * slots a drag can only reach by scrolling the row. The dragged tabs do not
- * count, so a block that starts half hidden at the row's end is not pulled
- * into view. Read from layout boxes, so a dragged tab's paint offset (which
- * the browser counts as scrollable overflow) never makes a row look crowded.
- */
 export function hiddenTabs(
     row: Pick<RowLayout, 'port' | 'tabs'>,
     draggedIds: readonly string[]
@@ -215,11 +156,6 @@ export function hiddenTabs(
     };
 }
 
-/**
- * The dragged tabs' translateX from their resting slots in whichever row
- * draws them, so the block's painted left is `draggedLeft`; null while no row
- * draws them. They rest side by side at their slot, so one offset moves all.
- */
 export function dragOffset(
     layout: BandLayout,
     input: Omit<DraggedBlock, 'draggedWidth'>
@@ -232,13 +168,11 @@ export function dragOffset(
     return draggedLeft(layout, { ...input, draggedWidth: blockWidth(layout, boxes) }) - first.left;
 }
 
-/** The dragged tabs' boxes as drawn, in order. */
 export function draggedBoxes(layout: BandLayout, draggedIds: readonly string[]): TabBox[] {
     const all = layout.rows.flatMap((row) => row.tabs);
     return draggedIds.flatMap((id) => all.filter((tab) => tab.id === id));
 }
 
-/** The width of tabs drawn side by side: their widths plus the gaps between them. */
 export function blockWidth(layout: BandLayout, boxes: readonly TabBox[]): number {
     const gap =
         layout.rows.find((row) => row.tabs.some((tab) => tab.id === boxes[0]?.id))?.gap ?? 0;

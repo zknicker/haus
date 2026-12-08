@@ -9,11 +9,6 @@ import {
 } from 'react';
 import { getDesktopBridge } from '../lib/desktop-bridge.ts';
 
-/**
- * Dev Mode reveals message routing decisions and runtime details. Toggled
- * from Command-K or the desktop Developer menu; persisted per device.
- */
-
 interface DevModeContextValue {
     devMode: boolean;
     setDevMode: (enabled: boolean) => void;
@@ -39,8 +34,6 @@ export function DevModeProvider({ children }: PropsWithChildren) {
     const value = useMemo(() => ({ devMode, setDevMode }), [devMode, setDevMode]);
 
     useEffect(() => {
-        // Through the bridge accessor, never `window` directly: the injected
-        // global's name is a cross-version contract with the desktop shell.
         const unsubscribe = getDesktopBridge()?.onDevModeToggle?.(() => {
             setDevModeState((current) => {
                 const next = !current;

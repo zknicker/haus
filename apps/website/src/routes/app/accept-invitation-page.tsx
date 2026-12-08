@@ -6,11 +6,6 @@ import {
     useInvitationPreview,
 } from '../../hooks/servers/use-accept-invitation.ts';
 
-/**
- * Where an invited human lands. The Server decides whether their signed-in
- * Verified identity carries the address this invitation is bound to; the
- * page only reports that answer. It never learns whose address it is.
- */
 export function AcceptInvitationPage() {
     const { token = '' } = useParams();
     const preview = useInvitationPreview(token);

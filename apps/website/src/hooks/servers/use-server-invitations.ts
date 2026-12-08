@@ -1,7 +1,6 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 
-/** Invitations an Owner or Admin may see. Never includes a token. */
 export function useServerInvitations(serverId: string | undefined, enabled: boolean) {
     return hausTrpc.invitation.list.useQuery(
         { serverId: serverId ?? '' },
@@ -9,7 +8,6 @@ export function useServerInvitations(serverId: string | undefined, enabled: bool
     );
 }
 
-/** Issuing and revoking invitations, both refreshing the same list. */
 export function useServerInvitationCommands() {
     const utils = hausTrpc.useUtils();
     const refresh = () => utils.invitation.list.invalidate();

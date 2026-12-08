@@ -3,7 +3,6 @@ import { useMutation } from '@tanstack/react-query';
 import { imageGenerationFilename } from '../../features/image-generation/image-generation-presentation.ts';
 import { fetchAttachmentBlob, saveAttachmentBlob } from './attachment-bytes.ts';
 
-/** Save Image As for a ready generation: the attachment's bytes, named for the generation. */
 export function useImageGenerationDownload(serverId: string) {
     return useMutation({
         mutationFn: async (generation: ImageGeneration) => {

@@ -8,10 +8,6 @@ import { ServerSwitcher } from './server-switcher.tsx';
 
 export type ServerChoiceView = 'servers' | 'create' | 'join';
 
-/**
- * The activation Server chooser: one short screen per intent. The servers view
- * offers Create and Join; each flips to its own focused step with a way back.
- */
 export function ServerChoiceFlow({
     initialView = 'servers',
     servers,
@@ -148,11 +144,7 @@ function JoinServerStep({ onBack }: { onBack: () => void }) {
     );
 }
 
-/**
- * Hidden native submit button: HeroUI buttons swallow the native click default,
- * so the visible action lives in the step footer via onPress while this keeps
- * Enter-in-field implicit submission working.
- */
+// WARNING: HeroUI buttons swallow the native click default, so this hidden native button keeps Enter-in-field submission working.
 function ImplicitSubmit() {
     return <button aria-hidden hidden tabIndex={-1} type="submit" />;
 }

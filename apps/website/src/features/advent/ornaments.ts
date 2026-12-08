@@ -24,7 +24,6 @@ import stockingSource from './assets/ornament-stocking.png';
 import treeSource from './assets/ornament-tree.png';
 import wreathSource from './assets/ornament-wreath.png';
 
-/** One painted ornament (Codex image gen), split from the advent sheet at 192px. */
 export type Ornament = keyof typeof ornamentArt;
 
 export const ornamentArt = {
@@ -54,40 +53,33 @@ export const ornamentArt = {
     wreath: wreathSource,
 } as const satisfies Record<string, string>;
 
-/**
- * Each fact's ornament, picked so the art says something about the fact:
- * the loud channel is a drum, the busiest hour a bell, files a present,
- * tokens a lantern burning its oil, the recap the star on top. Every
- * ornament is used once.
- */
 export const factOrnament: Readonly<Record<AdventFact, Ornament>> = {
-    'messages-sent': 'stocking', // stuffed full
+    'messages-sent': 'stocking',
     'loudest-channel': 'drum',
-    'busiest-hour': 'bell', // the clock's chime
+    'busiest-hour': 'bell',
     'full-house': 'gingerbread-house',
-    'early-bird': 'icicle', // frost at dawn
-    'agents-at-table': 'gingerbread', // the little crew
-    'most-thanked-agent': 'bow', // a thank-you, tied up
+    'early-bird': 'icicle',
+    'agents-at-table': 'gingerbread',
+    'most-thanked-agent': 'bow',
     'files-shared': 'present-green',
-    'night-owl': 'bauble-purple', // midnight
-    'closest-dm': 'mitten', // a pair
-    'longest-conversation': 'candy-cane', // the long one
-    'tokens-used': 'lantern', // burning through the oil
-    'quickest-reply': 'peppermint', // a quick spin
-    'busiest-day': 'pudding', // the feast day
-    'tasks-closed': 'present-red', // wrapped up
-    'new-channels': 'tree', // something planted
-    'quiet-month': 'snowflake', // a quiet snowfall
+    'night-owl': 'bauble-purple',
+    'closest-dm': 'mitten',
+    'longest-conversation': 'candy-cane',
+    'tokens-used': 'lantern',
+    'quickest-reply': 'peppermint',
+    'busiest-day': 'pudding',
+    'tasks-closed': 'present-red',
+    'new-channels': 'tree',
+    'quiet-month': 'snowflake',
     'conversations-started': 'wreath',
-    'favorite-reaction': 'snowman', // a face
-    'hardest-worker': 'bauble', // the centrepiece
-    'in-demand': 'bauble-striped', // everyone's eye on it
-    'longest-streak': 'pinecone', // one scale after another
-    'weekends-off': 'bauble-snowflake', // a snow day
-    recap: 'star', // the top of the tree
+    'favorite-reaction': 'snowman',
+    'hardest-worker': 'bauble',
+    'in-demand': 'bauble-striped',
+    'longest-streak': 'pinecone',
+    'weekends-off': 'bauble-snowflake',
+    recap: 'star',
 };
 
-/** The ornament behind a door: door N reveals the Nth fact. */
 export function dayOrnament(day: number): Ornament {
     const fact = adventFacts[day - 1];
     return fact ? factOrnament[fact] : 'star';

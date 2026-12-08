@@ -1,12 +1,6 @@
 import * as React from 'react';
 import { getDesktopBridge } from '../../../lib/desktop-bridge.ts';
 
-/**
- * Tells Electron where this window's band is (client px) and which Server it
- * shows, so a tab dragged from another window can find it and join it
- * (ADR 0039). Reports on mount, on resize, and on Electron's `measure`; the
- * band leaving reports null. Returns the reporter for `measure`.
- */
 export function useTabStripReport(
     band: React.RefObject<HTMLElement | null>,
     serverId: string

@@ -5,14 +5,6 @@ import { TurnTraceProse } from './turn-trace-blocks.tsx';
 import type { TurnTraceWorkspace } from './turn-trace-scope.tsx';
 import type { TurnTraceImage } from './turn-trace-tool-model.ts';
 
-/**
- * A generated image's in-trace preview as the trigger for the image at the
- * window's size: its file name, the image, the prompt behind it, and, where
- * the App opens Agent files as pages (desktop), a way into the workspace. The
- * trace has no Artifact Panel to hand the file to, so this is the narrowest
- * stock overlay: a HeroUI Modal, which opens on Enter or Space, closes on
- * Escape, and returns focus to the preview.
- */
 export function TurnTraceImageViewer({
     children,
     image,
@@ -37,8 +29,6 @@ export function TurnTraceImageViewer({
             <Modal.Trigger aria-label={`View ${name}`}>{children}</Modal.Trigger>
             <Modal.Backdrop isDismissable>
                 <Modal.Container>
-                    {/* Wider than stock sizes, so the image reads at the
-                        window's measure (`default-theme.css`). */}
                     <Modal.Dialog className="modal__dialog--image">
                         {({ close }) => (
                             <TurnTraceImageViewerContent
@@ -62,7 +52,6 @@ export function TurnTraceImageViewer({
     );
 }
 
-/** The dialog's contents, split from the overlay so their shape can be proved directly. */
 export function TurnTraceImageViewerContent({
     image,
     name,
@@ -71,7 +60,6 @@ export function TurnTraceImageViewerContent({
 }: {
     image: TurnTraceImage;
     name: string;
-    /** Null where the App has no page for an Agent's file (the web). */
     onOpenInWorkspace: (() => void) | null;
     src: string;
 }) {
@@ -85,7 +73,6 @@ export function TurnTraceImageViewerContent({
                 <img
                     alt={image.prompt ?? name}
                     className="h-auto max-h-[70vh] w-auto max-w-full rounded-md object-contain"
-                    // As in the preview: the attributes only seed the aspect ratio.
                     height={1024}
                     src={src}
                     width={1024}

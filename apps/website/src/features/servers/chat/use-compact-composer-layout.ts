@@ -122,8 +122,6 @@ export function composerEditorHeightIsMultiline({
     height: number;
     lineHeight: number;
 }) {
-    // An inline mention chip is slightly taller than the text line. Leave
-    // enough headroom for that adornment without mistaking it for a wrap.
     return height > lineHeight * SINGLE_LINE_HEIGHT_MULTIPLIER;
 }
 

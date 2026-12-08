@@ -7,7 +7,6 @@ import {
 } from '../../lib/targeted-read-coalescer.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/** `claim.onChanged`: the claim card on its message's entity, and the Server claim list. */
 export function useClaimChangeStream(serverId: string | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('claim.onChanged', serverId, () => {

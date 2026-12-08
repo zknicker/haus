@@ -115,8 +115,6 @@ export function WorkGroupHeaderTextView({
     const className = 'min-w-0 max-w-[28rem] truncate text-left';
 
     if (!canSlot) {
-        // Stock Pro shimmer for the active label; SlotText owns the animation
-        // in the other branch, so the two never stack.
         return isActive ? (
             <TextShimmer className={className}>{label}</TextShimmer>
         ) : (

@@ -8,12 +8,6 @@ import {
     pathFromUrl,
 } from './history-steps.ts';
 
-/**
- * The web shell's Back and Forward. Both step the browser's own history, so
- * the band's chevrons, the browser's buttons, ⌘[ / ⌘], swipes, and the
- * mouse's side buttons all walk the same entries. Each is enabled while the
- * entry beside the current one is an App page (`appHistorySteps`).
- */
 export function useWebHistory() {
     const navigate = useNavigate();
     const key = React.useSyncExternalStore(subscribe, readSteps, () =>
@@ -28,11 +22,6 @@ export function useWebHistory() {
     };
 }
 
-/**
- * The Navigation API's same-origin entries (Chromium, Safari 26.2, Firefox
- * 147). Without it the browser exposes no neighbors, so React Router's own
- * entry index decides Back and Forward stays off.
- */
 function readSteps(): string {
     const navigation = getNavigation();
     const current = navigation?.currentEntry;
@@ -44,7 +33,6 @@ function readSteps(): string {
     return historyStepsKey(appHistorySteps(paths, current.index));
 }
 
-// The Navigation API, typed narrowly because the DOM lib does not ship it yet.
 interface NavigationHistoryEntryLike {
     index: number;
     url: string | null;

@@ -21,11 +21,6 @@ export function isReportedComputerUpdatePhase(phase: string) {
     return (reportingPhases as ReadonlySet<string>).has(phase);
 }
 
-/**
- * A connected Computer republishes progress throughout an update, including every
- * poll while it waits for Agents. Active work with no report for the restart bound
- * has stalled; offline Computers use `offline-computer-update.ts` instead.
- */
 export function stalledComputerUpdateExpiry(computer: ComputerUpdateProgress): number | null {
     if (computer.health === 'offline' || !isReportedComputerUpdatePhase(computer.phase)) {
         return null;

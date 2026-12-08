@@ -7,13 +7,6 @@ import { type TraceBar, TraceBody } from './turn-trace-grid.tsx';
 import { TraceDisclosure, TraceLine, TraceRow } from './turn-trace-row.tsx';
 import type { TurnTraceTiming } from './turn-trace-timing.ts';
 
-/**
- * A reasoning block reads as a step of the trace: a row on the trace grid
- * with the model's own title (or `Thought` when it wrote none) and its first
- * line as muted detail, its icon and bar in the thinking hue. Like every other step it is
- * one line until opened; open, its prose sits on the row's label text at a
- * readable measure.
- */
 export function TurnTraceReasoning({
     isStreaming = false,
     reasoning,
@@ -65,11 +58,6 @@ export function TurnTraceReasoning({
     );
 }
 
-/**
- * The title is the model's own heading (Codex opens each summary with one);
- * whatever follows is the body. Untitled reasoning is all body, with no
- * invented label standing in for one.
- */
 export function readReasoning(text: string): { body: string | null; title: string | null } {
     const trimmed = text.trim();
     const summary = parseThinkingSummary(trimmed);

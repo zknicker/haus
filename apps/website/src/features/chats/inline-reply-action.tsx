@@ -32,7 +32,6 @@ export function useInlineReplyHoverState(
     );
 }
 
-/** Selects the hovered durable message, falling back to the turn's last row. */
 export function getInlineReplyTargetRow(
     items: readonly TranscriptItem[],
     hoveredMessageId: string | null,
@@ -52,7 +51,6 @@ export function InlineReplyHoverProvider({
     return <InlineReplyHoverContext value={state}>{children}</InlineReplyHoverContext>;
 }
 
-/** Adds the per-message hover target used by the turn's shared action bar. */
 export function InlineReplyMessageSurface({
     children,
     row,
@@ -72,7 +70,6 @@ export function InlineReplyMessageSurface({
     );
 }
 
-/** The inline reply action follows the message currently under the turn. */
 export function InlineReplyAction({ className }: { className?: string }) {
     const context = useTranscriptRenderContextOptional();
     const row = React.useContext(InlineReplyHoverContext)?.row;

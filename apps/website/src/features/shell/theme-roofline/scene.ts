@@ -20,7 +20,6 @@ import {
 } from './measure.ts';
 import { paintSnowLayer } from './snow-layer.ts';
 
-/** The roofline's box and its three canvases, painted back to front. */
 export interface RooflineParts {
     bulbs: HTMLCanvasElement;
     flurries: HTMLCanvasElement;
@@ -35,26 +34,11 @@ export interface RooflineLook {
 
 export interface Roofline {
     stop(): void;
-    /** Applies a new mode or snow; nothing is drawn until the first look arrives. */
     update(look: RooflineLook): void;
 }
 
-/**
- * Backing px per CSS px, at most. Unlike the Halloween sky's soft clouds, the
- * bulbs' ribs and gloss and the 1-3px flakes need the display's own density;
- * past 2x nothing more shows.
- */
 const maxScale = 2;
 
-/**
- * Runs the roofline on its canvases until stopped: flurries (WebGL) at the
- * back, the bulbs over them, and the snow strip with its holly on top, so the
- * bulbs hang from under it. The snow and holly are one static layer, painted
- * again only when the size, the mode, or the snow changes; the flurries and
- * bulbs follow the frame loop's clock. A window's first roofline starts with
- * its bulbs dark and lights them on its first running frame (lights-on.ts),
- * at display rate until the strand is lit.
- */
 export function startRoofline(parts: RooflineParts, placement: RooflinePlacement): Roofline {
     const bulbContext = parts.bulbs.getContext('2d');
     const snowContext = parts.snow.getContext('2d');
@@ -68,7 +52,6 @@ export function startRoofline(parts: RooflineParts, placement: RooflinePlacement
     let snowDirty = true;
     let stopped = false;
 
-    // The static layer: only when the size, the look, or the art changed.
     const paintSnow = (current: RooflineLook, scale: number) => {
         const resized = fitCanvas(parts.snow, layout.width, layout.height, scale);
         if (!(snowContext && (resized || snowDirty))) {
@@ -125,7 +108,6 @@ export function startRoofline(parts: RooflineParts, placement: RooflinePlacement
         ready: () => layout.width > 0,
     });
 
-    // Art that has not decoded yet repaints the static layer once it has.
     const requestArt = (source: string) => {
         const image = artImage(source);
         if (isArtReady(image)) {
@@ -148,8 +130,6 @@ export function startRoofline(parts: RooflineParts, placement: RooflinePlacement
         snowDirty = true;
         loop.wake();
     };
-    // The band's width, the sidebar's width (it moves Back and Forward and the
-    // lead's end), and controls that mount after the roofline all move bulbs.
     const resizeObserver = new ResizeObserver(measure);
     const neighborObserver = new MutationObserver(measure);
     resizeObserver.observe(parts.root);
@@ -158,8 +138,6 @@ export function startRoofline(parts: RooflineParts, placement: RooflinePlacement
         neighborObserver.observe(neighbor, { childList: true, subtree: true });
     }
 
-    // A GPU reset or sleep can drop the context; asking for the restore and
-    // rebuilding the program on it keeps the flurries from going blank for good.
     const onContextLost = (event: Event) => {
         event.preventDefault();
         flurriesLost = true;
@@ -194,7 +172,6 @@ export function startRoofline(parts: RooflineParts, placement: RooflinePlacement
     };
 }
 
-/** Sizes a canvas's backing store to its CSS box; true when it changed (which also clears it). */
 function fitCanvas(canvas: HTMLCanvasElement, width: number, height: number, scale: number) {
     const backingWidth = Math.max(1, Math.round(width * scale));
     const backingHeight = Math.max(1, Math.round(height * scale));

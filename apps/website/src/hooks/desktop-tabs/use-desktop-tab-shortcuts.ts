@@ -10,13 +10,6 @@ import { useDesktopTabPane } from '../desktop/use-desktop-window-commands.ts';
 import type { DesktopTabsApi } from './desktop-tabs-context.ts';
 import { newTabLocation } from './desktop-tabs-model.ts';
 
-/**
- * Tab shortcuts, all acting on the focused pane (ADR 0039). ⌘T (the new tab
- * page) and ⌘W arrive as File menu requests; ⌘⇧T, ⌘1–9, and Control-Tab
- * arrive as the renderer's own keydowns or as shortcuts Electron forwards from
- * the menu or a focused web page. ⌘⇧W closes the window in Electron. Page shortcuts (reload, find,
- * address) stay with `useBrowserShortcuts`.
- */
 export function useDesktopTabShortcuts(tabs: DesktopTabsApi) {
     const latest = React.useRef(tabs);
     latest.current = tabs;
@@ -62,12 +55,10 @@ export function useDesktopTabShortcuts(tabs: DesktopTabsApi) {
     }, []);
 }
 
-/** ⌘T and the row's plus: the new tab page, appended at the end of the focused pane's row. */
 export function openNewTabPage(tabs: Pick<DesktopTabsApi, 'openNewTab'>) {
     tabs.openNewTab(newTabLocation);
 }
 
-/** Runs `shortcut` if it is a tab shortcut; false leaves it to page shortcuts. */
 export function runTabShortcut(
     shortcut: BrowserShortcut,
     tabs: Pick<DesktopTabsApi, 'reopenClosed' | 'selectInFocusedPane' | 'state'>
@@ -85,7 +76,6 @@ export function runTabShortcut(
             if (number < 1) {
                 return false;
             }
-            // ⌘9 is always the row's last tab.
             tabs.selectInFocusedPane({
                 index: number === 9 ? rowLength(tabs.state) - 1 : number - 1,
             });
@@ -98,7 +88,6 @@ function rowLength(state: DesktopTabsApi['state']) {
     return state[state.focusedPane]?.tabIds.length ?? 0;
 }
 
-/** Keys pressed inside a dialog (modal focus is trapped there) belong to the dialog. */
 function isInDialog(target: EventTarget | null) {
     return (
         target instanceof Element &&

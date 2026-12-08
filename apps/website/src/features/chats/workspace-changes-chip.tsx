@@ -6,9 +6,6 @@ import { useTranscriptRenderContextOptional } from './chat-transcript-render-con
 import { ServerTurnDetailsDrawer } from './server-turn-details-drawer.tsx';
 import type { ToolStepRow } from './tool-steps/types.ts';
 
-// Timeline affordance for turn file-change evidence: a compact card under the
-// agent's reply proving the turn really touched files. Opens the same
-// Workspace Changes drawer as the turn-details row.
 export function WorkspaceChangesChip({ row }: { chatId?: string; row: ToolStepRow }) {
     const [open, setOpen] = React.useState(false);
     const context = useTranscriptRenderContextOptional();
@@ -21,8 +18,6 @@ export function WorkspaceChangesChip({ row }: { chatId?: string; row: ToolStepRo
             <button
                 aria-label={`${label} — view diffs`}
                 className={cn(
-                    // p-2 keeps the icon square evenly inset on every side; the
-                    // trailing chevron gets a touch more room.
                     'group/files-chip border-separator bg-surface flex w-full min-w-0 cursor-default items-center gap-2.5 rounded-xl border p-2 pr-3 text-left transition-colors outline-none',
                     'hover:border-border hover:bg-surface-hover focus-visible:ring-focus focus-visible:ring-2'
                 )}

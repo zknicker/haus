@@ -1,13 +1,3 @@
-/**
- * Every def the glass stack paints with: the blur radii, the gradients, and
- * the masks that decide how much of each layer lands where. The colors and the
- * stop tables they read live in the figure (`haus-ghost-figure.ts`) and the
- * shared fades in `haus-ghost-palette.ts`.
- *
- * The two fade masks are the shape of the whole idea. `sideMask` leans the
- * color right and down; `domeMask` leans the white highlight up and left.
- */
-
 import type { GlassFigure } from './haus-ghost-figure.ts';
 import {
     DOME_FADE,
@@ -35,7 +25,6 @@ export interface GhostGlassIds {
     tintClip: string;
 }
 
-/** One `useId`-unique name per def, so two marks on a page never collide. */
 export function ghostGlassIds(instanceId: string): GhostGlassIds {
     const name = (part: string) => `haus-ghost-${part}-${instanceId}`;
 
@@ -107,7 +96,6 @@ export function GlassDefs({ figure, ids }: { figure: GlassFigure; ids: GhostGlas
                         key={stop.offset}
                         offset={stop.offset}
                         stopColor={figure.scatter.colors[index]}
-                        // `var()` substitutes in a declaration, never in an attribute.
                         style={{ stopOpacity: `var(${stop.falloff})` }}
                     />
                 ))}
@@ -141,14 +129,8 @@ export function GlassDefs({ figure, ids }: { figure: GlassFigure; ids: GhostGlas
                     />
                 ))}
             </linearGradient>
-            {/* Color leans right and down. A mask, not a per-layer opacity, so
-                the mesh and the colored rim fade together and the upper-left
-                quadrant stays clear enough for the white highlight to own it. */}
             <FadeMask id={ids.sideMask} stops={SIDE_FADE} x1={18} x2={150} y1={14} y2={172} />
-            {/* The white highlight is the mirror of it: the dome only. */}
             <FadeMask id={ids.domeMask} stops={DOME_FADE} x1={14} x2={150} y1={40} y2={110} />
-            {/* Hollow in the middle, luminous at the silhouette — the one
-                gradient that makes a translucent shape read as thick glass. */}
             <mask
                 height={MASK_SPAN}
                 id={ids.rimMask}
@@ -222,23 +204,16 @@ interface FadeMaskProps {
     y2: number;
 }
 
-/** Room for the widest blob plus its blur plus its drift. */
 const FILTER_MARGIN = 120;
 const MASK_MARGIN = 60;
 const MASK_SPAN = VIEWBOX_HEIGHT + 2 * MASK_MARGIN;
 
 const BLURS = [
-    /** About half a blob, which fuses the three into one field. Below roughly
-        20 the blobs get visible edges at 160px and read as three tinted balls. */
     { id: 'meshBlur', deviation: 22 },
-    /** The colored rim is a bloom, so it stays the softest of the three. */
     { id: 'rimBlur', deviation: 10 },
     { id: 'lightBlur', deviation: 5 },
-    /** Barely softened: the hot line has to stay a line. */
     { id: 'coreBlur', deviation: 2 },
-    /** Tight enough that the halo never reads as haze in a 22px row. */
     { id: 'haloBlur', deviation: 2.5 },
 ] as const satisfies readonly { deviation: number; id: keyof GhostGlassIds }[];
 
-/** Straddles the path; the body clip throws away the outer half. */
 const RIM_MASK_WIDTH = 40;

@@ -1,6 +1,3 @@
-// The picker ships no emoji dataset; this curated catalog keeps the grid
-// small, searchable by name, and centered on chat-reaction vocabulary.
-// The Agent signature emoji picker offers the same vocabulary.
 export const reactionEmojiCatalog: { emoji: string; name: string }[] = [
     { emoji: '👍', name: 'thumbs up' },
     { emoji: '👎', name: 'thumbs down' },

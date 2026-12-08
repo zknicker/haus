@@ -1,6 +1,5 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
 
-/** Removing a Trigger stops it while the Server retains recent fire history. */
 export function useTriggerDelete(serverId: string, agentId: string) {
     const utils = hausTrpc.useUtils();
     const mutation = hausTrpc.trigger.delete.useMutation({

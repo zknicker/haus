@@ -1,17 +1,3 @@
-/**
- * A short series drawn at glyph size: a handful of numbers as one small
- * stroke, sized in CSS pixels so a hairline stays a hairline and the shape
- * lines up with the type beside it.
- *
- * The app's other sparkline is `KPI.Chart`, which is Recharts inside a
- * `ResponsiveContainer` — a measured, axis-capable chart that earns its weight
- * in a KPI tile. Inside a 40×14 pill, on a Server that can hold dozens of
- * Agents, that is a resize observer per pill to draw six line segments. At
- * this size the drawing is the primitive, so this is a path, not a chart.
- *
- * Everything is `currentColor`: the series takes the tone of whatever it sits
- * in, which is how one component serves a neutral pill and an accent one.
- */
 export function Sparkline({
     className,
     height = 14,
@@ -21,7 +7,6 @@ export function Sparkline({
 }: {
     className?: string;
     height?: number;
-    /** Marks the newest point as live: a soft halo, stilled by reduced motion. */
     isLive?: boolean;
     values: readonly number[];
     width?: number;
@@ -32,8 +17,6 @@ export function Sparkline({
 
     const points = sparklinePoints(values, width, height);
     const last = points.at(-1) ?? points[0];
-    // A series that never left zero has no shape to draw, so it states that
-    // plainly: one quiet rule along the floor rather than an invented curve.
     const isFlat = Math.max(...values) <= 0;
 
     return (
@@ -80,10 +63,6 @@ interface SparklinePoint {
     y: number;
 }
 
-/**
- * The series mapped into the box, inset by the stroke's own half-width so the
- * first and last points are not clipped by the viewBox edge.
- */
 function sparklinePoints(
     values: readonly number[],
     width: number,
@@ -110,7 +89,6 @@ function linePath(points: readonly SparklinePoint[]): string {
         .join(' ');
 }
 
-/** The line closed down to the floor, which reads as volume rather than trend. */
 function areaPath(points: readonly SparklinePoint[], height: number): string {
     const first = points[0];
     const last = points.at(-1) ?? first;

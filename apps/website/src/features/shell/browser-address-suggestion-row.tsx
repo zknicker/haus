@@ -6,11 +6,6 @@ import type { BrowserAddressSuggestion, BrowserMatchRange } from './browser-addr
 
 const markSize = 16;
 
-/**
- * One row under the address field: a 16px mark, the title, then the condensed URL, muted, on the
- * same line. The typed-text row carries a globe or a search glyph instead of a favicon. Row
- * layout lives on `.browser-address-popover` in `styles/default-theme.css`.
- */
 export function BrowserAddressSuggestionRow({
     suggestion,
 }: {
@@ -57,7 +52,6 @@ function Highlight({ text, range }: { text: string; range: BrowserMatchRange | n
     );
 }
 
-/** The page's favicon, or a globe when it has none or it fails to load. */
 function Favicon({ url }: { url: string | null }) {
     const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
     if (!url || url === failedUrl) {

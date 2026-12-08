@@ -10,12 +10,6 @@ import {
     githubScopeSummary,
 } from './trigger-github-model.ts';
 
-/**
- * What a GitHub Trigger listens to, read-only: a problem first with its fix,
- * because an armed Trigger with a problem does not fire, then the
- * installation, repositories, and one row per event. Skipped fires appear only
- * once there are some, so a quiet Trigger carries no zero.
- */
 export function TriggerGithubConfigGroup({
     agentName,
     trigger,

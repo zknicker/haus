@@ -1,11 +1,6 @@
 import type { AvatarMediaType } from '@haus/api/avatar';
 import { avatarMaxBytes, avatarMediaTypes, avatarPixelSize } from '@haus/api/avatar';
 
-/**
- * One chosen file, center-cropped to a square and re-encoded at the avatar
- * size. `blob` uploads as bytes, `base64` rides a tRPC input, and `dataUrl`
- * is what the local App stores and previews.
- */
 export interface AvatarImage {
     base64: string;
     blob: Blob;

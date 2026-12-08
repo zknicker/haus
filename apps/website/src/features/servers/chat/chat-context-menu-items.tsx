@@ -14,11 +14,6 @@ import { Icon } from '../../../components/ui/icon.tsx';
 import { ChatContextSurfaceItems } from './chat-surface-items.tsx';
 import type { ChannelActions } from './use-channel-actions.tsx';
 
-/**
- * A channel's commands as context-menu items, in the topbar menu's order: the
- * channel itself, its content, then its lifecycle. Render inside a
- * `ContextMenu.Menu` whose `onAction` runs `actions.run`.
- */
 export function ChannelContextMenuItems({
     actions,
     chat,
@@ -90,7 +85,6 @@ export function ChannelContextMenuItems({
     );
 }
 
-/** A DM's commands as context-menu items: its Agent, then its content. */
 export function DmContextMenuItems({
     files,
     hasAgent,

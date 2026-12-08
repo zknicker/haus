@@ -1,11 +1,5 @@
 import type { ServerSummary } from '../../lib/haus-server.tsx';
 
-/**
- * Fixture answers for every Haus API call the activation surfaces make. The
- * preview renders the real components; only this module knows the data is
- * fake. Slugs and tokens under the `preview-` prefix select scene variants.
- */
-
 const queryDelayMs = 250;
 const mutationDelayMs = 900;
 
@@ -46,7 +40,6 @@ export async function resolveActivationFixture(path: string, input: unknown): Pr
     throw new Error(`No activation preview fixture answers "${path}".`);
 }
 
-/** Approve/deny decisions persist per code so the login arc plays out live. */
 const loginDecisions = new Map<string, { decidedAt: number; status: 'approved' | 'denied' }>();
 const loginConsumeAfterMs = 2500;
 
@@ -60,7 +53,6 @@ function previewLoginStatus(userCode: string) {
         return { status: 'denied' };
     }
     if (decision?.status === 'approved') {
-        // The Computer "finishes its connection" a beat after approval.
         const finished = Date.now() - decision.decidedAt > loginConsumeAfterMs;
         return { purpose: 'setup', status: finished ? 'consumed' : 'approved' };
     }

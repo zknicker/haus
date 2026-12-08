@@ -21,15 +21,7 @@ import { putTab, selectTab, syncMru } from './desktop-tabs-panes.ts';
 import { extendSelection, type SelectionGesture } from './desktop-tabs-selection.ts';
 import { adoptTabs, releaseTabs } from './desktop-tabs-transfer.ts';
 
-/**
- * Every change to a window's tabs. Ids and entry keys come in on the action
- * (`newId`) so the reducer stays pure and testable.
- *
- * SEAM: the union is the contract; other slices dispatch through
- * `DesktopTabsApi`, never this union directly.
- */
 export type DesktopTabsAction =
-    /** In-tab navigation: a page's own push/replace (drill-down, redirect, search params). */
     | {
           kind: 'navigate';
           location: TabLocation;
@@ -37,19 +29,9 @@ export type DesktopTabsAction =
           newId: string;
           tabId: string;
       }
-    /** Back/forward inside a tab's history; out-of-range deltas are ignored. */
     | { kind: 'go'; delta: number; tabId: string }
-    /** Go (sidebar, command menu): the left pane's selected tab pushes `location`. */
     | { kind: 'goTo'; location: TabLocation; newId: string }
-    /**
-     * Open (in-page activation, notification, deep link, ⌘F): a selected tab in the right
-     * pane, selecting a right-pane tab already on that page. `fromTabId` null: no source tab.
-     */
     | { fromTabId: string | null; kind: 'open'; location: TabLocation; newId: string }
-    /**
-     * A modified click: a new tab after `fromTabId` (null: the left pane's selected tab) by
-     * the opener rule, in the background or selected.
-     */
     | {
           background: boolean;
           fromTabId: string | null;
@@ -57,35 +39,17 @@ export type DesktopTabsAction =
           location: TabLocation;
           newId: string;
       }
-    /** ⌘, and the Settings button: Settings in the left pane's selected tab, like a Go. */
     | { kind: 'openSettings'; location: TabLocation; newId: string }
-    /** ⌘T and the row's plus: a new selected tab at the end of the focused pane's row. */
     | { kind: 'openNewTab'; location: TabLocation; newId: string }
-    /** The tab menu's New tab to the right: a new selected tab right after `afterTabId`. */
     | { afterTabId: string; kind: 'openAfter'; location: TabLocation; newId: string }
-    /** Duplicate: copies with their history, right after the last of `tabIds`, selected together. */
     | { kind: 'duplicate'; newId: string; tabIds: readonly string[] }
-    /** A plain click: shows the tab, collapsing any multi-selection. */
     | { kind: 'select'; tabId: string }
-    /** Command- or Shift-click: Chrome's multi-selection rules (`desktop-tabs-selection.ts`). */
     | { gesture: SelectionGesture; kind: 'extendSelection'; tabId: string }
     | { kind: 'focusPane'; pane: PaneSide }
-    /**
-     * Each tab becomes its own closed tab. Closing a pane's last tab closes the
-     * pane; the window's last tab gives way to a new `home` tab (id `newId`),
-     * and a window whose only tab already shows Home ignores the close.
-     */
     | { home: TabLocation; kind: 'close'; newId: string; tabIds: readonly string[] }
-    /** ⌘⇧T: the newest closed tab, with its history, back into its pane at its index. */
     | { kind: 'reopenClosed' }
-    /**
-     * Drag: reorder within a pane, move between panes, or (to `secondary` with
-     * none) open the second pane. Several tabs move together, side by side.
-     */
     | { kind: 'move'; tabIds: readonly string[]; to: { index: number; pane: PaneSide } }
-    /** Cross-window drag: tabs from another window land here, selected together. */
     | { bundle: TabBundle; kind: 'adopt'; to: { index: number; pane: PaneSide } }
-    /** Cross-window drag: tabs leave for another window; no closed-tab records. */
     | { kind: 'release'; tabIds: readonly string[] }
     | { kind: 'savePageState'; pageState: TabPageState; tabId: string };
 
@@ -97,11 +61,6 @@ export function desktopTabsReducer(
     return next === state ? state : syncMru(next);
 }
 
-/**
- * Modified-click opens and in-tab navigation keep the opener run going; anything that
- * reorders or selects tabs (Open, Go, Settings, a click on a tab) ends it, as Chrome forgets
- * openers when the active tab changes or a navigation is not a link.
- */
 function endOpenerRun(state: DesktopTabsState, action: DesktopTabsAction): DesktopTabsState {
     if (!state.openerRun || openerRunActions.has(action.kind)) {
         return state;
@@ -118,7 +77,6 @@ const openerRunActions = new Set<DesktopTabsAction['kind']>([
     'savePageState',
 ]);
 
-/** A window's first state: one pane with one tab at `location`. */
 export function initialDesktopTabs(
     location: TabLocation,
     ids: { entryKey: string; tabId: string }

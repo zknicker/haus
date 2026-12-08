@@ -2,7 +2,6 @@ import type { MentionAppearance } from './mention-appearance.tsx';
 
 export type MentionAppearanceOverride = Partial<MentionAppearance>;
 
-/** Skills that read as a product rather than as their id. */
 export const skillAppearanceOverrides = {
     'gh-issues': {
         icon: 'github',
@@ -11,7 +10,6 @@ export const skillAppearanceOverrides = {
     github: { icon: 'github', label: 'GitHub' },
 } satisfies Record<string, MentionAppearanceOverride>;
 
-/** Apps and plugins that read as a product rather than as their id. */
 export const capabilityAppearanceOverrides = {
     'computer-use@openai-bundled': {
         icon: 'plugin',

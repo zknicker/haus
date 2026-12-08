@@ -1,6 +1,5 @@
 import type { ImageGeneration } from '@haus/api';
 
-/** A generation record for tests; `result` and any field override the defaults. */
 export function imageGenerationFixture(overrides: Partial<ImageGeneration> = {}): ImageGeneration {
     return {
         agentId: 'agt_1',

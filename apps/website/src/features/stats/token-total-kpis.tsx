@@ -11,11 +11,6 @@ import type { TokenTotals } from './token-usage-view.ts';
 
 type IconSvg = Parameters<typeof Icon>[0]['icon'];
 
-/**
- * Four facts that never overlap: input already includes cache reads and
- * writes, and processed is input plus output, so the cards show the total,
- * the input not served from cache, output, and the share of input that was.
- */
 export function TokenTotalKpis({ totals }: { totals: TokenTotals }) {
     const freshInput = Math.max(0, totals.inputTokens - totals.cacheReadTokens);
     const cacheHitRate = totals.inputTokens > 0 ? totals.cacheReadTokens / totals.inputTokens : 0;
@@ -46,8 +41,6 @@ function TokenKpi({
     return (
         <KPI>
             <KPI.Header>
-                {/* KPI.Icon is a 32px status-tinted box; a neutral metric takes
-                    the bare muted glyph the KPI anatomy uses instead. */}
                 <Icon className="text-muted size-4" icon={icon} />
                 <KPI.Title>{title}</KPI.Title>
             </KPI.Header>

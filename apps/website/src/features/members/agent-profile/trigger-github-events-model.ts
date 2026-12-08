@@ -17,13 +17,6 @@ export {
     githubEventTextFields,
 } from './trigger-github-event-specs.ts';
 
-/**
- * The closed GitHub event vocabulary as the Trigger form presents it
- * (specs/github-triggers.md#events): each event's actions with their default,
- * the enumerated filters offered as choices, and the free-text filters.
- */
-
-/** One event entry as the form edits it; filters stay text until submit. */
 export interface GithubEventDraft {
     actions: string[];
     authors: 'anyone' | 'collaborators';
@@ -68,7 +61,6 @@ export function githubEventDraftFromEntry(entry: GithubTriggerEvent): GithubEven
     return draft;
 }
 
-/** GitHub vocabulary reads in sentence case: `in_progress` → "In progress". */
 export function githubValueLabel(value: string) {
     const words = value.replaceAll('_', ' ');
     return words.charAt(0).toUpperCase() + words.slice(1);
@@ -85,11 +77,6 @@ export function splitFilterText(value: string) {
     ];
 }
 
-/**
- * The wire entry for one draft, or null when it cannot be sent: an event with
- * actions needs at least one, and each filter list holds at most twenty values.
- * An empty filter is omitted so it matches anything.
- */
 export function githubEventFromDraft(draft: GithubEventDraft): GithubTriggerEvent | null {
     const spec = githubEventSpecs[draft.event];
     const entry: Record<string, unknown> = { event: draft.event };
@@ -118,11 +105,6 @@ export function githubEventFromDraft(draft: GithubEventDraft): GithubTriggerEven
     return parsed.success ? parsed.data : null;
 }
 
-/**
- * What one event entry narrows to, for the detail view's row beside the
- * event's name: "completed · failure · main". An entry with nothing to narrow
- * matches every delivery of its event.
- */
 export function githubEventSummary(entry: GithubTriggerEvent) {
     const parts: string[] = [];
     if ('actions' in entry && githubEventSpecs[entry.event].actions.length > 1) {

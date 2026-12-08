@@ -8,16 +8,11 @@ import type * as React from 'react';
 import { AmazonReference, AmazonReferenceChip } from './amazon-reference.tsx';
 
 interface ChipLinkInput {
-    /** What the link renders as when it is not this chip's, or the Server lacks the connection. */
     fallback: React.ReactNode;
     href: string;
     serverId: string;
 }
 
-/**
- * How the App draws one connection chip: the link it turns into a chip, and
- * a static sample for the connection's settings page that reads nothing.
- */
 interface ConnectionChipView {
     link: (input: ChipLinkInput) => React.ReactNode | null;
     Sample: () => React.ReactNode;
@@ -45,7 +40,6 @@ export const connectionChipViews: Record<ConnectionChipKind, ConnectionChipView>
     },
 };
 
-/** The chip a website link becomes, or the link itself when no connection chip claims it. */
 export function connectionChipLink(input: ChipLinkInput): React.ReactNode {
     for (const kind of connectionChipKindSchema.options) {
         const chip = connectionChipViews[kind].link(input);

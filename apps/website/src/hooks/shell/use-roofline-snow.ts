@@ -6,11 +6,9 @@ import {
     writeStoredRooflineSnow,
 } from '../../lib/roofline-snow.ts';
 
-// One per-device choice shared by every consumer in this window, on the web and desktop alike.
 let rooflineSnow: RooflineSnow = readStoredRooflineSnow(safeLocalStorage());
 const listeners = new Set<() => void>();
 
-/** The live roofline snow; follows picks made in other windows. */
 export function useRooflineSnow(): RooflineSnow {
     return React.useSyncExternalStore(subscribe, getRooflineSnow, getRooflineSnow);
 }
@@ -19,10 +17,6 @@ export function getRooflineSnow(): RooflineSnow {
     return rooflineSnow;
 }
 
-/**
- * Applies instantly and persists for this device (`null` storage applies
- * without persisting).
- */
 export function selectRooflineSnow(
     next: RooflineSnow,
     storage: Pick<Storage, 'setItem'> | null = safeLocalStorage()
@@ -40,7 +34,6 @@ export function selectRooflineSnow(
 function subscribe(listener: () => void) {
     listeners.add(listener);
     if (listeners.size === 1 && typeof window !== 'undefined') {
-        // Another window may have picked while nothing here was listening.
         rooflineSnow = readStoredRooflineSnow(safeLocalStorage());
         window.addEventListener('storage', followOtherWindows);
     }

@@ -1,10 +1,8 @@
 import type { AdventLineRun } from '@haus/api';
 
-/** The innkeeper's line, its `strong` runs (the numbers and names) set bold in the foreground ink. */
 export function AdventLine({ runs }: { runs: readonly AdventLineRun[] }) {
     return runs.map((run, index) =>
         run.strong ? (
-            // Runs never reorder; their position is their identity.
             <strong className="text-foreground font-semibold" key={index}>
                 {run.text}
             </strong>
@@ -14,5 +12,4 @@ export function AdventLine({ runs }: { runs: readonly AdventLineRun[] }) {
     );
 }
 
-/** What a door shows when the ledger cannot be read: no stats are invented. */
 export const adventFallbackLine = "The ledger's stuck in the snow. Try again in a bit.";

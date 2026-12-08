@@ -6,11 +6,6 @@ interface ArtifactFile {
     filename: string;
 }
 
-/**
- * How the viewer draws a file as text, or null when it is not text: HTML as a
- * sandboxed page, Markdown rendered, and source, plain text, JSON and CSV as
- * code. Office documents, slides and other spreadsheets stay downloads.
- */
 export function artifactTextRenderer(artifact: ArtifactFile): FileTextRenderer | null {
     switch (artifactFileKind(artifact)) {
         case 'html':

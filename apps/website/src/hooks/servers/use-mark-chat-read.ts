@@ -25,7 +25,6 @@ export function useMarkChatRead() {
     });
 }
 
-/** The list with one Chat read, as the Server will report it. */
 export function withChatRead(chats: readonly Chat[], chatId: string): Chat[] {
     return chats.map((chat) => (chat.id === chatId ? { ...chat, unreadCount: 0 } : chat));
 }

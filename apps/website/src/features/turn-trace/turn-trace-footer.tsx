@@ -4,11 +4,6 @@ import { cn } from '../../lib/utils.ts';
 import { formatTraceDuration } from './turn-trace-duration.ts';
 import type { TurnTraceTotals } from './turn-trace-view.ts';
 
-/**
- * The trace's totals, stated once, under its rows: each a tabular figure over
- * its micro label. The wall time closes the strip, labelled `Running` while
- * the turn works and `Done` once it settles. A count of zero is no fact.
- */
 export function TurnTraceFooter({ totals }: { totals: TurnTraceTotals }) {
     const duration = formatTraceDuration(totals.durationMs, { isRunning: totals.isRunning });
     const counts = [
@@ -49,7 +44,6 @@ function TraceStat({
     value,
 }: {
     isDanger?: boolean;
-    /** The wall time closes the strip at its end edge. */
     isTrailing?: boolean;
     label: string;
     value: string;

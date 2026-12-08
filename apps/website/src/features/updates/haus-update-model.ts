@@ -161,8 +161,6 @@ function desktopStepPhase(
         return 'current';
     }
     switch (desktop.phase) {
-        // Only the native updater knows whether this App has an installable update;
-        // a newer release snapshot alone is not work Haus can act on.
         case 'idle':
         case 'current':
             return null;
@@ -179,7 +177,6 @@ function aggregatePhase(steps: readonly HausUpdateStep[]): HausUpdatePhase {
     if (steps.some(isActiveUpdateStep)) {
         return 'updating';
     }
-    // A downloaded App waits for the press to finish other work; its restart comes last.
     if (
         steps.some(
             (step) =>

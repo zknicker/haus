@@ -1,12 +1,6 @@
 import type { TranscriptActor, TranscriptEntry, TranscriptItem } from './chat-transcript-model.ts';
 import type { TranscriptRenderRow } from './chat-transcript-row-model.ts';
 
-/**
- * Entry and item wrappers are rebuilt on every transcript update, but the
- * underlying row objects keep their identity, so render rows compare
- * structurally: an unchanged row keeps its object (`computeStableTranscriptRenderRows`)
- * and its memoized slot and view skip re-rendering.
- */
 export function areTranscriptRenderRowsEqual(
     previous: TranscriptRenderRow,
     next: TranscriptRenderRow

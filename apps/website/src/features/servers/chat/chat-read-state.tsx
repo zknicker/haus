@@ -1,13 +1,6 @@
 import { useChatRead } from '../../../hooks/servers/use-chat-read.ts';
 import { useVisibleChatSequence, type VisibleChatSequence } from './use-visible-chat-sequence.ts';
 
-/**
- * Marks the chat read through its highest visible sequence and reports the
- * receipt. A leaf of its own: `useChatRead` reads tab presence, which flips
- * whenever a desktop tab or kept chat view shows or hides, and the visible
- * sequence changes as the transcript scrolls; both re-render only this, never
- * the whole chat view.
- */
 export function ChatReadState({
     chatId,
     enabled,

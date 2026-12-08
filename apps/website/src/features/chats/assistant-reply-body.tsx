@@ -52,7 +52,6 @@ export function AssistantReplyBody({
             {hasVisuals ? (
                 <div className="chat-reply-segments w-full">
                     {segments.map((segment, index) => {
-                        // Appending text or closing a fence must keep existing iframes mounted.
                         const key = `${slot}:${segment.kind}:${index}`;
                         if (segment.kind === 'visual') {
                             return (
@@ -141,16 +140,9 @@ function AssistantReplyText({
     );
 }
 
-// Tallest height each live narration slot has reached, keyed by run. Module
-// level on purpose: narration swaps can remount the slot, and the floor must
-// survive the remount or the swap still shrinks the turn. Entries are a few
-// bytes per run; the map is cleared when it grows past a session's worth.
 const narrationSlotHeights = new Map<string, number>();
 const maxTrackedNarrationSlots = 64;
 
-// Latches the tallest height the live narration slot has reached and holds it
-// as min-height, so replace-in-place text swaps never shrink the turn while
-// it is running. The floor dies with the slot when the reply replaces it.
 function useRatchetedMinHeight(enabled: boolean, slotKey: string | null) {
     const ref = React.useRef<HTMLDivElement | null>(null);
 

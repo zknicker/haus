@@ -1,33 +1,17 @@
 import type { AttachmentMetadata, ChatMessageReply } from '@haus/api';
 import * as React from 'react';
 
-/**
- * A staged file riding a pending send. Its id is the composer attachment nonce,
- * which keys the decoded preview the composer already showed.
- */
 export interface PendingChatAttachment extends AttachmentMetadata {
     file: File;
 }
 
-/**
- * One send the composer has already let go of. The draft leaves the editor the
- * moment the user hits send, so the transcript shows this stand-in until the
- * durable message lands. App-local by design: durable chat history is never
- * patched to carry an unsent row.
- */
 export interface PendingChatMessage {
-    /** Composer-local metadata; the bytes are still uploading behind this row. */
     attachments: readonly PendingChatAttachment[];
     content: string;
-    /** The Server's creation time from the send receipt; null until it lands. */
     createdAt: string | null;
-    /** The durable id from the send receipt; null until the send resolves. */
     messageId: string | null;
-    /** The send nonce, and this row's stable local identity. */
     nonce: string;
-    /** The selected parent/root context, shown before the durable receipt lands. */
     reply?: ChatMessageReply | null;
-    /** Client submission time, reserved so confirmation never adds header geometry. */
     submittedAt: string;
 }
 
@@ -35,13 +19,6 @@ const pendingByChat = new Map<string, readonly PendingChatMessage[]>();
 const listeners = new Set<() => void>();
 const noPendingMessages: readonly PendingChatMessage[] = [];
 
-/**
- * The chat's pending rows, minus any whose durable message the transcript
- * already has. Rapid sends queue: each keeps its own row until its own message
- * lands. The send nonce is the match — it is known before the send resolves,
- * so a durable row that arrives over the event stream ahead of the receipt
- * still replaces its stand-in in the same render rather than doubling it.
- */
 export function usePendingChatMessages(
     chatId: string,
     delivered: readonly { id: string; nonce: string }[] | undefined
@@ -56,8 +33,6 @@ export function usePendingChatMessages(
         [delivered]
     );
 
-    // The store is external to React, so retiring a landed row is real
-    // synchronization rather than derived state.
     React.useEffect(() => {
         if (pending.length === 0) {
             return;
@@ -86,11 +61,6 @@ export function addPendingChatMessage(
     ]);
 }
 
-/**
- * Records what the send receipt returned: the durable id, so the row can
- * retire on arrival, and the Server's creation time, so the row already shows
- * the timestamp the durable message will carry.
- */
 export function settlePendingChatMessage(input: {
     chatId: string;
     createdAt: string;
@@ -107,7 +77,6 @@ export function settlePendingChatMessage(input: {
     );
 }
 
-/** Drops a row whose send failed; the composer restores its draft instead. */
 export function dropPendingChatMessage(chatId: string, nonce: string) {
     writePendingChatMessages(
         chatId,
@@ -115,14 +84,12 @@ export function dropPendingChatMessage(chatId: string, nonce: string) {
     );
 }
 
-/** Drops every row of a deleted chat. */
 export function clearPendingChatMessages(chatId: string) {
     if (pendingByChat.has(chatId)) {
         writePendingChatMessages(chatId, noPendingMessages);
     }
 }
 
-/** `deliveredIds` holds both the ids and the nonces the transcript already has. */
 export function visiblePendingChatMessages(
     pending: readonly PendingChatMessage[],
     deliveredIds: ReadonlySet<string>

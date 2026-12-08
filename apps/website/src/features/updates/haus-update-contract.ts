@@ -73,7 +73,6 @@ export interface ComputerUpdateStep {
     id: string;
     kind: 'computer';
     label: string;
-    /** The Computer's own name; `label` prefixes it with "Computer · ". */
     name: string;
     phase: HausUpdateComputerPhase | 'current';
     progress: number | null;

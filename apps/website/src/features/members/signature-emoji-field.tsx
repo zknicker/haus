@@ -4,7 +4,6 @@ import { CellRow } from '../../components/ui/cell-row.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { reactionEmojiCatalog } from '../chats/reactions/reaction-emoji-catalog.ts';
 
-/** What an Agent without a signature emoji reacts with when it picks up a message. */
 const DEFAULT_SIGNATURE_EMOJI = '👀';
 
 export function SignatureEmojiCell({

@@ -1,20 +1,16 @@
 import type { McpOAuthStartResult } from '@haus/api';
 import type { McpConnection } from './mcp-server-shared.ts';
 
-/** The tab a sign-in drives: opened blank in the press, pointed at the provider later. */
 export interface SignInPopup {
     close: () => void;
     location: { href: string };
 }
 
-/** What a sign-in needs from the page: the popup, the Server, and where each outcome lands. */
 export interface SignInFlow {
     onAuthorizing: (connection: McpConnection) => void;
     onFailed: (message: string) => void;
     onTrustRequired: (connection: McpConnection, origin: string) => void;
-    /** Opens a blank tab. Must run synchronously inside the press, or browsers block it. */
     openPopup: () => SignInPopup | null;
-    /** The fallback when the browser blocked the blank tab. */
     openUrl: (url: string) => void;
     startOAuth: (
         connectionId: string,
@@ -22,10 +18,6 @@ export interface SignInFlow {
     ) => Promise<McpOAuthStartResult>;
 }
 
-/**
- * Signs in to an existing connection. Opens the tab before anything awaits,
- * then points it at the provider once the Server answers.
- */
 export function signIn(
     flow: SignInFlow,
     connection: McpConnection,
@@ -35,12 +27,6 @@ export function signIn(
     return authorize(flow, popup, connection, allowAuthorizationServerOrigin);
 }
 
-/**
- * Creates a connection, then signs in to it, in one press. The tab opens
- * first — before the create awaits — so the browser still counts it as the
- * press's own; `onCreated` runs before sign-in starts, so the reader can be
- * on the new connection's page while the provider loads.
- */
 export async function createAndSignIn(
     flow: SignInFlow,
     create: () => Promise<McpConnection>,

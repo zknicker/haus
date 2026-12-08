@@ -16,8 +16,6 @@ export type TranscriptRenderRow =
           entry: TranscriptEntry;
           id: string;
           kind: 'entry';
-          // The new-session notice this turn opened, surfaced as a hover
-          // affordance on the turn instead of a standalone row.
           sessionNotice: SessionNoticeRow | null;
           turnStartedAt: string | null;
       });
@@ -36,14 +34,9 @@ export function buildTranscriptRenderRows(entries: TranscriptEntry[], hiddenCoun
 
     let previousDayKey: string | null = null;
     let previousRendered: TranscriptEntry | null = null;
-    // A new-session notice never renders standalone: it waits here for the
-    // turn it opened — that agent's next rendered turn — and rides along as
-    // that row's hover affordance.
     const pendingSessionNotices: SessionNoticeRow[] = [];
 
     entries.forEach((entry, index) => {
-        // A new-session notice is intercepted before any render check: it
-        // never becomes its own row, it rides along with the turn it opened.
         const sessionNoticeRow = getSessionNoticeRow(entry);
 
         if (sessionNoticeRow) {
@@ -51,9 +44,6 @@ export function buildTranscriptRenderRows(entries: TranscriptEntry[], hiddenCoun
             return;
         }
 
-        // Day dividers key off rendered rows only — a divider with nothing
-        // below it is noise, so hidden entries never open a new day (and a
-        // hidden turn never claims a pending session notice either).
         if (!shouldRenderTranscriptEntry(entry)) {
             return;
         }
@@ -99,8 +89,6 @@ function getSessionNoticeRow(entry: TranscriptEntry): SessionNoticeRow | null {
         : null;
 }
 
-// Prefer the notice written for this turn's agent; a notice without agent
-// identity attaches to the next agent turn in order.
 function takeSessionNoticeForEntry(
     pending: SessionNoticeRow[],
     entry: TranscriptEntry
@@ -148,7 +136,6 @@ export function computeStableTranscriptRenderRows(
     return anyChanged ? { byId: next, result } : previous;
 }
 
-/** A row's height before it renders: the placeholder a windowed transcript draws in its place. */
 export function getEstimatedTranscriptRowSize(row: TranscriptRenderRow | undefined) {
     if (!row || row.kind === 'hiddenCount') {
         return 32;
@@ -184,11 +171,6 @@ export function findTranscriptRenderRowActiveReply(
     return findTranscriptEntryActiveReply(row.entry, activeReplies);
 }
 
-// Every rendered row paints at its natural size — an entry with nothing to
-// show emits no row at all, so timeline spacing stays structurally even
-// (specs/chat-timeline.md). Mirrors the pane's visibility rules: thinking
-// status renders in the status stack, and a lifecycle note with no content
-// above it is noise.
 function shouldRenderTranscriptEntry(entry: TranscriptEntry) {
     if (entry.kind !== 'turn' || entry.participant !== 'agent') {
         return true;

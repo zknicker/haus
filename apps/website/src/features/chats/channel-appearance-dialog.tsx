@@ -7,7 +7,6 @@ import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 import { type ChannelAppearance, ChannelAppearanceFields } from './channel-appearance-fields.tsx';
 import { channelNoun } from './channel-noun.ts';
 
-/** A channel's icon and color, with the catalog open in the dialog itself. */
 export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose: () => void }) {
     const updateChannel = useChannelUpdate(chat);
     const [appearance, setAppearance] = React.useState<ChannelAppearance>({
@@ -33,9 +32,7 @@ export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose
             });
             toast.success(`${channelNoun(chat).label} appearance updated`);
             onClose();
-        } catch {
-            // The dialog stays open and shows the failure inline.
-        }
+        } catch {}
     });
 
     return (

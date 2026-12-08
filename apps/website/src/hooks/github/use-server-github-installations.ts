@@ -5,19 +5,10 @@ import { queryPolicy } from '../../lib/query-policy.ts';
 import { useConnections } from '../servers/use-connections.ts';
 
 export interface ServerGithubInstallations {
-    /** The Server's GitHub connections, for each installation's sign-in and Project grants. */
     connections: McpConnection[];
     installations: GithubInstallation[];
 }
 
-/**
- * Every installation bound to the Server's GitHub connections, for the Trigger
- * form. `data` stays undefined until the connection list and every
- * connection's installations have settled. A connection whose installations
- * fail to load leaves its installations out of `data` and reports `error`, so
- * the form shows the failure next to whatever did load instead of a silent
- * blank.
- */
 export function useServerGithubInstallations(serverId: string) {
     const utils = hausTrpc.useUtils();
     const connections = useConnections(serverId);

@@ -1,30 +1,18 @@
 import { adventDoorCount } from '@haus/api';
 import * as React from 'react';
 
-/**
- * The advent doors this member has opened, per Server and year. App-local
- * presentation: the Server reveals every door through today regardless; this
- * only remembers whether today's was opened here, so the chip's dot clears
- * and the door stays open. Shared by every consumer in the window and
- * followed across windows (storage events).
- */
 export const openedDaysStoragePrefix = 'haus.advent-opened:';
 
 const noDays: ReadonlySet<number> = new Set();
 const snapshots = new Map<string, ReadonlySet<number>>();
 const listeners = new Set<() => void>();
 
-/** The opened doors for one Server's calendar year. */
 export function useOpenedDays(serverId: string, year: number): ReadonlySet<number> {
     const key = openedDaysKey(serverId, year);
     const getSnapshot = React.useCallback(() => readOpenedDays(key), [key]);
     return React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
-/**
- * Opens one door, applying instantly and persisting for this device (`null`
- * storage applies without persisting).
- */
 export function openAdventDay(
     serverId: string,
     year: number,
@@ -40,9 +28,7 @@ export function openAdventDay(
     snapshots.set(key, next);
     try {
         storage?.setItem(key, serializeOpenedDays(next));
-    } catch {
-        // A full or blocked storage still opens the door for this window.
-    }
+    } catch {}
     notify();
 }
 
@@ -50,7 +36,6 @@ export function openedDaysKey(serverId: string, year: number) {
     return `${openedDaysStoragePrefix}${serverId}:${year}`;
 }
 
-/** Valid door numbers from a stored JSON array; anything else reads as none opened. */
 export function parseOpenedDays(raw: string | null): ReadonlySet<number> {
     if (raw === null) {
         return noDays;
@@ -102,7 +87,6 @@ function notify() {
 function subscribe(listener: () => void) {
     listeners.add(listener);
     if (listeners.size === 1 && typeof window !== 'undefined') {
-        // Another window may have opened a door while nothing here was listening.
         snapshots.clear();
         window.addEventListener('storage', followOtherWindows);
     }

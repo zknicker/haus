@@ -10,13 +10,6 @@ import { moveTabsToNewWindow } from './move-tabs-to-new-window.ts';
 import { claimTornOffTabs } from './torn-off-tab.ts';
 import { useWindowTabsPersistence } from './use-window-tabs-persistence.ts';
 
-/**
- * Owns one window's tabs for one Server (ADR 0039): the store, per-window
- * persistence, and closing the window when a move to another window empties it. Mount it
- * keyed by Server; `seed` is the route this window was opened with, used only
- * when the window has no tabs of its own yet. Returns the window's commands,
- * whose identity never changes.
- */
 export function useDesktopTabsController({
     home,
     seed,
@@ -55,7 +48,6 @@ export function useDesktopTabsController({
     );
 }
 
-/** The window's commands over its store. Reads go to `latest()`, so a command never acts on stale tabs. */
 export function createDesktopTabCommands(
     store: DesktopTabsStore,
     window: { route: string; serverId: string }
@@ -114,10 +106,6 @@ export function createDesktopTabCommands(
     };
 }
 
-/**
- * ⌘1–9 and Control-Tab: the focused pane's row.
- * `index` is zero-based; `step` wraps.
- */
 export function tabInFocusedRow(
     state: DesktopTabsState,
     target: { index: number } | { step: 1 | -1 }

@@ -7,7 +7,6 @@ import { useOpenCaptain } from '../../../hooks/agents/use-open-captain.ts';
 import { useAgents } from '../../../hooks/members/use-agents.ts';
 import { availabilityBadgeColor } from '../agent-avatar.tsx';
 
-/** Agents created by one human, with its own focused list read. */
 export function CreatedAgents({ serverId, userId }: { serverId: string; userId: string }) {
     const agents = useAgents(serverId);
     const created = (agents.data ?? []).filter((agent) => agent.createdByUserId === userId);
@@ -22,7 +21,6 @@ export function CreatedAgents({ serverId, userId }: { serverId: string; userId: 
                     ) : null}
                 </ItemCardGroup.Title>
             </ItemCardGroup.Header>
-            {/* Blank while loading — the app shows no skeletons on synced surfaces. */}
             {!agents.data && agents.isPending ? (
                 <div aria-busy="true" className="min-h-24">
                     <span className="sr-only">Loading created Captains</span>

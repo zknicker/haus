@@ -13,18 +13,10 @@ import { type BrowserRecentSite, selectRecentSites } from './browser-recent-site
 import { BrowserWorkspaceAddress } from './browser-workspace-address.tsx';
 import { pageToolbarClassName } from './page-toolbar.tsx';
 
-/**
- * The new tab page (⌘T, a row's plus; ADR 0039): a pure browser start page.
- * The address field sits where a web page's toolbar puts it and takes focus
- * whenever the page is shown in the focused pane; recently visited sites sit
- * a third of the way down. Going somewhere pushes a web page onto this same
- * tab, so Back returns here. Chats stay with the sidebar and ⌘K.
- */
 export function NewTabPage({ className, tabId }: { className?: string; tabId: string }) {
     const browser = useBrowserViews();
     const { navigate } = useDesktopTabCommands();
     const { focusedPane, shown } = useTabPresence();
-    // null while the field is at rest; the page has no address of its own.
     const [draft, setDraft] = React.useState<string | null>(null);
     const history = browser?.history ?? noHistory;
     const sites = React.useMemo(() => selectRecentSites(history), [history]);
@@ -93,7 +85,6 @@ export function NewTabPage({ className, tabId }: { className?: string; tabId: st
 
 const noHistory: BrowserHistoryEntry[] = [];
 
-/** The site's favicon on a neutral chip, or a globe when it has none or it fails to load. */
 function SiteMark({ site }: { site: BrowserRecentSite }) {
     const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
     const url = site.faviconUrl;

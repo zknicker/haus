@@ -1,27 +1,15 @@
 import { tabElement } from './tab-band-dom.ts';
 import { isSettling } from './use-row-flip.ts';
 
-/** Marks a real tab whose look the layer draws; the theme hides it (`default-theme.css`). */
 const mirroredAttribute = 'data-drag-mirrored';
-/** The tab states its look depends on, copied onto the copy every frame. */
 const mirroredStates = ['data-active', 'data-selected', 'data-dragging'] as const;
 
 interface Mirror {
     copy: HTMLElement;
-    /** The pointer drags this tab now. */
     held: boolean;
     source: HTMLElement;
 }
 
-/**
- * Draws dragged tabs on the band's drag layer, above both rows and unclipped
- * by either. A row clips its tabs, and a crowded row scrolls them
- * (`tab-reveal.ts`); letting a dragged tab escape its row would cost the row
- * that scroll. So the real tab keeps its slot, its pointer offset and its
- * slides (`use-row-flip.ts`) but paints nothing, and an inert, hidden copy is
- * placed over its box on every paint and every animation frame, until the
- * tab has stopped dragging and settled into its slot.
- */
 export function createTabDragLayer(deps: {
     band: () => HTMLElement | null;
     layer: () => HTMLElement | null;
@@ -57,11 +45,6 @@ export function createTabDragLayer(deps: {
     };
 
     return {
-        /**
-         * Draws the dragged tabs `offset` px from their slots (the real tabs
-         * carry the offset, so rows measure and slide them where they are drawn)
-         * and returns the width last drawn, or null when no tab is drawn here.
-         */
         draw(tabIds: readonly string[], offset: number): number | null {
             const band = deps.band();
             let width: number | null = null;
@@ -85,7 +68,6 @@ export function createTabDragLayer(deps: {
             sync();
             return width;
         },
-        /** The pointer let go: each copy stays until its tab has settled into its slot. */
         letGo() {
             for (const mirror of mirrors.values()) {
                 mirror.held = false;
@@ -95,10 +77,8 @@ export function createTabDragLayer(deps: {
     };
 }
 
-/** Puts the copy over the real tab's painted box, offset, slide and all. */
 function place(layer: HTMLElement, mirror: Mirror, source: HTMLElement) {
     if (mirror.source !== source) {
-        // The tab remounted in the row it entered.
         mirror.source.removeAttribute(mirroredAttribute);
         mirror.copy.remove();
         mirror.copy = copyOf(source);
@@ -126,7 +106,6 @@ function place(layer: HTMLElement, mirror: Mirror, source: HTMLElement) {
     copy.style.transform = `translate(${box.left - origin.left}px, ${box.top - origin.top}px)`;
 }
 
-/** A look-only copy of a tab: no id, no tab identity, out of focus order and the accessibility tree. */
 function copyOf(source: HTMLElement): HTMLElement {
     const copy = source.cloneNode(true) as HTMLElement;
     for (const element of [copy, ...copy.querySelectorAll('[id]')]) {

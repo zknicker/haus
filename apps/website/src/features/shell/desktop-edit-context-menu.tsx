@@ -2,9 +2,6 @@ import * as React from 'react';
 import { type DesktopEditCommand, getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import { cn } from '../../lib/utils.ts';
 
-// Frosted-glass chrome that imitates the native macOS context menu — this
-// menu stands in for the OS one on the Electron surface, so it follows
-// platform metrics rather than app design tokens.
 const contextMenuPopupClassName =
     'relative flex w-[152px] rounded-[14px] border border-black/15 bg-[#f7f7f8]/95 shadow-[0_16px_40px_rgb(0_0_0_/_0.18),0_2px_10px_rgb(0_0_0_/_0.10)] outline-none backdrop-blur-xl dark:border-white/12 dark:bg-[#2b2b2d]/92';
 const contextMenuItemClassName =

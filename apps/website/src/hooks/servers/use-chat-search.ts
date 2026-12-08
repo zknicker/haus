@@ -2,7 +2,6 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 
 export interface ChatSearchFilters {
-    /** Only messages created at or after this instant. */
     after?: string;
     authorAgentId?: string;
     authorUserId?: string;

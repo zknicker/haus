@@ -7,17 +7,6 @@ import type { TokenUsageRange, TokenUsageView } from './token-usage-view.ts';
 
 const ranges: TokenUsageRange[] = [7, 30, 90];
 
-/**
- * The dashboard body, general to specific: a titled section of range totals
- * and the daily trend, then the per-configuration breakdown as its own titled
- * section. Totals and chart share the tight grid-card gap so they read as one
- * cluster rather than equally spaced islands. A fragment, so the hosting
- * column's own rhythm separates cluster from breakdown.
- *
- * The filters sit on the cluster's section header, like every settings
- * page's search and filters, not in the shell band: the band's 3rem chrome
- * fits compact actions only.
- */
 export function TokenUsageDashboard({
     controls,
     view,

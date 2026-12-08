@@ -11,19 +11,8 @@ import {
 import { DesktopTabLayer, type RenderTabFrame, usePaneFocus } from './desktop-tab-layer.tsx';
 import { usePaneRects } from './use-pane-rects.ts';
 
-/** The ADR 0039 pane minimum: the retired side pane's 420px. */
 const paneMinSize = '420px';
 
-/**
- * The desktop window body (ADR 0039): one pane, or two side by side with a
- * resizable divider. Panes are geometry and focus only. Every mounted tab
- * frame renders in one layer above them (`DesktopTabLayer`), keyed by tab and
- * never reparented, positioned over its pane's measured rect
- * (`usePaneRects`). Moving a tab between panes or a drag preview only changes which rect a frame sits over, so no tab remounts.
- *
- * Pressing or focusing inside a pane makes it the focused pane, which the
- * sidebar, ⌘T, and ⌘W act on; frames carry the same handlers for their pane.
- */
 export function DesktopPanes({ renderTab }: { renderTab: RenderTabFrame }) {
     const tabs = useDesktopTabs();
     const share = usePrimaryPaneShare();
@@ -83,7 +72,6 @@ export function DesktopPanes({ renderTab }: { renderTab: RenderTabFrame }) {
     );
 }
 
-/** A pane's rect: the frames above it are positioned from its measured box. */
 function Pane({ pane }: { pane: PaneSide }) {
     const tabs = useDesktopTabs();
     const focus = usePaneFocus(pane);

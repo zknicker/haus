@@ -4,11 +4,6 @@ import type { TraceLabel } from './turn-trace-tense.ts';
 import type { TurnTraceToolFields } from './turn-trace-tool-fields.ts';
 import { readHostname } from './turn-trace-values.ts';
 
-/**
- * The row verb and target for one classified call, in both tenses; `name` is
- * its wire name. A path target is the file's basename — the directory is the
- * row's muted `target.dir`, never part of the label.
- */
 export function formatTraceToolLabel(fields: TurnTraceToolFields, name: string): TraceLabel {
     const file = fields.path ? basenameOf(fields.path) : null;
     switch (fields.kind) {

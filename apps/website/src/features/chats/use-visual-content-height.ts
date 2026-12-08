@@ -2,14 +2,6 @@ import { visualSizeMessageType } from '@haus/api/widgets/visual/frame';
 import * as React from 'react';
 import { visualHeightCache, visualIdentity } from './visual-height-cache.ts';
 
-/**
- * The content height a visual card should reserve: the frame's own report once
- * it arrives, else the last height this visual reported at a similar width, else
- * null (the card falls back). Reports always win, so a stale cache entry
- * corrects on the frame's first report. While `streaming`, the body is still
- * growing — it is neither looked up nor recorded, so partial documents never
- * pollute the cache.
- */
 export function useVisualContentHeight({
     containerRef,
     frameRef,
@@ -39,8 +31,6 @@ export function useVisualContentHeight({
     return identity === null ? null : visualHeightCache.read(identity, width);
 }
 
-// Measured once before first paint so the cache lookup can pick the right width
-// bucket; later width changes arrive through the frame's own size reports.
 function useMountWidth(containerRef: React.RefObject<HTMLElement | null>) {
     const [width, setWidth] = React.useState<number | null>(null);
 
@@ -54,8 +44,6 @@ function useMountWidth(containerRef: React.RefObject<HTMLElement | null>) {
     return width;
 }
 
-// Size messages are only trusted when they come from this card's own frame;
-// anything else on the window channel is ignored.
 function useReportedContentHeight(
     frameRef: React.RefObject<HTMLIFrameElement | null>,
     onReport: (height: number) => void

@@ -33,10 +33,6 @@ interface OrderedEntry {
     readonly time: number;
 }
 
-/**
- * One rich trace from the Computer's reasoning and tool evidence, plus the Server
- * history no journal holds: a message the Agent received mid-turn.
- */
 export function buildTurnTrace(
     journal: AgentExecutionJournal | null,
     events: readonly AgentActivityEvent[] = []
@@ -85,11 +81,6 @@ export function buildTurnTrace(
     return ordered.sort(compareEntries).map((item) => item.entry);
 }
 
-/**
- * Top-level calls with each sub-agent's own calls nested under it, in start
- * order. A child whose parent is missing from the journal stays top-level, and
- * so does any call a malformed parent cycle would otherwise hide.
- */
 function nestTraceTools(
     tools: readonly AgentExecutionJournalTool[]
 ): Array<{ index: number; tool: TurnTraceTool }> {

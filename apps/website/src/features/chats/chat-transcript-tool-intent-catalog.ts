@@ -3,9 +3,6 @@ import type { ToolIntentKind } from './chat-transcript-tool-intent-types.ts';
 export const commandToolNames = ['bash', 'command', 'exec', 'process', 'shell', 'terminal', 'zsh'];
 export const longHeaderSubjectLimit = 72;
 
-// Current agent runtime built-ins, Haus first-party tools, and Haus-owned
-// session/tool rows. Unknown plugin or MCP tools still fall through to shape
-// inference and then a generic tool summary.
 export const mappedToolIntentNames = [
     'bash',
     'browser_back',
@@ -145,7 +142,6 @@ export const exactToolKinds = {
     ha_get_state: 'home',
     ha_list_entities: 'home',
     ha_list_services: 'home',
-    // Codex and Grok Build native media tools.
     image_edit: 'image',
     image_gen: 'image',
     image_to_video: 'image',

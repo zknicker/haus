@@ -6,19 +6,12 @@ import { cn } from '../../lib/utils.ts';
 import { formatTraceFold } from './turn-trace-fold.ts';
 import { clampTraceText } from './turn-trace-values.ts';
 
-/**
- * A body section that is prose rather than code — a report, a message — on
- * the code blocks' own compact surface and header, so every block in a body
- * is one material with its label and copy in the same place. A long section
- * folds to about eight lines with the rest a press away.
- */
 export function TraceSection({
     children,
     copy,
     label,
 }: {
     children: React.ReactNode;
-    /** The section's source text, for its copy control. */
     copy: string;
     label: string;
 }) {
@@ -36,7 +29,6 @@ export function TraceSection({
                 className={cn(
                     'min-w-0 cursor-text px-3 pb-2',
                     !isExpanded && 'max-h-40 overflow-hidden',
-                    // A folded prose block cuts mid-line wherever its height lands, so the cut fades.
                     !isExpanded && overflows && 'mask-b-from-[calc(100%-2.5rem)] mask-b-to-100%'
                 )}
                 data-selectable-text=""
@@ -57,10 +49,6 @@ export function TraceSection({
     );
 }
 
-/**
- * A long block's fold control, at the block's bottom on its code inset: how
- * many lines it holds back, or how to put them away again.
- */
 export function TraceFoldButton({
     controls,
     hiddenLines,
@@ -87,10 +75,6 @@ export function TraceFoldButton({
     );
 }
 
-/**
- * Short mono facts — a file, a pattern, where a message went — as one
- * aligned list: micro labels in a column, values in sentence case beside them.
- */
 export function TurnTraceFacts({ children }: { children: React.ReactNode }) {
     return (
         <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1">
@@ -99,7 +83,6 @@ export function TurnTraceFacts({ children }: { children: React.ReactNode }) {
     );
 }
 
-/** One fact inside `TurnTraceFacts`. */
 export function TurnTraceFact({ label, value }: { label: string; value: string }) {
     return (
         <>
@@ -117,14 +100,9 @@ export function TurnTraceFact({ label, value }: { label: string; value: string }
 }
 
 export function TurnTraceNote({ children }: { children: React.ReactNode }) {
-    // On the rows' own inline pad, so a note starts where their icons do.
     return <p className="text-muted px-2 text-sm">{children}</p>;
 }
 
-/**
- * Model-authored prose a step carries (an image prompt): wrapped at a reading
- * measure, folded to three lines when long, with the rest a press away.
- */
 export function TurnTraceProse({ text }: { text: string }) {
     const [expanded, setExpanded] = React.useState(false);
     const bodyId = React.useId();
@@ -161,10 +139,6 @@ export function TurnTraceProse({ text }: { text: string }) {
 const proseFoldChars = 240;
 const proseFoldLines = 3;
 
-/**
- * Whether a height-bounded element clips its content. Measured only while
- * folded, so the answer holds while the reader has it open.
- */
 function useOverflow<T extends HTMLElement>(isExpanded: boolean) {
     const ref = React.useRef<T>(null);
     const [overflows, setOverflows] = React.useState(false);

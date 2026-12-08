@@ -3,11 +3,6 @@ import { Card } from '@heroui/react';
 import { ChartHistogramIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 
-/**
- * The one usage empty/error card, in the app's stock EmptyState anatomy —
- * these were hand-rolled centered paragraphs, the same drift the workspace
- * empty state had. Mirrors the token-configuration grid's empty panel.
- */
 export function UsageEmptyCard({ description, title }: { description: string; title: string }) {
     return (
         <Card>

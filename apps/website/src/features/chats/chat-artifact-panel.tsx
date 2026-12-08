@@ -41,8 +41,6 @@ export function ChatArtifactPanel({
     );
 }
 
-// The pane renders only the active target's content; tab selection is
-// controlled state so the chrome and body stay in one Tabs root.
 function ArtifactPanelBody({
     agentId,
     serverId,
@@ -84,9 +82,6 @@ function ArtifactPanelBody({
                 {activeTarget ? (
                     <ArtifactPanelContent
                         agentId={activeAgentId}
-                        // Workspace targets share one tab whose file selection
-                        // morphs the target; a stable key keeps the browser
-                        // (tree state, loaded folders) mounted across morphs.
                         key={
                             isWorkspaceResourceTarget(activeTarget)
                                 ? `workspace:${activeAgentId}`
@@ -118,7 +113,6 @@ function ArtifactPanelContent({
     serverId: string;
     target: HausResourceTarget;
 }) {
-    // Stable identity: browser effects key on this callback.
     const openWorkspaceFile = React.useCallback(
         (path: null | string) => {
             if (path) {
@@ -136,9 +130,6 @@ function ArtifactPanelContent({
         return <DrivePagePane serverId={serverId} target={{ ...target, agentId }} />;
     }
 
-    // The workspace is one unified tab: file content plus the workspace tree.
-    // Picking a file in the tree morphs this tab's target in place, so the
-    // tab title follows the open file.
     return (
         <WorkspaceBrowserContent
             agentId={agentId}
@@ -157,12 +148,6 @@ function workspaceInitialDirectory(target: HausResourceTarget) {
     return target.path;
 }
 
-/**
- * Stock `EmptyState`, the same composition the chat transcript uses. This was
- * hand-built from divs — its own icon box, its own `text-sm` title, its own
- * centring — which is why an empty pane and an empty chat did not look like
- * the same product side by side.
- */
 function ArtifactPanelEmpty({ detail, title }: { detail: string; title: string }) {
     return (
         <div className="grid h-full min-h-0 place-items-center">

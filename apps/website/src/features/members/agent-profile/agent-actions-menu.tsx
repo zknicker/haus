@@ -28,25 +28,16 @@ const menuIconSize = 16;
 
 interface AgentActionsValue {
     disabledKeys: ReadonlySet<AgentAction>;
-    /** Opens the Captain profile modal; null where the host offers none. */
     openProfile: (() => void) | null;
     run: (action: AgentAction) => void;
 }
 
 const AgentActionsContext = React.createContext<AgentActionsValue | null>(null);
 
-/**
- * Every lifecycle verb an Agent has, in one overflow menu on its profile
- * header. These were four cards in a Session section plus a fifth in a Danger
- * section — a whole screen of chrome for actions nobody runs twice a week.
- * Render this only where `canRunAgentActions` allows it; the menu itself has
- * no role gate, so its queries never start for a Member.
- */
 export function AgentActionsMenu({
     variant = 'secondary',
     ...props
 }: AgentActionsProps & {
-    /** `ghost` in the shell band, beside the band's other icon-only actions. */
     variant?: 'ghost' | 'secondary';
 }) {
     return (
@@ -71,18 +62,10 @@ export function AgentActionsMenu({
 interface AgentActionsProps {
     agent: Agent;
     onDeleted: () => void;
-    /** When given, the menu leads with Profile, which opens the Captain profile modal. */
     onOpenProfile?: () => void;
     server: ServerDetail;
 }
 
-/**
- * Owns the lifecycle mutations and their confirmation dialogs, so the verbs
- * can ride in any host's menu (`AgentActionsSections`) — the profile header's
- * own menu, or the Workspace page bar's single "…" menu. The dialogs live
- * here, outside the menu, because a menu unmounts as soon as an item runs.
- * Same role gate as the menu: render only where `canRunAgentActions` allows.
- */
 export function AgentActions({
     agent,
     children,
@@ -205,7 +188,6 @@ export function AgentDeleteButton() {
     );
 }
 
-/** The lifecycle verbs as menu sections; renders nothing outside `AgentActions`. */
 export function AgentActionsSections() {
     const actions = React.useContext(AgentActionsContext);
     if (!actions) {
@@ -248,7 +230,6 @@ export function AgentActionsSections() {
                     <Label>Start fresh session</Label>
                 </Dropdown.Item>
             </Dropdown.Section>
-            {/* Explicit: a host menu may open from a Toolbar, whose context turns separators vertical. */}
             <Separator orientation="horizontal" />
             <Dropdown.Section>
                 <Dropdown.Item {...item('full-reset')} textValue="Full reset" variant="danger">

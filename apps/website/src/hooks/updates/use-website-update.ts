@@ -11,7 +11,6 @@ export function useWebsiteUpdate() {
         refetchOnWindowFocus: true,
         refetchOnReconnect: true,
         retry: 1,
-        // Deployment has no durable event; poll and recheck when returning to Haus.
         staleTime: 30_000,
     });
     return Boolean(build.data && build.data.buildId !== import.meta.env.VITE_HAUS_APP_BUILD_ID);

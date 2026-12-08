@@ -19,11 +19,6 @@ import {
     providerNames,
 } from './image-generation-settings-model.ts';
 
-/**
- * The Server Owner's image provider keys, one group per provider: whether its
- * key is stored, and the curated models that key unlocks as read-only rows.
- * Renders nothing for anyone else; the Server refuses the read as well.
- */
 export function ImageGenerationSettings({
     isOwner,
     serverId,

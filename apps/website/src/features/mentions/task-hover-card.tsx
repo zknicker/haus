@@ -10,10 +10,6 @@ import {
     ReferencePreviewText,
 } from './reference-preview-header.tsx';
 
-/**
- * What a Task chip previews. The card mounts this only while it is open, so
- * these reads run on hover and never per chip on render.
- */
 export function TaskHoverCardContent({
     displayLabel,
     serverId,

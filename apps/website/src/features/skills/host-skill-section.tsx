@@ -11,7 +11,6 @@ import { formatSkillName } from './skill-name-format.ts';
 
 const collapsedCount = 6;
 
-/** One section of installed skills, collapsed to its first rows until asked. */
 export function HostSkillSection({
     action,
     isFiltered,
@@ -19,12 +18,10 @@ export function HostSkillSection({
     section,
     status,
 }: {
-    /** The page's search, carried by the first section's header. */
     action?: ReactNode;
     isFiltered: boolean;
     onSelect: (entry: HostSkill) => void;
     section: Section;
-    /** Replaces the grid, such as when a search matches nothing. */
     status?: ReactNode;
 }) {
     const [expanded, setExpanded] = useState(false);
@@ -51,9 +48,6 @@ export function HostSkillSection({
                     </ItemCard.Icon>
                     <ItemCard.Content>
                         <ItemCard.Title>{formatSkillName(entry.skill.name)}</ItemCard.Title>
-                        {/* `max-w-full` because the stock description is
-                            `width:fit-content`, which a long nowrap line grows
-                            past its column instead of ellipsizing. */}
                         <ItemCard.Description className="max-w-full">
                             {entry.skill.description}
                         </ItemCard.Description>

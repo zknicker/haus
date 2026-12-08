@@ -30,24 +30,14 @@ import type { LibraryItem } from './library-items.ts';
 import { libraryHref } from './library-params.ts';
 import { useArtifactCreatorDirectory } from './use-artifact-creator-directory.ts';
 
-/** What a selection of several items offers, and runs. */
 export interface SelectionActions {
     actions: (items: readonly LibraryItem[]) => ArtifactAction<SelectionActionId>[];
-    /** Moves `items` into `folder` (a drop); a move into itself or where they already are is a no-op. */
     moveInto: (items: readonly LibraryItem[], folder: string) => void;
     run: (id: SelectionActionId, items: readonly LibraryItem[]) => void;
 }
 
-/**
- * The library's bulk actions over a selection: Download (one zip, or the file
- * itself for a lone file), Copy links, Move to…, and Delete… (only the files
- * this member may delete, the Server's rule), plus moves by drag and drop.
- * Each runs as one Server request however many items are selected.
- */
 export function useSelectionActions(input: {
-    /** The open folder: zip entries are named relative to it. */
     folder: string;
-    /** Called once a bulk delete lands, so the library drops the deleted selection. */
     onDeleted: () => void;
     serverId: string;
     slug: string;
@@ -151,7 +141,6 @@ export function useSelectionActions(input: {
     return { dialogs, selection };
 }
 
-/** One request carries at most `artifactBatchMaxItems`; a larger selection says so instead. */
 function withinBatch(count: number): boolean {
     if (count <= artifactBatchMaxItems) {
         return true;

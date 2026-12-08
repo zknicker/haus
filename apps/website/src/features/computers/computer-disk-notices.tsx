@@ -7,7 +7,6 @@ import { serverComputerRoute } from '../servers/server-routes.ts';
 import { computerDiskWarning, shouldShowDiskNotice } from './computer-disk.ts';
 import { computerLabel } from './presentation.ts';
 
-/** The person who attached a Computer owns its host disk warning. */
 export function ComputerDiskNotices() {
     const { server } = useServerContext();
     const canOperate = server.role === 'owner' || server.role === 'admin';
@@ -55,9 +54,7 @@ function ComputerDiskNotice({
         setDismissed(warning.severity);
         try {
             localStorage.setItem(storageKey, warning.severity);
-        } catch {
-            /* This window still remembers the dismissal when storage is unavailable. */
-        }
+        } catch {}
     };
     return (
         <Alert status="warning">

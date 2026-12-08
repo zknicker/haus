@@ -7,7 +7,6 @@ import {
 } from '../../features/servers/server-routes.ts';
 import type { SettingsRouteTab } from '../../features/settings/layout/navigation.ts';
 
-/** Top-level routed destinations within one server. */
 export type AppSection =
     | 'activity'
     | 'agent'
@@ -18,11 +17,6 @@ export type AppSection =
     | 'settings'
     | 'tasks';
 
-/**
- * Only Settings replaces the sidebar. Everywhere else the chat navigation
- * stays put, so moving between destinations never costs you your place — a
- * page's own filters belong on the page, not in swapped-out navigation.
- */
 export function resolveSidebarPage(active: AppSection) {
     return active === 'settings' ? 'settings' : 'server';
 }
@@ -37,11 +31,9 @@ export function resolveActiveSection(pathname: string, slug: string): AppSection
     if (suffix.startsWith('/artifacts')) {
         return 'artifacts';
     }
-    // An Agent's page is its own destination, and it keeps the chat navigation.
     if (suffix.startsWith('/agents/')) {
         return 'agent';
     }
-    // The members browser is gone: a member is a record in Settings.
     if (suffix.startsWith('/members')) {
         return 'settings';
     }

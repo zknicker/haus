@@ -2,24 +2,14 @@ import { type ArtBox, snowTiles } from './geometry.ts';
 
 export interface SnowLayer {
     dark: boolean;
-    /** The holly art, or `null` until it has loaded. */
     holly: HTMLImageElement | null;
-    /** Backing px per CSS px. */
     scale: number;
     sprigs: readonly ArtBox[];
-    /** The snow tile, or `null` until it has loaded. */
     tile: HTMLImageElement | null;
-    /** The tile's laid height, CSS px. */
     tileHeight: number;
     width: number;
 }
 
-/**
- * The roofline's static layer: the snow strip and the holly, with one soft
- * drop shadow under the pair. Painted only when the size, the mode, or the
- * snow changes. The art goes onto `scratch` first so the shadow falls from
- * the strip's whole silhouette, never from each tile under its neighbours.
- */
 export function paintSnowLayer(
     target: CanvasRenderingContext2D,
     scratch: HTMLCanvasElement,
@@ -51,7 +41,6 @@ export function paintSnowLayer(
             drawArt(art, holly, sprig);
         }
     }
-    // Shadow lengths ignore the transform, so they are given in backing px.
     target.shadowColor = layer.dark ? 'rgba(0,0,0,0.55)' : 'rgba(40,60,100,0.22)';
     target.shadowBlur = 3 * layer.scale;
     target.shadowOffsetY = 1.2 * layer.scale;

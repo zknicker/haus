@@ -7,10 +7,6 @@ import {
 } from '../../lib/targeted-read-coalescer.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `reminder.onUpdated` (Owners and Admins only; mount it only for them): the
- * owning Agent's reminders and history, and the reminder's runs.
- */
 export function useReminderStream(serverId: string | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('reminder.onUpdated', serverId, () => {
@@ -39,7 +35,6 @@ export function applyReminderUpdate(coalescer: TargetedReadCoalescer, event: Rem
     });
 }
 
-/** Without ids (recovery), every cached reminder read of the Server refreshes. */
 function invalidateReminderReads(
     coalescer: TargetedReadCoalescer,
     { agentId, reminderId, serverId }: { agentId?: string; reminderId?: string; serverId: string }

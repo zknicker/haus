@@ -46,10 +46,8 @@ export function ChatDetailFrame({
     isFetchingOlderHistory?: boolean;
     isPending: boolean;
     rowCount: number;
-    /** Receives the scroller's own jump, for a caller outside it (message reveal). */
     scrollerRef?: React.RefObject<ScrollToMessage | null>;
     timelineContent: (scrollContentRef: React.RefObject<HTMLDivElement | null>) => React.ReactNode;
-    /** The transcript's content element, for a caller that finds its own rows (message reveal). */
     transcriptRef?: React.RefObject<HTMLDivElement | null>;
 }) {
     const viewportRef = React.useRef<HTMLDivElement | null>(null);
@@ -89,12 +87,6 @@ export function ChatDetailFrame({
                                 </div>
                                 <MessageScroller>
                                     <MessageScrollerViewport
-                                        // The conversation scrolls behind the
-                                        // floating composer and hugs it at the end:
-                                        // the bottom padding is the measured footer
-                                        // plus a small gap. New sends resume
-                                        // following the bottom once their
-                                        // optimistic rows have committed.
                                         className={`px-5 pt-4 ${chatFooterClearanceClassName}`}
                                         onScroll={handleScroll}
                                         ref={viewportRef}
@@ -108,10 +100,6 @@ export function ChatDetailFrame({
                                         ) : hasTimelineContent ? (
                                             timelineContent(contentRef)
                                         ) : (
-                                            // Sized to the scroller's own content box
-                                            // rather than viewport math, so the state
-                                            // centers on the visible transcript without
-                                            // outgrowing the padding already reserved.
                                             <MessageScrollerContent className="h-full w-full">
                                                 <div className="flex h-full items-center justify-center">
                                                     {empty}
@@ -147,7 +135,6 @@ export function ChatDetailFrame({
     );
 }
 
-/** Hands the scroller's jump to a ref outside its provider while the transcript is shown. */
 function MessageScrollerJump({ target }: { target: React.RefObject<ScrollToMessage | null> }) {
     const { scrollToMessage } = useMessageScroller();
     React.useLayoutEffect(() => {

@@ -5,26 +5,14 @@ import {
     formatCurrentAgentActivityLabel,
 } from '../../hooks/agents/current-agent-activity.ts';
 
-/** One Agent in a turn, as both the roster band and Happening now read it. */
 export interface HappeningNowAgent {
     agent: Agent | null;
     id: string;
-    /** Current activity alongside elapsed time for the whole turn. */
     label: string;
     name: string;
-    /**
-     * The current step alone, without the elapsed clause: what the row's
-     * accessible name says, so the name changes when the step does rather
-     * than every second.
-     */
     step: string;
 }
 
-/**
- * The Agent's current step by id, for a surface that already has its own row
- * for that Agent. Lifecycle filtering happens here so no caller can forget it:
- * a settled run's last step must never be painted onto a newer one.
- */
 export function currentAgentActivityLabels(
     activities: readonly CurrentAgentActivity[],
     lifecycles: ReadonlyMap<string, AgentLifecycleEvent>
@@ -37,7 +25,6 @@ export function currentAgentActivityLabels(
     );
 }
 
-/** Current steps share a continuous clock anchored to the Server's turn start. */
 export function happeningNowAgentRows(
     activities: readonly CurrentAgentActivity[],
     lifecycles: ReadonlyMap<string, AgentLifecycleEvent>,
@@ -59,11 +46,6 @@ export function happeningNowAgentRows(
     });
 }
 
-/**
- * The step label carries a trailing ellipsis to say "still going". Once an
- * elapsed clause follows it, the clause says that instead, so the ellipsis
- * comes off rather than reading as `Editing files… · 3m`.
- */
 function stepWithElapsed(label: string, runStartedAt: string | null, now: number): string {
     if (runStartedAt === null) {
         return label;

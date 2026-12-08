@@ -14,11 +14,6 @@ export function readMentionsFromMarkdown(content: string) {
     );
 }
 
-/**
- * Mentions are re-read from the message text on every render, so identity says
- * nothing. Rendering surfaces compare them by value to decide whether a
- * re-parse actually changed anything.
- */
 export function areMentionsEqual(
     previous: readonly Mention[] | undefined,
     next: readonly Mention[] | undefined
@@ -77,9 +72,6 @@ export interface AgentMentionAppearance {
     primaryColor: string | null;
 }
 
-// Saved messages carry no appearance metadata (content is the source of
-// truth), so transcript surfaces resolve each agent mention's display name,
-// avatar, and color live from the agent record before rendering chips.
 export function applyAgentMentionAppearance(
     mentions: readonly Mention[],
     lookupAgentAppearance: (agentId: string | null | undefined) => AgentMentionAppearance

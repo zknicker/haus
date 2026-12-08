@@ -12,20 +12,7 @@ import { useSharedArtifactTabTitle, useTabIdentity, useTaskTabTitle } from './us
 import { TabIdentityMark } from './workspace-tab-mark.tsx';
 import { WorkspaceTab, WorkspaceTabAction, WorkspaceTabLabel } from './workspace-tab.tsx';
 
-/**
- * One desktop tab in a pane's row (ADR 0039): its page's mark and title, a
- * close button, middle-click to close. A press selects it, Command- and
- * Shift-press multi-select Chrome-style, and it drags (with its selection)
- * from anywhere on it, or moves with Space, arrows, Space: `tab-drag/`.
- */
-export function PaneTab({
-    dragging,
-    tabId,
-}: {
-    /** It rides the pointer: raised above its row, painted at the pointer by the drag. */
-    dragging: boolean;
-    tabId: string;
-}) {
+export function PaneTab({ dragging, tabId }: { dragging: boolean; tabId: string }) {
     const tabs = useDesktopTabs();
     const tab = tabs.tab(tabId);
     if (!tab) {
@@ -66,7 +53,6 @@ function PlainPaneTab(props: PaneTabProps) {
     return <PaneTabView identity={useTabIdentity(props.location)} {...props} />;
 }
 
-/** A shared artifact tab reads its file's record for the title, as its page does. */
 function SharedArtifactPaneTab({
     shared,
     ...props
@@ -77,7 +63,6 @@ function SharedArtifactPaneTab({
     return <PaneTabView identity={useTabIdentity(props.location, { artifactTitle })} {...props} />;
 }
 
-/** A Task tab reads its Task's record for the title, as its page does. */
 function TaskPaneTab({ shortId, ...props }: PaneTabProps & { shortId: string }) {
     const taskTitle = useTaskTabTitle(shortId);
     return <PaneTabView identity={useTabIdentity(props.location, { taskTitle })} {...props} />;
@@ -91,12 +76,9 @@ function PaneTabView({
 }: PaneTabProps & { identity: TabIdentity }) {
     const tabs = useDesktopTabs();
     const active = tabs.shownTabIds.includes(tabId);
-    // Selected with others but not the shown tab: Chrome's selected-tab tint.
     const selected = !active && isTabSelected(tabs.state, tabId);
     const drag = useTabDragHandlers(tabId);
     const element = React.useRef<HTMLDivElement | null>(null);
-    // A dragged tab remounts in the row it enters, already selected; scrolling it into view
-    // would shift that row under the pointer.
     const revealed = active && !dragging;
     React.useEffect(() => {
         if (revealed && element.current) {
@@ -113,7 +95,6 @@ function PaneTabView({
             }}
             onPointerDown={drag.onPointerDown}
             onPress={(event) => {
-                // Pointer presses select in the drag's `pressTab` (Chrome's modifier rules).
                 if (event.pointerType === 'keyboard' || event.pointerType === 'virtual') {
                     tabs.select(tabId);
                 }

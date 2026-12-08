@@ -11,11 +11,6 @@ export function getTurnCause(items: TranscriptItem[]): MessageCause | null {
     return null;
 }
 
-/**
- * `continues`: the turn stacks under its author's previous bubble with no
- * name or avatar of its own — a same-author follow-up, or a reply continuing
- * its author's previous reply. A cause line always reopens the author.
- */
 export function readTurnContext(entry: TranscriptTurnEntry, followsAuthor: boolean) {
     const cause = getTurnCause(entry.items);
     return {

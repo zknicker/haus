@@ -27,9 +27,6 @@ interface ReferenceMarkdownProps {
     serverId?: string;
 }
 
-// A rendered message re-parses its whole markdown source on every render, and
-// a transcript re-renders far more often than its history changes. Callers
-// re-read mentions from the same text each time, so equality is by value.
 export const ReferenceMarkdown = React.memo(
     ({
         className,
@@ -51,8 +48,6 @@ export const ReferenceMarkdown = React.memo(
             }),
             [chatId, prepared.links, onReferenceActivate, previewReferences, serverId]
         );
-        // Stable element types: a component created per render would remount the whole
-        // message under the pointer, so a press that re-renders it (pane focus) lost its click.
         const components = React.useMemo(
             () => ({
                 ...amazonMarkdownComponents(serverId),
@@ -83,7 +78,6 @@ export const ReferenceMarkdown = React.memo(
 
 ReferenceMarkdown.displayName = 'ReferenceMarkdown';
 
-/** One span of the source to rewrite: `linkText` is the Markdown link it becomes, given its token. */
 interface MarkdownReferenceEdit {
     end: number;
     link: PreparedLink;
@@ -115,12 +109,10 @@ export function prepareMarkdownReferences(content: string, suppliedMentions?: re
     return { content: preparedContent, links };
 }
 
-/** The source's own reference and resource links, retargeted at a token. */
 function linkEdits(content: string, mentions: readonly Mention[]): MarkdownReferenceEdit[] {
     const mentionsByStart = new Map(mentions.map((mention) => [mention.start, mention]));
     return readMarkdownSpans(content).links.flatMap(({ end, labelEnd, start, url }) => {
         const reference = mentionsByStart.get(start);
-        // react-markdown's URL sanitizer empties custom schemes, so `haus://` and `drive://` ride a token.
         const resource = parseHausResourceLink(url) || isDriveCitationHref(url);
         if (!(reference || resource)) {
             return [];
@@ -138,10 +130,6 @@ function linkEdits(content: string, mentions: readonly Mention[]): MarkdownRefer
     });
 }
 
-/**
- * A mention written as plain text, a bare Task key, has no link to retarget, so
- * it gains one: Markdown then hands it to `ContextLink` like any other chip.
- */
 function bareMentionEdits(content: string, mentions: readonly Mention[]): MarkdownReferenceEdit[] {
     return mentions
         .filter((mention) => mention.kind === 'task' && !content.startsWith('[', mention.start))

@@ -14,20 +14,6 @@ import type { NotificationSurface } from './use-notification-surface.ts';
 
 type Utils = ReturnType<typeof hausTrpc.useUtils>;
 
-/**
- * Raises a platform notification for a new message that notifies this human
- * (ADR 0038) while Haus is hidden or unfocused, in the browser and the
- * Electron renderer alike. Clicking one brings the window forward and opens
- * the conversation: on desktop it is Open, a tab in the right pane (selecting
- * a right-pane tab already on it), ADR 0039.
- *
- * It returns the `onEvent` callbacks the Server's single `chat.onMessageCreated`
- * and `chat.onRead` streams call with each live event; recovery reads never
- * reach them, and a message already read stays silent. The rule is the shared
- * one iPhone push uses; only a message that passes it while Haus is in the
- * background is fetched for its text. The surface decides when this tab may
- * notify and how a click opens.
- */
 export function useMessageNotifications(
     server: { id: string; slug: string },
     surface: NotificationSurface
@@ -37,8 +23,6 @@ export function useMessageNotifications(
     const chats = useChats(server.id);
     const members = useMembers(server.id);
     const humans = useHumanDirectory(server.id);
-    // The notifier outlives renders; it reads the newest names and route
-    // through this ref rather than being rebuilt and forgetting what it saw.
     const latest = React.useRef({
         names: { agents: [], chats: [], humans } as MessageNotificationNames,
         slug: server.slug,
@@ -54,8 +38,6 @@ export function useMessageNotifications(
 
     const serverId = server.id;
 
-    // One notifier per mount; `MessageNotifications` is keyed by Server, so
-    // switching Servers starts with nothing seen.
     const [notifier] = React.useState(() =>
         createMessageNotifier({
             ...surface,
@@ -74,8 +56,6 @@ export function useMessageNotifications(
                     notifier.chatRead(event);
                 }
             },
-            // Fire and forget: reading a message's text must never hold up the
-            // stream's own cache work.
             onMessageCreated: (event: MessageCreatedEvent) => {
                 if (event.serverId !== serverId) {
                     return;
@@ -89,7 +69,6 @@ export function useMessageNotifications(
     );
 }
 
-/** The message's own text and route, read only once it is going to notify. */
 async function describeMessage(
     event: MessageCreatedEvent,
     reason: MessageNotificationReason,

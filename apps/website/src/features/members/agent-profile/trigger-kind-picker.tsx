@@ -2,12 +2,6 @@ import type { TriggerKind } from '@haus/api';
 import { Description, Label, ListBox, Select } from '@heroui/react';
 import type { TriggerKindOption } from './agent-trigger-model.ts';
 
-/**
- * A Trigger has exactly one kind, so the choice is a single-value Select and
- * never an "add" affordance. It starts unchosen so the step stays a visible
- * part of the walkthrough. A kind that cannot be authored yet stays listed,
- * disabled, with the reason in place of its description.
- */
 export function TriggerKindPicker({
     disabledReasons,
     isDisabled,
@@ -30,8 +24,6 @@ export function TriggerKindPicker({
             isDisabled={isDisabled}
             isRequired
             onChange={(selected) => {
-                // The Select speaks in keys; the closed kind list turns one back
-                // into a kind without a cast.
                 const option = kinds.find((candidate) => candidate.kind === String(selected));
                 if (option) {
                     onChange(option.kind);

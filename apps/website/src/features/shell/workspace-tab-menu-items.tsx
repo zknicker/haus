@@ -16,11 +16,6 @@ import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import type { WorkspaceTabMenuModel } from './use-workspace-tab-menu.ts';
 
-/**
- * The tab menu's own items: opening and the page itself, (the chat's submenu
- * goes here), where the tab lives, then closing. Render inside a
- * `ContextMenu.Menu` whose `onAction` runs `model.run`.
- */
 export function WorkspaceTabPageItems({ model }: { model: WorkspaceTabMenuModel }) {
     return (
         <>
@@ -41,7 +36,6 @@ export function WorkspaceTabPageItems({ model }: { model: WorkspaceTabMenuModel 
     );
 }
 
-/** Where the tabs live, then closing them. */
 export function WorkspaceTabPlaceItems({ model }: { model: WorkspaceTabMenuModel }) {
     const { many, move } = model;
     return (

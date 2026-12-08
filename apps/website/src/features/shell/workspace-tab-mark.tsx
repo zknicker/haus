@@ -16,9 +16,7 @@ import { getSectionTabIcon } from './route-tab-presentation.tsx';
 import type { TabMark } from './tab-identity.ts';
 import { WorkspaceTabMark } from './workspace-tab.tsx';
 
-/** Glyphs and favicons are 16px, centered in the tab's 20px mark slot. */
 const markSize = 16;
-/** Identity marks — a channel box or an avatar — fill the 20px slot: a boxed mark needs the extra size to read level with a bare favicon. */
 const identityMarkSize = 20;
 
 export function TabIdentityMark({ mark }: { mark: TabMark }) {
@@ -48,10 +46,6 @@ export function TabIdentityMark({ mark }: { mark: TabMark }) {
     }
 }
 
-/**
- * A browser tab's mark: a spinner while the page loads, then the page's own
- * favicon, falling back to a globe when the page has none or it fails to load.
- */
 function BrowserTabMark({ tab }: { tab: Pick<BrowserTab, 'faviconUrl' | 'loading'> }) {
     const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
     let mark: React.ReactNode;

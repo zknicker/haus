@@ -11,13 +11,11 @@ import { browserAddressId } from './browser-views-context.ts';
 import type { BrowserFind } from './use-browser-find.ts';
 
 interface ShortcutTarget {
-    /** The shown browser tab, if a browser page is on screen. */
     browserTab: BrowserTab | null;
     command: (input: BrowserCommand) => void;
     find: BrowserFind;
 }
 
-/** Shortcuts that only mean something while a browser tab is selected. */
 const pageShortcuts = new Set<BrowserShortcut>([
     'address',
     'find',
@@ -28,12 +26,6 @@ const pageShortcuts = new Set<BrowserShortcut>([
     'stop',
 ]);
 
-/**
- * Runs page shortcuts (address, reload, stop, find) from both focus paths: the
- * App's own keydown events, and shortcuts the main process forwards from the
- * App menu or a focused native page (electron/browser-shortcuts.cjs). Tab
- * shortcuts belong to `useDesktopTabShortcuts`.
- */
 export function useBrowserShortcuts(target: ShortcutTarget) {
     const latest = React.useRef(target);
     latest.current = target;
@@ -53,7 +45,6 @@ export function useBrowserShortcuts(target: ShortcutTarget) {
             ) {
                 return;
             }
-            // Esc stays with fields and overlays; it stops a load only from the page chrome.
             if (shortcut === 'stop' && isEditable(event.target)) {
                 return;
             }
@@ -113,7 +104,6 @@ function runBrowserShortcut(
     }
 }
 
-/** Keys pressed inside a dialog (modal focus is trapped there) belong to the dialog. */
 function isInDialog(target: EventTarget | null) {
     return (
         target instanceof Element &&

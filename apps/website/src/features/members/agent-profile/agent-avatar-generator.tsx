@@ -2,11 +2,6 @@ import * as React from 'react';
 import { AvatarGenerationDialog } from './agent-avatar-generation-dialog.tsx';
 import { useAvatarGenerationSession } from './use-avatar-generation-session.ts';
 
-/**
- * The generation dialog plus its session. The opener owns `open` (the avatar
- * menu) and keeps this mounted while the dialog is closed, so a run started
- * here survives closing; key it by Agent so a different Agent starts fresh.
- */
 export function AgentAvatarGenerator({
     agentId,
     currentAvatarUrl,
@@ -33,7 +28,6 @@ export function AgentAvatarGenerator({
         agentId,
         serverId,
     });
-    // A saved session resets as the dialog reopens, not as it animates out.
     const [wasOpen, setWasOpen] = React.useState(open);
     if (open !== wasOpen) {
         setWasOpen(open);

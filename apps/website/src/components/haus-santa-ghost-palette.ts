@@ -1,16 +1,3 @@
-/**
- * The ghost's Christmas costume, matched to the chosen Codex render: the
- * ghost itself, unchanged, under a nightcap whose three pieces are each their
- * own satin glass, solid like the pumpkin rather than see-through like the
- * ghost, so the hat sits on the head instead of showing it through.
- *
- * The cone is cherry glass with a coral highlight high on its shoulder and
- * deep crimson down the droop, its rim warming to rose where the ghost's own
- * rim turns rose. The brim and pom-pom are the ghost's white glass with the
- * ghost's own azure, violet and rose edge, so they read as part of the same
- * character. Every coordinate below is in the piece's own 192×204 box.
- */
-
 import { FORM_BODY, GHOST_FIGURE, type GlassFigure, type GlassPiece } from './haus-ghost-figure.ts';
 import { EDGE_STOPS, GLASS, RIM_COLOR_STOPS } from './haus-ghost-palette.ts';
 import {
@@ -33,12 +20,9 @@ export const SANTA_GLASS = {
     rimRose: '#ff1f5a',
     rimPink: '#ff5c8f',
     shadow: '#5a0014',
-    /** The white pieces' scatter: the ghost's white, cooling a touch at the
-        silhouette so a solid body still turns. */
     snow: '#ffffff',
     frost: '#f7f5ff',
     lilac: '#efedfb',
-    /** Soft cool shading under a white piece's roll. */
     dusk: '#6f72a6',
 } as const;
 
@@ -63,8 +47,6 @@ const CONE: GlassFigure = {
         { offset: 0.75, color: SANTA_GLASS.rimRose, opacity: 1 },
         { offset: 1, color: SANTA_GLASS.rimPink, opacity: 1 },
     ],
-    /* Coral on the right shoulder, crimson in the middle of the droop, rose
-       where the droop meets the pom-pom. */
     blobs: [
         {
             id: 'coral',
@@ -94,9 +76,6 @@ const CONE: GlassFigure = {
             opacity: 0.75,
         },
     ],
-    /* Deepens the far side of the cone and the end of the droop, so it reads
-       as a soft cylinder lit from the upper left, and creases it where the
-       droop folds over the back of the head. */
     form: [
         {
             id: 'fold',
@@ -127,14 +106,12 @@ const CONE: GlassFigure = {
             },
         },
     ],
-    /* A long streak along the upper-left shoulder and a short one below it. */
     speculars: [
         { cx: 70, cy: 50, rx: 26, ry: 7, angle: -32, weight: 1 },
         { cx: 40, cy: 92, rx: 10, ry: 5, angle: -65, weight: 0.55 },
     ],
 };
 
-/** The brim and pom-pom: the ghost's glass, made solid. */
 const whitePiece = (
     body: string,
     blobs: GlassFigure['blobs'],
@@ -175,7 +152,6 @@ const whitePiece = (
     speculars,
 });
 
-/* Azure on the brim's raised right end, rose under its low left end. */
 const BRIM = whitePiece(
     SANTA_BRIM_PATH,
     [
@@ -205,7 +181,6 @@ const BRIM = whitePiece(
     ]
 );
 
-/* Rose pooling low on the ball, as it does under the ghost. */
 const POM = whitePiece(
     SANTA_POM_PATH,
     [
@@ -235,8 +210,6 @@ const POM = whitePiece(
     ]
 );
 
-/** Back to front: the cone, then the brim over its base, then the pom-pom
-    over the end of its droop. */
 export const SANTA_PIECES: readonly GlassPiece[] = [
     { id: 'cone', figure: CONE, place: SANTA_PLACE.cone },
     { id: 'brim', figure: BRIM, place: SANTA_PLACE.brim },

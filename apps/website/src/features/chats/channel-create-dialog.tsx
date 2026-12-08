@@ -14,7 +14,6 @@ interface ChannelCreateDialogProps {
     open: boolean;
 }
 
-/** New channel: its name and face in one field. A new Project starts with no Agents. */
 export function ChannelCreateDialog({ open, onClose, ...form }: ChannelCreateDialogProps) {
     return (
         <Modal.Backdrop
@@ -25,8 +24,6 @@ export function ChannelCreateDialog({ open, onClose, ...form }: ChannelCreateDia
             <Modal.Container>
                 <Modal.Dialog>
                     <Modal.CloseTrigger />
-                    {/* Mounted only while open so a dismissed draft never
-                        reappears in the next channel. */}
                     {open ? <ChannelCreateForm {...form} /> : null}
                 </Modal.Dialog>
             </Modal.Container>
@@ -74,9 +71,6 @@ function ChannelCreateForm({ errorMessage, isPending, onSubmit }: ChannelCreateF
                     id="channel-create-form"
                     onSubmit={handleSubmit}
                 >
-                    {/* The channel's face lives inside its name field, so the
-                        label spans the whole control instead of sitting inset
-                        over the text box. */}
                     <TextField
                         fullWidth
                         isInvalid={Boolean(handleIssue)}

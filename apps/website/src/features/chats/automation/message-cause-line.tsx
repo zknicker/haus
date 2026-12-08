@@ -14,17 +14,6 @@ import {
     messageCauseInstruction,
 } from './automation-presentation.ts';
 
-/**
- * Why an Agent spoke, as a badge on its avatar's corner: the automation's
- * key, nothing else. A fire writes nothing to the transcript, so this is the
- * only chat-visible trace of a Trigger or Reminder going off. Hovering
- * previews the automation from the message's own `cause`; pressing opens the
- * owning Agent's Automations tab, the one place it is managed.
- *
- * The glyph and title are snapshotted onto the message, so the badge outlives
- * the automation; only the hover card's live facts and the way into
- * Automations go once it is archived.
- */
 export function MessageCauseAvatarBadge({
     cause,
     children,
@@ -77,13 +66,6 @@ const automationLabel = {
     trigger: 'Trigger',
 } as const satisfies Record<MessageCause['kind'], string>;
 
-/**
- * The kind sits beside the title, and a Reminder's description reads directly
- * under it, the way an invite's body sits under its subject. The cadence
- * follows, one fact line carries status and history, and the standing
- * instruction or script is clipped to a glance. Managing the automation happens from the Agent's
- * Automations tab, never from a hover.
- */
 export function MessageCauseHoverContent({ cause }: { cause: MessageCause }) {
     const attributionNote = messageCauseAttributionNote(cause);
     const description = messageCauseDescription(cause);

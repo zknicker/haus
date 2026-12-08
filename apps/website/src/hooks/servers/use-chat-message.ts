@@ -7,22 +7,8 @@ import {
     ensureChatMessageDefaults,
 } from './chat-message-entities.ts';
 
-/**
- * Whether entity reads below observe their entries: the view's shown state.
- * A hidden kept chat view (`KeptChatViews`) provides false, so it holds no
- * active `chat.message` observers; an invalidation only marks its entries
- * stale, and its rows fetch what changed when the view is revealed.
- */
 export const ChatMessageSubscriptionContext = React.createContext(true);
 
-/**
- * One message entity, `{ message, tasks }`, or null once the id no longer
- * resolves in its Chat; undefined while it has never loaded. List reads seed
- * it, so a row normally renders from the cache with no request; it fetches
- * only when invalidated while observed or missing (never seeded, or
- * collected while its list stayed cached). Freshness comes from the family
- * defaults (`ensureChatMessageDefaults`), never from this hook.
- */
 export function useChatMessage(
     serverId: string,
     chatId: string,
@@ -31,8 +17,6 @@ export function useChatMessage(
 ): ChatMessageEntry | undefined {
     const queryClient = useQueryClient();
     const { client } = hausTrpc.useUtils();
-    // Only an enabled read follows the view's shown state. A disabled one
-    // the context and a reveal does not re-render its whole Chat view.
     const subscribed = enabled ? React.use(ChatMessageSubscriptionContext) : false;
     ensureChatMessageDefaults(queryClient);
     const { data } = useQuery({
@@ -43,7 +27,6 @@ export function useChatMessage(
     return data;
 }
 
-/** Several entities at once, in input order: the rows of one transcript entry. */
 export function useChatMessageEntries(
     targets: readonly { chatId: string; messageId: string; serverId: string }[]
 ): readonly (ChatMessageEntry | undefined)[] {

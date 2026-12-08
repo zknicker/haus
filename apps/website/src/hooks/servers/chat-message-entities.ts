@@ -6,22 +6,10 @@ import type { ChatMessagePage } from './chat-message-layout.ts';
 
 export type { ChatMessageEntity } from '@haus/api';
 
-/** A `chat.message` entry: the entity, null once the id no longer resolves in its Chat. */
 export type ChatMessageEntry = ChatMessageEntity | null;
 
-/**
- * The `chat.message` key family. Its policy is registered on the client
- * (`ensureChatMessageDefaults`), not on a hook: `setQueryData` builds a query
- * from the client's defaults, so a seeded-only entry would otherwise miss it.
- */
 export const chatMessageFamilyKey: QueryKey = getQueryKey(hausTrpc.chat.message);
 
-/**
- * Entities stay fresh by targeted invalidation and list reseeding only: never
- * on focus, reconnect, or a stale clock (specs/realtime-events.md, "Entity
- * query policy"). The 30 min `gcTime` lets an unvisited Chat's rows go; an
- * observing row whose entity was collected fetches it again.
- */
 export const chatMessageEntityDefaults = {
     gcTime: 30 * 60 * 1000,
     refetchOnReconnect: false,
@@ -31,7 +19,6 @@ export const chatMessageEntityDefaults = {
 
 const registered = new WeakSet<QueryClient>();
 
-/** Registers the family policy on this client once; idempotent. */
 export function ensureChatMessageDefaults(queryClient: QueryClient) {
     if (registered.has(queryClient)) {
         return;
@@ -55,13 +42,6 @@ export function chatMessageQueryOptions(
     };
 }
 
-/**
- * Seeds one canonical `chat.messages` read's entities in a single batch: one
- * entry per message with the Tasks started from it. Only canonical
- * projections seed; a `chat.search` row never does (it carries no claim or
- * Task previews). Structural sharing keeps an unchanged entity's object, so
- * its row does not re-render.
- */
 export function seedChatMessageEntities(queryClient: QueryClient, page: ChatMessagePage) {
     ensureChatMessageDefaults(queryClient);
     const tasksByOrigin = new Map<string, TaskPreview[]>();
@@ -83,7 +63,6 @@ export function seedChatMessageEntities(queryClient: QueryClient, page: ChatMess
 
 const noTasks: TaskPreview[] = [];
 
-/** The cached entity, without observing it: for event-time lookups (a click, a handler). */
 export function readChatMessageEntity(
     queryClient: QueryClient,
     serverId: string,
@@ -95,7 +74,6 @@ export function readChatMessageEntity(
     );
 }
 
-/** The `{ serverId, chatId, messageId }` of a `chat.message` query, or null for any other query. */
 export function chatMessageQueryInput(query: Pick<Query, 'queryKey'>): ChatMessageInput | null {
     const [path, options] = query.queryKey as [unknown, { input?: unknown } | undefined];
     if (
@@ -111,7 +89,6 @@ export function chatMessageQueryInput(query: Pick<Query, 'queryKey'>): ChatMessa
         : null;
 }
 
-/** Whether this query is a `chat.message` entity of the Server (and Chat, when given). */
 export function isChatMessageEntityOf(
     query: Pick<Query, 'queryKey'>,
     scope: { chatId?: string; serverId: string }

@@ -9,12 +9,6 @@ import { insertAfter, putTab, selectTab } from './desktop-tabs-panes.ts';
 import { selectMoved } from './desktop-tabs-selection.ts';
 import { placeTogether } from './desktop-tabs-transfer.ts';
 
-/**
- * The tab menu's row commands (ADR 0039), Chrome's `TabStripModel` context
- * commands: New tab to the right, Duplicate, and Close tabs to the right.
- */
-
-/** New tab to the right: a new selected tab right after `afterTabId`, its pane focused. */
 export function openTabAfter(
     state: DesktopTabsState,
     input: { afterTabId: string; location: TabLocation; newId: string }
@@ -28,12 +22,6 @@ export function openTabAfter(
     });
 }
 
-/**
- * Duplicate: a copy of each tab, history included, lands as one block right
- * after the last of them, selected together, showing the copy of the shown
- * tab. A copy's web pages get fresh views that reopen at the same address.
- * Ids derive from `newId` so the reducer stays pure.
- */
 export function duplicateTabs(
     state: DesktopTabsState,
     tabIds: readonly string[],
@@ -62,7 +50,6 @@ export function duplicateTabs(
     return selectMoved(placed, ids, active, active);
 }
 
-/** Close tabs to the right: the row's tabs after the rightmost of `tabIds`. */
 export function tabsToRight(state: DesktopTabsState, tabIds: readonly string[]): string[] {
     const pane = tabIds[0] ? paneOfTab(state, tabIds[0]) : null;
     const row = pane ? (state[pane]?.tabIds ?? []) : [];
@@ -70,7 +57,6 @@ export function tabsToRight(state: DesktopTabsState, tabIds: readonly string[]):
     return last < 0 ? [] : row.slice(last + 1);
 }
 
-/** A copy of `tab` named `tabId`: fresh entry keys, and fresh web views named per source view. */
 function copyTab(tab: DesktopTab, tabId: string): DesktopTab {
     const views = new Map<string, string>();
     const entries = tab.history.entries.map((entry, index) => {

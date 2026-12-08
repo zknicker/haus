@@ -1,15 +1,7 @@
-/**
- * A non-ghost figure for the icon mesh (`render-icon-mesh.ts`): its own
- * silhouette, radial base, glaze, creases and form shading, emitted as SVG
- * strings. The ghost icon leaves `IconProfile.figure` unset and never reaches
- * this module.
- */
-
 import type { FormPaint } from '../src/components/haus-ghost-figure.ts';
 import { formDefs, formPaints } from './render-icon-mesh-form.ts';
 import type { MeshBlob, RimStop } from './render-icon-mesh.ts';
 
-/** Where the silhouette lands on the layer canvas, in pixels. */
 export interface MeshFootprint {
     readonly canvas: { readonly height: number; readonly width: number };
     readonly content: {
@@ -20,7 +12,6 @@ export interface MeshFootprint {
     };
 }
 
-/** A radial fill under the blobs, in place of the ghost's flat white. */
 export interface MeshBase {
     readonly colors: readonly string[];
     readonly cx: number;
@@ -28,11 +19,7 @@ export interface MeshBase {
     readonly r: number;
 }
 
-/** A colored glaze over one region of the body, such as the pumpkin's stem. */
 export interface MeshGlaze {
-    /** Blur on the glaze shape, so it blends into the body instead of ending
-        at a line. Let the shape overshoot the silhouette: the body clip trims
-        the outside, so only the edge that lies inside the body goes soft. */
     readonly feather: number;
     readonly path: string;
     readonly stops: readonly RimStop[];
@@ -40,7 +27,6 @@ export interface MeshGlaze {
     readonly y2: number;
 }
 
-/** Soft colored creases, such as the pumpkin's lobe seams. */
 export interface MeshCreases {
     readonly blur: number;
     readonly color: string;
@@ -49,22 +35,17 @@ export interface MeshCreases {
     readonly width: number;
 }
 
-/** The figure an icon mesh is painted for. The ghost leaves this unset. */
 export interface MeshFigure {
     readonly base: MeshBase;
     readonly blobs: readonly MeshBlob[];
     readonly body: string;
     readonly creases: MeshCreases | null;
     readonly footprint: MeshFootprint;
-    /** Form shading over everything else, shared with the in-app mark. */
     readonly form: readonly FormPaint[];
     readonly glaze: MeshGlaze | null;
-    /** Color painted straight onto the interior, outside the rim mask. */
     readonly patches: readonly MeshBlob[];
 }
 
-/* A figure's own paint servers: its radial base, its glaze ramp and its
-   crease blur. `filterRegion` is the mesh's shared blur region attributes. */
 export function figureDefs(figure: MeshFigure, filterRegion: string): string {
     const { base, glaze, creases } = figure;
     const baseStops = base.colors
@@ -84,8 +65,6 @@ export function figureDefs(figure: MeshFigure, filterRegion: string): string {
     }${formDefs(figure.form)}`;
 }
 
-/* Creases first, so the glaze stays clean where the stem meets the crown;
-   form shading last, over both. */
 export function figureOverlays(figure: MeshFigure): string {
     const { creases, glaze } = figure;
     return `${

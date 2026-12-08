@@ -1,39 +1,18 @@
-/**
- * 12.5fps. Flakes fall at most 7.5px a second and a bulb swells over 3.4s,
- * so nothing moves more than 0.6px between frames, inside the 10-15fps
- * budget the Halloween sky set.
- */
 export const frameMs = 80;
-/** Where the clock starts; also the one frame shown under reduced motion. */
 export const clockStart = 600;
 
-/**
- * What a frame is: `running` advances the clock, `held` redraws the held clock
- * (unfocused), and `still` is the one reduced-motion frame.
- */
 export type FrameMode = 'running' | 'held' | 'still';
 
 export interface FrameLoop {
     stop(): void;
-    /** Something changed (a size, the look, art that loaded): draw one frame now. */
     wake(): void;
 }
 
 export interface FrameGates {
-    /** While true, running frames come every display frame instead of every `frameMs`. */
     displayRate: () => boolean;
-    /** Gates every draw on the caller's own state (a measured size). */
     ready: () => boolean;
 }
 
-/**
- * Calls `draw(time, mode)` with a clock in seconds, at most every `frameMs`
- * (or every display frame while `displayRate` asks), while `target` is on
- * screen, the document is visible, and the window has focus. Otherwise it
- * holds its last frame and its clock, so nothing jumps when it resumes; `wake`
- * still redraws that held frame (a resize while blurred).
- * `prefers-reduced-motion` gets one static frame at `clockStart`.
- */
 export function startFrameLoop(
     target: Element,
     draw: (time: number, mode: FrameMode) => void,
@@ -62,7 +41,6 @@ export function startFrameLoop(
         }
         const running = animating();
         if (running) {
-            // Advance only while running, and never by more than a beat.
             clock += lastTick === 0 ? 0 : Math.min(now - lastTick, 250) / 1000;
             lastTick = now;
         } else {
@@ -96,7 +74,6 @@ export function startFrameLoop(
         onScreen = entries.at(-1)?.isIntersecting ?? onScreen;
         wake();
     });
-    // `window-blurred` on the root is the desktop's focus signal.
     const classObserver = new MutationObserver(wake);
     intersectionObserver.observe(target);
     classObserver.observe(root, { attributeFilter: ['class'] });

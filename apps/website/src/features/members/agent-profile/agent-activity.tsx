@@ -12,11 +12,6 @@ import { formatAgentActivityDiagnosticInfo, getTurnDetailAccess } from './agent-
 import { groupAgentActivityTurns, withRunTriggers } from './agent-activity-turns.ts';
 import { AgentLoading } from './agent-loading.tsx';
 
-/**
- * The Activity tab: one Agent's turns as the full-width event log. The page's
- * trail already names it, so the log starts at its pinned day bar, which also
- * carries the diagnostic copy action.
- */
 export function AgentActivity({ agent, server }: { agent: Agent; server: ServerDetail }) {
     const activity = useAgentActivityHistory(server.id, agent.id);
     const settledTurns = useAgentTurns(server.id, agent.id);
@@ -74,7 +69,6 @@ export function AgentActivity({ agent, server }: { agent: Agent; server: ServerD
     );
 }
 
-/** Empty and error states keep a card's shape instead of a loose line of grey text. */
 export function ActivityNote({ children }: { children: React.ReactNode }) {
     return (
         <div className="px-3 pt-4">

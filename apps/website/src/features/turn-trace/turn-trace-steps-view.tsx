@@ -15,11 +15,6 @@ import { TraceDisclosure, TraceLine, TraceRow } from './turn-trace-row.tsx';
 import type { TurnTraceStep, TurnTraceThoughtStep } from './turn-trace-step-types.ts';
 import { TraceSubagentStep } from './turn-trace-subagent-step.tsx';
 
-/**
- * The trace's steps on one grid, in order. A step a live turn adds fades and
- * rises into place. Nested steps (a sub-agent's own calls) sit one depth in on
- * the same columns.
- */
 export function TurnTraceSteps({
     isNested = false,
     steps,
@@ -90,11 +85,6 @@ function TurnTraceStepView({ step }: { step: TurnTraceStep }) {
     }
 }
 
-/**
- * A run of reasoning titles reads like any reasoning row: `Thought`, with the
- * latest title as muted detail and a mark at its time. Several open to the
- * whole run, oldest first.
- */
 function TraceThoughtStep({ step }: { step: TurnTraceThoughtStep }) {
     const { isStreaming, thoughts, timing } = step;
     const cells = {

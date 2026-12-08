@@ -10,7 +10,6 @@ export type PreparedLink =
     | { href: string; kind: 'resource' }
     | { kind: 'reference'; reference: Mention };
 
-/** What a message's links render from: its prepared references and their activation. */
 interface ReferenceLinks {
     chatId?: string;
     links: ReadonlyMap<string, PreparedLink>;
@@ -21,7 +20,6 @@ interface ReferenceLinks {
 
 export const ReferenceLinksContext = React.createContext<ReferenceLinks>({ links: new Map() });
 
-/** The markdown `a`: one stable element type that reads the message's links from context. */
 export function ContextLink({ children, href }: { children?: React.ReactNode; href?: string }) {
     return (
         <ReferenceLink {...React.use(ReferenceLinksContext)} href={href}>
@@ -30,12 +28,6 @@ export function ContextLink({ children, href }: { children?: React.ReactNode; hr
     );
 }
 
-/**
- * A wide table overflows the prose measure and would otherwise widen the whole
- * transcript column. The visual frame wraps tables in a scroller
- * (`wrapWideTables` in visual-card.tsx); a Markdown table in the reply gets the
- * same treatment, so both halves of a message handle width the same way.
- */
 export function WideTable({ children }: { children?: React.ReactNode }) {
     return (
         <div className="chat-markdown-table max-w-full overflow-x-auto">
@@ -62,7 +54,6 @@ function ReferenceLink({
     serverId?: string;
 }) {
     const prepared = href ? links.get(href) : undefined;
-    // This Server's library links open in the App, never as a website chip.
     const sharedArtifact = useSharedArtifactTarget(href);
 
     if (prepared?.kind === 'reference') {

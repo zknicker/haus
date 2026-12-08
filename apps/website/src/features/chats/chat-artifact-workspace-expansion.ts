@@ -5,17 +5,9 @@ import {
     workspaceDirectoryExists,
 } from './chat-artifact-workspace-model.ts';
 
-/**
- * The reader's own expansion of one workspace browse: which folders are open,
- * and which folders' listings stay live. `listed` only grows within a scope,
- * so a collapsed folder keeps its children for search and refreshes quietly
- * with the rest. A new scope (another Agent, Server, or hidden-files choice)
- * starts over; a refetch of the same scope never does.
- */
 export interface WorkspaceExpansion {
     expanded: ReadonlySet<string>;
     listed: ReadonlySet<string>;
-    /** The selected file whose ancestors were last opened, so each selection reveals once. */
     revealedPath: null | string;
     scope: string;
 }
@@ -50,7 +42,6 @@ export function createWorkspaceExpansion({
     return revealWorkspacePath(fresh, selectedPath);
 }
 
-/** Opens every folder above a newly selected file, once per selection. */
 export function revealWorkspacePath(
     state: WorkspaceExpansion,
     selectedPath: null | string
@@ -81,11 +72,6 @@ export function toggleWorkspaceDirectory(
     return setWorkspaceExpanded(state, toggled(state.expanded, path));
 }
 
-/**
- * Drops folders a fresh parent listing no longer contains, so a deleted
- * folder neither stays open nor keeps refetching. Returns `state` unchanged
- * when nothing went missing.
- */
 export function pruneMissingDirectories(
     state: WorkspaceExpansion,
     listings: WorkspaceDirectoryListings

@@ -14,12 +14,6 @@ import {
     type TabPage,
 } from './tab-identity.ts';
 
-/**
- * A tab's live identity from its current location. Reads the synced chat and
- * Agent lists every sidebar row already holds, so most tabs cost no query of
- * their own; a shared artifact tab adds its record's title
- * (`useSharedArtifactTabTitle`) and a Task tab its Task's (`useTaskTabTitle`).
- */
 export function useTabIdentity(
     location: TabLocation,
     extras: Partial<Pick<TabIdentityRecords, 'artifactTitle' | 'taskTitle'>> = {}
@@ -39,13 +33,11 @@ export function useTabIdentity(
     });
 }
 
-/** A Task page's title, from the record its page already reads; mount only for Task tabs. */
 export function useTaskTabTitle(shortId: string): string | null {
     const serverId = useTabServerId();
     return useTask(serverId, { shortId }).data?.title ?? null;
 }
 
-/** A shared artifact page's title, from the record its page already reads; mount only for those tabs. */
 export function useSharedArtifactTabTitle(
     shared: NonNullable<Extract<TabPage, { kind: 'artifact' }>['shared']>
 ): string | null {

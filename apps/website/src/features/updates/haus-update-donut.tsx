@@ -12,13 +12,10 @@ const circleRadius = 8;
 
 export interface HausUpdateDonutStatus {
     label: string;
-    /** Cumulative fill for the whole run, 0–1. */
     progress: number;
-    /** Identifies the run; the fill only holds its peak within one run. */
     runKey: string;
 }
 
-/** One circle that fills once over the whole run and never moves backward. */
 export function HausUpdateDonut({ status }: { status: HausUpdateDonutStatus }) {
     const progress = useRunPeak(status.runKey, status.progress);
     return (
@@ -52,10 +49,6 @@ export function HausUpdateDonut({ status }: { status: HausUpdateDonutStatus }) {
     );
 }
 
-/**
- * Names the step a run is working on and its place in the run, such as
- * "Updating Computer · Home (2 of 3)", with the run's cumulative fill.
- */
 export function updateDonutStatus(
     view: HausUpdateView,
     sequence: HausUpdateSequence | null
@@ -75,7 +68,6 @@ export function updateDonutStatus(
 function useRunPeak(runKey: string, progress: number) {
     const [peak, setPeak] = React.useState<HausUpdatePeak>({ key: runKey, value: progress });
     const next = holdPeak(peak, runKey, progress);
-    // Adjusting state during render keeps a lower reading from ever painting.
     if (next.key !== peak.key || next.value !== peak.value) {
         setPeak(next);
     }

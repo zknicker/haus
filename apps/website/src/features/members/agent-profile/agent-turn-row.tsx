@@ -13,21 +13,11 @@ import {
 } from './agent-turn-row-model.ts';
 import type { RecentActivityRow } from './recent-activity-rows.ts';
 
-/**
- * One turn as one log line on fixed columns: start time, a status glyph only
- * when it is news (failed, interrupted, still working), the request with its
- * Chat, and the turn's length. Every row shares the columns, so times,
- * requests, and lengths each line up down the list. A turn with no request
- * the reader may see is titled, muted, by what it did. The profile hub's
- * Recent activity card reads the Activity log's turns this compactly.
- */
 export function TurnRowContent({ row, title }: { row: RecentActivityRow; title: TurnRowTitle }) {
     const turn = row.latest;
     const status = getTurnRowStatus(row);
 
     return (
-        // `w-0` keeps the long title out of the trigger's min-content width, so
-        // the row truncates instead of widening the list past the viewport.
         <span
             className="me-2 grid w-0 min-w-0 flex-1 grid-cols-[4.25rem_1rem_minmax(0,1fr)_3.25rem] items-start gap-x-2 text-left text-sm leading-5 font-normal"
             data-turn-row
@@ -50,7 +40,6 @@ export function TurnRowContent({ row, title }: { row: RecentActivityRow; title: 
     );
 }
 
-/** A turn's length; a running turn ticks on its own clock. */
 export function TurnDuration({ turn }: { turn: AgentActivityTurn }) {
     return turn.kind === 'active' ? (
         <ActiveTurnDuration startedAt={turn.startedAt} />
@@ -64,7 +53,6 @@ export function TurnRowTitleLine({
     title,
     turn,
 }: {
-    /** Folded repeats of a failure: `3×`. */
     count: number;
     title: TurnRowTitle;
     turn: AgentActivityTurn;
@@ -84,7 +72,6 @@ export function TurnRowTitleLine({
             <span className="text-foreground min-w-0 truncate">
                 {title.kind === 'text' ? title.text : null}
             </span>
-            {/* Regular weight even after a log header's medium title. */}
             {title.place ? (
                 <span className="text-muted shrink-0 font-normal">{title.place}</span>
             ) : null}
@@ -112,7 +99,6 @@ export function TurnStatusGlyph({ status }: { status: NonNullable<TurnRowStatus>
     );
 }
 
-/** The one ticking clock on the page, mounted only in a running turn's row. */
 function ActiveTurnDuration({ startedAt }: { startedAt: string }) {
     const now = useRelativeNow(1000);
     return <span>{formatTurnDuration(now - Date.parse(startedAt))}</span>;

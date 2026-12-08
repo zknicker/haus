@@ -11,9 +11,6 @@ const websiteRoot = path.dirname(fileURLToPath(import.meta.url));
 const websitePort = Number(process.env.HAUS_WEBSITE_PORT ?? '3100');
 const serverPort = Number(process.env.HAUS_SERVER_PORT ?? '8090');
 const serverOrigin = process.env.VITE_HAUS_SERVER_ORIGIN ?? `http://localhost:${serverPort}`;
-// Hosted avatar bytes are served by the Haus Server, not the local API. In
-// production Haus App shares that origin, so the stored avatar URL stays
-// relative; only the dev proxy has to be pointed at the Server explicitly.
 const hausServerOrigin = serverOrigin;
 
 const repositoryRoot = path.resolve(websiteRoot, '../..');
@@ -29,15 +26,10 @@ export default defineConfig(({ command }) => ({
             process.env.VITE_HAUS_PRODUCT_VERSION ?? productVersion
         ),
         'import.meta.env.VITE_HAUS_RELEASE_SNAPSHOT': JSON.stringify(releaseSnapshot),
-        // React Aria's Virtualizer reads this bare when NODE_ENV is `test` (App e2e), where the
-        // browser has no `process`. Remove once it stops reading `process.env` directly.
         'process.env.VIRT_ON': '"1"',
     },
     optimizeDeps: {
         esbuildOptions: {
-            // Playwright runs Vite with NODE_ENV=test, which leaves React Aria's Virtualizer
-            // reading `process.env.VIRT_ON` in the browser, where `process` does not exist.
-            // Remove once `process.env.VIRT_ON` is gone from the bundled Virtualizer.
             define: { 'process.env.VIRT_ON': 'true' },
         },
     },
@@ -60,7 +52,6 @@ export default defineConfig(({ command }) => ({
             '/api/haus-release': {
                 target: hausServerOrigin,
             },
-            // Files public links (specs/artifact-public-links.md) are Server routes.
             '^/f/': {
                 target: serverOrigin,
             },

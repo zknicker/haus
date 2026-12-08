@@ -10,11 +10,6 @@ import { useViewerTimeZone } from '../../../hooks/members/use-viewer-time-zone.t
 import { serverChatRoute } from '../../servers/server-routes.ts';
 import { formatTriggerFireDetail, formatTriggerHistoryTime } from './agent-trigger-model.ts';
 
-/**
- * One Agent-wide log of Trigger executions. It deliberately lives beside the
- * active Trigger list so removal cannot strand the fire history in a closed
- * detail drawer.
- */
 export function TriggerHistoryDrawer({
     agentId,
     isOpen,
@@ -38,9 +33,6 @@ export function TriggerHistoryDrawer({
             <Drawer.Content placement="right">
                 <Drawer.Dialog className="w-[42rem]">
                     <Drawer.CloseTrigger />
-                    {/* The header's one muted line says how far back the
-                        reader is looking; a footer line under a long table is
-                        read after the answer it qualifies. */}
                     <Drawer.Header>
                         <Drawer.Heading>History</Drawer.Heading>
                         <p>{retentionNote(rows?.length ?? 0)}</p>

@@ -9,11 +9,6 @@ import {
 } from './activation-preview-scenes.tsx';
 import { ActivationPreviewServer } from './activation-preview-server.tsx';
 
-/**
- * Design-iteration preview for every activation surface: sign-in, Server
- * choice and creation, invitations, and Computer approval.
- * Each scene is the real component fed by fixtures; the URL selects the scene.
- */
 export function ActivationPreviewRoute() {
     return (
         <ActivationPreviewServer>
@@ -40,7 +35,6 @@ function RenderedScene() {
     return scene.render();
 }
 
-/** Floating scene switcher; it overlays the scene without joining its layout. */
 function ScenePicker() {
     const location = useLocation();
     const navigate = useNavigate();

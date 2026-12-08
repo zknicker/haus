@@ -1,12 +1,10 @@
 import type { ImageGeneration, ImageGenerationCost } from '@haus/api';
 
-/** `$0.11`, or `~$0.11` while the figure is the registry estimate rather than provider usage. */
 export function formatImageGenerationCost(cost: ImageGenerationCost): string {
     const amount = formatUsd(cost.usd);
     return cost.basis === 'estimate' ? `~${amount}` : amount;
 }
 
-/** Cents once a render costs a dime; sub-dime prices keep the third digit that tells models apart. */
 function formatUsd(usd: number): string {
     if (usd >= 0.1) {
         return `$${usd.toFixed(2)}`;
@@ -18,7 +16,6 @@ function formatUsd(usd: number): string {
     return `$${fixed.endsWith('0') ? fixed.slice(0, -1) : fixed}`;
 }
 
-/** `12s`, `1m 05s`. */
 export function formatElapsed(ms: number): string {
     const seconds = Math.max(0, Math.floor(ms / 1000));
     if (seconds < 60) {
@@ -27,12 +24,6 @@ export function formatElapsed(ms: number): string {
     return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
 }
 
-/**
- * The card footer's two lines. Line one is always the full model name; line
- * two is `status · facts`, where the status word is shown only while the
- * generation is live. A failed render reads "Didn't render", plus the cost
- * when the provider billed it.
- */
 export interface ImageGenerationFooter {
     readonly facts: string;
     readonly live: boolean;
@@ -76,7 +67,6 @@ export function imageGenerationFooter(
     }
 }
 
-/** The save-as name: the generation id plus the extension the bytes carry. */
 export function imageGenerationFilename(generation: ImageGeneration, mediaType?: string): string {
     const subtype = mediaType?.split(';')[0]?.split('/')[1]?.trim();
     const extension =
@@ -84,7 +74,6 @@ export function imageGenerationFilename(generation: ImageGeneration, mediaType?:
     return `${generation.id}.${extension}`;
 }
 
-/** Words for the viewer's accessible name: model plus the one fact a screen reader needs. */
 export function imageGenerationLabel(generation: ImageGeneration): string {
     const { state } = generation.result;
     if (state === 'failed') {

@@ -12,7 +12,6 @@ import { SectionHeader, shellBandIconSize } from '../../shell/section-header.tsx
 import { ChannelActions } from './channel-actions.tsx';
 import { DmActions } from './dm-actions.tsx';
 
-/** The web chat's topbar band. Desktop tabs render none (see ChatView). */
 export function ChatTopbar({
     artifactVisible,
     chat,
@@ -27,10 +26,6 @@ export function ChatTopbar({
     chatName: string;
     onOpenFiles: () => void;
     onToggleArtifacts: () => void;
-    /**
-     * The chat's agent panel, when it has one. Its toggle takes the workspace toggle's place,
-     * since the panel's Workspace drill-in browses the same files.
-     */
     panelKey: string | null;
     server: ServerDetail;
 }) {
@@ -75,7 +70,6 @@ export function ChatTopbar({
             }
             meta={<ChatTopbarMeta chat={chat} />}
         >
-            {/* Contextual actions first; the pane toggle keeps the far end. */}
             {actions}
             {panelKey ? (
                 <AgentPanelToggle panelKey={panelKey} />
@@ -99,10 +93,6 @@ export function ChatTopbar({
     );
 }
 
-/**
- * The web topbar's static chat identity: mark and name as the page heading.
- * The actions menu lives at the band's end, so the identity is not a control.
- */
 export function ChatTopbarIdentity({ mark, name }: { mark: React.ReactNode; name: string }) {
     return (
         <div className="flex min-w-0 items-center gap-2">

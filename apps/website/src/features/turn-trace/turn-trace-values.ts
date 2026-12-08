@@ -1,15 +1,9 @@
-/**
- * Reading unknown tool payloads. Runtimes disagree on result shape, so every
- * reader here probes and degrades rather than trusting a contract.
- */
-
 export interface TurnTraceShellOutput {
     readonly exitCode: number | null;
     readonly stderr: string | null;
     readonly stdout: string | null;
 }
 
-/** Best-effort text from an unknown tool result; callers degrade to JSON. */
 export function readTraceText(value: unknown): string | null {
     if (typeof value === 'string') {
         return value.length > 0 ? value : null;
@@ -22,7 +16,6 @@ export function readTraceText(value: unknown): string | null {
     if (!record) {
         return null;
     }
-    // `formatted_output` is codex-acp's shell result, beside its `exit_code`.
     for (const key of [
         'output',
         'formatted_output',
@@ -45,11 +38,6 @@ export interface TurnTraceFileDiff {
     readonly before: string;
 }
 
-/**
- * An ACP edit result lists one `{ type: 'diff', path, oldText, newText }` per
- * file; a created file has no `oldText`. Picks the entry for `path`, or the
- * only entry when the step names no path.
- */
 export function readFileDiff(value: unknown, path: string | null): TurnTraceFileDiff | null {
     const entries = (Array.isArray(value) ? value : [value])
         .map(readRecord)
@@ -66,7 +54,6 @@ export function readFileDiff(value: unknown, path: string | null): TurnTraceFile
     };
 }
 
-/** Web results carry their citations inline; these become source pills. */
 export function readTraceSources(value: unknown): Array<{ title: string; url: string }> {
     const entries = Array.isArray(value) ? value : readRecord(value)?.results;
     if (!Array.isArray(entries)) {
@@ -93,11 +80,6 @@ export function readShellOutput(value: unknown): TurnTraceShellOutput {
     };
 }
 
-/**
- * Tool payloads are model- and MCP-authored, so nothing bounds them. A single
- * unbroken 5 MB line beats the line-based collapse, and every tool body in a
- * trace mounts at once behind its disclosure, so the DOM cap is by character.
- */
 export const traceTextMaxChars = 20_000;
 
 export function clampTraceText(value: string): { clipped: boolean; text: string } {
@@ -136,14 +118,8 @@ export function stableJson(value: unknown): string | null {
     }
 }
 
-/**
- * Terminal styling a command printed for a TTY (`\x1b[31m`, cursor moves,
- * OSC links) is noise once it is read as text: the escape is invisible and
- * the rest of the sequence prints as `[31m`.
- */
 export function stripTerminalEscapes(text: string): string {
     return text.replace(terminalEscapePattern, '');
 }
 
-// CSI sequences (colors, cursor moves) and OSC sequences (titles, links) ended by BEL or ST.
 const terminalEscapePattern = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;

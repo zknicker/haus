@@ -14,10 +14,6 @@ import {
     stableJson,
 } from './turn-trace-values.ts';
 
-/**
- * Everything one call's row opens to: why it failed first, as a person reads
- * it, then the evidence its kind produced, then why it stopped.
- */
 export function TurnTraceCallBody({ tool }: { tool: TurnTraceTool }) {
     return (
         <>
@@ -33,7 +29,6 @@ export function TurnTraceCallBody({ tool }: { tool: TurnTraceTool }) {
     );
 }
 
-/** Why a call or sub-agent failed, under the body's one section label. */
 export function TraceErrorSection({ failure }: { failure: TurnTraceError }) {
     return (
         <section className="grid min-w-0 gap-1">
@@ -43,7 +38,6 @@ export function TraceErrorSection({ failure }: { failure: TurnTraceError }) {
     );
 }
 
-/** A failure in one line: its readable message, never its transport payload, and any exit code. */
 export function TraceFailure({ failure }: { failure: TurnTraceError }) {
     return (
         <p className="text-danger text-sm break-words whitespace-pre-wrap" data-selectable-text="">
@@ -55,20 +49,12 @@ export function TraceFailure({ failure }: { failure: TurnTraceError }) {
     );
 }
 
-/**
- * A command that exited non-zero journals its output as the "message"; that
- * output is evidence, not the reason, so it stays with the command.
- */
 function readCallFailure(tool: TurnTraceTool, failure: TurnTraceError): TurnTraceError {
     return tool.kind === 'shell' && failure.exitCode !== null
         ? { exitCode: failure.exitCode, message: 'Command failed' }
         : failure;
 }
 
-/**
- * Whether a call has anything to open to. A row with an empty body is a plain
- * line: a disclosure that reveals nothing is a tab stop that lies.
- */
 export function hasCallBody(tool: TurnTraceTool): boolean {
     if (tool.failure || tool.interruption || tool.preliminary !== undefined) {
         return true;

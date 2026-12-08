@@ -11,13 +11,6 @@ import { ConnectionGlyph } from './connection-mark.tsx';
 import { toConnectionView } from './connection-view.tsx';
 import { connectionStatusLabel, type McpConnection } from './mcp-server-shared.ts';
 
-/**
- * What this Server is connected to, one row per account: the brand tile, the
- * name over its account, and status. The rows sit in one card like every
- * other settings list (Servers, Devices, Projects); the catalog of services
- * to add sits behind Explore connections, so the page leads with what is in
- * place.
- */
 export function ConnectionListSection({
     onExplore,
     onSelect,
@@ -39,8 +32,6 @@ export function ConnectionListSection({
                 <ItemCardGroup.Title>
                     Connected
                     {items.length > 0 ? (
-                        // The leading space keeps "Connected 2" two words to
-                        // assistive tech; the margin is the visual gap.
                         <span className="text-muted ms-2 tabular-nums">
                             <span className="sr-only"> </span>
                             {items.length}
@@ -60,8 +51,6 @@ export function ConnectionListSection({
                             {index > 0 ? <Separator /> : null}
                             <ItemCard<'button'>
                                 className="relative w-full cursor-(--cursor-interactive) overflow-hidden text-left"
-                                // The handler rides on ItemCard, not on the rendered button:
-                                // `render` spreads the component's own props last.
                                 onClick={() => onSelect(connection.id)}
                                 render={(props) => <button type="button" {...props} />}
                             >

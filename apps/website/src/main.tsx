@@ -25,9 +25,7 @@ if (isElectronDesktopApp()) {
 if (isElectronDesktopApp() && navigator.userAgent.includes('Mac')) {
     document.documentElement.classList.add('macos-electron');
 
-    // Native windows dim their chrome when unfocused. Window focus comes from
-    // the main process: renderer blur also fires when focus moves into an
-    // iframe (artifact panes), which must not dim the window.
+    // WARNING: Renderer blur also fires when focus moves into an iframe, so window dimming must follow the main process focus signal.
     getDesktopBridge()?.onWindowFocusChanged?.((focused) => {
         document.documentElement.classList.toggle('window-blurred', !focused);
     });
@@ -41,19 +39,6 @@ createRoot(rootElement).render(
                     <DesktopEditContextMenuProvider>
                         <App />
                     </DesktopEditContextMenuProvider>
-                    {/*
-                     * Top end, not bottom: the bottom of every column is an
-                     * input or a status row — the chat composer on the end
-                     * side, the sidebar's activity row on the start side — and
-                     * a toast is opaque and takes pointer events, so a
-                     * bottom-anchored one covered the composer and swallowed
-                     * clicks on it for its whole timeout. The top band is
-                     * chrome, and `toast-region` clears it in the theme layer.
-                     *
-                     * 360 rather than HeroUI's 460: Haus's toasts are mostly
-                     * one-line confirmations, and the few that carry a
-                     * description still get a comfortable measure.
-                     */}
                     <Toast.Provider placement="top end" width={360} />
                 </DevModeProvider>
             </ThemeProvider>

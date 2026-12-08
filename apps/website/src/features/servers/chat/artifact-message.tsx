@@ -25,8 +25,6 @@ export function ArtifactMessage({
     const segments = splitArtifactFences(content);
     const pages = segments.filter((segment) => segment.kind === 'page');
 
-    // In-chat cards sit below the message: prose reads as one block, then
-    // each fence's card in authored order.
     return (
         <ArtifactPanelOpenProvider agentId={agentId} onOpen={onOpenArtifact}>
             <div className="flex min-w-0 flex-col gap-3">
@@ -52,13 +50,6 @@ export function ArtifactMessage({
     );
 }
 
-/**
- * The `page` fence (a workspace HTML page; the old `artifact` fence is no
- * longer recognized) already reads mid-line — a model that glues the opener
- * to the end of a sentence still gets a card — and the terminator is now as
- * forgiving as the visual one: it closes whether it stands on its own line or
- * is glued to the end of the JSON. Text on either side stays message text.
- */
 export function splitArtifactFences(content: string): ArtifactMessageSegment[] {
     const fence = /```page[^\S\r\n]*\r?\n([\s\S]*?)\r?\n?[ \t]*```/gu;
     const segments: ArtifactMessageSegment[] = [];

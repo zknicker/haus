@@ -20,17 +20,9 @@ export {
 } from './chat-message-layout.ts';
 
 export interface ChatMessagesOptions {
-    /** Limits the read to one inline reply chain, including its root. */
     replyRootMessageId?: string;
 }
 
-/**
- * A transcript list: a chat's loaded message ids and layout facts, oldest
- * first. Each row reads its own message entity (`useChatMessage`). Returns
- * only the fields its readers use: React Query re-renders a reader only for
- * the result fields it touched, and spreading the result touches all of them,
- * so every kept chat view would re-render on each background fetch.
- */
 export function useChatMessages(
     serverId: string | undefined,
     chatId: string | undefined,
@@ -65,11 +57,6 @@ export function useChatMessages(
     };
 }
 
-/**
- * Every transcript list (a chat, an inline-reply chain, a Task) reads its
- * pages through the coalescer, which seeds each page's `chat.message`
- * entities before the ids land and honours the read's abort signal.
- */
 export function chatMessagesQueryOptions(
     { client, queryClient }: { client: HausClient; queryClient: QueryClient },
     serverId: string,

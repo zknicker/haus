@@ -2,11 +2,6 @@ import { Button } from '@heroui/react';
 import { useAgentStart } from '../../../hooks/members/use-agent-start.ts';
 import { useStoppedAgentName } from '../../../hooks/members/use-agent.ts';
 
-/**
- * A stopped Agent's DM still accepts messages, but they wait until someone
- * starts it. Say so above the composer, in the same quiet register as the
- * footer's other notices, and offer Start to the people who may run it.
- */
 export function StoppedAgentDmNotice({
     agentId,
     canStart,

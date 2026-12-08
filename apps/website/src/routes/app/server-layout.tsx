@@ -20,20 +20,12 @@ import { DesktopServerLayout } from './desktop-server-layout.tsx';
 import { preloadServerRoutes } from './server-route-modules.ts';
 import { ServerShell } from './server-shell.tsx';
 
-/**
- * The Server shell route (`/s/:slug`). The web renders one routed page through
- * the window router's `Outlet`. Desktop renders equal-page tabs (ADR 0039):
- * each tab routes the same page table on its own, so the window route only
- * seeds a new window and mirrors the focused tab.
- */
 export function ServerLayout() {
     const { slug = '' } = useParams();
     const server = useServer(slug);
     const currentServerSlug = server.data?.slug;
 
     useUnfocusableAppMain();
-    // Desktop: the window layout's full-width band holds the tab rows. The web
-    // has no layout and keeps its topbar in the main column.
     const topbarInWindow = useShellVariantSync() !== null;
 
     React.useEffect(() => {
@@ -111,11 +103,6 @@ function WebServerLayout({
     );
 }
 
-/**
- * The layout's chat-list work in a leaf: the list changes on every message
- * anywhere, and a read in the layout itself re-rendered the whole shell. The
- * Dock badge is the Inbox badge: unread Chats plus followed unread Tasks.
- */
 function ChatListEffects({ serverId }: { serverId: string }) {
     const chats = useChats(serverId);
     useDesktopDockBadge(useUnreadCount(serverId).count);

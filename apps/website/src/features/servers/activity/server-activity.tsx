@@ -10,12 +10,6 @@ import { useServerContext } from '../server-context.ts';
 import { ActivityAgentFilter, useActivityAgentFilter } from './server-activity-filter.tsx';
 import { readServerActivityGroups } from './server-activity-turns.ts';
 
-/**
- * The Server's Activity page: every Agent's turns interleaved in the same
- * event log an Agent's Activity tab shows, narrowed by the Agent filter in the
- * day bar. Settled turns come a page at a time from `agent.serverTurns`;
- * working runs come from the Server's one current-activity projection.
- */
 export function ServerActivity() {
     const { server } = useServerContext();
     const agentsQuery = useAgents(server.id);
@@ -38,7 +32,6 @@ export function ServerActivity() {
             />
         ) : null;
 
-    // Blank while loading; the empty state only once there is truly nothing.
     if (agentsQuery.isPending || turns.isPending) {
         return <div aria-busy="true" className="min-h-0 flex-1" />;
     }

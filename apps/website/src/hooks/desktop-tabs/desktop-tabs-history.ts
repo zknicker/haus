@@ -6,7 +6,6 @@ import {
     tabHistoryLimit,
 } from './desktop-tabs-model.ts';
 
-/** A one-entry tab at `location`. */
 export function newTab(tabId: string, location: TabLocation, entryKey: string): DesktopTab {
     return {
         history: { entries: [{ key: entryKey, location, pageState: {} }], index: 0 },
@@ -14,7 +13,6 @@ export function newTab(tabId: string, location: TabLocation, entryKey: string): 
     };
 }
 
-/** Push drops forward entries, like a browser; replace swaps the current entry. */
 export function navigateHistory(
     history: TabHistory,
     location: TabLocation,
@@ -34,7 +32,6 @@ export function navigateHistory(
     });
 }
 
-/** Back/forward; null when `delta` leaves the history. */
 export function goHistory(history: TabHistory, delta: number): TabHistory | null {
     const index = history.index + delta;
     if (delta === 0 || !Number.isInteger(index) || index < 0 || index >= history.entries.length) {
@@ -43,10 +40,6 @@ export function goHistory(history: TabHistory, delta: number): TabHistory | null
     return { entries: history.entries, index };
 }
 
-/**
- * The delta back to the entry before the run of `inRun` entries that ends at the current one;
- * null when the current entry is outside the run or the run starts the history.
- */
 export function deltaBeforeRun(
     history: TabHistory,
     inRun: (location: TabLocation) => boolean
@@ -71,7 +64,6 @@ export function savePageStateInHistory(history: TabHistory, pageState: TabPageSt
     };
 }
 
-/** Keeps at most `tabHistoryLimit` entries, dropping the oldest but never the current one. */
 export function boundHistory(history: TabHistory): TabHistory {
     const overflow = history.entries.length - tabHistoryLimit;
     if (overflow <= 0) {
@@ -84,7 +76,6 @@ export function boundHistory(history: TabHistory): TabHistory {
     };
 }
 
-/** Same page and same address: navigating there again would only add a duplicate entry. */
 export function sameLocation(a: TabLocation, b: TabLocation) {
     if (a.kind === 'app' && b.kind === 'app') {
         return a.path === b.path;

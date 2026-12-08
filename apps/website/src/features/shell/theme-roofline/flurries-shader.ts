@@ -1,16 +1,6 @@
-/**
- * The flurries behind the roofline: one full-screen triangle, and the
- * fragment shader paints a few flakes in three depths, drifting as they fall
- * and melting out before the bottom edge, so none lands on what sits below.
- * Pale white on dark grounds, blue-grey on light ones (`u_light`).
- *
- * Coordinates are CSS px, y down, origin at the canvas's top-left, whatever
- * the backing resolution (`u_scale` is backing px per CSS px). Output is
- * premultiplied alpha.
- */
 export const flurriesVertexShader = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 
-export const flurriesFragmentShader = /* glsl */ `
+export const flurriesFragmentShader = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else

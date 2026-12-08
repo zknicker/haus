@@ -1,6 +1,5 @@
 import * as React from 'react';
 
-/** Zoom stops past fit, as fractions of the image's own pixels. */
 const zoomStops = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4] as const;
 const maxZoom = 4;
 
@@ -9,10 +8,6 @@ export interface ImageSize {
     width: number;
 }
 
-/**
- * The scale at which an image fits a stage, never above its own size: a small
- * image shows pixel for pixel, a 4500×5400 print shrinks to fit.
- */
 export function fitScale(image: ImageSize | null, stage: ImageSize | null): number {
     if (!(image && stage) || image.width <= 0 || image.height <= 0) {
         return 1;
@@ -20,22 +15,15 @@ export function fitScale(image: ImageSize | null, stage: ImageSize | null): numb
     return Math.min(1, stage.width / image.width, stage.height / image.height);
 }
 
-/** The next stop above `scale`, or null at the top. */
 export function zoomInFrom(scale: number): number | null {
     return zoomStops.find((stop) => stop > scale + 1e-6) ?? null;
 }
 
-/** The next stop below `scale`; null when that would fall to or under fit. */
 export function zoomOutFrom(scale: number, fit: number): number | null {
     const stop = [...zoomStops].reverse().find((entry) => entry < scale - 1e-6);
     return stop === undefined || stop <= fit + 1e-6 ? null : stop;
 }
 
-/**
- * The zoom viewer's scale against the image's real pixels: `fit` until the
- * viewer zooms, and the label always says the true scale (a fitted print reads
- * 14%, not 100%). Measures the stage so fit tracks the window.
- */
 export function useLightboxZoom(image: ImageSize | null, resetKey: unknown) {
     const [zoom, setZoom] = React.useState<number | 'fit'>('fit');
     const [stage, setStage] = React.useState<ImageSize | null>(null);

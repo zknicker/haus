@@ -20,7 +20,6 @@ export interface ArtifactUploadProgress {
     sentBytes: number;
     totalBytes: number;
     totalFiles: number;
-    /** Picked files whose bytes already were the current revision. */
     unchangedFiles: number;
     uploadedFiles: number;
 }
@@ -35,21 +34,12 @@ type QueuedUpload = PlannedUpload<File> & { replace: boolean };
 
 const concurrency = 3;
 
-/**
- * Human uploads into one drive folder. Plans against the files already under
- * the folder, skips files whose bytes match the current revision, asks once
- * when some would be replaced, then publishes a few files at a time through
- * the member route, refreshing the library at the end. A stalled file fails
- * on its own (`artifactUploadStallMs`); Cancel stops the rest. Refused paths
- * and failed files stay listed until dismissed.
- */
 export function useArtifactUpload(serverId: string) {
     const utils = hausTrpc.useUtils();
     const [state, setState] = React.useState<ArtifactUploadState>({ phase: 'idle' });
     const controller = React.useRef<AbortController | null>(null);
     const busy = state.phase === 'planning' || state.phase === 'uploading';
 
-    /** The drive's current digest of every file under the folder, by path key. */
     async function existingFiles(folder: string): Promise<Map<string, string>> {
         const files = new Map<string, string>();
         let offset: number | null = 0;
@@ -75,7 +65,6 @@ export function useArtifactUpload(serverId: string) {
             return;
         }
         if (busy) {
-            // Upload stays pressable during an upload; a second batch waits its turn.
             toast('One upload at a time', {
                 description: 'Let this upload finish, or cancel it, then upload again.',
             });
@@ -172,7 +161,6 @@ export function useArtifactUpload(serverId: string) {
         };
         await Promise.all(Array.from({ length: Math.min(concurrency, uploads.length) }, worker));
         controller.current = null;
-        // A Replace adds a revision, so an open file and its history refresh too.
         await Promise.all([
             utils.artifact.list.invalidate(),
             utils.artifact.creators.invalidate(),
@@ -196,13 +184,11 @@ export function useArtifactUpload(serverId: string) {
         }
     }
 
-    /** Answers the replace question: Replace overwrites those files, Skip keeps them. */
     function confirm(replaceExisting: boolean) {
         if (state.phase !== 'confirm') {
             return;
         }
         const { additions, rejected, replacements, unchanged } = state.plan;
-        // Only paths that were taken overwrite; a free path taken meanwhile still conflicts.
         const queued = [
             ...(replaceExisting
                 ? replacements.map((upload) => ({ ...upload, replace: true }))
@@ -213,7 +199,6 @@ export function useArtifactUpload(serverId: string) {
     }
 
     return {
-        /** Stops an upload in flight: files already published stay, the rest never start. */
         abort: () => controller.current?.abort(),
         cancel: () => setState({ phase: 'idle' }),
         confirm,
@@ -223,7 +208,6 @@ export function useArtifactUpload(serverId: string) {
     };
 }
 
-/** "Uploaded 3 files · 2 unchanged", or null when nothing happened worth saying. */
 export function uploadSummary(progress: ArtifactUploadProgress): string | null {
     const parts = [
         progress.uploadedFiles > 0

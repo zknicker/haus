@@ -3,13 +3,6 @@ interface Timers {
     setTimeout: (run: () => void, ms: number) => ReturnType<typeof setTimeout>;
 }
 
-/**
- * Pairs this window's browser workspace mounts with Electron's destructive
- * `reset`. An unmount defers its reset one task; a remount for the same Server
- * cancels it — React StrictMode's dev double mount — so the pages Electron
- * already holds survive the throwaway first mount. A mount for another Server
- * runs the pending reset first.
- */
 export function createBrowserWorkspaceLifecycle(
     timers: Timers = {
         clearTimeout: (handle) => clearTimeout(handle),
@@ -53,5 +46,4 @@ export function createBrowserWorkspaceLifecycle(
     };
 }
 
-/** One per window: the App renders one browser workspace at a time. */
 export const browserWorkspaceLifecycle = createBrowserWorkspaceLifecycle();

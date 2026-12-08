@@ -17,7 +17,6 @@ export type ServerMemberActionKind =
     | 'revoke-owner';
 
 export interface ServerMemberRowAction {
-    /** Set when the Server would refuse; the row explains rather than hides. */
     disabledReason: string | null;
     kind: ServerMemberActionKind;
     label: string;
@@ -31,14 +30,6 @@ interface ActionCandidate {
     label: string;
 }
 
-/**
- * Which management actions this viewer is offered on one member row, decided by
- * the same rule the Server enforces. Actions the viewer simply lacks authority
- * for are omitted rather than shown disabled — a Member does not need a list of
- * things they cannot do. The last-Owner protection is the exception: it is a
- * Server invariant rather than a missing permission, so it stays visible with
- * its reason.
- */
 export function serverMemberRowActions(
     directory: ServerMemberDirectory,
     target: ServerMember
@@ -73,12 +64,6 @@ export function serverMemberRowActions(
     });
 }
 
-/**
- * What the confirmation says will happen. Hosted Users have no display profile,
- * so every description names the human by their short id and states the role at
- * stake — a dialog that says only "Remove from Server" cannot be checked
- * against the row the human meant to act on.
- */
 export function memberChangeDescription(
     target: ServerMember,
     action: ServerMemberRowAction,

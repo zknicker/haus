@@ -13,12 +13,6 @@ import {
 import { AttachmentFileTile } from './attachment-file-tile.tsx';
 import type { MessageAttachmentItem } from './attachment-view.ts';
 
-/**
- * One image in a message's media strip, drawn from the decoded-image cache
- * and cropped to the strip's box, so the row never changes size when the
- * bytes land. Bytes the browser cannot draw become a file tile, never a
- * broken image.
- */
 export function AttachmentImageTile({
     attachment,
     downloadDisabled,

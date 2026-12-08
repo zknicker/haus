@@ -8,11 +8,6 @@ import {
 import type { RealtimeServer } from './realtime-server.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `agent.onUpdated`: an Agent's configuration, Machine, profile, delivery control,
- * skills, or workspace files, or the roster. A named Agent refreshes its own
- * reads; a null id refreshes every Agent read of the Server.
- */
 export function useAgentUpdateStream(server: RealtimeServer | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('agent.onUpdated', server?.id, () => {

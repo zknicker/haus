@@ -6,11 +6,6 @@ import { MemberProfileHeader } from '../member-profile-header.tsx';
 import { CreatedAgents } from './created-agents.tsx';
 import { HumanIdentity } from './human-identity.tsx';
 
-/**
- * One human's profile, assembled from independently owned identity and Agent
- * sections. The host owns scrolling and the gutter — both hosts already carry
- * their own — so this composes straight into a `PageColumn`.
- */
 export function HumanProfile({
     error,
     member,

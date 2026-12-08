@@ -1,20 +1,10 @@
-/**
- * Reads a `haus` Agent CLI call as the product action it is. The command
- * names come from the CLI's own dispatcher (`packages/agent-cli/src/agent-cli.ts`);
- * targets follow its `#channel` / `dm:@peer` grammar, where a trailing
- * `:<shortId>` addresses a message thread. A display heuristic, not a shell
- * parser: anything it cannot read degrades to the generic verb.
- */
 export interface HausMessage {
-    /** The message text the Agent wrote (heredoc or here-string), or null when sent from a draft. */
     readonly body: string | null;
     readonly isReply: boolean;
     readonly isThread: boolean;
-    /** Where it went, as a person reads it: `DM` or `#general`; null without a target. */
     readonly place: string | null;
 }
 
-/** [past, present] for each Agent CLI command with a verb of its own. */
 const hausVerbs: Record<string, readonly [string, string]> = {
     'attachment upload': ['Uploaded a file', 'Uploading a file'],
     claim: ['Claimed a message', 'Claiming a message'],
@@ -41,10 +31,8 @@ const hausVerbs: Record<string, readonly [string, string]> = {
     'thread unfollow': ['Unfollowed a thread', 'Unfollowing a thread'],
 };
 
-/** Flags that take a value; every other `--flag` is a switch. */
 const valueFlags = new Set(['--attachment-id', '--cause', '--reply-to', '--target']);
 
-/** The [past, present] verb for one `haus …` command line, or null when it has none. */
 export function readHausVerb(text: string): readonly [string, string] | null {
     const words = tokenize(text);
     const group = words[1] ?? '';
@@ -55,7 +43,6 @@ export function readHausVerb(text: string): readonly [string, string] | null {
     return hausVerbs[`${group} ${subcommand}`.trim()] ?? hausVerbs[group] ?? null;
 }
 
-/** The first `haus message send` in an unwrapped shell script, with the text it sent. */
 export function readHausMessage(script: string): HausMessage | null {
     const lines = script.split('\n');
     for (const [index, line] of lines.entries()) {
@@ -97,7 +84,6 @@ function formatSendVerb(flags: Flags): readonly [string, string] {
     return [`Sent a message to ${place.name}`, `Sending a message to ${place.name}`];
 }
 
-/** A DM reads as `DM`, never the peer's name. */
 function readTargetPlace(target: string): { isThread: boolean; name: string } {
     const dm = /^dm:@[^:]+(:.+)?$/u.exec(target);
     if (dm) {
@@ -140,7 +126,6 @@ function readFlags(words: readonly string[]): Flags {
 const heredocOpener = /(?<!<)<<(-?)\s*(['"]?)([A-Za-z_][\w-]*)\2/u;
 const hereString = /<<<\s*('([^']*)'|"((?:\\.|[^"\\])*)"|(\S+))/u;
 
-/** The document a `<<EOF` / `<<'EOF'` / `<<-EOF` opener on this line feeds the command. */
 function readHeredocBody(line: string, rest: readonly string[]): string | null {
     const match = heredocOpener.exec(line);
     const delimiter = match?.[3];
@@ -177,10 +162,6 @@ function programOf(word: string): string {
     return word.split('/').at(-1) ?? word;
 }
 
-/**
- * Shell words with quotes removed. An unquoted `;`, `|`, `&`, `<`, or `>` run
- * becomes its own word, so callers can stop at the first operator.
- */
 function tokenize(line: string): string[] {
     const words: string[] = [];
     let current = '';
@@ -226,7 +207,6 @@ function tokenize(line: string): string[] {
     return words;
 }
 
-/** A quoted run starting at `start`, unquoted; `"…"` honours backslash escapes. */
 function readQuotedWord(line: string, start: number): { end: number; text: string } {
     const quote = line[start];
     let text = '';

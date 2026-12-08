@@ -1,6 +1,5 @@
 import { flurriesFragmentShader, flurriesVertexShader } from './flurries-shader.ts';
 
-/** One frame of flurries, in CSS px; `scale` is backing px per CSS px. */
 export interface FlurriesFrame {
     height: number;
     light: boolean;
@@ -16,11 +15,6 @@ export interface FlurriesRenderer {
 
 const pendingRelease = new WeakMap<HTMLCanvasElement, ReturnType<typeof setTimeout>>();
 
-/**
- * The flurries' WebGL1 program on one canvas, or `null` when WebGL is
- * unavailable or the program fails to build; the roofline then hangs its
- * bulbs and snow without flurries behind them.
- */
 export function createFlurriesRenderer(canvas: HTMLCanvasElement): FlurriesRenderer | null {
     clearTimeout(pendingRelease.get(canvas));
     pendingRelease.delete(canvas);
@@ -44,7 +38,6 @@ export function createFlurriesRenderer(canvas: HTMLCanvasElement): FlurriesRende
     gl.useProgram(program);
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    // One triangle that covers the viewport.
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const position = gl.getAttribLocation(program, 'a');
     gl.enableVertexAttribArray(position);
@@ -61,8 +54,6 @@ export function createFlurriesRenderer(canvas: HTMLCanvasElement): FlurriesRende
         dispose() {
             gl.deleteBuffer(buffer);
             gl.deleteProgram(program);
-            // Released a task later: StrictMode remounts on the same canvas at
-            // once, and a released context would come back lost.
             pendingRelease.set(
                 canvas,
                 setTimeout(() => {
@@ -99,7 +90,6 @@ function buildProgram(gl: WebGLRenderingContext): WebGLProgram | null {
     gl.attachShader(program, vertex);
     gl.attachShader(program, fragment);
     gl.linkProgram(program);
-    // Linked programs keep their own copy; the shader objects can go.
     gl.deleteShader(vertex);
     gl.deleteShader(fragment);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -129,7 +119,6 @@ function compileShader(
     return shader;
 }
 
-/** Frees the context now rather than waiting for GC; browsers cap live contexts. */
 function loseContext(gl: WebGLRenderingContext) {
     gl.getExtension('WEBGL_lose_context')?.loseContext();
 }

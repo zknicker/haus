@@ -15,7 +15,6 @@ import {
 import { ShellSidebarPageContent } from './shell-sidebar.tsx';
 import { SidebarBackToChatRow } from './sidebar-settings-action.tsx';
 
-/** Settings navigation sidebar for the Server settings routes, led by a Back to chat row. */
 export function SettingsSidebar({
     backRoute,
     canOperate,
@@ -97,7 +96,6 @@ function SettingsSearch({
                 value={query}
             >
                 <SearchField.Group>
-                    {/* The rail's own glyph, so it draws at the nav icons' weight. */}
                     <SearchField.SearchIcon>
                         <Icon icon={Search01Icon} />
                     </SearchField.SearchIcon>

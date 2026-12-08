@@ -25,11 +25,6 @@ import { TurnTraceSteps } from './turn-trace-steps-view.tsx';
 import { buildTurnTraceView, type TurnTraceView } from './turn-trace-view.ts';
 import { useTurnTraceNow } from './use-turn-trace-now.ts';
 
-/**
- * What the Agent actually did, in order: the Computer's reasoning and tool calls.
- * The journal is requested only
- * while this is mounted and open, and only for viewers Server allows.
- */
 export function TurnTrace({
     access,
     agentId,
@@ -42,7 +37,6 @@ export function TurnTrace({
     access: TurnDetailAccess;
     agentId: string | null;
     enabled: boolean;
-    /** The turn whose outcome leads the totals; omitted where a row already states it. */
     outcome?: AgentActivityTurn | null;
     runId: string | null;
     serverId: string;
@@ -79,7 +73,6 @@ export function TurnTrace({
     );
 }
 
-/** The rendered trace, split from the relay so its shape can be proved directly. */
 export function TurnTracePresentation({
     access,
     events,
@@ -96,7 +89,6 @@ export function TurnTracePresentation({
     outcome?: AgentActivityTurn | null;
     presentation: TurnJournalPresentation | null;
     refreshError?: string | null;
-    /** The turn's own record: whether it is still running. */
     summary?: AgentActivityTurn | null;
     workspace?: TurnTraceWorkspace | null;
 }) {
@@ -108,9 +100,6 @@ export function TurnTracePresentation({
 
     return (
         <div className="@container grid min-w-0 gap-2 text-sm" data-turn-trace>
-            {/* With no steps there are no totals, so the turn's own record
-                    says how it went — once the journal has answered, so the
-                    line does not flip to the totals a moment later. */}
             {outcome && view.steps.length === 0 && !awaitingJournal ? (
                 <TurnTraceOutcome turn={outcome}>
                     <span className="text-muted">{formatActivityTurnHeadline(outcome)}</span>
@@ -123,8 +112,6 @@ export function TurnTracePresentation({
                     <TurnTraceNote>No activity was recorded for this turn.</TurnTraceNote>
                 ) : null
             ) : (
-                // The relay answers after the row or drawer has opened, so the
-                // trace grows into place instead of landing at full height.
                 <TurnTraceReveal className="grid min-w-0 gap-2">
                     {outcome ? <TurnTraceOutcome turn={outcome} /> : null}
                     <TurnTraceScopeProvider scope={{ axisMs: readTurnTraceAxis(view), workspace }}>
@@ -140,7 +127,6 @@ export function TurnTracePresentation({
     );
 }
 
-/** The turn's own failure, above its steps: the reason the turn stopped, not a call's. */
 function TurnTraceError({ error }: { error: NonNullable<TurnTraceView['error']> }) {
     return (
         <div className="flex min-w-0 gap-2 px-2 text-sm">
@@ -152,7 +138,6 @@ function TurnTraceError({ error }: { error: NonNullable<TurnTraceView['error']> 
     );
 }
 
-/** How the turn ended; with no steps, beside the turn's own record of how it went. */
 function TurnTraceOutcome({
     children,
     turn,
@@ -171,7 +156,6 @@ function TurnTraceOutcome({
     );
 }
 
-/** Every bar's scale: the turn's wall time, widened to any step that outlasts it. */
 export function readTurnTraceAxis(view: TurnTraceView): number {
     const ends = view.steps.map((step) => step.timing.offsetMs + (step.timing.durationMs ?? 0));
     return Math.max(view.totals.durationMs ?? 0, ...ends);
@@ -198,11 +182,6 @@ function TurnTraceNotice({
     return <TurnTraceNote>{`${presentation.title} — ${presentation.description}`}</TurnTraceNote>;
 }
 
-/**
- * A closed view stops asking its Computer, which empties the live snapshot.
- * Keeping the last answer on screen lets a collapsing row animate the trace it
- * showed, and lets a reopened row show it at once while the relay refreshes.
- */
 function useRetainedJournal(runId: string | null, snapshot: TurnJournalSnapshot) {
     const [retained, setRetained] = React.useState<{
         runId: string | null;

@@ -6,7 +6,6 @@ import type { AppAuthSnapshot } from '../../lib/app-auth-session.ts';
 import { useAppAuth } from '../../lib/app-auth.tsx';
 import { getDesktopBridge, isElectronDesktopApp } from '../../lib/desktop-bridge.ts';
 
-/** Every product route uses a current, Server-issued App session. */
 export function SignInGate({ children }: { children: ReactNode }) {
     const { refresh, session, signIn, snapshot } = useAppAuth();
     const gate = resolveSignInGate(snapshot);

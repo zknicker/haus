@@ -189,7 +189,6 @@ export const settingsNavItems = [
 
 export type SettingsNavItem = (typeof settingsNavItems)[number];
 export type SettingsRouteTab = SettingsNavItem['id'];
-/** The page's name for the window and its desktop tab; undefined off a known page. */
 export function settingsPageLabel(id: string | undefined) {
     return settingsNavItems.find((item) => item.id === id)?.label;
 }

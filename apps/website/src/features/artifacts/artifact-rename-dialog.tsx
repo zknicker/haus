@@ -9,12 +9,6 @@ import {
     selectRenameStem,
 } from './artifact-rename.ts';
 
-/**
- * Renames a file from its viewer: the name changes, the folder it sits in
- * does not. The library renames inline instead (`ArtifactInlineRename`); the
- * viewer's heading is the file's title, not its name, so it has no name to
- * edit in place.
- */
 export function ArtifactRenameDialog({
     onClose,
     serverId,
@@ -33,7 +27,6 @@ export function ArtifactRenameDialog({
             <Modal.Container size="sm">
                 <Modal.Dialog>
                     <Modal.CloseTrigger />
-                    {/* Mounted only while open so each rename starts from the current name. */}
                     {target ? (
                         <RenameForm onClose={onClose} serverId={serverId} target={target} />
                     ) : null}
@@ -60,7 +53,6 @@ function RenameForm({
 
     async function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        // The Enter that submits must not travel on to whatever regains focus.
         event.stopPropagation();
         if (!(canSubmit && candidate.status === 'ready')) {
             return;
@@ -68,9 +60,7 @@ function RenameForm({
         try {
             await move.move(renameMove(target, candidate.to));
             onClose();
-        } catch {
-            // The message renders below the field.
-        }
+        } catch {}
     }
 
     return (

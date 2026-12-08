@@ -3,14 +3,6 @@ import { InformationCircleIcon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 
-/**
- * One labeled profile field with its length budget beside the label. The count is the only
- * guidance that earns a permanent place; anything longer sits behind the info tooltip, so the
- * editor stays one dense column of fields.
- *
- * Over budget the field turns invalid and says so rather than truncating: a value stored before
- * a limit existed can still be read and shortened in place.
- */
 export function ProfileTextField({
     autoFocus,
     info,
@@ -27,12 +19,7 @@ export function ProfileTextField({
     info?: React.ReactNode;
     isDisabled?: boolean;
     label: string;
-    /**
-     * A counted budget shows its count and validates; a hard limit (a name) is enforced by the
-     * input itself and shows nothing.
-     */
     limit: { kind: 'counted'; max: number } | { kind: 'hard'; max: number };
-    /** Visible rows for a multiline field; absent renders a single-line input. */
     multiline?: { rows: number };
     onChange: (value: string) => void;
     onSubmit?: () => void;
@@ -85,7 +72,6 @@ export function ProfileTextField({
     );
 }
 
-/** The info tooltip beside a profile field label. */
 export function ProfileFieldInfo({
     children,
     label,

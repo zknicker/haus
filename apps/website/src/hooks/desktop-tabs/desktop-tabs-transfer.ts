@@ -7,18 +7,6 @@ import {
 import { insertTab, removeTab } from './desktop-tabs-panes.ts';
 import { selectMoved } from './desktop-tabs-selection.ts';
 
-/**
- * Tabs moving between windows (ADR 0039 tear-off and cross-window drag). A
- * dragged multi-selection travels as one `TabBundle`; each tab carries its
- * whole record, history included, and is never a closed tab: Reopen Closed
- * Tab does not see it leave.
- */
-
-/**
- * Tabs arriving from another window land side by side at `to`, in order,
- * selected together with the bundle's active tab shown. Ids already here are
- * ignored.
- */
 export function adoptTabs(
     state: DesktopTabsState,
     bundle: TabBundle,
@@ -36,7 +24,6 @@ export function adoptTabs(
     return selectMoved(placed, ids, active, active);
 }
 
-/** Inserts `tabIds` side by side at `to` (the pane is created when absent); selection untouched. */
 export function placeTogether(
     state: DesktopTabsState,
     to: { index: number; pane: PaneSide },
@@ -47,7 +34,6 @@ export function placeTogether(
         return state;
     }
     const placed = insertTab(state, to.pane, first, to.index);
-    // `insertTab` may fall back to the primary row; the rest follow the first.
     const pane = paneOfTab(placed, first) ?? 'primary';
     const at = placed[pane]?.tabIds.indexOf(first) ?? 0;
     return rest.reduce<DesktopTabsState>(
@@ -56,7 +42,6 @@ export function placeTogether(
     );
 }
 
-/** Tabs leaving for another window: out of their rows and records, with no closed entries. */
 export function releaseTabs(state: DesktopTabsState, tabIds: readonly string[]): DesktopTabsState {
     return tabIds.reduce<DesktopTabsState>((current, tabId) => {
         if (!current.tabs[tabId]) {
@@ -67,7 +52,6 @@ export function releaseTabs(state: DesktopTabsState, tabIds: readonly string[]):
     }, state);
 }
 
-/** A window torn off with a bundle: one pane holding its tabs, selected together. */
 export function windowOfTabs(bundle: TabBundle): DesktopTabsState {
     const ids = bundle.tabs.map((tab) => tab.id);
     const active = ids.includes(bundle.activeTabId) ? bundle.activeTabId : (ids[0] ?? '');
@@ -82,7 +66,6 @@ export function windowOfTabs(bundle: TabBundle): DesktopTabsState {
     return selectMoved(state, ids, active, active);
 }
 
-/** The bundle a drag of `tabIds` carries: their records in row order, showing the row's shown tab when it is among them. */
 export function bundleOf(state: DesktopTabsState, tabIds: readonly string[]): TabBundle | null {
     const tabs = tabIds.flatMap((id) => {
         const tab = state.tabs[id];

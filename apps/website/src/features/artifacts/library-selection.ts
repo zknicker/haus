@@ -1,23 +1,11 @@
 import type { PressEvent, Selection } from 'react-aria-components';
 
-/**
- * The library's one Finder-style selection over every folder tile and file
- * row, owned per open folder (`useLibrarySelection`). `all` is Command-A.
- */
 export interface LibrarySelection {
     clear: () => void;
     keys: Selection;
     onChange: (keys: Selection) => void;
 }
 
-/**
- * React Aria's stock multiple selection with `replace` behavior gives Finder's
- * range gestures: Command-click toggles, Shift-click and Shift+Arrow extend a
- * range in the collection's visual order, Command-A selects everything, Escape
- * clears, Return performs the collection's action (open), and a touch tap opens
- * while a long press starts selecting. A plain click opens, as in Capy
- * (`useLibraryItemPress`).
- */
 export function librarySelectionProps(selection: LibrarySelection) {
     return {
         escapeKeyBehavior: 'clearSelection' as const,
@@ -28,15 +16,6 @@ export function librarySelectionProps(selection: LibrarySelection) {
     };
 }
 
-/**
- * A plain mouse click on a folder or file opens it; Command- and Shift-click
- * shape the selection instead. Keyboard and touch already open through the
- * collection's action. On desktop the window relays a middle click as a plain
- * click whose open gesture is a background tab, so it still opens there
- * (ADR 0039). The second press of a double click lands, at the same spot, on
- * whatever replaced the item, so a press that quick and that close to the last
- * open is ignored (`isDoubleClickEcho`). Returns each item's `onPress`.
- */
 export function useLibraryItemPress() {
     return (onOpen: () => void) => (event: PressEvent) => {
         const modified = event.metaKey || event.ctrlKey || event.shiftKey;

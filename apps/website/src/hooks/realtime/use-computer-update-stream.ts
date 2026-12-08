@@ -8,12 +8,6 @@ import {
 import type { RealtimeServer } from './realtime-server.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `computer.onUpdated`: attachment, inventory, repo folders, or update progress.
- * It moves the Server detail, the Computer list, log and repo folders, Agent activity and delivery
- * (a detached Computer stops its Agents), what a pending Machine change waits for, usage, and
- * the model inventory a report can carry.
- */
 export function useComputerUpdateStream(server: RealtimeServer | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('computer.onUpdated', server?.id, () => {

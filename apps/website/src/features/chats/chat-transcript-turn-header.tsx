@@ -4,13 +4,6 @@ import { requestChatComposerMention } from '../../commands/chat-composer-mention
 import { cn } from '../../lib/utils.ts';
 import { transcriptTurnGeometry } from './chat-transcript-turn-geometry.ts';
 
-/**
- * The author's name above their first bubble, and nothing else: the time
- * shows with the hover actions, what an Agent is generally for belongs to its
- * hover card and profile, and what a message answers sits on the context line
- * between this name and the bubble. An Agent's name takes its colour
- * (`.transcript-turn-name` in the theme).
- */
 export function TurnHeader({
     children,
     composerId,
@@ -45,12 +38,6 @@ export function TurnHeader({
     );
 }
 
-/**
- * The author's name, and what pressing it does. Mentioning wins over opening a
- * profile: an Agent whose name is a mention target is a name you are about to
- * type, and a name nothing can be done with is plain text rather than a
- * control that does nothing.
- */
 function TurnHeaderName({
     composerId,
     deleted,

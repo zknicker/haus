@@ -7,39 +7,18 @@ import {
     shouldDetach,
 } from './tab-drag-geometry.ts';
 
-/**
- * One window's side of a tab drag (ADR 0039), as a pure step function.
- *
- * - `pointer`: this window got the press and holds the pointer for the whole
- *   gesture, wherever the tab goes. Only it ends the session in Electron.
- * - `relay`: the tab arrived here from another window's drag; Electron feeds
- *   the cursor, since the pressing window keeps the pointer.
- *
- * Attached, the tab rides its band and nothing is committed until the drop.
- * Pulled past the detach threshold, Electron takes it into a floating window
- * (`detaching` waits for that answer); the pressing window then waits,
- * `detached`, for the release or for the tab to come back onto its band.
- */
 export type TabDragOwner = 'pointer' | 'relay';
 export type TabDragOutcome = 'cancel' | 'drop';
 
 interface Grabbed {
-    /** The pointer's offset from the dragged block's top left when pressed. */
     grab: Point;
-    /** Where the block started in this window, for Escape after it left and came back. */
     origin: Slot;
-    /** The dragged tabs in row order: the pressed tab, or its pane's multi-selection. */
     tabIds: readonly string[];
 }
 
 interface Riding extends Grabbed {
     owner: TabDragOwner;
     pointer: Point;
-    /**
-     * The tabs left this window and were adopted back mid-drag, so their
-     * original places are gone: Escape puts them back at `origin` instead of
-     * leaving the rows untouched.
-     */
     readopted: boolean;
     slot: Slot;
 }
@@ -53,31 +32,20 @@ export type TabDragState =
 
 export type TabDragEvent =
     | ({ kind: 'press'; point: Point } & Grabbed)
-    /** `draggedWidth`: the dragged block as drawn, gaps included. */
     | { draggedWidth: number; kind: 'move'; layout: BandLayout | null; point: Point }
-    /** Pointer up here, or Electron's drop for a relayed tab. */
     | { kind: 'release' }
-    /** Escape, pointer owner only. */
     | { kind: 'cancel' }
-    /** Electron took the tab; `keepsTab` when this whole window moves with it. */
     | { keepsTab: boolean; kind: 'detached' }
     | { kind: 'detach-refused' }
-    /** Electron put the tabs on this window's band; the window has adopted them at `slot`. */
     | { grab: Point; kind: 'attach'; point: Point; slot: Slot; tabIds: readonly string[] }
-    /** Electron took a relayed tab away again, or ended the session. */
     | { kind: 'withdrawn' };
 
 export type TabDragEffect =
-    /** The drag began: cover web views, capture the pointer, open the Electron session. */
     | { kind: 'start'; tabIds: readonly string[] }
     | { kind: 'detach'; tabIds: readonly string[] }
-    /** Land the tabs side by side at `slot` (a no-op where they already are). */
     | { kind: 'commit'; slot: Slot; tabIds: readonly string[] }
-    /** Take the tabs out of this window without closed-tab records. */
     | { kind: 'release-tab'; tabIds: readonly string[] }
-    /** Pointer owner: tell Electron how the gesture ended. */
     | { kind: 'end'; outcome: TabDragOutcome }
-    /** Local teardown: uncover web views, drop listeners. */
     | { kind: 'cleanup' };
 
 export interface TabDragStep {
@@ -157,12 +125,10 @@ function end(state: TabDragState, outcome: TabDragOutcome): TabDragStep {
             return done(idleTabDrag);
         case 'attached': {
             if (state.owner === 'relay') {
-                // Electron decides a relayed tab's fate; a relayed drop lands where it is.
                 return done(idleTabDrag, [
                     { kind: 'commit', slot: state.slot, tabIds: state.tabIds },
                 ]);
             }
-            // Escape: the rows were never touched unless the tabs left and came back.
             const slot = outcome === 'drop' ? state.slot : state.readopted ? state.origin : null;
             return done(idleTabDrag, [
                 ...(slot ? [{ kind: 'commit' as const, slot, tabIds: state.tabIds }] : []),

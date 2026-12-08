@@ -20,16 +20,6 @@ interface TabRowsDragValue {
 
 const TabRowsDragContext = React.createContext<TabRowsDragValue | null>(null);
 
-/**
- * The window band's one tab drag (ADR 0039), Chrome-style: a press applies
- * Chrome's selection rules at once, then the pressed tab's selection (one
- * tab, or a multi-selection gathered side by side) follows the pointer along
- * its row while its neighbors slide aside; it crosses into the other pane's
- * row the same way. Pulled well off the band it tears off into a window of
- * its own that follows the cursor, and over another same-Server window's band
- * it joins that window's row. Web views stay covered by their stills for the whole
- * drag (`coverBrowserViews`), or their native views would swallow it.
- */
 export function TabRowsDrag({
     band,
     children,
@@ -72,14 +62,12 @@ export function TabRowsDrag({
         return () => {
             unsubscribe?.();
             engine.teardown();
-            // The body previews from this view; a band gone mid-drag must not strand it.
             view.set(null);
         };
     }, [band, report, value, view]);
     return (
         <TabRowsDragContext value={value}>
             {children}
-            {/* Filled imperatively with look-only copies of the dragged tabs (`tab-drag-layer.ts`). */}
             <div aria-hidden="true" className="workspace-tab-drag-layer" ref={layer} />
         </TabRowsDragContext>
     );
@@ -87,11 +75,6 @@ export function TabRowsDrag({
 
 const noTabs: readonly string[] = [];
 
-/**
- * A row's tabs as drawn this frame: the dragged tabs at their slot. Also slides
- * the row's tabs into place and repaints the dragged tab once React has
- * committed, since its offset depends on the new layout.
- */
 export function useDraggedRow(
     list: React.RefObject<HTMLElement | null>,
     row: PaneSide
@@ -124,7 +107,6 @@ export function useDraggedRow(
     return { draggingIds, tabIds };
 }
 
-/** A tab's pointer and keyboard handlers for the drag. */
 export function useTabDragHandlers(tabId: string) {
     const { engine, keyboard } = useTabRowsDrag();
     return {

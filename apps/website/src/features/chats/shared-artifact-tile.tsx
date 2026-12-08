@@ -17,11 +17,6 @@ import type { SharedArtifactLinkTarget } from './shared-artifact-link.ts';
 import type { SharedArtifactScope } from './shared-artifact-scope.tsx';
 import { useSharedArtifactOpen } from './use-shared-artifact-open.ts';
 
-/**
- * One library artifact a message links to, as a tile in the message's media
- * strip. While its metadata reads the tile holds its box blank; one that is
- * missing or not visible renders nothing, and its inline link stays a link.
- */
 export function SharedArtifactTile({
     scope,
     target,
@@ -63,7 +58,6 @@ export function SharedArtifactTileView({
             {...{ [mediaStripTileAttribute]: '' }}
         >
             {photo ? (
-                // A decoded photo fills the tile like an attachment image does.
                 <ChatAttachment
                     className={mediaStripTileClassName}
                     mediaType="image"

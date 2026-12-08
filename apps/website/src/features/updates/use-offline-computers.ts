@@ -114,7 +114,6 @@ export function nextUpdateExpiry(
             phase: computer.updatePhase,
             updateUpdatedAt: computer.updateUpdatedAt,
         };
-        // Offline and stalled-while-connected updates both turn into failures at expiry.
         const expiry =
             offlineComputerUpdateExpiry(progress) ?? stalledComputerUpdateExpiry(progress);
         return expiry !== null && expiry > observedAt ? [expiry] : [];

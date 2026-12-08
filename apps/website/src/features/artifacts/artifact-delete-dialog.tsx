@@ -2,17 +2,11 @@ import { driveDeletedRetentionDays } from '@haus/api';
 import { AlertDialog, Button } from '@heroui/react';
 import { useArtifactDelete } from '../../hooks/artifacts/use-artifact-delete.ts';
 
-/** The file a delete is confirming. */
 export interface ArtifactDeleteTarget {
     artifactId: string;
     filename: string;
 }
 
-/**
- * Confirms deleting a file and its every revision. Offered only to the file's
- * creator and human Owners/Admins, the Server's own rule, which it still
- * enforces; a refusal shows here.
- */
 export function ArtifactDeleteDialog({
     onClose,
     onDeleted,
@@ -20,7 +14,6 @@ export function ArtifactDeleteDialog({
     target,
 }: {
     onClose: () => void;
-    /** After the delete lands, before the dialog closes (the viewer leaves the deleted file). */
     onDeleted?: () => void;
     serverId: string;
     target: ArtifactDeleteTarget | null;
@@ -71,9 +64,7 @@ export function ArtifactDeleteDialog({
                                     await remove.remove(target.artifactId);
                                     onDeleted?.();
                                     close();
-                                } catch {
-                                    // The message renders above.
-                                }
+                                } catch {}
                             }}
                             variant="danger"
                         >

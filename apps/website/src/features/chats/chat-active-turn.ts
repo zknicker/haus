@@ -7,9 +7,6 @@ import {
 } from './chat-transcript-model.ts';
 import type { TranscriptActiveReply } from './transcript-contract.ts';
 
-// One in-flight agent turn as a transcript entry — the same grouping the
-// transcript pane uses, so the status row and turn drawer stay consistent
-// with it.
 export function findActiveTurnEntry(input: {
     activeReplies: readonly TranscriptActiveReply[];
     rows: TranscriptRow[];
@@ -39,9 +36,6 @@ export function findActiveTurnEntry(input: {
     return null;
 }
 
-// The most recent agent turn, active or completed — the turn drawer's entry
-// source once its run has settled into durable rows. A runId narrows the
-// search to that run's turn.
 export function findLastAgentTurnEntry(input: {
     rows: TranscriptRow[];
     runId?: string;
@@ -66,8 +60,6 @@ export function findLastAgentTurnEntry(input: {
     return null;
 }
 
-// Cumulative tool-work summary for a turn ("Ran 3 commands, read 5 files"),
-// reusing the work-drawer header vocabulary.
 export function formatTurnWorkSummary(entry: TranscriptTurnEntry | null) {
     if (!entry) {
         return null;

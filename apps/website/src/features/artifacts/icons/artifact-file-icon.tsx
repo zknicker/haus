@@ -4,18 +4,8 @@ import { ArtifactFileGlyphSmall } from './artifact-file-glyphs-small.tsx';
 import { ArtifactFileGlyph } from './artifact-file-glyphs.tsx';
 import type { ArtifactFileKind } from './artifact-file-kind.ts';
 
-// Below this the full illustration blurs; rows and tabs get the 16-unit cut.
 const smallBelow = 20;
 
-/**
- * A file as a small rounded sheet with a folded corner, tinted and
- * illustrated by its kind. Paints derive from the kind's hue token in
- * `default-theme.css` (Artifact icons), so it follows the theme. Decorative:
- * the file's name is always rendered beside it.
- *
- * Motion: inside an ancestor with class `artifact-file-trigger`, the sheet
- * lifts a pixel on hover or keyboard focus (see the theme's icon rules).
- */
 export function ArtifactFileIcon({
     className,
     kind,
@@ -78,23 +68,10 @@ export function ArtifactFileIcon({
     );
 }
 
-/**
- * Stroke style for an edge that sits wholly inside the shape it outlines: a
- * doubled stroke the caller clips to that shape, so nothing straddles the
- * silhouette. One CSS pixel at any size, one device pixel on dense screens
- * (`--artifact-hair-scale` in the theme's icon rules).
- */
 export function insideHairline(grid: number, size: number): CSSProperties {
     return { strokeWidth: `calc(${(grid / size) * 2} * var(--artifact-hair-scale, 1))` };
 }
 
-/**
- * Sheet geometry per grid, on whole units so edges land on device pixels at
- * 16px for the small grid and at 32, 48, 64 and 96px for the large one. The
- * large sheet is 20 × 28 with a 6-unit fold; the small one is 12 × 14 with a
- * 4-unit fold. `crease` is the fold's open inner edge; the diagonal belongs
- * to the sheet outline alone, so it is never stroked twice.
- */
 const largeSheet = {
     grid: 32,
     outline: 'M9 2h11l6 6v19a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Z',

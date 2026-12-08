@@ -23,7 +23,6 @@ import { ActivityLogTurn } from './agent-activity-log-turn.tsx';
 import type { TurnDetailAccess } from './agent-activity-model.ts';
 import type { AgentActivityTurn } from './agent-activity-turns.ts';
 
-/** The Activity tab's log: one Agent's turns, through the same log an all-Agents view would use. */
 export function AgentActivityLog({
     agent,
     serverId,
@@ -46,24 +45,14 @@ export function AgentActivityLog({
 
 interface ActivityLogProps {
     access: TurnDetailAccess;
-    /** Ends the pinned day bar, after the day's readout. */
     dayBarAction?: React.ReactNode;
     entries: readonly ActivityLogEntry[];
     filter: ActivityLogFilter;
-    /** Closes the log under its last day, still beneath the pinned band. */
     footer?: React.ReactNode;
     serverId: string;
     serverSlug: string;
 }
 
-/**
- * Agent activity as one flat, full-width event log: the day being read
- * pinned on top (day bar and overview strip), then turns as collapsible
- * groups under day rows, each step on the same columns as its turn's header.
- * Rows run edge to edge; text keeps the page gutter (`--trace-pad`). The band
- * follows the day under it as the log scrolls. Entries may come from any
- * number of Agents; `filter` picks which show.
- */
 export function ActivityLog({
     access,
     dayBarAction,
@@ -109,7 +98,6 @@ export function ActivityLog({
                     <div
                         className={cn(
                             'grid min-w-0 text-sm [--trace-ground:var(--background)]',
-                            // The page gutter: the shell band's, as other full-bleed lists use.
                             '[--trace-pad:calc(var(--spacing)*3)]',
                             '[--trace-lead:calc(4.5rem+var(--spacing)*2)]',
                             showAgent
@@ -141,8 +129,6 @@ export function ActivityLog({
                                     aria-label={logDay.label}
                                     className={cn(
                                         'grid min-w-0 scroll-mt-28 content-start',
-                                        // The last day can still scroll under the strip, so
-                                        // the switcher always lands on the day it names.
                                         dayIndex === days.length - 1 && 'min-h-[calc(100dvh-14rem)]'
                                     )}
                                     data-log-day={logDay.key}
@@ -186,10 +172,6 @@ export function ActivityLog({
     );
 }
 
-/**
- * Days without turns, folded into one line. It is never the pinned band's
- * day, so it carries no `data-log-day`.
- */
 function QuietStretch({ day }: { day: ActivityLogDay }) {
     return (
         <section aria-label={`${day.label}, no activity`} className="grid min-w-0" data-log-quiet>
@@ -198,11 +180,6 @@ function QuietStretch({ day }: { day: ActivityLogDay }) {
     );
 }
 
-/**
- * The day under the pinned strip: the last day section with turns whose top
- * has scrolled past the strip's bottom; none yet reads as the newest. A switcher press pins its choice while the scroll
- * it starts settles, so a short last day still reads as chosen.
- */
 function useViewedDay(
     root: React.RefObject<HTMLDivElement | null>
 ): [string | null, (key: string, fromSwitcher?: boolean) => void] {
@@ -244,7 +221,6 @@ function useViewedDay(
     return [key, choose];
 }
 
-/** Today's axis runs to now: every second while a turn runs, otherwise every half minute. */
 function useLogNow(isRunning: boolean): number {
     const [now, setNow] = React.useState(() => Date.now());
     React.useEffect(() => {

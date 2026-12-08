@@ -8,7 +8,6 @@ import { useTaskLabels } from '../../../hooks/servers/use-task-labels.ts';
 import { SettingsRowError } from '../../settings/layout/settings-text.tsx';
 import { LabelSwatchPicker } from './label-swatch-picker.tsx';
 
-/** The Server's one Task label catalog: add, rename, recolor, and delete. */
 export function TaskLabelsDialog({
     onOpenChange,
     open,
@@ -69,7 +68,6 @@ export function TaskLabelsDialog({
                                 <ul className="grid max-h-72 gap-1 overflow-y-auto">
                                     {labels.map((label) => (
                                         <TaskLabelRow
-                                            // A rename from anywhere restarts the row's draft.
                                             key={`${label.id}:${label.name}`}
                                             label={label}
                                             serverId={serverId}

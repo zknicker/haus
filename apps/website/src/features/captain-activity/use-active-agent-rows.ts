@@ -18,28 +18,12 @@ import {
 } from './active-agents.ts';
 import { currentAgentActivityLabels } from './captain-activity.ts';
 
-/**
- * Every Agent that moved this week, ranked for the Agents meter, or null until
- * the usage read settles.
- *
- * The week comes off the Server's own usage snapshot — one read for the whole
- * Server, sliced per Agent by the same summarizer the Agent profile's usage
- * tile uses. Ranking is a question about every Agent at once, so a per-Agent
- * read was never the right shape for it.
- *
- * Null rather than a partial list: a list ranked against a half-loaded window
- * would reorder under the reader, so the meter stays blank until it is honest.
- */
 export function useActiveAgentRows(): ActiveAgent[] | null {
     const { server } = useServerContext();
     const agents = useAgents(server.id);
     const usage = useUsage(server.id);
     const currentActivity = useOptionalCurrentAgentActivity();
     const lifecycles = useAgentLifecycle();
-    // Usage days are UTC days, so the only tick that can move this window is a
-    // midnight crossing. The minute clock is what notices one; keying the
-    // summaries on the day itself keeps a 90-day breakdown from being re-sliced
-    // per Agent every minute.
     const today = new Date(useRelativeNow(60_000)).toISOString().slice(0, 10);
     const activities = currentActivity?.activities ?? [];
     const labels = React.useMemo(
@@ -71,11 +55,6 @@ export function useActiveAgentRows(): ActiveAgent[] | null {
     );
 }
 
-/**
- * Opening an Agent's row: its DM, because the thing a person wants from an
- * Agent they just looked at is to talk to it; an Agent with no DM yet falls
- * back to its profile.
- */
 export function useOpenActiveAgent(): (agent: Agent) => void {
     const { server } = useServerContext();
     const navigate = useNavigate();

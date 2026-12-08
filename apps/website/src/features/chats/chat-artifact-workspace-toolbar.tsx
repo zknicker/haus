@@ -17,25 +17,13 @@ interface WorkspaceSearchProps extends WorkspaceFilterProps {
     query: string;
 }
 
-/** Without the filter props the workspace cannot be browsed right now (its Computer
-    is offline): the bar keeps the host's breadcrumb and menu sections only. */
 interface WorkspacePageToolbarProps extends Partial<WorkspaceFilterProps> {
-    /** The open file's view controls (Copy, Raw), clustered before the menu. */
     children?: ReactNode;
-    /** Replaces the path label when the host owns the bar's start (breadcrumb).
-        A host breadcrumb ends with `WorkspaceRootCrumb` and `WorkspaceOpenFileCrumb`. */
     leading?: ReactNode;
-    /** Host sections appended after the file sections in the bar's one "…" menu. */
     menuSections?: ReactNode;
-    /** Closes the open file; the root crumb's press while a file is open. */
     onCloseFile?: () => void;
-    /** `band` portals the bar into the shell band (a page that has one, like
-        the Agent profile on the web); `column` draws the band's chrome in place
-        over the content column, beside a full-height rail (the same page in a
-        desktop tab); `page` draws its own `PageToolbar` row. */
     placement?: WorkspaceBarPlacement;
     selectedPath: null | string;
-    /** Shown while no file is open; null when the host already titles the page. */
     title?: null | string;
 }
 
@@ -48,13 +36,6 @@ interface OpenFile {
 
 const OpenFileContext = createContext<OpenFile>({ path: null });
 
-/**
- * The Workspace page's one top bar, browser-style: where you are at the start
- * (the host's breadcrumb, or the open file's path), then the open file's
- * controls and one "…" menu at the end. In the shell band, or in a local
- * `SectionBar` over the content column, it sits on the band's gutter; as its
- * own row it is a `PageToolbar` with a bottom hairline.
- */
 export function WorkspacePageToolbar({
     children,
     includeHidden = false,
@@ -109,17 +90,11 @@ export function WorkspacePageToolbar({
     );
 }
 
-/**
- * The Workspace crumb of a host breadcrumb passed as `leading`. While a file
- * is open it is a link back to the bare workspace (it closes the file), so it
- * never looks pressable without doing anything; otherwise it is the current crumb.
- */
 export function WorkspaceRootCrumb({ children }: { children: ReactNode }) {
     const { close, path } = useContext(OpenFileContext);
     return <Breadcrumbs.Item onPress={path ? close : undefined}>{children}</Breadcrumbs.Item>;
 }
 
-/** The open file as the last crumb of a host breadcrumb passed as `leading`. */
 export function WorkspaceOpenFileCrumb() {
     const { path } = useContext(OpenFileContext);
     return path ? <Breadcrumbs.Item>{path}</Breadcrumbs.Item> : null;
@@ -130,8 +105,6 @@ export function WorkspacePageRailSearch({
     onQueryChange,
     query,
 }: Pick<WorkspaceSearchProps, 'onQueryChange' | 'query'> & {
-    /** The rail tops the page beside a `column` bar: the field stands in a
-        band-height row so its midline meets the bar's. */
     onBandLine?: boolean;
 }) {
     return (

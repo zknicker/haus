@@ -12,14 +12,6 @@ interface ProfileSource {
     profile: AuthorProfile;
 }
 
-/**
- * Names and faces for the actors a transcript renders. The returned resolver
- * keeps its identity across message updates so the transcript's render
- * context — and therefore every memoized row — stays stable: it reads the
- * historical profiles through a ref. A row resolves its author when it
- * renders, which a new or changed message already causes, after the ref holds
- * that message's profile.
- */
 export function useResolveActorProfile({
     agentNames,
     agentsById,
@@ -104,12 +96,6 @@ export function renamedAgentProfile(
     } satisfies TranscriptActorProfile;
 }
 
-/**
- * An author who has since left the Server is only nameable from the messages
- * they wrote. Structural sharing keeps each message's author profile object
- * identical across refetches, so this map changes identity only when the set
- * of remembered authors actually changes — not on every new message.
- */
 function useHistoricalActorProfiles(
     messages: readonly Pick<ChatMessage, 'author'>[],
     humans: HumanDirectory

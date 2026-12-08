@@ -12,10 +12,8 @@ import { readStripRects, scrollParent, stripBox } from './strip.ts';
 import { path, teamLength, teamPose } from './team.ts';
 
 export interface FlightHandlers {
-    /** Asked at the moment of departure; false lands the ride unflown (another window flew today). */
     mayDepart: () => boolean;
     onDepart: () => void;
-    /** The ride is over, flown or not; the layer can go. */
     onLand: () => void;
 }
 
@@ -24,18 +22,8 @@ export interface SleighFlight {
     stop(): void;
 }
 
-/** Below this the strip is not the greeting's air (a squeezed layout): the team stays home. */
 const minimumStripHeight = 24;
 
-/**
- * Runs one armed ride over the Inbox greeting: waits until it can be watched
- * (`departureGate`), then flies the team left to right across the strip at
- * display rate, the gallop stepping at 8fps. Unfocused, hidden, or off screen
- * it freezes in place until it can be watched again; Reduce Motion lands it.
- *
- * `layer` is the ride's box inside the greeting header, sized to the strip;
- * `canvas` fills the part of it below the page band.
- */
 export function startSleighFlight(
     layer: HTMLElement,
     canvas: HTMLCanvasElement,
@@ -114,7 +102,6 @@ export function startSleighFlight(
             return;
         }
         if (gate === 'wait') {
-            // The one gate no event announces: the window's first second.
             if (sinceLoadMs < departureDelayMs && delay === undefined) {
                 delay = setTimeout(() => {
                     delay = undefined;
@@ -160,7 +147,6 @@ export function startSleighFlight(
         size = { height: canvas.clientHeight, scale, width: canvas.clientWidth };
         canvas.width = Math.round(size.width * scale);
         canvas.height = Math.round(size.height * scale);
-        // Resizing clears the canvas; a held ride repaints where it froze.
         wake();
     };
 
@@ -178,7 +164,6 @@ export function startSleighFlight(
         onScreen = entries.at(-1)?.isIntersecting ?? onScreen;
         wake();
     });
-    // `window-blurred` on the root is the desktop's focus signal.
     const classObserver = new MutationObserver(wake);
     const teardown = () => {
         clearTimeout(delay);
@@ -226,7 +211,6 @@ export function startSleighFlight(
             wake();
         },
         stop() {
-            // Unmounting is not landing: the owner is already gone.
             phase = 'landed';
             teardown();
         },

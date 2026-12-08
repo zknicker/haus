@@ -14,13 +14,6 @@ import {
     truncateTraceJsonString,
 } from './turn-trace-json-model.ts';
 
-/**
- * A JSON payload as a tree on the compact code surface: a React Aria tree, so
- * arrow keys walk and open it and a screen reader hears each row's level and
- * state. Objects and arrays open two levels deep and state their size while
- * closed (`{3 keys}`, `[12]`); a long string folds to one line until its row
- * is pressed. The header copies the whole payload; each row copies its own value.
- */
 export function TraceJson({ label, value }: { label: string; value: TraceJsonContainer }) {
     const nodes = React.useMemo(() => buildTraceJsonNodes(value), [value]);
     const [expandedKeys, setExpandedKeys] = React.useState<Set<Key>>(
@@ -85,7 +78,6 @@ function TraceJsonRow({
 
     return (
         <TreeItem
-            // The keyboard ring is the app's `:focus-visible` fallback (`global.css`).
             className={({ isHovered }) =>
                 cn('cursor-default rounded-md', isHovered && 'bg-surface-tertiary')
             }
@@ -133,7 +125,6 @@ function TraceJsonRow({
                         </span>
                         <CodeBlock.CopyButton
                             aria-label={`Copy ${node.label}`}
-                            // Overlaid at the row's end, so a 24px control never sets an 18px row's height.
                             className="absolute end-0 top-1/2 -translate-y-1/2 opacity-0 group-focus-within/json-row:opacity-100 group-hover/json-row:opacity-100"
                             code={formatTraceJsonCopy(node.value)}
                         />
@@ -154,7 +145,6 @@ function TraceJsonRow({
     );
 }
 
-/** An object key in the constant ink; an array index muted, since position is not a name. */
 function TraceJsonKey({ node }: { node: TraceJsonNode }) {
     const isIndex = /^\d+$/.test(node.label) && node.id.endsWith(`[${node.label}]`);
     return (

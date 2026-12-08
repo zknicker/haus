@@ -6,12 +6,6 @@ import { useViewerTimeZone } from '../../../hooks/members/use-viewer-time-zone.t
 import { SettingsFact } from '../../settings/layout/settings-text.tsx';
 import { formatTriggerFireDetail, formatTriggerFireTime } from './agent-trigger-model.ts';
 
-/**
- * What has actually reached this Trigger, newest first. An unresolved read
- * keeps the section title and shows nothing under it: "no fires yet" is only
- * true once the Server has answered, and a bordered empty box while the answer
- * is in flight would claim that early.
- */
 export function TriggerFireHistory({
     fires,
     isPending,

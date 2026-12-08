@@ -10,22 +10,13 @@ import {
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import { useOptionalDesktopTabs } from '../desktop-tabs/desktop-tabs-context.ts';
 
-/** What every notifier of a Server shares: when it may notify, and how a click opens. */
 export interface NotificationSurface {
     isBackground: () => boolean;
     isEnabled: () => boolean;
     notificationApi: NotificationApi | undefined;
-    /** Brings the window forward and opens the path: Open on desktop, a push on the web. */
     onOpen: (path: string) => void;
 }
 
-/**
- * One Server's notification surface: the per-device switch, this tab's election
- * as the Server's notifier, and the click-through. Every tab observes, but only
- * the elected tab raises anything, and message and Task notifications share that
- * election so one tab speaks for the Server. The surface keeps one identity, so
- * a notifier built on it outlives renders.
- */
 export function useNotificationSurface(serverId: string): NotificationSurface {
     const navigate = useNavigate();
     const tabs = useOptionalDesktopTabs();

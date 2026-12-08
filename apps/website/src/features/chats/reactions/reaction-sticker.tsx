@@ -10,13 +10,6 @@ import { ReactorFace, useReactors } from './reactor-identity.tsx';
 import { StickerBurst } from './sticker-burst.tsx';
 import type { ReactionStamp } from './use-reaction-stamps.ts';
 
-/**
- * One die-cut emoji sticker. Drawn at Apple's 160px emoji bitmap size and
- * scaled down so the outline filter works at full resolution and the glyph
- * never upscales. Pressing toggles the viewer's own reaction, as the pills
- * did; hovering or focusing shows who stuck it. Each reactor gets their own
- * sticker, so two people's 👍 are two stickers.
- */
 export function ReactionSticker({
     index,
     messageId,
@@ -48,7 +41,6 @@ export function ReactionSticker({
                     } as React.CSSProperties
                 }
             >
-                {/* Siblings: each stamp token keys both, so they need distinct prefixes. */}
                 {stamp ? (
                     <StickerBurst
                         key={`burst-${stamp.token}`}

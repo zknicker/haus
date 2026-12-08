@@ -4,11 +4,7 @@ import { parseTabBundle } from './desktop-tabs-storage.ts';
 
 let claimed: { bundle: TabBundle | null; serverId: string } | null = null;
 
-/**
- * The tabs this window was torn off with (ADR 0039), asked of Electron once
- * per page load: Electron hands them over only once, and StrictMode runs the
- * tab state's initializer twice. Null for any other window or Server.
- */
+// WARNING: Electron hands over torn-off tabs only once per page load and StrictMode runs the initializer twice, so claim them once.
 export function claimTornOffTabs(serverId: string): TabBundle | null {
     if (!claimed) {
         const value = getDesktopBridge()?.tabDragClaim?.(serverId) ?? null;

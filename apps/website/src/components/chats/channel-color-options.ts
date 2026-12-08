@@ -92,10 +92,6 @@ export function getChannelColorStyle(
     };
 }
 
-/**
- * Channels store a preset id (`violet`), not a hex value, so a design-system
- * palette change restyles every channel that already picked that preset.
- */
 export function getChannelColorTheme(color: string): ChannelColorTheme {
     const normalized = color.trim().toLowerCase();
     const option = channelColorOptions.find((entry) => entry.id === normalized);

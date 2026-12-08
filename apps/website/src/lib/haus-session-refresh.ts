@@ -5,7 +5,6 @@ export interface RefreshRefusedSessionOptions {
     refreshSession: (token: string) => Promise<void>;
 }
 
-/** Re-reads a short Haus session after the Server refuses a socket operation. */
 export async function refreshRefusedSession({
     readAccessToken,
     reconnect,

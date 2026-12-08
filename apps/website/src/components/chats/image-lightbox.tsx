@@ -14,28 +14,19 @@ import { type ImageSize, useLightboxZoom } from './image-lightbox-zoom.ts';
 
 interface ImageLightboxProps {
     dataUrl: string;
-    /** A side panel of facts about the image (its prompt, model, cost); stacks under the image on a narrow screen. */
     details?: React.ReactNode;
     download:
         | { filename: string; kind: 'link' }
         | { disabled: boolean; kind: 'action'; onDownload: () => void };
     filename: string;
     height?: number | null;
-    /** Steps through the other images of the same message; a missing side has nothing there. */
     navigation?: { onNext?: () => void; onPrevious?: () => void };
     onOpenChange: (open: boolean) => void;
     open: boolean;
-    /** The header's words and the dialog's name when the file name means little to a person; defaults to `filename`. */
     title?: string;
     width?: number | null;
 }
 
-/**
- * Full-screen image viewer with zoom and download. A bespoke overlay, not a
- * Modal skin: it composes react-aria-components directly (the same
- * foundation HeroUI uses) for the focus trap and dismissal, and owns all of
- * its viewer chrome.
- */
 export function ImageLightbox({
     dataUrl,
     details,
@@ -51,7 +42,6 @@ export function ImageLightbox({
     const [intrinsicSize, setIntrinsicSize] = React.useState<ImageSize | null>(null);
     const renderWidth = width ?? intrinsicSize?.width;
     const renderHeight = height ?? intrinsicSize?.height;
-    // Each image opens at fit, including one reached by stepping.
     const zoom = useLightboxZoom(
         renderWidth && renderHeight ? { height: renderHeight, width: renderWidth } : null,
         open ? dataUrl : null
@@ -81,7 +71,6 @@ export function ImageLightbox({
         >
             <Modal className="data-entering:fade-in data-exiting:fade-out data-entering:zoom-in-95 data-exiting:zoom-out-95 data-entering:animate-in data-exiting:animate-out fixed inset-0 z-50">
                 <Dialog aria-label={title} className="flex h-dvh flex-col text-white outline-none">
-                    {/* The header owns the actions, so nothing below ever tucks under them. */}
                     <div className="flex h-16 shrink-0 items-center gap-3 pr-4 pl-24">
                         <p className="min-w-0 flex-1 truncate text-sm text-white/75">{title}</p>
                         <ImageLightboxDownload
@@ -117,8 +106,6 @@ export function ImageLightbox({
                                         tabIndex={-1}
                                         type="button"
                                     />
-                                    {/* At fit the picture scales down to the stage, whole and
-                                        undistorted; zoomed, it takes its scaled pixel size and scrolls. */}
                                     <img
                                         alt=""
                                         className={cn(
@@ -188,7 +175,6 @@ function ImageLightboxDownload({
     );
 }
 
-/** Left and Right step while the viewer is open; react-aria's Dialog takes no key handler. */
 function useArrowKeySteps(navigation: ImageLightboxProps['navigation']) {
     const onPrevious = navigation?.onPrevious;
     const onNext = navigation?.onNext;
@@ -213,14 +199,12 @@ function useArrowKeySteps(navigation: ImageLightboxProps['navigation']) {
     }, [onNext, onPrevious]);
 }
 
-/** Previous and Next sit on the stage's edges, clear of the details panel beside it. */
 function ImageLightboxSteps({
     navigation,
 }: {
     navigation: NonNullable<ImageLightboxProps['navigation']>;
 }) {
-    // aria-disabled, not disabled: stepping onto the last image must not drop
-    // focus from the button the user just pressed, or Escape stops reaching the dialog.
+    // WARNING: Use aria-disabled, not disabled; a disabled button drops focus and Escape stops reaching the dialog.
     return (
         <>
             <button

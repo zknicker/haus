@@ -8,10 +8,6 @@ export interface PickerPopoverItem {
     name: string;
 }
 
-/**
- * "Add provider"-style dropdown: a small trigger button opening a searchable
- * list of plain names. Picking an item adds it and closes the popover.
- */
 export function PickerPopover<Item extends PickerPopoverItem>({
     emptyText,
     isPending,

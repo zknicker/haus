@@ -25,12 +25,9 @@ import {
 } from './use-transcript-render-window.ts';
 
 export interface TranscriptLeadSlots {
-    /** Content before a row, outside it. Keep the function's identity stable. */
     renderRowLead?: (row: TranscriptRenderRow) => React.ReactNode;
-    /** Content inside an Agent turn, under its name. Keep the function's identity stable. */
     renderTurnLead?: (entry: TranscriptTurnEntry) => React.ReactNode;
     trailingContent?: React.ReactNode;
-    /** Message ids that always open a new turn, so a row lead can sit before them. Keep its identity stable. */
     turnBreaks?: ReadonlySet<string>;
 }
 
@@ -47,7 +44,6 @@ export function ChatTranscriptPresentation({
 }: TranscriptLeadSlots & {
     leadingContent?: React.ReactNode;
     renderContext: TranscriptRenderContextValue;
-    /** Receives the render window, for a caller that reveals a message outside it. */
     renderWindowRef?: React.RefObject<TranscriptRenderWindowHandle | null>;
     rows: TranscriptRow[];
     scrollContentRef?: React.RefObject<HTMLDivElement | null>;
@@ -74,8 +70,6 @@ export function ChatTranscriptPresentation({
     return (
         <TranscriptRenderProvider value={context}>
             <div className="relative min-h-full w-full">
-                {/* Rows carry their own stock py; the stack adds no extra gap
-                    so adjacent turns sit Raft-tight. */}
                 <MessageScrollerContent className="w-full gap-0" ref={scrollContentRef}>
                     {leadingContent}
                     {transcriptRows.map((row) =>
@@ -97,7 +91,6 @@ export function ChatTranscriptPresentation({
     );
 }
 
-/** Transcript entries, with a person's merged messages split before each message in `turnBreaks`. */
 export function buildBrokenTranscriptEntries(
     rows: TranscriptRow[],
     turnBreaks: ReadonlySet<string> | undefined

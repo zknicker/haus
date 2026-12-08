@@ -1,10 +1,5 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
 
-/**
- * Deletes many shared files in one request (`artifact.deleteMany`). The
- * Server deletes only the files this member may delete and reports the rest.
- * Refreshes the library, the creator list, and open files once it lands.
- */
 export function useArtifactDeleteMany(serverId: string) {
     const utils = hausTrpc.useUtils();
     const remove = hausTrpc.artifact.deleteMany.useMutation({

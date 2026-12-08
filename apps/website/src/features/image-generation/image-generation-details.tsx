@@ -13,11 +13,6 @@ export function isReadyImageGeneration(
     return generation.result.state === 'ready';
 }
 
-/**
- * The viewer's side panel: the model and picture size as its heading, the
- * prompt behind the image, then quality, background, cost, and time as
- * label-value rows.
- */
 export function ImageGenerationDetails({ generation }: { generation: ReadyImageGeneration }) {
     const { request, result } = generation;
     const facts: Fact[] = [];
@@ -54,7 +49,6 @@ export function ImageGenerationDetails({ generation }: { generation: ReadyImageG
 
 const promptClampChars = 160;
 
-/** Four lines of the prompt; the rest sits behind a quiet toggle. */
 function ExpandablePrompt({ prompt }: { prompt: string }) {
     const [expanded, setExpanded] = React.useState(false);
     const long = prompt.length > promptClampChars;

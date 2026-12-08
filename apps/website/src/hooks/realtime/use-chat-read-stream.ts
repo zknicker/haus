@@ -68,7 +68,6 @@ export function applyChatRead({
     }
     if (readChangesUnreadList({ chatId, queryClient, serverId, utils })) {
         coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.chat.list, { serverId }) });
-        // A read short of the newest message leaves the row with fewer waiting messages.
         coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.chat.unreadPreviews, { serverId }) });
     }
 }

@@ -5,12 +5,6 @@ import { useTriggerSetStatus } from '../../../hooks/members/use-trigger-set-stat
 import { formatTriggerActivity, triggerCreatorName } from './agent-trigger-model.ts';
 import { AutomationFactRow } from './automation-fact-row.tsx';
 
-/**
- * What this Trigger is, as rows: the one state someone can change, then the
- * facts about it. A fact on a row can be read at a glance and stays true as the
- * drawer grows. Its kind is not one of them: the sheet's header already says
- * "Webhook trigger".
- */
 export function TriggerSummaryGroup({
     agentId,
     ownerName,
@@ -33,8 +27,6 @@ export function TriggerSummaryGroup({
             <ItemCardGroup className="overflow-hidden">
                 <ItemCard>
                     <ItemCard.Content>
-                        {/* The switch already says which way it is set, so the
-                            row does not narrate both directions underneath. */}
                         <ItemCard.Title>Active</ItemCard.Title>
                     </ItemCard.Content>
                     <ItemCard.Action>

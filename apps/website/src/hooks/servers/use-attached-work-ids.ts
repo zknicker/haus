@@ -9,13 +9,6 @@ import type { ChatMessageLayout } from './chat-message-layout.ts';
 
 const noIds: ReadonlySet<string> = new Set();
 
-/**
- * The listed messages whose entity carries a claim or started a Task. It is the one
- * mutable fact the row model groups by: such a message stands as its own
- * turn so its block stays under its own prose. Read from the entity cache
- * without observing it, and re-rendered only when an id joins or leaves the
- * set, so a reaction or a Task preview change never reaches the transcript root.
- */
 export function useAttachedWorkIds(entries: readonly ChatMessageLayout[]): ReadonlySet<string> {
     const queryClient = useQueryClient();
     const store = React.useMemo(
@@ -43,7 +36,6 @@ function createAttachedWorkStore(queryClient: QueryClient, entries: readonly Cha
         read: () => snapshot,
         subscribe: (notify: () => void) =>
             queryClient.getQueryCache().subscribe((event) => {
-                // A collected entity keeps its last known flag; its refetch decides again.
                 const input = event.type === 'removed' ? null : chatMessageQueryInput(event.query);
                 const entry = input ? byKey.get(entityKey(input)) : undefined;
                 const data = event.query.state.data as ChatMessageEntry | undefined;

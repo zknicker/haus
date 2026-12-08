@@ -8,19 +8,6 @@ import { serverRoute } from '../servers/server-routes.ts';
 import { type BandCrumb, collapseTrail, crumbKey } from './band-trail.ts';
 import { CrumbDropTarget } from './crumb-drop-target.tsx';
 
-/**
- * Where you are, as one trail that always starts at the product: "Haus" (the
- * app's front page: the Inbox, or Home under the Capy shell), then the section, then each step down to the
- * current page, which is the unlinked last crumb. A deep trail folds its
- * middle into one ellipsis menu (`collapseTrail`).
- *
- * `children` are extra `Breadcrumbs.Item`s a host appends after `crumbs` when
- * a crumb's behavior lives in the host's own context (the Agent Workspace's
- * root and open-file crumbs); they are never folded.
- *
- * `home={false}` drops the leading Haus crumb, for a trail that only climbs
- * its page's own hierarchy (Drive's folders in a desktop tab's header row).
- */
 export function BandBreadcrumbs({
     children,
     crumbs,
@@ -28,9 +15,7 @@ export function BandBreadcrumbs({
     home = true,
 }: {
     children?: ReactNode;
-    /** The section first, then each step before the current page. */
     crumbs: readonly BandCrumb[];
-    /** The current page; omitted when `children` end the trail. */
     current?: BandCrumb;
     home?: boolean;
 }) {
@@ -62,11 +47,6 @@ export function linkedCrumb(crumb: BandCrumb) {
     );
 }
 
-/**
- * A member or Agent leads with their face everywhere else in the app, so their
- * crumb does too. The face is decorative beside the name, so it stays out of
- * the crumb's accessible name.
- */
 function CrumbLabel({ crumb }: { crumb: BandCrumb }) {
     const label =
         (crumb.mark ?? crumb.identifier) ? (
@@ -87,10 +67,8 @@ function CrumbLabel({ crumb }: { crumb: BandCrumb }) {
 
 const separatorClassName = breadcrumbsVariants().separator();
 
-// One glyph for every separator, so the folded crumb can draw the same one.
 export const bandCrumbSeparator = <Icon icon={ArrowRight01Icon} />;
 
-/** The folded middle of a deep trail: an ellipsis whose menu lists each hidden crumb, outermost first. */
 export function FoldedCrumbs({ crumbs }: { crumbs: readonly BandCrumb[] }) {
     return (
         <Breadcrumbs.Item>

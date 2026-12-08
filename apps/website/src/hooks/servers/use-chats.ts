@@ -10,13 +10,6 @@ export function useChats(serverId: string | undefined) {
     );
 }
 
-/**
- * One chat's entry in the Server's chat list. The list changes on every
- * message anywhere (unread counts, activity order); a reader of one entry
- * re-renders only when that entry does. A reader that needs the entry only
- * for a while (a fallback until a detail read lands) passes `needed: false`
- * after, and stops re-rendering for it — its unread count included.
- */
 export function useListedChat(serverId: string, chatId: string, needed = true): Chat | undefined {
     const select = React.useCallback(
         (chats: Chat[]) => (needed ? chats.find((chat) => chat.id === chatId) : undefined),
@@ -26,44 +19,23 @@ export function useListedChat(serverId: string, chatId: string, needed = true): 
         .data;
 }
 
-/**
- * A value derived from the chat list, for readers that need a fact about it
- * (a chat exists, where Chat returns to) rather than the list. Re-renders only
- * when the selected value changes. Memoize `select` on what it closes over:
- * React Query re-runs it when the list or its identity changes.
- */
 export function useChatListSelection<T>(serverId: string, select: (chats: Chat[]) => T) {
     return hausTrpc.chat.list.useQuery({ serverId }, { ...queryPolicy.syncedSnapshot, select })
         .data;
 }
 
-/**
- * Which chats the sidebar lists, in Server order: channels, and DMs with
- * people (an Agent's DM rides its Agent's row). Keeps its identity until a
- * chat joins, leaves, or moves, so a message that only moves an unread count
- * re-renders that chat's row and not the navigation around it.
- */
 export function useChatNavigationLayout(serverId: string): ChatNavigationLayout {
     return useChatListSelection(serverId, selectNavigationLayout) ?? noLayout;
 }
 
 export interface ChatNavigationLayout {
-    /** Each Agent's DM chat, by Agent id; an Agent without one has no entry. */
     agentDmChatIds: Readonly<Record<string, string>>;
-    /** The everyone channel `#all`, which is not a Project. */
     allChannelId: string | undefined;
     channelIds: readonly string[];
-    /** Every channel except `#all`. */
     projectIds: readonly string[];
     humanDmIds: readonly string[];
 }
 
-/**
- * One chat as its sidebar row shows it. Activity and last-message fields move
- * on every message in the chat (the open one included); they are left out, so
- * the row, and React Aria's collection around it, re-render only when what it
- * draws changes.
- */
 export function useChatNavigationEntry(
     serverId: string,
     chatId: string
@@ -103,7 +75,6 @@ export type ChatNavigationEntry = Pick<
     | 'unreadCount'
 >;
 
-/** An Agent's DM as its sidebar row shows it; null until the DM has a chat. */
 export function useAgentDmEntry(serverId: string, agentId: string): AgentDmEntry | null {
     const select = React.useCallback(
         (chats: Chat[]): AgentDmEntry | null => {
@@ -122,12 +93,6 @@ export interface AgentDmEntry {
     unreadCount: number;
 }
 
-/**
- * Chats by id for surfaces that render only their mark (color, icon), such as
- * reference chips in a transcript. Keeps one map until a mark changes: the
- * list itself changes on every message anywhere, and the Server orders it by
- * last activity, so the key sorts by id.
- */
 export function useChatAppearances(serverId: string): ReadonlyMap<string, Chat> {
     const [select] = React.useState(createAppearanceSelector);
     return (
@@ -145,12 +110,9 @@ const noLayout: ChatNavigationLayout = {
     projectIds: [],
 };
 
-// React Query shares a selected result structurally, so equal id lists keep
-// the previous object.
 function selectNavigationLayout(chats: Chat[]): ChatNavigationLayout {
     const agentDmChatIds: Record<string, string> = {};
     for (const chat of chats) {
-        // The first DM per Agent, as its row's `useAgentDmEntry` finds it.
         if (chat.kind === 'captain' && chat.peerAgentId && !(chat.peerAgentId in agentDmChatIds)) {
             agentDmChatIds[chat.peerAgentId] = chat.id;
         }

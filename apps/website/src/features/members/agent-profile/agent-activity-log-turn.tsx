@@ -25,13 +25,6 @@ import { formatTurnOutcome } from './agent-turn-outcome.ts';
 import { getTurnRowStatus } from './agent-turn-row-model.ts';
 import { TurnDuration } from './agent-turn-row.tsx';
 
-/**
- * One turn as a group in the flat log: a header row on the log's columns
- * (clock time, request, an empty track, length), then, open, a thin ruler row
- * and its steps one depth in on the same columns, each step's time its offset
- * from the turn's start and its bar on the ruler's scale. Nothing is boxed;
- * the group's hairline separates it from the next.
- */
 export function ActivityLogTurn({
     access,
     entry,
@@ -65,7 +58,6 @@ export function ActivityLogTurn({
     const view = buildTurnTraceView(journal, turn.events, now);
     const turnMs = turn.kind === 'active' ? now - Date.parse(turn.startedAt) : turn.durationMs;
     const axisMs = Math.max(readTurnTraceAxis(view), turnMs);
-    // Bars sit on the rounded scale; the overview keeps the turn's own span.
     const scale = readTraceScale(axisMs);
     const ruler = isOpen && journal && view.steps.length > 0 ? scale : null;
     const stepMarks = journal ? readStepMarks(view.steps, axisMs) : null;
@@ -166,7 +158,6 @@ export function TurnSteps({
     if (access === 'summary') {
         return <LogNote>{headerSaysOutcome ? summaryOnlyNote : outcome}</LogNote>;
     }
-    // Blank while the journal reads; never a skeleton.
     if (!presentation) {
         return null;
     }
@@ -182,7 +173,6 @@ export function TurnSteps({
             <LogNote>{view.error?.message ?? 'No activity was recorded for this turn.'}</LogNote>
         );
     }
-    // Steps a live turn adds above an open step must not move it.
     return (
         <TurnTraceScroll>
             <TraceNested>
@@ -194,7 +184,6 @@ export function TurnSteps({
 
 const summaryOnlyNote = 'Step details are visible to owners and admins.';
 
-/** A muted line on the step depth, where a step's label would start. */
 function LogNote({ children }: { children: React.ReactNode }) {
     return (
         <p
@@ -209,7 +198,6 @@ function LogNote({ children }: { children: React.ReactNode }) {
     );
 }
 
-/** The hovered step's span, read off its time cell; the header names no span. */
 function readStepSpan(target: EventTarget, axisMs: number) {
     if (!(target instanceof Element) || axisMs <= 0) {
         return null;

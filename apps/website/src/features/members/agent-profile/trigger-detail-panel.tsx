@@ -27,16 +27,8 @@ import { TriggerSummaryGroup } from './trigger-summary-group.tsx';
 import { type TriggerMintedSecret, TriggerWebhookCard } from './trigger-webhook-card.tsx';
 import { TriggerWhenToRun } from './trigger-when-to-run.tsx';
 
-/** Footer actions live outside the form; they submit it by id. */
 const TRIGGER_DETAIL_FORM_ID = 'trigger-detail-form';
 
-/**
- * One Trigger, opened from its row or landed on straight after creating it.
- * The header names it and its kind, the way a Reminder's sheet does, and every
- * other fact about it — author, activity — reads as a row below. A secret
- * minted in this session is pinned above all of that, because it is the one
- * thing that cannot be read again.
- */
 export function TriggerDetailPanel({
     agent,
     onClose,
@@ -76,11 +68,6 @@ export function TriggerDetailPanel({
                 <p>{`${triggerKindLabel(trigger.kind)} trigger`}</p>
             </Sheet.Header>
             <Sheet.Body>
-                {/* A single auto track is sized by its widest row's min-content,
-                    and the URL row's is one unbreakable token — so every group
-                    in the drawer would stretch to it and overflow the sheet.
-                    Pinning the track to the body's width lets that one row
-                    truncate instead. */}
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
                     {secret ? <TriggerWebhookCard secret={secret} /> : null}
                     <Form
@@ -131,8 +118,6 @@ export function TriggerDetailPanel({
                         serverId={serverId}
                         trigger={trigger}
                     />
-                    {/* A GitHub Trigger has no URL and no secret; it shows what
-                        it listens to instead. */}
                     {trigger.kind === 'webhook' ? (
                         <TriggerWhenToRun
                             kind={triggerKindOption(trigger.kind)}
@@ -160,9 +145,6 @@ export function TriggerDetailPanel({
                         isPending={runs.isPending}
                         serverId={serverId}
                     />
-                    {/* A failed save or delete belongs with the drawer's own
-                        actions, as text — a boxed Alert here would outweigh
-                        every row it sits under. */}
                     <SettingsRowError>{error}</SettingsRowError>
                 </div>
             </Sheet.Body>

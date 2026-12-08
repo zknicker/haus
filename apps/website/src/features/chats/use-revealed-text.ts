@@ -22,17 +22,6 @@ interface RevealStepInput {
     remaining: number;
 }
 
-/**
- * Smooths streamed text by revealing it toward the latest target at a paced
- * rate instead of snapping on every network update. Bursty deltas smear into a
- * steady reveal: small backlogs catch up within roughly catchUpWindowMs, large
- * end-of-turn bursts are capped by maxCharsPerSecond, and delayed frames are
- * capped by maxCharsPerFrame so a stalled paint cannot dump multiple lines at
- * once. The reveal keeps running until it finishes even after the stream ends.
- * enabled only controls whether a newly mounted reveal starts hidden or fully
- * shown. When the new text does not extend what is already shown, the reveal
- * restarts from the shared prefix.
- */
 export function useRevealedText(text: string, options: RevealedTextOptions | boolean) {
     const revealOptions = normalizeRevealOptions(options);
     const shouldReduceMotion = usePrefersReducedMotion();
@@ -107,8 +96,6 @@ export function useRevealedText(text: string, options: RevealedTextOptions | boo
                 return;
             }
 
-            // A hidden kept chat view (`KeptChatViews`) shows the text whole
-            // rather than animating it unseen.
             if (!viewShown.isShown()) {
                 commitVisibleLength(targetLength);
                 return;
@@ -271,8 +258,6 @@ function usePrefersReducedMotion() {
         }
 
         const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-        // A desktop tab reveal re-runs this effect in every reply; an
-        // unchanged preference queues no render.
         const update = () => {
             if (latest.current !== query.matches) {
                 latest.current = query.matches;

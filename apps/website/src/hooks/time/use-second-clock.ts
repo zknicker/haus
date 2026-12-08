@@ -1,11 +1,5 @@
 import * as React from 'react';
 
-/**
- * The current time, updated on each whole second by one shared timer. Every
- * caller re-renders in the same tick, so a row of live counters advances
- * together in one commit instead of one commit per counter at scattered
- * offsets. The timer runs only while something is subscribed.
- */
 export function useSecondClock(): number {
     return React.useSyncExternalStore(subscribe, readNow, readNow);
 }
@@ -33,7 +27,6 @@ function subscribe(listener: () => void) {
     };
 }
 
-/** Wakes just after the next whole second, so displayed seconds never skip or stall. */
 function schedule() {
     timer = setTimeout(
         () => {

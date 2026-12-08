@@ -34,7 +34,6 @@ interface SectionContext {
     server: ServerSummary;
 }
 
-/** Section registry: one renderer per settings section, no dispatch chain. */
 const sectionRenderers: Record<SettingsRouteTab, (context: SectionContext) => ReactNode> = {
     appearance: () => <AppearanceSettings />,
     archived: ({ server }) => <ArchivedChatsPage server={server} />,
@@ -70,7 +69,6 @@ const sections = new Map<string, (context: SectionContext) => ReactNode>(
     Object.entries(sectionRenderers)
 );
 
-/** Sections that moved; old links still resolve. */
 const renamedSections: Record<string, string> = {
     browser: 'computers',
     repos: 'github',
@@ -103,7 +101,6 @@ function MembersSection({ server }: { server: ServerSummary }) {
     return <MembersPage directory={directory.data} serverId={server.id} serverSlug={server.slug} />;
 }
 
-/** One Project's settings, a record inside Settings → Projects. */
 export function SettingsProjectRoute() {
     const { projectId = '' } = useParams();
     const { server } = useServerContext();
@@ -125,13 +122,6 @@ export function SettingsDeviceRoute() {
     );
 }
 
-/**
- * A human member's detail, inside Settings.
- *
- * Humans are records in the Members directory, which is a settings section, so
- * opening one of its rows stays in Settings; the breadcrumb carries the extra
- * level. An Agent is a first-class record and has its own page instead.
- */
 export function SettingsHumanRoute() {
     const { userId = '' } = useParams();
     const { server } = useServerContext();
@@ -153,18 +143,11 @@ export function SettingsHumanRoute() {
     );
 }
 
-/**
- * One MCP connection's page, inside Settings → Connections. A connection that
- * is removed (from this page or anywhere else) or never existed sends the
- * reader back to the list once the Server's list says so.
- */
 export function SettingsConnectionRoute() {
     const { connectionId = '' } = useParams();
     const { server } = useServerContext();
     const connection = useConnection(server.id, connectionId);
     const location = useLocation();
-    // Above the per-connection key: adding an account signs in to the new
-    // connection after its page replaces this one.
     const signIn = useConnectionSignIn({
         connected: connection.data?.connected ?? false,
         connectionId,

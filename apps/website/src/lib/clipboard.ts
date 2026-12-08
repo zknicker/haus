@@ -21,9 +21,7 @@ export async function writeClipboardText(value: string) {
         try {
             await writeWithClipboardApi(value);
             return;
-        } catch {
-            // Fall back to a direct DOM copy when async clipboard writes lose user activation.
-        }
+        } catch {}
 
         document.body.append(textarea);
         textarea.select();

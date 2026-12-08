@@ -25,15 +25,6 @@ import { useTaskLabelStream } from '../../hooks/realtime/use-task-label-stream.t
 import { useTaskUpdatedStream } from '../../hooks/realtime/use-task-updated-stream.ts';
 import { MessageNotifications } from '../notifications/message-notifications.tsx';
 
-/**
- * The active Server's root realtime streams, mounted once per window
- * (specs/realtime-events.md, "Topology"). One tiny component per stream, each
- * owning its subscription and its cache response; nothing here dispatches or
- * maps events. `server.onUpdated` and `member.onUpdated` mount for every
- * accessible Server instead (`ServerEventListeners`), and the Agent lifecycle
- * and activity streams mount with their providers. Memoized: the shell
- * re-renders on every navigation, and none of these streams depend on it.
- */
 export const ServerRealtimeListeners = React.memo(function ServerRealtimeListeners({
     server,
 }: {

@@ -8,12 +8,6 @@ import {
 import type { RealtimeServer } from './realtime-server.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `member.onUpdated`, mounted for every accessible Server: a human joined,
- * left, changed role, or edited their profile. It moves that human's record,
- * the directory, `chat.list` (rows name human authors and participants), and
- * the Server detail (the viewer's own role gates role-only streams).
- */
 export function useMemberUpdateStream(server: RealtimeServer) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('member.onUpdated', server.id, () =>
@@ -32,7 +26,6 @@ export function useMemberUpdateStream(server: RealtimeServer) {
     );
 }
 
-/** A null event (recovery) refreshes every directory record of the Server. */
 export function applyMemberUpdate(
     coalescer: TargetedReadCoalescer,
     server: RealtimeServer,

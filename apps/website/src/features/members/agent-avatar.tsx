@@ -6,7 +6,6 @@ import { type AgentMark, useAgentPresence } from '../../hooks/members/use-agents
 import { cn } from '../../lib/utils.ts';
 import { presenceLabel } from '../computers/presentation.ts';
 
-/** Agent availability mapped onto the stock Badge color vocabulary. */
 export function availabilityBadgeColor(availability: AgentAvailability) {
     switch (availability) {
         case 'idle':
@@ -21,12 +20,6 @@ export function availabilityBadgeColor(availability: AgentAvailability) {
     }
 }
 
-/**
- * Rail avatar with the agent's presence dot pinned to its corner, for a
- * surface that already holds the Agent's availability. The dot is outset past
- * the corner and ringed in the page background so it separates from the
- * avatar instead of sitting on top of it.
- */
 export function AgentAvatar({
     agent,
     className,
@@ -46,12 +39,6 @@ export function AgentAvatar({
     );
 }
 
-/**
- * The same avatar for a surface that stays mounted while the Agent works
- * (sidebar rows, transcript turns in every kept chat view). Availability
- * flips on every turn, so the dot reads it in its own leaf and a flip repaints
- * only the dot.
- */
 export function LiveAgentAvatar({
     agent,
     className,

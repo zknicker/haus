@@ -8,7 +8,6 @@ import { projectHausUpdate } from './haus-update-model.ts';
 
 export type DesktopUpdateObservation = ReturnType<typeof useDesktopUpdate>;
 
-/** Projects the App's live Computer and desktop observations onto one release. */
 export function projectObservedUpdate(input: {
     computers: readonly ComputerUpdateComputer[];
     desktop: DesktopUpdateObservation;

@@ -115,10 +115,7 @@ export function AgentCreationForm({
                 signatureEmoji,
             });
             onCreated(result.agentId);
-        } catch {
-            // The mutation owns the visible error. Keeping the form mounted is
-            // what makes a stale-action or validation refusal recoverable.
-        }
+        } catch {}
     });
 
     return (

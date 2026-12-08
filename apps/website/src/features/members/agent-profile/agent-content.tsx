@@ -17,13 +17,6 @@ import { AgentTriggers } from './agent-triggers.tsx';
 
 export { AgentActivity } from './agent-activity.tsx';
 
-/**
- * An Agent's automatic wakes in one section: Reminders answer "at this
- * time" and Triggers answer "when this outside thing happens". One section, because a
- * reader asking "what wakes this Agent on its own?" is asking one question.
- *
- * Each section owns its own query, so a slow one never blanks the other.
- */
 export function AgentAutomations({ agent, server }: { agent: Agent; server: ServerDetail }) {
     return (
         <>
@@ -35,12 +28,6 @@ export function AgentAutomations({ agent, server }: { agent: Agent; server: Serv
 
 export type WorkspaceAvailability = 'available' | 'computer-offline' | 'loading' | 'restricted';
 
-/**
- * Workspace data always comes from the Agent's Computer, so the browser can
- * only resolve once we know that Computer is actually reachable. Without
- * this gate, an offline Computer leaves the workspace query pending forever
- * and the tab is stuck showing "Loading workspace files…".
- */
 export function resolveWorkspaceAvailability({
     computerId,
     computers,
@@ -73,11 +60,8 @@ export function AgentWorkspace({
     menuSections,
 }: {
     agent: Agent;
-    /** Where the Workspace's one bar renders: the profile's shell band on the
-        web, over the content column in a desktop tab. The host decides. */
     barPlacement: Extract<WorkspaceBarPlacement, 'band' | 'column'>;
     server: ServerDetail;
-    /** The host's breadcrumb and menu sections for the Workspace's one bar. */
     toolbarLeading?: React.ReactNode;
     menuSections?: React.ReactNode;
 }) {
@@ -90,8 +74,6 @@ export function AgentWorkspace({
     });
     const openFile = useWorkspaceFileParam();
 
-    // An unbrowsable workspace keeps its bar, so the way back and the
-    // Agent's menu never vanish with the files.
     const unavailableBar = (
         <WorkspacePageToolbar
             leading={toolbarLeading}
@@ -125,9 +107,6 @@ export function AgentWorkspace({
     }
 
     return (
-        // Full-bleed: the file rail sits at the primary sidebar's width while
-        // sharing the workspace content ground rather than forming another
-        // block of app-sidebar chrome.
         <WorkspaceBrowserContent
             agentId={agent.id}
             onSelectPath={openFile.select}
@@ -143,11 +122,6 @@ export function AgentWorkspace({
     );
 }
 
-/**
- * The open workspace file as the `file` search param, so it survives a reload
- * and a tab moving to another window. Switching files replaces the entry:
- * Back leaves the workspace rather than stepping through every file viewed.
- */
 function useWorkspaceFileParam() {
     const [searchParams, setSearchParams] = useSearchParams();
     const path = normalizeWorkspacePath(searchParams.get('file') ?? '') || null;

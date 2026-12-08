@@ -6,12 +6,6 @@ import {
     normalizeMediaType,
 } from '@haus/api';
 
-/**
- * A file staged in the composer. `mediaType` is what the App renders it as
- * until the Server resolves the stored type: the browser's type, else the
- * extension, else empty until `sniffComposerAttachmentType` reads the bytes.
- * Previews are decoded through the attachment image cache, keyed by `nonce`.
- */
 export interface ComposerAttachment {
     file: File;
     mediaType: string;
@@ -28,7 +22,6 @@ export function createComposerAttachment(file: File): ComposerAttachment {
     };
 }
 
-/** Whether the browser left this file's type for the bytes to decide (pasted or unknown files). */
 export function needsComposerAttachmentSniff(attachment: ComposerAttachment) {
     return isGenericMediaType(attachment.file.type);
 }

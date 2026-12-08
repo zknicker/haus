@@ -8,23 +8,9 @@ import { readHausVerb } from './turn-trace-haus-command.ts';
 import { basenameOf } from './turn-trace-path.ts';
 import type { TraceTense } from './turn-trace-tense.ts';
 
-/**
- * The one-line name for a shell call.
- *
- * A runtime types its own wrapper around whatever the model asked for — Codex
- * runs everything through `/bin/zsh -lc "…"` — and a heredoc drags a whole
- * document in. Neither is what the Agent did. A one-line command reads as typed;
- * a compound or multi-line script reads as its most meaningful command, with
- * `cd`/`export`/`echo` setup and `haus` bookkeeping skipped, so a script that
- * claimed a message, wrote seven files, and ran the tests never reads as
- * "Claimed a message". The Command body still shows the original verbatim.
- */
 export interface ShellLabel {
-    /** A muted line beside the label: a stdin script's first meaningful line. */
     readonly detail: string | null;
-    /** Other meaningful commands the label does not name: the row's `+N commands`. */
     readonly extraCommands: number;
-    /** Logical script lines outside heredoc bodies. */
     readonly lines: number;
     readonly past: string;
     readonly present: string;
@@ -32,7 +18,6 @@ export interface ShellLabel {
 
 const labelMaxChars = 80;
 
-/** A line that opens with shell syntax reads as the command inside it, never as typed. */
 const controlLead = /^(?:if|while|until|for|case|select|!)\s/u;
 
 const minorPrograms = new Set(['chmod', 'ls', 'mkdir', 'pwd', 'rm', 'touch', 'which']);
@@ -46,7 +31,6 @@ export function formatShellLabel(command: string, tense: TraceTense = 'past'): s
 export function readShellLabel(command: string): ShellLabel {
     const script = parseShellScript(unwrapShellCommand(command));
     const heads = script.commands.filter((entry) => !entry.piped);
-    // `echo x > notes.md` writes a file; only a bare echo is setup.
     const meaningful = heads.filter((entry) => !isShellSetupCommand(entry));
     const haus = meaningful.filter((entry) => entry.program === 'haus');
     const base = { detail: null, extraCommands: 0, lines: script.lines };
@@ -57,7 +41,6 @@ export function readShellLabel(command: string): ShellLabel {
     if (haus.length > 0 && haus.length === meaningful.length) {
         return { ...base, ...readHausLabel(haus) };
     }
-    // `python3 - <<'PY'` runs the document, not `-`: name the language, quote its first line.
     const stdinScript = script.hasHeredoc
         ? meaningful.find((entry) => readStdinLanguage(entry) !== null)
         : undefined;
@@ -99,11 +82,9 @@ export function readShellLabel(command: string): ShellLabel {
     };
 }
 
-/** `a Python script` when a command runs an interpreter on its stdin; null otherwise. */
 function readStdinLanguage(command: ShellCommand): string | null {
     const language = interpreterLanguages[command.program.replace(/[\d.]+$/u, '')];
     const args = command.text.split(' ').slice(1);
-    // Only flags (`-u`) or `-` follow: the program reads its script from stdin.
     return language && args.every((arg) => arg.startsWith('-')) ? language : null;
 }
 
@@ -118,7 +99,6 @@ const interpreterLanguages: Readonly<Record<string, string>> = {
     zsh: 'a shell script',
 };
 
-/** The heredoc's first line that does something: no blank, comment, or import line. */
 function readHeredocLine(command: string, program: string): string | null {
     const lines = unwrapShellCommand(command).split('\n');
     const opener = lines.findIndex(
@@ -150,7 +130,6 @@ function readHausLabel(commands: readonly ShellCommand[]) {
     return { extraCommands, past: `Ran ${typed}`, present: `Running ${typed}` };
 }
 
-/** Writes fold into a count; the heaviest other command names the row. */
 function readCompoundLabel(
     commands: readonly ShellCommand[],
     describe: (command: ShellCommand) => readonly [string, string] | null
@@ -186,10 +165,6 @@ function readCompoundLabel(
     return { extraCommands: 0, past: 'Ran a script', present: 'Running a script' };
 }
 
-/**
- * A pipeline whose purpose has a plainer name than its syntax:
- * `find packages -type f | wc -l` counted the files in packages.
- */
 function readIdiom(
     commands: readonly ShellCommand[],
     head: ShellCommand

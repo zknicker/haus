@@ -64,8 +64,6 @@ export function useAgentLifecycleEvents(serverId: string | undefined): AgentLife
                     ]);
                 }
             },
-            // Every start, a restart after an error included, recovers from the
-            // durable Agent reads: lifecycle events never replay.
             onStarted: () => {
                 restart.started();
                 if (serverId) {

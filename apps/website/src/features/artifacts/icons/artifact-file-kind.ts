@@ -1,4 +1,3 @@
-/** What a file is, as the Artifacts library draws it: one icon and one tint per kind. */
 export type ArtifactFileKind =
     | 'image'
     | 'video'
@@ -13,10 +12,6 @@ export type ArtifactFileKind =
     | 'archive'
     | 'other';
 
-/**
- * Classify a file by its MIME type first, then by its extension when the type
- * is missing or generic (`application/octet-stream`, `text/plain` for source).
- */
 export function artifactFileKind({
     content_type,
     filename,
@@ -28,8 +23,6 @@ export function artifactFileKind({
     if (fromMime && fromMime !== 'text') {
         return fromMime;
     }
-    // `text/plain` is what many uploaders stamp on source files and CSVs, so
-    // a specific extension outranks it.
     return kindFromExtension(filename) ?? fromMime ?? 'other';
 }
 

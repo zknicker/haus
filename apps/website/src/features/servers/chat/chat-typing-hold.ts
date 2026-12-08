@@ -5,20 +5,12 @@ import {
     chatTypingSentFace,
 } from './chat-typing-launch.ts';
 
-/**
- * A `--done` reply ends engagement live, but its message reaches the
- * transcript cache after the Chat lane's batch and refetch (ADR 0035), up to a
- * second later. The strip keeps that Agent's dots until the reply is there, and
- * gives up after this long.
- */
 export const chatTypingReplyHoldMs = 2000;
-/** The reply commits just before its end is announced; older posts of the run are interim. */
 const replyCommitWindowMs = 2000;
 
 export type ChatEngagementEnd = Extract<ChatEngagementEvent, { type: 'chat.engagement.ended' }>;
 type TranscriptMessage = Pick<ChatMessage, 'author' | 'createdAt' | 'runId'>;
 
-/** One Agent kept in the strip after its engagement ended, until its reply shows. */
 export interface ChatTypingHold {
     end: ChatEngagementEnd;
     expiresAt: number;
@@ -29,13 +21,6 @@ export type ChatTypingEndOutcome =
     | { hold: ChatTypingHold; kind: 'hold' }
     | { kind: 'none' };
 
-/**
- * What an ended engagement shows: a reply already in the transcript launches
- * 😊 at once, a reply still on its way holds the dots, and a run that settled
- * without writing here launches 👀 ("read it, nothing to add"). A run that
- * settled after writing without `--done`, or was interrupted, launches nothing;
- * failures already launched their own face from activity.
- */
 export function resolveChatTypingEnd(
     end: ChatEngagementEnd,
     messages: readonly TranscriptMessage[],
@@ -52,7 +37,6 @@ export function resolveChatTypingEnd(
     return { kind: 'none' };
 }
 
-/** Splits holds into those still waiting and those whose reply arrived or whose time ran out. */
 export function releaseChatTypingHolds(
     holds: readonly ChatTypingHold[],
     messages: readonly TranscriptMessage[],
@@ -67,7 +51,6 @@ export function releaseChatTypingHolds(
     return { kept, released };
 }
 
-/** The live engagements plus held Agents, each run once, live ones first. */
 export function withHeldEngagements(
     engagements: readonly ChatEngagement[],
     holds: readonly ChatTypingHold[]

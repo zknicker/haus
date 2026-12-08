@@ -3,11 +3,6 @@ import { Alert, Button } from '@heroui/react';
 import { useAgentRestart } from '../../hooks/members/use-agent-restart.ts';
 import { agentWakePauseCopy } from './agent-wake-pause-model.ts';
 
-/**
- * The Server stopped waking this Agent automatically after repeated failed
- * turns. Operators get Restart beside the explanation; anyone can lift the
- * pause by sending the Agent a message.
- */
 export function AgentWakePauseAlert({
     agent,
     canRestart,

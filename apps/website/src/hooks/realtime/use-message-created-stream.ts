@@ -10,12 +10,6 @@ import {
 import { refreshTaskReads } from './task-reads.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `chat.onMessageCreated` for the active Server: tail-read every cached
- * transcript list of the Chat (a Task message also refreshes its Task's reads),
- * and invalidate Chat ordering and search. `onEvent` hears each live event
- * (message notifications); a start's recovery reads never reach it.
- */
 export function useMessageCreatedStream(
     serverId: string | undefined,
     onEvent?: (event: MessageCreatedEvent) => void
@@ -60,16 +54,9 @@ export function applyMessageCreated(
         });
     }
     invalidateChatListAndSearch(coalescer, event.serverId);
-    // Any message can join an unread row's waiting messages (ADR 0038).
     invalidateUnreadPreviews(coalescer, event.serverId);
 }
 
-/**
- * Owned reads on every start: every cached transcript list, Chat ordering,
- * search, and the Inbox's unread previews. A list, not a tail read: a missed
- * Task message changes its origin Message's preview, which only the origin
- * list's reread reseeds.
- */
 export function recoverMessageCreatedReads(coalescer: TargetedReadCoalescer, serverId: string) {
     coalescer.recoverTranscriptLists({ serverId });
     invalidateChatListAndSearch(coalescer, serverId);

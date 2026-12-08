@@ -19,7 +19,6 @@ import { installQueryFocusSources } from './query-focus.ts';
 import { queryClientDefaultOptions } from './query-policy.ts';
 import { readStartMarks } from './start-reconciliation.ts';
 
-/** The App's authenticated HTTP and WebSocket connection to Haus Server. */
 export const hausTrpc = createTRPCReact<HausRouter>();
 
 export type HausOutputs = inferRouterOutputs<HausRouter>;
@@ -28,12 +27,10 @@ export type ServerSummary = HausOutputs['server']['list'][number];
 export type ServerDetail = HausOutputs['server']['bySlug'];
 export type { HausServerConnectionState } from './haus-connection.ts';
 
-// Dev builds only: the constant folds to null in prod, so the chunk is never emitted.
 const DevPerfTools = import.meta.env.DEV
     ? React.lazy(() => import('../features/dev-tools/dev-perf-tools.tsx'))
     : null;
 
-// Provenance only; the build injects the App package version (see vite.config).
 const productVersion = import.meta.env.VITE_HAUS_PRODUCT_VERSION ?? '0.0.0-dev';
 const HausServerConnectionContext = React.createContext<HausServerConnectionState>('connecting');
 
@@ -80,15 +77,12 @@ export function HausServerProvider({ children }: React.PropsWithChildren) {
     const userId = session?.user.id ?? null;
     const [queryClient] = React.useState(() => {
         const client = new QueryClient({ defaultOptions: queryClientDefaultOptions });
-        // Before any read, so a stream start can tell reads fetched after it apart.
         readStartMarks(client);
         hydrateClaimedQueryCache(client, userId);
         return client;
     });
     useQueryCacheOffer(queryClient, userId);
     React.useEffect(() => installQueryFocusSources(), []);
-    // Presentation only: a reconnect recovers through each stream's start
-    // reconciliation (specs/realtime-events.md, "Recovery"), not here.
     const [connectionState, setConnectionState] =
         React.useState<HausServerConnectionState>('connecting');
     const [connection, setConnection] = React.useState<HausConnection | null>(null);

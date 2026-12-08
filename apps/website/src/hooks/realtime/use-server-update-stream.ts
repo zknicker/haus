@@ -7,14 +7,6 @@ import {
 import type { RealtimeServer } from './realtime-server.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `server.onUpdated`, mounted for every accessible Server: a rename moves the
- * Server detail and the Server list, and a settings change moves the Server's
- * settings. It is also the membership sentinel:
- * deleting the Server or removing the viewer ends this stream with
- * `membership_lost`, whose restart policy runs the Server-loss path and closes
- * every sibling stream of the Server.
- */
 export function useServerUpdateStream(server: RealtimeServer) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('server.onUpdated', server.id, () =>

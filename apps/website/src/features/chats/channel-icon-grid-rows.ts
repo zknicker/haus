@@ -1,14 +1,5 @@
 import type { ChannelIconEntry } from '../../components/chats/channel-icon-catalog.ts';
 
-/**
- * Row model for the channel icon catalog.
- *
- * The catalog is ~1,600 glyphs, so the grid virtualizes and renders one screen
- * of rows at a time. That makes the row — a group header, or a full run of icon
- * cells — the unit the virtualizer counts and measures, and this module is
- * where the catalog is folded into that shape.
- */
-
 export type ChannelIconRow =
     | {
           readonly entries: readonly ChannelIconEntry[];
@@ -17,10 +8,6 @@ export type ChannelIconRow =
       }
     | { readonly group: string; readonly key: string; readonly kind: 'header' };
 
-/**
- * Grouped while browsing, one flat run while searching — matching what the
- * grid showed before it was virtualized.
- */
 export function buildChannelIconRows({
     columns,
     entries,
@@ -40,8 +27,6 @@ export function buildChannelIconRows({
         }));
     }
 
-    // One bucketing pass. Filtering per group instead walks the whole catalog
-    // once per group, which is most of what a keystroke used to cost.
     const byGroup = new Map<string, ChannelIconEntry[]>();
     for (const entry of entries) {
         const bucket = byGroup.get(entry.group);
@@ -68,7 +53,6 @@ export function buildChannelIconRows({
     return rows;
 }
 
-/** The row index a given icon lands on, or -1 when it is not in `rows`. */
 export function channelIconRowIndex(rows: readonly ChannelIconRow[], name: string): number {
     return rows.findIndex(
         (row) => row.kind === 'icons' && row.entries.some((entry) => entry.name === name)

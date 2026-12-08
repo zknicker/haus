@@ -6,12 +6,6 @@ export interface ArtifactDateGroup<A = ArtifactMetadata> {
     label: string;
 }
 
-/**
- * Buckets a newest-first list by when each file last changed, in the viewer's
- * zone: Today, Yesterday, the weekday through the past week, then the day
- * ("Oct 3") for the rest of this month, the month ("September") for the rest
- * of this year, and the year before that. Order follows the input.
- */
 export function groupArtifactsByDate<A extends Pick<ArtifactMetadata, 'updated_at'>>(
     artifacts: readonly A[],
     now: number,
@@ -34,7 +28,6 @@ export function groupArtifactsByDate<A extends Pick<ArtifactMetadata, 'updated_a
 interface ZonedDay {
     day: number;
     month: number;
-    /** Days since the epoch for this calendar date, for whole-day differences. */
     ordinal: number;
     year: number;
 }

@@ -11,11 +11,6 @@ export interface MessageNotificationNames {
     humans: HumanDirectory;
 }
 
-/**
- * A notification's text: the author, then where they wrote when it is not
- * their DM with you (`#channel`), and the message flattened to one line.
- * Pressing it opens the conversation, or the Inbox on an open Decision asked of this reader.
- */
 export function messageNotificationText(input: {
     chatId: string;
     message: Pick<ChatMessage, 'author' | 'body' | 'content'>;
@@ -40,10 +35,6 @@ export function messageNotificationText(input: {
     };
 }
 
-/**
- * The live name first, then the name stored with the message, then a stable
- * id label — so a retired Agent or departed member still reads as someone.
- */
 export function messageAuthorName(
     message: Pick<ChatMessage, 'author'>,
     names: Pick<MessageNotificationNames, 'agents' | 'humans'>
@@ -60,10 +51,6 @@ export function messageAuthorName(
     return author.profile?.displayName ?? names.humans.name(author.userId);
 }
 
-/**
- * Null for a top-level DM message, or a Channel this reader's list cannot name. A Captain chat is
- * named by its Captain.
- */
 function messagePlace(input: {
     chatId: string;
     names: Pick<MessageNotificationNames, 'agents' | 'chats'>;

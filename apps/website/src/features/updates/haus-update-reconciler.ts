@@ -11,12 +11,10 @@ export interface HausUpdateFailure {
     stepId: string;
 }
 
-/** `appReady`: a downloaded App waits for the operator to restart it. */
 export type HausUpdateRunResult =
     | { appReady: boolean; kind: 'complete' }
     | { appReady: boolean; failures: readonly HausUpdateFailure[]; kind: 'failed' };
 
-/** The ordered steps one run owns and the one it is working on now. */
 export interface HausUpdateSequence {
     activeStepId: string | null;
     stepIds: readonly string[];
@@ -46,11 +44,6 @@ export function createHausUpdateController(operations: HausUpdateOperations) {
     };
 }
 
-/**
- * Runs one update at a time: the App download first, then each Computer in view
- * order. A failed step never stops the next. The App is never restarted here;
- * the result says whether a downloaded App is waiting for the operator.
- */
 export async function runHausUpdateSequence(
     operations: HausUpdateOperations
 ): Promise<HausUpdateRunResult> {
@@ -70,7 +63,6 @@ export async function runHausUpdateSequence(
 
     for (const computerId of plan.computerIds) {
         const step = findStep(await operations.readView(), computerId);
-        // A Computer that finished, left, or disconnected since planning is not retried.
         if (step?.kind !== 'computer' || isCompleteUpdateStep(step) || !step.connected) {
             continue;
         }
@@ -89,8 +81,6 @@ export async function runHausUpdateSequence(
     const settledFailures = deduplicateFailures([...failures, ...finalFailures]).filter(
         (failure) => {
             const step = findStep(finalView, failure.stepId);
-            // A disconnected Computer's outcome is unconfirmed, not retryable; the
-            // projected view owns that state until it reconnects.
             return !(
                 step &&
                 (isCompleteUpdateStep(step) ||
@@ -107,10 +97,6 @@ export async function runHausUpdateSequence(
         : { appReady, kind: 'complete' };
 }
 
-/**
- * The work one press owns: the App download when one is needed, then every
- * reachable incomplete Computer in view order. A downloaded App is not a step.
- */
 export function planHausUpdateSequence(steps: readonly HausUpdateStep[]): {
     computerIds: string[];
     desktop: DesktopUpdateStep | null;
@@ -119,7 +105,6 @@ export function planHausUpdateSequence(steps: readonly HausUpdateStep[]): {
         (step): step is ComputerUpdateStep =>
             step.kind === 'computer' && !isCompleteUpdateStep(step) && step.connected
     );
-    // A checking or restarting App has nothing this press can act on yet.
     const desktop = steps.find(
         (step): step is DesktopUpdateStep =>
             step.kind === 'desktop-app' &&
@@ -150,7 +135,6 @@ async function updateComputer(
     operations: HausUpdateOperations
 ): Promise<HausUpdateFailure | null> {
     try {
-        // An update already running, such as one started elsewhere, is observed, never resubmitted.
         if (['available', 'failed', 'idle'].includes(initialStep.phase)) {
             await operations.updateComputer({
                 computerId: initialStep.id,

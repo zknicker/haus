@@ -18,7 +18,6 @@ export function ComputerUpdateCard({
     computer: ComputerUpdateComputer;
     isChecking: boolean;
     isStarting: boolean;
-    /** The sidebar updater is sequencing updates; a parallel start would race it. */
     isUpdateBlocked?: boolean;
     onCheck: () => void;
     onUpdate: () => void;

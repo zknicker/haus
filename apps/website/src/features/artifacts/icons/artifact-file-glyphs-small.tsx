@@ -1,12 +1,6 @@
 import { ink, inkSoft, onInk, wash } from './artifact-file-glyphs.tsx';
 import type { ArtifactFileKind } from './artifact-file-kind.ts';
 
-/**
- * The 16-unit glyph for list rows and tabs, where the full illustration turns
- * to mush. One idea per kind, snapped so it stays crisp at 16px: 1-unit
- * strokes run on half-unit centers with butt ends on whole units, fills sit
- * on whole units. The sheet's inside runs x 3–13, y 2–14 (fold top right).
- */
 export function ArtifactFileGlyphSmall({ kind }: { kind: ArtifactFileKind }) {
     switch (kind) {
         case 'document':

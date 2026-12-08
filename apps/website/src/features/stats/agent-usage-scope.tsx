@@ -10,25 +10,8 @@ import type { AgentUsage } from './token-usage-view.ts';
 
 const ALL_AGENTS = 'all';
 
-/** Rail scale: an identity mark the trigger can carry without growing around it. */
 const triggerMarkSize = 20;
 
-/**
- * Whose usage the dashboard is showing.
- *
- * This was one KPI card per Agent in an auto-fit grid — fine at two Agents, and
- * three stacked rows of cards above the chart at ten. It was also doing two
- * jobs: choosing a scope, and comparing Agents. The comparison already lives
- * further down the same page in Token usage detail, broken down by Agent,
- * runtime and model, so this keeps only the choosing — single-line rows with
- * no totals, because Token usage detail already answers "who is burning
- * tokens".
- *
- * The trigger keeps the stacked-roster mark (rail scale, so the control keeps
- * its own field height); the list swaps it for a members glyph in an
- * avatar-sized box, because a three-avatar cluster beside single avatars reads
- * as an inset row rather than a peer of the rows below it.
- */
 export function AgentUsageScopePicker({
     agents,
     onSelect,
@@ -98,7 +81,6 @@ export function AgentUsageScopePicker({
     );
 }
 
-/** The whole roster as one mark, so "everyone" reads as a face rather than a word. */
 function AllAgentsMark({
     agents,
     size,
@@ -121,12 +103,6 @@ function AllAgentsMark({
     );
 }
 
-/**
- * "Everyone" for the option list: a members glyph in an avatar-sized box, on
- * the same size and radius curve as the sm avatars beside it (the
- * channel-icon-box idiom). The trigger's stacked roster reads wrong here — a
- * cluster beside single avatars makes the row look inset instead of peer.
- */
 function EveryAgentMark() {
     const boxSize = 32;
     return (

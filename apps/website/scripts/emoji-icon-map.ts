@@ -1,44 +1,7 @@
-/**
- * Emoji coverage for the channel icon catalog.
- *
- * People reach for a channel icon with an emoji in mind — they search "wave"
- * expecting 👋, or "party" expecting 🎉. The curation rules in
- * `generate-channel-icon-catalog.ts` are shaped around icon *families*, so
- * whole emoji concepts fell out of the catalog (`WavingHand01Icon` has no
- * group word, `Hand` is a denied family) and the ones that survived were only
- * searchable by their export name.
- *
- * This table closes that gap. Every row pairs one hugeicons export with the
- * emoji it stands in for and the words people search it by. The generator
- * force-keeps every icon named here, files it under its group heading, and
- * folds the emoji characters and terms into that entry's keywords — so both
- * "waving hand" and a pasted 👋 find the glyph.
- *
- * Rows are `[icon, emoji, terms]`. `emoji` concatenates every emoji the icon
- * covers. Where hugeicons has no glyph for a concept, the emoji rides on the
- * nearest honest generic (mammals on the paw print, insects on the bug) rather
- * than going unsearchable — a paw print for "koala" beats no result at all.
- *
- * What this table deliberately leaves out, measured against Unicode's
- * fully-qualified emoji set:
- *
- * - Skin-tone, hair, gender, and facing-direction variants collapse onto their
- *   base concept, as do most multi-person family compositions. The words still
- *   search ("woman farmer" finds the tractor); only the exact composed
- *   character misses.
- * - Arrows, media transport buttons, keycaps, alphanumeric badges, math signs,
- *   and bare geometric shapes are UI chrome, not channel identities — the same
- *   families the generator already denies.
- * - Country and subdivision flags have no icon analogue at all.
- * - Four abstract marks (🔰 ➰ ➿ 〽️) name no object worth a glyph.
- */
-
-/** One icon, the emoji it covers, and the words that should find it. */
 export type EmojiIconRow = readonly [icon: string, emoji: string, terms: string];
 
 export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
     Communication: [
-        // Faces
         [
             'GrinningIcon',
             '😀😃😄😁😅',
@@ -159,7 +122,6 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
         ['EvilIcon', '😈🙈🙉🙊', 'evil devil imp horns see hear speak no evil monkey'],
         ['PoopIcon', '💩', 'poop poo pile of poo dung crap'],
         ['AngelIcon', '👼😇', 'angel baby angel halo cherub innocent'],
-        // Speech and reactions
         [
             'BubbleChatIcon',
             '💬🗨️👁️‍🗨️🗯️🫯',
@@ -174,7 +136,6 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
         ['AtIcon', '📧', 'at sign mention email address'],
         ['MegaphoneOffIcon', '🔕📵', 'muted silenced no announcement bell slash notifications off'],
         ['SilenceIcon', '🔕🤫🤐', 'silence silent mute quiet hush zipper mouth sealed lips'],
-        // Hands and gestures
         [
             'WavingHand01Icon',
             '👋🤚🖐️✋🫱🫲🫡🫷🫸',
@@ -229,7 +190,6 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
             'palm up hand offering helping support give open hands hug offer',
         ],
         ['HandPlatterIcon', '🫳💁', 'palm down hand tipping hand serving present'],
-        // Hearts
         [
             'HeartIcon',
             '❤️🩷🧡💛💚💙🩵💜🤎🖤🩶🤍💗💓💖💞💕💟❣️♥️💘💝',
@@ -265,7 +225,6 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
         ['ElderIcon', '🧓👴👵', 'older person old man old woman elderly senior grandparent'],
         ['WeddingIcon', '💒👰🤵💏', 'wedding marriage bride groom veil tuxedo kiss couple'],
         ['MaskLoveIcon', '💏💑', 'kiss couple with heart romance love'],
-        // Roles
         ['Doctor01Icon', '🧑‍⚕️👨‍⚕️👩‍⚕️', 'health worker doctor nurse physician medic'],
         ['StudentIcon', '🧑‍🎓👨‍🎓👩‍🎓', 'student graduate learner pupil scholar'],
         ['StudentsIcon', '🧑‍🎓👨‍🎓👩‍🎓', 'students class cohort learners'],
@@ -298,7 +257,6 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
         ['CrownIcon', '👑🫅🤴👸', 'crown king queen prince princess royal monarch'],
         ['CustomerServiceIcon', '💁🎧', 'customer service support help desk agent tipping hand'],
         ['UserQuestion01Icon', '🤷🙋', 'shrugging shrug raising hand question ask'],
-        // Body
         ['BicepsFlexedIcon', '💪🦾', 'flexed biceps muscle strong strength mechanical arm'],
         ['BodyPartMuscleIcon', '💪', 'muscle body part strength fitness'],
         ['BodyPartLegIcon', '🦵🦿', 'leg limb mechanical leg body part'],
@@ -314,7 +272,6 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
         ['EyeIcon', '👁️👀🫣🧿🪬', 'eye eyes look see watch peeking nazar amulet evil hamsa charm'],
         ['FingerPrintIcon', '🫆', 'fingerprint identity biometric touch id'],
         ['SpermIcon', '🧬', 'sperm fertility reproduction'],
-        // Activity
         ['WalkingIcon', '🚶🧍', 'person walking standing stroll pedestrian'],
         ['WorkoutRunIcon', '🏃', 'person running run jog sprint marathon'],
         ['Yoga01Icon', '🧘🧎', 'lotus position yoga meditation kneeling calm'],
@@ -981,7 +938,6 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
             '🔴🟠🟡🟢🔵🟣🟤⚫⚪🔘',
             'circle dot red orange yellow green blue purple brown black white radio button',
         ],
-        // Clothing
         ['GlassesIcon', '👓🥽', 'glasses spectacles goggles eyewear'],
         ['TShirtIcon', '👕👚', 'tshirt shirt clothes top'],
         ['Shirt01Icon', '👔👕', 'shirt necktie dress shirt formal'],
@@ -1019,7 +975,6 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
         ['BlushBrush01Icon', '💄💋💅', 'lipstick makeup cosmetics nail polish manicure grooming'],
         ['HairClipsIcon', '🪮💇🪒', 'hair pick clips comb grooming razor shave blade'],
         ['BeltIcon', '👖🎽', 'belt buckle waist'],
-        // Household
         ['DoorIcon', '🚪', 'door entrance exit doorway'],
         ['DoorLockIcon', '🚪🔒', 'door lock locked entrance secure'],
         ['Stairs01Icon', '🛗🪜', 'elevator lift floors ladder climb steps rungs'],
@@ -1049,7 +1004,6 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
         ['IdeaIcon', '💡✨', 'idea insight inspiration brainstorm'],
         ['FlashlightIcon', '🔦', 'flashlight torch beam light'],
         ['LanternIcon', '🏮🪔', 'red paper lantern diya lamp light'],
-        // Tools
         ['HammerIcon', '🔨⚒️🛠️', 'hammer mallet tool build hammer and pick'],
         ['AxeIcon', '🪓', 'axe chop wood hatchet'],
         ['PickaxeIcon', '⛏️⚒️', 'pick pickaxe mine dig'],
@@ -1075,14 +1029,12 @@ export const emojiIconMap: Readonly<Record<string, readonly EmojiIconRow[]>> = {
         ['FishingHookIcon', '🪝🎣', 'hook fishing catch hang'],
         ['StraightEdgeIcon', '📏', 'straight edge ruler measure'],
         ['TapeMeasureIcon', '📏🗜️', 'tape measure clamp measure'],
-        // Lock
         ['LockIcon', '🔒🔏', 'locked lock secure private closed'],
         ['LockOpenIcon', '🔓', 'unlocked open lock access'],
         ['Key01Icon', '🔑🗝️', 'key old key unlock access'],
         ['LockKeyIcon', '🔐', 'locked with key secure encrypted'],
         ['SecurityIcon', '🔐🛡️', 'security protection safety guard'],
         ['EncryptIcon', '🔐🔏', 'encrypt cipher secure lock'],
-        // Symbols and other objects
         ['WandIcon', '🪄✨', 'magic wand spell sparkles'],
         ['MagicWand01Icon', '🪄🔮', 'magic wand enchant conjure'],
         ['PotionIcon', '🧪🔮', 'potion elixir brew flask crystal ball fortune predict mystic'],

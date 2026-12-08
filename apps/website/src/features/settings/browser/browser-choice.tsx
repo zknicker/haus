@@ -1,9 +1,5 @@
 import { Description, Label, ListBox, Select } from '@heroui/react';
 
-/**
- * The browser selectors: the settings row's compact field Select, at the
- * settings wide control width (`settings-control--wide`), with a descriptive menu.
- */
 export function BrowserChoice({
     label,
     value,

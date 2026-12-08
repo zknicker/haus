@@ -7,16 +7,6 @@ import { openNewTabPage } from '../../hooks/desktop-tabs/use-desktop-tab-shortcu
 import { TabRowPanelToggle } from '../agent-panel/tab-row-panel-toggle.tsx';
 import { SortableTabList } from './sortable-tab-list.tsx';
 
-/**
- * One pane's tab row in the window band (ADR 0039): its sortable tabs, then
- * New tab (the new tab page, in this pane), then at its far end the shown
- * chat's or Task's panel toggle (specs/agent-panel.md). The row is window
- * chrome only; a page's own controls sit in its page header row. With two panes the focused one's
- * row is marked (`data-focused`), so it is clear which pane the window's Back
- * and Forward, ⌘T, and ⌘W act on. The row always shows, even with one tab.
- * Pressing anywhere on it makes its pane the focused one. A dragged tab finds
- * the row by `data-tab-row` (`tab-drag/`).
- */
 export function WorkspaceTabStrip({ label, pane }: { label: string; pane: PaneSide }) {
     const tabs = useDesktopTabs();
     const focusRow = () => tabs.focusPane(pane);

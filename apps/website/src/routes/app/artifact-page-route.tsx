@@ -16,11 +16,6 @@ import { PageToolbar } from '../../features/shell/page-toolbar.tsx';
 import { parseArtifactPageKey } from './desktop-page-paths.ts';
 import { DrivePageRoute } from './drive-page-route.tsx';
 
-/**
- * An Agent's artifact as a desktop page (`artifacts/:artifactKey`, ADR 0039),
- * drawn with the Artifact Panel's own renderers: a file shows its preview, a
- * workspace folder shows the workspace browser.
- */
 export function ArtifactPageRoute() {
     const { artifactKey = '' } = useParams();
     const { server } = useServerContext();

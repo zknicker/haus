@@ -10,12 +10,6 @@ const CaptainActivityStrip = React.lazy(async () => ({
     default: (await serverRouteModules.activity()).CaptainActivityStrip,
 }));
 
-/**
- * The Server's Activity page: every Agent's turns in one event log. Its band
- * is "Haus › Activity"; the log scrolls in the
- * page's own region so its day bar pins under the band, as on an Agent's
- * Activity tab.
- */
 export function ActivityPage() {
     useWindowTitle('Activity');
 

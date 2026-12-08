@@ -57,9 +57,6 @@ export function ChatTranscriptActivityGroup({
         return null;
     }
 
-    // Every group renders as the drawer from its first step — the header
-    // exists before the second tool arrives, so growth only retexts it. A
-    // late drawer would replace flat rows mid-turn and shift the layout.
     return (
         <WorkingLog
             animateEnter={isActive}

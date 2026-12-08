@@ -23,11 +23,6 @@ const DriveCitationsContext = React.createContext<ReadonlyMap<string, SharedArti
     new Map()
 );
 
-/**
- * Turns this Server's stable artifact links and the message's `drive://`
- * citations into in-app references. Outside a scope (previews, other
- * surfaces) links stay links.
- */
 export function SharedArtifactScopeProvider({
     children,
     driveCitations = noCitations,
@@ -36,9 +31,7 @@ export function SharedArtifactScopeProvider({
     slug,
 }: {
     children: React.ReactNode;
-    /** The Drive files this message cites, as the Server bound them at send. */
     driveCitations?: readonly DriveCitation[];
-    /** The App's own origins; defaults to the configured and current origin. */
     origins?: readonly string[];
     serverId: string;
     slug: string;
@@ -62,7 +55,6 @@ export function useSharedArtifactScope() {
     return React.use(SharedArtifactScopeContext);
 }
 
-/** The library artifact `href` names on the open Server, or null for any other link. */
 export function useSharedArtifactTarget(href: string | undefined): SharedArtifactLinkTarget | null {
     const scope = useSharedArtifactScope();
     const citationTargets = React.use(DriveCitationsContext);

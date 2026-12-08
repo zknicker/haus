@@ -6,12 +6,6 @@ import { type CaptainDrill, captainSectionForDrill } from '../agent-panel/agent-
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
 import { agentProfileRoute } from '../servers/server-routes.ts';
 
-/**
- * A real link to a Captain — middle-click and copy-link keep its chat's route — that warms the
- * chat and panel on hover or focus and opens it on a plain mouse press, with the panel on
- * Overview or `drill`. Keyboard and other clicks open it through `useOpenCaptain`. On desktop,
- * Command-click and middle-click open a new tab (the desktop shell's link handler, ADR 0039).
- */
 export function AgentProfileLink({
     agentId,
     drill,

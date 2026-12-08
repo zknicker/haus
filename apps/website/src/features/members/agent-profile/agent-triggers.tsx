@@ -19,23 +19,18 @@ import { ProfileListSection } from './profile-list-section.tsx';
 import { TriggerHistoryDrawer } from './trigger-history-drawer.tsx';
 import { TriggerSheet } from './trigger-sheet.tsx';
 
-/** Solid, to sit at the keycap bolt's weight on the row's key. */
 const triggerKindIcons = {
     github: GithubIcon,
     webhook: WebhookIcon,
 } as const satisfies Record<TriggerKind, unknown>;
 
-/** The Agent's inbound webhook and GitHub wakes, authored here or from the `haus` CLI. */
 export function AgentTriggers({ agent, server }: { agent: Agent; server: ServerDetail }) {
     const canManage = server.role !== 'member';
     const triggers = useAgentTriggers(server.id, agent.id, canManage);
-    // One clock for the section, not one interval per row.
     const now = useRelativeNow();
     const [sheet, setSheet] = React.useState<TriggerSheetState | null>(null);
     const [isHistoryOpen, setHistoryOpen] = React.useState(false);
     const rows = triggers.data ?? [];
-    // Resolving the open drawer against the list the section renders keeps it
-    // on the same record — and closes it when a delete removes that row.
     const mode = resolveTriggerSheetMode(sheet, rows);
 
     return (
@@ -89,8 +84,6 @@ export function AgentTriggers({ agent, server }: { agent: Agent; server: ServerD
                     rows.map((trigger, index) => (
                         <React.Fragment key={trigger.id}>
                             {index > 0 ? <Separator /> : null}
-                            {/* Every action on a Trigger lives in the sheet its row
-                                opens, so there is one place a Trigger is operated. */}
                             <AutomationRow
                                 mark={{ icon: triggerKindIcons[trigger.kind], kind: 'trigger' }}
                                 onPress={
@@ -106,8 +99,6 @@ export function AgentTriggers({ agent, server }: { agent: Agent; server: ServerD
                     ))
                 )}
             </ProfileListSection>
-            {/* Authoring and its GitHub reads (installations, repositories) are
-                Owner/Admin only, so a member never mounts the drawer. */}
             {canManage ? (
                 <TriggerSheet
                     agent={agent}

@@ -41,12 +41,6 @@ import {
     resolveSidebarPage,
 } from './server-route-state.ts';
 
-/**
- * The Server's chrome: sidebar, command menu, notifications, and the main
- * column around `main`. It reads the location it runs under — the window
- * route on the web, the focused pane's current tab on desktop (ADR 0039) —
- * so the sidebar's selection and its links follow the page you are on.
- */
 export function ServerShell({
     main,
     server,
@@ -54,7 +48,6 @@ export function ServerShell({
 }: {
     main: React.ReactNode;
     server: ServerDetail;
-    /** Desktop: the full-width window band holds the tab rows above the columns. */
     topbarInWindow: boolean;
 }) {
     const { slug } = server;
@@ -62,8 +55,6 @@ export function ServerShell({
     const navigate = useStableNavigate();
     const selectedChatId = resolveSelectedChatId(location.pathname, slug);
     const active = resolveActiveSection(location.pathname, slug);
-    // Selected reads of the chat list, so a message anywhere (which reorders it
-    // and moves unread counts) does not re-render the whole shell.
     const entryChatId = selectedChatId ?? readLastChatId(slug);
     const selectListed = React.useCallback(
         (chats: Chat[]) => chats.some((chat) => chat.id === selectedChatId),
@@ -92,7 +83,6 @@ export function ServerShell({
         <AppShell className="w-full">
             <ServerRealtimeListeners server={server} />
             <SyncHumanIdentity serverId={server.id} />
-            {/* With a window band, the band is the window's one drag region. */}
             {topbarInWindow ? null : <AppShellDragRegion />}
             <CommandMenu server={server} />
             {topbarInWindow ? (
@@ -175,15 +165,7 @@ function preloadSettings() {
     preloadServerSection('settings');
 }
 
-/**
- * The one subscriber to the sidebar width store. Width updates arrive at
- * pointermove rate during a drag, so the layout above must not subscribe:
- * `sidebar` and `children` reach this wrapper as element references built by
- * a parent that does not re-render, and React bails out of both subtrees on
- * every drag frame. HeroUI's offcanvas wrapper declares its own
- * `--sidebar-width`, so the resized width rides a product token set here on
- * the AppLayout root; the theme layer wires the component token to read it.
- */
+// WARNING: Only this wrapper may subscribe to the sidebar width store; it updates at pointermove rate during a drag.
 function ResizableAppLayout({
     children,
     navigate,

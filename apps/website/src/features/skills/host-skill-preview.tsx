@@ -4,13 +4,6 @@ import { ReferenceMarkdown } from '../mentions/reference-markdown.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import type { HostSkill } from './host-skill-catalog.ts';
 
-/**
- * The installed SKILL.md, rendered. Its bytes live only on the Computer, so
- * the preview exists only while that Computer answers; otherwise one quiet
- * line says so. Nothing renders while the read is in flight. Reading it is an
- * Owner/Admin capability, so Members get the same quiet line instead of a
- * request that can only be refused.
- */
 export function HostSkillPreview({ entry, serverId }: { entry: HostSkill; serverId: string }) {
     const { role } = useServerContext().server;
     const operator = role === 'owner' || role === 'admin';
@@ -22,8 +15,6 @@ export function HostSkillPreview({ entry, serverId }: { entry: HostSkill; server
     });
 
     if (file.data) {
-        // One bordered panel that scrolls inside itself, so a long SKILL.md
-        // never grows the dialog (`modal__dialog--document` caps the rest).
         return (
             <ItemCardGroup className="max-h-[min(25rem,45vh)] overflow-y-auto" variant="outline">
                 <ItemCard>
@@ -60,7 +51,6 @@ function previewUnavailableLine(input: {
         : `Preview is available while ${input.computerName} is online.`;
 }
 
-/** Name and description already head the dialog; the YAML block would repeat them. */
 export function stripFrontmatter(content: string): string {
     const match = /^---\r?\n[\s\S]*?\r?\n---[^\S\r\n]*(?:\r?\n|$)/u.exec(content);
     return match ? content.slice(match[0].length).trimStart() : content;

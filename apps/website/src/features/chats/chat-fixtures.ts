@@ -1,11 +1,5 @@
 import type { Chat } from '@haus/api';
 
-/**
- * One Chat, for tests that need a whole `Chat` to exercise something else.
- * Four suites carried their own full copies, so every field the contract
- * gained had to be pasted into each of them; they now name only what they
- * assert on. The same reason `testAgent` exists.
- */
 export function testChat(overrides: Partial<Chat> = {}): Chat {
     return {
         archivedAt: null,

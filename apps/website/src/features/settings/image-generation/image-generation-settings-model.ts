@@ -8,7 +8,6 @@ export const providerNames: Record<ImageGenerationProvider, string> = {
 
 export type KeyAction = 'add' | 'remove' | 'replace';
 
-/** A provider without a key offers Add key as its one button; once connected, its menu holds these. */
 export const connectedKeyActions = ['replace', 'remove'] as const satisfies readonly KeyAction[];
 
 export const keyActionLabels: Record<KeyAction, string> = {
@@ -17,7 +16,6 @@ export const keyActionLabels: Record<KeyAction, string> = {
     replace: 'Replace key',
 };
 
-/** "$0.034 to $0.113" across a model's estimates, or one figure when they agree. Always an estimate. */
 export function modelPriceRange(model: Pick<ImageGenerationModel, 'priceEstimates'>): string {
     const prices = model.priceEstimates.map((estimate) => estimate.usd);
     const low = Math.min(...prices);

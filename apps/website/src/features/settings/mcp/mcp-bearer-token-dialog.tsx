@@ -16,7 +16,6 @@ import { ConnectionGlyph } from './connection-mark.tsx';
 
 const FORM_ID = 'mcp-bearer-token-form';
 
-/** What a Server Owner needs to know before pasting a preset's token. */
 const tokenGuides: Record<
     McpBearerTokenPreset,
     { name: string; portalLabel: string; portalUrl: string; summary: string }
@@ -36,11 +35,6 @@ const tokenGuides: Record<
     },
 };
 
-/**
- * One secret field for a bearer-token preset. Server wraps the token into the
- * request header itself and never sends it back, so the field always starts
- * empty — replacing means pasting the token again.
- */
 export function McpBearerTokenDialog({
     heading,
     onOpenChange,
@@ -91,8 +85,6 @@ function BearerTokenForm({
     const canSave = token.trim().length > 0 && !saving;
 
     const submit = async () => {
-        // The contract's own check, so a pasted "Bearer …" or stray space is
-        // explained here instead of coming back as a raw validation error.
         const parsed = mcpBearerTokenSchema.safeParse(token);
         if (!parsed.success) {
             setError(parsed.error.issues[0]?.message ?? 'Enter a valid token.');
@@ -151,8 +143,6 @@ function BearerTokenForm({
                         <Input autoComplete="off" />
                         <FieldError>{error}</FieldError>
                     </TextField>
-                    {/* System browser: the portal needs the human's own signed-in session, and
-                        the dialog stays open for the token they bring back. */}
                     <Link
                         onPress={() => {
                             openSystemBrowserLink(guide.portalUrl).catch(() =>

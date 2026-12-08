@@ -122,7 +122,6 @@ export function getAgentActivityColor(phase: AgentActivityPhase): ActivityColor 
     if (phase === 'failed') {
         return 'danger';
     }
-    // Working is the normal state, not a caution.
     if (phase === 'started') {
         return 'accent';
     }
@@ -161,7 +160,6 @@ export type TurnJournalPresentation =
           kind: 'available';
       };
 
-/** Shown when the Server read itself failed, not when the run has no journal. */
 export const unreadableTurnJournal: TurnJournalPresentation = {
     description: 'The Server did not return detailed activity.',
     kind: 'unavailable',
@@ -194,7 +192,6 @@ export function getTurnJournalPresentation(
 
 export type TurnDetailAccess = 'journal' | 'summary';
 
-/** Members read the semantic summary; owners and admins may read the journal. */
 export function getTurnDetailAccess(role: string): TurnDetailAccess {
     return role === 'member' ? 'summary' : 'journal';
 }

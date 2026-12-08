@@ -8,7 +8,6 @@ import {
 } from '@haus/api';
 import { z } from 'zod';
 
-/** Why desktop main could not talk to 1Password; `message` is ready to show. */
 const unavailableSchema = z.object({
     message: z.string(),
     reason: z.string(),

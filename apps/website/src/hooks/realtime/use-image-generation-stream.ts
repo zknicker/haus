@@ -6,12 +6,6 @@ import {
 } from '../../lib/targeted-read-coalescer.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `imageGeneration.onUpdated`: one event per linking Message in a live Chat,
- * on every generation state change and new link. The card renders from the
- * Message's `imageGenerations` projection, so each event refreshes exactly
- * that Message's entity. Events notify; React Query owns the state.
- */
 export function useImageGenerationStream(serverId: string | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('imageGeneration.onUpdated', serverId, () => {

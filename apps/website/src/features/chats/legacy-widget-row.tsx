@@ -33,8 +33,6 @@ function renderWidget(row: TranscriptWidgetRow) {
         target: widget.target,
     });
 
-    // Retired catalog widgets (pre-PRD-86 history) fail the parse and replay
-    // as the fallback card.
     if (!parsed.success) {
         return null;
     }

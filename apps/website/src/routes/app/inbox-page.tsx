@@ -8,7 +8,6 @@ const DecisionsInbox = React.lazy(async () => ({
     default: (await serverRouteModules.inbox()).DecisionsInbox,
 }));
 
-/** The Inbox: the Decisions waiting on the viewer, under a "Haus › Inbox" band. */
 export function InboxPage() {
     const { server } = useServerContext();
     useWindowTitle('Inbox');

@@ -7,10 +7,8 @@ import {
 
 export const quickReactionEmoji = ['👍', '❤️', '🎉', '👀', '🔥', '😂'] as const;
 
-// The standard quick reactions offered directly in the hover pill.
 const actionBarEmoji = ['👍', '❤️', '😂', '💯'] as const;
 
-/** The quick standard reactions in a message's hover pill. */
 export function MessageReactionActions({
     className,
     row,
@@ -38,9 +36,6 @@ export function MessageReactionActions({
                     })
                 }
             >
-                {/* Emoji ink doesn't fill its em-box the way the stroke
-                            icons fill their viewbox, so it runs a pixel above
-                            the 16px icons beside it. */}
                 <span className="text-[16px] leading-none">{emoji}</span>
             </ChatMessage.Action>
         </ActionTooltip>

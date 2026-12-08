@@ -1,9 +1,3 @@
-/**
- * Logs which components rendered, once per second while anything did. Wraps
- * the dev build's `__REACT_DEVTOOLS_GLOBAL_HOOK__` (React Refresh installs
- * it before React loads) and counts component fibers whose render ran in
- * each commit, skipping subtrees React bailed out of. Returns a stop function.
- */
 export function startRenderLog(intervalMs = 1000): () => void {
     const hook = (window as { __REACT_DEVTOOLS_GLOBAL_HOOK__?: DevtoolsHook })
         .__REACT_DEVTOOLS_GLOBAL_HOOK__;
@@ -47,7 +41,6 @@ interface Fiber {
     type: { displayName?: string; name?: string; render?: { name?: string } } | null;
 }
 
-// Function, class, forwardRef, and simple memo components; PerformedWork flag.
 const componentTags = new Set([0, 1, 11, 15]);
 const performedWork = 1;
 
@@ -60,7 +53,6 @@ function countRenders(root: Fiber, counts: Map<string, number>) {
             const name = type?.displayName ?? type?.name ?? type?.render?.name ?? 'Anonymous';
             counts.set(name, (counts.get(name) ?? 0) + 1);
         }
-        // An untouched subtree still points at the children of its last render.
         if (fiber.child && (fiber.alternate === null || fiber.child !== fiber.alternate.child)) {
             stack.push(fiber.child);
         }

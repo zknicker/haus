@@ -19,11 +19,6 @@ const compactCount = new Intl.NumberFormat('en', {
     notation: 'compact',
 });
 
-/**
- * The sub-agent's own status wins: the parent call can settle before it does. A background
- * sub-agent still running when its run's evidence ends reports in a later turn, so this run
- * shows its launch call's status rather than a row that never stops running.
- */
 export function resolveSubagentStatus(tool: AgentExecutionJournalTool): SubagentStatus {
     return isBackgroundedRunning(tool) ? tool.status : (tool.subagent?.status ?? tool.status);
 }
@@ -42,11 +37,6 @@ function isBackgroundedRunning(tool: AgentExecutionJournalTool): boolean {
     return tool.subagent?.backgrounded === true && tool.subagent.status === 'running';
 }
 
-/**
- * The row's trailing meta: how many calls it made. The runtime's usage is
- * authoritative once reported; until then the count is the child calls seen
- * so far.
- */
 export function formatSubagentToolCount(
     tool: AgentExecutionJournalTool,
     childCount: number
@@ -55,10 +45,6 @@ export function formatSubagentToolCount(
     return toolUses > 0 ? `${toolUses} ${toolUses === 1 ? 'tool' : 'tools'}` : null;
 }
 
-/**
- * The opened sub-agent's one muted line: its type when it is not the default
- * general-purpose one, its tokens, and how long it ran.
- */
 export function formatSubagentDetails(
     tool: AgentExecutionJournalTool,
     timing: TurnTraceTiming

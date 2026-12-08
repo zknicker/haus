@@ -31,13 +31,6 @@ export interface WorkspaceTreeState {
     status: WorkspaceTreeStatus;
 }
 
-/**
- * The workspace rail's tree: one live `workspaceFiles` query per folder the
- * reader has opened, folded into one tree, plus the reader's expansion and
- * search. Every listing is its own query keyed by Agent, Server, path, and
- * hidden-files choice, so a realtime invalidation refreshes open folders in
- * place and a late response can never land in another Agent's tree.
- */
 export function useWorkspaceTreeState({
     agentId,
     includeHidden,
@@ -85,8 +78,6 @@ export function useWorkspaceTreeState({
               : { status: 'loading' };
     });
 
-    // Scope changes, selection reveals, and vanished folders all settle here,
-    // during render, so no frame shows another scope's expansion.
     const expansion = pruneMissingDirectories(current, listings);
     if (expansion !== stored) {
         setStored(expansion);
@@ -98,8 +89,6 @@ export function useWorkspaceTreeState({
     }>(emptySearch);
     const hasQuery = search.query.trim().length > 0;
     const nodes = filterWorkspaceTree(buildWorkspaceTree(listings), search.query);
-    // A query opens every branch it left standing, without loading anything
-    // or touching the reader's own expansion, which returns when it clears.
     const expandedKeys = hasQuery
         ? new Set(workspaceExpandableKeys(nodes).filter((key) => !search.collapsed.has(key)))
         : expansion.expanded;

@@ -4,34 +4,18 @@ import {
     type TranscriptRenderRow,
 } from './chat-transcript-row-model.ts';
 
-/** Where a transcript first opens: its end, or a row it remembers. */
 export type TranscriptWindowAnchor = { kind: 'end' } | { kind: 'row'; rowId: string };
 
-/**
- * Which transcript rows have rendered their content. Every row keeps its
- * scroller item in the DOM, so order, prepend detection, and native scroll
- * anchoring behave as before; a row outside the window is an empty item at
- * its estimated height. Rows join the window and never leave it: the first
- * render takes only the rows that fill the opening viewport, and the rest
- * render as they near the viewport (`observe`), as new rows arrive next to
- * rendered ones, or when a jump needs them (`renderAroundMessage`). A chat
- * switch therefore costs the rows on screen, not the transcript's length.
- */
 export interface TranscriptRenderWindow {
-    /** Takes a new row list: opens the window on first use, then admits new rows next to rendered ones. */
     admit(
         rows: readonly TranscriptRenderRow[],
         anchor: TranscriptWindowAnchor,
         budget: number
     ): void;
-    /** Resumes watching the placeholders `disconnect` paused. */
     connect(): void;
-    /** Stops watching placeholders, keeping them for `connect`. */
     disconnect(): void;
     isRendered(row: TranscriptRenderRow): boolean;
-    /** Watches a placeholder row, rendering it once it comes within a viewport of the visible range. */
     observe(element: HTMLElement, row: TranscriptRenderRow): void;
-    /** Renders the rows around a message; true when that rendered something new. */
     renderAroundMessage(
         rows: readonly TranscriptRenderRow[],
         messageId: string,
@@ -41,12 +25,10 @@ export interface TranscriptRenderWindow {
     unobserve(element: HTMLElement): void;
 }
 
-/** Overscan past each edge of the viewport, as a fraction of its height. */
 const overscanMargin = '100% 0px 100% 0px';
 const viewportSelector = '[data-slot="message-scroller-viewport"]';
 
 export function createTranscriptRenderWindow(): TranscriptRenderWindow {
-    // Without IntersectionObserver nothing would ever render on approach.
     const renderAll = typeof IntersectionObserver === 'undefined';
     const renderedKeys = new Set<string>();
     const listeners = new Set<() => void>();
@@ -119,8 +101,6 @@ export function createTranscriptRenderWindow(): TranscriptRenderWindow {
             } else {
                 admitNewRows(rows, knownRowIds, isRendered, add, budget);
             }
-            // Silent: a row admitted here is new to this render and reads the
-            // window when it mounts; notifying would update other rows mid-render.
             knownRowIds = new Set(rows.map((row) => row.id));
         },
         connect() {
@@ -170,10 +150,6 @@ export function createTranscriptRenderWindow(): TranscriptRenderWindow {
     };
 }
 
-/**
- * The inclusive index range around `index` whose estimated heights cover
- * `above` pixels before it and `below` pixels from its top down.
- */
 export function pickRowRange(
     rows: readonly TranscriptRenderRow[],
     index: number,
@@ -207,16 +183,6 @@ export function rowContainsMessage(row: TranscriptRenderRow, messageId: string) 
     );
 }
 
-/**
- * A new entry renders at once when the entry before it has: messages arriving
- * at a rendered end, or between rendered rows. New entries that land just
- * above a rendered one (an older page reaching the top the reader is at)
- * render their last `budget` pixels at once, so the scroller's prepend restore
- * measures real heights: rows that rendered a frame later would shift the
- * reader's row by their estimate error, which native scroll anchoring does not
- * correct right after that programmatic restore. Older rows wait for the
- * viewport like any other placeholder.
- */
 function admitNewRows(
     rows: readonly TranscriptRenderRow[],
     knownRowIds: ReadonlySet<string>,
@@ -262,11 +228,6 @@ function renderTail(
 
 const rowKeysCache = new WeakMap<TranscriptRenderRow, readonly string[]>();
 
-/**
- * A row's identity for the window: its id and its items' keys. An entry's id
- * can change when an older page joins its turn; it stays rendered because it
- * still holds a rendered item.
- */
 function getRowKeys(row: TranscriptRenderRow): readonly string[] {
     const cached = rowKeysCache.get(row);
     if (cached) {

@@ -27,21 +27,13 @@ import type { ServerDetail } from '../../lib/haus-server.tsx';
 import { windowSeedPath } from './desktop-page-paths.ts';
 import { ServerShell } from './server-shell.tsx';
 
-/**
- * The desktop Server window (ADR 0039): the window's tabs, its web views, the
- * chrome under the focused pane's tab router, and the one layer of mounted
- * tab frames over the panes. The window router keeps only the Server shell; every page routes
- * inside its tab.
- */
 export function DesktopServerLayout(props: { serverError: boolean; server: ServerDetail }) {
-    // Keyed by Server: each Server's tabs, views, and seed start fresh.
     return <ServerWindow key={props.server.id} {...props} />;
 }
 
 function ServerWindow({ serverError, server }: { serverError: boolean; server: ServerDetail }) {
     const windowLocation = useLocation();
     const windowNavigate = useNavigate();
-    // Read once per Server: the window route seeds a window that has no tabs of its own yet.
     const [seed] = React.useState<TabLocation | null>(() => {
         const path = windowSeedPath(windowLocation, server.slug);
         return path ? { kind: 'app', path } : null;
@@ -53,7 +45,6 @@ function ServerWindow({ serverError, server }: { serverError: boolean; server: S
         }),
         [server, windowNavigate]
     );
-    // One tab drag view per window: the band's rows and the body's tab layer both draw from it.
     const [dragView] = React.useState(createTabDragView);
     return (
         <DesktopTabsProvider seed={seed} serverId={server.id} slug={server.slug}>
@@ -69,7 +60,6 @@ function ServerWindow({ serverError, server }: { serverError: boolean; server: S
 }
 
 function DesktopWindow({ serverError, server }: { serverError: boolean; server: ServerDetail }) {
-    // Built once per input: tab changes re-render the shell router, not the chrome.
     const chrome = React.useMemo(
         () => (
             <ServerShell
@@ -93,7 +83,6 @@ function DesktopWindow({ serverError, server }: { serverError: boolean; server: 
     );
 }
 
-/** Window-level tab wiring, apart so tab changes never re-render the chrome. */
 function DesktopTabEffects({ slug }: { slug: string }) {
     useDesktopTabWindow(useLocation(), slug);
     useDesktopTabCommands(slug);
@@ -104,7 +93,6 @@ function renderTab(tabId: string, placement: TabFramePlacement) {
     return <DesktopTabFrame tabId={tabId} {...placement} />;
 }
 
-/** The native menu's Settings… and Find…, and the Go menu, act on the focused pane. */
 function useDesktopTabCommands(slug: string) {
     const tabs = useDesktopTabs();
     const browser = useBrowserViews();
@@ -112,7 +100,6 @@ function useDesktopTabCommands(slug: string) {
     latest.current = { browser, tabs };
     const menu = React.useMemo(
         () => ({
-            // ⌘F is Open (the right pane); ⌘, the Settings singleton.
             openSearch: () =>
                 latest.current.tabs.open(null, { kind: 'app', path: serverSearchRoute(slug) }),
             openSettings: () =>

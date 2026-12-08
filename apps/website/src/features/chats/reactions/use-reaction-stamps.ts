@@ -3,23 +3,15 @@ import { freshReactions } from '../../../hooks/servers/fresh-reactions.ts';
 import type { ReactionPile } from './reaction-pile-model.ts';
 
 export interface ReactionStamp {
-    /** Seconds before this sticker starts falling. */
     delay: number;
-    /** Restarts the stamp when the same reactor's emoji arrives again. */
     token: number;
 }
 
-/** Several live arrivals at once land one after another, this far apart. */
 export const stampStaggerSeconds = 0.3;
-/** Fade-in plus fall: the stamp's landing frame, where the row thuds. */
 export const stampLandSeconds = 0.29;
 
 let nextToken = 0;
 
-/**
- * Which stickers in this pile should stamp in. Only reactions the ledger saw
- * arrive live qualify; everything else renders already at rest.
- */
 export function useReactionStamps(
     messageId: string,
     pile: ReactionPile,
@@ -36,8 +28,6 @@ export function useReactionStamps(
         const pileOrder = order.split('\n');
         const landing = scheduleStamps(pileOrder, fresh);
         setStamps((previous) => {
-            // A sticker that leaves the pile forgets its stamp, so it comes
-            // back at rest unless it arrives live again.
             const kept = [...previous].filter(([key]) => pileOrder.includes(key));
             if (landing.size === 0 && kept.length === previous.size) {
                 return previous;
@@ -58,10 +48,6 @@ export function useReactionStamps(
     return stamps;
 }
 
-/**
- * Staggers fresh stickers, by key, in pile order. A reaction hidden behind
- * the "+N" chip has no sticker to stamp.
- */
 export function scheduleStamps(
     pileOrder: readonly string[],
     fresh: readonly string[]
@@ -77,7 +63,6 @@ export function scheduleStamps(
 
 const noStamps: ReadonlyMap<string, ReactionStamp> = new Map();
 
-/** The message row dips 2px on the landing frame, like something heavy hit it. */
 function thud(row: Element | null | undefined, delaySeconds: number) {
     if (!(row instanceof HTMLElement) || reducedMotion()) {
         return;

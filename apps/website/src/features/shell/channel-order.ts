@@ -1,4 +1,3 @@
-/** The user's stored channel order first, then channels it has not placed yet, in Server order. */
 export function orderChannelIds(
     channelIds: readonly string[],
     storedIds: readonly string[]
@@ -27,7 +26,5 @@ export function writeChannelOrder(
 ) {
     try {
         storage.setItem(key, JSON.stringify(channelIds));
-    } catch {
-        // Local presentation can still update when storage is unavailable.
-    }
+    } catch {}
 }

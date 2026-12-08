@@ -87,10 +87,6 @@ export function TokenConfigurationGrid({ rows }: { rows: ConfigurationUsage[] })
                     getRowId={(item) => item.id}
                 />
             ) : (
-                // Column headers with no rows read as a broken table, and the
-                // seven-column scroll floor would push the message off a narrow
-                // viewport, so the empty range drops the grid and keeps only the
-                // panel the grid would have filled.
                 <Card>
                     <Card.Content className="flex justify-center py-12">
                         <EmptyState>

@@ -4,9 +4,6 @@ import { HausServerProvider, hausTrpc } from '../../lib/haus-server.tsx';
 import { SignInGate } from '../auth/sign-in-gate.tsx';
 import { ServerEventListeners } from './server-event-listeners.tsx';
 
-/**
- * Haus server routes talk straight to the Server.
- */
 export function HausServerRoutes() {
     return (
         <SignInGate>

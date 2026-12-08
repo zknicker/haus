@@ -20,16 +20,6 @@ import { artifactViewerHref, parseViewerContext } from './library-params.ts';
 import { useArtifactActions } from './use-artifact-actions.tsx';
 import { useViewerStepKeys, useViewerSteps } from './use-viewer-steps.ts';
 
-/**
- * One shared file, the right side of its area's workspace. The band stops at
- * the area; the file pane opens on a slim path row (crumbs, then View source,
- * History, Copy, Save, ⋯) over the file: text and Markdown as a document you
- * edit in place, anything else as its preview. `?revision=` pins a read-only
- * revision; `?compare=` puts a text file in Compare mode. `#revisions` or
- * `#details` open the side panel on History or Details. Opened from the
- * library, the URL carries that folder view (`?in=`), and previous/next
- * (← →, and the buttons while the tree is hidden) step through its files.
- */
 export function ArtifactViewer({
     addMenu,
     artifactId,

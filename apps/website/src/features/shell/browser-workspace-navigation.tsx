@@ -5,10 +5,6 @@ import { useBrowserViews } from '../../hooks/browser/browser-views-context.ts';
 import type { BrowserTab } from '../../lib/desktop-browser.ts';
 import { PageToolbarButton } from './page-toolbar.tsx';
 
-/**
- * Reload/Stop for one web view. Back and Forward are the window's
- * (`WindowHistoryButtons`), walking the page's own history first.
- */
 export function BrowserWorkspaceNavigation({ tab }: { tab: BrowserTab }) {
     const workspace = useBrowserViews();
     const reloadLabel = tab.loading ? 'Stop loading' : 'Reload page';

@@ -7,10 +7,6 @@ import { UserTurn } from './chat-transcript-user-turn.tsx';
 import { SystemMessageEntry } from './system-message-entry.tsx';
 import type { TranscriptActiveReply } from './transcript-contract.ts';
 
-/**
- * One transcript entry as a messaging row: an Agent's turn at the start edge,
- * a person's at the end edge, and system lines centred between them.
- */
 export function TranscriptEntryView({
     activeReply,
     chatId,

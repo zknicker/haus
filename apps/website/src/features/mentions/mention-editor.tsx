@@ -50,7 +50,6 @@ export function MentionEditor({
     value: string;
 }) {
     const editorRef = React.useRef<HTMLDivElement | null>(null);
-    // Latest content: a view rebuilt by a re-run effect (an <Activity> reveal) keeps the draft.
     const contentRef = React.useRef({ mentions, value });
     contentRef.current = { mentions, value };
     const onActiveQueryChangeRef = React.useRef(onActiveQueryChange);

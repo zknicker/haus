@@ -205,7 +205,6 @@ function getUserAvatarOverride(input: MentionAppearanceInput) {
     } satisfies MentionAppearanceOverride;
 }
 
-// Composer chips capture appearance at pick time; transcript chips resolve the live record.
 function getAgentAvatarOverride(input: MentionAppearanceInput) {
     const color = readString(input.metadata?.agentColor);
     const liveDisplayName = readString(input.metadata?.agentDisplayName);

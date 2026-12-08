@@ -1,12 +1,5 @@
 import type React from 'react';
 
-/**
- * One identity row, left-aligned: the mark, then a name line carrying the
- * record's badges, then one muted line with handle and description together.
- * The row's far end is a deliberate column — the labeled edit action over a
- * tertiary fact (`trailing`, a created date) — rather than a floating pencil
- * in the name line and a date adrift at the edge.
- */
 export function MemberProfileHeader({
     action,
     avatar,
@@ -23,12 +16,6 @@ export function MemberProfileHeader({
     badges?: React.ReactNode;
     children?: React.ReactNode;
     description?: React.ReactNode;
-    /**
-     * `2` where the page's shell band already states this record's name as the
-     * page's `h1` — the Agent page, whose band carries the name and the tabs.
-     * A profile under a band that only shows breadcrumbs keeps the default and
-     * owns the page's one `h1`.
-     */
     headingLevel?: 1 | 2;
     name: React.ReactNode;
     subtitle?: React.ReactNode;
@@ -42,11 +29,6 @@ export function MemberProfileHeader({
                 {avatar}
                 <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                        {/* A profile is a page, so its name takes the page
-                            title step — `text-2xl` with tight tracking, the
-                            same as `SettingsPageHeader`. At `text-xl` it
-                            sat between the section headings below it and
-                            the title every sibling settings page uses. */}
                         <Heading className="text-foreground min-w-0 truncate text-2xl font-semibold tracking-tight">
                             {name}
                         </Heading>
