@@ -8,80 +8,6 @@ import Testing
 struct HomeAndProjectsTests {
     private let scope = ServerScope(serverID: "srv_a")
 
-    @Test("Every unread conversation shows, newest first, and read DMs fill the rest")
-    func recentKeepsUnreadAndFillsWithDMs() {
-        let chats = [
-            chat("dm_old", kind: "dm", minutesAgo: 300),
-            chat("project", kind: "channel", minutesAgo: 60),
-            chat("dm_new", kind: "dm", minutesAgo: 2),
-            chat("quiet_project", kind: "channel", minutesAgo: 1),
-        ]
-
-        let items = HomeRecent.items(
-            chats: chats,
-            unreadChatIDs: ["project"],
-            unreadTasks: [],
-            activeTaskChatIDs: [],
-            limit: 2
-        )
-
-        #expect(items.map(\.id) == ["dm_new", "project"])
-    }
-
-    @Test("A Captain chat the reader joined fills Recent like a DM; one they never joined does not")
-    func captainChatsJoinRecentByMembership() {
-        let chats = [
-            chat("joined", kind: "captain", minutesAgo: 3, captainChat: #"{"member":true,"subscribed":true}"#),
-            chat("other", kind: "captain", minutesAgo: 1, captainChat: #"{"member":false,"subscribed":false}"#),
-        ]
-
-        let items = HomeRecent.items(chats: chats, unreadChatIDs: [], unreadTasks: [], activeTaskChatIDs: [])
-
-        #expect(items.map(\.id) == ["joined"])
-    }
-
-    @Test("Unread is never cut by the limit")
-    func unreadOverflowsTheLimit() {
-        let chats = (0..<4).map { chat("c\($0)", kind: "channel", minutesAgo: $0) }
-
-        let items = HomeRecent.items(
-            chats: chats,
-            unreadChatIDs: Set(chats.map(\.id)),
-            unreadTasks: [],
-            activeTaskChatIDs: [],
-            limit: 2
-        )
-
-        #expect(items.count == 4)
-    }
-
-    @Test("An unread followed Task shows in Recent unless the active Tasks already list it")
-    func unreadTaskChats() {
-        let listed = taskPreview(chatID: "chat_listed", minutesAgo: 1)
-        let archived = taskPreview(chatID: "chat_archived", minutesAgo: 5)
-
-        let items = HomeRecent.items(
-            chats: [],
-            unreadChatIDs: [],
-            unreadTasks: [listed, archived],
-            activeTaskChatIDs: ["chat_listed"]
-        )
-
-        #expect(items.map(\.id) == ["chat_archived"])
-    }
-
-    @Test("A DM with no message yet stays out of Recent")
-    func emptyDMIsNotRecent() {
-        let items = HomeRecent.items(
-            chats: [chat("dm_empty", kind: "dm", minutesAgo: nil)],
-            unreadChatIDs: [],
-            unreadTasks: [],
-            activeTaskChatIDs: []
-        )
-
-        #expect(items.isEmpty)
-    }
-
     @Test("Active Task counts group by Project and skip archived Tasks")
     func activeTaskCounts() {
         let tasks = [
@@ -147,15 +73,6 @@ struct HomeAndProjectsTests {
              "kind":"\(kind)","lastActivityAt":null,"lastMessage":\(lastMessage),"lastMessageSequence":1,
              "name":"\(id)","participantAgentIds":[],"participantUserIds":[],"peerAgentDisplayName":null,
              "peerAgentId":\(peerAgent),"peerAgentRetired":false,"peerUserId":null,"serverId":"srv_a","unreadCount":0}
-            """
-        )
-    }
-
-    private func taskPreview(chatID: String, minutesAgo: Int) -> ChatUnreadPreview {
-        decode(
-            """
-            {"chatId":"\(chatID)","earlierUnreadCount":1,"messages":[],
-             "task":{"archivedAt":null,"projectId":"chat_a","shortId":"k3mq7xta","taskId":"task_\(chatID)","title":"Rotate"}}
             """
         )
     }

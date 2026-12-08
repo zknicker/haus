@@ -11,8 +11,8 @@ import { useTabMenuBar } from './use-tab-menu-bar.ts';
 
 /**
  * Desktop only: one window's tabs for one Server (ADR 0039). Provides
- * `DesktopTabsContext` and wires the tab shortcuts and the File and Tab menus
- * to the focused pane. Switching Servers remounts it, so each Server reads its
+ * `DesktopTabsContext` and the tab rows' page-control slots, and wires the tab
+ * shortcuts and the File and Tab menus to the focused pane. Switching Servers remounts it, so each Server reads its
  * own stored tabs.
  */
 export function DesktopTabsProvider({

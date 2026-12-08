@@ -1,7 +1,11 @@
 import type { ChatMessageEntity } from '@haus/api';
 import * as React from 'react';
 import type { TranscriptMessage } from './chat-transcript-message.tsx';
-import type { ConversationMessageLayout, TranscriptActor } from './chat-transcript-model.ts';
+import type {
+    ConversationMessageLayout,
+    TranscriptActor,
+    TranscriptTurnEntry,
+} from './chat-transcript-model.ts';
 import type { TranscriptActorProfile, TranscriptMessageRow } from './transcript-contract.ts';
 import type { InlineReplyNavigation } from './transcript-reply-contract.ts';
 
@@ -54,6 +58,12 @@ export interface TranscriptRenderContextValue {
      */
     openAgentProfile?: (agentId: string) => void;
     /**
+     * The Agent a chat belongs to (a Captain chat's Captain, a Task's Agent).
+     * The viewer's own bubbles take that Agent's colour; without one they
+     * take the theme accent.
+     */
+    ownerAgentId?: string;
+    /**
      * Projects a `chat.message` entity into the row a skeleton row renders
      * (`useEntityTranscriptEntry`). Returns the same row for the same entity
      * object, so an unchanged message never re-renders its views.
@@ -68,6 +78,7 @@ export interface TranscriptRenderContextValue {
      * transcript never reads can still resolve it at the surface that does.
      */
     renderMessageContent?: (message: TranscriptMessage) => React.ReactNode;
+    renderTurnLead?: (entry: TranscriptTurnEntry) => React.ReactNode;
     /** Runs whose final reply is present anywhere in the transcript. */
     repliedRunIds: ReadonlySet<string>;
     replyTargetMessageId?: string;

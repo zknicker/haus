@@ -30,7 +30,7 @@ struct HausTabBar<Tab: Hashable>: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(.rect)
                         .accessibilityElement()
-                        .accessibilityLabel(item.label)
+                        .accessibilityLabel(item.accessibilityLabel)
                         .accessibilityAddTraits(item.tab == selection ? [.isButton, .isSelected] : .isButton)
                         .accessibilityAction { selection = item.tab }
                 }
@@ -149,7 +149,38 @@ struct HausTabBarIcon<Tab: Hashable>: View {
             Image(systemName: item.systemImage)
                 .font(.system(size: 19, weight: .regular))
                 .foregroundStyle(isSelected ? HausPlatformColor.accent : HausPlatformColor.label)
+                .overlay(alignment: .topTrailing) {
+                    if item.badge > 0 {
+                        HausTabBarBadge(count: item.badge)
+                            .offset(x: HausTabBarBadge.cornerOffset.width, y: HausTabBarBadge.cornerOffset.height)
+                    }
+                }
+                .animation(.default, value: item.badge)
         }
+    }
+}
+
+/// The system tab bar's count badge, for the bar Haus draws itself: white
+/// digits on a red capsule at least as wide as it is tall.
+struct HausTabBarBadge: View {
+    let count: Int
+
+    /// Moves the badge from the symbol frame's top-trailing corner so its
+    /// center sits on the drawn glyph's corner, as the system bar's does.
+    /// Measured on the 19 pt tray: alignment guides inside the overlay left
+    /// the badge over the glyph's middle.
+    static let cornerOffset = CGSize(width: 6, height: -7)
+
+    var body: some View {
+        Text("\(count)")
+            .font(.system(size: 13, weight: .regular))
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(Color(uiColor: .systemRed), in: .capsule)
+            .contentTransition(.numericText())
+            .transition(.scale.combined(with: .opacity))
     }
 }
 #endif

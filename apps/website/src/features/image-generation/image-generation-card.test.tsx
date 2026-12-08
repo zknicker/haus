@@ -41,6 +41,16 @@ test('a failed card is the same box, quiet, with the reason off the tile', () =>
     expect(html).not.toContain('<img');
 });
 
+test('a failed card names its reason without a phantom tab stop', () => {
+    const html = render(imageGenerationFixture({ result: failedResult }));
+
+    expect(html).toMatch(
+        /role="img" aria-label="Couldn&#x27;t generate: [^"]+"|aria-label="Couldn&#x27;t generate: [^"]+"[^>]*role="img"/
+    );
+    expect(html).not.toContain('role="button"');
+    expect(html).not.toContain('tabindex="0"');
+});
+
 test('card size never depends on the image aspect', () => {
     const html = render();
     expect(html).not.toContain('--ar');

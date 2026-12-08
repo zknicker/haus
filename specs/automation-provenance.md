@@ -118,16 +118,17 @@ kind-specific field above is null, because the fire row that held it is gone.
 
 ## Surfaces
 
-**Cause line.** A message with a cause shows a context line above its author
-line, in the same geometry as an inline reply's parent line: a 16px automation
-avatar — a lightning glyph for a Trigger or a clock glyph for a reminder on a
-soft tint of its color — then the title in that color, truncated to one line,
-with an elbow tinted toward the color. Those colors are theme tokens, and the
-line is the only thing a fire adds to the transcript. Pressing it opens the
-owning Agent's Automations tab; an archived cause keeps the line but not the
-link. A message that is also an inline reply shows only the cause line: the fire
-is why the Agent spoke, so it replaces the reply line. The author line itself
-carries only the name and the time.
+**Cause footnote.** A message with a cause shows a one-line footnote directly
+under its bubble, on the bubble's side and in line with its text, before any
+reactions — where iMessage puts "Delivered": a small automation keycap (a
+calendar page with the hour for a Reminder, a bolt for a Trigger, in its
+color), then the title, muted and truncated, then the cadence or trigger kind a
+step quieter. Only the keycap carries the automation's color, a theme token,
+and the footnote is the only thing a fire adds to the transcript. Pressing it
+opens the owning Agent's Automations tab; an archived cause keeps the footnote
+but not the link. A message that is also an inline reply shows both: the reply's
+caption and faded parent above the bubble, the cause footnote below it. The
+author line itself carries only the name.
 
 **Hover card.** Hovering the mark opens a mouse-following card previewing that
 automation, in the shared hover-card anatomy: the glyph, the title, and the
@@ -137,7 +138,7 @@ under the title (clipped to four lines), then its cadence; then one fact line �
 reminder, `Archived · Fired 4m ago` once the record is gone — then the
 `instruction` snippet, clipped to two lines, which is the Trigger's instruction
 or the reminder's script. A description that only repeats the title, or an
-instruction that only repeats the description, is shown once. The cause line
+instruction that only repeats the description, is shown once. The cause footnote
 itself shows only the title. It is a preview, not a control: it carries no link.
 Managing the automation starts from the owning Agent's Automations tab.
 

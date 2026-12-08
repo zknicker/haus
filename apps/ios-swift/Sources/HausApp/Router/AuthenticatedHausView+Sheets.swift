@@ -42,8 +42,7 @@ extension AuthenticatedHausView {
                     server: server,
                     currentActivity: currentActivity(for: destination),
                     loadAgentActivity: { [store] agentID in try await store.agentActivityPresentations(agentID: agentID) },
-                    agentProfile: { store.agentProfilePresentation(agentID: $0) },
-                    onOpenAgentProfile: { router.open(.settings(.agent(id: $0)), from: .outside) },
+                    agentWakePause: { store.agentWakePause(agentID: $0) },
                     stoppedClaims: store.agentStoppedClaims { openClaim($0) }
                 )
             }
@@ -57,6 +56,10 @@ extension AuthenticatedHausView {
                 onSelectChat: { router.open(route(forChatID: $0.id)) },
                 onSelectMessage: { router.open(route(forChatID: $0.chatID, messageID: $0.id)) }
             )
+        case .settings:
+            settingsSheet
+        case .captainProfile(let agentID):
+            captainProfileSheet(agentID)
         case .driveFile(let path):
             NavigationStack {
                 driveFileDestination(path)
@@ -85,7 +88,12 @@ extension AuthenticatedHausView {
             homeProjectID: draft.projectID,
             modelID: draft.modelID,
             runtimeID: draft.runtimeID,
-            serverID: serverID
+            serverID: serverID,
+            avatar: draft.avatar.flatMap { avatar in
+                AgentAvatarMediaType(rawValue: avatar.mediaType.rawValue).map {
+                    AgentAvatarUpload(bytesBase64: avatar.data.base64EncodedString(), mediaType: $0)
+                }
+            }
         ) else { throw HausStoreError.serverUnavailable }
         _ = try await store.client.call(AgentProcedures.create, input)
         try await store.reloadAgents(serverID: serverID)

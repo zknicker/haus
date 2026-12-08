@@ -1,7 +1,7 @@
 import HausModels
 import SwiftUI
 
-/// One extra action in the Chat header's `…` menu, such as Stop on a Captain DM. It shows above
+/// One extra action in the Chat header's menu, such as Stop on a Captain DM. It shows above
 /// the menu's own actions.
 public struct ChatHeaderMenuAction: Identifiable, Sendable {
     public let id: String
@@ -46,9 +46,12 @@ public struct ChatHeaderMenuAction: Identifiable, Sendable {
 }
 
 /// The Chat canvas's header. With custom chrome it floats: a glass back circle, the centered
-/// identity (a Captain's mark, a Project's bare glyph, or a person's avatar, then the name), and
-/// one `…` menu, with live work centered under the identity. With stock chrome the identity and
-/// live work lead the column, and the system draws Back and the actions (`ChatHeaderToolbar`).
+/// identity, and one two-line menu circle, with live work centered under the identity. A Captain
+/// chat stacks its identity (`CaptainHeaderIdentity`) and the circles center on its mark, under
+/// either chrome and at every width; under stock bars the system keeps Back and the header has no
+/// back circle. A Project's bare glyph or a person's avatar leads the name inline. With stock
+/// chrome a Project's or person's identity and live work lead the column, and the system draws
+/// Back and the actions (`ChatHeaderToolbar`).
 /// While Server is unreachable the title reads "Connecting…" (`ConnectionOutage`).
 struct ChatScreenHeader: View {
     static let identitySide: CGFloat = 28
@@ -77,19 +80,16 @@ struct ChatScreenHeader: View {
 
     var body: some View {
         Group {
-            switch shellChrome {
-            case .custom: floatingRow
-            case .stock: leadingRow
-            }
+            if isFloating { floatingRow } else { leadingRow }
         }
-        .overlay(alignment: shellChrome == .stock ? .topLeading : .top) { engagement }
+        .overlay(alignment: isFloating ? .bottom : .topLeading) { engagement }
         .connectionOutage(isConnected: isConnected, showsOutage: $showsOutage)
         .captainStopConfirmation($stopTarget)
     }
 
     private var floatingRow: some View {
-        ChromeHeader(inset: 20) {
-            if showsBack {
+        ChromeHeader(inset: 16, sides: stackedCaptain == nil ? .centered : .top) {
+            if showsBack, shellChrome == .custom {
                 GlassChromeButton(.system("chevron.left"), label: "Back", action: onBack)
             }
         } center: {
@@ -102,6 +102,8 @@ struct ChatScreenHeader: View {
                 onOpenChatDetails: onOpenChatDetails
             )
         }
+        // A dense detail column has no status bar above it, so the row keeps its own margin.
+        .padding(.top, isDense ? HausDensity.rowInset : 0)
     }
 
     private var leadingRow: some View {
@@ -136,9 +138,15 @@ struct ChatScreenHeader: View {
 
     private var identityButton: some View {
         Button(action: onOpenChatDetails) {
-            HStack(spacing: chat.kind.isChannel ? 5 : isDense ? 7 : 8) {
-                identity
-                title
+            if let agent = stackedCaptain {
+                CaptainHeaderIdentity(agent: agent) {
+                    titleText.hausFont(.chromeEmphasized)
+                }
+            } else {
+                HStack(spacing: chat.kind.isChannel ? 5 : isDense ? 7 : 8) {
+                    identity
+                    title
+                }
             }
         }
         .buttonStyle(.plain)
@@ -177,15 +185,36 @@ struct ChatScreenHeader: View {
             .accessibilityLabel(showsOutage ? "\(chat.title), connecting" : chat.title)
     }
 
-    /// Live work: an overlay under the identity, so it never moves the transcript.
+    /// Live work: an overlay under the identity, so it never moves the transcript. Floating, it
+    /// hangs from the row's bottom edge, whichever identity form set that edge.
     @ViewBuilder
     private var engagement: some View {
         if let chatID = chat.durableChat?.id {
-            HeaderEngagement(chatID: chatID, style: chat.kind.engagementStyle, turnDetails: $turnDetails)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, isDense ? HausDensity.listInset : shellChrome == .stock ? 20 : 0)
-                .offset(y: isDense ? denseBand + 4 : HausChrome.headerHeight - 4)
+            let gap: CGFloat = stackedCaptain == nil ? -4 : 6
+            HeaderEngagement(
+                chatID: chatID,
+                style: chat.kind.engagementStyle,
+                isCentered: isFloating,
+                turnDetails: $turnDetails
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, isFloating ? 0 : isDense ? HausDensity.listInset : 20)
+            .alignmentGuide(.bottom) { $0[.top] - gap }
+            .offset(y: isFloating ? 0 : isDense ? denseBand + 4 : HausChrome.headerHeight - 4)
         }
+    }
+
+    /// The Captain whose chat shows the stacked identity, at every width and under either chrome.
+    /// People and Projects keep the inline identity, whose avatar or glyph sits in the title's line.
+    private var stackedCaptain: AgentPresentation? {
+        guard case .captainChat(let agent) = chat.kind else { return nil }
+        return agent
+    }
+
+    /// The floating row: custom chrome, or a Captain chat's stacked identity under stock bars,
+    /// where the system keeps Back in its bar and the menu is the header's own.
+    private var isFloating: Bool {
+        shellChrome == .custom || stackedCaptain != nil
     }
 
     @ViewBuilder

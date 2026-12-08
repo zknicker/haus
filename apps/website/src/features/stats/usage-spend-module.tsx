@@ -14,7 +14,7 @@ export function UsageSpendModule({ liveUsage }: { liveUsage: UsageOverview }) {
         return (
             <Card>
                 <Card.Header>
-                    <Card.Title className="text-base">
+                    <Card.Title className="text-sm">
                         <span className="flex items-center gap-2">
                             <Icon aria-hidden="true" icon={AiAudioIcon} size={20} />
                             OpenRouter
@@ -24,7 +24,7 @@ export function UsageSpendModule({ liveUsage }: { liveUsage: UsageOverview }) {
                 <Card.Content>
                     <div className="flex h-32 items-center justify-center">
                         <div className="max-w-sm text-center">
-                            <p className="text-base font-medium">No usage yet</p>
+                            <p className="text-sm font-medium">No usage yet</p>
                             <p className="text-muted mt-1 text-sm">{emptyChartMessage}</p>
                         </div>
                     </div>
@@ -36,7 +36,7 @@ export function UsageSpendModule({ liveUsage }: { liveUsage: UsageOverview }) {
     return (
         <Card className="overflow-hidden">
             <Card.Header>
-                <Card.Title className="text-base">
+                <Card.Title className="text-sm">
                     <span className="flex items-center gap-2">
                         <Icon aria-hidden="true" icon={AiAudioIcon} size={20} />
                         OpenRouter

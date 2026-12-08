@@ -5,8 +5,11 @@ import {
     getHighestVisibleSequence,
     getTranscriptEntrySequences,
 } from '../../chats/chat-read-visibility.ts';
-import { buildTranscriptEntries } from '../../chats/chat-transcript-model.ts';
-import { ChatTranscriptPresentation } from '../../chats/chat-transcript.tsx';
+import {
+    buildBrokenTranscriptEntries,
+    ChatTranscriptPresentation,
+    type TranscriptLeadSlots,
+} from '../../chats/chat-transcript.tsx';
 import type { TranscriptRenderWindowHandle } from '../../chats/use-transcript-render-window.ts';
 import { ChatSendScroll } from './chat-send-scroll.tsx';
 import type { ChatTranscriptInput } from './chat-transcript-input.ts';
@@ -17,17 +20,25 @@ export { useChatTranscript } from './use-chat-transcript.tsx';
 export function ChatTranscript({
     leadingContent,
     onVisibleSequenceChange,
+    renderRowLead,
+    renderTurnLead,
     renderWindowRef,
     scrollContentRef,
+    trailingContent,
+    turnBreaks,
     ...input
-}: ChatTranscriptInput & {
-    leadingContent?: React.ReactNode;
-    onVisibleSequenceChange?: (sequence: number | undefined) => void;
-    renderWindowRef?: React.RefObject<TranscriptRenderWindowHandle | null>;
-    scrollContentRef?: React.RefObject<HTMLDivElement | null>;
-}) {
+}: ChatTranscriptInput &
+    TranscriptLeadSlots & {
+        leadingContent?: React.ReactNode;
+        onVisibleSequenceChange?: (sequence: number | undefined) => void;
+        renderWindowRef?: React.RefObject<TranscriptRenderWindowHandle | null>;
+        scrollContentRef?: React.RefObject<HTMLDivElement | null>;
+    }) {
     const { downloadError, renderContext, rows } = useChatTranscript(input);
-    const transcriptEntries = React.useMemo(() => buildTranscriptEntries({ rows }), [rows]);
+    const transcriptEntries = React.useMemo(
+        () => buildBrokenTranscriptEntries(rows, turnBreaks),
+        [rows, turnBreaks]
+    );
     const sequenceByEntryId = React.useMemo(
         () => getTranscriptEntrySequences(transcriptEntries, input.messages ?? []),
         [input.messages, transcriptEntries]
@@ -55,9 +66,13 @@ export function ChatTranscript({
                     </>
                 }
                 renderContext={renderContext}
+                renderRowLead={renderRowLead}
+                renderTurnLead={renderTurnLead}
                 renderWindowRef={renderWindowRef}
                 rows={rows}
                 scrollContentRef={scrollContentRef}
+                trailingContent={trailingContent}
+                turnBreaks={turnBreaks}
             />
             <ChatSendScroll messages={input.pendingMessages} />
         </>

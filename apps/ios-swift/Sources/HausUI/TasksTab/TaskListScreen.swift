@@ -1,47 +1,6 @@
 import HausModels
 import SwiftUI
 
-/// What the Tasks tab draws from. `tasks` is nil until the list for the view
-/// in force has loaded, so the tab stays blank rather than empty.
-public struct TaskListContent: Sendable {
-    public let tasks: [TaskRecord]?
-    /// Project names, by Project id.
-    public let projectNames: [String: String]
-    /// Machine names, by Computer id.
-    public let machineNames: [String: String]
-    /// Model labels, by model id.
-    public let modelLabels: [String: String]
-    public let unreadTaskIDs: Set<String>
-
-    public init(
-        tasks: [TaskRecord]?,
-        projectNames: [String: String] = [:],
-        machineNames: [String: String] = [:],
-        modelLabels: [String: String] = [:],
-        unreadTaskIDs: Set<String> = []
-    ) {
-        self.tasks = tasks
-        self.projectNames = projectNames
-        self.machineNames = machineNames
-        self.modelLabels = modelLabels
-        self.unreadTaskIDs = unreadTaskIDs
-    }
-
-    /// The web App's row facts: the Project, then `Machine · model`, then the age.
-    func metaPieces(_ task: TaskRecord, now: Date) -> [String] {
-        let machine = task.computerID.flatMap { machineNames[$0] }
-        let model = task.model.map { modelLabels[$0] ?? $0 }
-        return [projectNames[task.projectID], machine, model, HausCompactRelativeTime.label(for: task.createdAt, now: now)]
-            .compactMap { $0 }
-    }
-
-    /// The dense list column's subtitle: the Project. The model stays in the
-    /// Task's detail and the age sits on the title's line.
-    func denseMetaPieces(_ task: TaskRecord) -> [String] {
-        [projectNames[task.projectID]].compactMap { $0 }
-    }
-}
-
 /// The Tasks tab: My tasks, All tasks, and Archived as filter chips over the
 /// Tasks grouped by activity, under the stock centered title with New task.
 ///
@@ -135,43 +94,16 @@ public struct TaskListScreen: View {
         Button {
             onOpenTask(task.id)
         } label: {
-            if isDense {
-                denseRow(task, disc: disc, now: now).hausRowPadding()
-            } else {
-                regularRow(task, disc: disc, now: now)
-            }
+            TaskListRow(task: task, disc: disc, content: content, now: now).hausRowPadding()
         }
         .buttonStyle(isDense ? .pressableRow(cornerRadius: HausDensity.radiusSmall) : .pressableRow)
+        .rowPeek(RowPeek(
+            target: .task(task.id),
+            menu: { [] },
+            open: { onOpenTask(task.id) },
+            cornerRadius: isDense ? HausDensity.radiusSmall : HausDensity.selectionRadius
+        ))
         .listSelection(task.id == selectedTaskID)
         .accessibilityIdentifier("tasks-row-\(task.shortID)")
-    }
-
-    private func denseRow(_ task: TaskRecord, disc: TaskDiscState, now: Date) -> some View {
-        let isUnread = content.unreadTaskIDs.contains(task.id)
-        return DenseListRow(title: task.title, isUnread: isUnread) {
-            TaskActivityDisc(state: disc, size: HausDensity.taskDisc, surface: HausPlatformColor.canvas)
-        } subtitle: {
-            Text(content.denseMetaPieces(task).joined(separator: " · "))
-        } trailing: {
-            DenseListTrailing(time: HausCompactRelativeTime.label(for: task.createdAt, now: now), isUnread: isUnread)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(disc.label)
-    }
-
-    private func regularRow(_ task: TaskRecord, disc: TaskDiscState, now: Date) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-                WorkListRow(title: task.title) {
-                    TaskActivityDisc(state: disc, size: 16, surface: HausPlatformColor.canvas)
-                } meta: {
-                    WorkMetaLine(pieces: content.metaPieces(task, now: now))
-                }
-                if content.unreadTaskIDs.contains(task.id) {
-                    ListUnreadDot().padding(.top, 14)
-                }
-            }
-            .contentShape(.rect)
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(disc.label)
     }
 }

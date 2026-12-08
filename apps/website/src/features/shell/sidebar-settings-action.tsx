@@ -2,19 +2,13 @@ import { Sidebar } from '@heroui-pro/react';
 import { Button, Kbd, Tooltip } from '@heroui/react';
 import { ArrowLeft01Icon, Settings01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
+import { TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { shellRailItemClassName } from './shell-rail.tsx';
 
 /**
- * The sidebar's one piece of chrome: Settings, and nothing else. Server
- * identity moved out of the sidebar's navigation entirely, so what is left is a
- * single quiet action with no row to justify.
- *
- * Where it lands is the shell's business (`ShellSidebar`'s `settingsSlot`):
- * the leading end of the sidebar footer on the desktop, where the window band
- * stays for tabs and layout controls; the trailing end of the titlebar strip on
- * the web. This owns the button and none of its placement or glyph rank — the
- * strip sizes it against the Haus mark, the footer leaves it at the status
- * marks' size. `shortcut` names the key that opens Settings where one exists.
+ * Settings at the foot of the icon rail (`ShellRail`), under the account.
+ * `shortcut` names the key that opens Settings where one exists.
  */
 export function SidebarSettingsAction({
     onOpenSettings,
@@ -29,7 +23,7 @@ export function SidebarSettingsAction({
         <Tooltip>
             <Button
                 aria-label="Settings"
-                className="sidebar-settings-action"
+                className={shellRailItemClassName}
                 isIconOnly
                 onHoverStart={onPreloadSettings}
                 onPress={onOpenSettings}
@@ -37,12 +31,12 @@ export function SidebarSettingsAction({
                 size="sm"
                 variant="ghost"
             >
-                <Icon aria-hidden="true" className="text-muted" icon={Settings01Icon} />
+                <Icon aria-hidden="true" icon={Settings01Icon} />
             </Button>
-            <Tooltip.Content>
+            <TooltipGroupContent>
                 Settings
                 {shortcut ? <Kbd>{shortcut}</Kbd> : null}
-            </Tooltip.Content>
+            </TooltipGroupContent>
         </Tooltip>
     );
 }

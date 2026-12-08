@@ -4,7 +4,6 @@ import {
     ArrowReloadHorizontalIcon,
     Delete02Icon,
     MoreHorizontalIcon,
-    PencilEdit02Icon,
     RefreshIcon,
     SparklesIcon,
     StopCircleIcon,
@@ -29,9 +28,7 @@ const menuIconSize = 16;
 
 interface AgentActionsValue {
     disabledKeys: ReadonlySet<AgentAction>;
-    /** Opens the Edit Profile popover; null where the host or role offers none. */
-    editProfile: (() => void) | null;
-    /** Opens the Profile section's settled facts; null where the host offers none. */
+    /** Opens the Captain profile modal; null where the host offers none. */
     openProfile: (() => void) | null;
     run: (action: AgentAction) => void;
 }
@@ -46,12 +43,9 @@ const AgentActionsContext = React.createContext<AgentActionsValue | null>(null);
  * no role gate, so its queries never start for a Member.
  */
 export function AgentActionsMenu({
-    triggerRef,
     variant = 'secondary',
     ...props
 }: AgentActionsProps & {
-    /** The menu button, for a popover a menu item opens in its place. */
-    triggerRef?: React.RefObject<HTMLButtonElement | null>;
     /** `ghost` in the shell band, beside the band's other icon-only actions. */
     variant?: 'ghost' | 'secondary';
 }) {
@@ -59,19 +53,13 @@ export function AgentActionsMenu({
         <AgentActions {...props}>
             <Dropdown>
                 <Tooltip>
-                    <Button
-                        aria-label={`${props.agent.displayName} — Captain actions`}
-                        isIconOnly
-                        ref={triggerRef}
-                        size="sm"
-                        variant={variant}
-                    >
+                    <Button aria-label="Actions" isIconOnly size="sm" variant={variant}>
                         <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={menuIconSize} />
                     </Button>
-                    <Tooltip.Content>Captain actions</Tooltip.Content>
+                    <Tooltip.Content>Actions</Tooltip.Content>
                 </Tooltip>
                 <Dropdown.Popover placement="bottom end">
-                    <Dropdown.Menu aria-label="Captain actions">
+                    <Dropdown.Menu aria-label="Actions">
                         <AgentActionsSections />
                     </Dropdown.Menu>
                 </Dropdown.Popover>
@@ -83,9 +71,7 @@ export function AgentActionsMenu({
 interface AgentActionsProps {
     agent: Agent;
     onDeleted: () => void;
-    /** When given, the menu leads with Edit profile. */
-    onEditProfile?: () => void;
-    /** When given, the menu leads with Profile, the Captain's settled facts. */
+    /** When given, the menu leads with Profile, which opens the Captain profile modal. */
     onOpenProfile?: () => void;
     server: ServerDetail;
 }
@@ -101,7 +87,6 @@ export function AgentActions({
     agent,
     children,
     onDeleted,
-    onEditProfile,
     onOpenProfile,
     server,
 }: AgentActionsProps & { children: React.ReactNode }) {
@@ -140,7 +125,6 @@ export function AgentActions({
         <AgentActionsContext.Provider
             value={{
                 disabledKeys,
-                editProfile: onEditProfile ?? null,
                 openProfile: onOpenProfile ?? null,
                 run,
             }}
@@ -204,6 +188,23 @@ export function AgentActions({
     );
 }
 
+export function AgentDeleteButton() {
+    const actions = React.useContext(AgentActionsContext);
+    if (!actions) {
+        return null;
+    }
+    return (
+        <Button
+            isDisabled={actions.disabledKeys.has('delete')}
+            onPress={() => actions.run('delete')}
+            type="button"
+            variant="danger-soft"
+        >
+            Delete Captain
+        </Button>
+    );
+}
+
 /** The lifecycle verbs as menu sections; renders nothing outside `AgentActions`. */
 export function AgentActionsSections() {
     const actions = React.useContext(AgentActionsContext);
@@ -215,31 +216,19 @@ export function AgentActionsSections() {
         isDisabled: actions.disabledKeys.has(action),
         onAction: () => actions.run(action),
     });
-    const leads = [
-        {
-            icon: PencilEdit02Icon,
-            id: 'edit-profile',
-            label: 'Edit profile',
-            onAction: actions.editProfile,
-        },
-        { icon: UserIcon, id: 'profile', label: 'Profile', onAction: actions.openProfile },
-    ].flatMap((lead) => (lead.onAction ? [{ ...lead, onAction: lead.onAction }] : []));
     return (
         <>
-            {leads.length > 0 ? (
+            {actions.openProfile ? (
                 <>
                     <Dropdown.Section>
-                        {leads.map((lead) => (
-                            <Dropdown.Item
-                                id={lead.id}
-                                key={lead.id}
-                                onAction={lead.onAction}
-                                textValue={lead.label}
-                            >
-                                <Icon aria-hidden="true" icon={lead.icon} size={menuIconSize} />
-                                <Label>{lead.label}</Label>
-                            </Dropdown.Item>
-                        ))}
+                        <Dropdown.Item
+                            id="profile"
+                            onAction={actions.openProfile}
+                            textValue="Profile"
+                        >
+                            <Icon aria-hidden="true" icon={UserIcon} size={menuIconSize} />
+                            <Label>Profile</Label>
+                        </Dropdown.Item>
                     </Dropdown.Section>
                     <Separator orientation="horizontal" />
                 </>

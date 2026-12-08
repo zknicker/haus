@@ -1,9 +1,10 @@
 import Foundation
 
-/// One action row in the message drawer.
+/// One row in a lifted message's menu.
 enum MessageAction: Hashable, Identifiable, Sendable {
     case reply
     case copyText
+    case selectText
     case viewTurnDetails
 
     var id: Self { self }
@@ -11,7 +12,8 @@ enum MessageAction: Hashable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .reply: "Reply"
-        case .copyText: "Copy Text"
+        case .copyText: "Copy"
+        case .selectText: "Select Text"
         case .viewTurnDetails: "View Turn Details"
         }
     }
@@ -20,32 +22,32 @@ enum MessageAction: Hashable, Identifiable, Sendable {
         switch self {
         case .reply: "arrowshape.turn.up.left"
         case .copyText: "doc.on.doc"
+        case .selectText: "selection.pin.in.out"
         case .viewTurnDetails: "list.bullet.rectangle"
         }
     }
 }
 
-/// What the drawer offers for one message: the pure mapping from a message
-/// and its screen's abilities to rows, kept apart from the views so it can be
-/// tested.
+/// What a lifted message offers: the pure mapping from a message and its
+/// screen's abilities to rows, kept apart from the views so it can be tested.
 enum MessageActionMenu {
     /// Quick tiles beside the smiley button.
     static let quickTileCount = 6
 
-    /// Action groups, each drawn as one inset card: the conversation actions,
+    /// Action groups, divided in the menu: Reply, Copy, and Select Text as
+    /// iMessage leads, then the turn a Captain's reply came from.
     static func groups(
         for message: MessagePresentation,
         canReplyInline: Bool,
         canViewTurnDetails: Bool = false
     ) -> [[MessageAction]] {
-        var conversation: [MessageAction] = []
-        if canReplyInline { conversation.append(.reply) }
+        var lead: [MessageAction] = []
+        if canReplyInline { lead.append(.reply) }
         // A body is drawn block by block and a selection cannot cross two text
-        // views, so copying the whole message is the drawer's job.
-        let copying: [MessageAction] = message.prose.isEmpty ? [] : [.copyText]
-        // A Captain's reply leads back to the turn that wrote it.
+        // views, so copying and selecting the whole message are the menu's job.
+        if !message.prose.isEmpty { lead += [.copyText, .selectText] }
         let tracing: [MessageAction] = canViewTurnDetails && message.author.kind == .captain ? [.viewTurnDetails] : []
-        return [conversation, copying, tracing].filter { !$0.isEmpty }
+        return [lead, tracing].filter { !$0.isEmpty }
     }
 
     /// The quick tiles: the head of the viewer's frequently used emoji.

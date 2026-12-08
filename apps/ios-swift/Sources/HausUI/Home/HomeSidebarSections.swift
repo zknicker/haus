@@ -1,46 +1,58 @@
 import SwiftUI
 
-/// Home's list column at regular width, section for section the desktop
-/// sidebar (`apps/website/src/features/capy-shell/capy-sidebar.tsx`): the
-/// Captains' avatar grid under a Captains label with New Captain, Projects
-/// with `#all` first and New project, then Tasks and People when they hold
-/// anything. Each row carries the sidebar's unread dot and selection fill.
+/// Home's sections at every width, section for section the desktop sidebar
+/// (`apps/website/src/features/capy-shell/capy-sidebar.tsx`): Captains,
+/// Projects with `#all` first, then Tasks and People when they hold
+/// anything. Each label folds what it heads; each row carries the sidebar's
+/// unread dot and selection fill, and its long press peeks the chat it opens.
 struct HomeSidebarSections: View {
-    let tiles: [CaptainTilePresentation]
-    let sidebar: HomeSidebarPresentation
+    let captainMenu: CaptainMenuContext
+    let sidebar: HomeSidebarPresentation?
     let selected: HomeRowTarget?
-    let tileActions: CaptainTileActions
+    @Binding var collapsed: Set<HomeSection>
     let now: Date
-    let onOpen: (HomeRowTarget) -> Void
-    let onMarkRead: (String) -> Void
-    let onNewCaptain: (() -> Void)?
-    let onNewProject: (() -> Void)?
+    let actions: HomeSectionActions
 
     var body: some View {
-        SidebarSectionLabel(title: "Captains", actionTitle: "New Captain", action: onNewCaptain)
-            .hausSectionLabelRow(isFirst: true)
-        if !tiles.isEmpty {
-            CaptainAvatarGrid(tiles: tiles, selectedID: selectedCaptainID, actions: tileActions)
-                .hausPlainRow(margin: HausDensity.rowInset)
-        }
-        SidebarSectionLabel(title: "Projects", actionTitle: "New project", action: onNewProject)
+        CaptainSections(
+            menu: captainMenu,
+            selectedID: selectedCaptainID,
+            isCollapsed: folded(.captains),
+            onNewCaptain: actions.newCaptain
+        )
+        if let sidebar {
+            HomeSectionLabel("Projects", isCollapsed: folded(.projects)) {
+                if let newProject = actions.newProject {
+                    Button("New project", systemImage: "plus", action: newProject)
+                }
+                if let openArchived = actions.openArchivedProjects {
+                    Button("Archived projects", systemImage: "archivebox", action: openArchived)
+                }
+            }
             .hausSectionLabelRow()
-        ForEach(sidebar.projects) { project in
-            rowButton(.chat(project.chatID), markRead: project.isUnread ? project.chatID : nil) {
-                ProjectRow(row: project, now: now)
+            if !collapsed.contains(.projects) {
+                ForEach(sidebar.projects) { project in
+                    rowButton(.chat(project.chatID), markRead: project.isUnread ? project.chatID : nil) {
+                        ProjectRow(row: project, now: now)
+                    }
+                }
             }
-        }
-        if !sidebar.tasks.isEmpty {
-            SectionCountLabel("Tasks").hausSectionLabelRow()
-            ForEach(sidebar.tasks) { task in
-                rowButton(task.target, markRead: task.markReadChatID) { HomeRow(row: task, now: now) }
+            if !sidebar.tasks.isEmpty {
+                HomeSectionLabel("Tasks", isCollapsed: folded(.tasks)).hausSectionLabelRow()
+                if !collapsed.contains(.tasks) {
+                    ForEach(sidebar.tasks) { task in
+                        rowButton(task.target, markRead: task.markReadChatID) { HomeRow(row: task, now: now) }
+                    }
+                }
             }
-        }
-        if !sidebar.people.isEmpty {
-            SectionCountLabel("People").hausSectionLabelRow()
-            ForEach(sidebar.people) { person in
-                rowButton(.chat(person.chatID), markRead: person.isUnread ? person.chatID : nil) {
-                    PersonRow(row: person)
+            if !sidebar.people.isEmpty {
+                HomeSectionLabel("People", isCollapsed: folded(.people)).hausSectionLabelRow()
+                if !collapsed.contains(.people) {
+                    ForEach(sidebar.people) { person in
+                        rowButton(.chat(person.chatID), markRead: person.isUnread ? person.chatID : nil) {
+                            PersonRow(row: person)
+                        }
+                    }
                 }
             }
         }
@@ -50,24 +62,53 @@ struct HomeSidebarSections: View {
         if case .captain(let id)? = selected { id } else { nil }
     }
 
+    private func folded(_ section: HomeSection) -> Binding<Bool> {
+        Binding(
+            get: { collapsed.contains(section) },
+            set: { isFolded in
+                if isFolded { collapsed.insert(section) } else { collapsed.remove(section) }
+            }
+        )
+    }
+
     private func rowButton<Label: View>(
         _ target: HomeRowTarget,
         markRead chatID: String?,
         @ViewBuilder label: () -> Label
     ) -> some View {
-        Button { onOpen(target) } label: { label().hausRowPadding() }
+        Button { actions.open(target) } label: { label().hausRowPadding() }
             .buttonStyle(.plain)
             .hausSelectableRow(selected == target)
             .swipeActions(edge: .trailing) {
                 if let chatID {
-                    Button("Mark Read", systemImage: "envelope.open") { onMarkRead(chatID) }
+                    Button("Mark Read", systemImage: "envelope.open") { actions.markRead(chatID) }
                         .tint(HausPlatformColor.accent)
                 }
             }
-            .contextMenu {
-                if let chatID {
-                    Button("Mark Read", systemImage: "envelope.open") { onMarkRead(chatID) }
-                }
-            }
+            .rowPeek(RowPeek(
+                target: target,
+                menu: {
+                    guard let chatID else { return [] }
+                    return [[.action("Mark Read", systemImage: "envelope.open") { actions.markRead(chatID) }]]
+                },
+                open: { actions.open(target) }
+            ))
     }
+}
+
+/// A Home section whose label folds it.
+enum HomeSection: Hashable {
+    case captains
+    case projects
+    case tasks
+    case people
+}
+
+/// What Home's section rows and labels do.
+struct HomeSectionActions {
+    let open: (HomeRowTarget) -> Void
+    let markRead: (String) -> Void
+    let newCaptain: (() -> Void)?
+    let newProject: (() -> Void)?
+    let openArchivedProjects: (() -> Void)?
 }

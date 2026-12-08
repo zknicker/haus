@@ -1,7 +1,12 @@
-import type { Issue, IssueState } from '@haus/api';
+import type { Issue, IssuePriority, IssueState } from '@haus/api';
 import type { IssueListFilters } from '../../hooks/issues/use-issue-list.ts';
 import { issueActorFromKey, unassignedKey } from './issue-actor.ts';
-import { issueListStateOrder, issueStateOrder } from './issue-state.ts';
+import {
+    isIssuePriority,
+    isIssueState,
+    issueListStateOrder,
+    issueStateOrder,
+} from './issue-state.ts';
 
 export const issueViews = [
     { id: 'for-you', label: 'For you' },
@@ -18,11 +23,13 @@ export interface IssuesPageFilters {
     assignee: null | string;
     label: null | string;
     layout: IssueLayout;
+    priority: IssuePriority | null;
     project: null | string;
+    status: IssueState | null;
     view: IssueView;
 }
 
-export const issueFilterNames = ['assignee', 'label', 'project'] as const;
+export const issueFilterNames = ['assignee', 'label', 'priority', 'project', 'status'] as const;
 
 export function readIssuesPageFilters(params: URLSearchParams) {
     const view = params.get('view');
@@ -30,7 +37,9 @@ export function readIssuesPageFilters(params: URLSearchParams) {
         assignee: params.get('assignee'),
         label: params.get('label'),
         layout: params.get('layout') === 'board' ? 'board' : 'list',
+        priority: parsed(params.get('priority'), isIssuePriority),
         project: params.get('project'),
+        status: parsed(params.get('status'), isIssueState),
         view: issueViews.some((entry) => entry.id === view) ? (view as IssueView) : 'for-you',
     } satisfies IssuesPageFilters;
 }
@@ -64,9 +73,17 @@ function viewInput(filters: IssuesPageFilters, viewerUserId: string) {
     }
 }
 
-export function filterIssues(issues: readonly Issue[], filters: Pick<IssuesPageFilters, 'label'>) {
-    const { label } = filters;
-    return label ? issues.filter((issue) => issue.labelIds.includes(label)) : [...issues];
+export function filterIssues(
+    issues: readonly Issue[],
+    filters: Pick<IssuesPageFilters, 'label' | 'priority' | 'status'>
+) {
+    const { label, priority, status } = filters;
+    return issues.filter(
+        (issue) =>
+            (label === null || issue.labelIds.includes(label)) &&
+            (priority === null || issue.priority === priority) &&
+            (status === null || issue.state.id === status)
+    );
 }
 
 export interface IssueStateGroup {
@@ -100,4 +117,8 @@ function assigneeFilter(filters: IssuesPageFilters) {
               ? ('none' as const)
               : issueActorFromKey(filters.assignee);
     return actor ? { assignee: actor } : {};
+}
+
+function parsed<T extends string>(value: null | string, accepts: (value: unknown) => value is T) {
+    return accepts(value) ? value : null;
 }

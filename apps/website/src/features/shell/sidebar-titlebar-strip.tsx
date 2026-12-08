@@ -1,4 +1,3 @@
-import type * as React from 'react';
 import { Link } from 'react-router-dom';
 import { HausMascot } from '../../components/haus-mascot.tsx';
 import { useOptionalServerWorkState } from '../../hooks/agents/use-current-agent-activity.tsx';
@@ -6,16 +5,9 @@ import { serverRoute } from '../servers/server-routes.ts';
 import { resolveAgentActivityGhostTempo } from './agent-activity-ghost-tempo.ts';
 
 /**
- * The strip every surface reserves above the sidebar's navigation, and what
- * rides in it: Settings at the trailing end and the Haus mark at the leading
- * one, both on the web.
- *
- * One component rather than two floating boxes, because the two ends only read
- * as one line if they share it. The strip is the line — `shell.css` gives it
- * the traffic lights' own vertical axis and the navigation's leading edge — so
- * whatever sits in it lands on one midline by construction instead of by two
- * absolute offsets kept equal by hand. Settings rides it on the web only; the
- * desktop seats the gear in the sidebar footer instead.
+ * The strip the web reserves above the sidebar's navigation, and the Haus mark
+ * that rides in it. `shell.css` gives it the navigation's leading edge. The
+ * desktop hides it: its window band holds the traffic lights instead.
  *
  * `leadsWithMark` is the platform fork, and the whole of it. The macOS desktop
  * already has something leading this line: the traffic lights, which the strip
@@ -39,12 +31,10 @@ import { resolveAgentActivityGhostTempo } from './agent-activity-ghost-tempo.ts'
 export function SidebarTitlebarStrip({
     leadsWithMark,
     markHref,
-    settingsAction,
     slug,
 }: {
     leadsWithMark: boolean;
     markHref?: string;
-    settingsAction?: React.ReactNode;
     slug: string;
 }) {
     const tempo = resolveAgentActivityGhostTempo(useOptionalServerWorkState());
@@ -71,11 +61,6 @@ export function SidebarTitlebarStrip({
                         tempo={tempo}
                     />
                 </Link>
-            ) : null}
-            {settingsAction ? (
-                // `app-shell-band` is the glyph rank, not a box: the gear shares
-                // this line with the 22px Haus mark and is sized against it.
-                <div className="app-shell-band flex items-center">{settingsAction}</div>
             ) : null}
         </div>
     );

@@ -528,8 +528,8 @@ forbidden, offline, and storage-off reads each get their own calm unavailable st
 `SharedArtifactReader` is the seam the App installs.
 
 An Agent's message that answers a Reminder or Trigger fire carries a `cause` (ADR 0026), and the Chat
-row draws `MessageCauseLine` above its identity in place of an inline-reply line: the reply line's
-elbow in the automation's ink, the clock or bolt glyph in a soft box of that ink, then the title. A
+row draws `MessageCauseLine` under the bubble as a footnote: the clock or bolt glyph in a soft box of the
+automation's ink, then the title. A
 caused message always opens its own identity block. The phone has no hover card or Automations surface,
 so the line is a statement, not a control. `ChatMessageCause` decodes the Server's current
 `messageCauseSchema` and still decodes away on a malformed cause rather than costing the row.
@@ -539,8 +539,7 @@ The `--say` text is the Message body, so every surface that renders a body — t
 a Task — reads the same trimmed text with the ordinary mention resolver, and the `@handle`
 the announcement is required to carry resolves through `RichMessageParser` into the same reference
 chip any other Agent mention gets. There is no provenance row and no `Open` control: the way to the
-new Agent is its mention, and an Agent profile on the phone is reached through that Agent's own Chat,
-whose details sheet pushes the profile.
+new Agent is its mention, and its profile is the Captain profile sheet (`openCaptainProfile`).
 
 The `.agentCreated` body case stays as provenance, and `HausStoreMessageLoading` uses it to notice
 an Agent the directory does not list yet and refetch. Transcript rows are hosted in
@@ -614,6 +613,21 @@ fixed-size chrome circle must not be placed in a system navigation bar, which co
 ellipse: a screen that wants the chrome circle supplies its own `ChromeHeader` and hides the
 navigation bar, as the Chat shell root does with custom chrome (`ShellChrome`). Pushed screens keep the standard navigation bar with
 its system back button and text actions.
+
+The Chat's floating header (`ChatScreenHeader`, custom chrome) is a back circle, the identity, and
+one menu circle at 16-point insets. The menu circle is `GlassChromeMenu`, the chrome circle's menu
+form, wearing the same two-line glyph as the sidebar button; its items keep their icons in the
+label color. A Captain chat stacks its identity after ChatGPT's agent chat
+(`CaptainHeaderIdentity`): the Captain's 44-point mark centered on top, its name on a small glass
+capsule overlapping the mark's foot, the whole still the button that opens details. The circles
+sit on the row's top edge (`ChromeHeaderLayout.Sides.top`) so they center on the mark. The Captain
+chat keeps this floating row under stock bars too, at every width: the system keeps Back, so there
+is no back circle, and the menu circle replaces the system toolbar's actions. On the open screen,
+which has no status bar above the detail column, the row keeps a 12 pt top margin. A Project's
+glyph or a person's avatar leads the name inline instead, the circles on the row's centerline. Live
+work hangs from the row's bottom edge, so it clears either identity. Because the Captain is named
+at the top, a Captain DM's transcript leaves that Captain's bubbles without avatar or name
+(`TranscriptStyle.namingOwner(false)`); another Captain speaking there is still labeled.
 
 One navigation stack answers to one bar decision, and inside a sheet that is not a preference. A
 stack whose root hides the bar and whose pushed screens show it lays the incoming screen out against
@@ -700,7 +714,7 @@ There is no shell banner and no send status. A send is optimistic, as on the web
 the transcript the moment the viewer sends, drawn exactly as the durable row that replaces it — no
 caption, spinner, dimming, or "Sending" anywhere, including the row's accessibility label and its
 attachments, which show their staged files and simply ignore taps until Server names them. The
-only trace is behavior the web also withholds: no reactions, drawer, or reply actions on a row Server
+only trace is behavior the web also withholds: no reactions, lift, or reply actions on a row Server
 has not named. The send itself runs in the background. `chat.send` and `attachment.reserve` are
 idempotent by nonce, so `IdempotentRetry` (HausTransport) replays them through transport failures
 (timeouts, a dropped or absent connection, a 502/503/504) with 1s, 3s, and 8s waits before giving
@@ -743,9 +757,14 @@ Search offers that Chat as a scope beside Everywhere, through `chat.search`'s ow
 a scoped search lists messages only. A message result opens its Chat and reveals the message through
 the transcript's existing jump-and-flash path.
 
-The shell is the stock tab bar (Home · Projects · Tasks · You · Search); the drawer, the unread
-Inbox page, and the Settings sheet are gone. The Inbox is now the Decisions Inbox (ADR 0066),
-reached from Home's Inbox row. Every Chat is a route pushed onto its tab's `NavigationStack`, so a
+The shell is the stock tab bar (Home · Inbox · Tasks · Drive · Activity · Search, after the desktop
+rail; Projects live in Home and Settings open as the router's `.settings` sheet); the drawer and the
+unread Inbox page are gone. The Inbox tab is the Decisions Inbox (ADR 0066): its root is the list,
+titled like every tab root, and `.decision` opens over it (`HausRoute.homeTab` is `.inbox`). The open
+Decisions' count is the tab's badge: `Tab.badge` on the stock bar, and `HausTabBarItem.badge` on the
+custom bar, which draws the same red count bubble centered on the drawn glyph's top-trailing corner
+(`HausTabBarBadge.cornerOffset`, measured on the tray); zero hides it. The `haus://…/decisions` link shows
+the Inbox tab at its root. Every Chat is a route pushed onto its tab's `NavigationStack`, so a
 Chat switch mounts a fresh screen and no scroll offset or screen-local state crosses between Chats.
 Anything that must survive a switch — the composer draft, the staged attachments and their
 in-flight preparation, a pending message reveal — is owned by the Store per Server and destination
@@ -763,18 +782,24 @@ bars. An `onChange` reader set it a
 frame late, and the Duo flashed `HausBottomChrome` at launch. Custom is the regular
 iPhone: the system tab bar stays hidden, `HausBottomChrome` (icon tabs and the Ask anything field)
 floats over the tabs, and a Chat hides the navigation bar under its floating `ChatScreenHeader`.
-Stock is the iPhone Duo and regular width: every `Tab` carries a title and symbol (You shows the
-viewer's photo, Search is `role: .search`), the `TabView` draws its own bar — in the trailing rail
+Stock is the iPhone Duo and regular width: every `Tab` carries a title and symbol (Search is
+`role: .search`), the `TabView` draws its own bar — in the trailing rail
 where bars are vertical — and there is no bottom chrome. The bar follows `HausRouter.showsTabBar`
 (`ShellChrome.tabBar(showsTabBar:)`): it shows at a tab's root and beside a split selection, and
 hides over a stacked push. The visibility is set on each tab's content, never on a pushed screen,
-because on vertical bars a pushed screen's own `toolbarVisibility` never reaches the rail. Starting a
+because on vertical bars a pushed screen's own `toolbarVisibility` never reaches the rail. A Back
+to a stacked root (the stack's own Back, an edge swipe that commits, or `pop()`) writes the path
+while the leaving screen is still on screen, so the router marks the tab `settlingStack` and keeps
+the bar hidden until `StackPopSettler`, in the tab root, sees that screen slide off (or the
+transition end) and calls `settleStack`. The leaving composer never passes under the rail or
+`HausBottomChrome`, and a cancelled swipe writes nothing, so it holds nothing. Starting a
 Task goes through `HausRouter.composeTask`: beside a split list it selects the New Task screen, and
-stacked it presents the Ask anything sheet. With stock chrome Home gets a compose button for it, and
-so do Projects when stacked (the Duo's outer display); the Tasks `+`, the rails' compose and Search's
-New task action call it too. A Chat keeps the system navigation bar, with the system's Back; `ChatScreenHeader` keeps
-the identity and live work leading in the column, and `ChatHeaderToolbar` puts Files (a Project),
-Call (a Captain chat) and More in one system toolbar group, with Search in Chat inside More. The
+stacked it presents the Ask anything sheet. With stock chrome Home gets a compose button for it; the Tasks `+`, the rails' compose and Search's
+New task action call it too. A Chat keeps the system navigation bar, with the system's Back; for a
+Project or a person `ChatScreenHeader` keeps the identity and live work leading in the column, and
+`ChatHeaderToolbar` puts Files (a Project) and More in one system toolbar group, with Search in Chat
+inside More. A Captain chat keeps its stacked identity and menu circle instead (above). Every Chat
+and Task header sits in `chromeBar`, the same soft dissolve at every width, never an opaque band. The
 system's bars stand in the leading or trailing safe area, so the Chat route and both transcripts
 (Chat and Task) ignore only the vertical safe area there (`ShellChrome.transcriptIgnoredEdges`) and
 end at the rail. Padding cannot do this: a descendant's `ignoresSafeArea()` still runs past an
@@ -785,12 +810,11 @@ At regular width every tab is list | detail (`AdaptiveSplitView`, `HausRouter.pa
 a tab's stack is the selection in the detail column and the rest stacks over it, so folding and
 unfolding never rewrite a stack: compact draws the same path as a push stack over the tab's root.
 `HausRouter.selects` decides what replaces the selection instead of stacking: a conversation or the
-New Task screen (`.newTask`) in Home, Projects, Tasks and Search, and on You a row of the settings list (a `.settings` route, or Drive's
-root `.driveFile(path: "")`). You with nothing selected shows General (`HausTab.emptySelection`).
-You's list is the same `SettingsSheet` hub, given a `SettingsListSelection` so a row selects
-instead of pushing; the detail column draws the selected row through `RouteScreen.settings` as a
-second `SettingsSheet` whose `root` is that row, and that instance draws the settings screens it
-pushes, so they share its saved-profile overlay and avatar sessions. Search holds every route but
+New Task screen (`.newTask`) on every tab, a Decision in the Inbox, and a file (`.driveFile`) in Drive. A
+tab with nothing selected shows nothing yet (`HausTab.emptySelection` is nil). Settings is not a tab:
+it is a sheet (`HausSheet.settings`) opened from the viewer's avatar in Home's header, with its
+screens pushed on `router.settingsPath`, and the Captain profile is its own sheet
+(`HausSheet.captainProfile`). Search holds every route but
 settings: at regular width its hits open `.inside` and replace the selection, scrolled to the match
 and banded through the router's `reveal` (the same jump-and-flash path as a reference), while
 compact Search still opens hits `.outside` in their own tab, and an outside open never lands in
@@ -826,7 +850,7 @@ sidebar button is removed everywhere: Haus alone moves the column.
 
 Search has no rail: its column is full where another tab would draw the rail. Each tab's rail is `ListRail` over groups
 of `ListRailItem`s that `ListRails` builds from what its list already draws, each opening a
-`ListRailTarget` (a Captain's DM, a Chat, or a You row). The rail is 52 pt, docked full height. Every mark
+`ListRailTarget` (a Captain's DM, a Chat, or a settings screen). The rail is 52 pt, docked full height. Every mark
 sits in a 36 pt tile, 42 pt apart, with a 44 pt touch area; a 20 pt hairline with 8 pt clear either side
 separates the groups, and a long rail scrolls with its ends fading out, so the keyboard shortens it
 without slicing a mark and the ghost stays above the keyboard. Captains lead every rail, beside a Task
@@ -836,21 +860,16 @@ too, so they keep one place:
   the rest in the Server's order, as every Project list orders them (`projectRows`).
 - Tasks: the same Captains and Projects, with a 7 pt dot on each that owns an open Task in the list's
   view, in the accent while one works (`ListRailActivity`).
-- You: the Captains, the viewer, then the settings symbols in the hub's groups.
 
 Unread is a 7 pt accent dot. Long press shows a menu with the name, and pointer hover shows a tooltip.
 Compose (17 pt `square.and.pencil`) sits in the top 48 pt band, centered on the bars' line
-(`HausDensity.railBandTop`), none on You, and opens the New Task screen. The Haus ghost at the bottom is the Show list button, and it makes
+(`HausDensity.railBandTop`), and opens the New Task screen. The Haus ghost at the bottom is the Show list button, and it makes
 the same choice as a drag (`\.revealListColumn`, set on the rail by the split), so beside a Task it
 moves only that Task's column. With the full list beside a Task, the split tells its detail
 (`\.listColumnIsFull`) and `TaskModePanes` splits the rest evenly instead of meeting at a book fold
 the column no longer spans; half open like a book the list stays aside beside a Task
 (`ListColumnLayout.pinsTaskModeAside`), so the panes keep the fold's clearance. The selected mark
-gets `listSelection`'s fill. Under stock bars Home's Captains are the desktop sidebar's `CaptainTiles`
-(`CaptainAvatarGrid`): 38 pt avatars in 44 pt cells, no names, as many to a row as fit and spread edge to
-edge (`JustifiedColumnsLayout`), 2 pt between rows, unread and working as the avatar's badges, and the
-Captain the detail shows takes the selection fill. Custom chrome keeps the phone grid
-(`CenteredColumnsLayout`): as many 63 pt columns as fit with at least 12 pt between marks, up to four. The state is
+gets `listSelection`'s fill. The state is
 remembered per Server and per tab by `ListColumnPreference` (HausAppModel), owned by `ServerLifecycle`
 beside the launch snapshots: app-local presentation state in `UserDefaults` per signed-in user, cleared
 on membership loss and sign-out. Each tab owns its column, so hiding Search's list leaves Home's rail
@@ -859,29 +878,59 @@ leaves it alone and unfolding restores it. When the system's split column drifts
 shows (its own visibility write, or the full list still on screen behind the rail), the split remounts
 from Haus's state once for that column (`SplitColumnSync`). A rail keeps each mark where it first drew
 it while it shows (`RailOrder`), so a send that reorders the list never moves a mark under the finger.
-The Projects rail follows the list's filter, which the shell owns (`projectsFilter`). A Task selected on
-a rail marks its Project.
+A Task selected on a rail marks its Project.
 
-Home's list column at regular width is the desktop sidebar, section for section
-(`HomeSidebarSections`, `HomeSidebar` in HausAppModel, after `capy-shell/sidebar-layout.ts`): Captains
-(the avatar grid, `+` New Captain), Projects (`#all` first, then every other Channel in the Chat list's
-order, `+` New project), Tasks (active ones, those needing the reader first, then the newest), People
-(DMs with a person). Tasks and People show only when they hold anything. Home's rail lists the
-Captains, then the Projects in that order. Compact iPhones and the outer display keep Recent and Tasks.
+Home is the desktop sidebar at every width, section for section (`HomeSidebarSections`, `HomeSidebar`
+in HausAppModel, after `capy-shell/sidebar-layout.ts` and `captain-groups.ts`); there is no Recent.
+Each section label folds what it heads (`HomeSectionLabel`: the muted name and a chevron that turns
+when folded, for the session).
+- **Captains**, its label's `…` holding New folder and, for someone who can add one, New Captain. The
+  viewer's pinned Captains (`agent.pins`, every Captain pinned until unpinned) are tiles
+  (`CaptainTilesGrid`, after `captain-tiles.tsx`): the avatar with the name under it, start-aligned
+  16 pt apart in rows 8 pt apart (`CaptainTileFlow`). The list column draws desktop's 48 pt avatar over
+  a 13 pt name, a phone 56 pt over 15 pt, both scaled by Dynamic Type. Nothing rests behind a tile; a
+  press and the Captain the detail shows draw the rows' selection plate around the avatar only, 4 pt
+  out and concentric to its corner, so the first avatar starts on the rows' mark edge. The name is
+  ink, medium when unread or selected, never wider than the avatar: a short one is centred, a long
+  one starts at the leading edge and fades over the avatar's last quarter. Unread and working ride on
+  the avatar. The unpinned Captains follow as rows (`CaptainRow`, the `DenseListRow` anatomy in the
+  list column): loose ones first, then each of the viewer's folders (`captainFolder.list`, creation
+  order) as a regular-weight label over its rows. A folder's fold is kept in `UserDefaults` per Server
+  and folder (`CaptainFolderFold`); its long press offers Rename and Delete folder. A tile's long
+  press offers Unpin; a row's offers Pin and Move to folder (every folder with the current one
+  ticked, New folder…, Remove from folder). Both then offer Profile (`\.openCaptainProfile`),
+  Automations, and Stop. New folder and Rename ask for the name in an alert. Pins write
+  optimistically and roll back on refusal; folder writes land the Server's whole list
+  (`CaptainOrganizationModel`); a refusal is logged. No drag, as on desktop. A Captain tile or
+  row, a Project row, and a Task row (here and in the Tasks tab) long-press into a peek of the
+  chat it opens (ChatGPT's; `Sources/HausUI/Peek/`): `RowPeekHub` owns one
+  `UIContextMenuInteraction` per host cell, its preview is `ChatPeekView` — the chat's last
+  messages, read-only, pinned to the foot in that chat's bubbles, loaded from the Server when not
+  yet held (`HausStore.chatPeekSource`) — and the row's items sit below as a `UIMenu`, destructive
+  last in red. Tapping the preview opens the chat. A folder label keeps a plain menu.
+- **Projects** (`#all` first, then every other Channel in the Chat list's order), its `…` holding New
+  project and Archived projects.
+- **Tasks** (active ones, newest first) and **People** (DMs with a person), shown only when they hold
+  anything.
+
+Home's rail lists the Captains, then the Projects in that order.
 
 In the list column under stock bars (`\.isListColumn`, set by `AdaptiveSplitView`), each list's
 header is its title leading and exactly one button. `hausScreenTitle` puts a 20 pt semibold title
 (`densePageTitle`) in the toolbar's leading slot with an empty principal, so it never centers and never
 jumps when the list scrolls, as the system's large title did. The header button is `ColumnHeaderButton`:
-a plain 17 pt glyph in a 32 pt box with a 44 pt touch area and no glass. Projects keeps New project,
-Tasks keeps New task, You has none, and Search keeps its own field with no bar. Home has no title:
+a plain 17 pt glyph in a 32 pt box with a 44 pt touch area and no glass. Tasks keeps New task, and Search keeps its own field with no bar. Home has no title:
 `homeHeader` leads with the Haus ghost (21 pt, iridescent, drifting `lively` while any Captain works),
-as the web sidebar's titlebar strip does, and its one button is compose. Under stock bars New Captain is
-a `+` on a Captains label over the grid (`SidebarSectionLabel`), where the web sidebar's Captains section
-carries it. On the Duo's outer display (stock bars, stacked) titles keep the 17 pt phone title but lead
-the bar instead of centering. With custom chrome the title stays the centered 17 pt title and Home keeps
-its `+`. A Task chat's identity leads the column under stock bars, as a Chat's does, and stays centered
-with custom chrome.
+as the web sidebar's titlebar strip does, and its button is compose. On every width Home's header ends
+with the viewer's 28 pt avatar (`HomeViewerToolbarItem`, no glass, 44 pt to tap), which opens the
+Settings sheet (`router.openSettings()`), as the desktop rail's avatar menu does; New Captain lives in
+the Captains label's `…`. Every other tab root but Search (Inbox, Tasks, Drive, Activity) ends its
+header with the same avatar (`ViewerToolbarItem`). On the Duo's outer display (stock bars, stacked)
+titles keep the 17 pt phone title but lead the bar instead of centering. With custom chrome the title
+stays the centered 17 pt title. A Task chat's identity leads the column under stock bars, as a Chat's
+does, drawn in the content's own `chromeBar` (`TaskChatTitleBar`) rather than the system toolbar, so it
+slides with the screen on Back; with custom chrome it stays centered in the toolbar. The Tasks tab's
+glyph is `checklist` everywhere (tab bar, rail, Search's Go to Tasks).
 
 The list column draws at the dense scale wherever `\.isDenseList` holds (the list column under stock
 bars), with the desktop sidebar's anatomy (`apps/website/src/features/capy-shell`) at touch sizes
@@ -889,8 +938,11 @@ bars), with the desktop sidebar's anatomy (`apps/website/src/features/capy-shell
 - Rows: a 24 pt mark, 12 pt to a 14 pt label (medium when unread or selected), a 6 pt unread dot in a
   16 pt slot; 32 pt one-line and 50 pt two-line, touching, the fill 12 pt in from the column with the
   mark 4 pt inside it. A tap anywhere across the row, out to the column's edges, opens it. Home's sections and the Projects tab are one line, as the sidebar is: a
-  Project leads with its colored `ChannelIconBox`, a Task with its 18 pt disc. The Tasks tab and Search
-  keep a 13 pt subtitle (a Task's Project and model, its age trailing).
+  Project leads with its colored `ChannelIconBox`, a Task with its 18 pt disc, matching the web
+  sidebar's Task row. A Project wears that same tinted tile at every width, in Search too, and #all
+  its hash tile. The Tasks tab keeps one layout at every width: the Task's code in muted monospace
+  before its title, a 13 pt subtitle of Project, model and age, the unread dot trailing. Search keeps
+  its 13 pt subtitle.
 - Section labels: 14 pt medium in the muted ink, 28 pt tall, 18 pt below the section before and 4 pt
   over their rows; Home drops the Tasks count, as the sidebar does.
 - Filter chips: 30 pt, flat (the label at 10% with a 0.5 pt edge when selected, the tertiary fill when
@@ -967,7 +1019,7 @@ its value back under a `PoseKey`. Keys are scoped by tab and route (`poseScope`,
 outside a tab, such as a router sheet's, carry nothing because they never remount.
 `carriesAcrossPoses` carries a value through `onAppear`/`onDisappear`: the turn details sheet
 (`HeaderEngagement` and the Task pane's Activity share the name, so a Task pane's sheet reopens over
-the Task chat on the outer display), the message drawer, the model sheet, the reply being composed,
+the Task chat on the outer display), the message lift, the model sheet, the reply being composed,
 the Task pane's segment, the Projects filter, and the Search query and scope. Composer focus is
 keyed by draft (`\.composerPoseKey`), not by screen, so a chip composer's keyboard lands on the Task
 chat, which writes the same `.task(id)` draft. A screen whose key changes while mounted (a composer
@@ -982,7 +1034,7 @@ the scene's move to the outer display when a Task sat beside its conversation
 (`NavigationColumnState.pop`, run in the window's rotation), before the stack's top screen has
 appeared. Pinning the split to the regular size class did not stop it. The router's refusal is the
 bounded workaround: until a rebuilt stack's top screen appears (`stackAppeared`, from the
-destination's `onAppear`, and for You's Settings screens from `SettingsSheet`'s `onScreenAppear`)
+destination's `onAppear`)
 or the router replaces the tab's path itself (`open`, `showRoot`, `setPath`), it refuses a write
 that drops more than one route, once per fold, and bumps
 `stackRevision`, which the stack reads so it redraws from the router's path. Back pops one screen
@@ -1009,25 +1061,28 @@ surface at the large radius, at most 180 pt tall.
 At regular width (`\.isDenseDetail`, the horizontal size class) the detail side draws at the dense
 scale in `HausDensity` (`HausUI/Kit/HausDensity.swift`); compact iPhones and the Duo's outer display
 keep the phone look. The structure and treatments follow the desktop App (`apps/website/src/features/chats`,
-`tasks/preview`, `capy-shell/home-composer.tsx`); the Duo visual spec sets the sizes. Every transcript, a
-Captain DM's and a Task's included, is `TranscriptStyle.stream` (`TranscriptStyle.atWidth(isDense:)`,
-decided by `MessageTimelineView` and `TaskChatView` because table cells don't inherit the environment):
-the desktop roster, one left-aligned stream with the reader's own messages in it and no bubbles. A row
-is a 24 pt avatar, the author (13.5 pt semibold) and time (12 pt, muted) 8 pt apart on one line, then
-the 14.5 pt body on 20.5 pt lines (`RichMessageTextAppearance.isDense`, `RichMessageLineHeight.denseBody`).
-Rows of one author within three minutes continue the block 4 pt apart; blocks are 14 pt apart. The
-avatar's presence dot shows only while that Captain works. An inline reply leads its row as one 20 pt
-`InlineReplyStrip` at the body column, with the desktop's elbow from the author's avatar to the
-parent's 14 pt mark. Mentions keep the desktop reference look: the mark, the label in its kind's ink
+`tasks/preview`, `capy-shell/home-composer.tsx`); the Duo visual spec sets the sizes. Every transcript but a Task's is
+`TranscriptStyle.bubbles` (`atWidth(isDense:)` is set by `MessageTimelineView` and `TaskChatView` because table
+cells don't inherit the environment), the desktop bubble transcript: Captains at the start with a 30 pt avatar
+on the first line and the name in the Captain's ink, people at the end. A Captain's chat
+(`owned(by:tint:)`) fills the reader's bubble with that Captain's colour (`TranscriptTint.selfFill`, ink
+picked from its OKLab lightness) and peers' with a 16% wash of it; other chats use the neutral fill. A
+bubble is 75% of the row at most 672 pt, and its corner is its padding plus half a line
+(`TranscriptBubbleMetrics.radius`, a `ScaledMetric`, so it tracks Dynamic Type). An author's run within
+five minutes on one day stacks 4 pt apart; runs are 22 pt apart. A new day opens with a neutral capsule chip
+between hairlines (`TranscriptDayDivider`). A human DM names no peers. A Task chat is
+`TranscriptStyle.assistant.owned(by:)`: the Task's agent writes prose, everyone else bubbles, and each run
+hangs its steps where desktop's `task-run-placement.ts` puts them (`TaskRunPlacement`, `TaskRunStepsRow`):
+"Worked for 1m 4s · 6 steps" folds open to the run's TurnTrace steps. An inline reply quotes its parent
+above the bubble (`TranscriptReplyQuote`: "You replied to Blippy" and two lines of the parent). mark. Mentions keep the desktop reference look: the mark, the label in its kind's ink
 (a Captain in accent, a person in ink), Medium, and the dotted rule. The row sets `\.denseTranscript`,
 which the cards under it read, all on the desktop's nested surface (`DenseCardSurface`: the card fill
 with a hairline): the Task card (`TaskPreviewCompactLabel`) is the desktop `TaskPreviewBlock`, the disc
 and title, then "N messages" (nothing at zero), unread in accent and a chevron, then the latest replies
 one line each, and one 44 pt row when there are none; a page card is 46 pt with a 28 pt tile and
-"Page" or "Page · name" under its title; a file card is 46 pt with a 28 pt tile. The Chat header is a
-48 pt band (`chatHeaderBar`): the 20 pt mark and the 15 pt semibold title leading, on the canvas at
-94% over the bar material with a hairline under it, and no dissolve runway. Its toolbar says what it
-does: Files is `tray.full`, a Captain's call is Voice call (`waveform`). The composer
+"Page" or "Page · name" under its title; a file card is 46 pt with a 28 pt tile. A Project's or
+person's Chat header is a 48 pt row: the 20 pt mark and the 15 pt semibold title leading, in the same
+`chromeBar` dissolve as every other header. Its toolbar says what it does: Files is `tray.full`. The composer
 (`ComposerMetrics.dense`) rests at 44 pt with 16 pt corners, 12 pt in from the pane, on a flat card
 at 96% over the canvas with a hairline edge (`ComposerFlatSurface`) over a 28 pt fade into the canvas
 (`composerScrim`); its text is 14.5 pt up to five lines, and send is a 28 pt circle in a 36 × 44 pt
@@ -1036,10 +1091,12 @@ of the newest row, so the field has the top row and the Task chip takes the bott
 title, capped before send (`ComposerControlLayout` proposes the leading controls the width left of
 send).
 
-`TaskPaneView` has no composer. Its 48 pt header shows the starter (the crew Captain, else the person)
-at 20 pt, the desktop's soft activity chip (24 pt: accent while it works,
-critical after a failure, neutral otherwise) and a plain Close (`closeSidePane`), then the 16 pt title
-(two lines at most) and the desktop agent panel's tabs: Activity | Files on a transparent strip, the
+`TaskPaneView` has no composer. Its 48 pt header holds the 16 pt title (two lines at most) and a plain
+Close (`closeSidePane`). Under it sit the Task's Details (`TaskDetailsSection`, desktop
+`task-facts.tsx`): Started by (the origin author and place from `taskStartedBy(taskID:)`, a button to
+the origin message; with no origin the creator alone), Status (the activity, or Archived), Machine (with
+its health when not healthy) and Model, as flat `CellRow` values with no activity chip. Then come the
+desktop agent panel's tabs: Activity | Files on a transparent strip, the
 shown tab on the default fill in a 28 pt rounded rectangle (`TaskPaneTabStrip`). Settled turns are
 42 pt nested-surface rows (`TurnEarlierRows`, `\.denseTurnRows`).
 Activity is `TurnDetailsCaptainSection` for the Task's agent, read through the turn details source
@@ -1090,8 +1147,8 @@ identity check. A visible row is re-hosted and re-measured (`reconfigureRows`) o
 changed — which is how a row that grew in place, a streamed reply, gets its new height — or when
 `rowRevision`, everything rows read beyond their item (a press tint, a registry's revision, history
 load state), changed. An inset-only update re-hosts nothing; `TranscriptListBehaviorTests` pins it. The list
-passes the previous snapshot to append policy: a Task's "Started from" row is not a prior message,
-so its first fetched page settles immediately rather than animating through history.
+passes the previous snapshot to append policy, so a Task's first fetched page settles immediately
+rather than animating through history.
 
 Whether the newest item is on screen — the answer behind the scroll-to-latest chevron — is published
 only from settled geometry. A landing transcript passes through intermediate offsets inside one
@@ -1128,11 +1185,11 @@ the dissolve is `transcriptTopDissolve`), the opening entrance runs as a UIKit a
 SwiftUI opacity animation over a platform view can freeze mid-flight, hosting-configuration cells
 carry `minSize` zero so continuation rows keep their tight rhythm, and a row's long press is the
 table's own `UILongPressGestureRecognizer` rather than a context menu, because a context-menu lift
-of a flipped cell renders upside down; the screen answers it with the message drawer.
+of a flipped cell renders upside down; the screen answers it with the message lift.
 
-An inline reply in a Channel or DM leads its identity block with one quiet parent line, the App's
-`InlineReplyPreview`: an elbow in the avatar rail curving toward the parent author's small avatar,
-name, and a one-line excerpt, with no card, bar, or icon. The whole line jumps to the parent.
+An inline reply in a Channel or DM leads its identity block with one quiet parent line: an elbow
+in the avatar rail curving toward the parent author's small avatar, name, and a one-line excerpt,
+with no card, bar, or icon. The whole line jumps to the parent.
 `TranscriptRowGrouping` also opens each calendar day with a quiet divider (`TranscriptDayDivider`:
 Today, Yesterday, a weekday within the week, then the date) and never lets an identity block run
 across one; a Task places the same divider between its messages as items of its own. Row timestamps
@@ -1151,7 +1208,7 @@ parallel work is a Task, and the phone shows it as one.
 
 There are no Threads ([ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md)): a side
 conversation is inline replies in its Channel or DM, and work lives in Tasks. A message row offers no
-way into a side conversation and the drawer's only reply action is the inline **Reply**.
+way into a side conversation and the lift's only reply action is the inline **Reply**.
 
 A claim is the Agent's lock on a message, not a place, so a message states its claim with one quiet
 `MessageClaimMark` under its cards (`Claim #N · status` beside a status disc), in a Chat or a Task.
@@ -1176,10 +1233,14 @@ refreshes only what is held. `HausUI/Tasks` and `HausUI/TasksTab` own the screen
 seams.
 
 The Tasks tab (`TaskListScreen`) shows the web Tasks page's chips: My tasks (the Tasks the reader
-follows, `followed`), All tasks, and Archived. `TaskListSections` groups an active list by activity, Working
-first, and lists Archived flat; rows run newest first with the Project, `Machine · model`, and age,
-and an unread Task chat wears a dot. In the dense list column a row is the title with its age on the
-title's line over the Project; the model is in the Task chat's header. Its `+` and Home's "Ask anything" accessory (a compose button
+follows, `followed`), All tasks, and Archived. `TaskListSections` groups an active list by activity in
+the desktop's order (Working, Waiting, Idle, Failed) and lists Archived flat. A row (`TaskListRow`, after
+`tasks/task-list-rows.tsx`) leads with its starter's avatar (a person's photo or a Captain's mark,
+`TaskListContent.starters`; the disc when the starter is gone), then the Task's short id as its code
+(the iPhone reads no Issues, so no Issue code) and the title, over the Project, model, Machine (only
+when the list spans several), and age; rows run newest first and an unread Task chat wears a dot. In
+the dense list column a row is the title with its age on the title's line over the code and Project;
+the model is in the Task chat's header. Its `+` and Home's "Ask anything" accessory (a compose button
 with stock chrome, which beside a split list opens the New Task screen instead of the sheet) start a
 Task with
 `task.start` (`AskAnythingPlan`): a Project, a Machine (the Project's default first), a model from the
@@ -1189,19 +1250,31 @@ and New Captain's home picker, offers only joined Channels other than `#all` tha
 Channel; the field reads "Start a Task". A refusal shows the Server's own message, never the raw
 tRPC code. The draft keeps its request id, so a retried send answers the same Task.
 
+The Drive tab's root is the Files browser at the top folder (`DriveBrowserView` given `onRefresh`),
+titled Drive as a tab root, read on each Server and on a pull; its folders and files push onto the
+Drive stack. The Activity tab (`ActivityTabScreen`, `ActivityTabView`) follows the desktop Activity
+page: the Captains working now, each with its live step in the accent (`agent.onActivity`), then every
+Captain's settled turns by day, newest first, from `agent.serverTurns` 30 at a time with Load older
+activity (`ActivityLogModel`, a page cursor kept as the Server wrote it). A turn row names the Captain,
+what woke it (the request's first line, the Issue, or the kind of work, as `agent-turn-row-model.ts`
+titles it), how it ended and where, and opens the Chat that woke it or else the Captain's DM. The
+desktop strip's this-week meter is not on the iPhone.
+
 A Task opens as one push on the tab's navigation stack, from the Tasks tab, Home, its origin preview,
 a chip, its Unread row, or a push. Until the Store holds a record that says whether the Task has a
 Chat, the screen is blank rather than guessing. A Task with a Chat opens as `TaskChatView`: the Chat
 timeline's own rows and the iPhone composer, under a centered header with the activity disc, the
-title, and the activity and model (or the connection state while the link is down). Its `…` menu (`TaskChatMenu`)
+title, and the activity and model (or the connection state while the link is down). Its menu (`TaskChatMenu`;
+with custom chrome a bar item wearing the Chat header menu's two-line glyph, whose circle the bar draws as it does
+Back's, since a `GlassChromeMenu` in the bar comes out an ellipse; the system `…` under stock bars)
 renames, copies the `[title](task://id)` reference, follows or stops following, archives or restores,
 and opens the origin. Its pull requests and files open from the Work pill. A message sent there reaches
-the Task's agent as steer, `chat.send`'s default delivery; the phone sends no delivery mode. A quiet
-**Started from #channel** row heads the transcript once its oldest page is loaded and opens the origin
-Message. The Task's Chat is the open Chat while the screen shows, so what the reader sees there is
+the Task's agent with the device's Working Tasks choice (Settings > General > Tasks: Steer, Interrupt or
+Queue, `TaskDeliveryPreference` under `haus.tasks.delivery`) as `chat.send`'s `delivery`. Where the Task started is its Started by detail (`TaskStartedByPresentation`: the origin author and
+place, or the creator alone), not a transcript row; the menu's Open <place> opens the origin Message. The Task's Chat is the open Chat while the screen shows, so what the reader sees there is
 what reads it, and opening it clears the notifications its messages sent. The composer mentions from
 the origin Channel's roster, and an archived origin Channel leaves the Task readable without a
-composer. The message drawer offers reactions and copying only.
+composer. The message lift offers reactions, Copy, and Select Text only.
 
 A Task from before Tasks were places has no Chat (`chatId: null`) and is read-only history. It
 opens `TaskDetailView`, a read-only details screen with no composer and no control that writes: the
@@ -1232,7 +1305,7 @@ acknowledge reads, keep their pages refreshing, and hold back a foreground push.
 A message's Task references read as chips. A written `[title](task://id)` is a reference by the
 time `RichMessageParser` runs and chips with the Tasks glyph and the link's own words, like the web
 App's tertiary chip; a chip reads nothing to render. A bare `GEN-12` names an Issue and stays text. A
-tapped chip pushes the Task. There is no Convert to Task in the message drawer.
+tapped chip pushes the Task. There is no Convert to Task in the message lift.
 
 A library link to a Drive file opens that file's Drive route once its metadata is loaded
 (`InAppReferenceRoutes.openDriveArtifact`); a link pinned to a revision keeps the artifact viewer,
@@ -1242,21 +1315,21 @@ Home is the cold-start tab and stands on Server-wide, Store-owned reads (`HausSt
 Chat list's unread Chats, the followed unread Tasks (`chat.unreadPreviews`' rows that name a Task),
 and the active Tasks (`task.listActive`). Each stays nil until its first load, so "nothing
 unread" is never confused with "not yet known". Captain tiles open each Captain's shared chat
-(`kind: captain`, read from `chat.list`; the tile's unread dot is that chat's). Recent (with Mark Read
-on a row's long press) and Tasks render from them; Recent fills with DMs and the Captain chats the
-person joined (`captainChat.member`). At regular width Home's list column drops Recent for the desktop
-sidebar's Projects, Tasks and People sections (`HomeSidebarSections`). Unread shows as row dots, never counts, and archived
-Projects restore from Projects. The unread Inbox page, its sidebar row, and the **Active this week**
+(`kind: captain`, read from `chat.list`; the tile's unread dot is that chat's). The Projects, Tasks
+and People sections render from them, with Mark Read on a row's swipe and long press; Home also reads
+the viewer's Captain pins and folders (`captainOrganization.refresh()`) on appear and on a pull, since
+no event carries them. Recent is gone (ADR 0038: unread rides each row). Unread shows as row dots,
+never counts, and archived Projects restore from Archived projects in the Projects label's `…`. The
+unread Inbox page, its sidebar row, and the **Active this week**
 card (with its `stats.live` read) are retired; the Inbox now holds open Decisions (ADR 0066). The app icon badge is the Server's cross-Server
 `chat.unreadChatCount`, the number push puts on `aps.badge`.
 
 Decisions (ADR 0066) live in `DecisionsModel` (`HausAppModel`), which holds `decision.listOpen`
 (nil until read), answers through `decision.answer` with a fresh nonce, and on success drops the
 Decision at once and supersedes every list read begun before the answer, so a slow read cannot
-bring it back; a `CONFLICT` (closed meanwhile) reads as already closed. Home's first row is the
-Inbox row (`HomeInboxRow`): the tray mark, "Inbox", and the open count as an accent badge, shown
-once. Options are numbered from 1 on the card and the Decision screen, and "Something else" takes
-the next number. The `inbox` and `decision(decisionId)` routes draw
+bring it back; a `CONFLICT` (closed meanwhile) reads as already closed. The Inbox is its own tab, badged with the
+open count. Options are numbered from 1 on the card and the Decision screen, and "Something else" takes
+the next number. The Inbox tab's root and the `decision(decisionId)` route draw
 `DecisionsInboxView` and `DecisionDetailView` (`HausUI/Decisions`) from
 `AuthenticatedHausView+Decisions.swift`; answering on the Decision screen replaces it with the next
 open Decision. In a transcript, a Message whose body is `decision` carries a
@@ -1498,7 +1571,7 @@ Three gestures put the keyboard away. Dragging the transcript down into the keyb
 interactively (`keyboardDismissMode = .interactive` on the flipped table) and is cancellable by
 dragging back up. A tap on the transcript that lands on no row control resigns the composer
 (`onContentTap`); links and controls still act on that tap, and a long
-press still opens the message drawer. A pushed Task resigns the composer first and does not raise
+press still lifts the message. A pushed Task resigns the composer first and does not raise
 the keyboard again when it pops; a sheet, which takes the keyboard for itself, hands it back on dismissal the way UIKit does. A
 pushed Task keeps the system bar and native keyboard avoidance, and needs none of
 this.
@@ -1592,24 +1665,31 @@ mode, matching the App's `--reaction-diecut` token; bitmaps cache per emoji and 
 message and `message.reaction.updated` refetches the affected lenses. Tapping a sticker toggles the
 viewer's own emoji.
 
-Long-pressing a durable message, in a Chat or a Task, opens the message drawer
-(`Sources/HausUI/Chat/MessageActions/`): a stock sheet with the grabber and system dimming, its
-height a custom detent measured from the actions list so it ends at the last card for any Dynamic Type
-size. The sheet sits over the transcript, which never scrolls or insets for it, so the pressed row may
-end up covered. It leads with six rounded tiles — the head of the viewer's
-frequently used emoji, kept in `UserDefaults` by `FrequentEmoji` and seeded with the App's quick
-four plus 🔥 and 👋 — tinted where the viewer already reacted, so pressing one takes it back; then a
-smiley tile. When the message has reactions, a "6 reactions · You, Blippy, Cove" row pushes the
-reactors list inside the sheet, one line per sticker, the viewer's own first with a checkmark and
-removed on press, which is iOS's place for what the App shows on hover. Inset grouped cards follow:
-Reply (where the Chat has inline replies — the only reply, since there are no Threads), then Copy
-Text. A Task's drawer keeps reactions and Copy Text. A chosen action runs after the sheet has gone, so a
-push or the composer's focus never races the dismissal. VoiceOver cannot reach the row's long press, so each
-message's identity block reads as one element — author, time, body — carrying the drawer's actions
-as rotor actions (React opens the drawer; `MessageRowAccessibility`).
+Long-pressing a durable message, in a Chat or a Task, lifts it (iMessage's long press;
+`Sources/HausUI/Chat/MessageActions/`): `MessageLiftPresenter` covers the screen without animation,
+everything else dims to black at half opacity, and the message is redrawn where it was pressed in
+its own shape — the Captain's or person's bubble in its colour, a Task agent's prose on a card
+(`MessageLiftShape`). Each row reports its bubble's frame in the row (`reportsLiftFrame`, into
+`MessageLiftFrames`) and `TranscriptListView` hands the press the row's window rect, so the lift lands
+exactly on the bubble; `MessageLiftLayout` keeps it there when the reaction bar above and the menu
+below fit, slides it down or up when they would not, and cuts a message taller than the room between
+them. Bar and menu hang off the bubble's edge — the start for an agent, the end for the viewer. The
+transcript never scrolls or insets for it. The bar (`MessageReactionBar`) is a glass capsule of the
+head of the viewer's frequently used emoji, kept in `UserDefaults` by `FrequentEmoji` and seeded with
+the App's quick four plus 🔥 and 👋 — the viewer's own on an accent disc, so pressing one takes it
+back — then a smiley. The menu (`MessageLiftMenu`) is a glass list: when the message has reactions, a
+"6 reactions · You, Blippy, Cove" row that opens the reactors list (one line per sticker, the
+viewer's own first with a checkmark and removed on press, which is iOS's place for what the App shows
+on hover); then Reply (where the Chat has inline replies — the only reply, since there are no
+Threads), Copy, and Select Text (a sheet with the message selectable, all of it selected); then, for
+a Captain's message, View Turn Details. A Task's lift keeps reactions, Copy, and Select Text. A tap
+outside puts the message back; a chosen action runs after the lift has gone, so a push or the
+composer's focus never races the dismissal. VoiceOver cannot reach the row's long press, so each
+message's identity block reads as one element — author, time, body — carrying the lift's actions
+as rotor actions, Select Text aside (React opens the lift; `MessageRowAccessibility`).
 
-The smiley turns the drawer, in place, into the emoji picker at 75% of the screen (draggable to full;
-the reactors list opens the same way)
+The smiley opens the emoji picker over the lift at 75% of the screen (draggable to full; the
+reactors list opens the same way)
 (`Sources/HausUI/Chat/Reactions/Picker/`): a search field on the ordinary keyboard, Frequently used,
 then every Unicode group in one lazy grid with a category bar along the bottom, and a long press on
 an emoji that takes skin tones offering them in a popover. The data is
@@ -1618,7 +1698,7 @@ datasets `unicode-emoji-json` (order, groups, CLDR names, versions, skin-tone su
 (search keywords, so "dino" finds 🦖). `EmojiCatalog` drops emoji newer than the OS draws (Emoji 15.1
 before iOS 18.4, 16.0 before iOS 26.4, then 17.0) and anything `ReactionEmoji` (a port of the
 Server's `normalizeReactionEmoji`) rejects, and every pick is checked by it again before sending. A
-reaction chosen in the drawer is sent at once and its stamp waits for the sheet to close.
+reaction chosen in the lift is sent once the lift has gone, and its stamp follows.
 
 Only a reaction that arrives live stamps in: the 0.65s fall from 8×, squash, and a dust burst drawn
 in a `Canvas`, with a 2pt row thud and a rigid haptic on the landing frame. `ReactionStickerBoard`
@@ -1628,7 +1708,7 @@ which the sticker samples by time so a recycled cell picks a stamp up at the rig
 reports its pile, empty ones included, because a message's first pile is its baseline; history and
 relaunches therefore render at rest. Reduce Motion keeps the haptic and drops the stamp. Transcript
 cells do not clip and stack newer rows over older ones (`TranscriptCell`) so a fall can pass over
-the messages above, and an add chosen in the drawer waits for the drawer to close before it
+the messages above, and an add chosen in the lift waits for the lift to close before it
 stamps.
 
 ## Ownership
@@ -1765,7 +1845,7 @@ inert on the phone. UIKit's own link machinery decides the
 tap, and `RichMessageLinkCoordinator` — the representable's `UITextViewDelegate` — decides only what
 it means: `textView(_:primaryActionFor:defaultAction:)` returns a `UIAction` that hands the address
 to `UIApplication.open`, and `textView(_:menuConfigurationFor:defaultMenu:)` returns nil so a link
-offers no menu of its own against the row's. The long press still belongs to the row's message drawer,
+offers no menu of its own against the row's. The long press still belongs to the row's message lift,
 which this view refuses for `UILongPressGestureRecognizer`; word selection, its handles, and its
 edit menu are the text view's own and untouched, which is what a recognizer of ours could not manage
 — UITextView's word selection is a `UITextMultiTapRecognizer`, not a `UITapGestureRecognizer`, so
@@ -1915,25 +1995,37 @@ canvas today (see the page cards above).
 
 Corners come from one scale, `HausRadius`, beside `HausPlatformColor`: `inline` 4 for text-run plates
 such as inline code, `small` 8 for compact controls, `medium` 12 for content inside a transcript or
-list row (cards, code blocks, image tiles, press tints, the action list), `large` 16 for standalone
+list row (cards, code blocks, image tiles, press tints, the action list), `large` 18 for standalone
 surfaces and floating banners, and `grouped` 22 for Settings sections, always `.continuous`
-(`.haus(_:)`). A surface takes its tier by role. A box forced to an exact side derives its corner
+(`.haus(_:)`). `medium` is desktop's `--radius` ×2, `large` ×3 and `expandedComposer` ×5, read from the
+generated `HausDesignTokens` (`bun run gen:ios-tokens`; see docs/plans/ios-desktop-parity.md#tokens). A surface takes its tier by role. A box forced to an exact side derives its corner
 instead: an icon mark is `HausRadius.mark(side:)`, a third of its side, the Channel icon's shape, and a
 box nested in a rounded surface is concentric with it (`HausRadius.nested(in:inset:)`). The composer's
 own surfaces and portal keep their measured corners for now.
 
-Settings are the You tab's root (`SettingsSheet` with the tab's path), each screen pushed onto the
-tab's own stack. Unread is one disc, `UnreadDot`, on every row that carries it: Captain tiles,
+Settings are a sheet (`HausSheet.settings`, `SettingsSheet` on `HausRouter.settingsPath`), each
+screen pushed onto the sheet's own stack. Unread is one disc, `UnreadDot`, on every row that carries it: Captain tiles,
 Home's rows, Project rows, and Search. The phone never counts — a number a reader cannot act on is
 not worth a chip beside the fact it repeats — so no surface here carries an unread badge. A channel's Chat
 details sheet shows its Server description in an "About" section under the hero, the same shape as
 an Agent profile's About, and shows nothing when the channel has none. The phone reads channel
-descriptions but does not edit them; editing stays in the App. The Chat
-details sheet pushes a read-only Agent profile on its own `NavigationStack` — the chevron row is a
-real push, and the sheet grows to the large detent for it — so inspection never leaves the sheet.
-Editing does: the pushed profile's "Manage in Settings" row is the one details-to-Settings hop, and
-it keeps the original choreography — the two sheets are mutually exclusive, so details dismisses
-first and Settings presents from its dismissal, seeded to that Agent's Settings profile. A deep link
+descriptions but does not edit them; editing stays in the App. A Captain chat's
+details sheet offers Captain Profile, which opens the one Captain profile sheet (below) in its place.
+
+The Captain profile is one surface, `CaptainProfileSheet` (`HausSheet.captainProfile`, desktop
+`captain-profile-modal.tsx`): a large sheet titled "Captain". Every entry point calls
+`openCaptainProfile` (a tile or row menu, the Chat header's More, Chat details, Settings > Captains,
+and the legacy `SettingsRoute.agent`, which hands off to it). The photo sits on top with a camera menu
+(Choose Photo, Generate Avatar), the name is edited in place over the handle, then a `.plain` `List`
+of `CellRow`s whose trailing value is the only trigger: Description and Conversation style push
+`DescriptionEditorView` (280 and 2000 characters), Signature emoji pushes the emoji picker, Color,
+Project and Machine are `Menu`s that apply as they change (`agent.setColor`, `agent.setHome`,
+`agent.setMachine` behind a confirmation), Model pushes the runtime editor, and Created is a fact.
+Name, Description, Conversation style and Signature emoji wait for the quiet Save. The toolbar's `…`
+holds Stop, Restart, Start Fresh Session and Full Reset; Delete Captain is red text in the last row,
+confirmed first. A Member sees every cell as a fact and no Save. Stopped claims and Automations stay
+as rows under the cells. New Captain (`NewCaptainFormView`) uses the same layout and confirms with
+Create Captain. A deep link
 seeds the Settings sheet's navigation path, so the hub stays behind the pushed screen and the system
 back button returns to it. The Settings
 hub reads lightweight Server, Agent, member, and Computer projections; profile screens own focused

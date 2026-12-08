@@ -33,8 +33,8 @@
 :root {
     /*
      * Type. A visual sits inline in the transcript, so its body has to be the
-     * size of the message around it: chat prose is `text-base`, which this
-     * theme sets to 14px. Aliasing onto the scale rather than pinning a pixel
+     * size of the message around it: chat prose is `text-base`, the reading
+     * step (14px by default). Aliasing onto the scale rather than pinning a pixel
      * means a page follows the app if the scale moves. `--font-sans` and
      * `--font-mono` are HeroUI's own and need no declaration here.
      */

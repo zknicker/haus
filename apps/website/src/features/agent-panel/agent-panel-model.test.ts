@@ -38,7 +38,8 @@ test('the old profile sections land on their drill-in, and anything else on Over
     expect(drillOf('constructor')).toBeNull();
     expect(drillOf('runtime')).toBe('runs-on');
     expect(drillOf('setup')).toBe('runs-on');
-    expect(drillOf('instructions')).toBe('profile');
+    expect(drillOf('instructions')).toBeNull();
+    expect(drillOf('profile')).toBeNull();
     for (const drill of ['runs-on', 'model', 'settings', 'skills'] as const) {
         expect(drillOf(captainSectionForDrill(drill))).toBe(drill);
     }

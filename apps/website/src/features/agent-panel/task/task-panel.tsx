@@ -4,18 +4,9 @@ import { Icon } from '../../../components/ui/icon.tsx';
 import { useTask } from '../../../hooks/tasks/use-task.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { agentPanelBodyClass } from '../agent-panel-layout.ts';
-import { AgentPanelToggle } from '../agent-panel-toggle.tsx';
 import { TaskOverview } from './task-overview.tsx';
 
-export function TaskPanel({
-    panelKey,
-    server,
-    shortId,
-}: {
-    panelKey: string;
-    server: ServerDetail;
-    shortId: string;
-}) {
+export function TaskPanel({ server, shortId }: { server: ServerDetail; shortId: string }) {
     const task = useTask(server.id, { shortId }).data;
     return (
         <Tabs className="agent-panel__tabs flex min-h-0 flex-1 flex-col" selectedKey="overview">
@@ -29,7 +20,6 @@ export function TaskPanel({
                         </Tabs.Tab>
                     </Tabs.List>
                 </Tabs.ListContainer>
-                <AgentPanelToggle panelKey={panelKey} />
             </div>
             <Tabs.Panel className={agentPanelBodyClass} id="overview">
                 {task ? <TaskOverview server={server} task={task} /> : null}

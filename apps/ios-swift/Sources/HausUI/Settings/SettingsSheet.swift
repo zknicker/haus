@@ -20,10 +20,6 @@ public struct SettingsSheet: View {
     private let serverSwitcher: ServerSwitcher?
     /// A screen this pushed appeared, as the tab's other routes report theirs.
     private let onScreenAppear: (SettingsRoute) -> Void
-    @State var avatarGenerator: AvatarGeneratorSheet?
-    /// One generation session per Agent, kept for the life of Settings so that
-    /// closing the generator never discards variants or a run in flight.
-    @State var avatarSessions: [String: AvatarGenerationSession] = [:]
     @Binding private var appearance: AppearancePreference
 
     var path: [SettingsRoute] {
@@ -81,7 +77,6 @@ public struct SettingsSheet: View {
             .navigationDestination(for: SettingsRoute.self) { route in
                 destination(for: route).onAppear { onScreenAppear(route) }
             }
-            .sheet(item: $avatarGenerator) { generator in avatarGeneration(generator) }
         }
     }
 
@@ -97,24 +92,6 @@ public struct SettingsSheet: View {
             serverSwitcher: serverSwitcher
         )
         .hausScreenTitle("You")
-    }
-
-    private func avatarGeneration(_ generator: AvatarGeneratorSheet) -> some View {
-        AgentAvatarGenerationView(
-            agentName: generator.agentName,
-            currentAvatarURL: generator.avatarURL,
-            initials: generator.initials,
-            session: generator.session,
-            onGenerate: { concept in
-                try await persistence.generateAgentAvatar(generator.agentID, concept)
-            },
-            onSave: { payload in
-                let saved = try await persistence.saveAgentAvatar(generator.agentID, payload)
-                await MainActor.run {
-                    updateAgent(saved)
-                }
-            }
-        )
     }
 }
 

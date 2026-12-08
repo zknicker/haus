@@ -9,6 +9,7 @@
 const presetThemeIds = [
     'default',
     'oled',
+    'charcoal',
     'catppuccin',
     'gruvbox',
     'everforest',

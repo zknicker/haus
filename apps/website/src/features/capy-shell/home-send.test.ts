@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { planHomeTask } from './home-send.ts';
+import { homeSendErrorMessage, homeSendFailedMessage, planHomeTask } from './home-send.ts';
 
 const ask = {
     computerId: 'cmp_mini',
@@ -27,4 +27,22 @@ test('with no Machine picked the Project default applies, and an empty ask plans
         'computerId'
     );
     expect(planHomeTask({ ...ask, text: ' \n ' })).toBeNull();
+});
+
+test('a failed start shows a Server refusal as written and anything else as one short line', () => {
+    expect(
+        homeSendErrorMessage({
+            data: { code: 'CONFLICT' },
+            message: 'This Project is archived.',
+        })
+    ).toBe('This Project is archived.');
+    expect(
+        homeSendErrorMessage({
+            data: { code: 'INTERNAL_SERVER_ERROR' },
+            message: 'Failed query: insert into "agents" values ($1) params: agt_1',
+        })
+    ).toBe(homeSendFailedMessage);
+    expect(homeSendErrorMessage({ data: null, message: 'Failed to fetch' })).toBe(
+        homeSendFailedMessage
+    );
 });

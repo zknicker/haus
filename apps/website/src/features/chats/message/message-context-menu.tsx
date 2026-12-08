@@ -3,6 +3,7 @@ import { Button, Label, Toolbar, toast } from '@heroui/react';
 import {
     Activity01Icon,
     Copy01Icon,
+    InformationCircleIcon,
     Link01Icon,
     ReplyIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
@@ -18,6 +19,7 @@ import {
 } from '../chat-transcript-render-context.tsx';
 import { isDurableMessageRow } from './durable-message-row.ts';
 import { useMessageContextActions } from './message-context-actions.tsx';
+import { MessageReactionPicker } from './message-reaction-picker.tsx';
 import { hasOwnReaction, quickReactionEmoji } from './message-reactions.tsx';
 
 export function MessageContextMenu({
@@ -76,6 +78,9 @@ export function MessageContextMenu({
         if (key === 'details') {
             messageActions?.onViewTurnDetails();
         }
+        if (key === 'session') {
+            messageActions?.onViewSessionDetails?.();
+        }
     };
 
     return (
@@ -94,7 +99,7 @@ export function MessageContextMenu({
                     <>
                         <Toolbar
                             aria-label="Add reaction"
-                            className="justify-between px-2.5 pt-2.5 pb-1.5"
+                            className="justify-between px-2.5 pt-2.5 pb-0"
                         >
                             {quickReactionEmoji.map((emoji) => (
                                 <Button
@@ -112,6 +117,7 @@ export function MessageContextMenu({
                                     <span className="text-[17px] leading-none">{emoji}</span>
                                 </Button>
                             ))}
+                            <MessageReactionPicker onPick={react} />
                         </Toolbar>
                         <ContextMenu.Separator />
                     </>
@@ -137,6 +143,12 @@ export function MessageContextMenu({
                         <ContextMenu.Item id="details" textValue="View turn details">
                             <Icon aria-hidden="true" icon={Activity01Icon} size={16} />
                             <Label>View turn details</Label>
+                        </ContextMenu.Item>
+                    ) : null}
+                    {messageActions?.onViewSessionDetails ? (
+                        <ContextMenu.Item id="session" textValue="Session details">
+                            <Icon aria-hidden="true" icon={InformationCircleIcon} size={16} />
+                            <Label>Session details</Label>
                         </ContextMenu.Item>
                     ) : null}
                 </ContextMenu.Menu>

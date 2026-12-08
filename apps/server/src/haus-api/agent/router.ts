@@ -21,11 +21,13 @@ import { onAgentContextUpdatedProcedure } from './on-context-updated.ts';
 import { onAgentExecutionJournalProcedure } from './on-execution-journal.ts';
 import { onAgentLifecycleProcedure } from './on-lifecycle.ts';
 import { onAgentUpdatedProcedure } from './on-updated.ts';
+import { agentPinsProcedure, setAgentPinnedProcedure } from './pins.ts';
 import { resetAgentProcedure } from './reset.ts';
 import { restartAgentProcedure } from './restart.ts';
 import { agentRunTriggerProcedure } from './run-trigger.ts';
 import { serverTurnsProcedure } from './server-turns.ts';
 import { agentSessionRotationProcedure } from './session-rotation.ts';
+import { setAgentColorProcedure } from './set-color.ts';
 import { setAgentConnectionAdminProcedure } from './set-connection-admin.ts';
 import { setAgentCrewDefaultsProcedure } from './set-crew-defaults.ts';
 import { setAgentHomeProcedure } from './set-home.ts';
@@ -67,15 +69,18 @@ export const agentRouter = createRouter({
     onContextUpdated: onAgentContextUpdatedProcedure,
     onExecutionJournal: onAgentExecutionJournalProcedure,
     onUpdated: onAgentUpdatedProcedure,
+    pins: agentPinsProcedure,
     reset: resetAgentProcedure,
     restart: restartAgentProcedure,
     runTrigger: agentRunTriggerProcedure,
     serverTurns: serverTurnsProcedure,
     sessionRotation: agentSessionRotationProcedure,
+    setColor: setAgentColorProcedure,
     setConnectionAdmin: setAgentConnectionAdminProcedure,
     setCrewDefaults: setAgentCrewDefaultsProcedure,
     setHome: setAgentHomeProcedure,
     setMachine: setAgentMachineProcedure,
+    setPinned: setAgentPinnedProcedure,
     start: startAgentProcedure,
     stop: stopAgentProcedure,
     turns: agentTurnsProcedure,

@@ -53,7 +53,7 @@ function ServerRow({ server }: { server: ServerSummary }) {
             </ItemCard.Content>
             {isCurrent ? (
                 <ItemCard.Action>
-                    <Icon className="text-accent" icon={Tick02Icon} size={16} />
+                    <Icon icon={Tick02Icon} size={16} />
                 </ItemCard.Action>
             ) : null}
         </ItemCard>

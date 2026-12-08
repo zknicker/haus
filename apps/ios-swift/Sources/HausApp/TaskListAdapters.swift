@@ -13,8 +13,24 @@ extension HausStore {
             projectNames: Dictionary((tasks.projects ?? []).map { ($0.id, "#\($0.name)") }) { first, _ in first },
             machineNames: Dictionary((computers ?? []).map { ($0.id, $0.name ?? "Device") }) { first, _ in first },
             modelLabels: taskModelLabels,
-            unreadTaskIDs: Set((tasks.unreadTasks ?? []).compactMap(\.task?.taskID))
+            unreadTaskIDs: Set((tasks.unreadTasks ?? []).compactMap(\.task?.taskID)),
+            starters: taskStarters(list ?? [])
         )
+    }
+
+    /// Each Task's starter: a Captain by its mark, a person by their avatar.
+    /// One no longer on the Server leads with the Task's disc instead.
+    private func taskStarters(_ list: [TaskRecord]) -> [TaskActor: TaskStarter] {
+        Set(list.map(\.createdBy)).reduce(into: [:]) { starters, actor in
+            switch actor {
+            case .agent(let agentID):
+                starters[actor] = agentsByID[agentID].map { .captain(captainIdentity($0)) }
+            case .user(let userID):
+                starters[actor] = membersByID[userID].map { member in
+                    .person(name: personName(userID), avatarURL: resolvedAvatarURL(member.avatarURL))
+                }
+            }
+        }
     }
 
     /// Reads the tab's list, plus the Projects and Devices its rows name.

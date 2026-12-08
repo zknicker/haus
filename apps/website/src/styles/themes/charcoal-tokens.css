@@ -1,0 +1,39 @@
+/*
+ * Charcoal: the Haus palette on a soft charcoal dark ground (#1c1c1c)
+ * instead of near-black. Light is the default light. Dark lifts the page
+ * to 22.6% and re-derives the ladder above it in the default's order:
+ * chrome a notch below the page, then cards and fields, popovers, buttons
+ * and lines, the tooltip on top. Steps are smaller than the default's,
+ * because a lighter ground separates by value with less distance. Text,
+ * accent, and the relative washes (hover, side pane, shell hairlines) stay
+ * the default's.
+ */
+[data-color-theme="charcoal"][data-theme="dark"] {
+    --background: oklch(22.6% 0.003 286);
+    --sidebar-surface: oklch(19.5% 0.003 286);
+
+    --shell-canvas: oklch(18.5% 0.003 286);
+    --shell-card: oklch(22.6% 0.003 286);
+    --shell-tab-active-background: oklch(27% 0.003 286);
+    --shell-field-background: oklch(27% 0.003 286);
+
+    --surface: oklch(26% 0.003 286);
+    --overlay: oklch(27.5% 0.003 286);
+    --field-background: oklch(26% 0.003 286);
+    --surface-secondary: oklch(29% 0.003 286);
+    --surface-tertiary: oklch(30.5% 0.003 286);
+    --default: oklch(31.5% 0.004 286);
+    --tooltip: oklch(35% 0.004 286);
+    --segment: oklch(42.5% 0.006 286);
+    /* Hairlines one faint step above the ground, as OpenBot draws them (about #262626–#2a2a2a over #1c1c1c). The divider rule is dark's own. */
+    --border: oklch(28.5% 0.004 286);
+    --field-edge: color-mix(in oklab, var(--foreground) 6%, transparent);
+    --sidebar-edge: color-mix(in oklab, var(--snow) 5%, transparent);
+    --shell-card-border: color-mix(in oklab, var(--foreground) 6%, transparent);
+    --shell-band-divider: color-mix(in oklab, var(--foreground) 4%, transparent);
+    --shell-tab-separator: color-mix(in oklab, var(--foreground) 6%, transparent);
+    --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.16) inset;
+
+    /* An agent's bubble: the page mixed 5% toward the ink, about #262626. */
+    --transcript-agent-bubble-lift: 5%;
+}

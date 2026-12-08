@@ -257,6 +257,13 @@ Prompt: the Agent prompt's Tasks, Workers and DM text, the `task:KEY-n` and `dm:
 and the inbox formats change under the guarded prompt contract, with register rows and baseline
 evals in steps 3 and 5. Task sessions get their own composed instructions with their own cap.
 
+Run steps (*noted 2026-12-02*): a Task chat is a raw coding session, so it shows its own run
+steps inline, live while the run works and folded once it settles, and anyone who can read the
+Task chat can read that Task agent's execution journal. Tasks are as open as their Project, and
+privacy between users is not a concern. Captain chats keep their steps hidden and Captain journals
+stay Owner and Admin only ([ADR 0048](0048-execution-journals-sync-to-the-server.md) amendment,
+[chat-timeline.md](../../specs/chat-timeline.md#task-run-steps)).
+
 iPhone: breaks when steps 2 to 6 release, and stays broken until the Capy epic's iPhone work, as
 already accepted.
 

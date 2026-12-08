@@ -3,6 +3,7 @@ import { ListView } from '@heroui-pro/react';
 import { Disclosure } from '@heroui/react';
 import * as React from 'react';
 import { useRelativeNow } from '../../components/time/relative-time.tsx';
+import { useKeyColumnWidth } from '../../hooks/use-key-column-width.ts';
 import { taskAge } from '../tasks/tasks-page-model.ts';
 import {
     IssueAssigneeMark,
@@ -18,9 +19,10 @@ import { useOpenIssue } from './use-open-issue.ts';
 
 export function IssueList({ issues }: { issues: readonly Issue[] }) {
     const now = useRelativeNow(60_000);
+    const listRef = useKeyColumnWidth<HTMLDivElement>();
     const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
     return (
-        <div className="issue-list">
+        <div className="issue-list" ref={listRef}>
             {groupIssuesByState(issues).map((group) => (
                 <IssueStateSection
                     expanded={!collapsed.has(group.state)}

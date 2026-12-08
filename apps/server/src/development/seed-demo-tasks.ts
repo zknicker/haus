@@ -22,6 +22,7 @@ interface DemoTask {
     archived?: true;
     conversation?: readonly { author: DemoAuthor; content: string }[];
     createdBy: TaskActor;
+    model?: string;
     origin: { chatId: string; messageId: string };
     title: string;
 }
@@ -126,7 +127,11 @@ export async function seedDemoTasks(
             const agentId = captainId
                 ? await insertTaskAgent(tx, {
                       serverId,
-                      session: { computerId, modelId: demoCrewModel, runtimeId: 'codex' },
+                      session: {
+                          computerId,
+                          modelId: task.model ?? demoCrewModel,
+                          runtimeId: 'codex',
+                      },
                       shortId,
                       starter: task.createdBy,
                       title: task.title,
@@ -166,7 +171,7 @@ export async function seedDemoTasks(
             originChatId: task.origin.chatId,
             originMessageId: task.origin.messageId,
             projectId,
-            model: agentId ? demoCrewModel : null,
+            model: agentId ? (task.model ?? demoCrewModel) : null,
             serverId,
             shortId,
             title: task.title,

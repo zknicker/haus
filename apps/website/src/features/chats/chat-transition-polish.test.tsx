@@ -14,7 +14,7 @@ test('chat messages arrive at full weight with no entrance motion', () => {
     }
 });
 
-test('chat message prose renders as plain roster text, not a balloon', () => {
+test('chat message prose renders in a bubble on its sender side', () => {
     const assistant = renderToStaticMarkup(
         <TranscriptMessageBlock from="assistant">Done</TranscriptMessageBlock>
     );
@@ -22,16 +22,15 @@ test('chat message prose renders as plain roster text, not a balloon', () => {
         <TranscriptMessageBlock from="user">Done</TranscriptMessageBlock>
     );
 
-    // Every message — the owner's included — renders through the stock
-    // ChatMessage content slot as left-aligned roster text; only data-from
-    // tells the senders apart. No user balloon chrome anywhere.
     for (const markup of [assistant, user]) {
+        expect(markup).toContain('chat-message__bubble transcript-bubble');
         expect(markup).toContain('data-slot="chat-message-content"');
-        expect(markup).toContain('chat-message__content');
-        expect(markup).not.toContain('chat-message__bubble');
+        expect(markup).toContain('transcript-bubble-row');
     }
     expect(assistant).toContain('data-from="assistant"');
+    expect(assistant).toContain('items-start');
     expect(user).toContain('data-from="user"');
+    expect(user).toContain('items-end');
 });
 
 test('chat message keeps a shrinkable column so long tokens can wrap', () => {

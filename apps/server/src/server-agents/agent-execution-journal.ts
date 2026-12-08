@@ -8,11 +8,13 @@ import {
     replayExecutionJournalUpload,
 } from '@haus/api';
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import { findChatAccess } from '../chats/chat-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentExecutionJournalRecordsTable,
     agentExecutionJournalsTable,
     agentsTable,
+    tasksTable,
 } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
@@ -80,26 +82,53 @@ export async function readAgentExecutionOutlines(
     };
 }
 
-/** Owners and Admins only, for an Agent of this Server. */
+/**
+ * Owners and Admins, for any Agent of this Server. Anyone who can read a
+ * Task's chat, for that Task's own agent: its run steps render in the Task
+ * chat (ADR 0048 amendment, ADR 0062).
+ */
 export async function requireExecutionEvidenceAccess(
     db: HausDatabase,
     member: HausUser | null,
     input: { agentId: string; serverId: string }
 ): Promise<void> {
     const server = await requireServerMembership(db, member, input.serverId);
-    if (!member || (server.role !== 'owner' && server.role !== 'admin')) {
-        throw new AgentExecutionJournalAccessError(
-            'Only a Server Owner or Admin can inspect Agent execution details.'
-        );
+    if (!member) {
+        throw new AgentExecutionJournalAccessError(ownerOrAdminOnly);
     }
     const [agent] = await db
-        .select({ id: agentsTable.id })
+        .select({ kind: agentsTable.kind, taskChatId: tasksTable.chatId })
         .from(agentsTable)
+        .leftJoin(
+            tasksTable,
+            and(
+                eq(tasksTable.serverId, agentsTable.serverId),
+                eq(tasksTable.agentId, agentsTable.id)
+            )
+        )
         .where(and(eq(agentsTable.id, input.agentId), eq(agentsTable.serverId, input.serverId)))
         .limit(1);
+    const privileged = server.role === 'owner' || server.role === 'admin';
     if (!agent) {
-        throw new AgentExecutionJournalAccessError('No Agent exists with that id.');
+        throw new AgentExecutionJournalAccessError(
+            privileged ? 'No Agent exists with that id.' : ownerOrAdminOnly
+        );
+    }
+    if (privileged) {
+        return;
+    }
+    const taskChatId = agent.kind === 'task' ? agent.taskChatId : null;
+    if (
+        !(
+            taskChatId &&
+            (await findChatAccess(db, member.id, { chatId: taskChatId, serverId: input.serverId }))
+        )
+    ) {
+        throw new AgentExecutionJournalAccessError(ownerOrAdminOnly);
     }
 }
+
+const ownerOrAdminOnly =
+    'Only a Server Owner or Admin, or a reader of the Task chat, can inspect Agent execution details.';
 
 export class AgentExecutionJournalAccessError extends Error {}

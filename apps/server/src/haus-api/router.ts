@@ -5,6 +5,7 @@ import { attachmentRouter } from './attachment/router.ts';
 import { automationRouter } from './automation/router.ts';
 import { avatarRouter } from './avatar/router.ts';
 import { browserRouter } from './browser/router.ts';
+import { captainFolderRouter } from './captain-folder/router.ts';
 import { chatRouter } from './chat/router.ts';
 import { claimRouter } from './claim/router.ts';
 import { computerSecretsRouter } from './computer-secrets/router.ts';
@@ -44,6 +45,7 @@ export const hausRouter = createRouter({
     automation: automationRouter,
     avatar: avatarRouter,
     browser: browserRouter,
+    captainFolder: captainFolderRouter,
     chat: chatRouter,
     computer: computerRouter,
     computerSecrets: computerSecretsRouter,

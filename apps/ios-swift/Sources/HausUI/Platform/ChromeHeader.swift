@@ -35,24 +35,27 @@ enum HausChrome {
 /// centered, and trailing chrome share one height and one inset on every screen.
 struct ChromeHeader<Leading: View, Center: View, Trailing: View>: View {
     private let inset: CGFloat
+    private let sides: ChromeHeaderLayout.Sides
     @ViewBuilder private let leading: () -> Leading
     @ViewBuilder private let center: () -> Center
     @ViewBuilder private let trailing: () -> Trailing
 
     init(
         inset: CGFloat = 16,
+        sides: ChromeHeaderLayout.Sides = .centered,
         @ViewBuilder leading: @escaping () -> Leading,
         @ViewBuilder center: @escaping () -> Center,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.inset = inset
+        self.sides = sides
         self.leading = leading
         self.center = center
         self.trailing = trailing
     }
 
     var body: some View {
-        ChromeHeaderLayout(spacing: 12) {
+        ChromeHeaderLayout(spacing: 12, sides: sides) {
             leading().layoutValue(key: ChromeHeaderSlot.self, value: .leading)
             center().layoutValue(key: ChromeHeaderSlot.self, value: .center)
             trailing().layoutValue(key: ChromeHeaderSlot.self, value: .trailing)
@@ -78,7 +81,17 @@ enum ChromeHeaderSlot: LayoutValueKey {
 /// truncates instead of sliding under a chrome button. Without a center, the
 /// leading item takes whatever the trailing one leaves.
 struct ChromeHeaderLayout: Layout {
+    /// Where the side chrome sits against a center taller than it.
+    enum Sides {
+        /// On the row's centerline.
+        case centered
+        /// On the row's top edge, so 44-point circles center on a 44-point
+        /// mark that leads a taller center.
+        case top
+    }
+
     var spacing: CGFloat
+    var sides = Sides.centered
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? subviews.reduce(0) { $0 + $1.sizeThatFits(.unspecified).width }
@@ -88,15 +101,24 @@ struct ChromeHeaderLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sideY = sides == .top ? bounds.minY : bounds.midY
         for frame in proposals(width: bounds.width, subviews: subviews) {
             let subview = subviews[frame.index]
             switch subview[ChromeHeaderSlot.self] {
             case .leading:
-                subview.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: frame.proposal)
+                subview.place(
+                    at: CGPoint(x: bounds.minX, y: sideY),
+                    anchor: sides == .top ? .topLeading : .leading,
+                    proposal: frame.proposal
+                )
             case .center:
                 subview.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: frame.proposal)
             case .trailing:
-                subview.place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: frame.proposal)
+                subview.place(
+                    at: CGPoint(x: bounds.maxX, y: sideY),
+                    anchor: sides == .top ? .topTrailing : .trailing,
+                    proposal: frame.proposal
+                )
             }
         }
     }

@@ -64,6 +64,7 @@ test('a Task detail carries its Mentioned in and Reminders', () => {
     expect(
         taskDetailSchema.parse({
             ...task,
+            activeRunId: null,
             descriptionContent: task.description,
             descriptionTaskLinks: [],
             mentions: [

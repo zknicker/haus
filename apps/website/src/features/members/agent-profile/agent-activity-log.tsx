@@ -8,6 +8,7 @@ import {
     type ActivityLogFilter,
     readLogDays,
     readOpenOnArrival,
+    readPinnedDay,
     useLogEntries,
 } from './agent-activity-log-entries.ts';
 import { ActivityLogOverview } from './agent-activity-log-overview.tsx';
@@ -95,9 +96,7 @@ export function ActivityLog({
     }));
     const root = React.useRef<HTMLDivElement>(null);
     const [viewedKey, setViewedKey] = useViewedDay(root);
-    const viewed = days.findIndex((day) => day.key === viewedKey);
-    const index = viewed === -1 ? 0 : viewed;
-    const day = days[index];
+    const { day, newer, older } = readPinnedDay(days, viewedKey);
     const showDay = (next: ActivityLogDay) => {
         setViewedKey(next.key, true);
         scrollToLogTarget(`[data-log-day="${CSS.escape(next.key)}"]`);
@@ -126,59 +125,59 @@ export function ActivityLog({
                                 access={access}
                                 action={dayBarAction}
                                 day={day}
-                                newer={days[index - 1] ?? null}
+                                newer={newer}
                                 now={now}
-                                older={days[index + 1] ?? null}
+                                older={older}
                                 onDayChange={showDay}
                                 serverId={serverId}
                                 showAgent={showAgent}
                             />
                         ) : null}
-                        {days.map((logDay, dayIndex) => (
-                            <section
-                                aria-label={logDay.label}
-                                className={cn(
-                                    'grid min-w-0 scroll-mt-28 content-start',
-                                    // The last day can still scroll under the strip, so
-                                    // the switcher always lands on the day it names.
-                                    dayIndex === days.length - 1 && 'min-h-[calc(100dvh-14rem)]'
-                                )}
-                                data-log-day={logDay.key}
-                                key={logDay.key}
-                            >
-                                <h3
-                                    className={cn('activity-log__day', dayIndex === 0 && 'sr-only')}
+                        {days.map((logDay, dayIndex) =>
+                            logDay.entries.length === 0 ? (
+                                <QuietStretch day={logDay} key={logDay.key} />
+                            ) : (
+                                <section
+                                    aria-label={logDay.label}
+                                    className={cn(
+                                        'grid min-w-0 scroll-mt-28 content-start',
+                                        // The last day can still scroll under the strip, so
+                                        // the switcher always lands on the day it names.
+                                        dayIndex === days.length - 1 && 'min-h-[calc(100dvh-14rem)]'
+                                    )}
+                                    data-log-day={logDay.key}
+                                    key={logDay.key}
                                 >
-                                    {logDay.label}
-                                    {logDay.entries.length > 0 ? (
+                                    <h3
+                                        className={cn(
+                                            'activity-log__day',
+                                            dayIndex === 0 && 'sr-only'
+                                        )}
+                                    >
+                                        {logDay.label}
                                         <span className="activity-log__day-count">
                                             {logDay.entries.length}
                                         </span>
-                                    ) : null}
-                                </h3>
-                                {logDay.entries.length === 0 ? (
-                                    <p className="text-muted px-(--trace-pad) py-3 text-sm">
-                                        No activity
-                                    </p>
-                                ) : null}
-                                <div className="divide-separator grid min-w-0 divide-y">
-                                    {logDay.entries.map((entry) => (
-                                        <ActivityLogTurn
-                                            access={access}
-                                            entry={entry}
-                                            isOpen={isOpen(entry.row.latest.runId)}
-                                            key={entry.row.latest.runId}
-                                            onOpenChange={(open) =>
-                                                setOpen(entry.row.latest.runId, open)
-                                            }
-                                            serverId={serverId}
-                                            serverSlug={serverSlug}
-                                            showAgent={showAgent}
-                                        />
-                                    ))}
-                                </div>
-                            </section>
-                        ))}
+                                    </h3>
+                                    <div className="divide-separator grid min-w-0 divide-y">
+                                        {logDay.entries.map((entry) => (
+                                            <ActivityLogTurn
+                                                access={access}
+                                                entry={entry}
+                                                isOpen={isOpen(entry.row.latest.runId)}
+                                                key={entry.row.latest.runId}
+                                                onOpenChange={(open) =>
+                                                    setOpen(entry.row.latest.runId, open)
+                                                }
+                                                serverId={serverId}
+                                                serverSlug={serverSlug}
+                                                showAgent={showAgent}
+                                            />
+                                        ))}
+                                    </div>
+                                </section>
+                            )
+                        )}
                         {footer}
                     </div>
                 </div>
@@ -188,8 +187,20 @@ export function ActivityLog({
 }
 
 /**
- * The day under the pinned strip: the last day section whose top has scrolled
- * past the strip's bottom. A switcher press pins its choice while the scroll
+ * Days without turns, folded into one line. It is never the pinned band's
+ * day, so it carries no `data-log-day`.
+ */
+function QuietStretch({ day }: { day: ActivityLogDay }) {
+    return (
+        <section aria-label={`${day.label}, no activity`} className="grid min-w-0" data-log-quiet>
+            <p className="text-muted px-(--trace-pad) py-3 text-sm">{`No activity · ${day.label}`}</p>
+        </section>
+    );
+}
+
+/**
+ * The day under the pinned strip: the last day section with turns whose top
+ * has scrolled past the strip's bottom; none yet reads as the newest. A switcher press pins its choice while the scroll
  * it starts settles, so a short last day still reads as chosen.
  */
 function useViewedDay(

@@ -25,11 +25,15 @@ import { ServerChatMessageContent } from './server-chat-message-content.tsx';
 import { useRenderMessageMedia } from './use-message-media.tsx';
 import type { PendingChatMessage } from './use-pending-messages.ts';
 
-const conversationLayout = { showAgentIdentity: true, showHumanIdentity: true } as const;
+const conversationLayouts = {
+    bubble: { agentMessages: 'bubble', showAgentIdentity: true, showHumanIdentity: true },
+    prose: { agentMessages: 'prose', showAgentIdentity: true, showHumanIdentity: true },
+} as const;
 const emptyPendingMessages: readonly PendingChatMessage[] = [];
 
 /** Rows and render context retain identity across unchanged refetches to avoid rerendering every turn. */
 export function useChatTranscript({
+    agentMessages = 'bubble',
     agentNames,
     chatId,
     messages,
@@ -38,6 +42,7 @@ export function useChatTranscript({
     onReferenceActivate,
     onSelectInlineReply,
     onStartDm,
+    ownerAgentId,
     pendingMessages = emptyPendingMessages,
     replyTargetMessageId,
     serverId,
@@ -136,7 +141,7 @@ export function useChatTranscript({
             ({
                 canRequestMention: true,
                 chatId,
-                conversationLayout,
+                conversationLayout: conversationLayouts[agentMessages],
                 defaultOpenWorkGroups: false,
                 flashMessageId: null,
                 replyTargetMessageId,
@@ -156,6 +161,7 @@ export function useChatTranscript({
                 onSelectInlineReply: onSelectInlineReply ? handleSelectInlineReply : undefined,
                 onToggleReaction,
                 openAgentProfile,
+                ownerAgentId,
                 projectMessageEntity,
                 renderMessageAttachments,
                 renderMessageContent: (message) => {
@@ -193,6 +199,7 @@ export function useChatTranscript({
                 viewerUserId,
             }) satisfies TranscriptRenderContextValue,
         [
+            agentMessages,
             agentsById,
             chatId,
             chatsById,
@@ -205,6 +212,7 @@ export function useChatTranscript({
             onSelectInlineReply,
             onToggleReaction,
             openAgentProfile,
+            ownerAgentId,
             projectMessageEntity,
             renderMessageAttachments,
             renderMessageMedia,

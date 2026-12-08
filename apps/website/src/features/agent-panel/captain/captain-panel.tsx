@@ -9,7 +9,6 @@ import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { agentPanelBodyClass } from '../agent-panel-layout.ts';
 import { canOpenCaptainDrill, captainPanelTabs } from '../agent-panel-model.ts';
 import { setAgentPanelView, useAgentPanelState } from '../agent-panel-store.ts';
-import { AgentPanelToggle } from '../agent-panel-toggle.tsx';
 import { CaptainAgentsMd } from './captain-agents-md.tsx';
 import { CaptainDrillIn } from './captain-drill-in.tsx';
 import { CaptainIssues } from './captain-issues.tsx';
@@ -73,7 +72,6 @@ export function CaptainPanel({
                         </Tabs.Tab>
                     </Tabs.List>
                 </Tabs.ListContainer>
-                <AgentPanelToggle panelKey={panelKey} />
             </div>
             <Tabs.Panel className={agentPanelBodyClass} id="overview">
                 {issueDrill ??

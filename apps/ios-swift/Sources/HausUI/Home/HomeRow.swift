@@ -69,7 +69,7 @@ struct HomeRow: View {
         case .person(let name, let avatarURL):
             AvatarView(name: name, url: avatarURL, size: ListLead.markSide)
         case .project(let appearance):
-            ChannelGlyph(appearance: appearance, size: ListLead.glyphSize)
+            ChannelIconBox(appearance: appearance, size: ListLead.markSide)
         case .task(let state):
             TaskActivityDisc(state: state, size: discSide, surface: HausPlatformColor.canvas)
         }

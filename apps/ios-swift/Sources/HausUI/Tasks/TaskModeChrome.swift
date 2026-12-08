@@ -40,6 +40,7 @@ private struct TaskModeChrome: ViewModifier {
                             editing: chrome.editing,
                             originLabel: chrome.originLabel,
                             onOpenOrigin: chrome.onOpenOrigin,
+                            onShowDetails: nil,
                             onRename: {
                                 renameDraft = chrome.editing?.task.title ?? ""
                                 isRenamePresented = true

@@ -1,15 +1,12 @@
-import { attachComputer, createTestServer } from '../support/server.ts';
+import { attachComputer, createTestServer, openNewMenuItem } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
 test('New Captain with no device leads to Settings → Devices', async ({ page }) => {
     await createTestServer(page, { displayName: 'Empty HQ', slug: 'empty-hq' });
 
-    await page.getByRole('button', { name: 'New Captain' }).click();
-    const createDialog = page.getByRole('dialog', { name: 'Create Captain' });
-    await expect(
-        createDialog.getByText('Connect a device in Settings → Devices to create a Captain.')
-    ).toBeVisible();
-    await createDialog.getByRole('button', { name: 'Add a device' }).click();
+    await openNewMenuItem(page, 'New Captain');
+    const createDialog = page.getByRole('dialog', { name: 'New Captain' });
+    await createDialog.getByRole('button', { name: 'Machine Add a device' }).click();
 
     await expect(page).toHaveURL(/\/s\/empty-hq\/settings\/computers$/u);
     await expect(createDialog).toHaveCount(0);

@@ -3,10 +3,10 @@ import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
 /// The transcript's two presses on a row: a short *hold* that reports which
-/// row a resting finger is on, and the long press that opens the screen's
-/// drawer.
+/// row a resting finger is on, and the long press that lifts the message
+/// over the dimmed screen.
 ///
-/// The hold exists so the row can answer the finger before the drawer does.
+/// The hold exists so the row can answer the finger before the lift does.
 /// It lives outside the generic coordinator because Objective-C selectors and
 /// delegate methods cannot be declared in a generic class's extension.
 @MainActor
@@ -39,8 +39,8 @@ final class TranscriptRowPress: NSObject, UIGestureRecognizerDelegate {
         hold.release()
     }
 
-    /// The row stays where it is: its hold tint carries through the drawer,
-    /// and the drawer dims everything else, so nothing lifts or moves.
+    /// The row stays where it is and reports its rect; the screen redraws the
+    /// message above the dimmed screen, so the cell itself never lifts or moves.
     @objc private func pressChanged(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began,
               let table = recognizer.view as? UITableView,

@@ -1,14 +1,13 @@
 import SwiftUI
 
 /// The composer's geometry: the glass pill and card on a phone, or the dense
-/// flat surface at regular width (44 pt resting, 16 pt corners, 12 pt in from
+/// flat surface at regular width (a 44 pt resting capsule, ×5 corners expanded, 12 pt in from
 /// the pane, text 12 pt in from the card).
 struct ComposerMetrics: Equatable {
     let sideMargin: CGFloat
     let horizontalInset: CGFloat
     let verticalInset: CGFloat
     let expandedTextTopInset: CGFloat
-    let restingCornerRadius: CGFloat
     let expandedCornerRadius: CGFloat
     let rowSpacing: CGFloat
     let fieldInset: CGFloat
@@ -20,7 +19,6 @@ struct ComposerMetrics: Equatable {
         horizontalInset: ComposerSurfaceMetrics.controlInset,
         verticalInset: ComposerSurfaceMetrics.controlInset,
         expandedTextTopInset: ComposerSurfaceMetrics.expandedTextTopInset,
-        restingCornerRadius: ComposerSurfaceMetrics.restingCornerRadius,
         expandedCornerRadius: ComposerSurfaceMetrics.expandedCornerRadius,
         rowSpacing: ComposerControlLayout.expandedRowSpacing,
         fieldInset: ComposerControlLayout.expandedFieldInset,
@@ -33,8 +31,7 @@ struct ComposerMetrics: Equatable {
         horizontalInset: 4,
         verticalInset: 0,
         expandedTextTopInset: 10,
-        restingCornerRadius: HausDensity.radiusLarge,
-        expandedCornerRadius: HausDensity.radiusLarge,
+        expandedCornerRadius: HausRadius.expandedComposer,
         rowSpacing: 0,
         fieldInset: 8,
         fieldGap: 2,

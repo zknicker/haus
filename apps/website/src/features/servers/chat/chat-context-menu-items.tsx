@@ -105,13 +105,9 @@ export function DmContextMenuItems({
     return (
         <>
             {peer === 'agent' ? (
-                <ContextMenu.Item
-                    id="profile"
-                    isDisabled={!hasAgent}
-                    textValue="View Captain profile"
-                >
+                <ContextMenu.Item id="profile" isDisabled={!hasAgent} textValue="Profile">
                     <Icon aria-hidden="true" icon={UserCircleIcon} size={16} />
-                    <Label>View Captain profile</Label>
+                    <Label>Profile</Label>
                 </ContextMenu.Item>
             ) : null}
             {files ? (

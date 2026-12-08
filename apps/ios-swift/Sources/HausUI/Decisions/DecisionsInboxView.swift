@@ -3,8 +3,11 @@ import SwiftUI
 /// The Inbox (ADR 0066): a greeting with how many Decisions wait, then each
 /// open Decision in the order it arrived. A row opens its Decision. Blank
 /// until the first read lands; the empty state only once it is truly empty.
+/// It is the Inbox tab's root.
 public struct DecisionsInboxView: View {
     private let decisions: [DecisionPresentation]?
+    /// The Decision the content pane beside the list shows.
+    private let selectedID: String?
     private let viewerName: String?
     private let sentTo: String?
     private let onOpen: (String) -> Void
@@ -16,6 +19,7 @@ public struct DecisionsInboxView: View {
     ///   <Captain>".
     public init(
         decisions: [DecisionPresentation]?,
+        selectedID: String? = nil,
         viewerName: String?,
         sentTo: String?,
         onOpen: @escaping (String) -> Void,
@@ -24,6 +28,7 @@ public struct DecisionsInboxView: View {
         onDismissSent: @escaping () -> Void
     ) {
         self.decisions = decisions
+        self.selectedID = selectedID
         self.viewerName = viewerName
         self.sentTo = sentTo
         self.onOpen = onOpen
@@ -51,6 +56,7 @@ public struct DecisionsInboxView: View {
                             DecisionRow(decision: decision, now: context.date)
                         }
                         .buttonStyle(.plain)
+                        .listSelection(decision.id == selectedID)
                         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                         .listRowBackground(Color.clear)
                         .alignmentGuide(.listRowSeparatorLeading) { _ in 48 }
@@ -59,13 +65,14 @@ public struct DecisionsInboxView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .reportsChromeScroll()
             .animation(.default, value: decisions)
         }
         .background(HausPlatformColor.canvas)
         .overlay(alignment: .top) { DecisionSentBanner(sentTo: sentTo, onDismiss: onDismissSent) }
         .refreshable { await onRefresh() }
         .task { await onRefresh() }
-        .navigationTitle("Inbox")
+        .hausScreenTitle("Inbox")
     }
 
     private func greeting(count: Int, now: Date) -> some View {

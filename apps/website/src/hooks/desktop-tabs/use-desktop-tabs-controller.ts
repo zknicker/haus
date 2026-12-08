@@ -12,7 +12,7 @@ import { useWindowTabsPersistence } from './use-window-tabs-persistence.ts';
 
 /**
  * Owns one window's tabs for one Server (ADR 0039): the store, per-window
- * persistence, and closing the window when its last tab closes. Mount it
+ * persistence, and closing the window when a move to another window empties it. Mount it
  * keyed by Server; `seed` is the route this window was opened with, used only
  * when the window has no tabs of its own yet. Returns the window's commands,
  * whose identity never changes.
@@ -67,7 +67,12 @@ export function createDesktopTabCommands(
         close: (tabIds) => {
             const target = tabIds ?? focusedSelection(read());
             if (target.length > 0) {
-                dispatch({ kind: 'close', tabIds: target });
+                dispatch({
+                    home: { kind: 'app', path: window.route },
+                    kind: 'close',
+                    newId: newId(),
+                    tabIds: target,
+                });
             }
         },
         duplicate: (tabIds) => dispatch({ kind: 'duplicate', newId: newId(), tabIds }),

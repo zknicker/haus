@@ -1,32 +1,28 @@
 import SwiftUI
 
-/// The quiet rule that opens a calendar day in a transcript: a centred label
-/// between two hairlines, in the caption ink the row timestamps use.
+/// The rule that opens a calendar day in a transcript: a neutral capsule chip
+/// between two hairlines (desktop's `day-divider.tsx`).
 struct TranscriptDayDivider: View {
     let date: Date
 
     var body: some View {
         let title = TranscriptDayLabel.title(for: date)
         HStack(spacing: 10) {
-            rule
+            HausRule().frame(maxWidth: .infinity)
             Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .hausFont(.denseMetadataRole)
+                .foregroundStyle(HausPlatformColor.ink)
                 .lineLimit(1)
+                .padding(.vertical, 3)
+                .padding(.horizontal, 8)
+                .background(HausPlatformColor.fill, in: .capsule)
                 .layoutPriority(1)
-            rule
+            HausRule().frame(maxWidth: .infinity)
         }
         .padding(.vertical, 6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityAddTraits(.isHeader)
-    }
-
-    private var rule: some View {
-        Rectangle()
-            .fill(.separator)
-            .frame(height: 1 / 3)
-            .frame(maxWidth: .infinity)
     }
 }
 

@@ -3,7 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import * as React from 'react';
 import { ChatMarkdownText } from './chat-markdown-text.tsx';
 import { useStreamingTextRanges } from './chat-streaming-text-ranges.ts';
-import { TranscriptMessageBlock } from './chat-transcript-message-block.tsx';
+import { TranscriptBubble, TranscriptMessageBlock } from './chat-transcript-message-block.tsx';
 import {
     ChatTranscriptMessageContent,
     getTranscriptMessageContent,
@@ -13,15 +13,20 @@ import { useTranscriptRenderContextOptional } from './chat-transcript-render-con
 import { useRevealedText } from './use-revealed-text.ts';
 import { VisualCard } from './visual-card.tsx';
 
-export function AssistantReplyBody(props: {
+export function AssistantReplyBody({
+    messageId,
+    ...props
+}: {
     content?: string;
     message?: TranscriptMessage;
+    messageId?: string;
     revealKey?: string;
     revealText?: boolean;
     slotKey?: string | null;
 }) {
     const context = useTranscriptRenderContextOptional();
     const { message } = props;
+    const anchorId = messageId ?? message?.id;
     const content = props.content ?? (message ? getTranscriptMessageContent(message) : '');
     const segments = splitVisualFences(content);
     const hasVisuals = segments.some((segment) => segment.kind === 'visual');
@@ -31,17 +36,22 @@ export function AssistantReplyBody(props: {
         props.slotKey ??
         props.revealKey ??
         (message ? getAssistantMessageRevealKey(message) : 'reply');
+    const firstTextIndex = segments.findIndex(
+        (segment) => segment.kind !== 'visual' && segment.text.trim()
+    );
 
     return (
         <TranscriptMessageBlock
             attachments={attachments}
+            bubble={!hasVisuals}
             className={phase === 'commentary' ? 'opacity-85' : undefined}
             data-message-phase={phase ?? undefined}
             from="assistant"
+            messageId={anchorId}
         >
-            <div className="chat-reply-segments">
-                {hasVisuals ? (
-                    segments.map((segment, index) => {
+            {hasVisuals ? (
+                <div className="chat-reply-segments w-full">
+                    {segments.map((segment, index) => {
                         // Appending text or closing a fence must keep existing iframes mounted.
                         const key = `${slot}:${segment.kind}:${index}`;
                         if (segment.kind === 'visual') {
@@ -58,19 +68,25 @@ export function AssistantReplyBody(props: {
                             return null;
                         }
                         return (
-                            <AssistantReplyText
-                                {...props}
-                                content={segment.text.replace(/^\n+|\n+$/gu, '')}
+                            <TranscriptBubble
                                 key={key}
-                                revealKey={key}
-                                slotKey={key}
-                            />
+                                messageId={index === firstTextIndex ? anchorId : undefined}
+                            >
+                                <AssistantReplyText
+                                    {...props}
+                                    content={segment.text.replace(/^\n+|\n+$/gu, '')}
+                                    revealKey={key}
+                                    slotKey={key}
+                                />
+                            </TranscriptBubble>
                         );
-                    })
-                ) : (
+                    })}
+                </div>
+            ) : (
+                <div className="chat-reply-segments">
                     <AssistantReplyText {...props} />
-                )}
-            </div>
+                </div>
+            )}
         </TranscriptMessageBlock>
     );
 }

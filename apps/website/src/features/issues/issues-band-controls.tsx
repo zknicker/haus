@@ -1,17 +1,21 @@
-import { Segment } from '@heroui-pro/react';
-import { Button, Dropdown, Label, Tooltip } from '@heroui/react';
+import { Button, Dropdown, Header, Label } from '@heroui/react';
 import {
     Add01Icon,
     KanbanIcon,
     LabelIcon,
     ListViewIcon,
     MoreHorizontalIcon,
+    SlidersHorizontalIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
+import { TooltipGroup } from '../../components/ui/tooltip-group.tsx';
+import { HeaderFilterMenu } from '../page-header/header-filter-menu.tsx';
+import { HeaderMenuButton } from '../page-header/header-menu-button.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { TaskLabelsDialog } from '../tasks/details/task-labels-dialog.tsx';
+import { useIssueFilterFields } from './issue-filter-fields.ts';
 import { useSetSearchParam } from './issue-filter-select.tsx';
 import { readIssuesPageFilters } from './issues-page-model.ts';
 import { NewIssueDialog } from './new-issue-dialog.tsx';
@@ -27,30 +31,43 @@ export function IssuesBandControls() {
     const [params] = useSearchParams();
     const filters = readIssuesPageFilters(params);
     const setParam = useSetSearchParam();
+    const fields = useIssueFilterFields(server.id, filters.view);
     const openIssue = useOpenIssue();
     const [creating, setCreating] = React.useState(false);
     return (
         <>
-            <Segment
-                aria-label="Layout"
-                onSelectionChange={(key) => setParam('layout', key === 'board' ? 'board' : null)}
-                selectedKey={filters.layout}
-                size="sm"
-            >
-                {layouts.map((entry) => (
-                    <Tooltip delay={0} key={entry.id}>
-                        <Segment.Item aria-label={entry.label} id={entry.id}>
-                            <Icon icon={entry.icon} size={16} />
-                        </Segment.Item>
-                        <Tooltip.Content>{entry.label}</Tooltip.Content>
-                    </Tooltip>
-                ))}
-            </Segment>
-            <Button onPress={() => setCreating(true)} size="sm" variant="secondary">
-                <Icon aria-hidden="true" icon={Add01Icon} size={16} />
-                New issue
-            </Button>
-            {server.role === 'owner' || server.role === 'admin' ? <IssuesOptions /> : null}
+            <TooltipGroup placement="bottom">
+                <HeaderFilterMenu fields={fields} />
+                <HeaderMenuButton icon={SlidersHorizontalIcon} label="Display">
+                    <Dropdown.Menu aria-label="Display">
+                        <Dropdown.Section
+                            disallowEmptySelection
+                            onSelectionChange={(keys) => {
+                                const next = layouts.find(
+                                    (entry) => keys !== 'all' && keys.has(entry.id)
+                                );
+                                setParam('layout', next?.id === 'board' ? 'board' : null);
+                            }}
+                            selectedKeys={new Set([filters.layout])}
+                            selectionMode="single"
+                        >
+                            <Header>Layout</Header>
+                            {layouts.map((entry) => (
+                                <Dropdown.Item id={entry.id} key={entry.id} textValue={entry.label}>
+                                    <Icon aria-hidden="true" icon={entry.icon} size={16} />
+                                    <Label>{entry.label}</Label>
+                                    <Dropdown.ItemIndicator />
+                                </Dropdown.Item>
+                            ))}
+                        </Dropdown.Section>
+                    </Dropdown.Menu>
+                </HeaderMenuButton>
+                <Button onPress={() => setCreating(true)} size="sm" variant="ghost">
+                    <Icon aria-hidden="true" icon={Add01Icon} size={16} />
+                    New issue
+                </Button>
+                {server.role === 'owner' || server.role === 'admin' ? <IssuesOptions /> : null}
+            </TooltipGroup>
             <NewIssueDialog
                 initialProjectId={filters.project}
                 onClose={() => setCreating(false)}

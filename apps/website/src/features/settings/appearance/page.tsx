@@ -9,6 +9,7 @@ import { CustomThemeColors } from './custom-theme-colors.tsx';
 import { CustomThemeDetails } from './custom-theme-details.tsx';
 import { ModeRow } from './mode-row.tsx';
 import { SnowRow } from './snow-row.tsx';
+import { TextSizeRow } from './text-size-row.tsx';
 import { ThemeGallery } from './theme-gallery.tsx';
 
 export function AppearanceSettings() {
@@ -20,6 +21,7 @@ export function AppearanceSettings() {
             <SettingsPageHeader title="Appearance" />
             <ItemCardGroup>
                 <ModeRow />
+                <TextSizeRow />
             </ItemCardGroup>
             <ThemeGallery />
             <SnowRow />

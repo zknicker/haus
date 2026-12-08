@@ -34,7 +34,7 @@ export function ProjectsPage() {
             <div className="flex items-center justify-between gap-3">
                 <SearchField
                     aria-label="Search projects"
-                    className="w-56 max-w-full"
+                    className="settings-control--wide"
                     onChange={setQuery}
                     value={query}
                 >

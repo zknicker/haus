@@ -23,7 +23,6 @@ export function SnowField({ snow }: { snow: RooflineSnow | null }) {
                 <ItemCard.Action>
                     <Select
                         aria-label="Snow"
-                        className="w-48"
                         onChange={applyRooflineSnow}
                         value={snow}
                         variant="secondary"

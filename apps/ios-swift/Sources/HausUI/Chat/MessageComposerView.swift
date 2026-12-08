@@ -32,6 +32,7 @@ public struct MessageComposerView: View {
     @ScaledMetric(relativeTo: .subheadline) private var denseTextSize = HausTextRole.denseComposer.size
     @Environment(\.isDenseDetail) var isDense
     @Environment(\.composerOverhang) private var overhang
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// True while a surface tap re-issues a focus summons, so the focus drop never reaches layout.
     @State var isReissuingFocus = false
     /// Whether the draft fits the pill's one line, always measured at the pill's field width.
@@ -79,11 +80,11 @@ public struct MessageComposerView: View {
             .padding(.top, 4)
             .padding(.bottom, isExpanded || isTextFocused ? 8 : 0)
             // No opaque band: the transcript passes under the glass, giving it something to refract.
-            .animation(ComposerSurfaceMetrics.morph, value: isExpanded)
-            .animation(ComposerSurfaceMetrics.morph, value: text) // a new line grows the card smoothly
-            .animation(.easeOut(duration: 0.24), value: interaction.attachments.count)
-            .animation(ComposerSurfaceMetrics.morph, value: taskChip)
-            .animation(ComposerSurfaceMetrics.morph, value: inlineReply)
+            .animation(morph, value: isExpanded)
+            .animation(morph, value: text)
+            .animation(morph, value: interaction.attachments.count)
+            .animation(morph, value: taskChip)
+            .animation(morph, value: inlineReply)
             .sensoryFeedback(.success, trigger: attachmentReadyFeedback)
             .sensoryFeedback(.impact(weight: .light), trigger: sendFeedback)
             .sensoryFeedback(.error, trigger: sendFailureFeedback)
@@ -266,6 +267,10 @@ public struct MessageComposerView: View {
                 height: isExpanded ? 2000 : compactFieldHeightLimit
             )
         }
+    }
+
+    private var morph: Animation? {
+        ComposerSurfaceMetrics.morph(reduceMotion: reduceMotion)
     }
 
     private func toggleSourceMenu() {

@@ -1,11 +1,13 @@
 import { hausAgentStateSchema } from './haus-agent-state.ts';
 
+export * from './agent-color.ts';
 export * from './agent-effective-state.ts';
 export * from './computer-inventory.ts';
 export * from './haus-agent-state.ts';
 
 import * as z from 'zod';
 import { agentTurnActivitySummarySchema } from './agent-activity.ts';
+import { agentColorSchema } from './agent-color.ts';
 import { agentReasoningEffortSchema } from './agent-execution.ts';
 import { agentWakePauseSchema } from './agent-turn-failure.ts';
 import { workspacePathSchema } from './agent-workspace-files.ts';
@@ -33,6 +35,7 @@ export type AgentAvailability = z.infer<typeof agentAvailabilitySchema>;
 export const agentSchema = z
     .object({
         availability: agentAvailabilitySchema,
+        avatarColor: agentColorSchema.nullable().default(null),
         avatarUrl: z.string().nullable(),
         /**
          * Background sub-agents running past the turn that started them; the Agent itself may be
@@ -41,6 +44,7 @@ export const agentSchema = z
         backgroundSubagents: z.number().int().nonnegative().default(0),
         /** The Captain's one shared chat (ADR 0062). */
         captainChatId: idSchema.nullable(),
+        color: agentColorSchema.nullable().default(null),
         computerId: idSchema,
         /**
          * A Server Owner or Admin made this Agent a connection admin: it can turn connection

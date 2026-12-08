@@ -18,12 +18,9 @@ public enum TabPanes: Hashable, Sendable {
 
 extension HausTab {
     /// What the content pane shows beside the list before anything is
-    /// selected. You's settings list opens on General.
+    /// selected: nothing yet, on every tab.
     public var emptySelection: HausRoute? {
-        switch self {
-        case .you: .settings(.general)
-        case .home, .projects, .tasks, .search: nil
-        }
+        nil
     }
 }
 
@@ -70,6 +67,8 @@ extension HausRouter {
     /// router's path. The reader cannot press Back on a screen that has not
     /// appeared, so every Back is still taken. Remove it once the `pose`
     /// fault stops firing on a newer iOS.
+    /// A write that empties the stack is a Back to the root, which the stack
+    /// is still animating: the tab settles until `settleStack`.
     /// Returns whether the write was taken.
     @discardableResult
     public func setStackPath(_ path: [HausRoute], for tab: HausTab) -> Bool {
@@ -78,8 +77,14 @@ extension HausRouter {
             if restoredStacks.insert(tab).inserted { stackRevision += 1 }
             return false
         }
+        if path.isEmpty, !self.path(tab).isEmpty { settlingStack = tab }
         write(path, for: tab)
         return true
+    }
+
+    /// The tab's stack finished sliding back to its root (or never slid).
+    public func settleStack(_ tab: HausTab) {
+        if settlingStack == tab { settlingStack = nil }
     }
 
     /// The top screen of a tab's stack appeared, so the reader can see what
@@ -102,28 +107,21 @@ extension HausRouter {
         setPath(Array(path(tab).dropLast()), for: tab)
     }
 
-    /// You holds settings and the Drive it browses; every other tab holds any
-    /// route but settings, so Search keeps the conversations its hits open
-    /// beside its list.
+    /// Every tab holds any route but settings, which are a sheet, so Search
+    /// keeps the conversations its hits open beside its list.
     nonisolated static func canStack(_ route: HausRoute, on tab: HausTab) -> Bool {
-        switch (tab, route) {
-        case (.you, .settings), (.you, .driveFile): true
-        case (.you, _): false
-        case (.home, .settings), (.projects, .settings), (.tasks, .settings), (.search, .settings): false
-        case (.home, _), (.projects, _), (.tasks, _), (.search, _): true
-        }
+        if case .settings = route { false } else { true }
     }
 
     /// What replaces a split tab's selection instead of stacking over it: a
-    /// conversation or the New Task screen, or on You a row of its list (a
-    /// settings screen or Drive's root).
+    /// conversation or the New Task screen, on Drive a folder or file, and
+    /// on the Inbox a Decision.
     nonisolated static func selects(_ route: HausRoute, on tab: HausTab) -> Bool {
         switch (tab, route) {
-        case (.you, .settings), (.you, .driveFile(path: "")): true
-        case (.you, _): false
-        case (.home, .newTask), (.projects, .newTask), (.tasks, .newTask), (.search, .newTask): true
-        case (.home, .inbox): true
-        case (.home, _), (.projects, _), (.tasks, _), (.search, _): route.conversation != nil
+        case (.drive, .driveFile): true
+        case (_, .newTask): true
+        case (.inbox, .decision): true
+        default: route.conversation != nil
         }
     }
 
@@ -132,7 +130,7 @@ extension HausRouter {
         guard path.count >= 2, case .task = path[path.count - 1] else { return nil }
         switch path[path.count - 2] {
         case .captain, .dm, .channel: return path.last
-        case .task, .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask, .inbox, .decision: return nil
+        case .task, .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask, .decision: return nil
         }
     }
 }

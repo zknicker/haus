@@ -40,7 +40,11 @@ test('an Agent-started Task previews under its origin, opens as a place, and arc
 
     await preview.click();
     await expect(page).toHaveURL(new RegExp(`/s/${slug}/tasks/${shortId}$`, 'u'));
-    await expect(page.getByRole('button', { name: /^Started from #all, Orbit: / })).toBeVisible();
+    await expect(
+        page
+            .getByRole('complementary', { name: 'Task panel' })
+            .getByRole('row', { name: 'Started by Orbit · #all' })
+    ).toBeVisible();
     await expect(page.getByText(brief, { exact: true })).toBeVisible();
 
     const composer = page.getByRole('textbox', { name: `Message ${title}` });

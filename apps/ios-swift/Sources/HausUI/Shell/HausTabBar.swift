@@ -3,20 +3,29 @@ import SwiftUI
 #if canImport(UIKit)
 
 /// One icon in the tab bar. A missing `image` falls back to the symbol.
+/// `badge` is the count the system tab bar's `.badge` would show; zero
+/// hides it.
 public struct HausTabBarItem<Tab: Hashable>: Identifiable {
     public let tab: Tab
     public let label: String
     public let systemImage: String
     public let image: Image?
+    public let badge: Int
 
-    public init(_ tab: Tab, label: String, systemImage: String, image: Image? = nil) {
+    public init(_ tab: Tab, label: String, systemImage: String, image: Image? = nil, badge: Int = 0) {
         self.tab = tab
         self.label = label
         self.systemImage = systemImage
         self.image = image
+        self.badge = badge
     }
 
     public var id: Tab { tab }
+
+    /// The label VoiceOver reads, with the badge's count when it shows.
+    public var accessibilityLabel: String {
+        badge > 0 ? "\(label), \(badge)" : label
+    }
 }
 
 /// The bottom chrome measured from Capy: a 49pt glass capsule of icon-only
@@ -76,7 +85,7 @@ public struct HausBottomChrome<Tab: Hashable>: View {
             Button(action: onExpand) { piece(leading) }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel(leading.label)
+                .accessibilityLabel(leading.accessibilityLabel)
                 .accessibilityHint("Shows every tab")
             if let onAsk {
                 askField(onAsk, height: Self.pieceSize)
@@ -86,7 +95,7 @@ public struct HausBottomChrome<Tab: Hashable>: View {
             Button { selection = trailing.tab } label: { piece(trailing) }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel(trailing.label)
+                .accessibilityLabel(trailing.accessibilityLabel)
         }
         .padding(.horizontal, 28)
         .padding(.bottom, 6)

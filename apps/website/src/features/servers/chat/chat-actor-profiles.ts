@@ -1,5 +1,6 @@
 import type { Agent, ChatMessage } from '@haus/api';
 import * as React from 'react';
+import { derivedAgentColor, resolveAgentColor } from '../../agents/agent-color.ts';
 import type { TranscriptActor, TranscriptActorProfile } from '../../chats/transcript-contract.ts';
 import type { HumanDirectory } from '../human-identity.ts';
 
@@ -59,6 +60,7 @@ export function useResolveActorProfile({
 
             return {
                 avatarUrl: humans.avatarUrl(actor.id),
+                color: null,
                 deleted: false,
                 id: actor.id,
                 isSelf: humans.isSelf(actor.id),
@@ -74,6 +76,7 @@ export function useResolveActorProfile({
 export function liveAgentActorProfile(agent: Agent): TranscriptActorProfile {
     return {
         avatarUrl: agent.avatarUrl,
+        color: resolveAgentColor(agent),
         deleted: false,
         id: agent.id,
         isSelf: false,
@@ -96,6 +99,7 @@ export function renamedAgentProfile(
         kind: 'agent',
         ...profile,
         avatarUrl: null,
+        color: null,
         name,
     } satisfies TranscriptActorProfile;
 }
@@ -145,6 +149,7 @@ function useHistoricalActorProfiles(
                 source.kind === 'agent'
                     ? {
                           avatarUrl: source.profile.avatarUrl,
+                          color: derivedAgentColor(source.id),
                           deleted: source.profile.deleted,
                           id: source.id,
                           isSelf: false,
@@ -154,6 +159,7 @@ function useHistoricalActorProfiles(
                       }
                     : {
                           avatarUrl: source.profile.avatarUrl,
+                          color: null,
                           deleted: source.profile.deleted,
                           id: source.id,
                           isSelf: humans.isSelf(source.id),

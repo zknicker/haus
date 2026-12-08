@@ -128,7 +128,8 @@ test('members browse folders in Drive, filter by kind and creator, search, and o
     // Folder counts follow the filters; folders without a match disappear.
     await expect(folders.getByRole('row')).toHaveText([/starter-kit\s*1 file/u]);
 
-    await page.getByRole('radio', { name: 'Grid', exact: true }).click();
+    await page.getByRole('button', { name: 'Display', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: 'Grid', exact: true }).click();
     const tile = today.getByRole('row', { name: 'concept.png' });
     await expect(tile.locator('img.artifact-cover')).toBeVisible();
     await page.screenshot({ path: '/tmp/haus-artifacts-library.png', animations: 'disabled' });

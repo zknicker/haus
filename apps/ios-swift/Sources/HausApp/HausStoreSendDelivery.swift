@@ -52,7 +52,8 @@ extension HausStore {
                 content: row.content,
                 nonce: row.nonce,
                 attachmentIds: uploadedAttachments.map(\.id),
-                replyToMessageId: replyToMessageID
+                replyToMessageId: replyToMessageID,
+                delivery: row.delivery
             )
             let receipt: SendReceipt = try await IdempotentRetry.run {
                 try await client.mutation("chat.send", input: input)

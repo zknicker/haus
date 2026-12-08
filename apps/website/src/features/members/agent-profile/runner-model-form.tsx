@@ -81,7 +81,7 @@ export function RunnerModelForm({
                             reasoningEffort={reasoningEffort}
                         />
                     ) : null}
-                    <Description className="text-base">
+                    <Description className="text-sm">
                         Changes apply on the next turn. Changing the model starts a fresh session
                         and keeps your workspace, memory, and chat history.
                         {reasoningChangeResetsSession(draft.runtimeId)

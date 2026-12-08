@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A Project as a plain 60pt row: its glyph in the shared ``ListLead``
+/// A Project as a plain 60pt row: its tinted tile in the shared ``ListLead``
 /// column, its name over its Captains and open Task count, and when it last
 /// moved with the unread dot. The dense list column draws it at 50 pt.
 struct ProjectRow: View {
@@ -55,13 +55,8 @@ struct ProjectRow: View {
         row.lastActivityAt.map { HausCompactRelativeTime.label(for: $0, now: now) }
     }
 
-    @ViewBuilder
     private var lead: some View {
-        if row.isAll {
-            ListLeadSymbol(systemName: "person.2")
-        } else {
-            ChannelGlyph(appearance: row.appearance, size: ListLead.glyphSize)
-        }
+        ChannelIconBox(appearance: row.appearance, size: ListLead.markSide)
     }
 
     private var marks: [CaptainIdentity] {
@@ -127,56 +122,5 @@ struct PersonRow: View {
         }
         .frame(minHeight: 52)
         .contentShape(.rect)
-    }
-}
-
-/// The Archived row: a folder glyph, the count, and a chevron.
-struct ArchivedProjectsRow: View {
-    let count: Int?
-
-    @Environment(\.isDenseList) private var isDense
-
-    var body: some View {
-        Group {
-            if isDense {
-                DenseListRow(title: "Archived") {
-                    ListLeadSymbol(systemName: "folder")
-                } trailing: {
-                    countLabel.hausFont(.denseMetadata)
-                }
-            } else {
-                regularRow
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var regularRow: some View {
-        HStack(spacing: 0) {
-            ListLeadSymbol(systemName: "folder")
-                .frame(width: ListLead.width, alignment: .leading)
-            Text("Archived")
-                .font(.body)
-                .foregroundStyle(HausPlatformColor.ink)
-            Spacer(minLength: 12)
-            countLabel
-                .font(.subheadline)
-                .padding(.trailing, 8)
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(HausPlatformColor.faintInk)
-                .accessibilityHidden(true)
-        }
-        .frame(minHeight: 52)
-        .contentShape(.rect)
-    }
-
-    @ViewBuilder
-    private var countLabel: some View {
-        if let count {
-            Text(count, format: .number)
-                .foregroundStyle(HausPlatformColor.mutedInk)
-                .monospacedDigit()
-        }
     }
 }

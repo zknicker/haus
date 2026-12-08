@@ -38,11 +38,14 @@ const idleAllowance: Record<string, { perMinute: number; reason: string }> = {
 const focusRefetchAllowance: Record<string, { max: number; reason: string }> = {
     'trpc agent.activeActivity': { max: 1, reason: 'current Agent activity snapshot' },
     'trpc agent.list': { max: 1, reason: 'the Agent roster behind the sidebar' },
+    'trpc agent.pins': { max: 1, reason: 'the pinned Captain tiles in the sidebar' },
+    'trpc captainFolder.list': { max: 1, reason: 'the Captain folders in the sidebar' },
     'trpc chat.engagements': { max: 2, reason: 'engaged Agents, one per mounted Chat view' },
     'trpc chat.get': { max: 2, reason: 'the Chat record, one per mounted Chat view' },
     'trpc chat.list': { max: 1, reason: 'the sidebar Chat list' },
     'trpc chat.messages': { max: 2, reason: 'one loaded transcript page per mounted Chat view' },
     'trpc computer.list': { max: 1, reason: 'Computer status behind the sidebar' },
+    'trpc decision.listOpen': { max: 1, reason: 'the open Decisions behind the Inbox badge' },
     'trpc member.list': { max: 1, reason: 'the member directory' },
     'trpc server.bySlug': { max: 1, reason: 'the open Server' },
     'trpc server.list': { max: 1, reason: 'the Server switcher' },
@@ -73,8 +76,10 @@ test.describe('an idle App stays silent', () => {
     test('on an Agent profile', async ({ page }) => {
         const traffic = await openIdleApp(page, 'idle-profile', { withAgent: true });
         await captainTile(page, 'Orbit').click({ button: 'right' });
-        await page.getByRole('menuitem', { exact: true, name: 'View Captain profile' }).click();
-        await expect(page.getByRole('heading', { exact: true, name: 'Orbit' })).toBeVisible();
+        await page.getByRole('menuitem', { exact: true, name: 'Profile' }).click();
+        await expect(
+            page.getByRole('dialog', { name: 'Captain' }).getByRole('textbox', { name: 'Name' })
+        ).toHaveValue('Orbit');
         await expectIdleSilence(page, traffic);
     });
 

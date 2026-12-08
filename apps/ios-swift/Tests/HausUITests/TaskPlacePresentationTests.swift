@@ -77,21 +77,19 @@ struct TaskPlacePresentationTests {
 
     // MARK: - Task transcript
 
-    @Test func startedFromHeadsTheTranscriptOnceTheOldestPageIsLoaded() {
-        let origin = TaskStartedFromPresentation(placeLabel: "#security", excerpt: "Forge: Found five issues")
+    @Test func theTranscriptCarriesOnlyMessages() {
         let messages = [message("m1", at: 0), message("m2", at: 60)]
-        let full = TaskTranscriptItem.items(startedFrom: origin, messages: messages, hasOlder: false, calendar: utc)
-        #expect(full.map(\.id).first == "task-started-from")
-        #expect(full.compactMap(\.message).map(\.id) == ["m1", "m2"])
-        let paged = TaskTranscriptItem.items(startedFrom: origin, messages: messages, hasOlder: true, calendar: utc)
-        #expect(!paged.contains { $0.id == "task-started-from" })
-        #expect(origin.title == "Started from #security")
+        let items = TaskTranscriptItem.items(messages: messages, calendar: utc)
+        #expect(items.compactMap(\.message).map(\.id) == ["m1", "m2"])
+        #expect(TaskTranscriptItem.items(messages: [], calendar: utc).isEmpty)
     }
 
-    @Test func aTaskWithNoMessagesShowsOnlyWhereItStarted() {
-        let origin = TaskStartedFromPresentation(placeLabel: "#security", excerpt: nil)
-        let items = TaskTranscriptItem.items(startedFrom: origin, messages: [], hasOlder: false, calendar: utc)
-        #expect(items.map(\.id) == ["task-started-from"])
+    @Test func startedByReadsAsThePersonAndThePlace() {
+        let origin = TaskOrigin(chatID: "c1", messageID: "m1")
+        let fromChannel = TaskStartedByPresentation(person: "Zach", avatarURL: nil, place: "#product", origin: origin)
+        let byCreator = TaskStartedByPresentation(person: "Zach", avatarURL: nil, place: nil, origin: nil)
+        #expect(fromChannel.text == "Zach · #product")
+        #expect(byCreator.text == "Zach")
     }
 
     // MARK: - Fixtures

@@ -23,7 +23,7 @@ public enum OutsideOpen: Equatable, Sendable {
         case .link(.tasks):
             .root(.tasks)
         case .link(.inbox):
-            .open(.inbox)
+            .root(.inbox)
         case let .link(.decision(_, decisionID)):
             .open(.decision(decisionID: decisionID))
         }

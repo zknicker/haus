@@ -27,17 +27,9 @@ export function AgentModelPicker({
     options: readonly AgentModelOption[];
     selectedKey: string;
 }) {
-    const [byProvider, setByProvider] = React.useState(true);
-    const sections = agentModelSections(options, byProvider ? 'provider' : 'flat');
-    const filter = React.useCallback(
-        (textValue: string, input: string) =>
-            textValue.toLowerCase().includes(input.trim().toLowerCase()),
-        []
-    );
-
     return (
         <Autocomplete
-            disabledKeys={options.filter((option) => !option.connected).map((option) => option.key)}
+            disabledKeys={disabledModelKeys(options)}
             fullWidth
             placeholder="Choose a model"
             onChange={(key) => {
@@ -55,51 +47,69 @@ export function AgentModelPicker({
                 <Autocomplete.Indicator />
             </Autocomplete.Trigger>
             <Autocomplete.Popover>
-                <Autocomplete.Filter filter={filter}>
-                    <div className="flex items-center gap-2">
-                        <SearchField
-                            aria-label="Search models"
-                            autoFocus
-                            className="flex-1"
-                            name="search"
-                            variant="secondary"
-                        >
-                            <SearchField.Group>
-                                <SearchField.SearchIcon />
-                                <SearchField.Input placeholder="Search models" />
-                                <SearchField.ClearButton />
-                            </SearchField.Group>
-                        </SearchField>
-                        <ToggleButton
-                            isSelected={byProvider}
-                            onChange={setByProvider}
-                            size="sm"
-                            variant="ghost"
-                        >
-                            <Icon className="size-4" icon={LayerIcon} />
-                            By provider
-                        </ToggleButton>
-                    </div>
-                    <ListBox renderEmptyState={() => <EmptyState>No models match.</EmptyState>}>
-                        {sections.map((section) => (
-                            <ListBox.Section id={section.id} key={section.id}>
-                                {section.title ? (
-                                    <Header className="flex items-center gap-2">
-                                        <ModelAccountLogo
-                                            account={section.options[0]?.provider ?? 'claude'}
-                                        />
-                                        {section.title}
-                                    </Header>
-                                ) : null}
-                                {section.options.map((option) => (
-                                    <ModelItem key={option.key} option={option} />
-                                ))}
-                            </ListBox.Section>
-                        ))}
-                    </ListBox>
-                </Autocomplete.Filter>
+                <ModelSearchList options={options} />
             </Autocomplete.Popover>
         </Autocomplete>
+    );
+}
+
+export function disabledModelKeys(options: readonly AgentModelOption[]) {
+    return options.filter((option) => !option.connected).map((option) => option.key);
+}
+
+export function ModelSearchList({ options }: { options: readonly AgentModelOption[] }) {
+    const [byProvider, setByProvider] = React.useState(true);
+    const sections = agentModelSections(options, byProvider ? 'provider' : 'flat');
+    const filter = React.useCallback(
+        (textValue: string, input: string) =>
+            textValue.toLowerCase().includes(input.trim().toLowerCase()),
+        []
+    );
+
+    return (
+        <Autocomplete.Filter filter={filter}>
+            <div className="flex items-center gap-2">
+                <SearchField
+                    aria-label="Search models"
+                    autoFocus
+                    className="flex-1"
+                    name="search"
+                    variant="secondary"
+                >
+                    <SearchField.Group>
+                        <SearchField.SearchIcon />
+                        <SearchField.Input placeholder="Search models" />
+                        <SearchField.ClearButton />
+                    </SearchField.Group>
+                </SearchField>
+                <ToggleButton
+                    isSelected={byProvider}
+                    onChange={setByProvider}
+                    size="sm"
+                    variant="ghost"
+                >
+                    <Icon className="size-4" icon={LayerIcon} />
+                    By provider
+                </ToggleButton>
+            </div>
+            <ListBox renderEmptyState={() => <EmptyState>No models match.</EmptyState>}>
+                {sections.map((section) => (
+                    <ListBox.Section id={section.id} key={section.id}>
+                        {section.title ? (
+                            <Header className="flex items-center gap-2">
+                                <ModelAccountLogo
+                                    account={section.options[0]?.provider ?? 'claude'}
+                                />
+                                {section.title}
+                            </Header>
+                        ) : null}
+                        {section.options.map((option) => (
+                            <ModelItem key={option.key} option={option} />
+                        ))}
+                    </ListBox.Section>
+                ))}
+            </ListBox>
+        </Autocomplete.Filter>
     );
 }
 

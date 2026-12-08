@@ -7,6 +7,7 @@ import { modelConnectionErrorData } from '../model-connections/model-connection-
 import { projectErrorData } from '../projects/project-errors.ts';
 import { realtimeRefusalData } from '../realtime/refusal.ts';
 import type { HausContext } from './context.ts';
+import { isUnexpectedError, unexpectedErrorMessage } from './unexpected-errors.ts';
 
 /**
  * Keepalive for HTTP (SSE) subscriptions, which the iOS App uses. Pings let the
@@ -23,16 +24,24 @@ const t = initTRPC.context<HausContext>().create({
     sse: sseKeepalive,
     // Realtime refusals carry their class so the App can tell a membership loss
     // from a role refusal or a transient failure (specs/realtime-events.md).
-    errorFormatter: ({ error, shape }) => ({
-        ...shape,
-        data: {
+    // An unexpected failure reaches the client as a generic message with no
+    // stack; its text is logged by the transport's `onError`.
+    errorFormatter: ({ error, shape }) => {
+        const data = {
             ...shape.data,
             ...realtimeRefusalData(error),
             ...artifactErrorData(error),
             ...projectErrorData(error),
             ...modelConnectionErrorData(error),
-        },
-    }),
+        };
+
+        if (!isUnexpectedError(error)) {
+            return { ...shape, data };
+        }
+
+        const { stack: _stack, ...redacted } = data;
+        return { ...shape, data: redacted, message: unexpectedErrorMessage };
+    },
 });
 
 export const createRouter = t.router;

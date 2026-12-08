@@ -16,7 +16,7 @@ local backend.
 Desktop browser pages are App-owned presentation with Electron-owned native page lifecycles. See
 [Browser tabs](../features/browser-tabs.md) for navigation, session storage, and access boundaries.
 
-The persistent sidebar footer projects Electron's update state into the App: an available release
+The sidebar footer projects Electron's update state into the App: an available release
 is clickable to begin its download, active downloads show determinate progress, and a downloaded
 release becomes a restart action. Electron remains the state owner and replays its latest actionable
 or in-flight status to every window; the App subscribes through the desktop bridge.
@@ -160,16 +160,16 @@ development uses a one-use loopback callback.
 The desktop bridge is covered by `apps/website/electron/native-auth*.test.cjs` and the App session
 store by `apps/website/src/lib/app-auth-session.test.ts`.
 
-## Window Layouts
+## Window Layout
 
-The desktop window layout ([feature](../features/desktop-window-layout.md)) is App-local
-presentation state: `lib/shell-variant.ts` and `hooks/shell/use-shell-variant.ts` (`band` or
-`canvas`; null on the web), persisted in `localStorage` and followed across windows through storage
-events. The renderer stamps `data-shell-variant` on the document root; the "Shell variants" section
-of `default-theme.css` owns every visual difference, including the Codex tab values, and
-`features/shell/window-band.tsx` is the window band. Both layouts share one band height, so
-`electron/main.cjs` seats the traffic lights once at window creation and no IPC carries the layout.
-The web keeps its column topbar and full-height sidebar.
+The desktop window has one layout ([feature](../features/desktop-window-layout.md)); there is no
+setting, and a stored `haus.shell.variant` from the retired picker is ignored.
+`hooks/shell/use-shell-variant.ts` stamps `data-shell-variant="band"` on the document root in the
+desktop shell (null on the web); the "Desktop window shell" section of `default-theme.css` owns its
+look, including the Codex tab values, `features/shell/window-band.tsx` is the window band and
+`features/shell/shell-rail.tsx` the icon rail. `electron/main.cjs` seats the traffic lights once at
+window creation. The web keeps its column topbar, with the rail running full height beside the
+sidebar.
 
 ## Session Refresh And Reconnect
 

@@ -47,25 +47,41 @@ public struct DriveBrowserView: View {
     private let listing: DriveListing?
     private let onOpenFolder: (ArtifactFolderEntry) -> Void
     private let onOpenFile: (DriveFilePresentation) -> Void
+    private let onRefresh: (() async -> Void)?
 
+    /// - Parameter onRefresh: set at the Drive tab's root, which titles
+    ///   itself as a tab root does, folds the bottom chrome as it scrolls, and
+    ///   pulls to refresh.
     public init(
         title: String,
         listing: DriveListing?,
         onOpenFolder: @escaping (ArtifactFolderEntry) -> Void,
-        onOpenFile: @escaping (DriveFilePresentation) -> Void
+        onOpenFile: @escaping (DriveFilePresentation) -> Void,
+        onRefresh: (() async -> Void)? = nil
     ) {
         self.title = title
         self.listing = listing
         self.onOpenFolder = onOpenFolder
         self.onOpenFile = onOpenFile
+        self.onRefresh = onRefresh
     }
 
     public var body: some View {
+        if let onRefresh {
+            framed
+                .refreshable { await onRefresh() }
+                .hausScreenTitle(title)
+        } else {
+            framed
+                .navigationTitle(title)
+                .hausInlineNavigationTitle()
+        }
+    }
+
+    private var framed: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(HausPlatformColor.canvas)
-            .navigationTitle(title)
-            .hausInlineNavigationTitle()
     }
 
     @ViewBuilder
@@ -88,8 +104,13 @@ public struct DriveBrowserView: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 24)
                     }
+                    .reportsChromeScroll()
                 }
             }
+        } else {
+            // Blank, but a view: the frame, canvas, title and the root's
+            // loading task need one to attach to.
+            Color.clear
         }
     }
 

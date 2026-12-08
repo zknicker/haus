@@ -2,7 +2,6 @@ import type { Agent } from '@haus/api';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import type { CaptainDrill } from '../../agent-panel/agent-panel-model.ts';
 import { AgentActivity, AgentWorkspace } from './agent-content.tsx';
-import { AgentProfileCard } from './agent-profile-card.tsx';
 import {
     AgentMachineSection,
     AgentModelSection,
@@ -24,8 +23,6 @@ export function CaptainDrillBody({
             return <AgentMachineSection agent={agent} server={server} />;
         case 'model':
             return <AgentModelSection agent={agent} server={server} />;
-        case 'profile':
-            return <AgentProfileCard agent={agent} />;
         case 'skills':
             return <AgentSkillsSection agent={agent} server={server} />;
         case 'permissions':

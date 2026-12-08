@@ -5,6 +5,7 @@ import type { TabLocation } from '../../hooks/desktop-tabs/desktop-tabs-model.ts
 import { useAgents } from '../../hooks/members/use-agents.ts';
 import { useChats } from '../../hooks/servers/use-chats.ts';
 import { useServer } from '../../hooks/servers/use-server.ts';
+import { useTask } from '../../hooks/tasks/use-task.ts';
 import {
     parseTabPage,
     resolveTabIdentity,
@@ -15,12 +16,13 @@ import {
 
 /**
  * A tab's live identity from its current location. Reads the synced chat and
- * Agent lists every sidebar row already holds, so a tab costs no query of its
- * own; a shared artifact tab adds its record's title (`useSharedArtifactTabTitle`).
+ * Agent lists every sidebar row already holds, so most tabs cost no query of
+ * their own; a shared artifact tab adds its record's title
+ * (`useSharedArtifactTabTitle`) and a Task tab its Task's (`useTaskTabTitle`).
  */
 export function useTabIdentity(
     location: TabLocation,
-    extras: Partial<Pick<TabIdentityRecords, 'artifactTitle'>> = {}
+    extras: Partial<Pick<TabIdentityRecords, 'artifactTitle' | 'taskTitle'>> = {}
 ): TabIdentity {
     const serverId = useTabServerId();
     const chats = useChats(serverId);
@@ -33,7 +35,14 @@ export function useTabIdentity(
         artifactTitle: extras.artifactTitle ?? null,
         browserTab,
         chats: chats.data ?? null,
+        taskTitle: extras.taskTitle ?? null,
     });
+}
+
+/** A Task page's title, from the record its page already reads; mount only for Task tabs. */
+export function useTaskTabTitle(shortId: string): string | null {
+    const serverId = useTabServerId();
+    return useTask(serverId, { shortId }).data?.title ?? null;
 }
 
 /** A shared artifact page's title, from the record its page already reads; mount only for those tabs. */

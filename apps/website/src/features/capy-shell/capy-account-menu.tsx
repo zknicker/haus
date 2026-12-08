@@ -5,38 +5,33 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { useSignOut } from '../auth/use-sign-out.ts';
 import { humanDisplayName } from '../servers/human-identity.ts';
+import { shellRailItemClassName } from '../shell/shell-rail.tsx';
 import { useHausUpdate } from '../updates/use-haus-update.ts';
 
-export function CapyAccountMenu({
-    onOpenSettings,
-    serverId,
-}: {
-    onOpenSettings: () => void;
-    serverId: string;
-}) {
+export function CapyAccountMenu({ serverId }: { serverId: string }) {
     const signOut = useSignOut();
     return (
         <Dropdown>
-            <Button aria-label="Account" isIconOnly size="sm" variant="ghost">
+            <Button
+                aria-label="Account"
+                className={shellRailItemClassName}
+                isIconOnly
+                size="sm"
+                variant="ghost"
+            >
                 <ViewerFace serverId={serverId} />
             </Button>
-            <Dropdown.Popover placement="top start">
+            <Dropdown.Popover placement="right bottom">
                 <Dropdown.Menu
                     aria-label="Account"
                     disabledKeys={['version']}
                     onAction={(key) => {
-                        if (key === 'settings') {
-                            onOpenSettings();
-                        }
                         if (key === 'sign-out') {
                             signOut();
                         }
                     }}
                 >
                     <Dropdown.Section>
-                        <Dropdown.Item id="settings" textValue="Settings">
-                            <Label>Settings</Label>
-                        </Dropdown.Item>
                         <Dropdown.Item id="sign-out" textValue="Sign out">
                             <Label>Sign out</Label>
                         </Dropdown.Item>

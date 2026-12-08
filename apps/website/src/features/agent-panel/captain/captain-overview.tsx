@@ -20,11 +20,7 @@ export function CaptainOverview({
 }) {
     return (
         <div className="flex min-w-0 flex-col gap-3">
-            <CaptainHeader
-                agent={agent}
-                onOpenProfile={() => onView({ drill: 'profile', tab: 'overview' })}
-                server={server}
-            />
+            <CaptainHeader agent={agent} server={server} />
             <AgentRuntimeIssue agent={agent} canRestart={canRunAgentActions(server.role)} />
             <CaptainBlocked
                 agent={agent}

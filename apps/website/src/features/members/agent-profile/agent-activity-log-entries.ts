@@ -33,42 +33,69 @@ export interface ActivityLogFilter {
     readonly agentIds: readonly string[];
 }
 
+/**
+ * One local day with turns, or a quiet stretch: consecutive days without
+ * turns folded into one entry, labelled oldest to newest ("Dec 3 – Today"),
+ * keyed by its newest day.
+ */
 export interface ActivityLogDay {
     readonly entries: readonly ActivityLogEntry[];
     readonly key: string;
     readonly label: string;
 }
 
-/** Every local day from today through the oldest loaded turn, including quiet days. */
+/** The day the pinned band reads, with its neighbours for the day switcher. */
+export interface PinnedLogDay {
+    readonly day: ActivityLogDay | null;
+    readonly newer: ActivityLogDay | null;
+    readonly older: ActivityLogDay | null;
+}
+
+/**
+ * The band reads days with turns only; a quiet stretch is a line in the log,
+ * never the band's day. With nothing chosen or scrolled to yet, that is the
+ * newest day with turns. An entirely quiet log reads its one quiet stretch.
+ */
+export function readPinnedDay(days: readonly ActivityLogDay[], key: string | null): PinnedLogDay {
+    const active = days.filter((day) => day.entries.length > 0);
+    if (active.length === 0) {
+        return { day: days[0] ?? null, newer: null, older: null };
+    }
+    const found = active.findIndex((day) => day.key === key);
+    const index = found === -1 ? 0 : found;
+    return {
+        day: active[index] ?? null,
+        newer: active[index - 1] ?? null,
+        older: active[index + 1] ?? null,
+    };
+}
+
+/**
+ * Every local day from today through the oldest loaded turn. Consecutive days
+ * without turns fold into one quiet stretch, so the newest work sits near the top.
+ */
 export function readLogDays(
     entries: readonly ActivityLogEntry[],
     filter: ActivityLogFilter,
     now = Date.now()
 ): ActivityLogDay[] {
-    const shown = entries
-        .filter((entry) => filter.agentIds.includes(entry.agent.id))
-        .sort(
-            (left, right) =>
-                Date.parse(right.row.latest.startedAt) - Date.parse(left.row.latest.startedAt)
-        );
-    const byDay = new Map<string, ActivityLogEntry[]>();
-    for (const entry of shown) {
-        const key = localDayKey(new Date(entry.row.latest.startedAt));
-        const dayEntries = byDay.get(key) ?? [];
-        dayEntries.push(entry);
-        byDay.set(key, dayEntries);
-    }
-    const oldest = shown.at(-1);
-    const end = new Date(oldest ? oldest.row.latest.startedAt : now);
-    end.setHours(0, 0, 0, 0);
-    const newest = shown[0];
-    const cursor = new Date(newest ? Math.max(now, Date.parse(newest.row.latest.startedAt)) : now);
-    cursor.setHours(0, 0, 0, 0);
     const days: ActivityLogDay[] = [];
-    while (cursor >= end) {
-        const key = localDayKey(cursor);
-        days.push({ entries: byDay.get(key) ?? [], key, label: formatDayLabel(cursor, now) });
-        cursor.setDate(cursor.getDate() - 1);
+    let quiet: { key: string; newest: string; oldest: string } | null = null;
+    for (const day of readCalendarDays(entries, filter, now)) {
+        if (day.entries.length > 0) {
+            if (quiet) {
+                days.push(readQuietStretch(quiet));
+                quiet = null;
+            }
+            days.push(day);
+        } else if (quiet) {
+            quiet.oldest = day.label;
+        } else {
+            quiet = { key: day.key, newest: day.label, oldest: day.label };
+        }
+    }
+    if (quiet) {
+        days.push(readQuietStretch(quiet));
     }
     return days;
 }
@@ -177,4 +204,49 @@ export function useLogEntries(
         rows.map(({ agent, row }) => ({ agentId: agent.id, turn: row.latest }))
     );
     return rows.map(({ agent, row }) => ({ agent, row, title: titleOf(row.latest) }));
+}
+
+function readQuietStretch({
+    key,
+    newest,
+    oldest,
+}: {
+    key: string;
+    newest: string;
+    oldest: string;
+}): ActivityLogDay {
+    return { entries: [], key, label: newest === oldest ? newest : `${oldest} – ${newest}` };
+}
+
+function readCalendarDays(
+    entries: readonly ActivityLogEntry[],
+    filter: ActivityLogFilter,
+    now: number
+): ActivityLogDay[] {
+    const shown = entries
+        .filter((entry) => filter.agentIds.includes(entry.agent.id))
+        .sort(
+            (left, right) =>
+                Date.parse(right.row.latest.startedAt) - Date.parse(left.row.latest.startedAt)
+        );
+    const byDay = new Map<string, ActivityLogEntry[]>();
+    for (const entry of shown) {
+        const key = localDayKey(new Date(entry.row.latest.startedAt));
+        const dayEntries = byDay.get(key) ?? [];
+        dayEntries.push(entry);
+        byDay.set(key, dayEntries);
+    }
+    const oldest = shown.at(-1);
+    const end = new Date(oldest ? oldest.row.latest.startedAt : now);
+    end.setHours(0, 0, 0, 0);
+    const newest = shown[0];
+    const cursor = new Date(newest ? Math.max(now, Date.parse(newest.row.latest.startedAt)) : now);
+    cursor.setHours(0, 0, 0, 0);
+    const days: ActivityLogDay[] = [];
+    while (cursor >= end) {
+        const key = localDayKey(cursor);
+        days.push({ entries: byDay.get(key) ?? [], key, label: formatDayLabel(cursor, now) });
+        cursor.setDate(cursor.getDate() - 1);
+    }
+    return days;
 }

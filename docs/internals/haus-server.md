@@ -579,6 +579,12 @@ Server query, mutation, and subscription resolves membership through it:
 A human without membership gets `FORBIDDEN`; an address with no Server gets
 `NOT_FOUND`. Haus App checks are presentation only.
 
+A procedure that throws anything other than a `TRPCError` reaches the client as
+`INTERNAL_SERVER_ERROR` with a generic message and no stack; the tRPC
+`errorFormatter` redacts it (`haus-api/unexpected-errors.ts`), and the HTTP and
+WebSocket `onError` hooks log its deepest cause. A `TRPCError` a procedure
+throws on purpose keeps its message, so write that message for people.
+
 ## Haus App routes
 
 - `/` signs the human in, then opens the last Server they used or their first

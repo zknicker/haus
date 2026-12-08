@@ -1,5 +1,6 @@
 import { Button, Kbd, Tooltip } from '@heroui/react';
 import type * as React from 'react';
+import { TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import { cn } from '../../lib/utils.ts';
 
 /**
@@ -53,10 +54,10 @@ export function PageToolbarButton({
                 {icon}
             </Button>
             {/* Top placement keeps hover tooltips off a native browser page, so it never swaps to a snapshot (see useBrowserViewBounds). */}
-            <Tooltip.Content placement="top">
+            <TooltipGroupContent placement="top">
                 {label}
                 {shortcut ? <Kbd>{shortcut}</Kbd> : null}
-            </Tooltip.Content>
+            </TooltipGroupContent>
         </Tooltip>
     );
 }

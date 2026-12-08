@@ -14,21 +14,28 @@ export function web(viewId: string, url = `https://${viewId}.example`): TabLocat
     return { kind: 'browser', title: viewId, url, viewId };
 }
 
+/** The window's Home, which `run` passes to a close that names none. */
+export const home = { kind: 'app', path: '/s/acme' } satisfies TabLocation;
+
 export function start(page = 'inbox'): DesktopTabsState {
     return initialDesktopTabs(app(page), { entryKey: 'e0', tabId: 't0' });
 }
 
 let counter = 0;
 
-/** Applies actions in order; `newId` is filled with a fresh sequential id when absent. */
+/**
+ * Applies actions in order; `newId` is filled with a fresh sequential id when absent, and a
+ * close's `home` with `home`.
+ */
 export function run(
     state: DesktopTabsState,
     ...actions: (DesktopTabsAction | WithoutId<DesktopTabsAction>)[]
 ): DesktopTabsState {
     return actions.reduce<DesktopTabsState>((current, action) => {
         counter += 1;
+        const withId = 'newId' in action ? action : { ...action, newId: `n${counter}` };
         const full = (
-            'newId' in action ? action : { ...action, newId: `n${counter}` }
+            withId.kind === 'close' && !('home' in withId) ? { ...withId, home } : withId
         ) as DesktopTabsAction;
         return desktopTabsReducer(current, full);
     }, state);
@@ -75,7 +82,7 @@ export function describeTabs(state: DesktopTabsState): Record<string, string> {
 function locationLabel(location: TabLocation | null) {
     switch (location?.kind) {
         case 'app':
-            return location.path.replace('/s/acme/', '');
+            return location.path === home.path ? 'home' : location.path.replace('/s/acme/', '');
         case 'browser':
             return `web:${location.viewId}`;
         default:
@@ -83,4 +90,4 @@ function locationLabel(location: TabLocation | null) {
     }
 }
 
-type WithoutId<T> = T extends { newId: string } ? Omit<T, 'newId'> : never;
+type WithoutId<T> = T extends { newId: string } ? Omit<T, 'home' | 'newId'> : never;

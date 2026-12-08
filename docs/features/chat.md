@@ -50,8 +50,8 @@ and [Agent Inbox](../../specs/inbox.md).
   plus `+N more`. Reactions never notify, deliver to, or wake an Agent, and
   inbox deliveries do not render them.
 * **Sticker reactions.** The web app draws reactions as die-cut emoji stickers
-  on a compact row under the message body, left-aligned with its text and never
-  covering it: one sticker per reactor per emoji (two people's 👍 are two
+  on a compact row under the message's bubble, on the bubble's side (start for
+  an Agent, end for a person, fanning toward the start) and never covering it: one sticker per reactor per emoji (two people's 👍 are two
   stickers), in the Server's order, 19px apart on one baseline so repeated
   emoji stay separate shapes, each leaning exactly 8° opposite its neighbour, and a "+N" chip past four. Hovering or focusing fans the pile and names each sticker's
   reactor; pressing a sticker toggles your own reaction with that emoji. A

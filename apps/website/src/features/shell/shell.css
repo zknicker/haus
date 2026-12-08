@@ -5,11 +5,18 @@
          * local SectionBars, and the sidebar header band. Declared as a length
          * rather than a spacing-scale step so a band's height never moves with
          * density. The desktop window band is its own height
-         * (--app-shell-top-band-height, default-theme.css → Shell variants).
+         * (--app-shell-top-band-height, default-theme.css → Desktop window shell).
          */
         --app-shell-band-height: 3rem;
         /* The invisible window-drag strip (AppShellDragRegion); the desktop window band re-points it. */
         --app-shell-drag-height: calc(var(--app-shell-band-height) + 2px);
+        /*
+         * Every control keeps the arrow, links included: a sidebar row, a rail
+         * section, a Captain tile and a breadcrumb are app navigation, not web
+         * hyperlinks (Zach, 2026-12-03). HeroUI routes every interactive cursor
+         * through this token; product code uses cursor-(--cursor-interactive),
+         * never cursor-pointer, and nothing re-points it at the pointer.
+         */
         --cursor-interactive: default;
     }
 
@@ -29,6 +36,11 @@
         overflow: hidden;
     }
 
+    /* The browser's own sheet gives every link the pointer; app links take the token instead. */
+    a[href] {
+        cursor: var(--cursor-interactive);
+    }
+
     [data-window-drag-region] {
         cursor: default;
     }
@@ -40,16 +52,6 @@
         cursor: var(--cursor-interactive);
     }
 
-    /*
-     * Desktop cursor convention: controls keep the arrow cursor and only
-     * hyperlinks get the pointer. HeroUI routes every interactive cursor
-     * through this token; product code should use
-     * cursor-(--cursor-interactive) instead of cursor-pointer so the browser
-     * and Electron surfaces stay consistent.
-     */
-    a[href] {
-        --cursor-interactive: pointer;
-    }
 
     /*
      * Native windows mute their chrome while unfocused; the renderer toggles
@@ -103,7 +105,7 @@
      * The titlebar strip: the web's opening at the top of the sidebar, before
      * the navigation starts — the home of the Haus mark and the Settings gear.
      * The desktop window layouts drop the strip (their window band holds the
-     * traffic lights and Settings; see default-theme.css → Shell variants).
+     * traffic lights and Settings; see default-theme.css → Desktop window shell).
      */
     .app-shell {
         --app-shell-titlebar-inset: calc(var(--app-shell-band-height) * 0.8);
@@ -189,20 +191,41 @@
      * thing in the row. A CSS rule also beats the SVG's own width attribute,
      * which is why passing `size` to these never moved them.
      *
-     * 18 rather than the 24 of the marks: a filled box and an open stroke glyph
-     * do not carry the same ink at the same measure, so the glyph sits well
-     * under the box to weigh the same. HeroUI's 15 read light beside them and
-     * 21 read heavy in a 30px button. The sidebar footer's actions take the same
-     * 18, so header, Task rings and footer read as one size.
+     * They take the chrome glyph (`--chrome-glyph-size`, 18px, in
+     * `--chrome-glyph-ink`), the icon rail's size and ink, so the title bar,
+     * the rail, the sidebar header and a page's header row read as one set
+     * (Zach, 2026-12-06: the band's toggles read larger and brighter than
+     * the rail's). Back and Forward keep their own size (`.shell-history`).
      *
      * Icon-only actions only: a button carrying text — the Server switcher, the
      * channel button — keeps its chevron at the text's rank, and ChannelIconBox
      * pins its own glyph inline so the box stays 24 with a 16 inside.
      */
-    .app-shell-band .button.button--icon-only svg:not([data-slot='spinner'] svg),
-    .sidebar__footer .button.button--icon-only svg:not([data-slot='spinner'] svg) {
-        width: var(--app-shell-band-icon-size, 18px);
-        height: var(--app-shell-band-icon-size, 18px);
+    .app-shell-band .button.button--icon-only svg:not([data-slot='spinner'] svg) {
+        width: var(--app-shell-band-icon-size, var(--chrome-glyph-size));
+        height: var(--app-shell-band-icon-size, var(--chrome-glyph-size));
+    }
+
+    .app-shell-band .shell-history {
+        --app-shell-band-icon-size: 18px;
+    }
+
+    .app-shell-band .button.button--icon-only:not(.shell-history *, .workspace-tab *) {
+        --button-fg: var(--chrome-glyph-ink);
+    }
+
+    .app-shell-band
+        .button.button--icon-only:not(.shell-history *, .workspace-tab *):is(
+            [aria-pressed='true'],
+            [aria-expanded='true']
+        ) {
+        --button-fg: var(--foreground);
+    }
+
+    @media (hover: hover) {
+        .app-shell-band .button.button--icon-only:not(.shell-history *, .workspace-tab *):hover {
+            --button-fg: var(--foreground);
+        }
     }
 
     /*
@@ -230,8 +253,8 @@
      * It is the sidebar's first navigation row that leads the column, whichever
      * page is mounted — Inbox in chat navigation, Back on the settings pages —
      * so the offset is keyed on that position rather than on one page's row.
-     * This is the web's rule; the desktop window layouts (`band`, `canvas`) set
-     * their own lead offset in `default-theme.css`.
+     * This is the web's rule; the desktop window shell sets its own lead
+     * offset in `default-theme.css`.
      */
     .app-shell
         [data-slot='sidebar-content']

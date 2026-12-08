@@ -55,13 +55,14 @@ extension MessageTimelineView {
 }
 
 extension MessageTimelineView {
-    /// The drawer's actions for VoiceOver, which cannot reach the row's long
-    /// press.
-    func rowAccessibilityActions(for message: MessagePresentation) -> MessageRowAccessibilityActions {
-        .forMessage(
+    /// The lifted message's actions for VoiceOver, which cannot reach the
+    /// row's long press.
+    func rowAccessibilityActions(for entry: MessageTimelineEntry) -> MessageRowAccessibilityActions {
+        let message = entry.message
+        return .forMessage(
             message,
             canReplyInline: allowsInlineReplies,
-            onReact: { actionMessage = message },
+            onReact: { $liftTarget.setWithoutAnimation(MessageLiftTarget(message: message, style: entry.style)) },
             onReply: { onSelectInlineReply(message) },
             onViewTurnDetails: onViewTurnDetails.map { open in { open(message) } }
         )

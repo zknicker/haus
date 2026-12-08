@@ -29,7 +29,7 @@ public final class ReactionStickerBoard {
     @ObservationIgnored private var viewerUserID: String?
     @ObservationIgnored private var nextToken = 0
     /// Extra wait before an own add stamps, per message, for a row that is
-    /// still covered when the add lands (the message drawer sliding away).
+    /// still covered when the add lands (the message lift sliding away).
     /// It lapses quickly, so an add that stamped nothing (the emoji was
     /// already there) cannot hold back a later arrival.
     @ObservationIgnored private var ownStampDelay: [String: (delay: TimeInterval, until: Date)] = [:]

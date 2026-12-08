@@ -8,6 +8,7 @@ import {
     developmentComputerDataRoot,
     ensureDevelopmentComputerAttachment,
 } from './seed-computer-attachment.ts';
+import { seedDevelopmentBacklog } from './seed-demo-backlog.ts';
 import { seedDevelopmentInboxActivity } from './seed-inbox-activity.ts';
 import { seedDevelopmentInboxShowcase } from './seed-inbox-showcase.ts';
 import { seedDevelopmentProjectAppearance } from './seed-project-appearance.ts';
@@ -39,4 +40,5 @@ export async function ensureDevelopmentSeedSteps(
     await seedDevelopmentUiGallery(db, { serverId: server.id, userId });
     await seedDevelopmentAutomationCauses(db, { serverId: server.id, userId });
     await seedDevelopmentProjectAppearance(db, { serverId: server.id });
+    await seedDevelopmentBacklog(db, { serverId: server.id, userId });
 }

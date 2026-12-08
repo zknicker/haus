@@ -45,9 +45,9 @@ for (const stream of [process.stdout, process.stderr]) {
 
 const updateCheckIntervalMs = 10 * 60 * 1000;
 const productionAppUrl = 'https://haus.chat';
-// Centered exactly on the 44px window band (--app-shell-top-band-height in
+// Centered exactly on the 36px window band (--app-shell-top-band-height in
 // src/styles/default-theme.css), the midline the tabs and band actions share.
-const macosTrafficLightPosition = { x: 16, y: 16 };
+const macosTrafficLightPosition = { x: 16, y: 12 };
 const { autoUpdater } = electronUpdater;
 const useMockUpdater = !app.isPackaged && process.env.HAUS_ELECTRON_UPDATER_MOCK === '1';
 const appUrl = (app.isPackaged ? null : process.env.HAUS_ELECTRON_DEV_URL) ?? productionAppUrl;

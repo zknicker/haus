@@ -205,7 +205,7 @@ function ThoughtBubble({
             }
         >
             <span className="relative block" style={{ filter: silhouette }}>
-                <span className="bg-thought-bubble text-foreground block rounded-[12px] px-[11px] py-[7px] text-[13px] leading-[18px]">
+                <span className="bg-thought-bubble text-foreground block rounded-[12px] px-[11px] py-[7px] text-sm leading-[18px]">
                     <motion.span
                         animate={{ opacity: 1, y: 0 }}
                         className="line-clamp-2"

@@ -97,35 +97,48 @@ const durableMessage: ChatMessage = {
 };
 
 /**
- * Everything the reader sees at rest: the turn header, the prose, the marks.
- * It stops at the hover action island, which is absolutely positioned and
+ * Everything the reader sees at rest: the bubble, the prose, the marks. The
+ * hover action island is left out: it is absolutely positioned and
  * transparent until the pointer arrives, so it occupies no space either way.
  * The two rows differ only where they must — the durable id the pending row
  * cannot know yet, and the test hook that names an unconfirmed row.
  */
 function messageBody(markup: string) {
-    const start = markup.indexOf('data-slot="chat-message-body"');
-    const end = Math.min(
-        ...['<div class="chat-message__actions', '<div aria-hidden="true" data-message-scroller']
-            .map((marker) => markup.indexOf(marker, start))
-            .filter((index) => index > -1)
-    );
+    const start = markup.indexOf('data-slot="chat-message-user"');
+    const end = markup.indexOf('<div aria-hidden="true" data-message-scroller', start);
 
     expect(start).toBeGreaterThan(-1);
 
-    return (
-        markup
-            .slice(start, Number.isFinite(end) ? end : undefined)
-            // Only one of the two slices runs to the document's end, so the
-            // closing tags it collects are the cut, not a rendering difference.
-            .replace(/(?:<\/div>)+$/u, '')
-            .replaceAll(`pending:${nonce}`, 'msg_1')
-            .replaceAll(' data-slot="pending-chat-message"', '')
-    );
+    return withoutIsland(markup.slice(start, end > -1 ? end : undefined))
+        .replaceAll(`pending:${nonce}`, 'msg_1')
+        .replaceAll(' data-slot="pending-chat-message"', '');
+}
+
+function withoutIsland(markup: string) {
+    const open = '<div class="transcript-bubble-row__island"';
+    const start = markup.indexOf(open);
+
+    if (start === -1) {
+        return markup;
+    }
+
+    let depth = 0;
+    const tags = /<div\b|<\/div>/gu;
+    tags.lastIndex = start;
+
+    for (let match = tags.exec(markup); match; match = tags.exec(markup)) {
+        depth += match[0] === '</div>' ? -1 : 1;
+
+        if (depth === 0) {
+            return markup.slice(0, start) + markup.slice(match.index + match[0].length);
+        }
+    }
+
+    return markup;
 }
 
 function turnClassName(markup: string) {
-    return /<div class="(relative -mx-5[^"]*)"/u.exec(markup)?.[1] ?? '';
+    return /<div class="(chat-transcript-turn[^"]*)"/u.exec(markup)?.[1] ?? '';
 }
 
 function renderTranscript(rows: TranscriptRow[]) {
@@ -141,6 +154,7 @@ function renderTranscript(rows: TranscriptRow[]) {
         resolveActorProfile: () => ({
             availability: { kind: 'none' },
             avatarUrl: null,
+            color: null,
             deleted: false,
             id: 'usr_zach',
             isSelf: true,

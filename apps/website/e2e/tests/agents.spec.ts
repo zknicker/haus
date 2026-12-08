@@ -5,6 +5,7 @@ import {
     attachComputer,
     captainTile,
     createTestServer,
+    openNewMenuItem,
     runAgentAction,
 } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
@@ -45,11 +46,11 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     await reportInventory();
 
     await page.goto('/s/agent-hq');
-    await page.getByLabel('New Captain').click();
-    const createDialog = page.getByRole('dialog', { name: 'Create Captain' });
-    await expect(createDialog.getByRole('group').filter({ hasText: 'GPT-5.6 Sol' })).toBeVisible();
+    await openNewMenuItem(page, 'New Captain');
+    const createDialog = page.getByRole('dialog', { name: 'New Captain' });
+    await expect(createDialog.getByRole('button').filter({ hasText: 'GPT-5.6 Sol' })).toBeVisible();
     await createDialog.getByRole('textbox', { name: 'Name' }).fill('Scout');
-    await createDialog.getByRole('group').filter({ hasText: 'Select a project' }).click();
+    await createDialog.getByRole('button').filter({ hasText: 'Select a project' }).click();
     await page.getByRole('option', { name: /product/u }).click();
     // The signature emoji is optional at creation and starts on the 👀 default.
     await createDialog.getByRole('button', { name: '👀 Signature emoji' }).click();
@@ -71,57 +72,58 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     }
     await setup.getByRole('row', { name: 'All settings', exact: true }).click();
     const allSettings = panel.getByRole('grid', { name: 'All settings' });
-    for (const row of [
-        'Automations',
-        'Skills',
-        'Connections',
-        'Permissions',
-        'Workspace',
-        'Profile',
-    ]) {
+    for (const row of ['Automations', 'Skills', 'Permissions', 'Workspace']) {
         await expect(allSettings.getByRole('row', { name: row, exact: true })).toBeVisible();
+    }
+    for (const row of ['Connections', 'Profile']) {
+        await expect(allSettings.getByRole('row', { name: row, exact: true })).toHaveCount(0);
     }
     await panel.getByRole('button', { name: 'Back to Overview' }).click();
 
-    // The one profile editor carries the private conversation style and signature emoji beside
-    // the role line, and the description's 280-character budget blocks Save rather than truncating.
-    await runAgentAction(page, 'Scout', 'Edit profile');
-    const editor = page.getByRole('dialog', { name: 'Captain profile' });
-    const description = editor.getByRole('textbox', { name: 'Description', exact: true });
+    // The Captain modal is the one profile editor: Profile in the panel's Actions menu opens it.
+    // It carries the private conversation style and signature emoji beside the description, and
+    // the description's 280-character budget blocks Save rather than truncating.
+    await runAgentAction(page, 'Profile');
+    const editor = page.getByRole('dialog', { name: 'Captain' });
+    await editor.getByRole('button', { name: /^Description/u }).click();
+    const description = page.getByRole('textbox', { name: 'Description', exact: true });
     await description.fill('x'.repeat(281));
-    await expect(editor.getByText('Keep it to 280 characters.')).toBeVisible();
+    await expect(page.getByText('Keep it to 280 characters.')).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(editor.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await editor.getByRole('button', { name: /^Description/u }).click();
     await description.fill('Scouts competitor launches and pricing moves.');
-    await editor
+    await page.keyboard.press('Escape');
+    await editor.getByRole('button', { name: /^Conversation style/u }).click();
+    await page
         .getByRole('textbox', { name: 'Conversation style', exact: true })
         .fill('Dry and deadpan.');
-    // The emoji chosen at creation is already stored, so Reset is offered.
-    await expect(editor.getByRole('button', { name: 'Reset' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    // The emoji chosen at creation is already stored.
     await editor.getByRole('button', { name: '🎉 Signature emoji' }).click();
     await page.getByRole('option', { name: '🔥', exact: true }).click();
     await expect(editor.getByRole('button', { name: '🔥 Signature emoji' })).toBeVisible();
     await editor.getByRole('button', { name: 'Save' }).click();
     await expect(editor).toBeHidden();
     await page.reload();
-    await runAgentAction(page, 'Scout', 'Edit profile');
-    const reopened = page.getByRole('dialog', { name: 'Captain profile' });
+    await runAgentAction(page, 'Profile');
+    const reopened = page.getByRole('dialog', { name: 'Captain' });
     await expect(
-        reopened.getByRole('textbox', { name: 'Conversation style', exact: true })
-    ).toHaveValue('Dry and deadpan.');
+        reopened.getByRole('button', { name: /^Conversation style Dry and deadpan\./u })
+    ).toBeVisible();
     await expect(reopened.getByRole('button', { name: '🔥 Signature emoji' })).toBeVisible();
-    await expect(reopened.getByRole('button', { name: 'Reset' })).toBeVisible();
     await page.keyboard.press('Escape');
 
     // Every lifecycle verb is a menu item on the header now. Stop is the one
     // that needs something to stop, so it is inert on an idle Agent.
-    await page.getByRole('button', { name: 'Scout — Captain actions' }).click();
+    await panel.getByRole('button', { name: 'Actions', exact: true }).click();
     await expect(page.getByRole('menuitem', { exact: true, name: 'Stop' })).toBeDisabled();
     await expect(
         page.getByRole('menuitem', { exact: true, name: 'Start fresh session' })
     ).toBeEnabled();
     await page.getByRole('menuitem', { exact: true, name: 'Restart' }).click();
 
-    await runAgentAction(page, 'Scout', 'Full reset');
+    await runAgentAction(page, 'Full reset');
     const resetConfirmation = page.getByRole('alertdialog', { name: 'Full Reset?' });
     await expect(resetConfirmation).toContainText('MEMORY.md');
     await expect(resetConfirmation).toContainText('Recently deleted');
@@ -149,7 +151,7 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
 
     // Deletion requires the exact Agent name. Cancel leaves this isolated
     // e2e Agent intact for the adjacent DM and contract assertions.
-    await runAgentAction(page, 'Scout', 'Delete Captain');
+    await runAgentAction(page, 'Delete Captain');
     const confirmation = page.getByRole('alertdialog', { name: 'Delete Captain' });
     await expect(confirmation).toContainText('permanently destroys');
     const deleteButton = confirmation.getByRole('button', { name: 'Delete Captain' });

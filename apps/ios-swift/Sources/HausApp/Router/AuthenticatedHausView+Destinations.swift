@@ -30,12 +30,10 @@ extension AuthenticatedHausView {
             driveFolderDestination(prefix)
         case .driveFile(let path):
             driveFileDestination(path)
-        case .settings(let settings):
-            settingsDestination(settings)
+        case .settings:
+            Color.clear
         case .newTask:
             newTaskScreen
-        case .inbox:
-            inboxDestination
         case .decision(let decisionID):
             decisionDestination(decisionID)
         }
@@ -87,7 +85,12 @@ extension AuthenticatedHausView {
                     return await send(content, attachments: attachments, to: destination)
                 }
                 guard let chatID = store.taskChatID(taskID: taskID) else { return false }
-                return await store.send(content, to: chatID, attachments: attachments)
+                return await store.send(
+                    content,
+                    to: chatID,
+                    attachments: attachments,
+                    delivery: TaskDeliveryPreference.current()
+                )
             },
             onSendInlineReply: { content, attachments, reference in
                 guard case .durableChat(let chat) = destination else { return false }

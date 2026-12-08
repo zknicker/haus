@@ -26,7 +26,7 @@ extension SettingsSheet {
         case .notifications:
             NotificationsSettingsView(setting: notifications)
         case .captains:
-            CaptainsSettingsView(agents: data.agents) { path.append(.agent(id: $0)) }
+            CaptainsSettingsView(agents: data.agents)
         case .models:
             ModelsConnectionsView(
                 connections: server.modelConnections,
@@ -52,7 +52,7 @@ extension SettingsSheet {
             ServerComputersView(computers: data.computers)
         case .appInfo:
             AppInfoView()
-        case .profile, .agent, .agentRuntime, .agentAutomations, .description:
+        case .profile, .agentRuntime, .agentAutomations, .description:
             SettingsUnavailableView(title: "Settings")
         }
     }

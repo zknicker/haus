@@ -4,7 +4,9 @@ import { deriveAgentAvailability, deriveAgentStatus } from '../src/server-agents
 
 const base: ConfiguredAgentRow = {
     activeRunId: null,
+    avatarColor: null,
     avatarId: null,
+    color: null,
     computerHealth: 'healthy',
     computerId: 'cmp_1234567890123456',
     consecutiveFailures: 0,

@@ -42,16 +42,13 @@ struct GlassChromeButton: View {
     var body: some View {
         Button(action: action) {
             glyphContent
-                .frame(
-                    width: Self.diameter - Self.glassButtonInset * 2,
-                    height: Self.diameter - Self.glassButtonInset * 2
-                )
+                .frame(width: Self.labelSide, height: Self.labelSide)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .foregroundStyle(HausPlatformColor.label)
-        .fixedSize()
-        .accessibilityLabel(label)
+        .glassChromeCircle(label: label)
+    }
+
+    fileprivate static var labelSide: CGFloat {
+        diameter - glassButtonInset * 2
     }
 
     @ViewBuilder
@@ -68,15 +65,47 @@ struct GlassChromeButton: View {
     }
 }
 
+/// The chrome circle that opens a menu: the same circle, glass, and metrics as
+/// `GlassChromeButton`, wearing the two-line glyph. Its items draw their icons
+/// in the label color rather than the accent.
+struct GlassChromeMenu<Items: View>: View {
+    private let label: String
+    private let items: () -> Items
+
+    init(label: String, @ViewBuilder items: @escaping () -> Items) {
+        self.label = label
+        self.items = items
+    }
+
+    var body: some View {
+        Menu(content: items) {
+            SidebarMenuGlyph()
+                .frame(width: GlassChromeButton.labelSide, height: GlassChromeButton.labelSide)
+        }
+        .glassChromeCircle(label: label)
+        .hausHeaderGlyph()
+    }
+}
+
 extension View {
     /// Header chrome draws its glyphs in the label color, never the accent:
     /// a system toolbar button takes its glyph color from the tint.
     func hausHeaderGlyph() -> some View {
         tint(HausPlatformColor.label)
     }
+
+    fileprivate func glassChromeCircle(label: String) -> some View {
+        buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .foregroundStyle(HausPlatformColor.label)
+            .fixedSize()
+            .accessibilityLabel(label)
+    }
 }
 
-private struct SidebarMenuGlyph: View {
+/// The two-line glyph. Inside a system bar, which draws its own circle around
+/// an item, a menu wears this bare glyph instead of `GlassChromeMenu`.
+struct SidebarMenuGlyph: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Capsule().fill(HausPlatformColor.label).frame(width: 21, height: 2.5)
@@ -92,6 +121,7 @@ private struct SidebarMenuGlyph: View {
         GlassChromeButton(.icon(.search), label: "Search messages") {}
         GlassChromeButton(.icon(.close), label: "Close settings") {}
         GlassChromeButton(.icon(.settings), label: "Settings") {}
+        GlassChromeMenu(label: "More") { Button("Details") {} }
     }
     .padding()
 }

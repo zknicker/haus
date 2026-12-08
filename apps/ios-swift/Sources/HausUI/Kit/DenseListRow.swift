@@ -7,6 +7,7 @@ import SwiftUI
 /// at 50 pt; both grow with Dynamic Type.
 struct DenseListRow<Lead: View, Subtitle: View, Trailing: View>: View {
     private let title: String
+    private let key: String?
     private let isUnread: Bool
     private let lead: Lead
     private let subtitle: Subtitle
@@ -17,14 +18,17 @@ struct DenseListRow<Lead: View, Subtitle: View, Trailing: View>: View {
     @ScaledMetric(relativeTo: .subheadline) private var oneLine = HausDensity.rowOneLine
     @ScaledMetric(relativeTo: .subheadline) private var twoLine = HausDensity.rowTwoLine
 
+    /// `key` leads the label in the muted monospace, as a Task's code does.
     init(
         title: String,
+        key: String? = nil,
         isUnread: Bool = false,
         @ViewBuilder lead: () -> Lead,
         @ViewBuilder subtitle: () -> Subtitle,
         @ViewBuilder trailing: () -> Trailing
     ) {
         self.title = title
+        self.key = key
         self.isUnread = isUnread
         self.lead = lead()
         self.subtitle = subtitle()
@@ -37,6 +41,14 @@ struct DenseListRow<Lead: View, Subtitle: View, Trailing: View>: View {
             lead.frame(width: leadSide, height: leadSide)
             VStack(alignment: .leading, spacing: HausDensity.titleGap) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if let key {
+                        Text(key)
+                            .hausFont(.denseListSubtitle)
+                            .monospaced()
+                            .foregroundStyle(HausPlatformColor.mutedInk)
+                            .fixedSize()
+                            .padding(.trailing, -2)
+                    }
                     Text(title)
                         .hausFont(isUnread || isSelected ? .denseRowLabelEmphasized : .denseRowLabel)
                         .foregroundStyle(HausPlatformColor.ink)

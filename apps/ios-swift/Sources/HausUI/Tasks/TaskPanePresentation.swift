@@ -1,14 +1,12 @@
 import Foundation
 import HausModels
 
-/// The Task beside its conversation (specs/ios-app.md, Task mode): whoever
-/// started it, its title and activity, and the agent whose turns and files
-/// the pane reads.
+/// The Task beside its conversation (specs/ios-app.md, Task mode): its title,
+/// its Details, and the agent whose turns and files the pane reads.
 public struct TaskPanePresentation: Hashable, Sendable {
     public let taskID: String
     public let header: TaskChatHeaderPresentation
-    /// The Captain for crew, else the person who started it.
-    public let starter: MessageAuthorPresentation?
+    public let details: TaskDetailsPresentation
     public let agent: TaskPaneAgent
     /// What the reader sent that the agent has not answered yet.
     public let steers: [TaskPaneSteer]
@@ -16,13 +14,13 @@ public struct TaskPanePresentation: Hashable, Sendable {
     public init(
         taskID: String,
         header: TaskChatHeaderPresentation,
-        starter: MessageAuthorPresentation?,
+        details: TaskDetailsPresentation,
         agent: TaskPaneAgent,
         steers: [TaskPaneSteer] = []
     ) {
         self.taskID = taskID
         self.header = header
-        self.starter = starter
+        self.details = details
         self.agent = agent
         self.steers = steers
     }
@@ -74,15 +72,19 @@ public struct TaskPaneActions: Sendable {
     /// The files the Task's agent wrote, newest first.
     public let loadFiles: @MainActor @Sendable (_ agentID: String) async -> [DriveFilePresentation]?
     public let openFile: @MainActor @Sendable (DriveFilePresentation) -> Void
+    /// The message the Task started from, from its Started by row.
+    public let openOrigin: @MainActor @Sendable () -> Void
     public let close: @MainActor @Sendable () -> Void
 
     public init(
         loadFiles: @escaping @MainActor @Sendable (String) async -> [DriveFilePresentation]?,
         openFile: @escaping @MainActor @Sendable (DriveFilePresentation) -> Void,
+        openOrigin: @escaping @MainActor @Sendable () -> Void,
         close: @escaping @MainActor @Sendable () -> Void
     ) {
         self.loadFiles = loadFiles
         self.openFile = openFile
+        self.openOrigin = openOrigin
         self.close = close
     }
 }

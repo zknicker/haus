@@ -6,6 +6,7 @@ import { WebSocketServer } from 'ws';
 import type { HausContext } from './context.ts';
 import { hausRouter } from './router.ts';
 import { SocketSession, socketSessionExpiredCloseCode } from './socket-session.ts';
+import { isUnexpectedError, unexpectedErrorDetail } from './unexpected-errors.ts';
 
 const trpcWebSocketPath = '/trpc';
 
@@ -115,7 +116,9 @@ const quietCloseCodes = new Set([1000, 1001, 1005]);
  * A failed socket procedure — most often a subscription the Server ended — is
  * otherwise invisible: the App only sees the error shape. Logs the procedure
  * path, its tRPC code, the error class, the authenticated Haus user when the
- * socket has resolved one, and a timestamp; never input or payloads.
+ * socket has resolved one, and a timestamp; never input or payloads. An
+ * unexpected failure adds its deepest cause's message, which the client
+ * never sees.
  */
 function reportSocketProcedureError({
     ctx,
@@ -133,6 +136,7 @@ function reportSocketProcedureError({
     log('[haus] App socket procedure failed', {
         at: new Date().toISOString(),
         code: error.code,
+        ...(isUnexpectedError(error) ? { detail: unexpectedErrorDetail(error) } : {}),
         errorClass: cause instanceof Error ? cause.name : typeof cause,
         path: path ?? 'unknown',
         type,

@@ -6,11 +6,6 @@ import {
     ReferencePreviewHeader,
     ReferencePreviewText,
 } from '../../mentions/reference-preview-header.tsx';
-import {
-    TurnContextLine,
-    turnContextLineContentClassName,
-    turnContextMarkSize,
-} from '../turn-context-line.tsx';
 import { AutomationKeycap, causeKeycapMark } from './automation-keycap.tsx';
 import {
     messageCauseAttributionNote,
@@ -20,29 +15,22 @@ import {
 } from './automation-presentation.ts';
 
 /**
- * Why an Agent spoke, on a context line above its message — the same line a
- * reply's parent takes, so a fire reads as what the message answers.
+ * Why an Agent spoke, as a footnote directly under its bubble — where
+ * iMessage puts "Delivered" — in line with the bubble's text: the
+ * automation's key, its title in the muted-strong ink, then its cadence or
+ * trigger kind quieter. A fire writes nothing to the transcript, so this is
+ * the only chat-visible trace of a Trigger or Reminder going off. Hovering
+ * previews the automation from the message's own `cause`; pressing opens the
+ * owning Agent's Automations tab, the one place it is managed.
  *
- * A fire writes nothing to the transcript, so this line is the only chat-
- * visible trace of a Trigger or Reminder going off. It speaks the reply line's
- * grammar: the keycap stands where a reply shows its parent's author, the
- * title — a short label, like a calendar invite subject — muted where the
- * author's name goes, and the cadence or trigger kind a step quieter where the
- * excerpt goes, so the line sits behind the message it introduces.
- * Only the key carries the automation's ink; the elbow is a reply's. What the
- * title stands for is the description, which only the hover card shows.
- * Hovering previews the automation from the message's own `cause`; pressing
- * opens the owning Agent's Automations tab, the one place it is managed.
- *
- * Title, glyph, and summary are snapshotted onto the message, so the line
- * outlives the automation and reads the same after it is archived; only the
- * hover card's live facts and the way into Automations go.
+ * Title, glyph, and summary are snapshotted onto the message, so the
+ * footnote outlives the automation and reads the same after it is archived;
+ * only the hover card's live facts and the way into Automations go.
  */
 export function MessageCauseLine({ cause }: { cause: MessageCause }) {
-    const className = cn(turnContextLineContentClassName, 'max-w-full');
     const content = (
         <>
-            <AutomationKeycap mark={causeKeycapMark(cause)} size={turnContextMarkSize} />
+            <AutomationKeycap mark={causeKeycapMark(cause)} size={causeMarkSize} />
             <span className="text-muted min-w-0 truncate font-medium">{cause.title}</span>
             <span className="text-context-line-quiet min-w-0 shrink-[4] truncate">
                 {cause.summary}
@@ -51,7 +39,7 @@ export function MessageCauseLine({ cause }: { cause: MessageCause }) {
     );
 
     return (
-        <TurnContextLine>
+        <div className="transcript-cause-footnote" data-message-cause="">
             <CursorHoverCard
                 className="w-fit max-w-72"
                 content={<MessageCauseHoverContent cause={cause} />}
@@ -61,21 +49,28 @@ export function MessageCauseLine({ cause }: { cause: MessageCause }) {
                     <AgentProfileLink
                         agentId={cause.ownerAgentId}
                         aria-label={`Open ${automationNoun[cause.kind]}: ${cause.title}`}
-                        className={cn(className, 'cursor-(--cursor-interactive) hover:underline')}
+                        className={cn(
+                            footnoteClassName,
+                            'cursor-(--cursor-interactive) hover:underline'
+                        )}
                         data-testid="message-cause-line"
                         drill="automations"
                     >
                         {content}
                     </AgentProfileLink>
                 ) : (
-                    <span className={className} data-testid="message-cause-line">
+                    <span className={footnoteClassName} data-testid="message-cause-line">
                         {content}
                     </span>
                 )}
             </CursorHoverCard>
-        </TurnContextLine>
+        </div>
     );
 }
+
+const causeMarkSize = 15;
+const footnoteClassName =
+    'flex h-5 min-w-0 max-w-full items-center gap-1.5 text-left text-xs leading-5';
 
 const automationNoun = {
     reminder: 'reminder',

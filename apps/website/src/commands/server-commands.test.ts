@@ -197,10 +197,16 @@ describe('Server command groups', () => {
             'Home',
             'Issues',
             'Tasks',
+            'Drive',
             'Activity',
             'Members',
             'Archived chats',
         ]);
+        const shortcuts = buildCommandGroups(context)
+            .find((group) => group.id === 'navigation')
+            ?.commands.filter((command) => command.shortcut)
+            .map((command) => command.title);
+        expect(shortcuts).toEqual(['Issues', 'Tasks', 'Drive', 'Activity']);
         buildCommandGroups(context)
             .find((group) => group.id === 'navigation')
             ?.commands.find((command) => command.title === 'Home')

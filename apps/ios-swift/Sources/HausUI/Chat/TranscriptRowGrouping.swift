@@ -1,29 +1,22 @@
 import Foundation
 
 /// How a Chat row joins the row above it: whether it opens a new day, whether
-/// it continues that row's identity block, and whether it states its
-/// inline-reply reference.
+/// it follows the same author, and whether it states its inline-reply quote.
 ///
-/// The repeat rule mirrors the App's `markRepeatedReplyReferences`: a reply
-/// that continues its author's previous message — same author, same parent —
-/// skips the reference, so an acknowledgment and its follow-up read as one
-/// answer under one reference. A reference that shows always opens a new
-/// identity block, because it sits above that block's avatar and name and
-/// would otherwise read as belonging to the message above. A plain message
-/// never joins a reply's block for the same reason, and no block runs across a
-/// day divider.
+/// Bubbles follow desktop's `transcript-row-adjacency.ts`: the same author
+/// within five minutes, on the same day, stacks under the row above without
+/// repeating its name. A reply that follows its author's reply to the same
+/// parent shares the quote above instead of repeating it.
 ///
-/// The stream follows the roster's rules with a three-minute window.
-///
-/// The assistant layout has no identity block. A row there continues the one
-/// above when the same speaker goes on without a break, and a centered time
-/// leads each new turn instead of a day divider.
+/// The assistant layout (Task chats) continues a row when the same speaker
+/// goes on without a break, and a centered time leads each new turn instead of
+/// a day divider.
 struct TranscriptRowGrouping: Equatable {
     let isContinuation: Bool
     let showsReplyReference: Bool
     /// The first row of a calendar day.
     let startsDay: Bool
-    /// What leads the row: a day divider in the roster, a time in the assistant.
+    /// What leads the row: a day divider in bubbles, a time in the assistant layout.
     let divider: TranscriptRowDivider?
 
     static let continuationWindow: TimeInterval = 5 * 60
@@ -35,33 +28,33 @@ struct TranscriptRowGrouping: Equatable {
     init(
         _ message: MessagePresentation,
         after previous: MessagePresentation?,
-        style: TranscriptStyle = .roster,
+        style: TranscriptStyle = .bubbles,
         calendar: Calendar = .current
     ) {
         let parentID = message.inlineReply?.id
-        let previousParentID = previous?.inlineReply?.id
-        let repeatsReference = previous.map {
-            parentID != nil && parentID == previousParentID && $0.author.id == message.author.id
-        } ?? false
-        let showsReplyReference = parentID != nil && !repeatsReference
         let startsDay = previous.map {
             !calendar.isDate($0.createdAt, inSameDayAs: message.createdAt)
         } ?? true
-        self.showsReplyReference = showsReplyReference
         self.startsDay = startsDay
 
-        switch style {
-        case .roster, .stream:
+        switch style.layout {
+        case .bubbles:
             divider = startsDay ? .day : nil
-            isContinuation = Self.rosterContinues(
-                message,
-                after: previous,
-                startsDay: startsDay,
-                repeatsReference: repeatsReference,
-                window: style == .stream ? HausDensity.continuationWindow : Self.continuationWindow
-            )
+            let follows = previous.map {
+                !startsDay
+                    && $0.author.id == message.author.id
+                    && $0.author.kind == message.author.kind
+                    && message.createdAt.timeIntervalSince($0.createdAt) <= Self.continuationWindow
+            } ?? false
+            isContinuation = follows
+            showsReplyReference = parentID != nil && !(follows && previous?.inlineReply?.id == parentID)
         case .assistant:
+            let repeatsReference = previous.map {
+                parentID != nil && parentID == $0.inlineReply?.id && $0.author.id == message.author.id
+            } ?? false
+            let showsReplyReference = parentID != nil && !repeatsReference
             let showsTime = Self.assistantShowsTime(message, after: previous, startsDay: startsDay)
+            self.showsReplyReference = showsReplyReference
             divider = showsTime ? .time : nil
             isContinuation = previous.map {
                 !showsTime
@@ -70,25 +63,6 @@ struct TranscriptRowGrouping: Equatable {
                     && TranscriptSpeaker($0) == TranscriptSpeaker(message)
             } ?? false
         }
-    }
-
-    /// A cause line sits above its message's identity, so that message always
-    /// opens its own block.
-    private static func rosterContinues(
-        _ message: MessagePresentation,
-        after previous: MessagePresentation?,
-        startsDay: Bool,
-        repeatsReference: Bool,
-        window: TimeInterval
-    ) -> Bool {
-        guard let previous,
-              !startsDay,
-              message.cause == nil,
-              previous.author.id == message.author.id,
-              message.createdAt.timeIntervalSince(previous.createdAt) < window
-        else { return false }
-        let neitherReplies = message.inlineReply == nil && previous.inlineReply == nil
-        return neitherReplies || repeatsReference
     }
 
     /// A turn opens when the person speaks after a Captain. It states its
@@ -109,8 +83,8 @@ struct TranscriptRowGrouping: Equatable {
 
 /// The rule that leads a transcript row.
 enum TranscriptRowDivider: Equatable, Sendable {
-    /// The roster's day divider.
+    /// The day chip between hairlines.
     case day
-    /// The assistant's centered turn time.
+    /// The assistant layout's centered turn time.
     case time
 }

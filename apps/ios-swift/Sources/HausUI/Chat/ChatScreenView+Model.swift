@@ -45,7 +45,7 @@ struct PendingModelChange: Identifiable, Equatable {
 }
 
 extension ChatScreenView {
-    /// A Captain DM's "Model" row in the header's `…` menu, with the current model under it. The
+    /// A Captain DM's "Model" row in the header's menu, with the current model under it. The
     /// model is the Captain's everywhere it works, not this draft's, so it sits with the Captain's
     /// other actions rather than in the composer.
     var modelMenuActions: [ChatHeaderMenuAction] {

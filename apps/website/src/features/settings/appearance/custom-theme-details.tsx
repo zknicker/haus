@@ -30,7 +30,6 @@ export function CustomThemeDetails({ theme }: { theme: CustomTheme }) {
                 <ItemCard.Action>
                     <Input
                         aria-label="Theme name"
-                        className="w-48"
                         maxLength={40}
                         onBlur={commitName}
                         onChange={(event) => setDraft(event.target.value)}

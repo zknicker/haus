@@ -18,7 +18,7 @@ export interface NormalizedAvatarImage {
     width: typeof avatarPixelSize;
 }
 
-interface DecodedPng {
+export interface DecodedPng {
     height: number;
     pixels: Uint8Array;
     width: number;
@@ -56,7 +56,7 @@ export function normalizeGeneratedAvatar(input: ProviderAvatarImage): Normalized
     };
 }
 
-function decodePng(bytes: Uint8Array): DecodedPng {
+export function decodePng(bytes: Uint8Array): DecodedPng {
     const input = Buffer.from(bytes);
     if (!startsWith(input, pngSignature)) {
         throw new Error('not png');
@@ -221,7 +221,7 @@ function resizeCenterCrop(source: DecodedPng): DecodedPng {
     return { height: avatarPixelSize, pixels, width: avatarPixelSize };
 }
 
-function encodePng(image: DecodedPng): Uint8Array {
+export function encodePng(image: DecodedPng): Uint8Array {
     const rowBytes = image.width * 4;
     const scanlines = Buffer.alloc((rowBytes + 1) * image.height);
     let sourceOffset = 0;

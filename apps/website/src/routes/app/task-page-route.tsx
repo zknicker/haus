@@ -31,7 +31,7 @@ export function TaskPageRoute() {
             <PageBand>
                 <PageBand.Trail
                     crumbs={[{ href: tasksRoute(server.slug), label: 'Tasks' }]}
-                    current={task ? { identifier: task.shortId, label: task.title } : current}
+                    current={current}
                 />
                 <PageBand.Controls>
                     <React.Suspense fallback={null}>

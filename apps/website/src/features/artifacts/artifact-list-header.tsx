@@ -16,7 +16,9 @@ import {
  * while the list holds only folders and Updated by once it holds files; the
  * theme picks the label from the rows below, so the header must stay the
  * list's sibling. Pressing a header sorts by it; pressing the sorted one
- * flips its direction, Finder's way.
+ * flips its direction, Finder's way. A plain group, not a fieldset: a
+ * fieldset lays its flex items out in an anonymous content box of its own
+ * height, so they sat at the top of the 32px row instead of on its midline.
  */
 export function ArtifactListHeader() {
     const sort = useArtifactLibrarySort();
@@ -44,8 +46,7 @@ export function ArtifactListHeader() {
         );
     };
     return (
-        <fieldset className="artifact-list-header">
-            <legend className="sr-only">Sort files</legend>
+        <div aria-label="Sort files" className="artifact-list-header" role="group">
             <span className="artifact-list-header__name">{header('name')}</span>
             <span className="artifact-column artifact-column--detail">
                 <span className="artifact-column__files">Files</span>
@@ -54,6 +55,6 @@ export function ArtifactListHeader() {
             <span className="artifact-column artifact-column--modified">{header('modified')}</span>
             <span className="artifact-column artifact-column--size">{header('size')}</span>
             <span aria-hidden="true" className="artifact-column artifact-column--menu" />
-        </fieldset>
+        </div>
     );
 }

@@ -1,15 +1,22 @@
 import { EmptyState } from '@heroui-pro/react';
-import { Tabs } from '@heroui/react';
 import { Alert02Icon, Task01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
+import { TooltipGroup } from '../../components/ui/tooltip-group.tsx';
+import { useTabId } from '../../hooks/desktop-tabs/tab-presence.ts';
 import { useTaskList } from '../../hooks/tasks/use-task-list.ts';
 import { useSetSearchParam } from '../issues/issue-filter-select.tsx';
+import { FilterChipRow } from '../page-header/filter-chip-row.tsx';
+import { HeaderFilterMenu } from '../page-header/header-filter-menu.tsx';
+import { ViewTabs } from '../page-header/view-tabs.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { PageColumn } from '../shell/page-column.tsx';
+import { useTaskFilterFields } from './task-filter-fields.ts';
 import { TaskListRows } from './task-list-rows.tsx';
 import {
+    filterTasks,
+    readTaskFilters,
     readTaskView,
     type TaskView,
     taskListFilters,
@@ -22,16 +29,22 @@ export function TasksPage() {
     const [params] = useSearchParams();
     const view = readTaskView(params);
     const tasks = useTaskList(server.id, taskListFilters(view));
+    const { captain, machine, model, status } = readTaskFilters(params);
     const shown = React.useMemo(
-        () => (tasks.data ? tasksForView(tasks.data, view) : null),
-        [tasks.data, view]
+        () =>
+            tasks.data
+                ? filterTasks(tasksForView(tasks.data, view), { captain, machine, model, status })
+                : null,
+        [tasks.data, view, captain, machine, model, status]
     );
-    const label = taskViews.find((entry) => entry.id === view)?.label ?? 'Tasks';
+    const fields = useTaskFilterFields(server.id);
+    const inTab = useTabId() !== null;
 
     return (
         <div className="min-h-0 flex-1 overflow-y-auto">
-            <PageColumn className="@container max-w-none gap-2 px-3 pt-1">
-                <TaskViewTabs view={view} />
+            <PageColumn className="@container max-w-none gap-3 px-3 pt-3">
+                {inTab ? null : <TasksViewNav />}
+                <FilterChipRow fields={fields} label="Task" />
                 {shown === null ? (
                     tasks.error ? (
                         <TasksEmpty unavailable view={view} />
@@ -39,33 +52,33 @@ export function TasksPage() {
                 ) : shown.length === 0 ? (
                     <TasksEmpty view={view} />
                 ) : (
-                    <TaskListRows label={label} tasks={shown} />
+                    <TaskListRows tasks={shown} view={view} />
                 )}
             </PageColumn>
         </div>
     );
 }
 
-function TaskViewTabs({ view }: { view: TaskView }) {
+export function TasksBandControls() {
+    const { server } = useServerContext();
+    return (
+        <TooltipGroup placement="bottom">
+            <HeaderFilterMenu fields={useTaskFilterFields(server.id)} />
+        </TooltipGroup>
+    );
+}
+
+export function TasksViewNav() {
+    const [params] = useSearchParams();
+    const view = readTaskView(params);
     const setParam = useSetSearchParam();
     return (
-        <Tabs
-            className="view-tabs"
-            onSelectionChange={(key) => setParam('view', key === 'mine' ? null : String(key))}
-            selectedKey={view}
-            variant="secondary"
-        >
-            <Tabs.ListContainer>
-                <Tabs.List aria-label="Tasks">
-                    {taskViews.map((entry) => (
-                        <Tabs.Tab id={entry.id} key={entry.id}>
-                            {entry.label}
-                            <Tabs.Indicator />
-                        </Tabs.Tab>
-                    ))}
-                </Tabs.List>
-            </Tabs.ListContainer>
-        </Tabs>
+        <ViewTabs
+            items={taskViews}
+            label="Tasks"
+            onChange={(next) => setParam('view', next === 'mine' ? null : next)}
+            selected={view}
+        />
     );
 }
 

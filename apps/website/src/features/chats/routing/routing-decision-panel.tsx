@@ -24,9 +24,9 @@ export function RoutingDecisionPanel({
     return (
         <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3">
-                <Popover.Heading className="text-base">Message routing</Popover.Heading>
+                <Popover.Heading className="text-sm">Message routing</Popover.Heading>
                 <Chip
-                    className="text-base"
+                    className="text-sm"
                     color={status === 'Narrowed' || status === 'Addressed' ? 'accent' : 'default'}
                     size="lg"
                     variant="soft"
@@ -35,37 +35,37 @@ export function RoutingDecisionPanel({
                 </Chip>
             </div>
             <div className="flex flex-col gap-2">
-                <p className="text-muted text-base">Inbox recipients</p>
+                <p className="text-muted text-sm">Inbox recipients</p>
                 <div className="flex flex-wrap gap-1.5">
                     {audit.recipientAgentIds.length ? (
                         audit.recipientAgentIds.map((id) => (
-                            <Chip className="text-base" key={id} size="lg" variant="soft">
+                            <Chip className="text-sm" key={id} size="lg" variant="soft">
                                 {name(id)}
                             </Chip>
                         ))
                     ) : (
-                        <span className="text-base">None</span>
+                        <span className="text-sm">None</span>
                     )}
                 </div>
-                <p className="text-muted text-base">{routingExplanation(audit)}</p>
+                <p className="text-muted text-sm">{routingExplanation(audit)}</p>
             </div>
             {audit.model ? (
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <p className="text-muted text-base">Confidence</p>
-                        <p className="text-base font-medium tabular-nums">
+                        <p className="text-muted text-sm">Confidence</p>
+                        <p className="text-sm font-medium tabular-nums">
                             {percent(audit.confidence)}
                         </p>
                     </div>
                     <div>
-                        <p className="text-muted text-base">Probability</p>
-                        <p className="text-base font-medium tabular-nums">
+                        <p className="text-muted text-sm">Probability</p>
+                        <p className="text-sm font-medium tabular-nums">
                             {percent(audit.probability)}
                         </p>
                     </div>
                 </div>
             ) : null}
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-base">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
                 <dt className="text-muted">{audit.model ? 'Candidates' : 'Eligible Captains'}</dt>
                 <dd className="text-right break-words">{names(audit.candidateAgentIds)}</dd>
                 <dt className="text-muted">Excluded by Jev</dt>
@@ -96,7 +96,7 @@ export function RoutingDecisionPanel({
                     </>
                 )}
             </dl>
-            <p className="text-muted text-base">
+            <p className="text-muted text-sm">
                 Inbox delivery only. Reading and Captain activity are tracked separately.
             </p>
         </div>

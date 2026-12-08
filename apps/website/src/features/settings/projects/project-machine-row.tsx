@@ -34,7 +34,7 @@ export function ProjectMachineRow({
             <ItemCard.Action>
                 <Select
                     aria-label="Default Machine for Tasks"
-                    className="w-64 max-w-full"
+                    className="settings-control--wide"
                     isDisabled={isDisabled || setMachine.isPending}
                     onChange={(key) => {
                         setMachine.mutate({

@@ -74,10 +74,16 @@ extension ChatKind {
         if case .channel = self { true } else { false }
     }
 
-    /// A Captain DM reads as the assistant layout; Projects, `#all`, and DMs with people keep
-    /// roster rows (`specs/ios-app.md`, "Places and transcripts").
+    /// Every chat reads as bubbles (`specs/ios-app.md`, "Places and transcripts"). A Captain's
+    /// chat fills the viewer's bubbles with its colour and leaves its Captain's bubbles
+    /// unlabeled; elsewhere they take the accent. A DM with a person names nobody, since the
+    /// peer is the title.
     var transcriptStyle: TranscriptStyle {
-        if case .captainChat = self { .assistant } else { .roster }
+        switch self {
+        case .captainChat(let agent): .bubbles.owned(by: agent.id, tint: agent.tint).namingOwner(false)
+        case .channel: .bubbles
+        case .humanDirectMessage: .bubbles.namingPeers(false)
+        }
     }
 
     /// An Agent DM's title already shows its Agent, so its pill is the thought.

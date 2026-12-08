@@ -19,7 +19,7 @@ export function ShortcutsSettings() {
             <SettingsPageHeader title="Shortcuts" />
             <SearchField
                 aria-label="Search shortcuts"
-                className="w-64 max-w-full"
+                className="settings-control--wide"
                 onChange={setQuery}
                 value={query}
             >

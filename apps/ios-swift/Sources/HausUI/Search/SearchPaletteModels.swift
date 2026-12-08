@@ -169,7 +169,7 @@ enum SearchPaletteAction: CaseIterable, Hashable, Sendable {
         switch self {
         case .newTask: "square.and.pencil"
         case .newProject: "number"
-        case .goToTasks: "list.bullet"
+        case .goToTasks: "checklist"
         case .goToSettings: "gearshape"
         }
     }

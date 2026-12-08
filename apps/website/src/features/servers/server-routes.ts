@@ -33,6 +33,10 @@ export function activityRoute(slug: string) {
     return `${serverRoute(slug)}/activity`;
 }
 
+export function driveRoute(slug: string) {
+    return `${serverRoute(slug)}/artifacts`;
+}
+
 export function tasksRoute(slug: string) {
     return `${serverRoute(slug)}/tasks`;
 }

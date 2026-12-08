@@ -1,11 +1,14 @@
 import HausModels
 
-/// The five root tabs, in tab-bar order (specs/ios-app.md, Shell).
+/// The six root tabs, in tab-bar order, after the desktop rail
+/// (docs/plans/ios-desktop-parity.md, A4). Projects live in Home; the Inbox
+/// is its own tab; Settings open from the viewer's avatar as a sheet.
 public enum HausTab: String, CaseIterable, Hashable, Sendable {
     case home
-    case projects
+    case inbox
     case tasks
-    case you
+    case drive
+    case activity
     case search
 }
 
@@ -49,19 +52,17 @@ public enum HausRoute: Hashable, Sendable {
     /// A Task not started yet: the Project, Machine and model chips over the
     /// composer, beside a split tab's list.
     case newTask
-    /// The Inbox: the viewer's open Decisions.
-    case inbox
-    /// One open Decision, full screen, over the Inbox.
+    /// One open Decision, full screen, over the Inbox tab's list.
     case decision(decisionID: String)
 
     /// The tab an outside open lands in. Nil opens in the current tab.
+    /// Settings never land in a tab: the router presents them as a sheet.
     public var homeTab: HausTab? {
         switch self {
-        case .captain, .dm, .inbox, .decision: .home
-        case .channel, .projectSettings: .projects
+        case .captain, .dm, .channel, .projectSettings: .home
+        case .decision: .inbox
         case .task: .tasks
-        case .settings: .you
-        case .pullRequest, .work, .driveFile, .newTask: nil
+        case .pullRequest, .work, .driveFile, .newTask, .settings: nil
         }
     }
 
@@ -70,7 +71,7 @@ public enum HausRoute: Hashable, Sendable {
         switch self {
         case .captain, .channel, .dm, .task, .newTask: true
         case .decision: true
-        case .pullRequest, .work, .driveFile, .settings, .projectSettings, .inbox: false
+        case .pullRequest, .work, .driveFile, .settings, .projectSettings: false
         }
     }
 
@@ -81,14 +82,8 @@ public enum HausRoute: Hashable, Sendable {
         case let .captain(agentID, _): .captain(agentID)
         case let .channel(chatID, _), let .dm(chatID, _): .chat(chatID)
         case let .task(taskID, _): .task(taskID)
-        case .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask, .inbox, .decision: nil
+        case .pullRequest, .work, .driveFile, .settings, .projectSettings, .newTask, .decision: nil
         }
-    }
-
-    /// The stack an outside open puts on its tab's root: a Decision sits over
-    /// the Inbox, so Back reaches the rest of what needs the person.
-    public var outsideStack: [HausRoute] {
-        if case .decision = self { [.inbox, self] } else { [self] }
     }
 
     /// The message the route reveals and highlights on arrival.
@@ -127,6 +122,12 @@ public enum HausSheet: Hashable, Identifiable, Sendable {
     case chatSearch(chatID: String?)
     /// A file the Task pane opens, over Task mode, which keeps its panes.
     case driveFile(path: String)
+    /// Settings on their own stack (`HausRouter.settingsPath`), opened from
+    /// the viewer's avatar or a settings link.
+    case settings
+    /// One Captain's profile, the only profile editor
+    /// (docs/plans/ios-desktop-parity.md, B1).
+    case captainProfile(agentID: String)
 
     public var id: Self { self }
 }

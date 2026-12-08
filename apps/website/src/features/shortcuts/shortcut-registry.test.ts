@@ -6,6 +6,7 @@ import {
     shouldSubmitChatComposerKey,
 } from '../chats/chat-composer-keyboard.ts';
 import { isCommandMenuKey } from '../shell/command-menu-key.ts';
+import { railShortcut } from './rail-shortcuts.ts';
 import {
     type KeyChord,
     type ShortcutContext,
@@ -42,7 +43,13 @@ const { browserShortcut } = require('../../../electron/browser-shortcuts.cjs') a
 const menuChords = new Map(menuItems().map((item) => [item.chord, item.id]));
 
 const handlersByContext: Record<ShortcutContext, (chord: KeyChord) => (string | null)[]> = {
-    Anywhere: (chord) => [commandMenuId(chord), agentPanelId(chord)],
+    Anywhere: (chord) => [
+        commandMenuId(chord),
+        agentPanelId(chord),
+        railId(chord),
+        menuChords.get(chordId(chord)) ?? null,
+        pageId(chord),
+    ],
     Composer: (chord) => [composerId(chord)],
     'Desktop app': (chord) => [menuChords.get(chordId(chord)) ?? null, pageId(chord)],
     'Web page': (chord) => [menuChords.get(chordId(chord)) ?? null, pageId(chord)],
@@ -73,6 +80,25 @@ test('every key a desktop tab or web page answers is listed', () => {
         return id && !isAlias(chord, id) ? [`${id} ${chordId(chord)}`] : [];
     });
     expect(missing(answered)).toEqual([]);
+});
+
+test('the rail shortcuts are Option-Command 1 to 4 in rail order, Control-Alt off the Mac', () => {
+    const press = (code: string, keys: Partial<KeyboardEvent>) => ({
+        altKey: false,
+        code,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        ...keys,
+    });
+    expect(railShortcut(press('Digit1', { altKey: true, metaKey: true }), true)).toBe('issues');
+    expect(railShortcut(press('Digit4', { altKey: true, metaKey: true }), true)).toBe('activity');
+    expect(railShortcut(press('Digit2', { altKey: true, ctrlKey: true }), false)).toBe('tasks');
+    expect(railShortcut(press('Digit2', { metaKey: true }), true)).toBeNull();
+    expect(railShortcut(press('Digit5', { altKey: true, metaKey: true }), true)).toBeNull();
+    expect(
+        railShortcut(press('Digit1', { altKey: true, metaKey: true, shiftKey: true }), true)
+    ).toBeNull();
 });
 
 test('search matches a command or where it applies', () => {
@@ -164,6 +190,21 @@ function agentPanelId(chord: KeyChord) {
     })
         ? 'toggle-agent-panel'
         : null;
+}
+
+function railId(chord: KeyChord) {
+    const input = pageInput(chord);
+    const section = railShortcut(
+        {
+            altKey: input.alt,
+            code: input.code,
+            ctrlKey: input.control,
+            metaKey: input.meta,
+            shiftKey: input.shift,
+        },
+        true
+    );
+    return section ? `rail-${section}` : null;
 }
 
 function pageInput(chord: KeyChord) {

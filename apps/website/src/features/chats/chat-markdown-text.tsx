@@ -198,7 +198,7 @@ function ChatMarkdownHeading({
     }
 
     return (
-        <h3 className="mt-3 mb-1 text-base leading-6 font-semibold [overflow-wrap:anywhere] break-words whitespace-normal first:mt-0">
+        <h3 className="mt-3 mb-1 text-base font-semibold [overflow-wrap:anywhere] break-words whitespace-normal first:mt-0">
             {content}
         </h3>
     );

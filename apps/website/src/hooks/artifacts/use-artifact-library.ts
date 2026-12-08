@@ -6,7 +6,7 @@ import type {
     ArtifactPublicLink,
     ArtifactRecord,
 } from '@haus/api';
-import { type QueryKey, useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
@@ -26,9 +26,9 @@ export interface ArtifactLibraryFilters {
  * One drive folder for the library (`artifact.list`) in the viewer's sort, a
  * page at a time: its child folders (first page) and its own files. A search
  * reads every file under the folder instead, plus the folders whose name
- * matches. A filter change keeps the previous result on screen until the
- * narrowed read lands, so typing a search never blanks it; opening another
- * folder does not.
+ * matches. Any change, another folder included, keeps the previous result on
+ * screen until the new read lands, as Finder does, so the list blanks only on
+ * its first read. `folder` names the folder the shown results list.
  */
 export function useArtifactLibrary(
     serverId: string,
@@ -52,12 +52,7 @@ export function useArtifactLibrary(
         enabled: options.enabled ?? true,
         getNextPageParam: (lastPage: ArtifactLibraryPage) => lastPage.next_offset ?? undefined,
         initialPageParam: 0,
-        // Only a filter, search, or sort change keeps the last result up; another folder's
-        // contents never stand in under this folder's trail.
-        placeholderData: (previous, previousQuery) =>
-            previousQuery && listedPrefix(previousQuery.queryKey) === input.prefix
-                ? previous
-                : undefined,
+        placeholderData: keepPreviousData,
         queryFn: async ({ pageParam }) =>
             await utils.client.artifact.list.query({ ...input, offset: pageParam }),
         queryKey: getQueryKey(hausTrpc.artifact.list, input, 'infinite'),
@@ -70,12 +65,18 @@ export function useArtifactLibrary(
         [pages]
     );
     const folders: ArtifactFolderEntry[] = pages?.[0]?.folders ?? [];
+    const [listed, setListed] = React.useState(input.prefix);
+    if (result.data && !result.isPlaceholderData && listed !== input.prefix) {
+        setListed(input.prefix);
+    }
 
     return {
         artifacts: result.data ? artifacts : null,
         error: result.error,
+        /** The folder these results list: the previous one until the open folder's first read lands. */
+        folder: result.isPlaceholderData ? listed : input.prefix,
         folders,
-        hasMore: result.hasNextPage,
+        hasMore: result.hasNextPage && !result.isPlaceholderData,
         isFetchingMore: result.isFetchingNextPage,
         /** Loads further pages until every file is loaded or `limit` files are (Command-A). */
         loadAll: async (limit: number) => {
@@ -96,12 +97,6 @@ export function useArtifactLibrary(
 }
 
 export type ArtifactLibrary = ReturnType<typeof useArtifactLibrary>;
-
-/** The folder a cached `artifact.list` read listed (tRPC keys hold `[path, { input }]`). */
-function listedPrefix(key: QueryKey): string | undefined {
-    const input = (key[1] as { input?: { prefix?: unknown } } | undefined)?.input;
-    return typeof input?.prefix === 'string' ? input.prefix : undefined;
-}
 
 /** A publish between page reads shifts offsets by one; keep each artifact once. */
 function dedupeArtifacts(pages: readonly ArtifactLibraryPage[] | undefined): ArtifactRecord[] {

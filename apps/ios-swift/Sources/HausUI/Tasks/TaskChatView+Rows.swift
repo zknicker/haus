@@ -2,19 +2,21 @@ import SwiftUI
 
 extension TaskChatView {
     @ViewBuilder
-    func taskRow(_ item: TaskTranscriptItem) -> some View {
+    func taskRow(_ item: TaskTranscriptItem, placement: TaskRunPlacement, isLast: Bool) -> some View {
         switch item {
-        case .startedFrom(let origin):
-            TaskStartedFromRow(origin: origin, onOpen: onOpenOrigin)
-                .padding(.bottom, 8)
         case .message(let entry):
-            messageRow(entry)
+            messageRow(entry, placement: placement, isLast: isLast)
         }
     }
 
-    private func messageRow(_ entry: MessageTimelineEntry) -> some View {
+    /// A message with the run steps that lead it: runs that ended before it
+    /// with no message of their own, then the run that wrote it. The last row
+    /// also carries the runs after every message, the live one included.
+    private func messageRow(_ entry: MessageTimelineEntry, placement: TaskRunPlacement, isLast: Bool) -> some View {
         let message = entry.message
         let grouping = entry.grouping
+        let leading = (placement.beforeMessage[message.id] ?? []) + (placement.anchored[message.id].map { [$0] } ?? [])
+        let trailing = isLast ? placement.trailing : []
         return VStack(alignment: .leading, spacing: 0) {
             switch grouping.divider {
             case .time:
@@ -28,11 +30,19 @@ extension TaskChatView {
             case nil:
                 EmptyView()
             }
-            messageBody(entry)
+            if !leading.isEmpty {
+                VStack(alignment: .leading, spacing: 6) { runSteps(leading) }
+                    .padding(.top, entry.topSpacing)
+            }
+            messageBody(entry, topSpacing: leading.isEmpty ? entry.topSpacing : 6)
+            if !trailing.isEmpty {
+                VStack(alignment: .leading, spacing: 6) { runSteps(trailing) }
+                    .padding(.top, 18)
+            }
         }
     }
 
-    private func messageBody(_ entry: MessageTimelineEntry) -> some View {
+    private func messageBody(_ entry: MessageTimelineEntry, topSpacing: CGFloat) -> some View {
         let message = entry.message
         let grouping = entry.grouping
         return MessageTimelineRow(
@@ -40,17 +50,18 @@ extension TaskChatView {
             isContinuation: grouping.isContinuation,
             showsReplyReference: grouping.showsReplyReference,
             isHighlighted: highlightedMessageID == message.id,
-            isPressed: message.id == heldMessageID || message.id == actionMessage?.id,
+            isPressed: liftTarget == nil && message.id == heldMessageID,
+            liftFrames: liftFrames,
             attachmentPreview: $attachmentPreview,
             attachmentTiles: attachmentTiles,
             visualHeights: visualHeights,
             reactionBoard: reactionBoard,
             onOpenInlineReply: revealInlineReply,
             onOpenAttachment: onOpenAttachment,
-            accessibilityActions: accessibilityActions(for: message),
+            accessibilityActions: accessibilityActions(for: entry),
             style: entry.style
         )
-        .padding(.top, entry.topSpacing)
+        .padding(.top, topSpacing)
         .environment(\.liveTaskDisc, liveTaskDisc)
     }
 
@@ -67,17 +78,19 @@ extension TaskChatView {
         withAnimation(.easeOut(duration: 0.45)) { highlightedMessageID = nil }
     }
 
-    func accessibilityActions(for message: MessagePresentation) -> MessageRowAccessibilityActions {
+    func accessibilityActions(for entry: MessageTimelineEntry) -> MessageRowAccessibilityActions {
         .forMessage(
-            message,
+            entry.message,
             canReplyInline: false,
-            onReact: { actionMessage = message },
+            onReact: { $liftTarget.setWithoutAnimation(MessageLiftTarget(message: entry.message, style: entry.style)) },
             onReply: {}
         )
     }
 
-    static func drawerMessage(for item: TaskTranscriptItem) -> MessagePresentation? {
-        item.message.flatMap { $0.isPending ? nil : $0 }
+    static func liftEntry(for item: TaskTranscriptItem) -> MessageTimelineEntry? {
+        switch item {
+        case .message(let entry): entry.message.isPending ? nil : entry
+        }
     }
 
     /// The reader's own send lands whole, at the top with room for the reply
@@ -99,49 +112,19 @@ extension TaskChatView {
         )
     }
 
-    var rowRevision: Int {
+    func rowRevision(placement: TaskRunPlacement) -> Int {
         var hasher = Hasher()
+        hasher.combine(placement)
+        hasher.combine(runContent.revision)
+        hasher.combine(expandedRunIDs)
         hasher.combine(visualHeights.revision)
         hasher.combine(attachmentTiles.revision)
         hasher.combine(reactionBoard?.revision)
         hasher.combine(heldMessageID)
-        hasher.combine(actionMessage?.id)
+        hasher.combine(liftTarget?.id)
         hasher.combine(highlightedMessageID)
         hasher.combine(history.hasOlder)
         hasher.combine(history.isLoading)
         return hasher.finalize()
-    }
-}
-
-struct TaskStartedFromRow: View {
-    let origin: TaskStartedFromPresentation
-    let onOpen: () -> Void
-
-    var body: some View {
-        Button(action: onOpen) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "arrow.turn.left.up")
-                    .font(.footnote.weight(.semibold))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(origin.title)
-                        .font(.footnote.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let excerpt = origin.excerpt {
-                        Text(excerpt)
-                            .font(.footnote)
-                            .lineLimit(2)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .foregroundStyle(.secondary)
-            .frame(minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.pressableRow(cornerRadius: HausRadius.medium))
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens the message this task started from")
-        .accessibilityIdentifier("task-started-from")
     }
 }

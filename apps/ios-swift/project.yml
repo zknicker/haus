@@ -172,6 +172,7 @@ targets:
       # extension, so it compiles just these self-contained files.
       - path: Sources/HausUI/Kit/HausTone.swift
       - path: Sources/HausUI/Kit/HausPalette.swift
+      - path: Sources/HausUI/Kit/HausDesignTokens.generated.swift
       - path: Sources/HausUI/Kit/HausTypeface.swift
       - path: Sources/HausUI/Kit/HausFont.swift
       - path: Sources/HausUI/Kit/CaptainMonogram.swift

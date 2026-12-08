@@ -1,4 +1,4 @@
-import type { Avatar, AvatarTarget, ClearAvatarInput, SetAvatarInput } from '@haus/api';
+import type { AgentColor, Avatar, AvatarTarget, ClearAvatarInput, SetAvatarInput } from '@haus/api';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, avatarsTable, usersTable } from '../postgres/schema.ts';
@@ -6,6 +6,7 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { createAvatarId, readAvatarBytes } from './avatar-bytes.ts';
+import { avatarColorFor } from './avatar-color.ts';
 import { AvatarDeniedError, AvatarOwnerNotFoundError } from './avatar-errors.ts';
 import { avatarUrlFor } from './avatar-url.ts';
 
@@ -22,6 +23,7 @@ export async function setAvatar(
     input: SetAvatarInput
 ): Promise<Avatar> {
     const { bytes, sha256 } = readAvatarBytes(input.bytesBase64, input.mediaType);
+    const color = input.target.kind === 'agent' ? await avatarColorFor(bytes) : null;
 
     return await db.transaction(async (tx) => {
         const owner = await authorizeAvatarWrite(tx, member, input.serverId, input.target);
@@ -34,7 +36,7 @@ export async function setAvatar(
             mediaType: input.mediaType,
             sha256,
         });
-        await assignAvatar(tx, owner, avatarId);
+        await assignAvatar(tx, owner, { color, id: avatarId });
 
         return { avatarId, avatarUrl: avatarUrlFor(avatarId) };
     });
@@ -84,19 +86,30 @@ async function authorizeAvatarWrite(
     return { id: target.agentId, kind: 'agent', serverId };
 }
 
-/** Points one identity at an avatar row and drops whatever it wore before. */
-export async function assignAvatar(tx: AvatarWriter, owner: AvatarOwner, avatarId: null | string) {
+/**
+ * Points one identity at an avatar row and drops whatever it wore before. An Agent also keeps the
+ * preset nearest its avatar's colour (`avatarColorFor`), the App's default colour for it.
+ */
+export async function assignAvatar(
+    tx: AvatarWriter,
+    owner: AvatarOwner,
+    avatar: { color: AgentColor | null; id: string } | null
+) {
     const previousAvatarId =
         owner.kind === 'agent'
-            ? await assignAgentAvatar(tx, owner, avatarId)
-            : await assignUserAvatar(tx, owner.id, avatarId);
+            ? await assignAgentAvatar(tx, owner, avatar)
+            : await assignUserAvatar(tx, owner.id, avatar?.id ?? null);
 
     if (previousAvatarId) {
         await tx.delete(avatarsTable).where(eq(avatarsTable.id, previousAvatarId));
     }
 }
 
-async function assignAgentAvatar(tx: AvatarWriter, owner: AvatarOwner, avatarId: null | string) {
+async function assignAgentAvatar(
+    tx: AvatarWriter,
+    owner: AvatarOwner,
+    avatar: { color: AgentColor | null; id: string } | null
+) {
     const scope = and(eq(agentsTable.serverId, owner.serverId), eq(agentsTable.id, owner.id));
     const [agent] = await tx
         .select({ avatarId: agentsTable.avatarId })
@@ -108,7 +121,10 @@ async function assignAgentAvatar(tx: AvatarWriter, owner: AvatarOwner, avatarId:
         throw new AvatarOwnerNotFoundError('No active Agent exists with that id.');
     }
 
-    await tx.update(agentsTable).set({ avatarId }).where(scope);
+    await tx
+        .update(agentsTable)
+        .set({ avatarColor: avatar?.color ?? null, avatarId: avatar?.id ?? null })
+        .where(scope);
     return agent.avatarId;
 }
 

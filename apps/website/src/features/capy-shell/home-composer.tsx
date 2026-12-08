@@ -57,10 +57,9 @@ export function HomeComposer({
                   text,
               }
             : null;
-
     return (
         <div className="home-composer flex w-full flex-col gap-2" ref={composerRef}>
-            <div className="flex items-center gap-1">
+            <div className="home-composer__project flex items-center gap-1">
                 <ProjectPicker onChange={setProjectId} project={project} projects={projects} />
             </div>
             <PromptInput
@@ -92,20 +91,16 @@ export function HomeComposer({
                             }
                         }}
                     >
-                        <PromptInput.ToolbarStart>
-                            <HomeMachinePicker
-                                machine={machine}
-                                machines={machines}
-                                onChange={setMachineId}
-                            />
-                            <HomeModelPicker model={model} models={models} onChange={setModelId} />
-                        </PromptInput.ToolbarStart>
                         <PromptInput.ToolbarEnd>
                             <PromptInput.Send aria-label="Send" isDisabled={!ask} />
                         </PromptInput.ToolbarEnd>
                     </PromptInput.Toolbar>
                 </PromptInput.Shell>
             </PromptInput>
+            <div className="home-composer__pickers flex items-center gap-2">
+                <HomeMachinePicker machine={machine} machines={machines} onChange={setMachineId} />
+                <HomeModelPicker model={model} models={models} onChange={setModelId} />
+            </div>
             {sendHome.error ? <p className="text-danger text-sm">{sendHome.error}</p> : null}
         </div>
     );

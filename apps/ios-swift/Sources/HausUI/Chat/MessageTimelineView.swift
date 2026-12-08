@@ -17,8 +17,7 @@ public struct MessageTimelineView: View {
     /// A Captain message's "View Turn Details"; nil leaves the action out.
     let onViewTurnDetails: ((MessagePresentation) -> Void)?
     let history: MessageHistoryNavigation
-    /// How rows are laid out: the assistant layout for Captain DMs and Task
-    /// chats, roster rows for Projects.
+    /// How rows are laid out: bubbles for every place but a Task chat.
     let style: TranscriptStyle
     /// The first message the reader has not read, which the unread jump
     /// brings into view.
@@ -61,17 +60,18 @@ public struct MessageTimelineView: View {
     /// so the screen reads the board and the Task discs and hands them to each row.
     @Environment(\.reactionStickers) var reactionBoard
     @Environment(\.liveTaskDisc) var liveTaskDisc
-    /// The message whose long-press drawer is open.
-    @State var actionMessage: MessagePresentation?
+    /// The message a long press lifted.
+    @State var liftTarget: MessageLiftTarget?
+    @State var liftFrames = MessageLiftFrames()
     /// The message a resting finger is holding, before and through its long
-    /// press. Together with `actionMessage` it tints the row.
+    /// press. Together with `liftTarget` it tints the row.
     @State var heldMessageID: String?
 
     public init(
         messages: [MessagePresentation],
         isMessageHistoryLoaded: Bool = true,
         emptyStateDescription: String = "Send a message to start the conversation.",
-        style: TranscriptStyle = .roster,
+        style: TranscriptStyle = .bubbles,
         unreadMessageID: String? = nil,
         onContentTap: @escaping () -> Void = {},
         allowsInlineReplies: Bool = false,
@@ -146,10 +146,15 @@ public struct MessageTimelineView: View {
                     onContentTap: onContentTap,
                     onVisibleItems: observeVisibleMessages,
                     animatesEntrance: opensWithEntrance,
-                    onLongPress: { entry in
-                        if !entry.message.isPending { actionMessage = entry.message }
+                    onLongPress: { entry, row in
+                        guard !entry.message.isPending else { return }
+                        $liftTarget.setWithoutAnimation(MessageLiftTarget(
+                            message: entry.message,
+                            style: entry.style,
+                            frame: liftFrames.frame(for: entry.message.id, inRow: row)
+                        ))
                     },
-                    // A pending message opens no drawer, so it takes no tint.
+                    // A pending message lifts nothing, so it takes no tint.
                     onHoldChange: { entry in
                         heldMessageID = entry?.message.isPending == false ? entry?.id : nil
                     },
@@ -187,13 +192,13 @@ public struct MessageTimelineView: View {
         .task(id: historyRevealAttempt) {
             await resolveHistoryReveal()
         }
-        .messageActionDrawer(
-            for: $actionMessage,
+        .messageLift(
+            $liftTarget,
             board: reactionBoard,
             onReply: allowsInlineReplies ? onSelectInlineReply : nil,
             onViewTurnDetails: onViewTurnDetails
         )
-        .carriesAcrossPoses($actionMessage, as: "actionMessage")
+        .carriesAcrossPoses(liftTarget, as: "liftTarget") { liftTarget = $0?.unplaced }
         .alert("Message unavailable", isPresented: historyRevealErrorPresented) {
             Button("Retry") {
                 historyRevealError = nil

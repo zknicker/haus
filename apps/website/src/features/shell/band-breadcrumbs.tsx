@@ -17,25 +17,29 @@ import { CrumbDropTarget } from './crumb-drop-target.tsx';
  * `children` are extra `Breadcrumbs.Item`s a host appends after `crumbs` when
  * a crumb's behavior lives in the host's own context (the Agent Workspace's
  * root and open-file crumbs); they are never folded.
+ *
+ * `home={false}` drops the leading Haus crumb, for a trail that only climbs
+ * its page's own hierarchy (Drive's folders in a desktop tab's header row).
  */
 export function BandBreadcrumbs({
     children,
     crumbs,
     current,
+    home = true,
 }: {
     children?: ReactNode;
     /** The section first, then each step before the current page. */
     crumbs: readonly BandCrumb[];
     /** The current page; omitted when `children` end the trail. */
     current?: BandCrumb;
+    home?: boolean;
 }) {
     const { slug = '' } = useParams();
-    const home = serverRoute(slug);
     const trail = collapseTrail(crumbs);
     return (
         <nav aria-label="Breadcrumb" className="min-w-0 overflow-hidden">
             <Breadcrumbs separator={bandCrumbSeparator}>
-                <Breadcrumbs.Item href={home}>Haus</Breadcrumbs.Item>
+                {home ? <Breadcrumbs.Item href={serverRoute(slug)}>Haus</Breadcrumbs.Item> : null}
                 {trail.leading.map(linkedCrumb)}
                 {trail.hidden.length > 0 ? <FoldedCrumbs crumbs={trail.hidden} /> : null}
                 {trail.trailing.map(linkedCrumb)}

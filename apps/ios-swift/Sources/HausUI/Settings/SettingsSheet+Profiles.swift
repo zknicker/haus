@@ -4,19 +4,6 @@ import SwiftUI
 /// Settings' own copy of the viewer and Captains, updated from each save so a
 /// pushed screen shows the Server's answer before the next directory read.
 extension SettingsSheet {
-    func openAvatarGenerator(for agent: SettingsAgent) {
-        let session = avatarSessions[agent.id] ?? AvatarGenerationSession()
-        avatarSessions[agent.id] = session
-        session.opened()
-        avatarGenerator = AvatarGeneratorSheet(
-            agentID: agent.id,
-            agentName: agent.displayName,
-            avatarURL: agent.avatarURL,
-            initials: agent.initials,
-            session: session
-        )
-    }
-
     func updateViewer(_ viewer: SettingsPerson) {
         data = SettingsData(
             server: data.server,
@@ -68,14 +55,4 @@ extension SettingsSheet {
         )
         updateAgent(saved)
     }
-}
-
-struct AvatarGeneratorSheet: Identifiable {
-    let agentID: String
-    let agentName: String
-    let avatarURL: URL?
-    let initials: String
-    let session: AvatarGenerationSession
-
-    var id: String { agentID }
 }

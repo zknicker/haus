@@ -1,11 +1,15 @@
+import { newTab } from './desktop-tabs-history.ts';
 import {
     allTabIds,
     type ClosedDesktopTab,
     closedTabLimit,
+    currentLocation,
     type DesktopTabsState,
     paneOfTab,
+    type TabLocation,
+    tabPageKey,
 } from './desktop-tabs-model.ts';
-import { insertTab, removeTab, selectTab } from './desktop-tabs-panes.ts';
+import { insertTab, putTab, removeTab, selectTab } from './desktop-tabs-panes.ts';
 
 /**
  * Close (⌘W) and Reopen Closed Tab (⌘⇧T). A closed tab keeps its whole
@@ -15,10 +19,31 @@ import { insertTab, removeTab, selectTab } from './desktop-tabs-panes.ts';
  * closed tab, as Chrome's `TabRestoreService` does, so ⌘⇧T brings them back
  * one at a time. They close right to left, so each records its original index
  * and the leftmost reopens first, every reopen landing where it was.
+ *
+ * Closing the window's last tab leaves the window open on a fresh `home` tab,
+ * as Capy does; when that last tab already shows Home, closing it does nothing.
+ * Only a cross-window move (`releaseTabs`) empties a window.
  */
-export function closeTabs(state: DesktopTabsState, tabIds: readonly string[]): DesktopTabsState {
+export function closeTabs(
+    state: DesktopTabsState,
+    tabIds: readonly string[],
+    home: { location: TabLocation; newId: string }
+): DesktopTabsState {
     const ordered = [...new Set(tabIds)].sort((a, b) => rowRank(state, b) - rowRank(state, a));
-    return ordered.reduce(closeTab, state);
+    if (closesOnlyHome(state, ordered, home.location)) {
+        return state;
+    }
+    const closed = ordered.reduce(closeTab, state);
+    if (closed.primary || !state.primary) {
+        return closed;
+    }
+    const placed = insertTab(
+        putTab(closed, newTab(home.newId, home.location, home.newId)),
+        'primary',
+        home.newId,
+        0
+    );
+    return selectTab(placed, home.newId, { focus: true });
 }
 
 function closeTab(state: DesktopTabsState, tabId: string): DesktopTabsState {
@@ -72,6 +97,12 @@ function reopenLeftPane(state: DesktopTabsState, tabId: string, index: number): 
 
 function splitPane(pane: ClosedDesktopTab['pane']): ClosedDesktopTab['pane'] {
     return pane === 'closedPrimary' ? 'primary' : 'secondary';
+}
+
+function closesOnlyHome(state: DesktopTabsState, tabIds: readonly string[], home: TabLocation) {
+    const [only, ...rest] = allTabIds(state);
+    const tab = only && rest.length === 0 && tabIds.includes(only) ? state.tabs[only] : undefined;
+    return tab !== undefined && tabPageKey(currentLocation(tab)) === tabPageKey(home);
 }
 
 /** Primary row first, then secondary, left to right. */

@@ -72,9 +72,10 @@ export type DesktopTabsAction =
     | { kind: 'focusPane'; pane: PaneSide }
     /**
      * Each tab becomes its own closed tab. Closing a pane's last tab closes the
-     * pane; the window's last tab leaves `primary: null`.
+     * pane; the window's last tab gives way to a new `home` tab (id `newId`),
+     * and a window whose only tab already shows Home ignores the close.
      */
-    | { kind: 'close'; tabIds: readonly string[] }
+    | { home: TabLocation; kind: 'close'; newId: string; tabIds: readonly string[] }
     /** ⌘⇧T: the newest closed tab, with its history, back into its pane at its index. */
     | { kind: 'reopenClosed' }
     /**
@@ -164,7 +165,10 @@ function reduce(state: DesktopTabsState, action: DesktopTabsAction): DesktopTabs
         case 'focusPane':
             return focusPane(state, action.pane);
         case 'close':
-            return closeTabs(state, action.tabIds);
+            return closeTabs(state, action.tabIds, {
+                location: action.home,
+                newId: action.newId,
+            });
         case 'reopenClosed':
             return reopenClosedTab(state);
         case 'move':

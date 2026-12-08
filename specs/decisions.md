@@ -166,9 +166,9 @@ the same nonce returns the original receipt (`idempotent: true`) even after the 
 and publishes nothing. A plain reply, even one that repeats an option label, leaves the Decision
 open.
 
-The way into the Inbox shows the length of `decision.listOpen` as an accent count badge, once:
-the desktop sidebar's Inbox link and the iPhone Home screen's Inbox row (ADR 0066 rule 6). No
-badge shows at zero. The app icon badge stays the unread Chat count.
+The way into the Inbox shows the length of `decision.listOpen` as a count badge, once: an accent
+badge on the desktop sidebar's Inbox link (ADR 0066 rule 6), and the system tab badge on the iPhone's
+Inbox tab. No badge shows at zero. The app icon badge stays the unread Chat count.
 
 The answer wakes the asker through ordinary delivery with no new inbox kind
 ([inbox](inbox.md#inline-reply-attention)). An answer racing a withdraw or Server close resolves

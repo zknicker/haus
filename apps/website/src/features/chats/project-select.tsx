@@ -1,5 +1,5 @@
 import type { Project } from '@haus/api';
-import { Autocomplete, Label, ListBox, SearchField, Separator } from '@heroui/react';
+import { Autocomplete, type Key, Label, ListBox, SearchField, Separator } from '@heroui/react';
 import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
@@ -35,6 +35,53 @@ export function ProjectSelect({
     serverId: string;
     value: string | null;
 }) {
+    const picker = useProjectPicker({ except, onSelect, serverId, value });
+
+    return (
+        <>
+            <Autocomplete
+                aria-label={ariaLabel}
+                className={className}
+                fullWidth={fullWidth}
+                isDisabled={isDisabled}
+                onChange={picker.onChange}
+                placeholder={placeholder}
+                value={value}
+                variant="secondary"
+            >
+                {children}
+                <Autocomplete.Trigger>
+                    <Autocomplete.Value>
+                        {({ defaultChildren }) =>
+                            picker.selected ? (
+                                <ProjectValue choice={picker.selected} />
+                            ) : (
+                                defaultChildren
+                            )
+                        }
+                    </Autocomplete.Value>
+                    <Autocomplete.Indicator />
+                </Autocomplete.Trigger>
+                <Autocomplete.Popover>
+                    <ProjectSearchList choices={picker.choices} />
+                </Autocomplete.Popover>
+            </Autocomplete>
+            {picker.dialog}
+        </>
+    );
+}
+
+export function useProjectPicker({
+    except,
+    onSelect,
+    serverId,
+    value,
+}: {
+    except?: string;
+    onSelect: (projectId: string) => void;
+    serverId: string;
+    value: string | null;
+}) {
     const projects = useProjects(serverId).data ?? noProjects;
     const chats = useChatAppearances(serverId);
     const create = useCreateServerChannel();
@@ -46,98 +93,9 @@ export function ProjectSelect({
         (current && projectChoice(current, chats.get(current.chatId))) ??
         (created ? projectChoice(created.project, created.chat) : null);
 
-    return (
-        <>
-            <Autocomplete
-                aria-label={ariaLabel}
-                className={className}
-                fullWidth={fullWidth}
-                isDisabled={isDisabled}
-                onChange={(key) => {
-                    if (key === newProjectKey) {
-                        create.reset();
-                        setCreating(true);
-                    } else if (typeof key === 'string' && key !== value) {
-                        onSelect(key);
-                    }
-                }}
-                placeholder={placeholder}
-                value={value}
-                variant="secondary"
-            >
-                {children}
-                <Autocomplete.Trigger>
-                    <Autocomplete.Value>
-                        {({ defaultChildren }) =>
-                            selected ? (
-                                <span className="flex min-w-0 items-center gap-2">
-                                    <ChannelIconBox
-                                        color={selected.color}
-                                        icon={selected.icon}
-                                        size="inline"
-                                    />
-                                    <span className="truncate">{selected.name}</span>
-                                </span>
-                            ) : (
-                                defaultChildren
-                            )
-                        }
-                    </Autocomplete.Value>
-                    <Autocomplete.Indicator />
-                </Autocomplete.Trigger>
-                <Autocomplete.Popover>
-                    <Autocomplete.Filter
-                        filter={(textValue, input, node) =>
-                            node.key === newProjectKey || matchesProjectSearch(textValue, input)
-                        }
-                    >
-                        <SearchField
-                            aria-label="Search projects"
-                            autoFocus
-                            name="project-search"
-                            variant="secondary"
-                        >
-                            <SearchField.Group>
-                                <SearchField.SearchIcon />
-                                <SearchField.Input placeholder="Search projects" />
-                                <SearchField.ClearButton />
-                            </SearchField.Group>
-                        </SearchField>
-                        <ListBox>
-                            {choices.length > 0 ? (
-                                <>
-                                    <ListBox.Section>
-                                        {choices.map((choice) => (
-                                            <ListBox.Item
-                                                id={choice.chatId}
-                                                key={choice.chatId}
-                                                textValue={choice.name}
-                                            >
-                                                <ChannelIconBox
-                                                    color={choice.color}
-                                                    icon={choice.icon}
-                                                    size="inline"
-                                                />
-                                                <Label>{choice.name}</Label>
-                                                <ListBox.ItemIndicator />
-                                            </ListBox.Item>
-                                        ))}
-                                    </ListBox.Section>
-                                    <Separator />
-                                </>
-                            ) : null}
-                            <ListBox.Section>
-                                <ListBox.Item id={newProjectKey} textValue="New project">
-                                    <span className="text-muted flex size-5 shrink-0 items-center justify-center">
-                                        <Icon aria-hidden="true" icon={Add01Icon} size={16} />
-                                    </span>
-                                    <Label>New project</Label>
-                                </ListBox.Item>
-                            </ListBox.Section>
-                        </ListBox>
-                    </Autocomplete.Filter>
-                </Autocomplete.Popover>
-            </Autocomplete>
+    return {
+        choices,
+        dialog: (
             <ChannelCreateDialog
                 errorMessage={create.error?.message ?? null}
                 isPending={create.isPending}
@@ -149,7 +107,86 @@ export function ProjectSelect({
                 }}
                 open={creating}
             />
-        </>
+        ),
+        onChange: (key: Key | null) => {
+            if (key === newProjectKey) {
+                create.reset();
+                setCreating(true);
+            } else if (typeof key === 'string' && key !== value) {
+                onSelect(key);
+            }
+        },
+        selected,
+    };
+}
+
+type ProjectChoice = ReturnType<typeof projectChoices>[number];
+
+export function ProjectValue({
+    choice,
+}: {
+    choice: Pick<ProjectChoice, 'color' | 'icon' | 'name'>;
+}) {
+    return (
+        <span className="inline-flex max-w-full min-w-0 items-center gap-2 align-middle">
+            <ChannelIconBox color={choice.color} icon={choice.icon} size="inline" />
+            <span className="truncate">{choice.name}</span>
+        </span>
+    );
+}
+
+export function ProjectSearchList({ choices }: { choices: readonly ProjectChoice[] }) {
+    return (
+        <Autocomplete.Filter
+            filter={(textValue, input, node) =>
+                node.key === newProjectKey || matchesProjectSearch(textValue, input)
+            }
+        >
+            <SearchField
+                aria-label="Search projects"
+                autoFocus
+                name="project-search"
+                variant="secondary"
+            >
+                <SearchField.Group>
+                    <SearchField.SearchIcon />
+                    <SearchField.Input placeholder="Search projects" />
+                    <SearchField.ClearButton />
+                </SearchField.Group>
+            </SearchField>
+            <ListBox>
+                {choices.length > 0 ? (
+                    <>
+                        <ListBox.Section>
+                            {choices.map((choice) => (
+                                <ListBox.Item
+                                    id={choice.chatId}
+                                    key={choice.chatId}
+                                    textValue={choice.name}
+                                >
+                                    <ChannelIconBox
+                                        color={choice.color}
+                                        icon={choice.icon}
+                                        size="inline"
+                                    />
+                                    <Label>{choice.name}</Label>
+                                    <ListBox.ItemIndicator />
+                                </ListBox.Item>
+                            ))}
+                        </ListBox.Section>
+                        <Separator />
+                    </>
+                ) : null}
+                <ListBox.Section>
+                    <ListBox.Item id={newProjectKey} textValue="New project">
+                        <span className="text-muted flex size-5 shrink-0 items-center justify-center">
+                            <Icon aria-hidden="true" icon={Add01Icon} size={16} />
+                        </span>
+                        <Label>New project</Label>
+                    </ListBox.Item>
+                </ListBox.Section>
+            </ListBox>
+        </Autocomplete.Filter>
     );
 }
 

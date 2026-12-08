@@ -24,6 +24,12 @@
     --shift: max(0px, var(--fan-width) - 100cqw);
 }
 
+/* Under a person's end-aligned bubble the pile sits at the end edge and fans toward the start. */
+.chat-transcript-turn[data-side="end"] .reaction-pile {
+    margin-inline-start: auto;
+    --shift: max(0px, var(--fan-width) - var(--rest-width));
+}
+
 /*
  * The fanned hit area widens at once, not with the stickers' spring. Without
  * it the cursor falls into the gap before "+N" mid-spring, the pile
@@ -47,7 +53,7 @@
     padding: 0;
     border: 0;
     background: none;
-    cursor: pointer;
+    cursor: var(--cursor-interactive);
     transition: left 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 

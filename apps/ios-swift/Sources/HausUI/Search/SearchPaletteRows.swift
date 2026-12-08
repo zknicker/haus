@@ -76,7 +76,7 @@ struct SearchProjectRow: View {
 
     var body: some View {
         SearchPaletteLine(title: project.title) {
-            ChannelGlyph(appearance: project.appearance, size: ListLead.glyphSize)
+            ChannelIconBox(appearance: project.appearance, size: ListLead.markSide)
         }
         .accessibilityValue(project.unreadCount > 0 ? "Unread" : "")
     }

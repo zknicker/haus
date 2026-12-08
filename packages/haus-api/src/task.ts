@@ -124,6 +124,11 @@ export const taskDetailSchema = z
     .object({
         ...taskFields,
         /**
+         * The run the Task's agent is executing now, null between turns. Its
+         * start and settle publish `task.onUpdated`, so a reread follows it.
+         */
+        activeRunId: idSchema.nullable(),
+        /**
          * The description as clients render it, resolved when read: the bare
          * `@handle`, `#channel`, and `#channel:shortid` tokens an Agent's Message
          * has rewritten into references when written, rewritten the same way.

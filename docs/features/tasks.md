@@ -1,7 +1,7 @@
 ---
-summary: Tasks in the App — a Task as a place an Agent starts from a message, named by a short id, active or archived; its page with its chat and the Task panel, the Channel preview under its origin message, the sidebar's active Tasks, the flat Tasks page, and following.
+summary: Tasks in the App — a Task as a place an Agent starts from a message, named by a short id, active or archived; its page with its chat and the Task panel, the Channel preview under its origin message, the sidebar's active Tasks, the Tasks page grouped by activity, and following.
 read_when:
-  - changing the Task page, its started-from element, its header, its composer's delivery modes, or its panel
+  - changing the Task page, its started-from element, its header, its composer, the Task delivery setting, or its panel
   - changing how a Task opens as a tab beside its Captain chat
   - changing the Channel's Task previews under an origin message
   - changing the sidebar's Task rows or the Tasks page and its filter
@@ -36,17 +36,26 @@ name the Task page gives them, the Task's model. Pressing it opens the Task.
 ## The Task page
 
 `/tasks/k3mq7xta`. The page is the Task's chat with the Task panel beside it
-([specs/agent-panel.md](../../specs/agent-panel.md#task-panel)). The conversation has a "started
-from" element at the top that points back at the origin message, and works like a Channel:
-messages, mentions, unread, and a composer. The composer steers the Task by default; the select
-beside Send interrupts it or queues the message instead, for one send.
+([specs/agent-panel.md](../../specs/agent-panel.md#task-panel)). Where the Task came from is one
+row in the panel's Details, **Started by**: the origin message's author and its place ("Zach ·
+#product", "DM", "Blippy’s Captain chat"), and pressing it opens that message in its chat. A Task
+with no origin message (filed, or its chat was deleted) names only whoever created it. The
+conversation works like a Channel:
+messages, mentions, unread, and a composer that sits flush like a Channel's, with nothing under
+it. What a message does to a working Task is a setting, **When a Task is working, new messages**
+(Settings → Preferences, per device): **Steer** (the default) reaches the Task at its next step,
+**Interrupt** stops the current turn and starts with the message, **Queue** sends it after the
+current turn finishes. Every Task composer sends with it.
 
-The header band holds the trail (Tasks › title), the Task's activity (Working, Waiting, Idle, or
-Failed), Follow, and the Task menu: **Rename**, **Copy reference** (a Markdown link to
-the Task, which is what a message references), and **Archive** or **Restore**.
+The header band holds the trail (Tasks › title), Follow, and the Task menu: **Rename**, **Copy reference** (a Markdown link to
+the Task, which is what a message references), **Copy task id** (the short id), and **Archive** or
+**Restore**. On desktop there is no header band: the tab carries the Task's title (its short id
+while the title loads, and in the tab's tooltip); Follow and the menu sit in the page header row
+at the top of the Task, and the panel toggle ends the tab row. The Task's activity (Working,
+Waiting, Idle, or Failed, or Archived) is the panel's Details → Status, not a header chip.
 
 The panel's Overview lists the linked Issue (code, title, state), the Task's pull requests with
-their state and checks, its Details (status, Machine and model), any reminder an Agent set on it
+their state and checks, its Details (status, Machine and model, as plain text in one value column), any reminder an Agent set on it
 ("checks back at 7:35"), and Archive or Restore. It opens
 the first time, toggles from its header or with ⌘., and remembers its state per Task.
 
@@ -73,12 +82,18 @@ archived.
 
 ## The Tasks page
 
-One flat page lists Tasks under three tabs, as Capy's Threads: **My tasks** (the Tasks you
+One page lists Tasks under three tabs, as Capy's Threads: **My tasks** (the Tasks you
 follow: ones you started, wrote in, or were mentioned in), **All tasks**, and **Archived**, newest first. The tab lives in the URL (`?view=`), and
-the tabs stay up on an empty tab, so Archived is always one click away. A row shows the title, the
-code of each Issue linked to it, its Machine and model, its activity (Working, Waiting, Idle,
-or Failed), and its age. Waiting means a turn is due on an offline Machine; a Task that asked a
-person reads Idle. A person can archive or unarchive a Task from a row's menu;
+the tabs stay up on an empty tab, so Archived is always one click away. My tasks and All tasks
+group rows by activity under collapsible bars with counts, in the order Working, Waiting, Idle,
+Failed; a group with no Tasks is left out. Archived lists one Archived group. A row
+shows who started the Task (their avatar), a code (the code of the Issue linked to it, with "+N"
+for more, whose tooltip lists every linked Issue, or the Task's own short id when none is), the title, then badges for its Project and model (by the
+model's name, with its provider's logo), its Machine only when the list spans more than one
+Machine, and its age. In Archived a Failed Task also shows that status. Waiting means a turn is
+due on an offline Machine; a Task that asked a person reads Idle. The Filter menu narrows by
+Captain, Machine, Model and Status, and the groups follow it. Captains are not listed here; they
+live in the sidebar. A person can archive or unarchive a Task from a row's menu;
 Tasks start from Home. "Copy reference" escapes brackets in the title, so `[Bug] Crash` still
 pastes as one `task://` link. Nothing paints until the list answers.
 

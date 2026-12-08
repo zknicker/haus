@@ -35,7 +35,7 @@ export function WindowHistoryButtons() {
 function HistoryButtons({ history }: { history: History }) {
     const mac = isMac();
     return (
-        <Toolbar aria-label="History" className="shrink-0">
+        <Toolbar aria-label="History" className="shell-history shrink-0">
             <PageToolbarButton
                 icon={<Icon icon={ArrowLeft01Icon} size={16} />}
                 isDisabled={!history.canGoBack}

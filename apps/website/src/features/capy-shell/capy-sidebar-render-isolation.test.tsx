@@ -61,7 +61,7 @@ async function mountCapySidebar() {
         <CommandMenuProvider>
             <Sidebar.Provider>
                 <SidebarNavigateProvider>
-                    <CapySidebar canManage serverId={serverId} slug="render" />
+                    <CapySidebar serverId={serverId} slug="render" />
                 </SidebarNavigateProvider>
             </Sidebar.Provider>
         </CommandMenuProvider>

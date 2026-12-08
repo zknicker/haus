@@ -4,7 +4,7 @@ import SwiftUI
 struct AgentRuntimeConfigurationView: View {
     @Environment(\.dismiss) private var dismiss
     let configuration: SettingsAgentRuntimeConfiguration
-    let onSave: (AgentRuntimeConfiguration) async throws -> SettingsAgent
+    let onSave: (AgentRuntimeConfiguration) async throws -> Void
     @State private var runtimeID: String
     @State private var modelID: String
     @State private var reasoningEffort: AgentReasoningEffort
@@ -13,7 +13,7 @@ struct AgentRuntimeConfigurationView: View {
 
     init(
         configuration: SettingsAgentRuntimeConfiguration,
-        onSave: @escaping (AgentRuntimeConfiguration) async throws -> SettingsAgent
+        onSave: @escaping (AgentRuntimeConfiguration) async throws -> Void
     ) {
         self.configuration = configuration
         self.onSave = onSave
@@ -23,74 +23,41 @@ struct AgentRuntimeConfigurationView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                SettingsSection("Execution") {
-                    SettingsListGroup {
-                        PickerRow(
-                            "Runtime",
-                            value: runtimeID,
-                            icon: .terminal,
-                            options: runtimeOptions,
-                            onChange: selectRuntime
-                        )
-                        PickerRow(
-                            "Model",
-                            value: modelID,
-                            icon: .agents,
-                            options: modelOptions,
-                            onChange: selectModel
-                        )
-                        if reasoningOptions.isEmpty {
-                            ValueRow(
-                                "Reasoning effort",
-                                value: reasoningEffort.displayName,
-                                icon: .settings,
-                                showsDivider: false
-                            )
-                        } else {
-                            PickerRow(
-                                "Reasoning effort",
-                                value: reasoningEffort,
-                                icon: .settings,
-                                options: reasoningOptions.map { ($0, $0.displayName) },
-                                showsDivider: false,
-                                onChange: { reasoningEffort = $0 }
-                            )
-                        }
+        List {
+            Section {
+                pickerCell("Runtime", value: runtimeLabel, options: runtimeOptions, selection: Binding(get: { runtimeID }, set: selectRuntime))
+                pickerCell("Model", value: modelLabel, options: modelOptions, selection: Binding(get: { modelID }, set: selectModel))
+                if reasoningOptions.isEmpty {
+                    CellRow("Reasoning effort", fact: reasoningEffort.displayName)
+                } else {
+                    pickerCell(
+                        "Reasoning effort",
+                        value: reasoningEffort.displayName,
+                        options: reasoningOptions.map { ($0, $0.displayName) },
+                        selection: $reasoningEffort
+                    )
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(configurationDescription)
+                        .foregroundStyle(HausPlatformColor.mutedInk)
+                    if !isDraftAvailable {
+                        Text(unavailableMessage)
+                            .foregroundStyle(HausPlatformColor.caution)
+                    }
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .foregroundStyle(HausPlatformColor.critical)
                     }
                 }
-
-                Text(configurationDescription)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 16)
-
-                if !isDraftAvailable {
-                    Text(unavailableMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 16)
-                }
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                        .padding(.horizontal, 16)
-                }
+                .hausFont(.metadata)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 28)
         }
-        .scrollIndicators(.hidden)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .background(HausPlatformColor.canvas)
-        .navigationTitle("Runtime & model")
+        .navigationTitle("Model")
         .hausInlineNavigationTitle()
-        #if os(iOS)
-        .toolbarBackground(HausPlatformColor.canvas, for: .navigationBar)
-        #endif
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Button {
@@ -102,10 +69,45 @@ struct AgentRuntimeConfigurationView: View {
                         Text("Save")
                     }
                 }
-                .disabled(!isDraftAvailable || isSaving)
-                .accessibilityLabel("Save runtime configuration")
+                .disabled(!isDraftAvailable || !hasChanges || isSaving)
+                .accessibilityLabel("Save model")
             }
         }
+    }
+
+    private func pickerCell<Value: Hashable>(
+        _ label: String,
+        value: String,
+        options: [(Value, String)],
+        selection: Binding<Value>
+    ) -> some View {
+        CellRow(label) {
+            Menu {
+                Picker(label, selection: selection) {
+                    ForEach(options, id: \.0) { option in
+                        Text(option.1).tag(option.0)
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                CellTriggerLabel(value, indicator: .menu)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.cellTrigger)
+            .menuIndicator(.hidden)
+        }
+    }
+
+    private var runtimeLabel: String {
+        runtimeOptions.first { $0.0 == runtimeID }?.1 ?? runtimeID
+    }
+
+    private var modelLabel: String {
+        modelOptions.first { $0.0 == modelID }?.1 ?? modelID
+    }
+
+    private var hasChanges: Bool {
+        draft != configuration.desired
     }
 
     private var selectedRuntime: SettingsRuntime? {
@@ -186,7 +188,7 @@ struct AgentRuntimeConfigurationView: View {
         isSaving = true
         errorMessage = nil
         do {
-            _ = try await onSave(draft)
+            try await onSave(draft)
             dismiss()
         } catch {
             errorMessage = error.localizedDescription

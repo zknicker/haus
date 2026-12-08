@@ -8,13 +8,13 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { parseTabPage } from '../shell/tab-identity.ts';
 import { agentPanelKey, agentPanelSubject } from './agent-panel-model.ts';
-import { ClosedAgentPanelToggle } from './agent-panel-toggle.tsx';
+import { AgentPanelToggle } from './agent-panel-toggle.tsx';
 
 export function TabRowPanelToggle({ pane }: { pane: PaneSide }) {
     const panelKey = usePanePanelKey(pane);
     return panelKey ? (
         <span className="workspace-tab-row-end">
-            <ClosedAgentPanelToggle panelKey={panelKey} />
+            <AgentPanelToggle panelKey={panelKey} />
         </span>
     ) : null;
 }
@@ -42,6 +42,9 @@ function usePanePanelKey(pane: PaneSide) {
         ).data ?? null;
     if (page?.kind === 'captain') {
         return agentPanelKey({ agentId: page.agentId, kind: 'captain' });
+    }
+    if (page?.kind === 'task') {
+        return agentPanelKey({ kind: 'task', shortId: page.shortId });
     }
     return chatId ? chatKey : null;
 }

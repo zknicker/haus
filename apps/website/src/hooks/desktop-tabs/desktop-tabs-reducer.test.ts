@@ -90,10 +90,22 @@ describe('close and reopen', () => {
         });
     });
 
-    test('closing the last tab leaves primary null', () => {
+    test('closing the last tab leaves the window on a fresh Home tab', () => {
+        const state = run(start(), { kind: 'close', newId: 'h1', tabIds: ['t0'] });
+        expect(describeTabs(state)).toEqual({
+            focused: 'primary',
+            primary: 'home*',
+            secondary: '-',
+        });
+        expect(state.mru).toEqual(['h1']);
+        expect(state.closed.map((entry) => entry.tab.id)).toEqual(['t0']);
+    });
+
+    test('closing the only tab when it already shows Home changes nothing', () => {
         const state = run(start(), { kind: 'close', tabIds: ['t0'] });
-        expect(state.primary).toBeNull();
-        expect(state.mru).toEqual([]);
+        expect(run(state, { kind: 'close', tabIds: [state.primary?.selectedTabId ?? ''] })).toBe(
+            state
+        );
     });
 
     test('reopen restores the tab with its history into its pane and index', () => {

@@ -55,7 +55,6 @@ export function ArtifactLibraryTools({
             onClearFilters={params.clearFilters}
             onCreatorChange={params.selectCreator}
             onKindChange={params.selectKind}
-            placement={placement}
             search={
                 placement === 'row'
                     ? null

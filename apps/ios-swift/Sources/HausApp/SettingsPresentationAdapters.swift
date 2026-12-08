@@ -5,10 +5,6 @@ import HausUI
 extension HausStore {
     var settingsPersistence: SettingsPersistence {
         SettingsPersistence(
-            generateAgentAvatar: { [weak self] agentID, concept in
-                guard let self else { throw CancellationError() }
-                return try await self.generateAgentAvatar(agentID: agentID, concept: concept)
-            },
             saveHumanProfile: { [weak self] userID, displayName, handle, description in
                 guard let self else { throw CancellationError() }
                 return try await self.saveHumanProfile(
@@ -36,10 +32,6 @@ extension HausStore {
             saveHumanAvatar: { [weak self] userID, payload in
                 guard let self else { throw CancellationError() }
                 return try await self.saveHumanAvatar(userID: userID, payload: payload)
-            },
-            saveAgentAvatar: { [weak self] agentID, payload in
-                guard let self else { throw CancellationError() }
-                return try await self.saveAgentAvatar(agentID: agentID, payload: payload)
             },
             saveHumanTimezone: { [weak self] userID, timezone in
                 guard let self else { throw CancellationError() }
@@ -135,7 +127,7 @@ extension HausStore {
         )
     }
 
-    private func computerLabel(_ computer: ComputerSummary) -> String {
+    func computerLabel(_ computer: ComputerSummary) -> String {
         if let name = computer.name?.nilIfBlank { return name }
         return "\(operatingSystemLabel(computer.operatingSystem) ?? "") Device"
             .trimmingCharacters(in: .whitespaces)
@@ -149,7 +141,7 @@ extension HausStore {
         return labels.isEmpty ? "Awaiting first report" : labels.joined(separator: " · ")
     }
 
-    private func computerHealthLabel(_ health: ComputerHealth) -> String {
+    func computerHealthLabel(_ health: ComputerHealth) -> String {
         switch health {
         case .healthy: "Online"
         case .offline: "Offline"

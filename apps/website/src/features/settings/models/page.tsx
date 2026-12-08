@@ -66,7 +66,7 @@ export function ModelsSettings({
                         rather than spanning the page the way a page control would. */}
                     <SearchField
                         aria-label="Search models"
-                        className="w-56 max-w-full"
+                        className="settings-control--wide"
                         onChange={setQuery}
                         value={query}
                     >

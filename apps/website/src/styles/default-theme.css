@@ -43,6 +43,42 @@
    * on this spacing scale, so a strip never sits flush against the next line.
    */
   --chat-block-gap: calc(var(--spacing) * 2);
+  /*
+   * Transcript bubbles. An Agent's turn sits behind a 30px avatar at the start
+   * edge, centred on its first bubble, 12px from it; a person's sits at the
+   * end edge with none. Lines above and below a bubble start at its text. A bubble hugs its text up to a readable
+   * measure: 42rem, or three quarters of a narrow column. Its fill comes from
+   * the turn's `--transcript-tint` (an Agent's colour, else the accent) in the
+   * `.chat-transcript-turn` rules below; these are the amounts.
+   */
+  --transcript-avatar-size: 30px;
+  --transcript-avatar-gap: 12px;
+  --transcript-rail: calc(var(--transcript-avatar-size) + var(--transcript-avatar-gap));
+  --transcript-bubble-max-width: min(42rem, 75%);
+  --transcript-bubble-padding-block: 8px;
+  --transcript-bubble-padding-inline: calc(var(--spacing) * 3.75);
+  /*
+   * Bubble text is reading text (`--text-base`, 14px by default) on its 21px
+   * line, so a one-line bubble is 37px tall. A one-line bubble is a
+   * capsule: its radius is half its own height, one line plus one block
+   * padding. Taller bubbles keep that corner, so a reply that wraps grows
+   * from the capsule instead of changing shape; both follow the Text size
+   * setting.
+   */
+  --transcript-bubble-text: var(--text-base);
+  --transcript-bubble-leading: var(--text-base--line-height);
+  --transcript-bubble-line-height: calc(
+    var(--transcript-bubble-text) * var(--transcript-bubble-leading)
+  );
+  --transcript-bubble-radius: calc(
+    var(--transcript-bubble-padding-block) + var(--transcript-bubble-line-height) / 2
+  );
+  --transcript-bubble-gap: var(--spacing);
+  --transcript-name-ink: 82%;
+  /* Dark Agent bubbles: a soft step above the canvas, not a slab. */
+  --transcript-agent-bubble-lift: 9%;
+  --transcript-peer-tint: 16%;
+  --transcript-self-ink-threshold: 0.7;
   --spacing: var(--spacing-base);
   /* Sidebar navigation rows. */
   --spacing-compact: calc(var(--spacing-base) * 0.85);
@@ -50,6 +86,8 @@
   --spacing-dense: calc(var(--spacing-base) * 0.8);
   /* The chat sidebar's gap between a 24px mark and its row's hover fill. */
   --sidebar-mark-inset: 3px;
+  /* The step between the sidebar's sections, and between pinned Captain tiles and what follows. */
+  --sidebar-section-gap: calc(var(--spacing) * 6);
 
   /* Radius */
   /*
@@ -59,29 +97,121 @@
    */
   --radius-base: 0.375rem;
   --radius: var(--radius-base);
+  /*
+   * Controls are capsules. Every button (icon-only ones are circles) and
+   * every one-line field takes the full pill at whatever height it is
+   * drawn, so no box/radius pair can drift. `--field-radius` is HeroUI's own
+   * field lever: Input, InputGroup, SearchField, Select, Autocomplete and the
+   * date and number fields all read it. Buttons have no lever and take it in
+   * the components layer. Rows, cards, popovers and dialogs keep the scale.
+   */
+  --control-radius: 9999px;
+  --field-radius: var(--control-radius);
+  /*
+   * Everyday buttons (ghost, tertiary, secondary, text and toolbar buttons,
+   * toggles and segments) are rounded squares on the items tier, the step
+   * HeroUI pairs with its row-height controls. Fields stay capsules, and a
+   * standalone round action opts in with `data-shape="round"` (the sidebar's
+   * Search and "+"); the composer's send and actions are round by component.
+   */
+  --button-radius: calc(var(--radius) * 2);
+  /*
+   * Button boxes, after Capy's dialog footer: small, 13px labels, modest
+   * inset. HeroUI ships `md` at ×9 and `sm` at ×8 with ×4 and ×3 insets,
+   * which read as a default web form. Icon-only buttons are square
+   * on the height. The composer's own controls keep stock size.
+   */
+  --button-height-md: calc(var(--spacing) * 7.5);
+  --button-height-sm: calc(var(--spacing) * 7);
+  --button-padding-md: calc(var(--spacing) * 2.75);
+  --button-padding-sm: calc(var(--spacing) * 2.25);
+  --button-outline-edge: color-mix(in oklab, var(--foreground) 14%, transparent);
+  /*
+   * A settings row's control slot: every Select, field and search in a
+   * settings row is one width, so their right edges and their left edges
+   * line up down a page. A control that names a path, a machine or a
+   * browser takes the wide step (`settings-control--wide`).
+   */
+  --settings-control-width: calc(var(--spacing) * 48);
+  --settings-control-width-wide: calc(var(--spacing) * 64);
+  /*
+   * The menu pane: the theme's overlay ground, partly see-through over a
+   * blurred backdrop. Light draws a hairline rim; dark's rim is the inset
+   * edge in `--overlay-shadow`.
+   */
+  --menu-surface: color-mix(in oklab, var(--overlay) 80%, transparent);
+  --menu-backdrop: blur(24px) saturate(1.6);
+  --menu-rim: 0 0 0 var(--hairline-width, 0.5px) var(--hairline, transparent);
+  /*
+   * Focus is the theme's own ink, not the accent: the foreground most of the
+   * way over the page, so it reads in every theme and mode at 3:1 or more
+   * against the grounds a ring sits on.
+   */
+  --focus: color-mix(in oklab, var(--foreground) 72%, var(--background));
+  /*
+   * The two focus treatments (see "Focus" at the end of this file). A control
+   * draws a thin ring just off its own edge, or just inside it for a row that
+   * an outer ring would clip; a field's own edge turns `--focus`, thickened to
+   * a full pixel by an inner line of the same colour.
+   */
+  --focus-ring-width: 1.5px;
+  --focus-ring-offset: 1px;
+  --focus-ring-inset: calc(var(--focus-ring-width) * -1);
+  --field-border-focus: var(--focus);
+  --field-focus-edge: inset 0 0 0 0.5px var(--field-border-focus);
+  /*
+   * A composer is where you write, and the caret is its focus cue: its edge
+   * only steps a little toward the ink (Grok's quiet edge, Capy's none), so a
+   * keyboard user still sees which composer holds focus.
+   */
+  --composer-focus-ink: 9%;
+  /* HeroUI's own ring gap, for any ring the rules below do not reach. */
+  --ring-offset-width: var(--focus-ring-offset);
+  /* A multi-line field is a box of text, not a control: large, never a pill. */
+  --field-radius-multiline: calc(var(--radius) * 3);
 
   /* Font Sizes */
-  --text-xs: 0.6875rem;
-  --text-xs--line-height: calc(1 / 0.6875);
-  --text-sm: 0.8125rem;
+  /*
+   * Tailwind's own steps, which HeroUI sizes its components against. Two are
+   * tuned: `sm` is chrome at 13px (the sidebar row, menus, buttons, settings
+   * rows, names and metadata lines) and `base` is reading text at 14px on a
+   * 1.5 line (chat messages, markdown prose, the composers, documents). `xs`
+   * and `lg` up keep Tailwind's sizes and line-heights.
+   *
+   * Settings > Appearance > Text size sets `--text-scale` on the root
+   * (`[data-text-size]`, below), and every step scales with it. Boxes and
+   * spacing do not: it changes the type, never the layout grid.
+   */
+  --text-scale: 1;
+  --text-xs: calc(0.75rem * var(--text-scale));
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: calc(0.8125rem * var(--text-scale));
   --text-sm--line-height: calc(1.25 / 0.8125);
-  --text-base: 0.875rem;
-  --text-base--line-height: 1.6;
-  --text-lg: 1.0625rem;
-  --text-lg--line-height: calc(1.75 / 1.0625);
-  --text-xl: 1.1875rem;
-  --text-xl--line-height: calc(1.75 / 1.1875);
-  --text-2xl: 1.375rem;
-  --text-2xl--line-height: calc(2 / 1.375);
-  --text-3xl: 1.75rem;
-  --text-3xl--line-height: calc(2.25 / 1.75);
-  --text-4xl: 2rem;
-  --text-4xl--line-height: calc(2.5 / 2);
-  --text-5xl: 2.75rem;
-  --text-6xl: 3.375rem;
-  --text-7xl: 4rem;
-  --text-8xl: 5.25rem;
-  --text-9xl: 7rem;
+  --text-base: calc(0.875rem * var(--text-scale));
+  --text-base--line-height: 1.5;
+  --text-lg: calc(1.125rem * var(--text-scale));
+  --text-lg--line-height: calc(1.75 / 1.125);
+  --text-xl: calc(1.25rem * var(--text-scale));
+  --text-xl--line-height: calc(1.75 / 1.25);
+  --text-2xl: calc(1.5rem * var(--text-scale));
+  --text-2xl--line-height: calc(2 / 1.5);
+  --text-3xl: calc(1.875rem * var(--text-scale));
+  --text-3xl--line-height: calc(2.25 / 1.875);
+  --text-4xl: calc(2.25rem * var(--text-scale));
+  --text-4xl--line-height: calc(2.5 / 2.25);
+}
+
+/* Settings > Appearance > Text size (`lib/text-size.ts`): 12, 13, 14 and 15px chrome text. */
+:root[data-text-size="small"] {
+  --text-scale: calc(12 / 13);
+}
+
+:root[data-text-size="large"] {
+  --text-scale: calc(14 / 13);
+}
+
+:root[data-text-size="larger"] {
+  --text-scale: calc(15 / 13);
 }
 
 /*
@@ -236,6 +366,57 @@
 
     /* Supporting copy on a `--danger-soft` fill: the title's red, eased toward the ink. */
     --danger-soft-muted: color-mix(in oklab, var(--danger-soft-foreground) 65%, var(--foreground));
+
+    /*
+     * Dark's hairlines that no HeroUI token reaches, named so a theme can
+     * quiet them: a field's and the composer's resting edge, and the line
+     * between the sidebar and the content (Pro hardcodes white at 10%).
+     * Lines between planes otherwise come from `--separator`, `--border`,
+     * the shell's `--shell-card-border`, `--shell-band-divider` and
+     * `--shell-tab-separator`, and the popover rim in `--overlay-shadow`.
+     */
+    --field-edge: color-mix(in oklab, var(--foreground) 7%, transparent);
+    --sidebar-edge: color-mix(in oklab, var(--snow) 10%, transparent);
+
+    /*
+     * Dark's divider rule: the ink at 10% over whatever ground it crosses,
+     * Capy's and Codex's weight, about 1.23:1 on every near-black ground.
+     * An opaque step tuned to the page vanished on OLED and Haus (1.07–1.09:1).
+     * Palette themes still derive their own from `palette-ground.css`.
+     */
+    --separator: color-mix(in oklab, var(--foreground) 10%, transparent);
+
+    /*
+     * A divider inside a raised `--surface` (an ItemCardGroup's rows). Each
+     * palette tunes `--separator` against its page ground, which sits at or
+     * below the surface, so it vanished on the card. A wash of the ink reads
+     * one hairline step above whatever surface it lands on.
+     */
+    --surface-separator: color-mix(in oklab, var(--foreground) 8%, transparent);
+
+    /* Restated so a nested dark scope resolves them against its own overlay (see `:root`). */
+    --menu-surface: color-mix(in oklab, var(--overlay) 80%, transparent);
+    --menu-rim: 0 0 0 0 transparent;
+
+    /* HeroUI re-points dark's focus at the accent; keep the neutral ink (see `:root`). */
+    --focus: color-mix(in oklab, var(--foreground) 72%, var(--background));
+    --field-border-focus: var(--focus);
+    --field-focus-edge: inset 0 0 0 0.5px var(--field-border-focus);
+}
+
+/*
+ * Haus dark's own hairlines, one quiet step above the ground they divide,
+ * like Capy's and OpenBot's. Keyed to the Haus theme so the seasonal and
+ * palette themes, which inherit the dark ladder, keep their lines.
+ */
+[data-color-theme="default"][data-theme="dark"] {
+    --border: oklch(24% 0.006 286);
+    --field-edge: color-mix(in oklab, var(--foreground) 5%, transparent);
+    --sidebar-edge: color-mix(in oklab, var(--snow) 6%, transparent);
+    --shell-card-border: color-mix(in oklab, var(--foreground) 6%, transparent);
+    --shell-band-divider: color-mix(in oklab, var(--foreground) 4.5%, transparent);
+    --shell-tab-separator: color-mix(in oklab, var(--foreground) 6%, transparent);
+    --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.2) inset;
 }
 
 /*
@@ -275,6 +456,23 @@
         .tabs__list-container__scroll-next {
             corner-shape: round;
         }
+
+        /*
+         * Capsule controls and bubbles: a superellipse at half the height is a
+         * squared-off stadium, not a capsule. Everyday buttons are rounded
+         * squares and keep the squircle.
+         */
+        .button[data-shape="round"],
+        .input,
+        .input-group,
+        .search-field__group,
+        .select__trigger,
+        .autocomplete__trigger,
+        .number-field__group,
+        .date-input-group,
+        .transcript-bubble {
+            corner-shape: round;
+        }
     }
 }
 
@@ -291,6 +489,36 @@
  * a token belongs in `:root` above, where it propagates on its own.
  */
 @layer components {
+    /*
+     * Button and toggle sizes (`--button-height-*` in `:root`). First in the
+     * layer on purpose: these sit at HeroUI's own specificity, so a part that
+     * pins its own box further down (the icon rail, a sidebar section action,
+     * the window band) still wins by order. The composer keeps stock sizes.
+     */
+    :is(.button--md, .toggle-button--md):where(:not(.prompt-input *)) {
+        height: var(--button-height-md);
+        padding-inline: var(--button-padding-md);
+    }
+
+    :is(.button--sm, .toggle-button--sm):where(:not(.prompt-input *)) {
+        height: var(--button-height-sm);
+        padding-inline: var(--button-padding-sm);
+    }
+
+    :is(.button--icon-only.button--md, .toggle-button--icon-only.toggle-button--md):where(
+            :not(.prompt-input *)
+        ) {
+        width: var(--button-height-md);
+        padding-inline: 0;
+    }
+
+    :is(.button--icon-only.button--sm, .toggle-button--icon-only.toggle-button--sm):where(
+            :not(.prompt-input *)
+        ) {
+        width: var(--button-height-sm);
+        padding-inline: 0;
+    }
+
     .browser-loading-line {
         position: absolute;
         inset-inline: 0;
@@ -699,12 +927,14 @@
      * margins back so the selected tab's shadow and focus ring are not
      * clipped by its overflow guard.
      */
+    /* The row is the `band` container the page controls at its end size themselves against. */
     .workspace-tabs {
         display: flex;
         min-width: 0;
         flex: 1 1 0;
         align-items: center;
         gap: calc(var(--spacing) * 0.5);
+        container: band / inline-size;
     }
 
     .workspace-tab-list {
@@ -799,7 +1029,85 @@
         height: var(--workspace-tab-height);
     }
 
-    /* The row's far end: a shown chat's closed panel toggle (specs/agent-panel.md). */
+    /*
+     * A desktop tab's page header row (`ShellTopbar` inside the tab frame,
+     * filled by `PageBand`): the sidebar header row's height, at the top of the
+     * content card, so its midline meets the Search field's across the divider.
+     * The title bar above keeps only window chrome.
+     */
+    .page-header {
+        height: var(--shell-sidebar-header-height);
+        border-block-end: 1px solid var(--border);
+    }
+
+    /* A list page's filters (features/page-header/filter-chip-row.tsx): removable "Field is Value" tags, then + Filter. */
+    .filter-chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+    }
+
+    .filter-chip-row .tag {
+        gap: calc(var(--spacing) * 1);
+    }
+
+    /*
+     * Controls in a page's header are ghost, as in OpenBot's bars: text and
+     * glyphs in the ink with nothing at rest, and the stock ghost hover. That
+     * holds for the page header row (desktop), the web band, and the title
+     * bar's panel toggle, whatever variant a page asks for, so a page never
+     * paints a filled blob into a header. A segmented toggle there drops its track and
+     * shows the selected item with the hover fill alone. Fields (a search box)
+     * keep the field look; status chips are not controls.
+     */
+    :is(.workspace-tab-row-end, [data-topbar-slot])
+        :is(.button, .select__trigger, .toggle-button) {
+        --button-bg: transparent;
+        --button-bg-hover: var(--default);
+        --button-bg-pressed: var(--default);
+        --button-fg: var(--foreground);
+        --field-background: transparent;
+        --field-border: transparent;
+        box-shadow: none;
+    }
+
+    /* A pressed toggle (a follow bell, an open pane) keeps the hover fill as its selected state. */
+    :is(.workspace-tab-row-end, [data-topbar-slot])
+        .button[aria-pressed="true"] {
+        --button-bg: var(--default);
+    }
+
+    @media (hover: hover) {
+        :is(.workspace-tab-row-end, [data-topbar-slot])
+            .select__trigger:hover {
+            background-color: var(--default);
+        }
+    }
+
+    :is(.workspace-tab-row-end, [data-topbar-slot]) .segment {
+        padding: 0;
+        background: transparent;
+    }
+
+    :is(.workspace-tab-row-end, [data-topbar-slot]) .segment__item {
+        color: var(--muted);
+    }
+
+    :is(.workspace-tab-row-end, [data-topbar-slot])
+        .segment__item[data-selected="true"] {
+        color: var(--foreground);
+    }
+
+    :is(.workspace-tab-row-end, [data-topbar-slot]) .segment__indicator {
+        background: var(--default);
+        box-shadow: none;
+    }
+
+    :is(.workspace-tab-row-end, [data-topbar-slot]) .segment__separator {
+        display: none;
+    }
+
     .workspace-tab-row-end {
         display: flex;
         flex-shrink: 0;
@@ -810,16 +1118,14 @@
     /*
      * A Select inside a Toolbar is a filter, not form input: it opens a menu
      * and never takes typed text. HeroUI assigns chrome by component family,
-     * so it would otherwise wear the field tier's ×1.5 corner and
-     * `--field-border` hairline beside borderless ×3 pills — reading as the
-     * heavier, larger control at the same background and height, because an
-     * outline enlarges what it wraps. Give it the pill chrome its neighbours
-     * already have. Fields that do take typed text keep theirs; a search box
-     * in a toolbar should still look like somewhere to type.
+     * so it would otherwise wear the `--field-border` hairline beside
+     * borderless pill buttons — reading as the heavier, larger control at the
+     * same background and height, because an outline enlarges what it wraps.
+     * Fields that do take typed text keep theirs; a search box in a toolbar
+     * should still look like somewhere to type.
      */
     .toolbar .select__trigger {
         --border-width-field: 0;
-        --field-radius: calc(var(--radius) * 3);
     }
 
     /*
@@ -833,13 +1139,29 @@
     }
 
     /*
+     * A search field in chrome — a page's header row or web band, the
+     * Settings rail — is the sidebar Search pill's height with its 16px glyph,
+     * so the two searches beside each other never differ by a few pixels.
+     */
+    :is(.app-shell-band, [data-slot="sidebar"]) .search-field__group {
+        min-height: 0;
+        height: var(--chrome-field-height);
+    }
+
+    :is(.app-shell-band, [data-slot="sidebar"]) .search-field__search-icon {
+        width: var(--chrome-field-glyph-size);
+        height: var(--chrome-field-glyph-size);
+    }
+
+    /*
      * The expanded prompt composer is a persistent foreground shell at ×5.
      * Its collapsed row becomes a true round capsule whose arc is concentric
      * with the circular actions, then moves into the global squircle tier as
      * the editor wraps, then returns to the capsule when it fits the compact
-     * width again. The shell changes geometry on one short curve; the editor
-     * layer uses a FLIP transform so its text and native caret keep one
-     * continuous path across the grid/flex handoff.
+     * width again. The shell height, radius, editor text and actions move as
+     * one spring (`--composer-layout-*`), the text and actions by FLIP
+     * translate, so the text and native caret keep one continuous path across
+     * the grid/flex handoff.
      */
     .prompt-input__shell,
     .prompt-input[data-layout="compact"] .prompt-input__shell--compact,
@@ -863,6 +1185,7 @@
 
     .prompt-input:has([data-inline-reply-reference]) {
         --composer-radius-duration: 120ms;
+        --composer-radius-ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .prompt-input[data-replying] {
@@ -898,11 +1221,159 @@
     }
 
     /*
+     * Pinned Captains (features/capy-shell/captain-tiles.tsx) follow Capy's
+     * sidebar: a 48px avatar on its own with the name under it, tiles in a
+     * start-aligned, evenly spaced row. Nothing rests behind a tile; hover and
+     * the current Captain get the rows' quiet `--default` plate around the
+     * avatar only (Zach, 2026-12-07), padded the row inset and concentric to
+     * the avatar's ×3 corner, so the first avatar and its plate start on the
+     * same edges as the rows below. The name sits under the plate with no
+     * fill; the whole tile stays the click target and keyboard ring.
+     * The name is the row name's type (`text-sm`, foreground, medium when
+     * unread or current, as rows do) and never wider than the avatar: short names sit centred,
+     * long ones run start-aligned and fade out over the avatar's last
+     * quarter. The fade applies only while the name overflows its box
+     * (a scroll-state query), so short names are never dimmed.
+     */
+    .captain-tiles {
+        --captain-tile-avatar: 48px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+        margin-block-end: calc(var(--spacing) * 2);
+    }
+
+    /*
+     * Rows or a folder label under the tiles keep a section's distance from
+     * the tile names, text to text (Capy, Zach 2026-12-06): the section gap
+     * less the tile's and the row's insets.
+     */
+    .captain-tiles:has(+ .captain-rows) {
+        margin-block-end: calc(var(--sidebar-section-gap) - var(--sidebar-mark-inset) * 2);
+    }
+
+    /*
+     * Unpinned Captains under the tiles: loose rows first, then each folder
+     * the viewer made, its quiet label over its rows (Capy's folders).
+     */
+    .captain-rows {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--spacing) * 3);
+    }
+
+    /*
+     * A sidebar section or Captain folder label's "…" sits at the header's
+     * end on the header's own height, in the rail's glyph ink, and shows
+     * only while the header is hovered, focused, or its menu is open.
+     */
+    .capy-section-header__actions {
+        display: flex;
+        margin-inline-start: auto;
+        opacity: 0;
+        transition: opacity 150ms var(--ease-out);
+    }
+
+    .capy-section-header:is(:hover, :focus-within) .capy-section-header__actions,
+    .capy-section-header__actions:has([aria-expanded="true"]) {
+        opacity: 1;
+    }
+
+    .button.capy-section-action {
+        --button-fg: var(--chrome-glyph-ink);
+        width: calc(var(--spacing) * 7);
+        height: calc(var(--spacing) * 7);
+    }
+
+    .button.capy-section-action[aria-expanded="true"] {
+        --button-fg: var(--foreground);
+    }
+
+    @media (hover: hover) {
+        .button.capy-section-action:hover {
+            --button-fg: var(--foreground);
+        }
+    }
+
+    .captain-tile {
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: var(--sidebar-mark-inset);
+        border-radius: calc(var(--radius) * 3 + var(--sidebar-mark-inset));
+        color: var(--foreground);
+        cursor: var(--cursor-interactive);
+    }
+
+    .captain-tile::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        z-index: -1;
+        height: calc(var(--captain-tile-avatar) + var(--sidebar-mark-inset) * 2);
+        border-radius: inherit;
+        transition: background-color 100ms var(--ease-out);
+    }
+
+    .captain-tile:is([data-hovered], [aria-current="page"])::before {
+        background-color: var(--default);
+    }
+
+    .captain-tile[aria-current="page"] .captain-tile__name {
+        font-weight: var(--font-weight-medium);
+    }
+
+    .captain-tile__name {
+        container-type: scroll-state;
+        width: var(--captain-tile-avatar);
+        overflow: hidden;
+        text-align: center;
+        white-space: nowrap;
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
+    }
+
+    @container scroll-state(scrollable: inline-end) {
+        .captain-tile__name-text {
+            mask-image: linear-gradient(
+                to right,
+                #000 calc(var(--captain-tile-avatar) * 0.75),
+                transparent var(--captain-tile-avatar)
+            );
+        }
+    }
+
+    .captain-tile[data-unread] .captain-tile__name {
+        font-weight: var(--font-weight-medium);
+    }
+
+    /*
      * Home's Project and Captain chips lead with a mark, so the trigger keeps
      * Capy's tighter step between the mark and its name.
      */
     .home-composer .inline-select__trigger {
         gap: calc(var(--spacing) * 1.5);
+    }
+
+    /*
+     * Home's chips are ghost triggers: the mark sits on the prompt's text
+     * edge and the hover fill hangs into the margin around it. The Project
+     * row above the card and the Machine and model row below it both start
+     * their mark where the placeholder starts: the card's field border plus
+     * the stock textarea's inline padding.
+     */
+    .home-composer {
+        --home-chip-hang-inline: calc(var(--spacing) * 1);
+        --home-prompt-text-inset: calc(var(--border-width-field) + var(--spacing) * 3);
+    }
+
+    .home-composer__project,
+    .home-composer__pickers {
+        margin-inline-start: calc(var(--home-prompt-text-inset) - var(--home-chip-hang-inline));
     }
 
     /*
@@ -934,18 +1405,21 @@
     }
 
     /*
-     * Focus is the stock field's: HeroUI's `focus-field-ring` (a 2px `--focus`
-     * ring at no offset), on any focus into the editor as on every Haus field,
-     * over the card's own shadow. Listed after the dark rim, and more specific,
-     * so it wins in both themes; dark's surface shadow is transparent, so there
-     * the ring is the whole edge.
+     * Focus is the composer's (see `--composer-focus-ink`): the card's own
+     * edge steps toward the ink, with no ring. Light's edge is the surface
+     * hairline, dark's the border-token rim; each keeps its width.
      */
-    .home-composer .prompt-input:focus-within .prompt-input__shell--primary,
+    .home-composer .prompt-input:focus-within .prompt-input__shell--primary {
+        box-shadow:
+            0 0 0 var(--hairline-width, 0.5px)
+                color-mix(in oklab, var(--hairline), var(--foreground) var(--composer-focus-ink)),
+            var(--elevation-resting);
+    }
+
     [data-theme="dark"] .home-composer .prompt-input:focus-within .prompt-input__shell--primary,
     .dark .home-composer .prompt-input:focus-within .prompt-input__shell--primary {
-        box-shadow:
-            0 0 0 2px var(--focus),
-            var(--surface-shadow);
+        box-shadow: 0 0 0 var(--border-width)
+            color-mix(in oklab, var(--border), var(--foreground) var(--composer-focus-ink));
     }
 
     /* Reply context and the editor form one joined composer surface. */
@@ -978,9 +1452,121 @@
         border-radius: 0 0 calc(var(--radius) * 5) calc(var(--radius) * 5);
     }
 
-    .chat-transcript-turn:has(.chat-reply-target) {
-        --background-hover: var(--reply-highlight);
-        background: var(--reply-highlight);
+    /*
+     * Transcript turns. The turn root carries `--transcript-tint` inline (an
+     * Agent's colour; unset falls back to the accent) and every fill derives
+     * here, so light and dark both hold. An Agent's name mixes its colour
+     * toward the ink; another person's name stays muted.
+     */
+    .chat-transcript-turn {
+        --transcript-tint-resolved: var(--transcript-tint, var(--accent));
+        --transcript-self-fill: var(--transcript-tint-resolved);
+        --transcript-peer-fill: color-mix(
+            in oklab,
+            var(--transcript-tint-resolved) var(--transcript-peer-tint),
+            var(--default)
+        );
+        --transcript-reply-ring: var(--accent);
+    }
+
+    .chat-transcript-turn[data-side="start"] .transcript-turn-name {
+        color: color-mix(
+            in oklab,
+            var(--transcript-tint-resolved) var(--transcript-name-ink),
+            var(--foreground)
+        );
+    }
+
+    .chat-transcript-turn[data-side="end"] .transcript-turn-name {
+        color: var(--muted);
+    }
+
+    .chat-transcript-turn > .chat-message--assistant {
+        gap: var(--transcript-avatar-gap);
+        padding-block: 0;
+    }
+
+    .chat-transcript-turn > .chat-message--user {
+        gap: var(--transcript-bubble-gap);
+    }
+
+    /*
+     * The stock bubble, at the transcript's radius and inset. An Agent's
+     * keeps the stock neutral fill. The viewer's own takes the tint at full
+     * strength and picks black or white ink from the fill's lightness; links
+     * and muted text inside follow that ink. Another person's takes a quiet
+     * wash of the tint.
+     */
+    .chat-message__bubble.transcript-bubble {
+        min-width: 0;
+        border-radius: var(--transcript-bubble-radius);
+        padding: var(--transcript-bubble-padding-block) var(--transcript-bubble-padding-inline);
+        overflow-wrap: anywhere;
+    }
+
+    /* A message is reading text: stock sets its content at `text-sm`, the chrome step. */
+    .chat-message__content {
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+    }
+
+    .transcript-bubble :is(.chat-message__content, .chat-markdown) {
+        --tw-leading: var(--transcript-bubble-leading);
+        font-size: var(--transcript-bubble-text);
+        line-height: var(--transcript-bubble-leading);
+    }
+
+    [data-theme="dark"] .chat-transcript-turn[data-bubble-tone="agent"] .transcript-bubble,
+    .dark .chat-transcript-turn[data-bubble-tone="agent"] .transcript-bubble {
+        background: color-mix(
+            in oklab,
+            var(--foreground) var(--transcript-agent-bubble-lift),
+            var(--background)
+        );
+    }
+
+    .chat-transcript-turn[data-bubble-tone="self"] .transcript-bubble {
+        --foreground: oklch(
+            from var(--transcript-self-fill)
+                clamp(0.21, (var(--transcript-self-ink-threshold) - l) * 1000, 0.99) 0 0
+        );
+        --muted: color-mix(in oklab, var(--foreground) 72%, var(--transcript-self-fill));
+        --accent: var(--foreground);
+        --accent-hover: var(--foreground);
+        background: var(--transcript-self-fill);
+        color: var(--foreground);
+    }
+
+    .chat-transcript-turn[data-bubble-tone="peer"] .transcript-bubble {
+        background: var(--transcript-peer-fill);
+    }
+
+    /*
+     * A Task chat sets its Agent's messages as plain prose: no rail, no
+     * inset and no fill, at the bubble's text size and measure, so the run's
+     * steps above it and the text share one left edge.
+     */
+    .chat-transcript-turn[data-bubble-tone="prose"] {
+        --transcript-rail: 0px;
+        --transcript-bubble-padding-inline: 0px;
+        --transcript-bubble-max-width: min(42rem, 100%);
+    }
+
+    .chat-transcript-turn[data-bubble-tone="prose"] .transcript-bubble {
+        border-radius: 0;
+        background: transparent;
+    }
+
+    /* The message being replied to keeps a ring until the reply is sent or canceled. */
+    .chat-reply-target .transcript-bubble {
+        outline: 2px solid var(--transcript-reply-ring);
+        outline-offset: 2px;
+    }
+
+    /* What you type is read back as a message, so the composer writes at its size. */
+    .prompt-input :is(.prompt-input__textarea, .prompt-input__token-input) {
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
     }
 
     .prompt-input__reply .button.button--sm svg {
@@ -988,13 +1574,24 @@
         height: 20px;
     }
 
+    /*
+     * The compact/expanded handoff is one motion on a critically damped spring
+     * (visual duration 0.15s, no bounce). The shell height and the moving text
+     * and actions animate from these tokens in `composer-layout-motion.ts`; the
+     * radius rides the same curve here.
+     */
     .prompt-input[data-layout="compact"] .prompt-input__shell--compact {
+        --composer-layout-duration: 300ms;
+        --composer-layout-ease: linear(
+            0, 0.107, 0.304, 0.496, 0.65, 0.764, 0.845, 0.899, 0.936, 0.959, 0.974, 0.984,
+            0.99, 0.994, 0.996, 0.997, 0.998, 0.999, 0.999, 1, 1
+        );
         transition:
             background-color 150ms var(--ease-smooth),
             border-color 150ms var(--ease-smooth),
-            border-radius var(--composer-radius-duration, 100ms) cubic-bezier(0.22, 1, 0.36, 1),
-            box-shadow 150ms var(--ease-out),
-            min-height 100ms var(--ease-out);
+            border-radius var(--composer-radius-duration, var(--composer-layout-duration))
+                var(--composer-radius-ease, var(--composer-layout-ease)),
+            box-shadow 150ms var(--ease-out);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1021,19 +1618,110 @@
      * radio is a circle: this pairs with text, not with density.
      */
     /*
-     * The Settings gear's glyph carries more internal air than the sidebar's
-     * other marks, so it renders at 18px to read level with the navigation
-     * rows' icons and identity marks.
+     * The icon rail (features/shell/shell-rail.tsx): a column of square,
+     * icon-only controls at OpenBot's measure (a 36px box with an 18px glyph,
+     * 6px apart, in a 52px rail), big enough to read as navigation. The corner
+     * is the Capy sidebar row's, derived from the box: concentric with a 24px
+     * mark inset half the box's spare room, so it moves with the box. Resting
+     * glyphs are muted; hover, an open menu and the current section take the
+     * row's own fill and the label ink.
      */
-    .button.sidebar-settings-action {
-        /* The shell's icon-button rule reads this; a direct svg size loses to it. */
-        --app-shell-band-icon-size: 18px;
+    .shell-rail {
+        display: flex;
+        width: var(--shell-rail-width);
+        flex-shrink: 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding-block: calc(var(--spacing) * 2);
+        background: var(--shell-rail-background);
+    }
+
+    .shell-rail__group {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--shell-rail-item-gap);
+    }
+
+    .button.shell-rail__item {
+        --button-fg: var(--chrome-glyph-ink);
+        width: var(--shell-rail-item-size);
+        height: var(--shell-rail-item-size);
+        border-radius: calc(var(--radius) * 1.5 + (var(--shell-rail-item-size) - 24px) / 2);
+    }
+
+    @media (hover: hover) {
+        .button.shell-rail__item:hover {
+            --button-fg: var(--foreground);
+        }
+    }
+
+    .button.shell-rail__item:is([aria-current="page"], [aria-expanded="true"]) {
+        --button-bg: var(--default);
+        --button-fg: var(--foreground);
     }
 
     /* Mirrors HeroUI's `:not(spinner)` guard, whose specificity otherwise wins (15px). */
-    .button.sidebar-settings-action svg:not([data-slot="spinner"] svg) {
-        width: var(--app-shell-band-icon-size);
-        height: var(--app-shell-band-icon-size);
+    .button.shell-rail__item svg:not([data-slot="spinner"] svg) {
+        width: var(--shell-rail-glyph-size);
+        height: var(--shell-rail-glyph-size);
+    }
+
+    /*
+     * The sidebar's top row (features/capy-shell/capy-sidebar-header.tsx):
+     * OpenBot's search field and New button, on the rows' inset. The search
+     * field is a stock tertiary pill Button (it opens the command menu, so it
+     * is a button, not a text field), laid out as a field: glyph and muted
+     * placeholder at the start, the shortcut at the end.
+     */
+    .capy-sidebar-header {
+        display: flex;
+        height: var(--shell-sidebar-header-height);
+        flex-shrink: 0;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+        padding-inline: calc(var(--spacing-compact) * 3);
+    }
+
+    .button.capy-sidebar-search {
+        --button-fg: var(--chrome-glyph-ink);
+        min-width: 0;
+        height: var(--chrome-field-height);
+        justify-content: flex-start;
+        font-weight: 400;
+    }
+
+    .button.capy-sidebar-search svg:not([data-slot="spinner"] svg) {
+        width: var(--chrome-field-glyph-size);
+        height: var(--chrome-field-glyph-size);
+    }
+
+    /* The New "+": the rail's glyph and ink on the Search pill's height. */
+    .capy-sidebar-header .button.button--icon-only {
+        --button-fg: var(--chrome-glyph-ink);
+        width: var(--chrome-field-height);
+        height: var(--chrome-field-height);
+    }
+
+    .capy-sidebar-header .button.button--icon-only[aria-expanded="true"] {
+        --button-fg: var(--foreground);
+    }
+
+    @media (hover: hover) {
+        .capy-sidebar-header .button.button--icon-only:hover {
+            --button-fg: var(--foreground);
+        }
+    }
+
+    .capy-sidebar-header .button.button--icon-only svg:not([data-slot="spinner"] svg) {
+        width: var(--chrome-glyph-size);
+        height: var(--chrome-glyph-size);
+    }
+
+    .capy-sidebar-search__label {
+        flex: 1;
+        text-align: start;
     }
 
     .sidebar__menu-icon svg {
@@ -1146,6 +1834,53 @@
     }
 
     /*
+     * Selection is neutral, never the accent. A chosen card (Appearance's
+     * Mode tiles and theme gallery) keeps stock's inset 2px ring, drawn in
+     * the theme's ink (`--focus`). A chosen toggle, tag or list row takes the
+     * neutral selected fill (`--default`) and the ink, as a selected view tab
+     * and sidebar row do. Stock paints all of these in `--accent-soft`.
+     */
+    .radio-button-group .radio-button-group__item[data-selected="true"] {
+        --tw-ring-color: var(--focus);
+    }
+
+    /*
+     * A switch, checkbox or radio that is on fills in the ink: the track or
+     * box takes `--foreground`, the thumb, check and dot `--background`, as
+     * OpenAI's toggles do. Stock reads every on state from the accent, so the
+     * accent trio is re-pointed on the control alone.
+     */
+    .switch,
+    .checkbox,
+    .radio {
+        --accent: var(--foreground);
+        --accent-hover: color-mix(in oklab, var(--foreground) 86%, var(--background));
+        --accent-foreground: var(--background);
+    }
+
+    .toggle-button {
+        --toggle-button-bg-selected: var(--default);
+        --toggle-button-bg-selected-hover: var(--default-hover);
+        --toggle-button-bg-selected-pressed: var(--default-hover);
+        --toggle-button-fg-selected: var(--foreground);
+    }
+
+    .tag:is([data-selected="true"], [aria-selected="true"]) {
+        color: var(--foreground);
+    }
+
+    .tag:is([data-selected="true"], [aria-selected="true"]),
+    .list-view--secondary .list-view__item[data-selected="true"] {
+        background-color: var(--default);
+
+        @media (hover: hover) {
+            &:is(:hover, [data-hovered="true"]) {
+                background-color: var(--default-hover);
+            }
+        }
+    }
+
+    /*
      * Menu surfaces are lists to scan, so they take the tightest step of the
      * spacing scale. HeroUI sizes `.menu-item` and `.list-box-item` purely from
      * spacing multiples (`min-h-9 gap-3 px-2 py-1.5`), so rescaling the token
@@ -1166,6 +1901,77 @@
     }
 
     /*
+     * A separator between a popover's header content (the message menu's
+     * reaction strip) and its menu keeps a menu separator's own rhythm: the
+     * menu below drops its top inset, so the line gets the separator's 3px
+     * margin on each side and nothing more.
+     */
+    .context-menu__separator ~ .context-menu__menu {
+        padding-top: 0;
+    }
+
+    /*
+     * A menu reads as a context menu, after Capy's: labels at full ink with
+     * their icons, submenu chevrons and shortcut hints faded to muted, and
+     * rows a step shorter than a list box's (26px against 29px, an 8px icon
+     * gap). A destructive item is danger in its icon and label alike. Select
+     * and combobox options keep the list-box row, since they carry more text.
+     */
+    .menu-item {
+        min-height: calc(var(--spacing) * 8);
+        padding-block: var(--spacing);
+        gap: calc(var(--spacing) * 2.75);
+    }
+
+    :is(.menu-item, .list-box-item) > svg,
+    .menu-item [data-slot="submenu-indicator"] {
+        color: var(--muted);
+    }
+
+    .menu-item .kbd {
+        margin-inline-start: auto;
+        padding-inline: 0;
+        background: transparent;
+        color: var(--muted);
+        font-weight: var(--font-weight-normal);
+    }
+
+    .menu-item--danger,
+    .menu-item--danger > svg {
+        color: var(--danger);
+    }
+
+    /*
+     * Menus float on a frosted pane, as OpenBot's do: the overlay ground at
+     * `--menu-surface` over a blurred, slightly saturated backdrop, with a
+     * hairline rim. Where translucency is unwanted or unsupported the pane is
+     * the solid overlay.
+     */
+    .context-menu__popover,
+    .dropdown__popover {
+        background-color: var(--menu-surface);
+        box-shadow: var(--menu-rim), var(--overlay-shadow);
+        -webkit-backdrop-filter: var(--menu-backdrop);
+        backdrop-filter: var(--menu-backdrop);
+    }
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .context-menu__popover,
+        .dropdown__popover {
+            background-color: var(--overlay);
+        }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+        .context-menu__popover,
+        .dropdown__popover {
+            background-color: var(--overlay);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+    }
+
+    /*
      * Status dots are circles, everywhere, at every radius.
      *
      * HeroUI has no dot shape — "when no children are provided, it renders as
@@ -1181,6 +1987,97 @@
      */
     .badge:empty {
         border-radius: var(--radius-full, 9999px);
+    }
+
+    /*
+     * Everyday buttons are rounded squares on `--button-radius` (see `:root`);
+     * HeroUI's `rounded-3xl` read as a pill at row height. A standalone round
+     * action opts in with `data-shape="round"` and the composer's send and
+     * actions are round by component: a capsule, or a circle when icon-only.
+     * CloseButton keeps HeroUI's own step. Attached ButtonGroup and
+     * ToggleButtonGroup rules are more specific and keep their joined edges.
+     * Workspace tabs restyle their own buttons.
+     */
+    .button,
+    .toggle-button {
+        border-radius: var(--button-radius);
+    }
+
+    /*
+     * The accent belongs to the primary action alone. A secondary button
+     * keeps stock's `--default` fill but takes the ink, not stock's
+     * `--accent-soft-foreground`, so "Create theme" or a Task's "Archive" is
+     * a neutral control beside the page's one blue action.
+     */
+    .button--secondary {
+        --button-fg: var(--default-foreground);
+    }
+
+    /*
+     * A destructive action that is not the dialog's confirm (Delete Captain
+     * beside Save) is Capy's: red text on the outline button's neutral
+     * frame, never a red block. Its hover is the danger wash. The filled
+     * `danger` variant stays for an alert dialog's confirm.
+     */
+    .button--danger-soft {
+        --button-bg: transparent;
+        --button-bg-hover: var(--danger-soft);
+        --button-bg-pressed: var(--danger-soft-hover);
+        --button-fg: var(--danger-soft-foreground);
+        border: 1px solid var(--button-outline-edge);
+    }
+
+    /*
+     * An outline button's frame is a translucent ink edge, so it reads on
+     * every surface: `--border` is tuned against the page and vanished on a
+     * dialog in the darker themes.
+     */
+    .button--outline {
+        border-color: var(--button-outline-edge);
+    }
+
+    .button[data-shape="round"],
+    .prompt-input__send,
+    .prompt-input [data-slot="prompt-input-action"] {
+        border-radius: var(--control-radius);
+    }
+
+    /* A segmented toggle's items are buttons; its track stays concentric around them. */
+    .segment__item,
+    .segment__indicator {
+        border-radius: var(--button-radius);
+    }
+
+    .segment {
+        border-radius: calc(var(--button-radius) + var(--spacing));
+    }
+
+    .segment--sm {
+        border-radius: calc(var(--button-radius) + var(--spacing) * 0.5);
+    }
+
+    /*
+     * A circle only stays one while its box stays square: in a flex row beside
+     * a full-width control, an icon-only button shrank to 25 × 30 and its
+     * capsule read as a rounded square (the sidebar header's "+"). Icon-only
+     * controls keep their box.
+     */
+    .button--icon-only {
+        flex-shrink: 0;
+    }
+
+    /*
+     * Field shells read `--field-radius`, which `:root` sets to the capsule.
+     * A text area is a box of text, so it takes the multi-line step; an OTP
+     * slot is one character in a square cell, so it keeps HeroUI's field step
+     * rather than becoming a row of circles.
+     */
+    .textarea {
+        --field-radius: var(--field-radius-multiline);
+    }
+
+    .input-otp {
+        --field-radius: calc(var(--radius) * 1.5);
     }
 
     /*
@@ -1228,14 +2125,6 @@
      */
     .sub-sidebar {
         background-color: var(--sidebar-surface, var(--background));
-        /*
-         * Fields inside sub-sidebar chrome run at the interactive-pill tier
-         * (×3, the same step as the buttons beside them), so a search field
-         * and its neighboring pill button read as one control row. Scoped
-         * through the token — the sanctioned way to retune field rounding —
-         * never by restyling the field at a call site.
-         */
-        --field-radius: calc(var(--radius) * 3);
     }
 
     /*
@@ -1598,17 +2487,6 @@
     }
 
     /*
-     * A pressable row (an ItemCard rendered as a link or button) rings inside
-     * its own edge, on the corners above: an outer ring would cross the
-     * separators between rows and spill past the group. Pro ships no focus
-     * style for a pressable ItemCard, so rows had each hand-rolled one.
-     */
-    :is(a, button).item-card:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: -2px;
-    }
-
-    /*
      * Hover follows the pointer. Pro fades PressableFeedback's highlight over
      * 150ms, so sweeping down a list of pressable rows crossfaded two rows at
      * once and the fill trailed the pointer. Stock menus, list boxes, and
@@ -1653,19 +2531,19 @@
      * part is, so a title-only row with a Switch or a fact (~44px) sat short
      * beside one with a Select or an input. Every settings list row takes the
      * field row's height as its floor: the row's ×3 block padding twice plus
-     * the compact ×8 field below. A card straight inside a transparent group
-     * is a note under a section heading, not a row in a list box, and keeps
-     * its own height.
+     * the compact field below (the `sm` button's height). A card straight
+     * inside a transparent group is a note under a section heading, not a
+     * row in a list box, and keeps its own height.
      */
     .settings-frame
         .item-card-group--list:not(.item-card-group--transparent)
         > [data-slot='item-card'] {
-        min-block-size: calc(var(--spacing) * 14);
+        min-block-size: calc(var(--spacing) * 6 + var(--button-height-sm));
     }
 
     /*
      * A field in a settings row or section header is the row's control, not a
-     * form: it takes the ×8 height of the `sm` buttons beside it instead of
+     * form: it takes the height of the `sm` buttons beside it instead of
      * the stock ×9 form height plus padding. HeroUI 3.2 ships no `size` on
      * Select, Autocomplete, Input, or SearchField, so the size lives here.
      * Popovers portal out of the frame, so their search fields keep stock size.
@@ -1674,13 +2552,33 @@
         :is(.item-card__action, .item-card-group__header)
         :is(.select__trigger, .autocomplete__trigger, .input, .search-field__group) {
         min-block-size: 0;
-        block-size: calc(var(--spacing) * 8);
+        block-size: var(--button-height-sm);
         padding-block: 0;
         align-items: center;
     }
 
     .settings-frame :is(.item-card__action, .item-card-group__header) .search-field__input {
         padding-block: 0;
+    }
+
+    /*
+     * The settings control slot (`--settings-control-width`). A row's control
+     * takes the slot's width whatever the control is; a page-level search, a
+     * fact or a tile row that should line up with the wide step opts in by
+     * class. Utility widths stay off settings controls so this is the one rule.
+     */
+    .settings-frame
+        :is(
+            .item-card__action
+                > :is(.select, .autocomplete, .textfield, .input, .search-field),
+            .settings-control--wide
+        ) {
+        inline-size: var(--settings-control-width);
+        max-inline-size: 100%;
+    }
+
+    .settings-frame .settings-control--wide {
+        --settings-control-width: var(--settings-control-width-wide);
     }
 
     /*
@@ -1691,6 +2589,181 @@
      */
     .settings-frame .item-card-group--transparent > .item-card-group__header {
         padding-inline: 0;
+    }
+
+    /*
+     * Cell rows (`components/ui/cell-row.tsx`), after Capy's profile lists.
+     * The row is static: its label is plain text on the start edge and only
+     * the control on the end edge hovers, presses, opens and rings. That
+     * control is a compact ghost trigger hugging the value and its chevron
+     * (`CellPicker` is a stock InlineSelect rooted as the row, `CellButton`
+     * drills in), at the `sm` button's height and corner, its hover and open
+     * fill an 8% ink wash that reads on a card and a dialog alike. Its fill hangs
+     * `--cell-row-trigger-pad` past the row's end, so a trigger's value ends
+     * on the edge a `CellFact`'s value ends on. The label keeps its width
+     * and the value truncates.
+     */
+    div.cell-row {
+        --cell-row-trigger-pad: calc(var(--spacing) * 2);
+        --inline-select-value-max-width: none;
+        display: flex;
+        flex-direction: row;
+        min-block-size: calc(var(--spacing) * 11);
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(var(--spacing) * 4);
+        padding-inline: calc(var(--spacing) * 4);
+    }
+
+    .cell-row > :is(.cell-row__label, .label) {
+        flex: none;
+        color: var(--foreground);
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
+        font-weight: 500;
+    }
+
+    .cell-row .cell-row__value {
+        min-inline-size: 0;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
+        text-align: end;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .cell-row .cell-row__trigger,
+    .cell-row.inline-select .inline-select__trigger {
+        display: inline-flex;
+        min-inline-size: 0;
+        flex: 0 1 auto;
+        align-items: center;
+        gap: calc(var(--spacing) * 1.5);
+        block-size: var(--button-height-sm);
+        margin-inline-end: calc(var(--cell-row-trigger-pad) * -1);
+        padding-block: 0;
+        padding-inline: var(--cell-row-trigger-pad);
+        border-radius: var(--button-radius);
+        background-color: transparent;
+        color: var(--muted);
+        font-size: var(--text-sm);
+        cursor: var(--cursor-interactive);
+        transition:
+            background-color 100ms var(--ease-out),
+            color 100ms var(--ease-out);
+    }
+
+    .cell-row
+        :is(.cell-row__trigger, .inline-select__trigger):is(
+            :hover,
+            [data-hovered='true'],
+            [data-pressed='true'],
+            [aria-expanded='true']
+        ):not([data-disabled], :disabled) {
+        background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
+        color: var(--foreground);
+    }
+
+    .cell-row .cell-row__trigger:is([data-disabled], :disabled) {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    .cell-row .cell-row__trigger .cell-row__value {
+        color: inherit;
+    }
+
+    /* A value with a leading mark (a colour swatch, a Project's icon box). */
+    .cell-row__value-content {
+        display: inline-flex;
+        max-inline-size: 100%;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+        vertical-align: middle;
+    }
+
+    .cell-row .cell-row__indicator {
+        flex: none;
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        color: var(--muted);
+    }
+
+    /*
+     * A flat group (`ItemCardGroup variant="transparent"`) lays its rows
+     * straight on the surface it sits on, Capy's dialog list: no box, no
+     * inset, hairlines between rows on the surface's own separator step.
+     */
+    .item-card-group--transparent > :is(.cell-row, .cell-row__error) {
+        padding-inline: 0;
+    }
+
+    :is(.modal__dialog, .drawer__dialog, .sheet__dialog) .item-card-group--transparent > [data-slot='separator'] {
+        background-color: var(--hairline, var(--surface-separator, var(--separator)));
+    }
+
+    /*
+     * A dialog body clips its overflow, and stock leaves it 3px past its
+     * content for focus rings. A flat row's trigger fill hangs further than
+     * that, so the body's inline allowance is the trigger's hang; content
+     * stays where it was.
+     */
+    .modal__body {
+        margin-inline: calc(var(--spacing) * -2);
+        padding-inline: calc(var(--spacing) * 2);
+    }
+
+    /*
+     * A searchable cell (an `Autocomplete.Filter` in its popover) insets its
+     * search row the way Autocomplete's own popover does; the Select popover
+     * it opens in has no rule for one, so the field sat on the popover edge.
+     */
+    .inline-select__popover > :is([data-slot='search-field'], :has(> [data-slot='search-field'])) {
+        padding-inline: calc(var(--spacing) * 3);
+        padding-block: calc(var(--spacing) * 2) calc(var(--spacing) * 1);
+    }
+
+    .cell-row__error {
+        padding-inline: calc(var(--spacing) * 4);
+        padding-block-end: calc(var(--spacing) * 3);
+        color: var(--color-danger);
+        font-size: var(--text-sm);
+    }
+
+    /*
+     * A name edited in place under a profile photo (`HeadingField`). It reads
+     * as the heading at every state: centred, `--text-lg` semibold, no fill,
+     * no box and no edge, hovered or focused (Capy's "Captain|"). An
+     * in-place field's focus cue is its caret, in the ink: the caret only
+     * shows while the field has focus, so keyboard focus stays visible
+     * without an underline or a ring. Boxed fields keep their edge rule.
+     */
+    .heading-field:has(.input) {
+        align-items: center;
+    }
+
+    .heading-field .input,
+    .heading-field.heading-field__text {
+        text-align: center;
+        font-size: var(--text-lg);
+        line-height: var(--text-lg--line-height);
+        font-weight: 600;
+    }
+
+    .heading-field .input,
+    .heading-field .input:is(:hover, [data-hovered='true'], :focus, [data-focused='true']) {
+        field-sizing: content;
+        min-width: 4ch;
+        max-width: 100%;
+        padding-inline: calc(var(--spacing) * 0.5);
+        padding-block: calc(var(--spacing) * 0.5);
+        border-width: 0;
+        border-radius: 0;
+        background-color: transparent;
+        box-shadow: none;
+        caret-color: var(--foreground);
     }
 
     /*
@@ -1756,9 +2829,9 @@
      * fourth.
      *
      * HeroUI sizes the secondary text of a row, a group and a table header at
-     * `text-xs` — 11px against our 13px `--text-sm`. That reads as fine print
+     * `text-xs` — 12px against our 13px `--text-sm`. That reads as fine print
      * next to its own title, and it is most of the prose on a settings page, so
-     * every settings surface ended up with a 22/13/11 ladder whose bottom rung
+     * every settings surface ended up with a 24/13/12 ladder whose bottom rung
      * was the one carrying the explanation. These are body copy at the same
      * step as the titles they sit under.
      *
@@ -1769,10 +2842,15 @@
      * App chrome sits one step back from content. HeroUI paints `.sidebar` with
      * `--background`, which is the content plane — the two then read as one
      * flat field. Dark sets `--sidebar-surface` a notch below its 12% page;
-     * the desktop shell card sets its own in both themes (see "Shell variants").
+     * the desktop shell card sets its own in both themes (see "Desktop window shell").
      */
     .sidebar {
         background-color: var(--sidebar-surface, var(--background));
+    }
+
+    /* Pro hardcodes dark's sidebar edge at white 10%; read the theme's `--sidebar-edge`. */
+    :is([data-theme="dark"], .dark) .sidebar {
+        --sidebar-edge-outline: var(--sidebar-edge);
     }
 
     /*
@@ -1802,6 +2880,17 @@
     }
 
     /*
+     * The Server shell's sidebar shares the content's ground (OpenBot's); the
+     * icon rail beside it is the one chrome step. The desktop card does the
+     * same with its own tokens (see "Desktop window shell").
+     */
+    :root:not([data-shell-variant]) .app-shell .sidebar {
+        --sidebar-surface: var(--background);
+        --default: var(--shell-card-row-fill);
+        --default-hover: var(--shell-card-row-fill-hover);
+    }
+
+    /*
      * Dividers inside a surface are the same hairline as that surface's own
      * outline — see `--hairline`. HeroUI hardcodes `height: 1px`, so thickness
      * cannot come from a token; the fallbacks leave dark mode exactly as it
@@ -1812,6 +2901,11 @@
     .separator--horizontal {
         height: var(--hairline-width, 1px);
         background-color: var(--hairline, var(--separator));
+    }
+
+    /* Rows on a group's raised surface divide with dark's `--surface-separator`. */
+    .item-card-group--default [data-slot='separator'] {
+        background-color: var(--hairline, var(--surface-separator, var(--separator)));
     }
 
     .item-card__description,
@@ -1846,7 +2940,7 @@
     }
 
     /*
-     * Tooltips are compact app chrome, not 11px fine print. HeroUI also ships
+     * Tooltips are compact app chrome, not 12px fine print. HeroUI also ships
      * `word-break: break-all`, which is right for an unbreakable path and wrong
      * for the sentence a help affordance carries — it hyphenless-splits
      * ordinary words mid-token. `anywhere` keeps the long-token escape hatch
@@ -1892,6 +2986,74 @@
     }
 
     /*
+     * A `TooltipGroup` surface: one tooltip shared by a cluster of triggers.
+     * The surface is sized and placed from its measured label, so the label
+     * carries the plain tooltip's inset and the surface carries none. Moving
+     * to a neighbour glides the surface and crossfades the labels on the
+     * Fluid Functionalism fast tier; the first open and the close reuse
+     * HeroUI's stock enter and exit keyframes. Reduced motion swaps in place.
+     */
+    .tooltip.tooltip--group {
+        position: fixed;
+        inset: 0 auto auto 0;
+        z-index: 100000;
+        max-width: none;
+        overflow: hidden;
+        padding: 0;
+    }
+
+    /*
+     * The surface unmounts on the render after its exit ends, not inside the
+     * `animationend` handler, so the stock exit must hold its last frame or
+     * the label flashes back to full opacity for one frame before it goes.
+     */
+    .tooltip.tooltip--group[data-exiting="true"] {
+        animation-fill-mode: forwards;
+    }
+
+    .tooltip.tooltip--group[data-motion="move"] {
+        transition:
+            translate var(--tooltip-glide) var(--ease-out),
+            width var(--tooltip-glide) var(--ease-out),
+            height var(--tooltip-glide) var(--ease-out);
+    }
+
+    .tooltip-group__label {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        translate: -50% -50%;
+        padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.75);
+        white-space: nowrap;
+    }
+
+    .tooltip--group[data-motion="move"] .tooltip-group__label[data-current] {
+        animation: tooltip-group-label-in var(--tooltip-glide) var(--ease-out);
+    }
+
+    .tooltip-group__label[data-previous] {
+        opacity: 0;
+        animation: tooltip-group-label-out var(--tooltip-glide) var(--ease-out);
+    }
+
+    @keyframes tooltip-group-label-in {
+        from {
+            opacity: 0;
+            filter: blur(2px);
+        }
+    }
+
+    @keyframes tooltip-group-label-out {
+        from {
+            opacity: 1;
+        }
+        to {
+            opacity: 0;
+            filter: blur(2px);
+        }
+    }
+
+    /*
      * Message media strip (features/servers/chat/message-media-strip.tsx).
      * Composer tiles stay at HeroUI's stock size-16. Under a message every
      * item — image, file, shared artifact — is one ChatAttachment in the
@@ -1934,27 +3096,6 @@
     /* A tile that opens or downloads answers the pointer like the control it is. */
     .chat-attachment-trigger:is(a, button:enabled):hover > .chat-attachment[data-variant="file"] {
         background: var(--surface-hover);
-    }
-
-    /*
-     * Keyboard focus draws inside the tile's own corner: the strip clips its
-     * overflow, so an outer ring would be cut at the strip's edges.
-     */
-    .chat-attachment-trigger:focus-visible > .chat-attachment {
-        outline: 2px solid var(--focus);
-        outline-offset: -2px;
-    }
-
-    /*
-     * A section heading outranks the rows beneath it. Stock puts
-     * `.item-card-group__title` at `text-sm`/600 directly above
-     * `.item-card__title` at `text-sm`/500 — a weight apart and nothing else,
-     * which on a page of eight rows reads as one flat list. One step up is the
-     * whole difference.
-     */
-    .item-card-group__title {
-        font-size: var(--text-base);
-        line-height: var(--text-base--line-height);
     }
 
     /*
@@ -2081,11 +3222,6 @@
         gap: calc(var(--spacing) * 3.5);
     }
 
-    .item-card-group--catalog .item-card__title {
-        font-size: var(--text-base);
-        line-height: 1.25rem;
-    }
-
     .item-card-group--catalog .item-card__description {
         margin-block-start: var(--spacing);
     }
@@ -2131,7 +3267,7 @@
         margin-block-start: calc(var(--spacing) * 1.5);
         color: var(--muted);
         font-size: var(--text-sm);
-        line-height: 1.25rem;
+        line-height: var(--text-sm--line-height);
     }
 
     .item-card-group--catalog .item-card__icon svg,
@@ -2735,40 +3871,48 @@
 
 /*
  * ==========================================================================
- * Shell variants — desktop window layouts
+ * Desktop window shell
  * ==========================================================================
  *
- * The desktop app stamps `data-shell-variant` (Settings > Preferences >
- * Window layout: `band`, the default, or `canvas`) on the document root; the
- * web has no window layout and none of this applies to it. Both layouts put a
- * full-width window band (WindowBand) on a grey canvas: a leading segment the
- * sidebar's width holds the traffic lights, and the workspace topbar starts
- * at the content column's edge, so tabs align with the content below. The
- * band's workspace tabs copy Codex's window tabs (values below).
+ * The desktop app stamps `data-shell-variant="band"` on the document root;
+ * the web has no window band and none of this applies to it. A full-width
+ * window band (WindowBand) runs across the top on the band canvas: a leading
+ * segment the rail's and sidebar's width holds the traffic lights, Back,
+ * Forward and the sidebar toggle, and the tab rows start at the content
+ * column's edge. Under it the icon rail (ShellRail) sits on the same canvas,
+ * then one rounded, bordered card holds the sidebar and the content on one
+ * ground, split by a faint divider. The band's workspace tabs copy Codex's
+ * window tabs (values below).
  *
- *   canvas  the sidebar sits straight on the canvas; content is a rounded
- *           card inset from it (native browser views clip to the card's
- *           corner through `setBorderRadius`).
- *   band    Codex's shell: one rounded, bordered card inset from a light
- *           grey canvas holds the off-white sidebar and the white content,
- *           split by a faint divider. Values sampled from Codex (light).
- *
- * The canvas is the chrome grey the sidebar already wears; the card is the
- * brightest ground each theme has. Inside a card, `--background` is re-pointed
- * at the card so every page's own ground matches it.
+ * The canvas is the one chrome step (the band and the rail); the card is the
+ * brightest ground each theme has. Inside the card, `--background` and the
+ * sidebar's `--sidebar-surface` are re-pointed at the card, so every page's
+ * own ground and the sidebar match it.
  */
 :root {
     --app-shell-ground: var(--background);
     /*
-     * 32px tabs with 6px above and below. electron/main.cjs centers the
-     * traffic lights on this height (y = (44 - 12) / 2); keep the two in step.
+     * Tooltip timing (after OpenBot), shared by both themes: a label arrives
+     * shortly after the pointer settles, lingers briefly so a neighbour can
+     * take it over, and a `TooltipGroup` glides between neighbours on the
+     * Fluid Functionalism fast tier.
      */
-    --app-shell-top-band-height: 2.75rem;
+    --tooltip-delay: 200ms;
+    --tooltip-close-delay: 120ms;
+    --tooltip-glide: 120ms;
+    /*
+     * OpenBot's thin title bar: 28px tabs with 4px above and below.
+     * electron/main.cjs centers the traffic lights on this height
+     * (y = (36 - 12) / 2); keep the two in step.
+     */
+    --app-shell-top-band-height: 2.25rem;
     /*
      * The band's lead with the sidebar hidden (View > Hide Sidebar): just the
-     * traffic lights (x 16, three 12px lights 8px apart) and a gutter.
+     * traffic lights (x 16, three 12px lights 8px apart, ending at 68) and a
+     * 20px gutter, the lights' own pitch, before Back (macOS toolbars and
+     * Codex leave about that).
      */
-    --app-shell-traffic-lights-width: 5rem;
+    --app-shell-traffic-lights-width: 5.5rem;
     /* A card-ground row fill: HeroUI's stock pairing, before the sidebar tint re-seats it. */
     --shell-card-row-fill: var(--default);
     --shell-card-row-fill-hover: var(--default-hover);
@@ -2777,8 +3921,7 @@
      * window (circle fits on 2x screenshots): window corner 15.8pt, window
      * edge to card edge 3.3pt, so the card radius is the window radius minus
      * the gutter. macOS picks the window radius (Electron cannot set it);
-     * re-measure if a macOS release changes it. Canvas's content card and
-     * band's whole-shell card share this geometry.
+     * re-measure if a macOS release changes it.
      */
     --shell-card-gutter: 3px;
     --shell-card-border-width: 1px;
@@ -2790,9 +3933,11 @@
      * h-8 tab, rounded-md surface (.5rem × 1.25 corner scale), ps-2.5 / pe-1
      * content inset, gap-2 between mark and title, a 16px icon slot, a 20px
      * ghost close button 7px from the end with a 14px glyph, gap-1 between
-     * tabs, and a shared width of at most 240px.
+     * tabs, and a shared width of at most 240px. Height compressed to 28px
+     * for the thin title bar, with the close button inset as far from the end
+     * as the mark is from the start.
      */
-    --shell-tab-height: 2rem;
+    --shell-tab-height: 1.75rem;
     --shell-tab-width: 15rem;
     --shell-tab-radius: 10px;
     --shell-tab-gap: 4px;
@@ -2802,12 +3947,45 @@
     --shell-tab-content-gap: 8px;
     --shell-tab-mark-size: 1.25rem;
     --shell-tab-close-size: 20px;
-    --shell-tab-close-inset: 7px;
+    --shell-tab-close-inset: var(--shell-tab-inset-start);
     --shell-tab-close-glyph: 14px;
+    /*
+     * Chrome glyphs, the icon rail's look (OpenBot's): every icon-only control
+     * in the title bar, the rail, the sidebar header, a page's header row and
+     * the panel toggles draws an 18px glyph in muted ink, ink on hover or while
+     * current, pressed or open (`.app-shell-band` in shell.css, the rail and
+     * sidebar header rules here). 18px is Codex's proportion: half the rail's
+     * 36px box, a step under the 20px that read big (Zach, 2026-12-07). Back
+     * and Forward keep their own 16px (`--shell-history-glyph-size`), a step
+     * under, as before; a tab's close button keeps the tab's.
+     */
+    --chrome-glyph-size: 18px;
+    --chrome-glyph-ink: var(--muted);
+    /*
+     * Every search field in chrome (the sidebar's Search pill, a page header's
+     * search, the Settings rail's) is one height, HeroUI's `sm` control, with
+     * a 16px leading glyph at the field's text rank.
+     */
+    --chrome-field-height: calc(var(--spacing) * 8);
+    --chrome-field-glyph-size: 1rem;
+    /* Every control on the band (Back, Forward, New tab, page controls, panel toggle) is a tab tall. */
+    --shell-band-control-size: var(--shell-tab-height);
+    --shell-history-glyph-size: 16px;
+    /* Back and Forward read as one pair: their boxes 2px apart, not the toolbar's ×2. */
+    --shell-history-gap: 2px;
     /* The band's start padding before its first tab or page title. */
     --shell-band-inset-start: calc(var(--spacing) * 2);
     /* Tab dividers, column hairlines, and the band-end divider share one height. */
-    --shell-tab-separator-height: 20px;
+    --shell-tab-separator-height: 16px;
+    /* The sidebar's top row (the Search field and the New menu). */
+    --shell-sidebar-header-height: 2.75rem;
+    /* The icon rail left of the sidebar, at OpenBot's measure: 36px items with 8px either side, 6px apart, 18px glyphs. */
+    --shell-rail-width: 3.25rem;
+    --shell-rail-item-size: 2.25rem;
+    --shell-rail-item-gap: 6px;
+    --shell-rail-glyph-size: var(--chrome-glyph-size);
+    /* The web's rail is the one chrome step beside the sidebar; the desktop's sits on the band canvas. */
+    --shell-rail-background: var(--sidebar-surface);
     /* Codex's text roles, from the foreground: primary, tertiary (50%), and its 12% strong border and 8% border. */
     --shell-tab-foreground: var(--foreground);
     --shell-tab-foreground-muted: color-mix(in oklab, var(--foreground) 50%, transparent);
@@ -2827,7 +4005,6 @@
     --shell-card: var(--surface);
     /* Codex light, sampled: #f2f2f2, #fcfbfc, #e5e5e5, #f0f0f0 (fills keep the cool trace, lines none). */
     --shell-band-canvas: oklch(96.12% 0.0013 286.4);
-    --shell-band-sidebar: oklch(98.91% 0.0013 286.4);
     --shell-card-border: oklch(92.19% 0 0);
     --shell-band-divider: oklch(95.51% 0 0);
     --shell-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -2840,13 +4017,12 @@
 .dark {
     /*
      * Dark keeps light's ladder, inverted in lightness: a near-black canvas
-     * under the tabs, a sidebar a step up, and the card the brightest ground,
-     * so the active tab and the card it opens into lift off the window.
+     * under the tabs and the rail, and the card the brightest ground, so the
+     * active tab and the card it opens into lift off the window.
      */
     --shell-canvas: oklch(10.5% 0.004 286);
     --shell-card: oklch(16.5% 0.005 286);
     --shell-band-canvas: var(--shell-canvas);
-    --shell-band-sidebar: oklch(14% 0.004 286);
     --shell-card-border: color-mix(in oklab, var(--foreground) 8%, transparent);
     --shell-band-divider: color-mix(in oklab, var(--foreground) 6%, transparent);
     --shell-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -2864,26 +4040,23 @@
     --shell-tab-foreground-muted: color-mix(in oklab, var(--foreground) 62%, transparent);
 }
 
-:root:is([data-shell-variant="canvas"], [data-shell-variant="band"]) {
-    --app-shell-ground: var(--shell-canvas);
-    --app-shell-drag-height: var(--app-shell-top-band-height);
-}
-
 :root[data-shell-variant="band"] {
     --app-shell-ground: var(--shell-band-canvas);
+    --shell-rail-background: transparent;
+    --app-shell-drag-height: var(--app-shell-top-band-height);
 }
 
 @layer components {
     /*
-     * The window band sits on the grey canvas (95–96%), where HeroUI's ghost
-     * hover (`--default`, 94%) nearly vanishes. Re-seat it the way the tinted
-     * sidebar does, so band buttons and tab hovers read. Light only: dark
+     * The window band and the icon rail sit on the grey canvas (95–96%), where
+     * HeroUI's ghost hover (`--default`, 94%) nearly vanishes. Re-seat it the
+     * way the tinted sidebar did, so their buttons and tab hovers read. Light only: dark
      * keeps HeroUI's own offset from its darker canvas.
      */
-    [data-theme="light"] .shell-window-band,
-    [data-theme="default"] .shell-window-band,
-    .light .shell-window-band,
-    .default .shell-window-band {
+    [data-theme="light"] :is(.shell-window-band, .shell-rail),
+    [data-theme="default"] :is(.shell-window-band, .shell-rail),
+    .light :is(.shell-window-band, .shell-rail),
+    .default :is(.shell-window-band, .shell-rail) {
         --default: oklch(91% 0.0013 286.4);
         --default-hover: color-mix(
             in oklab,
@@ -2900,28 +4073,27 @@
     }
 
     /*
-     * The traffic lights' segment: exactly the sidebar's width, so the topbar
-     * after it starts at the card's left edge (canvas) or the divider (band).
-     * The window's Back and Forward sit at its end, one gutter short of that
-     * edge. With the sidebar hidden they move up beside the traffic lights,
-     * and the segment grows only if its hidden width cannot hold them, so the
-     * tabs never run under them.
+     * The traffic lights' segment, over the rail and the sidebar: exactly
+     * their width, so the tab rows after it start on the sidebar's divider.
+     * Back and Forward follow the traffic lights; the sidebar toggle ends the
+     * segment, one gutter short of the divider. The segment keeps that width
+     * while the sidebar is hidden, so the toggle never moves (OpenBot's).
      */
     .shell-window-band__lead {
         display: flex;
-        width: var(--app-sidebar-width, 240px);
+        width: calc(
+            var(--shell-card-gutter) + var(--shell-rail-width) + var(--shell-card-border-width) +
+                var(--app-sidebar-width, 240px)
+        );
         height: 100%;
         flex-shrink: 0;
         align-items: center;
-        justify-content: flex-end;
-        padding-inline-end: calc(var(--spacing) * 2);
+        gap: calc(var(--spacing) * 2);
+        padding-inline: var(--app-shell-traffic-lights-width) calc(var(--spacing) * 2);
     }
 
-    .shell-window-band__lead[data-sidebar-hidden] {
-        width: var(--app-shell-traffic-lights-width);
-        min-width: max-content;
-        justify-content: flex-start;
-        padding-inline-start: var(--app-shell-traffic-lights-width);
+    .shell-window-band__lead > :last-child {
+        margin-inline-start: auto;
     }
 
     /*
@@ -3066,7 +4238,7 @@
     /*
      * Codex's column hairlines: the tab divider above, continued at each content
      * column's leading edge so every tab group sits on its column — the routed
-     * page's (the sidebar's 1px edge in band, the card's border in canvas) and,
+     * page's (the sidebar's 1px edge) and,
      * in split mode, the right pane's row (it starts on the pane divider).
      */
     .shell-window-band > .workspace-titlebar,
@@ -3095,70 +4267,43 @@
         inset-inline-start: -1px;
     }
 
-    .shell-window-band .workspace-new-tab .button {
-        --button-fg: var(--shell-tab-foreground-muted);
+    /*
+     * The thin bar's controls: `sm` buttons drop to the tab's height, icon-only
+     * ones square with the chrome glyph (shell.css). Back and Forward keep
+     * their 16px glyph; a tab's own button and close button keep the tab's
+     * anatomy.
+     */
+    .shell-window-band .app-shell-band .shell-history {
+        --app-shell-band-icon-size: var(--shell-history-glyph-size);
+        gap: var(--shell-history-gap);
     }
 
-    :is([data-shell-variant="canvas"], [data-shell-variant="band"]) .app-shell [data-slot="sidebar"] {
+    .shell-window-band .button.button--sm:not(.workspace-tab *) {
+        height: var(--shell-band-control-size);
+    }
+
+    .shell-window-band .button.button--sm.button--icon-only:not(.workspace-tab *) {
+        width: var(--shell-band-control-size);
+    }
+
+    [data-shell-variant="band"] .app-shell [data-slot="sidebar"] {
         /* HeroUI sizes the sidebar to the viewport; below the band it fills its row. */
         height: 100%;
-        /* The gear sits in the sidebar footer, so the sidebar reserves no titlebar strip. */
+        /* The band holds the traffic lights, so the sidebar reserves no titlebar strip. */
         --app-shell-titlebar-inset: 0px;
     }
 
-    :is([data-shell-variant="canvas"], [data-shell-variant="band"])
+    [data-shell-variant="band"]
         .app-shell
         [data-slot="sidebar"]
         .app-shell-titlebar-strip {
         display: none;
     }
 
-    /*
-     * The lead row starts flush under the band, level with the card's top edge. Desktop
-     * Settings has no Back row (tabs and ⌘[ go back), so there a group label leads: it
-     * takes the lead's place, and the row under it keeps the menu's own pitch.
-     */
-    :is([data-shell-variant="canvas"], [data-shell-variant="band"])
-        .app-shell
-        [data-slot="sidebar-content"]
-        > [data-slot="sidebar-group"]:first-child
-        [data-slot="sidebar-menu-item"]:first-child,
-    :is([data-shell-variant="canvas"], [data-shell-variant="band"])
-        .app-shell
-        [data-slot="sidebar-content"]
-        > [data-slot="sidebar-group"]:first-child
-        > [data-slot="sidebar-group-label"]:first-child {
-        margin-block-start: 0;
-    }
-
-    /* canvas: the sidebar is not a panel, just navigation on the canvas. */
-    [data-shell-variant="canvas"] .app-shell [data-slot="sidebar"] {
-        --sidebar-surface: transparent;
-        box-shadow: none;
-    }
-
-    [data-shell-variant="canvas"] .app-shell [data-slot="app-layout-main"] {
-        padding-inline-end: var(--shell-card-gutter);
-        padding-block-end: var(--shell-card-gutter);
-    }
-
-    /* The band card's geometry and edge: hairline border, faint shadow, round 12px corners. */
-    [data-shell-variant="canvas"] .app-shell .app-shell-main {
-        --background: var(--shell-card);
-        --color-background: var(--background);
-        overflow: hidden;
-        border: var(--shell-card-border-width) solid var(--shell-card-border);
-        corner-shape: round;
-        border-radius: var(--shell-card-radius);
-        background-color: var(--shell-card);
-        box-shadow: var(--shell-card-shadow);
-    }
-
     /* Dark lifts the card itself, so a field needs its own step and a hairline to read on it. */
-    :root:is([data-theme="dark"], .dark)[data-shell-variant="canvas"] .app-shell .app-shell-main,
     :root:is([data-theme="dark"], .dark)[data-shell-variant="band"] .app-shell [data-app-layout] {
         --field-background: var(--shell-field-background);
-        --field-border: color-mix(in oklab, var(--foreground) 7%, transparent);
+        --field-border: var(--field-edge);
         --border-width-field: 0.5px;
     }
 
@@ -3168,7 +4313,7 @@
      * its row. The desktop's hairline, without its step.
      */
     :root:is([data-theme="dark"], .dark):not([data-shell-variant]) {
-        --field-border: color-mix(in oklab, var(--foreground) 7%, transparent);
+        --field-border: var(--field-edge);
         --border-width-field: 0.5px;
     }
 
@@ -3181,24 +4326,22 @@
         --field-background: var(--shell-field-background);
     }
 
-    /* band: one rounded card, inset from the canvas, holds sidebar and content. */
+    /* One rounded card, inset from the canvas beside the rail, holds sidebar and content. */
     [data-shell-variant="band"] .app-shell .app-shell-body {
         padding-inline: var(--shell-card-gutter);
         padding-block-end: var(--shell-card-gutter);
     }
 
-    /* The lead segment spans the gutter and card border too, so tabs start at the divider. */
-    [data-shell-variant="band"] .shell-window-band__lead {
-        width: calc(
-            var(--app-sidebar-width, 240px) + var(--shell-card-gutter) +
-                var(--shell-card-border-width)
-        );
+    /* The rail takes the window-side gutter, so its icons center on the canvas column the eye sees. */
+    [data-shell-variant="band"] .app-shell .shell-rail {
+        width: calc(var(--shell-rail-width) + var(--shell-card-gutter));
+        margin-inline-start: calc(var(--shell-card-gutter) * -1);
     }
 
     [data-shell-variant="band"] .app-shell [data-app-layout] {
         --background: var(--shell-card);
         --color-background: var(--background);
-        --sidebar-surface: var(--shell-band-sidebar);
+        --sidebar-surface: var(--shell-card);
         overflow: hidden;
         border: var(--shell-card-border-width) solid var(--shell-card-border);
         /*
@@ -3243,6 +4386,20 @@
         --default: var(--shell-card-row-fill);
         --default-hover: var(--shell-card-row-fill-hover);
         --sidebar-edge-outline: var(--shell-band-divider);
+    }
+
+    /*
+     * The floating composer's outer inset (features/servers/chat/chat-composer.tsx),
+     * shared by Channel, DM, Captain and Task composers. It hugs the window like
+     * OpenBot's: the sides take the sidebar footer's own inline inset, and the
+     * bottom puts the resting 46px shell's midline on the footer's icon row
+     * (a 30px row over its 15px bottom padding, midline 30px up), so the two
+     * read as one baseline.
+     */
+    .chat-composer-dock {
+        flex-shrink: 0;
+        padding-inline: calc(var(--spacing) * 3);
+        padding-block-end: calc(var(--spacing) * 2);
     }
 
     /*
@@ -3860,7 +5017,7 @@
         display: flex;
         align-items: center;
         gap: calc(var(--spacing) * 1.5);
-        min-height: calc(var(--spacing) * 7);
+        min-height: calc(var(--spacing) * 9);
         margin-block-end: calc(var(--spacing) * 0.5);
         padding-inline: calc(var(--spacing) * 4);
         border-radius: calc(var(--radius) * 1.5);
@@ -3915,10 +5072,15 @@
      * focused, or its menu is open, the ⋮ replaces the age. Without hover
      * the ⋮ always shows.
      */
+    /*
+     * The ••• glyph ends where the age text ends: the icon-only `sm` button
+     * (spacing ×8) centers a spacing ×4 glyph, so the button reaches half the
+     * difference (spacing ×2) into the row's end padding, inside its fill.
+     */
     .task-list__menu {
         position: absolute;
         inset-block: 0;
-        inset-inline-end: 0;
+        inset-inline-end: calc(var(--spacing) * -2);
         display: flex;
         align-items: center;
     }
@@ -3945,12 +5107,28 @@
         }
     }
 
+    /*
+     * The key column is as wide as the widest key the list shows
+     * (`useKeyColumnWidth` measures it into --task-list-key-width), so every
+     * title starts on one edge; lists that don't measure keep 3.5rem.
+     */
     .task-list__key {
         flex-shrink: 0;
-        min-width: 3.5rem;
+        min-width: var(--task-list-key-width, 3.5rem);
+        white-space: nowrap;
         font-size: var(--text-sm);
         color: var(--muted);
         font-variant-numeric: tabular-nums;
+    }
+
+    /* A Task linked to several Issues shows the first code and "+N"; the tooltip names them all. */
+    .task-list__key:has(> .task-list__key-more) {
+        display: inline-flex;
+        align-items: baseline;
+    }
+
+    .task-list__key-more {
+        margin-inline-start: calc(var(--spacing) * 1);
     }
 
     .task-list__labels {
@@ -3960,30 +5138,69 @@
         gap: calc(var(--spacing) * 1.5);
     }
 
-    .task-list__session {
+    /*
+     * A Tasks row's badges (features/tasks/task-list-badges.tsx), Capy's
+     * Threads badges: Project and model, then the Machine only when the rows
+     * span Machines. Stock soft chips at the row's text size, since they
+     * carry the row's facts rather than tagging it.
+     */
+    .task-list__badges {
         display: none;
-        max-width: 16rem;
-        overflow: hidden;
-        font-size: var(--text-xs);
+        flex-shrink: 0;
+        align-items: center;
+        gap: calc(var(--spacing) * 1.5);
+    }
+
+    .chip.task-badge {
+        gap: calc(var(--spacing) * 1.5);
+        padding-block: calc(var(--spacing) * 0.5);
+        padding-inline: calc(var(--spacing) * 2);
+        box-shadow: inset 0 0 0 1px var(--border);
+        font-size: var(--text-sm);
+        font-weight: 400;
+    }
+
+    /*
+     * A Chip's leading mark (a channel icon box, a provider logo, a glyph):
+     * one inset on top, bottom and start, so the mark is the chip's height
+     * less two insets, and its radius nests inside the chip's (chip radius
+     * less the inset), concentric whatever the scale.
+     */
+    .chip:has(> .chip-mark) {
+        --chip-mark-inset: calc(var(--spacing) * 0.75);
+        --chip-mark-size: calc(var(--spacing) * 5);
+        --chip-mark-chip-radius: var(--radius-2xl);
+        padding-block: var(--chip-mark-inset);
+        padding-inline-start: var(--chip-mark-inset);
+        border-radius: var(--chip-mark-chip-radius);
+    }
+
+    .chip > .chip-mark {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        width: var(--chip-mark-size);
+        height: var(--chip-mark-size);
+        border-radius: calc(var(--chip-mark-chip-radius) - var(--chip-mark-inset));
+    }
+
+    .chip.task-badge--quiet {
         color: var(--muted);
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     @container (min-width: 40rem) {
-        .task-list__labels {
+        .task-list__labels,
+        .task-list__badges {
             display: flex;
-        }
-
-        .task-list__session {
-            display: block;
         }
     }
 
     /*
-     * The Issues list stacks one collapsible group per state. Each group's
-     * Disclosure trigger is the Tasks list's quiet bar, full width, with the
-     * chevron at its end.
+     * The Issues and Tasks lists stack one collapsible group per state or
+     * activity. Each group's Disclosure trigger is a quiet filled bar, full
+     * width, with the chevron at its end, at Capy's group-bar proportion
+     * (spacing ×9, about 2.5× the label's size).
      */
     .issue-list {
         display: flex;
@@ -3996,7 +5213,7 @@
         width: 100%;
         align-items: center;
         gap: calc(var(--spacing) * 1.5);
-        min-height: calc(var(--spacing) * 7);
+        min-height: calc(var(--spacing) * 9);
         margin-block-end: calc(var(--spacing) * 0.5);
         padding-inline: calc(var(--spacing) * 4) calc(var(--spacing) * 3);
         border-radius: calc(var(--radius) * 1.5);
@@ -4007,10 +5224,27 @@
         text-align: start;
     }
 
-    /* A list page's view tabs (Capy's For you…All) start at the left edge, each as wide as its label. */
-    .view-tabs .tabs__tab {
-        width: auto;
-        white-space: nowrap;
+    /*
+     * A list page's view tabs (features/page-header/view-tabs.tsx): Capy's
+     * button tabs, a detached ToggleButtonGroup. Neutral, never the accent:
+     * resting tabs are muted text on a hairline, the selected one takes the
+     * ghost fill, the ink and a stronger hairline.
+     */
+    .view-tabs .toggle-button {
+        --toggle-button-bg: transparent;
+        --toggle-button-bg-hover: var(--default);
+        --toggle-button-bg-pressed: var(--default);
+        --toggle-button-fg: var(--muted);
+        --toggle-button-bg-selected: var(--default);
+        --toggle-button-bg-selected-hover: var(--default-hover);
+        --toggle-button-bg-selected-pressed: var(--default-hover);
+        --toggle-button-fg-selected: var(--foreground);
+        box-shadow: inset 0 0 0 1px var(--border);
+        font-weight: 400;
+    }
+
+    .view-tabs .toggle-button[data-selected="true"] {
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 22%, transparent);
     }
 
     /*
@@ -4153,7 +5387,7 @@
         display: flex;
         align-items: baseline;
         gap: calc(var(--spacing) * 2);
-        font-size: var(--text-base);
+        font-size: var(--text-sm);
         font-weight: 600;
     }
 
@@ -4229,7 +5463,7 @@
     /* The band's query field wears the browser find field's size and material. */
     .search-band-field .search-field__group {
         min-height: 0;
-        height: calc(var(--spacing) * 8);
+        height: var(--chrome-field-height);
     }
 
     .search-band-field .search-field__group:not(:focus-within) {
@@ -4799,17 +6033,13 @@
             }
         }
 
-        &[data-focus-visible] {
-            box-shadow: inset 0 0 0 2px var(--focus);
-        }
-
         /* Selected (a click; a double click opens): the secondary ListView row's selected fill. */
         &[data-selected] {
-            background: var(--accent-soft);
+            background: var(--default);
 
             @media (hover: hover) {
                 &[data-hovered] {
-                    background: var(--accent-soft-hover);
+                    background: var(--default-hover);
                 }
             }
         }
@@ -4841,10 +6071,6 @@
         cursor: var(--cursor-interactive);
         outline: none;
 
-        &[data-focus-visible] {
-            box-shadow: 0 0 0 2px var(--focus);
-        }
-
         @media (hover: hover) {
             &[data-hovered] .card {
                 background-color: var(--surface-hover);
@@ -4852,12 +6078,12 @@
         }
 
         &[data-selected] .card {
-            background-color: var(--accent-soft);
+            background-color: var(--default);
         }
 
         @media (hover: hover) {
             &[data-selected][data-hovered] .card {
-                background-color: var(--accent-soft-hover);
+                background-color: var(--default-hover);
             }
         }
     }
@@ -5060,7 +6286,7 @@
         }
 
         & h2 {
-            font-size: 0.9375rem;
+            font-size: var(--text-lg);
         }
 
         & h3,
@@ -5154,7 +6380,7 @@
         background: none;
         color: var(--foreground);
         font-family: var(--font-mono);
-        font-size: 0.875rem;
+        font-size: var(--text-sm);
         line-height: 1.7;
         resize: none;
         field-sizing: content;
@@ -5404,5 +6630,132 @@
     /* A library artifact has no identity color, so it reads in foreground ink like a pull request. */
     .chip.reference-chip--artifact {
         --chip-fg: var(--foreground);
+    }
+}
+
+/*
+ * Focus. One rule set, in two treatments, read from the tokens at the top:
+ *
+ * 1. Fields (inputs, text areas, search fields, selects) change their own edge
+ *    to `--field-border-focus` on any focus, mouse or keyboard, since they are
+ *    where you type. No ring and no gap: the edge thickens to a full pixel with
+ *    `--field-focus-edge`. A composer (`.prompt-input`) is quieter still: its
+ *    edge only steps `--composer-focus-ink` toward the ink.
+ * 2. Everything else (buttons, rows, tabs, links, menu items, chips) draws a
+ *    thin `:focus-visible` ring in `--focus`, `--focus-ring-offset` off its own
+ *    edge, or inside it (`--focus-ring-inset`) for a row an outer ring would
+ *    clip. An outline follows the element's own corner.
+ *
+ * Utilities layer, so it beats every component's stock ring (HeroUI and Pro
+ * draw theirs as Tailwind ring box-shadows in the components layer, which
+ * these rules switch off) and the call-site `focus-visible:ring-*` utilities
+ * without restyling either.
+ */
+@layer utilities {
+    :is(.input, .textarea):not(.prompt-input__textarea):is(:focus, [data-focused]),
+    :is(.input-group, .search-field__group, .number-field__group, .date-input-group, .color-input-group):is(
+            :focus-within,
+            [data-focus-within]
+        ),
+    :is(.select__trigger, .autocomplete__trigger):not(.inline-select__trigger):is(
+            :focus-visible,
+            [data-focus-visible]
+        ) {
+        --tw-ring-shadow: 0 0 #0000;
+        --tw-ring-offset-shadow: 0 0 #0000;
+        --tw-inset-ring-shadow: var(--field-focus-edge);
+        border-color: var(--field-border-focus);
+        outline: none;
+    }
+
+    .prompt-input {
+        --field-border-focus: color-mix(
+            in oklab,
+            var(--field-border, var(--border)),
+            var(--foreground) var(--composer-focus-ink)
+        );
+    }
+
+    :is([data-focus-visible], :focus-visible:not([data-focused])):not(
+            input,
+            textarea,
+            select,
+            [contenteditable="true"],
+            [contenteditable=""],
+            [contenteditable="plaintext-only"],
+            .input,
+            .textarea,
+            .input-group,
+            .search-field__group,
+            .number-field__group,
+            .date-input-group,
+            .color-input-group,
+            .select__trigger,
+            .autocomplete__trigger,
+            .sidebar__menu-item,
+            .chat-attachment-trigger,
+            [role='dialog'],
+            [role='alertdialog'],
+            .select,
+            .radio,
+            .checkbox,
+            .switch,
+            .radio *,
+            .checkbox *,
+            .switch *
+        ) {
+        --tw-ring-shadow: 0 0 #0000;
+        --tw-ring-offset-shadow: 0 0 #0000;
+        outline: var(--focus-ring-width) solid var(--focus);
+        outline-offset: var(--focus-ring-offset);
+    }
+
+    :is([data-focus-visible], :focus-visible:not([data-focused])):is(
+            .menu-item,
+            .list-box-item,
+            .list-view__item,
+            .item-card,
+            .file-tree__item,
+            .artifact-tile,
+            .captain-tile
+        ) {
+        outline-offset: var(--focus-ring-inset);
+    }
+
+    /* An inline select is text with a chevron, not a field: it rings like a button. */
+    .inline-select__trigger:is([data-focus-visible], :focus-visible) {
+        --tw-ring-shadow: 0 0 #0000;
+        --tw-ring-offset-shadow: 0 0 #0000;
+        --tw-inset-ring-shadow: 0 0 #0000;
+        outline: var(--focus-ring-width) solid var(--focus);
+        outline-offset: var(--focus-ring-offset);
+    }
+
+    /*
+     * An overlay's container is not a control. React Aria focuses the dialog
+     * itself on open (`tabIndex=-1`), and Chromium counts that programmatic
+     * focus as `:focus-visible` after a keyboard or native-menu interaction,
+     * so a Modal opened from a context menu wore a ring round its whole box.
+     * Containers never ring; Tab inside still rings every control.
+     */
+    :is([role='dialog'], [role='alertdialog']):focus-visible {
+        outline: none;
+    }
+
+    /* Rings that belong on a part, not on the element that holds focus. */
+    .sidebar__menu-item:is([data-focus-visible], :focus-visible) .sidebar__menu-item-content,
+    .chat-attachment-trigger:focus-visible > .chat-attachment {
+        --tw-ring-shadow: 0 0 #0000;
+        --tw-ring-offset-shadow: 0 0 #0000;
+        outline: var(--focus-ring-width) solid var(--focus);
+        outline-offset: var(--focus-ring-inset);
+    }
+
+    :is(.radio, .checkbox, .switch):is(:focus-visible, :has([data-focus-visible]))
+        :is(.radio__control, .checkbox__control, .switch__control) {
+        --tw-ring-shadow: 0 0 #0000;
+        --tw-ring-offset-shadow: 0 0 #0000;
+        outline: var(--focus-ring-width) solid var(--focus);
+        outline-offset: var(--focus-ring-offset);
     }
 }

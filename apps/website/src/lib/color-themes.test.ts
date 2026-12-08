@@ -7,6 +7,7 @@ describe('color theme definitions', () => {
         expect(colorThemes.map(({ id }) => id)).toEqual([
             'default',
             'oled',
+            'charcoal',
             'catppuccin',
             'gruvbox',
             'everforest',
@@ -37,11 +38,12 @@ describe('color theme definitions', () => {
         });
     });
 
-    test('Haus and OLED keep Home plain; the opt-in looks bring a pattern that suits them', () => {
+    test('Haus, OLED and Charcoal keep Home plain; the opt-in looks bring a pattern that suits them', () => {
         expect(
             Object.fromEntries(colorThemes.map(({ background, id }) => [id, background]))
         ).toEqual({
             catppuccin: 'aurora',
+            charcoal: 'none',
             'christmas-eve': 'horizon',
             'christmas-morning': 'horizon',
             default: 'none',
@@ -55,7 +57,7 @@ describe('color theme definitions', () => {
         });
     });
 
-    test('palette presets and custom themes derive the ladder; Haus, OLED and seasons layer over it', () => {
+    test('palette presets and custom themes derive the ladder; Haus, OLED, Charcoal and seasons layer over it', () => {
         expect(
             colorThemes.filter((theme) => theme.ground === 'palette').map(({ id }) => id)
         ).toEqual(['catppuccin', 'gruvbox', 'everforest', 'nord', 'one', 'mauve']);

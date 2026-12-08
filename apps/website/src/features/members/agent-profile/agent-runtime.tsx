@@ -28,7 +28,6 @@ export function AgentRuntime({
     serverId: string;
 }) {
     const [open, setOpen] = React.useState(false);
-    const configure = useAgentRuntime(serverId, agent.id);
     const modelConnections = useModelConnections(serverId).data;
     const catalog = modelConnections?.runnerModels ?? [];
     const execution = resolveRuntimeConfig(agent, catalog);
@@ -79,20 +78,43 @@ export function AgentRuntime({
                     </>
                 )}
             </ProfileListSection>
-            <RuntimeDialog
+            <AgentRuntimeDialog
                 agent={agent}
-                connections={modelConnections?.connections ?? []}
-                error={configure.error?.message ?? null}
                 onOpenChange={setOpen}
-                onSave={async (draft) => {
-                    await configure.save(draft);
-                    setOpen(false);
-                }}
                 open={open}
-                pending={configure.isPending}
-                runtimes={catalog}
+                serverId={serverId}
             />
         </>
+    );
+}
+
+export function AgentRuntimeDialog({
+    agent,
+    onOpenChange,
+    open,
+    serverId,
+}: {
+    agent: Agent;
+    onOpenChange: (open: boolean) => void;
+    open: boolean;
+    serverId: string;
+}) {
+    const configure = useAgentRuntime(serverId, agent.id);
+    const modelConnections = useModelConnections(serverId).data;
+    return (
+        <RuntimeDialog
+            agent={agent}
+            connections={modelConnections?.connections ?? []}
+            error={configure.error?.message ?? null}
+            onOpenChange={onOpenChange}
+            onSave={async (draft) => {
+                await configure.save(draft);
+                onOpenChange(false);
+            }}
+            open={open}
+            pending={configure.isPending}
+            runtimes={modelConnections?.runnerModels ?? []}
+        />
     );
 }
 

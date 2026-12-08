@@ -1,9 +1,8 @@
 import type { AgentRuntimeBrowserConnection, AgentRuntimeBrowserSettings } from '@haus/api';
 import { ItemCard } from '@heroui-pro/react';
 import { Separator } from '@heroui/react';
-import { cn } from '../../../lib/utils.ts';
 import { SettingsFact, SettingsRowWarning } from '../layout/settings-text.tsx';
-import { BrowserChoice, browserControlWidth } from './browser-choice.tsx';
+import { BrowserChoice } from './browser-choice.tsx';
 
 export function BrowserExistingFields({
     connection,
@@ -94,7 +93,7 @@ function BrowserFact({ label, value }: { label: string; value: string }) {
             <ItemCard.Content>
                 <ItemCard.Title>{label}</ItemCard.Title>
             </ItemCard.Content>
-            <ItemCard.Action className={cn(browserControlWidth, 'min-w-0 shrink')}>
+            <ItemCard.Action className="settings-control--wide min-w-0 shrink">
                 <SettingsFact className="block truncate text-right" title={value}>
                     {value}
                 </SettingsFact>

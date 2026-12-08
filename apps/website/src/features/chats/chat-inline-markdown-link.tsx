@@ -28,7 +28,7 @@ export function MarkdownLink({ children, href }: { children: React.ReactNode; hr
     if (hausTarget && openArtifactPanel) {
         return (
             <a
-                className="text-accent hover:text-accent-hover cursor-pointer underline underline-offset-2"
+                className="text-accent hover:text-accent-hover cursor-(--cursor-interactive) underline underline-offset-2"
                 href={href}
                 onClick={(event) => {
                     event.preventDefault();

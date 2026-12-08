@@ -55,7 +55,7 @@ export function HostSkillDialog({
                             <Modal.Body>
                                 <div className="flex flex-col gap-4">
                                     {entry.skill.description ? (
-                                        <p className="text-foreground text-base">
+                                        <p className="text-foreground text-sm">
                                             {entry.skill.description}
                                         </p>
                                     ) : null}

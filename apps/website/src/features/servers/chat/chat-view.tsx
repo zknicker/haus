@@ -191,6 +191,11 @@ export function ChatView({
                             onSelectInlineReply={selectInlineReply}
                             onStartDm={startDm}
                             onVisibleSequenceChange={visibleSequence.set}
+                            ownerAgentId={
+                                chat.kind === 'captain'
+                                    ? (chat.peerAgentId ?? undefined)
+                                    : undefined
+                            }
                             pendingMessages={pendingMessages}
                             renderWindowRef={renderWindowRef}
                             replyTargetMessageId={inlineReply?.messageId}

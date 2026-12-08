@@ -3,6 +3,7 @@ summary: Turn activity presentation from durable Server evidence and Computer-re
 read_when:
   - changing turn activity rows, the turn-details drawer, or the Agent Activity tab
   - changing execution-journal presentation or access
+  - changing the run steps a Task chat shows inline
   - adding presentation for a Computer-reported tool event
 ---
 
@@ -26,6 +27,38 @@ viewer's role allows it, it asks Haus Server for one run, which the Server answe
 store. A live run re-asks on the run's own `agent.onActivity` events and on
 `agent.onExecutionJournal` notices — never on a timer. The result deliberately bypasses React
 Query: it is neither canonical collaboration state nor a durable App cache entry.
+
+## Task run steps
+
+A Task chat is the one transcript that shows detail inline
+([chat-timeline.md](../../specs/chat-timeline.md#task-run-steps)). Captain chats, Channels, and
+DMs never do.
+
+- `hooks/tasks/use-task-runs.ts` lists a Task's runs, oldest first: the Task agent's settled
+  `agent.turns` plus `TaskDetail.activeRunId` for the running one. A run that just left
+  `activeRunId` stays running until its settled turn arrives, so its block never blinks out.
+- `features/tasks/conversation/` places each run (`task-run-placement.ts`) and mounts it through
+  three generic `ChatTranscript` slots that only `TaskConversation` fills: `renderTurnLead` (inside
+  an Agent turn, under its name, above the run's first message, for a run with a message, running
+  or settled), `renderRowLead` (before a row: a silent settled run, before the first message after
+  it started), and `trailingContent` (a running run with no message yet, or a silent run with
+  nothing after it). The slot functions are module-level, so their identity never changes, and
+  the runs reach them through a Task context, so rows stay memoised. Captain chats, Channels, and
+  DMs pass no slots.
+- Folded settled blocks take their header (step count, duration, failure label) from one batched
+  `agent.executionOutlines` read for the loaded runs (`hooks/tasks/use-task-run-outlines.ts`).
+- `hooks/tasks/use-task-run-steps.ts` reads a run's journal through `use-turn-journal.ts` only
+  while it runs or after someone expands it, and builds `features/tasks/run-steps/run-steps-model.ts` on the shared
+  `buildTurnTraceView`, so labels, folds, Haus bookkeeping, sub-agents, and statuses match the
+  turn trace.
+- `features/tasks/run-steps/` renders a run as a stock `ChainOfThought` whose steps are stock
+  `ChatTool` rows (a fold, bookkeeping, or a sub-agent is a `ChatToolGroup`), each opening to the
+  turn trace's own `TurnTraceCallBody`. It has no waterfall: a chat log reads top to bottom.
+  Running, the block is open, its trigger and newest step shimmer, and its clock ticks; settled,
+  it folds to `N steps · duration`; failed, the fold names the step it failed at. A step body
+  mounts on first open.
+- The Server lets anyone who can read the Task chat read that Task agent's journal
+  (`requireExecutionEvidenceAccess`); Captain journals stay Owner and Admin only.
 
 ## Summary and detail
 
@@ -238,7 +271,8 @@ from an off-scale 10px onto that tier's `xs` step.
   Boundary adapters may consume `@haus/api`; presentation components must not
   import a Server router merely to inherit its output types.
 - Semantic activity is the default human-readable evidence. Raw execution
-  journal data is restricted to the access policy enforced by Server.
+  journal data is restricted to the access policy enforced by Server: Owners and Admins for any
+  Agent, and every reader of a Task chat for that Task's agent.
 - A managed instruction or runtime bootstrap refresh is durable semantic activity:
   `Updating instructions…`, `Updated instructions`, or `Failed to update instructions`. It exposes
   only the lifecycle outcome; instruction text, hashes, paths, commands, and raw errors stay local.

@@ -27,7 +27,13 @@ import { useVisibleChatSequenceSource } from '../../servers/chat/use-visible-cha
 import { useServerContext } from '../../servers/server-context.ts';
 import { serverChatRoute } from '../../servers/server-routes.ts';
 import { useTaskAgentName } from '../use-task-agent-name.ts';
-import { TaskOrigin } from './task-origin.tsx';
+import {
+    renderTaskRowLead,
+    renderTaskTurnLead,
+    TaskRunTranscriptProvider,
+    TaskTrailingRuns,
+} from './task-run-leads.tsx';
+import { useTaskRunTranscript } from './use-task-run-transcript.ts';
 
 export function TaskConversation({
     agent,
@@ -35,7 +41,11 @@ export function TaskConversation({
     origin,
     title,
 }: {
-    agent: { id: string; model: string | null } | null;
+    agent: {
+        activeRunId: string | null;
+        id: string;
+        model: string | null;
+    } | null;
     chatId: string;
     origin: TaskOriginRecord | null;
     title: string;
@@ -61,6 +71,13 @@ export function TaskConversation({
         transcript: transcriptRef,
     });
     const pendingMessages = usePendingChatMessages(chatId, entries);
+    const runTranscript = useTaskRunTranscript({
+        activeRunId: agent?.activeRunId ?? null,
+        agentId: agent?.id ?? null,
+        hasOlderHistory: messages.hasOlderHistory,
+        messages: entries,
+        serverId: server.id,
+    });
     const visibleSequence = useVisibleChatSequenceSource();
     const openChat = (id: string) => navigate(serverChatRoute(server.slug, id));
     const activateReference = useChatReferenceActivation(openChat);
@@ -71,15 +88,6 @@ export function TaskConversation({
             openChat(origin.chatId);
         }
     };
-    const startedFrom = origin && !messages.hasOlderHistory ? <TaskOrigin origin={origin} /> : null;
-    const conversationEmpty =
-        Boolean(messages.data) && (entries?.length ?? 0) === 0 && pendingMessages.length === 0;
-    const leadingContent = startedFrom ? (
-        <>
-            {startedFrom}
-            {conversationEmpty ? <NoMessages /> : null}
-        </>
-    ) : null;
 
     return (
         <section
@@ -115,31 +123,38 @@ export function TaskConversation({
                     </>
                 }
                 hasOlderHistory={messages.hasOlderHistory}
-                hasTransientTimelineContent={pendingMessages.length > 0 || startedFrom !== null}
+                hasTransientTimelineContent={pendingMessages.length > 0}
                 historyLoaded={Boolean(messages.data)}
                 isFetchingOlderHistory={messages.isFetchingOlderHistory}
                 isPending={messages.isPending}
                 rowCount={entries?.length ?? 0}
                 scrollerRef={scrollerRef}
                 timelineContent={(scrollContentRef) => (
-                    <ChatTranscript
-                        agentNames={agentNames}
-                        chatId={chatId}
-                        leadingContent={leadingContent}
-                        messages={entries}
-                        onOpenArtifact={openArtifact}
-                        onOpenInlineReply={revealMessage}
-                        onReferenceActivate={activateReference}
-                        onSelectInlineReply={selectInlineReply}
-                        onVisibleSequenceChange={visibleSequence.set}
-                        pendingMessages={pendingMessages}
-                        renderWindowRef={renderWindowRef}
-                        replyTargetMessageId={inlineReply?.messageId}
-                        scrollContentRef={scrollContentRef}
-                        serverId={server.id}
-                        turnDetailsAccess={getTurnDetailAccess(server.role)}
-                        viewerUserId={server.viewerUserId}
-                    />
+                    <TaskRunTranscriptProvider value={runTranscript}>
+                        <ChatTranscript
+                            agentMessages="prose"
+                            agentNames={agentNames}
+                            chatId={chatId}
+                            messages={entries}
+                            onOpenArtifact={openArtifact}
+                            onOpenInlineReply={revealMessage}
+                            onReferenceActivate={activateReference}
+                            onSelectInlineReply={selectInlineReply}
+                            onVisibleSequenceChange={visibleSequence.set}
+                            ownerAgentId={agent?.id}
+                            pendingMessages={pendingMessages}
+                            renderRowLead={renderTaskRowLead}
+                            renderTurnLead={renderTaskTurnLead}
+                            renderWindowRef={renderWindowRef}
+                            replyTargetMessageId={inlineReply?.messageId}
+                            scrollContentRef={scrollContentRef}
+                            serverId={server.id}
+                            trailingContent={<TaskTrailingRuns />}
+                            turnBreaks={runTranscript?.turnBreaks}
+                            turnDetailsAccess={getTurnDetailAccess(server.role)}
+                            viewerUserId={server.viewerUserId}
+                        />
+                    </TaskRunTranscriptProvider>
                 )}
                 transcriptRef={transcriptRef}
             />

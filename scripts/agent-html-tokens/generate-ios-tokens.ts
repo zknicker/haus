@@ -33,7 +33,7 @@ const WEB = `${REPO}apps/website`;
  * they do override published tokens, but only under `data-color-theme`, and iOS
  * bakes the Default theme (.design/guidelines.md → Color themes).
  */
-const SOURCES = [
+export const TOKEN_SOURCES = [
     `${WEB}/node_modules/tailwindcss/theme.css`,
     `${WEB}/node_modules/@heroui/styles/dist/themes/shared/theme.css`,
     `${WEB}/node_modules/@heroui/styles/dist/themes/default/variables.css`,
@@ -74,7 +74,7 @@ export interface ResolvedToken {
  * chart chrome — in contract order.
  */
 export function resolveTokens(scheme: Scheme): ResolvedToken[] {
-    const cascade: Cascade = collectCascade(SOURCES, scheme);
+    const cascade: Cascade = collectCascade(TOKEN_SOURCES, scheme);
     const published = agentHtmlTokenNames.map((name) => ({
         name,
         value: resolveVariable(cascade, HOST_ROLES[name] ?? name),

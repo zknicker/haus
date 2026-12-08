@@ -43,28 +43,6 @@ public enum ListRails {
         ]
     }
 
-    /// You: the Captains, the viewer, then the settings rows that select a
-    /// screen in the hub's groups. Appearance and the app icon change in
-    /// place, so they stay in the list.
-    public static func you(
-        _ data: SettingsData,
-        captains: [CaptainTilePresentation],
-        selected: ListRailTarget?
-    ) -> [[ListRailItem]] {
-        let profile = ListRailItem(
-            target: .settings(.profile),
-            label: data.viewer.displayName,
-            mark: .person(name: data.viewer.displayName, avatarURL: data.viewer.avatarURL),
-            isSelected: selected == .settings(.profile)
-        )
-        let groups = settingsGroups(canManageServer: data.canManageServer).map { group in
-            group.map { route, label, icon in
-                ListRailItem(target: .settings(route), label: label, mark: .icon(icon), isSelected: selected == .settings(route))
-            }
-        }
-        return [captainItems(captains, selected: selected), [profile]] + groups
-    }
-
     private static func captainItems(
         _ captains: [CaptainTilePresentation],
         selected: ListRailTarget?,
@@ -107,24 +85,6 @@ public enum ListRails {
             guard let id = owner(entry.task) else { return }
             if entry.isWorking { result[id] = .working } else if result[id] == nil { result[id] = .open }
         }
-    }
-
-    private static func settingsGroups(canManageServer: Bool) -> [[(SettingsRoute, String, HausIconName)]] {
-        let automations: [(SettingsRoute, String, HausIconName)] = canManageServer
-            ? [(.automations, "Automations", .reminder)]
-            : []
-        return [
-            automations + [(.drive(prefix: ""), "Drive", .folder)],
-            [(.general, "General", .settings), (.notifications, "Notifications", .notification)],
-            [
-                (.captains, "Captains", .agents),
-                (.models, "Models & connections", .skill),
-                (.projects, "Projects", .channel),
-                (.computers, "Devices", .computer),
-                (.people, "People", .members),
-            ],
-            [(.server, "Server", .server), (.appInfo, "About", .info)],
-        ]
     }
 }
 

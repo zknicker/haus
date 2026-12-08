@@ -99,8 +99,9 @@ export interface ClosedDesktopTab {
 }
 
 /**
- * One window's tabs for one Server. A window with no tab left is closing; the
- * reducer reports that as `primary: null` and the controller closes the window.
+ * One window's tabs for one Server. Closing the last tab leaves a Home tab; only
+ * moving every tab to another window empties it, which the reducer reports as
+ * `primary: null` and the controller answers by closing the window.
  */
 export interface DesktopTabsState {
     closed: readonly ClosedDesktopTab[];

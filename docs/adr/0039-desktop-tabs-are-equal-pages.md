@@ -131,7 +131,8 @@ Closing a pane's last tab closes the pane, leaving one full-width
 pane. Command-W closes every selected tab of the focused pane; a tab's close button and middle-click
 close just that tab. Each closed tab is its own Reopen Closed Tab entry, as in Chrome's
 `TabRestoreService` (only a whole window or tab group closes as one entry), so Command-Shift-T
-brings a closed selection back one tab at a time, each where it was. Closing the window's last tab closes the window. The tab row always shows, even with one tab.
+brings a closed selection back one tab at a time, each where it was. Closing the window's last tab leaves the window open on a fresh Home tab, as in
+Capy (amended 2026-12-06; it used to close the window); closing a lone Home tab does nothing. The tab row always shows, even with one tab.
 
 **Navigation rules** and **Which tab is current** are superseded by
 [ADR 0046](0046-the-sidebar-goes-pages-open-to-the-right.md): the sidebar and command menu go

@@ -14,29 +14,43 @@ export function useMachineLabels(serverId: string) {
 
 export function useModelLabels(serverId: string) {
     const runtimes = useModelConnections(serverId).data?.runnerModels;
+    const computers = useComputers(serverId).data;
     return React.useMemo(
         () =>
             new Map(
-                (runtimes ?? []).flatMap((runtime) =>
+                [
+                    ...(computers ?? []).flatMap(
+                        (computer) => computer.reportedInventory?.runtimes ?? []
+                    ),
+                    ...(runtimes ?? []),
+                ].flatMap((runtime) =>
                     runtime.models.map((model) => [model.id, model.label] as const)
                 )
             ),
-        [runtimes]
+        [computers, runtimes]
     );
 }
 
+export function useModelLabelsLoaded(serverId: string) {
+    const runtimes = useModelConnections(serverId);
+    const computers = useComputers(serverId);
+    return !(runtimes.isPending || computers.isPending);
+}
+
 export function useTaskIssueCodes(serverId: string) {
-    const issues = useIssueList(serverId, {}).data;
+    const list = useIssueList(serverId, {});
+    const issues = list.data;
+    const failed = list.error !== null;
     return React.useMemo(() => {
-        const codes = new Map<string, string>();
+        if (!(issues || failed)) {
+            return null;
+        }
+        const codes = new Map<string, readonly string[]>();
         for (const issue of issues ?? []) {
             for (const taskId of issue.taskIds) {
-                codes.set(
-                    taskId,
-                    codes.has(taskId) ? `${codes.get(taskId)}, ${issue.code}` : issue.code
-                );
+                codes.set(taskId, [...(codes.get(taskId) ?? []), issue.code]);
             }
         }
         return codes;
-    }, [issues]);
+    }, [failed, issues]);
 }

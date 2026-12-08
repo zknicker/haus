@@ -2,10 +2,11 @@ import Foundation
 @testable import HausUI
 import Testing
 
-/// Which Chat rows state their inline-reply reference and which join the
-/// identity block above, mirroring the App's `markRepeatedReplyReferences`.
+/// How a bubble row joins the row above, after desktop's
+/// `transcript-row-adjacency.ts`: the same author within five minutes follows
+/// without a name, and a follow-up reply to the same parent shares the quote above.
 struct TranscriptRowGroupingTests {
-    @Test func firstReplyShowsItsReferenceAndOpensANewBlock() {
+    @Test func firstReplyShowsItsQuoteAndOpensANewRun() {
         let parent = message("m1", by: zach)
         let reply = message("m2", by: blippy, replyingTo: parent, at: 10)
 
@@ -15,7 +16,7 @@ struct TranscriptRowGroupingTests {
         #expect(!grouping.isContinuation)
     }
 
-    @Test func sameAuthorFollowUpToTheSameParentHidesTheReference() {
+    @Test func sameAuthorFollowUpToTheSameParentSharesTheQuote() {
         let parent = message("m1", by: zach)
         let first = message("m2", by: blippy, replyingTo: parent, at: 10)
         let second = message("m3", by: blippy, replyingTo: parent, at: 20)
@@ -26,7 +27,7 @@ struct TranscriptRowGroupingTests {
         #expect(grouping.isContinuation)
     }
 
-    @Test func aFollowUpToADifferentParentShowsItsReference() {
+    @Test func aFollowUpToADifferentParentQuotesItButKeepsTheRun() {
         let parent = message("m1", by: zach)
         let other = message("m0", by: zach)
         let first = message("m2", by: blippy, replyingTo: parent, at: 10)
@@ -35,10 +36,10 @@ struct TranscriptRowGroupingTests {
         let grouping = TranscriptRowGrouping(second, after: first)
 
         #expect(grouping.showsReplyReference)
-        #expect(!grouping.isContinuation)
+        #expect(grouping.isContinuation)
     }
 
-    @Test func aDifferentAuthorReplyingToTheSameParentShowsItsReference() {
+    @Test func aDifferentAuthorReplyingToTheSameParentQuotesIt() {
         let parent = message("m1", by: zach)
         let first = message("m2", by: blippy, replyingTo: parent, at: 10)
         let second = message("m3", by: tiny, replyingTo: parent, at: 20)
@@ -49,37 +50,36 @@ struct TranscriptRowGroupingTests {
         #expect(!grouping.isContinuation)
     }
 
-    /// The App's rule holds across any gap; only the identity block restarts.
-    @Test func aLateFollowUpStillHidesTheReferenceButRestatesIdentity() {
+    @Test func aLateFollowUpStartsANewRunAndQuotesAgain() {
         let parent = message("m1", by: zach)
         let first = message("m2", by: blippy, replyingTo: parent, at: 10)
         let second = message("m3", by: blippy, replyingTo: parent, at: 10 + 6 * 60)
 
         let grouping = TranscriptRowGrouping(second, after: first)
 
-        #expect(!grouping.showsReplyReference)
+        #expect(grouping.showsReplyReference)
         #expect(!grouping.isContinuation)
     }
 
-    @Test func aPlainMessageNeverJoinsAReplysBlock() {
+    @Test func aPlainMessageFollowsItsAuthorsReply() {
         let parent = message("m1", by: zach)
         let reply = message("m2", by: blippy, replyingTo: parent, at: 10)
         let plain = message("m3", by: blippy, at: 20)
 
-        #expect(!TranscriptRowGrouping(plain, after: reply).isContinuation)
+        #expect(TranscriptRowGrouping(plain, after: reply).isContinuation)
     }
 
-    @Test func plainMessagesFromOneAuthorStillGroup() {
+    @Test func plainMessagesFromOneAuthorGroupWithinFiveMinutes() {
         let first = message("m1", by: blippy)
-        let second = message("m2", by: blippy, at: 30)
+        let second = message("m2", by: blippy, at: 5 * 60)
+        let third = message("m3", by: blippy, at: 10 * 60 + 1)
 
-        let grouping = TranscriptRowGrouping(second, after: first)
-
-        #expect(grouping.isContinuation)
-        #expect(!grouping.showsReplyReference)
+        #expect(TranscriptRowGrouping(second, after: first).isContinuation)
+        #expect(!TranscriptRowGrouping(third, after: second).isContinuation)
+        #expect(!TranscriptRowGrouping(second, after: first).showsReplyReference)
     }
 
-    @Test func theFirstRowShowsItsReference() {
+    @Test func theFirstRowShowsItsQuote() {
         let parent = message("m1", by: zach)
         let reply = message("m2", by: blippy, replyingTo: parent)
 

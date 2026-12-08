@@ -4,7 +4,7 @@ import HausUI
 import os
 import SwiftUI
 
-/// The root: five tabs, each with its own `NavigationStack` bound to the
+/// The root: six tabs after the desktop rail, each with its own `NavigationStack` bound to the
 /// router, and the router's one sheet. With stock chrome the system draws the
 /// tab bar, in the trailing rail wherever bars are vertical. With custom
 /// chrome the system tab bar stays hidden; the Capy-sized bottom chrome floats
@@ -16,17 +16,18 @@ extension AuthenticatedHausView {
             Tab("Home", systemImage: "house", value: HausTab.home) {
                 adaptiveStack(.home) { homeRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
             }
-            Tab("Projects", systemImage: "number", value: HausTab.projects) {
-                adaptiveStack(.projects) { projectsRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
+            Tab("Inbox", systemImage: "tray", value: HausTab.inbox) {
+                adaptiveStack(.inbox) { inboxRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
             }
-            Tab("Tasks", systemImage: "list.bullet", value: HausTab.tasks) {
+            .badge(inboxBadge)
+            Tab("Tasks", systemImage: "checklist", value: HausTab.tasks) {
                 adaptiveStack(.tasks) { tasksRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
             }
-            Tab(value: HausTab.you) {
-                adaptiveStack(.you, root: { youRoot }, stacked: { youStack })
-                    .toolbarVisibility(tabBarVisibility, for: .tabBar)
-            } label: {
-                Label { Text("You") } icon: { youTabIcon ?? Image(systemName: "person.crop.circle") }
+            Tab("Drive", systemImage: "folder", value: HausTab.drive) {
+                adaptiveStack(.drive) { driveRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
+            }
+            Tab("Activity", systemImage: "bolt", value: HausTab.activity) {
+                adaptiveStack(.activity) { activityRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
             }
             Tab("Search", systemImage: "magnifyingglass", value: HausTab.search, role: .search) {
                 adaptiveStack(.search) { searchRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
@@ -66,9 +67,7 @@ extension AuthenticatedHausView {
         .onChange(of: router.paths) { poseCarry.settle() }
         .onChange(of: router.selectedTab) { poseCarry.settle() }
         .sheet(item: sheetBinding) { routerSheet($0) }
-        .task(id: store.settingsData?.viewer.avatarURL) {
-            youTabIcon = await TabAvatarImage.image(url: store.settingsData?.viewer.avatarURL)
-        }
+        .environment(\.openCaptainProfile, OpenCaptainProfileAction { router.openCaptainProfile($0) })
     }
 
     private static let bottomChromeInset: CGFloat = 22
@@ -110,12 +109,19 @@ extension AuthenticatedHausView {
         return Self.bottomChromeInset + HausBottomChrome<HausTab>.barHeight + ask
     }
 
+    /// The open Decisions waiting on the person, as the Inbox tab's badge;
+    /// zero, before the first read too, hides it.
+    private var inboxBadge: Int {
+        store.decisions.open?.count ?? 0
+    }
+
     private var tabBarItems: [HausTabBarItem<HausTab>] {
         [
             HausTabBarItem(.home, label: "Home", systemImage: "house"),
-            HausTabBarItem(.projects, label: "Projects", systemImage: "number"),
-            HausTabBarItem(.tasks, label: "Tasks", systemImage: "list.bullet"),
-            HausTabBarItem(.you, label: "You", systemImage: "person.crop.circle", image: youTabIcon),
+            HausTabBarItem(.inbox, label: "Inbox", systemImage: "tray", badge: inboxBadge),
+            HausTabBarItem(.tasks, label: "Tasks", systemImage: "checklist"),
+            HausTabBarItem(.drive, label: "Drive", systemImage: "folder"),
+            HausTabBarItem(.activity, label: "Activity", systemImage: "bolt"),
             HausTabBarItem(.search, label: "Search", systemImage: "magnifyingglass"),
         ]
     }
@@ -128,6 +134,9 @@ extension AuthenticatedHausView {
         return NavigationStack(path: pathBinding(tab)) {
             root()
                 .foldsBottomChrome(tab, router: router)
+                .background(StackPopSettler(isSettling: router.settlingStack == tab) {
+                    withAnimation(.smooth(duration: 0.25)) { router.settleStack(tab) }
+                })
                 .navigationDestination(for: HausRoute.self) { route in
                     routeDestination(route).onAppear { stackRouteAppeared(route, tab: tab) }
                 }

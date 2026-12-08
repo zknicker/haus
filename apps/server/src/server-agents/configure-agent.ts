@@ -163,7 +163,9 @@ export async function configureAgent(
         const [row] = await tx
             .select({
                 activeRunId: agentDeliveryTable.activeRunId,
+                avatarColor: agentsTable.avatarColor,
                 avatarId: agentsTable.avatarId,
+                color: agentsTable.color,
                 computerId: agentsTable.computerId,
                 connectionAdmin: agentsTable.connectionAdmin,
                 modelConnectionId: agentsTable.modelConnectionId,

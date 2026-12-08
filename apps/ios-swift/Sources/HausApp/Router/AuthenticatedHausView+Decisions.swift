@@ -3,12 +3,14 @@ import HausModels
 import HausUI
 import SwiftUI
 
-/// The Inbox and one Decision full screen (specs/ios-app.md, Inbox). One and
-/// done: an answered Decision leaves, and the next one opens in its place.
+/// The Inbox tab's root and one Decision full screen (specs/ios-app.md,
+/// Inbox). One and done: an answered Decision leaves, and the next one opens
+/// in its place.
 extension AuthenticatedHausView {
-    var inboxDestination: some View {
+    var inboxRoot: some View {
         DecisionsInboxView(
             decisions: store.decisionPresentations,
+            selectedID: selectedDecisionID,
             viewerName: store.viewerFirstName,
             sentTo: decisionSentTo,
             onOpen: { router.open(.decision(decisionID: $0)) },
@@ -16,6 +18,7 @@ extension AuthenticatedHausView {
             onRefresh: { await store.decisions.refresh() },
             onDismissSent: { store.decisions.dismissSent() }
         )
+        .toolbar { viewerAvatar }
     }
 
     func decisionDestination(_ decisionID: String) -> some View {
@@ -50,6 +53,12 @@ extension AuthenticatedHausView {
             captainOf: { store.chatsByID[$0]?.captainID },
             decisionOf: { store.decisions.decision(messageID: $0)?.id }
         )
+    }
+
+    /// The Decision beside the Inbox's list.
+    private var selectedDecisionID: String? {
+        guard case .split(.decision(let decisionID)?, _, _) = router.panes(.inbox) else { return nil }
+        return decisionID
     }
 
     private var decisionSentTo: String? {

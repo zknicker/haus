@@ -94,9 +94,13 @@ public struct AvatarGenerationDebugPreview: View {
     }
 
     private func profile(_ agent: SettingsAgent) -> some View {
-        NavigationStack {
-            AgentProfileView(agent: agent, onEditDescription: { _, _ in })
-        }
+        CaptainProfileSheet(
+            profile: .fixture(agent),
+            actions: .preview,
+            automations: nil,
+            viewerZone: .current,
+            stoppedClaims: .unavailable
+        )
     }
 }
 

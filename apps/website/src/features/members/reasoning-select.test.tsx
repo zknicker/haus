@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { ComputerInventory } from '@haus/api';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { isRuntimeConfigDraftAvailable } from './agent-profile/runtime-model.ts';
-import { ReasoningSelect, supportedReasoningEffort } from './reasoning-select.tsx';
+import { ReasoningCell, supportedReasoningEffort } from './reasoning-select.tsx';
 
 const models: ComputerInventory['runtimes'][number]['models'] = [
     {
@@ -44,7 +44,7 @@ test('saving requires the model to report the selected effort', () => {
 
 test('models without an effort control are explicitly not configurable', () => {
     const markup = renderToStaticMarkup(
-        <ReasoningSelect model={models[1]} onChange={() => undefined} value="default" />
+        <ReasoningCell model={models[1]} onChange={() => undefined} value="default" />
     );
     expect(markup).toContain('Not configurable');
     expect(markup).toContain('Reasoning effort');
@@ -53,7 +53,7 @@ test('models without an effort control are explicitly not configurable', () => {
 
 test('supported models select a concrete level without a runtime-default option', () => {
     const markup = renderToStaticMarkup(
-        <ReasoningSelect model={models[0]} onChange={() => undefined} value="medium" />
+        <ReasoningCell model={models[0]} onChange={() => undefined} value="medium" />
     );
     expect(markup).toContain('Medium');
     expect(markup).not.toContain('Runtime default');

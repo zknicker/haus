@@ -52,12 +52,11 @@ export function AgentCreationDialog({
 
     return (
         <Modal.Backdrop isDismissable isOpen={open} onOpenChange={onOpenChange}>
-            <Modal.Container scroll="inside" size="lg">
+            <Modal.Container scroll="inside" size="md">
                 <Modal.Dialog>
                     <Modal.CloseTrigger />
                     <Modal.Header>
-                        <Modal.Heading>Create Captain</Modal.Heading>
-                        <p>Choose where this Captain runs and tune its starting configuration.</p>
+                        <Modal.Heading>New Captain</Modal.Heading>
                     </Modal.Header>
                     {computers.isPending ? (
                         <Modal.Body>

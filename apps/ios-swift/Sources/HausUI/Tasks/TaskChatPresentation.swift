@@ -26,14 +26,26 @@ public struct TaskChatHeaderPresentation: Hashable, Sendable {
     }
 }
 
-public struct TaskStartedFromPresentation: Hashable, Sendable {
-    public let placeLabel: String
-    public let excerpt: String?
+/// A Task's "Started by" detail (desktop `task-started-by.tsx`): the origin
+/// message's author and where it was written, or with no origin the Task's
+/// creator alone. Shared by the Task pane's and Task chat's Details.
+public struct TaskStartedByPresentation: Hashable, Sendable {
+    public let person: String
+    public let avatarURL: URL?
+    /// `#product`, `DM`, or a Captain's chat; nil without an origin.
+    public let place: String?
+    /// The message the Task started from, which the row opens.
+    public let origin: TaskOrigin?
 
-    public init(placeLabel: String, excerpt: String?) {
-        self.placeLabel = placeLabel
-        self.excerpt = excerpt
+    public init(person: String, avatarURL: URL?, place: String?, origin: TaskOrigin?) {
+        self.person = person
+        self.avatarURL = avatarURL
+        self.place = place
+        self.origin = origin
     }
 
-    public var title: String { "Started from \(placeLabel)" }
+    /// `Zach · #product`, or the person alone.
+    public var text: String {
+        [person, place].compactMap(\.self).joined(separator: " · ")
+    }
 }

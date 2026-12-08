@@ -9,7 +9,7 @@ read_when:
 # Issues
 
 An Issue is the backlog card ([specs/issues.md](../../specs/issues.md)). The App shows Issues at
-`/s/:slug/issues` and each one at `/s/:slug/issues/<code>`. Issues sit in the sidebar footer
+`/s/:slug/issues` and each one at `/s/:slug/issues/<code>`. Issues sit in the icon rail
 beside Tasks, in Cmd+K, and as their own desktop tab section.
 
 ## The Issues page

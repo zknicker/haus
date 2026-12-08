@@ -15,9 +15,10 @@ public struct TaskListSection: Identifiable, Hashable, Sendable {
 ///
 /// A list keeps the web App's Tasks page order: newest first by when each
 /// started, or for archived Tasks when each was archived. Active lists group
-/// by activity, working first.
+/// by activity in the desktop's order: Working, Waiting, Idle, Failed
+/// (`tasks-page-model.ts`).
 public enum TaskListSections {
-    public static let statusOrder = TaskActivityStatus.listOrder
+    public static let statusOrder: [TaskActivityStatus] = [.working, .waiting, .idle, .failed]
 
     public static func sections(_ tasks: [TaskRecord], view: TaskListView) -> [TaskListSection] {
         let shown = ordered(filter(tasks, view: view))

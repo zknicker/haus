@@ -23,26 +23,7 @@ extension HausStore {
         }
     }
 
-    /// Nil until the Chat list has landed.
-    var homeRecentRows: [HomeRowPresentation]? {
-        guard let unreadChats else { return nil }
-        let activeChatIDs = Set((tasks.activeTasks ?? []).compactMap(\.chatID))
-        return HomeRecent.items(
-            chats: chats,
-            unreadChatIDs: Set(unreadChats.map(\.id)),
-            unreadTasks: tasks.unreadTasks ?? [],
-            activeTaskChatIDs: activeChatIDs
-        )
-        .map(homeRow)
-    }
-
-    /// Nil until `task.listActive` has landed. A crew Task names its Captain;
-    /// one a person started names them.
-    var homeActiveTaskRows: [HomeRowPresentation]? {
-        tasks.activeTasks?.map(homeTaskRow)
-    }
-
-    /// Home's list column at regular width, by the desktop sidebar's rules
+    /// Home's sections after the Captains, by the desktop sidebar's rules
     /// (`HomeSidebar`). Nil until the Chat list has landed.
     var homeSidebar: HomeSidebarPresentation? {
         guard hasLoadedChats else { return nil }
@@ -109,63 +90,7 @@ extension HausStore {
         }
     }
 
-    private func homeRow(_ item: HomeRecent.Item) -> HomeRowPresentation {
-        switch item {
-        case let .chat(chat, isUnread):
-            HomeRowPresentation(
-                id: chat.id,
-                lead: lead(for: chat),
-                title: title(for: chat),
-                subtitle: chat.lastMessage.map {
-                    HomeRowPresentation.preview($0.content, author: chat.kind == .channel ? $0.authorDisplayName : nil)
-                } ?? "",
-                time: item.activityAt,
-                isUnread: isUnread,
-                target: chat.captainID.map(HomeRowTarget.captain) ?? .chat(chat.id),
-                markReadChatID: chat.id
-            )
-        case let .task(preview):
-            HomeRowPresentation(
-                id: preview.chatID,
-                lead: .task(taskDisc(preview.task)),
-                title: preview.task?.title ?? "Task",
-                subtitle: preview.messages.last.map { HomeRowPresentation.preview($0.content, author: nil) } ?? "",
-                time: item.activityAt,
-                isUnread: true,
-                target: preview.task.map { .task($0.taskID) } ?? .chat(preview.chatID),
-                markReadChatID: preview.chatID
-            )
-        }
-    }
-
-    /// An unread Task row's disc: its activity when this client holds the
-    /// Task, else only whether it is archived.
-    private func taskDisc(_ task: ChatUnreadPreviewTask?) -> TaskDiscState {
-        guard let task else { return .active(nil) }
-        if let record = tasks.record(taskID: task.taskID) { return TaskDiscState(record) }
-        return TaskDiscState(isArchived: task.archivedAt != nil, status: nil)
-    }
-
-    private func lead(for chat: ChatSummary) -> HomeRowLead {
-        if let agentID = chat.captainID {
-            return .captain(agentsByID[agentID].map(captainIdentity)
-                ?? CaptainIdentity(id: agentID, name: title(for: chat), avatarURL: nil))
-        }
-        if let userID = chat.peerUserID {
-            return .person(name: personName(userID), avatarURL: resolvedAvatarURL(membersByID[userID]?.avatarURL))
-        }
-        return .project(ChannelAppearance(icon: chat.icon, color: chat.color))
-    }
-
-    private func title(for chat: ChatSummary) -> String {
-        if let agentID = chat.captainID {
-            return agentsByID[agentID]?.displayName ?? chat.peerAgentDisplayName ?? "Former Captain"
-        }
-        if let userID = chat.peerUserID { return personName(userID) }
-        return chat.name ?? (chat.isAll ? "all" : "Project")
-    }
-
-    private func personName(_ userID: String) -> String {
+    func personName(_ userID: String) -> String {
         let member = membersByID[userID]
         return member?.displayName ?? member?.handle ?? member?.email ?? "Former member"
     }

@@ -1,11 +1,11 @@
-import { createTestServer } from '../support/server.ts';
+import { createTestServer, openNewMenuItem } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
 test('channel icon fades follow overflow and the name field has no inner divider', async ({
     page,
 }) => {
     await createTestServer(page, { displayName: 'Channel appearance', slug: 'channel-appearance' });
-    await page.getByRole('button', { name: 'New project', exact: true }).click();
+    await openNewMenuItem(page, 'New project');
     const name = page.getByRole('textbox', { name: 'Project name', exact: true });
     await name.fill('planning');
     await expect(page.locator('.channel-name-field .input-group__prefix')).toHaveCSS(

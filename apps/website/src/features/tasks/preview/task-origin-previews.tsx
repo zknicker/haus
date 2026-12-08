@@ -10,6 +10,7 @@ import { cn } from '../../../lib/utils.ts';
 import type { TranscriptActor } from '../../chats/chat-transcript-model.ts';
 import { useTranscriptRenderContextOptional } from '../../chats/chat-transcript-render-context.tsx';
 import { messagePreviewLine } from '../../chats/message-preview-line.ts';
+import { underBubbleColumnClassName } from '../../chats/message/under-bubble.ts';
 import { TaskStateDisc } from '../task-state-disc.tsx';
 import { taskStateLabels, taskStateOf } from '../task-state.ts';
 import { useTaskAgentName } from '../use-task-agent-name.ts';
@@ -41,7 +42,7 @@ function TaskPreviewList({
 }) {
     const openTask = useOpenTaskReference(serverId);
     return (
-        <div className="flex w-full min-w-0 flex-col">
+        <div className={underBubbleColumnClassName} data-slot="task-origin-previews">
             {previews.map((preview) => (
                 <TaskPreviewBlock
                     key={preview.taskId}

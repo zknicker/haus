@@ -11,6 +11,7 @@ import {
 } from '@hugeicons-pro/core-stroke-rounded';
 import {
     activityRoute,
+    driveRoute,
     issuesRoute,
     serverArchivedChatsRoute,
     serverChatRoute,
@@ -22,6 +23,8 @@ import {
 } from '../features/servers/server-routes.ts';
 import { settingsNavItems } from '../features/settings/layout/navigation.ts';
 import { getRouteTabIcon } from '../features/shell/route-tab-presentation.tsx';
+import { isRailSection, railShortcutText } from '../features/shortcuts/rail-shortcuts.ts';
+import { isMacPlatform } from '../hooks/browser/browser-shortcut-keys.ts';
 import { writeClipboardText } from '../lib/clipboard.ts';
 import { requestChatComposerFocus } from './chat-composer-focus.ts';
 import type { AppCommand, AppCommandGroup } from './types.ts';
@@ -89,6 +92,12 @@ function buildNavigationGroup(context: CommandContext): AppCommandGroup {
             title: 'Tasks',
         },
         {
+            icon: getRouteTabIcon('artifacts'),
+            id: 'drive',
+            route: driveRoute(context.serverSlug),
+            title: 'Drive',
+        },
+        {
             icon: getRouteTabIcon('activity'),
             id: 'activity',
             route: activityRoute(context.serverSlug),
@@ -120,6 +129,9 @@ function buildNavigationGroup(context: CommandContext): AppCommandGroup {
                     context.navigate(item.route);
                 }
             },
+            shortcut: isRailSection(item.id)
+                ? railShortcutText(item.id, isMacPlatform())
+                : undefined,
             title: item.title,
         })),
         id: 'navigation',

@@ -68,7 +68,8 @@ closes it and moves to the next.
    Decision cards, each with its options as buttons and a reply action. There is no remind: an open Decision
    stays in the Inbox until it is answered. The way into the Inbox carries the count of open
    Decisions as an accent badge, once: the desktop sidebar's Inbox link and the iPhone Home
-   screen's Inbox row (amended 2026-12-02; the product owner kept it from the mocks). It is the one
+   screen's Inbox row (amended 2026-12-02; the product owner kept it from the mocks; amended
+   2026-12-07: the iPhone Inbox is its own tab, badged with the system tab badge). It is the one
    Decision-specific count in chrome, a number and not an urgency color, and the app icon badge
    stays read state. The iPhone
    widget shows the count and one row per open Decision in the shipped My Tasks widget's style,

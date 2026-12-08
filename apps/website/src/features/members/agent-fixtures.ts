@@ -9,8 +9,10 @@ import type { Agent } from '@haus/api';
 export function testAgent(overrides: Partial<Agent> = {}): Agent {
     return {
         availability: 'idle',
+        avatarColor: null,
         avatarUrl: null,
         backgroundSubagents: 0,
+        color: null,
         computerId: 'cmp_one',
         connectionAdmin: false,
         createdAt: '2026-07-29T12:00:00.000Z',

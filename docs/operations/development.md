@@ -118,8 +118,8 @@ that ran a draft of migration `0129_drive.sql` before D2 merged fails every Driv
 `column "base_revision_id" does not exist`; move it aside once the same way. Production never
 ran the draft. On first use, Server creates one demo Server with
 the Agents Blippy and Tiny, avatars for them and for you, the `#all` channel and
-the `#product` Project (home of Blippy, Tiny and the demo Tasks), starter messages with inline replies, four `GEN` Tasks started from Channel
-messages (one in flight and one waiting with the Agents, two handed to you), and one MCP
+the `#product` Project (home of Blippy, Tiny and the demo Tasks), starter messages with inline replies, five Tasks started from Channel
+messages (one in flight, one waiting with the Agents, two handed to you, one archived), and one MCP
 connection — enough to open any surface without hand-building data
 (`seed-server.ts`, `seed-demo-tasks.ts`). It then
 seeds the activity the Inbox is a lens over: unread lines in both Channels and
@@ -148,6 +148,14 @@ state has real records — a live Reminder with a short title and a description,
 inline reply (only its cause line shows), a Trigger answer, an archived Reminder (no Automations link), and a plain reply.
 The weekly Reminder's next fire is a week out and the Trigger's secret is discarded, so nothing
 there wakes an Agent on its own.
+
+An idempotent seed (`seed-demo-backlog.ts`) fills the Issues and Tasks pages. It adds four
+`#product` Tasks (two active, two archived, on Sol and Terra), six colored labels, and 22 `GEN`
+Issues across every state, assigned to you, Blippy, Tiny, and Tasks, with priorities, due dates
+(one overdue), three sub-issues under GEN-1, comments, and activity. It writes through the
+Server's own Issue functions, so codes, the key ledger, links, and events are real, and it orders
+each write so no Agent is woken. It skips any Task or Issue whose title already exists, so
+reloading the App applies it to an existing dev database.
 
 Computer
 then runs their real Agent turns using the host's Codex, Claude Code, or Grok Build

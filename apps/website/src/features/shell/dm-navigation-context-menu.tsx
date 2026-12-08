@@ -1,6 +1,6 @@
 import { ContextMenu } from '@heroui-pro/react';
 import { Label } from '@heroui/react';
-import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { ArrowUpRight01Icon, PinIcon, PinOffIcon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useDesktopPageOpeners } from '../../hooks/desktop-tabs/use-desktop-page-openers.ts';
@@ -11,7 +11,8 @@ import { RowTabItems, runRowTabItem, useRowTabOpeners } from './open-in-new-tab-
 
 /**
  * A DM row's right-click menu: open it, then every DM action the chat's own
- * menu has (Attachments only on desktop, which opens them as a page).
+ * menu has (Attachments only on desktop, which opens them as a page). Profile
+ * opens the Captain profile modal over the current page.
  */
 export function DmNavigationContextMenu({
     agentId,
@@ -20,8 +21,9 @@ export function DmNavigationContextMenu({
     children,
     href,
     layout = 'row',
+    moveMenu,
     peer = 'agent',
-    slug,
+    pin,
 }: {
     agentId: string | null;
     chatId: string | null;
@@ -29,21 +31,21 @@ export function DmNavigationContextMenu({
     children: React.ReactNode;
     href: string;
     layout?: 'row' | 'tile';
+    moveMenu?: React.ReactNode;
     peer?: 'agent' | 'person';
-    slug: string;
+    pin?: { pinned: boolean; setPinned: (pinned: boolean) => void };
 }) {
     const navigate = useSidebarNavigate();
     const openers = useDesktopPageOpeners();
-    const actions = useDmActions({
-        openFiles: openers?.openFiles,
-        // Desktop: View profile is Open (the right pane), not the row's own Go.
-        openPath: openers ? (path) => openers.openPage(path) : navigate,
-        slug,
-    });
+    const actions = useDmActions({ openFiles: openers?.openFiles });
     const tabOpeners = useRowTabOpeners();
     const onAction = (key: React.Key) => {
         if (key === 'open') {
             navigate(href);
+            return;
+        }
+        if (key === 'pin' && pin) {
+            pin.setPinned(!pin.pinned);
             return;
         }
         if (!runRowTabItem(tabOpeners, key, href)) {
@@ -61,6 +63,17 @@ export function DmNavigationContextMenu({
                         <Label>Open chat</Label>
                     </ContextMenu.Item>
                     {tabOpeners ? <RowTabItems /> : null}
+                    {pin ? (
+                        <ContextMenu.Item id="pin" textValue={pin.pinned ? 'Unpin' : 'Pin'}>
+                            <Icon
+                                aria-hidden="true"
+                                icon={pin.pinned ? PinOffIcon : PinIcon}
+                                size={16}
+                            />
+                            <Label>{pin.pinned ? 'Unpin' : 'Pin'}</Label>
+                        </ContextMenu.Item>
+                    ) : null}
+                    {moveMenu}
                     {peer === 'agent' || actions.filesAvailable ? <ContextMenu.Separator /> : null}
                     <DmContextMenuItems
                         files={actions.filesAvailable}

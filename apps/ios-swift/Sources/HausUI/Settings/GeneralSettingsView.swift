@@ -24,6 +24,7 @@ struct GeneralSettingsView: View {
                         ShowClaimsInChatRow()
                     }
                 }
+                TaskDeliveryPreferenceSection()
             }
             .padding(.horizontal, 16)
             .padding(.top, 10)

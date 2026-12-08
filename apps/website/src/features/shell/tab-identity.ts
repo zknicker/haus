@@ -113,6 +113,8 @@ export interface TabIdentityRecords {
     /** The live web view's state, when Electron has reported it. */
     browserTab: Pick<BrowserTab, 'faviconUrl' | 'loading' | 'title' | 'url'> | null;
     chats: readonly TabChat[] | null;
+    /** A Task page's title, once its record loads. */
+    taskTitle: string | null;
 }
 
 export type TabChat = Pick<
@@ -154,7 +156,11 @@ export function resolveTabIdentity(page: TabPage, records: TabIdentityRecords): 
         case 'issue':
             return { label: page.code, mark: { kind: 'glyph', glyph: 'issues' }, place: null };
         case 'task':
-            return { label: page.shortId, mark: { kind: 'glyph', glyph: 'task' }, place: null };
+            return {
+                label: records.taskTitle ?? page.shortId,
+                mark: { kind: 'glyph', glyph: 'task' },
+                place: records.taskTitle ? page.shortId : null,
+            };
         default:
             return glyphIdentity(page);
     }

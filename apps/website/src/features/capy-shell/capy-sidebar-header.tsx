@@ -1,53 +1,22 @@
-import { Button, Kbd, Tooltip } from '@heroui/react';
-import { PencilEdit02Icon, Search01Icon } from '@hugeicons-pro/core-stroke-rounded';
-import type { IconSvgElement } from '@hugeicons/react';
-import { Link } from 'react-router-dom';
-import { HausMascot } from '../../components/haus-mascot.tsx';
+import { Button, Description, Dropdown, Kbd, Label, Tooltip } from '@heroui/react';
+import {
+    Add01Icon,
+    PencilEdit02Icon,
+    Search01Icon,
+    UserAdd01Icon,
+    FolderAddIcon,
+} from '@hugeicons-pro/core-stroke-rounded';
+import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
-import { useOptionalServerWorkState } from '../../hooks/agents/use-current-agent-activity.tsx';
 import { useHasAgents } from '../../hooks/members/use-agents.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
+import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
 import { InboxHeaderLink } from '../decisions/inbox-header-link.tsx';
-import { serverRoute } from '../servers/server-routes.ts';
-import { resolveAgentActivityGhostTempo } from '../shell/agent-activity-ghost-tempo.ts';
+import { CreateAgentDialog } from '../members/create-agent-dialog.tsx';
+import { serverChatRoute, serverRoute } from '../servers/server-routes.ts';
 import { useCommandMenu } from '../shell/command-menu-provider.tsx';
+import { NewProjectDialog } from '../shell/new-project-dialog.tsx';
 import { requestHomePromptFocus } from './home-prompt-focus.ts';
-
-export function CapySidebarActions({
-    canOperate,
-    serverId,
-    slug,
-}: {
-    canOperate: boolean;
-    serverId: string;
-    slug: string;
-}) {
-    const navigate = useSidebarNavigate();
-    const { open: openCommandMenu } = useCommandMenu();
-    const noCaptains = useHasAgents(serverId) === false;
-    return (
-        <div className="app-shell-band flex items-center">
-            <InboxHeaderLink serverId={serverId} slug={slug} />
-            <HeaderAction
-                icon={Search01Icon}
-                label="Search"
-                onPress={openCommandMenu}
-                shortcut="⌘K"
-            />
-            <HeaderAction
-                icon={PencilEdit02Icon}
-                label="New task"
-                onPress={() => {
-                    navigate(serverRoute(slug));
-                    if (!noCaptains) {
-                        requestHomePromptFocus();
-                    }
-                }}
-                tooltip={noCaptains ? noCaptainTooltip(canOperate) : undefined}
-            />
-        </div>
-    );
-}
 
 export function CapySidebarHeader({
     canOperate,
@@ -58,51 +27,116 @@ export function CapySidebarHeader({
     serverId: string;
     slug: string;
 }) {
+    const navigate = useSidebarNavigate();
+    const [creating, setCreating] = React.useState<'captain' | 'project' | null>(null);
     return (
-        <div className="flex h-(--app-shell-band-height) shrink-0 items-center justify-between ps-[calc(var(--spacing-compact)*3+var(--sidebar-mark-inset)+1px)] pe-[calc(var(--spacing-compact)*3)]">
-            <HomeMark slug={slug} />
-            <CapySidebarActions canOperate={canOperate} serverId={serverId} slug={slug} />
+        <div className="capy-sidebar-header">
+            <SearchTrigger />
+            <InboxHeaderLink serverId={serverId} slug={slug} />
+            <NewMenu
+                canOperate={canOperate}
+                onCreate={setCreating}
+                serverId={serverId}
+                slug={slug}
+            />
+            <CreateAgentDialog
+                onCreated={(agentId) => {
+                    setCreating(null);
+                    navigate(captainChatRoute(slug, agentId));
+                }}
+                onOpenChange={(open) => setCreating(open ? 'captain' : null)}
+                open={creating === 'captain'}
+                serverId={serverId}
+            />
+            <NewProjectDialog
+                onClose={() => setCreating(null)}
+                onCreated={(chatId) => navigate(serverChatRoute(slug, chatId))}
+                open={creating === 'project'}
+                serverId={serverId}
+            />
         </div>
     );
 }
 
-export function HomeMark({ slug }: { slug: string }) {
-    const tempo = resolveAgentActivityGhostTempo(useOptionalServerWorkState());
-    return (
-        <Link aria-label="Home" className="inline-flex rounded-md" to={serverRoute(slug)}>
-            <HausMascot animated aria-hidden="true" fill="iridescent" size={22} tempo={tempo} />
-        </Link>
-    );
-}
-
-export function noCaptainTooltip(canOperate: boolean) {
+export function noCaptainReason(canOperate: boolean) {
     return canOperate
         ? 'New task needs a Captain. Add one from Home.'
         : 'New task needs a Captain. Ask an Owner or Admin to add one.';
 }
 
-function HeaderAction({
-    icon,
-    label,
-    onPress,
-    shortcut,
-    tooltip,
-}: {
-    icon: IconSvgElement;
-    label: string;
-    onPress: () => void;
-    shortcut?: string;
-    tooltip?: string;
-}) {
+function SearchTrigger() {
+    const { open } = useCommandMenu();
     return (
-        <Tooltip>
-            <Button aria-label={label} isIconOnly onPress={onPress} size="sm" variant="ghost">
-                <Icon aria-hidden="true" className="text-muted" icon={icon} />
-            </Button>
-            <Tooltip.Content>
-                {tooltip ?? label}
-                {shortcut ? <Kbd>{shortcut}</Kbd> : null}
-            </Tooltip.Content>
-        </Tooltip>
+        <Button
+            aria-label="Search"
+            className="capy-sidebar-search"
+            data-shape="round"
+            fullWidth
+            onPress={open}
+            size="sm"
+            variant="tertiary"
+        >
+            <Icon aria-hidden="true" icon={Search01Icon} />
+            <span className="capy-sidebar-search__label">Search</span>
+            <Kbd>⌘K</Kbd>
+        </Button>
+    );
+}
+
+function NewMenu({
+    canOperate,
+    onCreate,
+    serverId,
+    slug,
+}: {
+    canOperate: boolean;
+    onCreate: (kind: 'captain' | 'project') => void;
+    serverId: string;
+    slug: string;
+}) {
+    const navigate = useSidebarNavigate();
+    const noCaptains = useHasAgents(serverId) === false;
+    return (
+        <Dropdown>
+            <Tooltip>
+                <Button aria-label="New" data-shape="round" isIconOnly size="sm" variant="tertiary">
+                    <Icon aria-hidden="true" icon={Add01Icon} />
+                </Button>
+                <Tooltip.Content>New</Tooltip.Content>
+            </Tooltip>
+            <Dropdown.Popover placement="bottom end">
+                <Dropdown.Menu
+                    aria-label="New"
+                    disabledKeys={noCaptains ? ['task'] : []}
+                    onAction={(key) => {
+                        if (key === 'task') {
+                            navigate(serverRoute(slug));
+                            requestHomePromptFocus();
+                        }
+                        if (key === 'captain' || key === 'project') {
+                            onCreate(key);
+                        }
+                    }}
+                >
+                    <Dropdown.Item id="task" textValue="New task">
+                        <Icon aria-hidden="true" icon={PencilEdit02Icon} size={16} />
+                        <Label>New task</Label>
+                        {noCaptains ? (
+                            <Description>{noCaptainReason(canOperate)}</Description>
+                        ) : null}
+                    </Dropdown.Item>
+                    {canOperate ? (
+                        <Dropdown.Item id="captain" textValue="New Captain">
+                            <Icon aria-hidden="true" icon={UserAdd01Icon} size={16} />
+                            <Label>New Captain</Label>
+                        </Dropdown.Item>
+                    ) : null}
+                    <Dropdown.Item id="project" textValue="New project">
+                        <Icon aria-hidden="true" icon={FolderAddIcon} size={16} />
+                        <Label>New project</Label>
+                    </Dropdown.Item>
+                </Dropdown.Menu>
+            </Dropdown.Popover>
+        </Dropdown>
     );
 }

@@ -2,7 +2,6 @@ import type * as React from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
 import { cn } from '../../lib/utils.ts';
-import { LiveAgentAvatar } from '../members/agent-avatar.tsx';
 import { AgentHoverCard } from '../members/agent-hover-card.tsx';
 import { transcriptTurnGeometry } from './chat-transcript-turn-geometry.ts';
 import type { TranscriptActorProfile } from './transcript-contract.ts';
@@ -10,6 +9,9 @@ import type { TranscriptActorProfile } from './transcript-contract.ts';
 /**
  * Agents and people share one identity mark: the uploaded square image when
  * there is one, initials otherwise.
+ *
+ * The transcript shows no presence dot: the sidebar and the hover card carry
+ * availability, and in a column of bubbles the dot is noise.
  *
  * EntityAvatar rather than `ChatMessage.Avatar`, which takes no size and
  * hardcodes HeroUI's `md` preset. `md` rounds at `--radius * 3` while `sm` —
@@ -28,56 +30,10 @@ export function TurnAvatar({
 }) {
     return (
         <EntityAvatar
-            className={cn(transcriptTurnGeometry.avatar, deleted && 'opacity-50 grayscale')}
+            className={cn(deleted && 'opacity-50 grayscale')}
             name={name}
-            size={32}
+            size={transcriptTurnGeometry.avatarSize}
             src={avatarUrl}
-        />
-    );
-}
-
-function AgentTurnAvatar({
-    profile,
-    name,
-}: {
-    profile: TranscriptActorProfile | null;
-    name: string;
-}) {
-    if (profile?.availability.kind === 'live') {
-        return (
-            <LiveAgentTurnAvatar
-                avatarUrl={profile.avatarUrl}
-                id={profile.id}
-                name={name}
-                serverId={profile.availability.serverId}
-            />
-        );
-    }
-
-    return <TurnAvatar avatarUrl={profile?.avatarUrl} deleted={profile?.deleted} name={name} />;
-}
-/**
- * The presence dot reads the Agent's availability itself: it flips on every
- * turn, and carrying it in the row's profile would re-render every row the
- * Agent ever wrote.
- */
-function LiveAgentTurnAvatar({
-    avatarUrl,
-    id,
-    name,
-    serverId,
-}: {
-    avatarUrl: string | null;
-    id: string;
-    name: string;
-    serverId: string;
-}) {
-    return (
-        <LiveAgentAvatar
-            agent={{ avatarUrl, displayName: name, id }}
-            className={transcriptTurnGeometry.avatar}
-            serverId={serverId}
-            size={32}
         />
     );
 }
@@ -97,7 +53,9 @@ export function AgentTurnProfileAvatar({
     profile: TranscriptActorProfile | null;
     serverId?: string;
 }) {
-    const avatar = <AgentTurnAvatar name={displayName} profile={profile} />;
+    const avatar = (
+        <TurnAvatar avatarUrl={profile?.avatarUrl} deleted={profile?.deleted} name={displayName} />
+    );
     if (!(chatId && actorId && openAgentProfile) || profile?.deleted) {
         return avatar;
     }
@@ -146,7 +104,7 @@ function AgentTurnProfileButton({
     );
 }
 
-/** Holds the avatar column for a follow-up that sits under the previous message's header. */
+/** Holds the avatar column for a follow-up that stacks under its author's previous bubble. */
 export function TurnAvatarSlot() {
     return <div aria-hidden="true" className={transcriptTurnGeometry.avatarSlot} />;
 }

@@ -1,4 +1,3 @@
-import { ChatMessage } from '@heroui-pro/react';
 import { Drawer } from '@heroui/react';
 import {
     BrainIcon,
@@ -17,7 +16,6 @@ import { formatTimestamp } from '../../lib/format.ts';
 import { AccessEventLogEntry } from '../sessions/log/event-entry/access-entry.tsx';
 import { ArtifactLogEntry } from '../sessions/log/event-entry/artifact-entry.tsx';
 import { DeliveryLogEntry } from '../sessions/log/event-entry/delivery-entry.tsx';
-import { ActionTooltip } from './chat-action-tooltip.tsx';
 import type { TranscriptRow } from './chat-transcript-model.ts';
 import { ThinkingStep, ThinkingStepDetails } from './thinking-steps.tsx';
 
@@ -35,8 +33,8 @@ export function RuntimeNoticeEntry({ row }: { row: RuntimeNoticeRow }) {
     const summary = getRuntimeNoticeSummary(row);
 
     return (
-        <div className="relative w-full px-3 py-1">
-            <div className="w-[min(80%,52rem)] min-w-0">
+        <div className="relative flex w-full justify-center px-3 py-1">
+            <div className="w-fit max-w-[min(80%,52rem)] min-w-0">
                 <ThinkingStep
                     className="-ml-2.5 [&>div]:gap-1.5"
                     icon={summary.icon}
@@ -205,31 +203,26 @@ function formatCompactionDescription(count: number | null | undefined) {
     return typeof count === 'number' ? `count ${count}` : undefined;
 }
 
-// Hover affordance for a turn that opened a fresh session: an icon button in
-// the turn's header actions (beside copy and turn details) that opens the
-// notice drawer, instead of a standalone row ahead of the reply.
-export function SessionNoticeAction({ row }: { row: RuntimeNoticeRow }) {
-    const [isOpen, setIsOpen] = React.useState(false);
-    const summary = getRuntimeNoticeSummary(row);
-
+/**
+ * The notice drawer for a turn that opened a fresh session, reached from the
+ * message's right-click menu ("Session details").
+ */
+export function SessionNoticeDrawer({
+    isOpen,
+    onOpenChange,
+    row,
+}: {
+    isOpen: boolean;
+    onOpenChange: (open: boolean) => void;
+    row: RuntimeNoticeRow;
+}) {
     return (
-        <>
-            <ActionTooltip label="Started a fresh session">
-                <ChatMessage.Action
-                    aria-label="Started a fresh session"
-                    className="size-7 [&_svg]:size-3.5"
-                    onPress={() => setIsOpen(true)}
-                >
-                    <Icon icon={summary.icon} strokeWidth={2} />
-                </ChatMessage.Action>
-            </ActionTooltip>
-            <RuntimeNoticeDrawer
-                isOpen={isOpen}
-                onOpenChange={setIsOpen}
-                row={row}
-                summary={summary}
-            />
-        </>
+        <RuntimeNoticeDrawer
+            isOpen={isOpen}
+            onOpenChange={onOpenChange}
+            row={row}
+            summary={getRuntimeNoticeSummary(row)}
+        />
     );
 }
 

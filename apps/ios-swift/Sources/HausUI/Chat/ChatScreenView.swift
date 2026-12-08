@@ -17,7 +17,7 @@ public struct ChatScreenView: View {
     private let onOpenAttachment: (MessageAttachmentPresentation) async throws -> URL
     private let onOpenAgent: (String) -> Void
     private let onCall: (() -> Void)?
-    /// Place-specific actions for the header's `…` menu, such as Stop on a Captain DM.
+    /// Place-specific actions for the header's menu, such as Stop on a Captain DM.
     private let menuActions: [ChatHeaderMenuAction]
     /// The Task beside this conversation that the composer sends to, until its × lets go.
     let composerTask: ComposerTaskChip?
@@ -126,7 +126,7 @@ public struct ChatScreenView: View {
             // The header floats over the transcript rather than capping it, so glass has live
             // content to refract behind it. It is a `chromeBar` and not a plain inset because the
             // soft edge below only paints behind a declared bar.
-            .chatHeaderBar(isDense: isDenseDetail && shellChrome == .stock) {
+            .chromeBar(edge: .top, spacing: 0) {
                 ChatScreenHeader(
                     chat: chat,
                     isConnected: isConnected,

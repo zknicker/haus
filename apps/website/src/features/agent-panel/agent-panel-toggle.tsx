@@ -1,6 +1,7 @@
 import { Button, Kbd, Tooltip } from '@heroui/react';
 import { SidebarRightIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
+import { TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import { toggleAgentPanel, useAgentPanelState } from './agent-panel-store.ts';
 
 export function AgentPanelToggle({ panelKey }: { panelKey: string }) {
@@ -18,18 +19,13 @@ export function AgentPanelToggle({ panelKey }: { panelKey: string }) {
             >
                 <Icon aria-hidden="true" icon={SidebarRightIcon} size={16} />
             </Button>
-            <Tooltip.Content>
+            <TooltipGroupContent>
                 {label}
                 <Kbd>
                     <Kbd.Abbr keyValue="command" />
                     <Kbd.Content>.</Kbd.Content>
                 </Kbd>
-            </Tooltip.Content>
+            </TooltipGroupContent>
         </Tooltip>
     );
-}
-
-export function ClosedAgentPanelToggle({ panelKey }: { panelKey: string }) {
-    const { open } = useAgentPanelState(panelKey);
-    return open ? null : <AgentPanelToggle panelKey={panelKey} />;
 }

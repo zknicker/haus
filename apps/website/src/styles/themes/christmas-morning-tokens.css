@@ -41,12 +41,11 @@
 
     /*
      * Candy-cane red accent. A mid red carries white ink (about 4.8:1 against
-     * `--snow`). Soft, hover, focus and the reply highlight derive from
-     * `--accent` and follow on their own.
+     * `--snow`). Soft, hover and the reply highlight derive from `--accent`
+     * and follow on their own; focus is the default's neutral ink.
      */
     --accent: oklch(57% 0.21 27);
     --accent-foreground: var(--snow);
-    --focus: var(--accent);
 
     /*
      * The page and the shell ladder. `--shell-canvas` is `var(--sidebar-surface)`
@@ -55,7 +54,6 @@
     --background: oklch(98.24% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
     --sidebar-surface: oklch(95.24% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
     --shell-band-canvas: oklch(96.12% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
-    --shell-band-sidebar: oklch(98.91% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
 
     /* HeroUI's tinted grounds: nested panels, default fills, the tooltip chip. */
     --surface-secondary: oklch(93.43% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
@@ -71,7 +69,7 @@
      * lightness, same 4% hover toward `--eclipse`.
      */
     html[data-color-theme="christmas-morning"] .sidebar,
-    html[data-color-theme="christmas-morning"] .shell-window-band {
+    html[data-color-theme="christmas-morning"] :is(.shell-window-band, .shell-rail) {
         --default: oklch(91% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
         --default-hover: color-mix(
             in oklab,

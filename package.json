@@ -31,7 +31,7 @@
         "eval": "varlock run -- node scripts/eval/cli.mjs",
         "eval:design": "bun scripts/design-eval.mjs",
         "eval:sessions": "bun scripts/session-eval.mjs",
-        "gen:ios-tokens": "bun scripts/agent-html-tokens/generate-ios-tokens.ts",
+        "gen:ios-tokens": "bun scripts/agent-html-tokens/generate-ios-tokens.ts && bun scripts/agent-html-tokens/generate-ios-design-tokens.ts",
         "icons:render-mesh": "bun run --filter @haus/website icon:render-mesh",
         "icons:render-favicon": "bun run --filter @haus/website icon:render-favicon",
         "hosted-mcp": "bun scripts/hosted-mcp.mjs",

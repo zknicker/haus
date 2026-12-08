@@ -43,7 +43,7 @@ export function DayDivider({ className, label }: { className?: string; label: st
             data-slot="day-divider"
         >
             <span aria-hidden className="border-separator min-w-6 flex-1 border-t" />
-            <Chip color="accent" size="sm" variant="soft">
+            <Chip size="sm" variant="soft">
                 {label}
             </Chip>
             <span aria-hidden className="border-separator min-w-6 flex-1 border-t" />

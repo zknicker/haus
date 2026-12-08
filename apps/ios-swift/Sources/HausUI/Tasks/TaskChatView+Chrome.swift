@@ -2,11 +2,13 @@ import HausModels
 import SwiftUI
 
 /// The Task chat's header: the activity disc and the title over its
-/// activity, and the `…` menu. The identity is centered with custom chrome
-/// and leads the column under stock bars, as a Chat's does.
+/// activity, and the `…` menu. The identity is centered with custom chrome.
+/// Under stock bars it leads the column in the screen's own top bar, as a
+/// Chat's does, so it slides with the screen on a push or pop instead of
+/// staying in the system bar until the transition ends.
 extension TaskChatView {
     func chrome(_ content: some View) -> some View {
-        content
+        titled(content)
             .navigationTitle(shellChrome == .stock ? "" : header?.title ?? "")
             .hausInlineNavigationTitle()
             .toolbar { taskToolbar }
@@ -20,43 +22,53 @@ extension TaskChatView {
             } message: {
                 Text(editFailure ?? "")
             }
+            .sheet(isPresented: $isDetailsPresented) {
+                if let details {
+                    TaskChatDetailsSheet(details: details) {
+                        isDetailsPresented = false
+                        onOpenOrigin()
+                    }
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func titled(_ content: some View) -> some View {
+        if shellChrome == .stock {
+            content.chromeBar(edge: .top, spacing: 0) {
+                if let header {
+                    TaskChatTitleBar(header: header, subtitle: showsOutage ? ConnectionOutage.title : nil)
+                }
+            }
+        } else {
+            content
+        }
     }
 
     @ToolbarContentBuilder
     var taskToolbar: some ToolbarContent {
-        ToolbarItem(placement: titlePlacement) {
-            if let header {
-                TaskChatTitle(
-                    header: header,
-                    subtitle: showsOutage ? ConnectionOutage.title : nil,
-                    alignment: shellChrome == .stock ? .leading : .center
-                )
+        if shellChrome == .custom {
+            ToolbarItem(placement: .principal) {
+                if let header {
+                    TaskChatTitle(header: header, subtitle: showsOutage ? ConnectionOutage.title : nil)
+                }
             }
         }
-        .sharedBackgroundVisibility(shellChrome == .stock ? .hidden : .automatic)
-        if editing != nil || startedFrom != nil {
+        if editing != nil || details != nil || startedBy?.origin != nil {
             ToolbarItem(placement: .primaryAction) {
                 TaskChatMenu(
                     editing: editing,
-                    originLabel: startedFrom?.placeLabel,
+                    originLabel: startedBy?.origin == nil ? nil : startedBy?.place,
                     onOpenOrigin: onOpenOrigin,
+                    onShowDetails: details == nil ? nil : { isDetailsPresented = true },
                     onRename: {
                         renameDraft = editing?.task.title ?? ""
                         isRenamePresented = true
                     },
                     run: runEdit
                 )
-                .hausHeaderGlyph()
             }
         }
-    }
-
-    private var titlePlacement: ToolbarItemPlacement {
-        #if os(iOS)
-        shellChrome == .stock ? .topBarLeading : .principal
-        #else
-        .principal
-        #endif
     }
 
     var editFailurePresented: Binding<Bool> {
@@ -78,6 +90,23 @@ extension TaskChatView {
                 editFailure = error.localizedDescription
             }
         }
+    }
+}
+
+/// The identity leading the column under stock bars, in the row a Chat's
+/// identity takes (`ChatScreenHeader`).
+struct TaskChatTitleBar: View {
+    let header: TaskChatHeaderPresentation
+    let subtitle: String?
+
+    @Environment(\.isDenseDetail) private var isDense
+    @ScaledMetric(relativeTo: .subheadline) private var denseBand = HausDensity.headerBand
+
+    var body: some View {
+        TaskChatTitle(header: header, subtitle: subtitle, alignment: .leading)
+            .padding(.horizontal, isDense ? HausDensity.listInset : 20)
+            .frame(maxWidth: .infinity, minHeight: isDense ? denseBand : HausChrome.headerHeight, alignment: .leading)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 

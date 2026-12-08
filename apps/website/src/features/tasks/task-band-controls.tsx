@@ -2,29 +2,28 @@ import type { TaskDetail } from '@haus/api';
 import { Button, Tooltip } from '@heroui/react';
 import { Notification01Icon, NotificationOff01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
+import { useTabId } from '../../hooks/desktop-tabs/tab-presence.ts';
 import { useSetTaskFollow } from '../../hooks/tasks/use-set-task-follow.ts';
 import { useTask } from '../../hooks/tasks/use-task.ts';
 import { agentPanelKey } from '../agent-panel/agent-panel-model.ts';
-import { ClosedAgentPanelToggle } from '../agent-panel/agent-panel-toggle.tsx';
+import { AgentPanelToggle } from '../agent-panel/agent-panel-toggle.tsx';
 import { useServerContext } from '../servers/server-context.ts';
-import { TaskActivityChip } from './task-activity.tsx';
 import { TaskMenu } from './task-menu.tsx';
 import { showTaskUpdateError } from './task-update-error.ts';
 
 export function TaskBandControls({ shortId }: { shortId: string }) {
     const { server } = useServerContext();
     const task = useTask(server.id, { shortId }).data;
+    const inTab = useTabId() !== null;
     if (!task) {
         return null;
     }
     return (
         <>
-            {task.archivedAt ? <span className="text-muted text-sm">Archived</span> : null}
-            <TaskActivityChip task={task} />
             {task.chatId ? <FollowButton task={task} /> : null}
             <TaskMenu task={task} />
-            {task.chatId ? (
-                <ClosedAgentPanelToggle panelKey={agentPanelKey({ kind: 'task', shortId })} />
+            {task.chatId && !inTab ? (
+                <AgentPanelToggle panelKey={agentPanelKey({ kind: 'task', shortId })} />
             ) : null}
         </>
     );

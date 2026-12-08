@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useStartTask } from '../../hooks/tasks/use-start-task.ts';
 import { taskRoute } from '../servers/server-routes.ts';
-import { type HomeAsk, planHomeTask } from './home-send.ts';
+import { type HomeAsk, homeSendErrorMessage, planHomeTask } from './home-send.ts';
 
 export function useHomeSend(slug: string) {
     const navigate = useNavigate();
@@ -18,5 +18,9 @@ export function useHomeSend(slug: string) {
             },
         });
     };
-    return { error: start.error?.message ?? null, isPending: start.isPending, send };
+    return {
+        error: start.error ? homeSendErrorMessage(start.error) : null,
+        isPending: start.isPending,
+        send,
+    };
 }

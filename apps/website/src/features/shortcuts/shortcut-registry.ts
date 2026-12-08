@@ -1,3 +1,5 @@
+import { railChord, railSections } from './rail-shortcuts.ts';
+
 export type ShortcutModifier = 'command' | 'ctrl' | 'option' | 'shift';
 
 export interface KeyChord {
@@ -19,6 +21,9 @@ export const shortcutRegistry = [
     row('send', 'Send message', 'Composer', [key('enter')]),
     row('line-break', 'New line', 'Composer', [key('enter', 'shift')]),
     row('toggle-agent-panel', 'Show or hide the chat panel', 'Anywhere', [cmd('.')]),
+    ...railSections.map((section) =>
+        row(`rail-${section.id}`, section.command, 'Anywhere', [railChord(section.id)])
+    ),
     row('settings', 'Open Settings', 'Desktop app', [cmd(',')]),
     row('new-window', 'New window', 'Desktop app', [cmd('N')]),
     row('new-tab', 'New tab', 'Desktop app', [cmd('T')]),

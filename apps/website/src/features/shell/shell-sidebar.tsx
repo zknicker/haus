@@ -28,8 +28,6 @@ export type ShellSidebarPageId = 'members' | 'server' | 'settings' | 'tasks';
  */
 export type SidebarSurface = 'macos-desktop' | 'web';
 
-export type SettingsSlot = 'footer' | 'titlebar';
-
 const SidebarSurfaceContext = React.createContext<SidebarSurface>('web');
 
 /**
@@ -53,23 +51,12 @@ export function ShellSidebar({
     children,
     footer,
     markHref,
-    settingsAction,
-    settingsSlot = 'titlebar',
     slug,
 }: {
     activePage: ShellSidebarPageId;
     children: React.ReactNode;
     footer?: React.ReactNode;
     markHref?: string;
-    /** The sidebar's one piece of chrome; `settingsSlot` places it. */
-    settingsAction?: React.ReactNode;
-    /**
-     * Where the gear goes, which is the shell's business, not the action's: the
-     * footer's leading end where the desktop window band runs above (the band
-     * keeps to tabs and layout controls), the titlebar strip's trailing end on
-     * the web, which has no band.
-     */
-    settingsSlot?: SettingsSlot;
     /** The Server the strip's mark links home to, the way the Inbox row does. */
     slug: string;
 }) {
@@ -114,14 +101,11 @@ export function ShellSidebar({
                     Christmas roofline live behind its titlebar strip instead. */}
                 {surface === 'web' ? <HalloweenSky placement="sidebar" /> : null}
                 {surface === 'web' ? <ThemeRoofline placement="sidebar" /> : null}
-                {/* Every surface reserves the strip; only the web puts the Haus
-                    mark in it. On the macOS desktop the traffic lights already
-                    lead that line, so the mark stays down on the Inbox row and
-                    the strip carries nothing of ours. */}
+                {/* The web's strip holds the Haus mark; the desktop's window
+                    band holds the traffic lights, so there it is hidden. */}
                 <SidebarTitlebarStrip
                     leadsWithMark={surface === 'web'}
                     markHref={markHref}
-                    settingsAction={settingsSlot === 'titlebar' ? settingsAction : null}
                     slug={slug}
                 />
                 {activePageContent.header}
@@ -132,17 +116,7 @@ export function ShellSidebar({
                 >
                     {activePageContent.children}
                 </div>
-                {footer || settingsSlot === 'footer' ? (
-                    <Sidebar.Footer>
-                        {/* One line: Settings leads whenever the gear takes this
-                            slot, so it never moves as the status marks after it
-                            come and go. */}
-                        <div className="flex w-full items-center gap-2">
-                            {settingsSlot === 'footer' ? settingsAction : null}
-                            <div className="min-w-0 flex-1">{footer}</div>
-                        </div>
-                    </Sidebar.Footer>
-                ) : null}
+                {footer ? <Sidebar.Footer>{footer}</Sidebar.Footer> : null}
             </Sidebar>
         </SidebarSurfaceContext.Provider>
     );

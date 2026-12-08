@@ -33,7 +33,7 @@ export function AgentPanel({
                     </AgentPanelFrame>
                 ) : (
                     <AgentPanelFrame label="Task panel">
-                        <TaskPanel panelKey={panelKey} server={server} shortId={subject.shortId} />
+                        <TaskPanel server={server} shortId={subject.shortId} />
                     </AgentPanelFrame>
                 )
             ) : null}

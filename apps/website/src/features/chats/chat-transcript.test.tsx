@@ -10,14 +10,15 @@ import {
 import { DevModeProvider } from '../../components/dev-mode-provider.tsx';
 import { renderWithTrpc } from '../../test-support/trpc-test-provider.tsx';
 import { ArtifactLogEntry } from '../sessions/log/event-entry/artifact-entry.tsx';
+import { getActiveReplyDisplayText } from './chat-transcript-agent-segments.tsx';
 import { groupAgentItems } from './chat-transcript-item-utils.ts';
 import type { TranscriptRow } from './chat-transcript-model.ts';
 import type { TranscriptRenderContextValue } from './chat-transcript-render-context.tsx';
 import { SystemStep } from './chat-transcript-system-step.tsx';
 import { resolveMentionAgentId } from './chat-transcript-turn-header.tsx';
-import { filterPaneSegments, getActiveReplyDisplayText } from './chat-transcript-turn.tsx';
 import { ChatTranscriptPresentation } from './chat-transcript.tsx';
 import { withLocalTimelineMessageMetadata } from './local-timeline-message.ts';
+import { filterPaneSegments } from './pane-segments.ts';
 import { ToolStep } from './tool-steps/registry.tsx';
 import type { TranscriptMessageRow } from './transcript-contract.ts';
 
@@ -60,7 +61,7 @@ test('ChatTranscript renders hover time and copy action without session or usage
     assert.match(markup, /data-slot="message-scroller-item"/);
     assert.match(markup, /data-slot="chat-message-content"/);
     assert.doesNotMatch(markup, /opacity:0;transform/);
-    assert.match(markup, /aria-label="Copy message"/);
+    assert.match(markup, /aria-label="Copy"/);
     assert.doesNotMatch(markup, /aria-label="View session"/);
     assert.doesNotMatch(markup, /Agent idle/);
     assert.doesNotMatch(markup, /aria-label="Collapse message"/);
@@ -95,6 +96,7 @@ test('ChatTranscript mutes deleted authors and labels their historical messages'
             actor?.kind === 'agent'
                 ? {
                       avatarUrl: '/avatars/cove.png',
+                      color: null,
                       deleted: true,
                       id: actor.id,
                       isSelf: false,
@@ -109,32 +111,6 @@ test('ChatTranscript mutes deleted authors and labels their historical messages'
     assert.match(markup, /opacity-50 grayscale/);
     assert.match(markup, /text-muted/);
     assert.doesNotMatch(markup, /Mention Cove|Open Cove&#x27;s profile/);
-});
-
-test('ChatTranscript bleeds message rows to both detail lane edges', () => {
-    const markup = renderTranscript([
-        {
-            actor: { id: 'tiny', kind: 'agent' },
-            connectsToNext: false,
-            connectsToPrevious: false,
-            id: 'message-1',
-            isFirstInGroup: true,
-            kind: 'message',
-            message: {
-                hausAgentId: 'tiny',
-                content: 'Using the available width.',
-                id: 'message-1',
-                sender: 'Tiny',
-                senderType: 'agent',
-                sourceSessionId: 'session-1',
-                sourceSessionKey: 'agent:tiny:session-1',
-                timestamp: '2026-07-01T18:00:00.000Z',
-            },
-        },
-    ]);
-
-    assert.match(markup, /relative min-h-full w-full/);
-    assert.match(markup, /w-\[calc\(100%\+var\(--spacing\)\*10\)\]/);
 });
 
 test('archived transcripts render agent names without mention actions', () => {
@@ -165,7 +141,7 @@ test('ChatTranscript animates only local optimistic user messages', () => {
     const markup = renderTranscript(localTimeline);
 
     assert.match(markup, /Can you check this\?/);
-    assert.match(markup, /data-slot="chat-message-assistant"/);
+    assert.match(markup, /data-slot="chat-message-user"/);
     assert.match(markup, /data-slot="pending-chat-message"/);
     assert.doesNotMatch(markup, /aria-label="Copy message"/);
     // A send is instant: no entrance motion and no dimmed pending treatment.
@@ -1075,10 +1051,10 @@ test('ChatTranscript attaches a new-session notice to the turn that opened it', 
         },
     ]);
 
-    // No standalone notice row ahead of the reply — the turn's header carries
-    // the session affordance instead.
+    // No standalone notice row and nothing in the hover pill: the turn's
+    // right-click menu carries "Session details".
     assert.doesNotMatch(markup, /Started new session/);
-    assert.match(markup, /aria-label="Started a fresh session"/);
+    assert.doesNotMatch(markup, /aria-label="Started a fresh session"/);
     assert.match(markup, /Fresh context, ready to go\./);
 });
 
@@ -1522,36 +1498,35 @@ function narrationMessageRow(id: string, content: string, timestampMs: number): 
     };
 }
 
-test('ChatTranscript states what woke the Agent on a context line above its message', () => {
+test('ChatTranscript states what woke the Agent in a footnote under its bubble', () => {
     const markup = renderTranscript([causedRow()], causedOverrides());
 
     assert.match(markup, /Deploy finished/);
     assert.match(markup, /data-automation-keycap="trigger"/);
     assert.match(markup, /aria-label="Open trigger: Deploy finished"/);
     assert.match(markup, /href="[^"]*\/agents\/blippy\/automations"/);
-    // The line sits above the identity, not in the header beside the name.
-    assert.ok(markup.indexOf('message-cause-line') < markup.indexOf('Blippy</'));
+    assert.ok(markup.indexOf('transcript-bubble') < markup.indexOf('message-cause-line'));
     const header = /max-w-full items-center gap-2[^>]*>(.*?)<\/div>/.exec(markup)?.[1] ?? '';
     assert.doesNotMatch(header, /Deploy finished/);
-    // Standing alone, the cause line draws the elbow a reply line does.
-    assert.match(markup, /data-turn-context-elbow=""/);
 });
 
-test('ChatTranscript keeps an ordinary Agent header to a name and a time', () => {
+test('ChatTranscript keeps an ordinary Agent header to its name', () => {
     const row = causedRow();
     const plain = { ...row, message: { ...row.message, cause: null } };
     const context = { ...causedOverrides(), chatId: 'chat-1' };
     const markup = renderTranscript([plain], context);
 
-    assert.doesNotMatch(markup, /Deploy finished|data-automation-keycap|data-turn-context-line=""/);
+    assert.doesNotMatch(markup, /Deploy finished|data-automation-keycap|data-message-cause=""/);
     // No description tagline: what an Agent is generally for belongs to its
     // hover card and profile, not to every message it writes.
     const header = /max-w-full items-center gap-2[^>]*>(.*?)<\/div>/.exec(markup)?.[1] ?? '';
-    assert.equal(header.replace(/<[^>]*>/g, ''), 'Blippy12:00 pm');
+    assert.equal(header.replace(/<[^>]*>/g, ''), 'Blippy');
+    // The time waits in the hover actions beside the bubble.
+    assert.match(markup, /data-turn-actions=""[^]*<time[^>]*>12:00 pm<\/time>/);
     assert.match(markup, /aria-label="Open Blippy&#x27;s profile"/);
 });
 
-test('ChatTranscript shows only the cause line when a caused turn is also a reply', () => {
+test('ChatTranscript stacks a caused reply: caption and faded parent, bubble, cause footnote', () => {
     const row = causedRow();
     const reply = { ...row, message: { ...row.message, reply: replyToZach() } };
     const markup = renderTranscript([reply], {
@@ -1559,12 +1534,11 @@ test('ChatTranscript shows only the cause line when a caused turn is also a repl
         onOpenInlineReply: () => undefined,
     });
 
-    // The fire is why the Agent spoke, so it replaces the reply line.
-    assert.match(markup, /message-cause-line/);
-    assert.doesNotMatch(markup, /data-inline-reply-preview|Did it land\?/);
-    assert.equal(markup.match(/data-turn-context-line=""/g)?.length, 1);
-    assert.equal(markup.match(/data-turn-context-elbow=""/g)?.length, 1);
-    assert.match(markup, /data-automation-keycap="trigger"/);
+    const at = (needle: string) => markup.indexOf(needle);
+    assert.ok(at('Blippy replied to Zach') < at('data-inline-reply-preview'));
+    assert.ok(at('data-inline-reply-preview') < at('data-slot="chat-message-assistant"'));
+    assert.ok(at('transcript-bubble"') < at('message-cause-line'));
+    assert.match(markup, /Did it land\?/);
 });
 
 function replyToZach(): NonNullable<TranscriptMessageRow['message']['reply']> {
@@ -1580,6 +1554,7 @@ function causedOverrides(): Partial<TranscriptRenderContextValue> {
         resolveActorProfile: () => ({
             availability: { kind: 'none' },
             avatarUrl: null,
+            color: '#2563eb',
             deleted: false,
             id: 'blippy',
             isSelf: false,

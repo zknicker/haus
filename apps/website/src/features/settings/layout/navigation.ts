@@ -33,7 +33,11 @@ export const settingsNavItems = [
         icon: Settings02Icon,
         id: 'preferences',
         label: 'Preferences',
-        rows: ['Window layout', 'Show claims in chat', 'Open links in your browser'],
+        rows: [
+            'Show claims in chat',
+            'When a Task is working, new messages',
+            'Open links in your browser',
+        ],
     },
     {
         access: 'everyone',
@@ -42,6 +46,7 @@ export const settingsNavItems = [
         label: 'Appearance',
         rows: [
             'Mode',
+            'Text size',
             'Theme',
             'Create theme',
             'Colors',

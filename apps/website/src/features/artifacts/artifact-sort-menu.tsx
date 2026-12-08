@@ -1,5 +1,5 @@
-import { Button, Dropdown, Header, Label, Separator } from '@heroui/react';
-import { ArrowDown01Icon, ArrowUp01Icon, Sorting01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { Dropdown, Header, Label, Separator } from '@heroui/react';
+import { ArrowDown01Icon, ArrowUp01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 import {
     type LibrarySortDirection,
@@ -7,22 +7,6 @@ import {
     setArtifactLibrarySort,
     useArtifactLibrarySort,
 } from './library-sort.ts';
-
-/** The grid's sort menu: what files sort by, and which way. The list sorts by its column headers. */
-export function ArtifactSortMenu() {
-    const sort = useArtifactLibrarySort();
-    const label = librarySortKeys.find((entry) => entry.id === sort.by)?.label ?? 'Modified';
-    return (
-        <Dropdown>
-            <Button aria-label={`Sort by ${label}`} isIconOnly size="sm" variant="ghost">
-                <Icon icon={Sorting01Icon} size={16} />
-            </Button>
-            <Dropdown.Popover placement="bottom end">
-                <ArtifactSortOptions />
-            </Dropdown.Popover>
-        </Dropdown>
-    );
-}
 
 const directions: readonly {
     icon: typeof ArrowUp01Icon;
@@ -33,11 +17,11 @@ const directions: readonly {
     { icon: ArrowDown01Icon, id: 'desc', label: 'Descending' },
 ];
 
-/** The sort choices, shared by the grid's sort menu and the folded Filter menu. */
-export function ArtifactSortOptions() {
+/** The sort choices: what files sort by, and which way, as sections of the Display menu. */
+export function ArtifactSortSections() {
     const sort = useArtifactLibrarySort();
     return (
-        <Dropdown.Menu aria-label="Sort">
+        <>
             <Dropdown.Section
                 disallowEmptySelection
                 onSelectionChange={(keys) => {
@@ -80,6 +64,6 @@ export function ArtifactSortOptions() {
                     </Dropdown.Item>
                 ))}
             </Dropdown.Section>
-        </Dropdown.Menu>
+        </>
     );
 }

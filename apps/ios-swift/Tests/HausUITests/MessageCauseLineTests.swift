@@ -3,7 +3,7 @@ import Foundation
 @testable import HausUI
 import Testing
 
-/// The Reminder or Trigger line above a caused message (the App's
+/// The Reminder or Trigger footnote under a caused message (the App's
 /// `MessageCauseLine` and `TurnContext`).
 struct MessageCauseLineTests {
     @Test func presentsAReminderAndATrigger() throws {
@@ -21,9 +21,8 @@ struct MessageCauseLineTests {
         #expect(MessageCausePresentation(cause(kind: .unknown("webhook"), title: "Inbound")) == nil)
     }
 
-    /// The line sits above the caused message's identity, so a caused message
-    /// never continues the block above it, even from the same Agent.
-    @Test func aCausedMessageOpensItsOwnBlock() {
+    /// The cause is a footnote under the bubble, so it never breaks its author's run.
+    @Test func aCausedMessageKeepsItsAuthorsRun() {
         let agent = MessageAuthorPresentation(id: "agent_1", name: "Cove", avatarURL: nil)
         let start = Date(timeIntervalSince1970: 0)
         let earlier = MessagePresentation(id: "m1", author: agent, content: "Earlier", createdAt: start)
@@ -36,7 +35,7 @@ struct MessageCauseLineTests {
         )
         let plain = MessagePresentation(id: "m3", author: agent, content: "Also", createdAt: start.addingTimeInterval(40))
 
-        #expect(!TranscriptRowGrouping(caused, after: earlier).isContinuation)
+        #expect(TranscriptRowGrouping(caused, after: earlier).isContinuation)
         #expect(TranscriptRowGrouping(plain, after: caused).isContinuation)
     }
 

@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Ordered by how often each was used, then how recently; the App's quick set
 /// seeds the list so a first launch shows the same four as the App's hover
-/// bar, and any real use outranks every seed. The drawer's quick tiles are its
+/// bar, and any real use outranks every seed. The lift's quick bar are its
 /// head and the picker's "Frequently used" section its first rows.
 struct FrequentEmoji {
     /// The App's hover-bar set, in its order, then two of Discord's staples.

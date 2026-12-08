@@ -13,7 +13,7 @@ struct TranscriptStyleComparisonTests {
         MessageTimelineProjection.entries(for: Array(messages), style: style, calendar: Fixture.utc)
     }
 
-    @Test(arguments: [TranscriptStyle.roster, .assistant])
+    @Test(arguments: [TranscriptStyle.bubbles, .assistant])
     func pagingOlderReHostsOnlyTheRowThatGainedANeighbour(style: TranscriptStyle) {
         let full = Self.history
         let window = full.suffix(120)
@@ -26,7 +26,7 @@ struct TranscriptStyleComparisonTests {
         #expect(Fixture.changedIDs(from: before, to: after) == [window.first!.id])
     }
 
-    @Test(arguments: [TranscriptStyle.roster, .assistant])
+    @Test(arguments: [TranscriptStyle.bubbles, .assistant])
     func pagingNewerSlidesTheWindowAndReHostsOnlyItsNewHead(style: TranscriptStyle) {
         let full = Self.history
         let before = entries(full[100..<220], style)
@@ -36,7 +36,7 @@ struct TranscriptStyleComparisonTests {
         #expect(Fixture.changedIDs(from: before, to: after) == [full[160].id])
     }
 
-    @Test(arguments: [TranscriptStyle.roster, .assistant])
+    @Test(arguments: [TranscriptStyle.bubbles, .assistant])
     func anExactJumpLandsOnTheSameRowTheFullHistoryDraws(style: TranscriptStyle) {
         let full = Self.history
         let target = full[40]
@@ -51,7 +51,7 @@ struct TranscriptStyleComparisonTests {
         #expect(jumped?.topSpacing == drawn?.topSpacing)
     }
 
-    @Test(arguments: [TranscriptStyle.roster, .assistant])
+    @Test(arguments: [TranscriptStyle.bubbles, .assistant])
     func anOptimisticSendHandsItsRowAndLandingToTheDurableOne(style: TranscriptStyle) {
         let window = Array(Self.history.suffix(120))
         let at = window.last!.createdAt.timeIntervalSince(Fixture.start) + 20 * 60
@@ -78,7 +78,7 @@ struct TranscriptStyleComparisonTests {
         #expect(Fixture.changedIDs(from: sent, to: confirmed).isEmpty)
     }
 
-    @Test(arguments: [TranscriptStyle.roster, .assistant])
+    @Test(arguments: [TranscriptStyle.bubbles, .assistant])
     func aStreamedReplyReHostsOnlyItsOwnRow(style: TranscriptStyle) {
         let window = Array(Self.history.suffix(120))
         let last = window.last!
@@ -108,11 +108,11 @@ struct TranscriptStyleComparisonTests {
     }
 
     @Test func theStylesGroupTheSameHistoryDifferently() {
-        let roster = entries(Self.history[...], .roster)
+        let bubbles = entries(Self.history[...], .bubbles)
         let assistant = entries(Self.history[...], .assistant)
 
-        #expect(roster.contains { $0.grouping.divider == .day })
-        #expect(!roster.contains { $0.grouping.divider == .time })
+        #expect(bubbles.contains { $0.grouping.divider == .day })
+        #expect(!bubbles.contains { $0.grouping.divider == .time })
         #expect(assistant.filter { $0.grouping.divider == .time }.count == 200)
         #expect(!assistant.contains { $0.grouping.divider == .day })
     }

@@ -5,14 +5,19 @@ import Testing
 @MainActor
 @Suite("Router")
 struct HausRouterTests {
+    @Test("The tabs run Home, Inbox, Tasks, Drive, Activity, then Search")
+    func tabOrder() {
+        #expect(HausTab.allCases == [.home, .inbox, .tasks, .drive, .activity, .search])
+    }
+
     @Test("A route opened inside a tab pushes onto that tab's stack")
     func insidePushes() {
         let router = HausRouter()
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "chat_product"))
         router.open(.task(taskID: "task_1"))
-        #expect(router.selectedTab == .projects)
-        #expect(router.path(.projects) == [.channel(chatID: "chat_product"), .task(taskID: "task_1")])
+        #expect(router.selectedTab == .activity)
+        #expect(router.path(.activity) == [.channel(chatID: "chat_product"), .task(taskID: "task_1")])
         #expect(router.path(.tasks).isEmpty)
     }
 
@@ -29,16 +34,15 @@ struct HausRouterTests {
         arguments: [
             (HausRoute.captain(agentID: "agent_1"), HausTab.home),
             (.dm(chatID: "chat_dm"), .home),
-            (.channel(chatID: "chat_product"), .projects),
+            (.channel(chatID: "chat_product"), .home),
             (.task(taskID: "task_1"), .tasks),
-            (.settings(.computers), .you),
-            (.projectSettings(projectID: "chat_product"), .projects),
+            (.projectSettings(projectID: "chat_product"), .home),
         ]
     )
     func outsideResets(route: HausRoute, tab: HausTab) {
         let router = HausRouter()
-        router.selectedTab = tab == .home ? .projects : .home
-        router.setPath([.task(taskID: "task_9"), .work(.chat("c"))], for: tab == .you ? .home : tab)
+        router.selectedTab = tab == .home ? .activity : .home
+        router.setPath([.task(taskID: "task_9"), .work(.chat("c"))], for: tab)
         router.open(route, from: .outside)
         #expect(router.selectedTab == tab)
         #expect(router.path(tab) == [route])
@@ -62,15 +66,9 @@ struct HausRouterTests {
         #expect(router.visibleConversations == [.captain("agent_1")])
     }
 
-    @Test("You holds only settings, and Search's hits open from outside in their own tabs")
+    @Test("Search's hits open from outside in their own tabs, and settings open as a sheet over any tab")
     func tabsThatCannotHoldARoute() {
         let router = HausRouter()
-        router.selectedTab = .you
-        router.open(.settings(.people))
-        router.open(.channel(chatID: "chat_product"))
-        #expect(router.path(.you) == [.settings(.people)])
-        #expect(router.selectedTab == .projects)
-
         router.selectedTab = .search
         router.open(.dm(chatID: "chat_dm", messageID: "m_1"), from: .outside)
         #expect(router.selectedTab == .home)
@@ -79,8 +77,9 @@ struct HausRouterTests {
 
         router.selectedTab = .tasks
         router.open(.settings(.appInfo))
-        #expect(router.selectedTab == .you)
-        #expect(router.path(.you) == [.settings(.appInfo)])
+        #expect(router.selectedTab == .tasks)
+        #expect(router.sheet == .settings)
+        #expect(router.settingsPath == [.appInfo])
         #expect(router.path(.tasks).isEmpty)
     }
 
@@ -110,7 +109,7 @@ struct HausRouterTests {
     @Test("Only the selected tab's top route is the visible conversation")
     func visibleConversation() {
         let router = HausRouter()
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "chat_product"))
         router.open(.task(taskID: "task_1"))
         #expect(router.visibleConversations == [.task("task_1")])
@@ -119,7 +118,7 @@ struct HausRouterTests {
         router.pop()
         router.selectedTab = .home
         #expect(router.visibleConversations.isEmpty)
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         #expect(router.visibleConversations == [.task("task_1")])
     }
 
@@ -137,9 +136,7 @@ struct HausRouterTests {
         #expect(router.showsTabBar)
 
         router.open(.settings(.people))
-        #expect(router.selectedTab == .you)
-        #expect(!router.showsTabBar)
-        router.pop()
+        #expect(router.sheet == .settings)
         #expect(router.showsTabBar)
         #expect(router.showsAskAnything)
     }
@@ -179,8 +176,8 @@ struct HausRouterTests {
     func setPathFromStack() {
         let router = HausRouter()
         router.open(.channel(chatID: "c"), from: .outside)
-        router.setPath([], for: .projects)
-        #expect(router.paths[.projects] == nil)
+        router.setPath([], for: .home)
+        #expect(router.paths[.home] == nil)
         #expect(router.topRoute == nil)
     }
 

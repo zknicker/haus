@@ -129,23 +129,65 @@ function matchRank(selector: string, containers: string[], scheme: Scheme): numb
 
     const wanted = scheme === 'dark' ? DARK_SELECTORS : LIGHT_SELECTORS;
     const other = scheme === 'dark' ? LIGHT_SELECTORS : DARK_SELECTORS;
-    let best: number | null = null;
+    const ranks = selector
+        .split(',')
+        .map((part) => partRank(part.trim(), wanted, other))
+        .filter((rank) => rank !== null);
 
-    for (const part of selector.split(',').map((piece) => piece.trim())) {
-        if (wanted.some((candidate) => part.includes(candidate))) {
-            return 1;
-        }
+    return ranks.length === 0 ? null : Math.max(...ranks);
+}
 
-        if (other.some((candidate) => part.includes(candidate))) {
-            continue;
-        }
+const ROOT_SELECTORS = [':root', ':host'];
 
-        if (part === ':root' && best === null) {
-            best = 0;
+const NEGATION = /:not\(([^()]*)\)/g;
+
+/**
+ * A selector part reaches the root element in this scheme only when it is
+ * the root, a theme selector, or a negation of the other scheme. Any other
+ * condition (a descendant, an opt-in attribute such as
+ * `[data-vibrant-palette]`) is one the app's root does not meet.
+ */
+function partRank(part: string, wanted: string[], other: string[]) {
+    if (hasCombinator(part)) {
+        return null;
+    }
+
+    const negated = [...part.matchAll(NEGATION)].map((match) => match[1] ?? '');
+    const positive = part.replace(NEGATION, '');
+    const negatesOther = (inner: string) => other.some((candidate) => inner.includes(candidate));
+
+    if (!negated.every(negatesOther) || other.some((candidate) => positive.includes(candidate))) {
+        return null;
+    }
+
+    const residue = [...wanted, ...ROOT_SELECTORS]
+        .reduce((rest, token) => rest.split(token).join(''), positive)
+        .replace(/[()]/g, '');
+
+    if (residue.length > 0) {
+        return null;
+    }
+
+    const themed = negated.length > 0 || wanted.some((candidate) => positive.includes(candidate));
+
+    return themed ? 1 : 0;
+}
+
+/** A descendant, child or sibling combinator targets another element, never the root. */
+function hasCombinator(part: string): boolean {
+    let depth = 0;
+
+    for (const char of part) {
+        if (char === '(' || char === '[') {
+            depth += 1;
+        } else if (char === ')' || char === ']') {
+            depth -= 1;
+        } else if (depth === 0 && /[\s>+~]/.test(char)) {
+            return true;
         }
     }
 
-    return best;
+    return false;
 }
 
 function stripComments(css: string): string {
