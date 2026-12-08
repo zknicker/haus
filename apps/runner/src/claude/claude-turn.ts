@@ -27,6 +27,11 @@ import {
 
 const interruptGraceMs = 5000;
 
+export type ClaudeTurnPort = Pick<
+    ClaudeConnection,
+    'attach' | 'close' | 'interrupt' | 'normalizer' | 'sendUser'
+>;
+
 export class ClaudeTurn implements TurnSink {
     readonly events = new EventQueue<TurnEvent>();
     private readonly settled = Promise.withResolvers<void>();
@@ -42,8 +47,9 @@ export class ClaudeTurn implements TurnSink {
     private usage: RuntimeTokenUsage | null = null;
 
     constructor(
-        private readonly connection: ClaudeConnection,
-        private readonly signal: AbortSignal
+        private readonly connection: ClaudeTurnPort,
+        private readonly signal: AbortSignal,
+        private readonly receiptMs = steerReceiptMs
     ) {
         connection.normalizer.beginTurn();
         this.detachSink = connection.attach(this);
@@ -97,7 +103,7 @@ export class ClaudeTurn implements TurnSink {
         this.ownMessages.add(uuid);
         try {
             this.connection.sendUser(text, { priority: 'next', uuid });
-            await awaitSteerReceipt(acknowledged, steerReceiptMs);
+            await awaitSteerReceipt(acknowledged, this.receiptMs);
         } catch (error) {
             if (!(error instanceof SteerReceiptTimeoutError)) {
                 this.steers.drop(uuid);
