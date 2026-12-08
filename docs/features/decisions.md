@@ -44,8 +44,7 @@ repeats an option.
 
 The Inbox lists every open Decision addressed to you, across your Captains and Tasks, oldest
 first, each with where it came from. Open it from the Inbox link at the top of the desktop sidebar,
-or the Inbox row at the top of Home on iPhone. Both show how many Decisions are open, and show
-nothing when none are.
+or the Inbox tab on iPhone. Both show how many Decisions are open, and show nothing when none are.
 
 On desktop the Inbox is a list beside a stack of cards. Press `1` to `4` to answer the selected
 Decision with that option, and `J` / `K` to move between Decisions. The keys work only while the

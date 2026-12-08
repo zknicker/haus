@@ -22,19 +22,26 @@ struct ComposerGlassSurface: ViewModifier {
 /// — takes the resting corner, one step inside the shell it rises from, so the two read as a pair
 /// rather than as one shape repeated.
 enum ComposerSurfaceMetrics {
-    /// Half the 50pt pill, so the resting composer is a capsule.
-    static let restingCornerRadius: CGFloat = 25
-    static let expandedCornerRadius: CGFloat = 28
+    /// Capy's 47 pt resting composer.
+    static let restingHeight: CGFloat = 47
+    /// Half the resting pill, so it is a capsule. The live composer takes half its own scaled
+    /// height (`MessageComposerView.surfaceCornerRadius`).
+    static let restingCornerRadius = restingHeight / 2
+    /// Desktop's ×5 squircle.
+    static let expandedCornerRadius = HausRadius.expandedComposer
     /// The composer's side margin, resting and expanded alike.
     static let sideMargin: CGFloat = 16
-    /// The inset of the 36pt controls inside the shell, pill and card alike: (50 − 36) / 2.
-    static let controlInset: CGFloat = 7
+    /// The inset of the 36pt controls inside the shell, pill and card alike.
+    static let controlInset: CGFloat = (restingHeight - 36) / 2
     /// The draft's first line sits as far below the card's top edge as the text sits in from its
     /// side, so the focused card reads as one even frame around the text.
     static let expandedTextTopInset: CGFloat = 14
-    /// The pill-to-card morph: quick and fully damped, one motion for the shell, the text and the
-    /// controls together.
-    static let morph = Animation.spring(response: 0.28, dampingFraction: 0.88)
+
+    /// The pill-to-card morph, desktop's `composer-layout-motion.ts`: one critically damped
+    /// spring for the shell, the text and the controls together, and none under Reduce Motion.
+    static func morph(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .spring(duration: 0.15, bounce: 0)
+    }
 }
 
 extension View {

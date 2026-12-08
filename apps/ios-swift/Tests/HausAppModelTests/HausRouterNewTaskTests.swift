@@ -35,12 +35,12 @@ struct HausRouterNewTaskTests {
         router.composeTask()
         #expect(router.panes(.tasks) == .split(selection: .newTask, stack: []))
 
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "chat_product"))
         router.open(.task(taskID: "task_1"), from: .taskCard)
         router.composeTask()
-        #expect(router.path(.projects) == [.newTask])
-        #expect(router.panes(.projects) == .split(selection: .newTask, stack: []))
+        #expect(router.path(.activity) == [.newTask])
+        #expect(router.panes(.activity) == .split(selection: .newTask, stack: []))
     }
 
     @Test("Selecting a row leaves the New Task screen, and compose again keeps it")
@@ -88,13 +88,13 @@ struct HausRouterNewTaskTests {
     @Test("With no New Task screen left, the started Task opens in Tasks")
     func startedFromSheet() {
         let router = HausRouter()
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.composeTask()
         router.openStartedTask("task_1")
         #expect(router.sheet == nil)
         #expect(router.selectedTab == .tasks)
         #expect(router.path(.tasks) == [.task(taskID: "task_1")])
-        #expect(router.path(.projects).isEmpty)
+        #expect(router.path(.activity).isEmpty)
     }
 
     @Test("The started Task replaces the New Task screen in the tab that holds it")
@@ -102,7 +102,7 @@ struct HausRouterNewTaskTests {
         let router = HausRouter()
         router.layout = .split
         router.composeTask()
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.openStartedTask("task_1")
         #expect(router.selectedTab == .home)
         #expect(router.path(.home) == [.task(taskID: "task_1")])

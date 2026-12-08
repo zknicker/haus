@@ -78,12 +78,14 @@ enum HausPlatformColor {
         deepRecessedSurface
     }
 
+    /// Desktop's divider, one device pixel high (`hairlineWidth`).
     static var separator: Color {
-        #if canImport(UIKit)
-        Color(uiColor: .separator)
-        #else
-        Color(nsColor: .separatorColor)
-        #endif
+        HausTone.hairline.color
+    }
+
+    /// One device pixel, the height every rule draws at.
+    static func hairlineWidth(displayScale: CGFloat) -> CGFloat {
+        1 / max(displayScale, 1)
     }
 
     /// Opaque grey for a disabled round control, so glass vibrancy cannot dissolve it.
@@ -93,6 +95,28 @@ enum HausPlatformColor {
         #else
         Color(nsColor: .disabledControlTextColor)
         #endif
+    }
+}
+
+/// A rule between rows or along an edge: `HausPlatformColor.separator` (or
+/// `surfaceSeparator` inside a raised surface) one device pixel thick, the
+/// native iOS hairline. Every divider draws through this.
+struct HausRule: View {
+    enum Axis {
+        case horizontal
+        case vertical
+    }
+
+    var axis: Axis = .horizontal
+    var color: Color = HausPlatformColor.separator
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        let width = HausPlatformColor.hairlineWidth(displayScale: displayScale)
+        Rectangle()
+            .fill(color)
+            .frame(width: axis == .vertical ? width : nil, height: axis == .horizontal ? width : nil)
+            .accessibilityHidden(true)
     }
 }
 

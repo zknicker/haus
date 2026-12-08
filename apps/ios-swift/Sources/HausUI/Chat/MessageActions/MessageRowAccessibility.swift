@@ -3,10 +3,11 @@ import SwiftUI
 import UIKit
 #endif
 
-/// What VoiceOver offers on one transcript message: the long-press drawer's
+/// What VoiceOver offers on one transcript message: the lifted message's
 /// actions as rotor actions, because a long press on a hosted table row is a
-/// UIKit gesture VoiceOver cannot reach. React opens the drawer itself, which
-/// is where reactions live.
+/// UIKit gesture VoiceOver cannot reach. React lifts the message itself,
+/// which is where reactions live; Select Text has no rotor form, since
+/// VoiceOver already reads the words.
 struct MessageRowAccessibilityActions {
     var onReact: (() -> Void)?
     var actions: [MessageAction] = []
@@ -14,7 +15,7 @@ struct MessageRowAccessibilityActions {
 
     static var none: Self { Self() }
 
-    /// The same rows the drawer shows, so the two cannot drift apart.
+    /// The same rows the lift shows, so the two cannot drift apart.
     static func forMessage(
         _ message: MessagePresentation,
         canReplyInline: Bool,
@@ -29,11 +30,12 @@ struct MessageRowAccessibilityActions {
                 for: message,
                 canReplyInline: canReplyInline,
                 canViewTurnDetails: onViewTurnDetails != nil
-            ).flatMap(\.self),
+            ).flatMap(\.self).filter { $0 != .selectText },
             perform: { action in
                 switch action {
                 case .reply: onReply()
                 case .copyText: MessageClipboard.copy(message)
+                case .selectText: break
                 case .viewTurnDetails: onViewTurnDetails?()
                 }
             }
@@ -51,7 +53,7 @@ enum MessageClipboard {
 
 extension View {
     /// Reads a message's identity block as one element — the fire it answers,
-    /// author, time, then what it says — carrying the drawer's actions.
+    /// author, time, then what it says — carrying the lift's actions.
     func messageRowAccessibility(
         _ message: MessagePresentation,
         actions: MessageRowAccessibilityActions
@@ -91,7 +93,7 @@ enum MessageRowAccessibilityLabel {
             .filter { !$0.isEmpty }
             .joined(separator: "\n")
         let when = day == "Today" ? time : "\(day), \(time)"
-        // The cause line draws above the identity block but reads as part of it.
+        // The cause footnote draws under the bubble but reads first, as why the message exists.
         return [message.cause?.accessibilityLabel, message.author.name, when, body, pendingState(message)]
             .compactMap { $0?.isEmpty == false ? $0 : nil }
             .joined(separator: ", ")

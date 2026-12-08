@@ -10,7 +10,7 @@ struct MessageTimelineEntry: Identifiable, Equatable {
     let grouping: TranscriptRowGrouping
     let isFirst: Bool
     /// Part of the entry so a style change re-hosts every row it reaches.
-    var style = TranscriptStyle.roster
+    var style = TranscriptStyle.bubbles
 
     var id: String { message.id }
 
@@ -18,11 +18,10 @@ struct MessageTimelineEntry: Identifiable, Equatable {
     /// divider carries its own.
     var topSpacing: CGFloat {
         guard !isFirst, grouping.divider == nil else { return 0 }
-        switch style {
-        case .roster: return grouping.isContinuation ? 4 : 16
+        switch style.layout {
+        case .bubbles:
+            return grouping.isContinuation ? TranscriptBubbleMetrics.followUpGap : TranscriptBubbleMetrics.authorGap
         case .assistant: return grouping.isContinuation ? 12 : 18
-        case .stream:
-            return grouping.isContinuation ? HausDensity.messageContinuationGap : HausDensity.messageGroupGap
         }
     }
 }
@@ -38,12 +37,12 @@ struct MessageTimelineEntry: Identifiable, Equatable {
 @MainActor
 final class MessageTimelineProjection {
     private(set) var messages: [MessagePresentation] = []
-    private(set) var style = TranscriptStyle.roster
+    private(set) var style = TranscriptStyle.bubbles
     private(set) var entries: [MessageTimelineEntry] = []
     private(set) var messageIDs: [String] = []
     private(set) var imagePages: [MessageAttachmentPresentation] = []
 
-    func update(_ messages: [MessagePresentation], style: TranscriptStyle = .roster) {
+    func update(_ messages: [MessagePresentation], style: TranscriptStyle = .bubbles) {
         guard messages != self.messages || style != self.style else { return }
         if messages != self.messages {
             messageIDs = messages.map(\.id)
@@ -56,7 +55,7 @@ final class MessageTimelineProjection {
 
     nonisolated static func entries(
         for messages: [MessagePresentation],
-        style: TranscriptStyle = .roster,
+        style: TranscriptStyle = .bubbles,
         calendar: Calendar = .current
     ) -> [MessageTimelineEntry] {
         messages.indices.map { index in

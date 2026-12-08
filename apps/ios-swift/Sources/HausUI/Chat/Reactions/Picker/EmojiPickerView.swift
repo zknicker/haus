@@ -2,7 +2,7 @@ import SwiftUI
 
 #if os(iOS)
 
-/// The drawer's full emoji picker: a search field on the ordinary keyboard,
+/// The lift's full emoji picker: a search field on the ordinary keyboard,
 /// then "Frequently used" and every category in one scrolling grid, with a
 /// category bar along the bottom.
 struct EmojiPickerView: View {

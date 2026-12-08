@@ -101,11 +101,14 @@ struct ChatSendInput: Encodable, Sendable {
     let nonce: String
     let attachmentIds: [String]
     let replyToMessageId: String?
+    /// How a Task chat's message reaches its working agent; nil everywhere else.
+    var delivery: TaskDeliveryMode?
 
     private enum CodingKeys: String, CodingKey {
         case attachmentIds
         case chatId
         case content
+        case delivery
         case nonce
         case replyToMessageId
         case serverId
@@ -116,6 +119,7 @@ struct ChatSendInput: Encodable, Sendable {
         try container.encode(attachmentIds, forKey: .attachmentIds)
         try container.encode(chatId, forKey: .chatId)
         try container.encode(content, forKey: .content)
+        try container.encodeIfPresent(delivery, forKey: .delivery)
         try container.encode(nonce, forKey: .nonce)
         try container.encodeIfPresent(replyToMessageId, forKey: .replyToMessageId)
         try container.encode(serverId, forKey: .serverId)
@@ -147,6 +151,8 @@ struct PendingChatMessage: Identifiable, Equatable, Sendable, OptimisticSendRow 
     let inlineReply: MessageReplyReferencePresentation?
     /// Where the send goes, so Try Again replays it exactly.
     let target: PendingSendTarget
+    /// The Task delivery mode the send carries, so Try Again replays it too.
+    var delivery: TaskDeliveryMode?
     /// Adopted from the send receipt, before the page that carries the message
     /// is refetched. Nil until Server has named the message.
     var serverMessageID: String?

@@ -2,7 +2,7 @@ import SwiftUI
 
 #if os(iOS)
 
-/// Who reacted, pushed inside the drawer: one single-line row per sticker,
+/// Who reacted, in a sheet over the lifted message: one single-line row per sticker,
 /// the viewer's own first with a checkmark. Pressing one of those takes the
 /// reaction back; anyone else's row is information only.
 struct MessageReactorsList: View {
@@ -47,7 +47,7 @@ struct MessageReactorsList: View {
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(row.reactor.name), \(QuickReactionTiles.name(row.emoji))")
+        .accessibilityLabel("\(row.reactor.name), \(MessageReactionBar.name(row.emoji))")
     }
 }
 #endif

@@ -39,6 +39,4 @@ enum TranscriptTimeLabel {
 
 extension HausTextRole {
     static let transcriptTurnTime = HausTextRole(size: 14, weight: .regular, textStyle: .footnote)
-    static let transcriptAuthor = HausTextRole(size: 15, weight: .semibold, textStyle: .subheadline)
-    static let transcriptTime = HausTextRole(size: 13, weight: .regular, textStyle: .footnote)
 }

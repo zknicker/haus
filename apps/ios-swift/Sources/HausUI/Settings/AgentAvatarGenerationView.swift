@@ -1,29 +1,5 @@
 import SwiftUI
 
-/// The entry point on an Agent's profile, directly under its avatar so the
-/// action sits on the thing it changes. Only an ordinary Agent shows it: the
-/// Server keeps Haus's own factory Agents on their product-owned artwork.
-struct AgentAvatarGeneratorEntry: View {
-    let onOpen: () -> Void
-
-    var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 7) {
-                HausIcon(.magic, size: 17, weight: 1.9)
-                Text("Generate avatar")
-                    .font(.subheadline.weight(.medium))
-            }
-            .foregroundStyle(.tint)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(HausPlatformColor.groupedSurface, in: .capsule)
-        }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity)
-        .accessibilityIdentifier("generate-agent-avatar")
-    }
-}
-
 /// Concept in, variants out, saved only on purpose.
 ///
 /// The stage leads and the controls follow it: the avatar is the subject of

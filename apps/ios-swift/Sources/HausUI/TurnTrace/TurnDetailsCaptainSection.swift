@@ -98,7 +98,7 @@ struct TurnDivider: View {
     }
 
     private var rule: some View {
-        Rectangle().fill(HausPlatformColor.hairline).frame(height: 1)
+        HausRule(color: HausPlatformColor.hairline)
     }
 }
 
@@ -172,7 +172,7 @@ private struct TurnEarlierCard: View {
             VStack(spacing: 0) {
                 ForEach(Array(turns.enumerated()), id: \.element.id) { index, turn in
                     if index > 0 {
-                        Rectangle().fill(HausPlatformColor.hairline).frame(height: 1).padding(.leading, 20)
+                        HausRule(color: HausPlatformColor.hairline).padding(.leading, 20)
                     }
                     Button { onOpen(turn) } label: { row(turn) }
                         .buttonStyle(.plain)

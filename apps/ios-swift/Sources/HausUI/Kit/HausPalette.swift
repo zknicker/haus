@@ -18,18 +18,22 @@ extension HausTone {
     static let mutedInk = HausTone(dark: HausSwatch(0x8A8A8E), light: HausSwatch(0x6E6E74))
     /// Tertiary text and quiet glyphs.
     static let faintInk = HausTone(dark: HausSwatch(0x68686C), light: HausSwatch(0x9A9AA0))
-    /// Rules between rows.
-    static let hairline = HausTone(
-        dark: HausSwatch(0xFFFFFF, opacity: 0.07),
-        light: HausSwatch(0x000000, opacity: 0.07)
-    )
+    /// Rules between rows on the page: desktop's divider (`--separator`
+    /// dark, `--hairline` light). Draw it one device pixel high.
+    static let hairline = HausDesignTokens.separator
+    /// Rules between rows inside a raised surface (`--surface-separator`).
+    static let surfaceSeparator = HausDesignTokens.surfaceSeparator
+    /// A destructive action's red text (`--danger-soft-foreground`).
+    static let dangerSoft = HausDesignTokens.dangerSoftForeground
+    /// The frame of a free-standing outline button (`--button-outline-edge`).
+    static let outlineEdge = HausDesignTokens.buttonOutlineEdge
     /// The 1pt edge that keeps an unselected chip or a glass surface off the canvas.
     static let edge = HausTone(
         dark: HausSwatch(0xFFFFFF, opacity: 0.07),
         light: HausSwatch(0x000000, opacity: 0.06)
     )
     /// Haus blue, for fills that carry white glyphs.
-    static let accent = HausTone(HausSwatch(0x0485F7))
+    static let accent = HausDesignTokens.accent
     /// Haus blue for text and glyphs, tuned per scheme for contrast.
     static let accentInk = HausTone(dark: HausSwatch(0x5AA9FA), light: HausSwatch(0x0473D6))
     /// A selected chip's fill: it inverts against the canvas.
@@ -53,6 +57,9 @@ extension HausPlatformColor {
     static var mutedInk: Color { HausTone.mutedInk.color }
     static var faintInk: Color { HausTone.faintInk.color }
     static var hairline: Color { HausTone.hairline.color }
+    static var surfaceSeparator: Color { HausTone.surfaceSeparator.color }
+    static var dangerSoft: Color { HausTone.dangerSoft.color }
+    static var outlineEdge: Color { HausTone.outlineEdge.color }
     static var edge: Color { HausTone.edge.color }
     static var selectedFill: Color { HausTone.selectedFill.color }
     static var selectedInk: Color { HausTone.selectedInk.color }

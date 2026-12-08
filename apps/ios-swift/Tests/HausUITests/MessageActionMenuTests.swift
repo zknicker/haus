@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import HausUI
 
-/// What the long-press drawer offers for a message on each screen.
+/// What a lifted message offers on each screen.
 struct MessageActionMenuTests {
     private let author = MessageAuthorPresentation(id: "agent_blippy", name: "Blippy", avatarURL: nil)
     private let you = ReactorPresentation(id: "user_1", name: "You", isViewer: true)
@@ -13,13 +13,13 @@ struct MessageActionMenuTests {
         MessagePresentation(id: "m1", author: author, content: content, createdAt: .now)
     }
 
-    @Test func chatWithInlineRepliesOffersReplyThenCopy() {
+    @Test func chatWithInlineRepliesLeadsWithReplyCopyAndSelect() {
         let groups = MessageActionMenu.groups(for: message(), canReplyInline: true)
-        #expect(groups == [[.reply], [.copyText]])
+        #expect(groups == [[.reply, .copyText, .selectText]])
     }
 
-    @Test func aScreenWithoutInlineRepliesKeepsOnlyCopying() {
-        #expect(MessageActionMenu.groups(for: message(), canReplyInline: false) == [[.copyText]])
+    @Test func aScreenWithoutInlineRepliesKeepsCopyAndSelect() {
+        #expect(MessageActionMenu.groups(for: message(), canReplyInline: false) == [[.copyText, .selectText]])
     }
 
     @Test func anAttachmentOnlyMessageHasNothingToCopy() {
@@ -32,10 +32,10 @@ struct MessageActionMenuTests {
         let reply = MessagePresentation(id: "m2", author: captain, content: "Done", createdAt: .now)
 
         #expect(MessageActionMenu.groups(for: reply, canReplyInline: true, canViewTurnDetails: true)
-            == [[.reply], [.copyText], [.viewTurnDetails]])
-        #expect(MessageActionMenu.groups(for: reply, canReplyInline: true) == [[.reply], [.copyText]])
+            == [[.reply, .copyText, .selectText], [.viewTurnDetails]])
+        #expect(MessageActionMenu.groups(for: reply, canReplyInline: true) == [[.reply, .copyText, .selectText]])
         #expect(MessageActionMenu.groups(for: message(), canReplyInline: true, canViewTurnDetails: true)
-            == [[.reply], [.copyText]])
+            == [[.reply, .copyText, .selectText]])
     }
 
     @Test func quickTilesAreTheHeadOfFrequentlyUsed() {

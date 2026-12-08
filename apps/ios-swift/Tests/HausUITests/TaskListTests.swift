@@ -16,8 +16,8 @@ struct TaskListTests {
 
         let sections = TaskListSections.sections(tasks, view: .all)
 
-        #expect(sections.map(\.title) == ["Working", "Waiting", "Failed", "Idle"])
-        #expect(sections.map { $0.tasks.map(\.id) } == [["working"], ["waiting"], ["failed"], ["idle"]])
+        #expect(sections.map(\.title) == ["Working", "Waiting", "Idle", "Failed"])
+        #expect(sections.map { $0.tasks.map(\.id) } == [["working"], ["waiting"], ["idle"], ["failed"]])
     }
 
     @Test func rowsRunNewestFirstLikeTheWebTasksPage() {
@@ -65,15 +65,24 @@ struct TaskListTests {
         #expect(!TaskListView.mine.isArchived)
     }
 
-    @Test func theMetaLineReadsProjectMachineModelAndAge() {
-        let content = TaskListContent(
-            tasks: [],
-            projectNames: ["chat_product": "#product"],
-            machineNames: ["cmp_1": "Studio"],
+    @Test func theMetaLineReadsProjectModelAndAgeAndTheMachineOnlyWhenTheListSpansSeveral() {
+        let one = task("t", hoursAgo: 2)
+        let names = (projects: ["chat_product": "#product"], machines: ["cmp_1": "Studio", "cmp_2": "Mini"])
+        let single = TaskListContent(
+            tasks: [one],
+            projectNames: names.projects,
+            machineNames: names.machines,
+            modelLabels: ["gpt-5": "GPT-5"]
+        )
+        let spanning = TaskListContent(
+            tasks: [one, task("u", computerID: "cmp_2")],
+            projectNames: names.projects,
+            machineNames: names.machines,
             modelLabels: ["gpt-5": "GPT-5"]
         )
 
-        #expect(content.metaPieces(task("t", hoursAgo: 2), now: now) == ["#product", "Studio", "GPT-5", "2h"])
+        #expect(single.metaPieces(one, now: now) == ["#product", "GPT-5", "2h"])
+        #expect(spanning.metaPieces(one, now: now) == ["#product", "GPT-5", "Studio", "2h"])
     }
 
     @Test func aDiscSaysArchivedOrTheActivity() {
@@ -89,7 +98,8 @@ struct TaskListTests {
         archivedHoursAgo: Double? = nil,
         activity: TaskActivity = .idle,
         followed: Bool = false,
-        createdBy: TaskActor = .user(userID: "user_me")
+        createdBy: TaskActor = .user(userID: "user_me"),
+        computerID: String = "cmp_1"
     ) -> TaskRecord {
         let createdAt = now.addingTimeInterval(-hoursAgo * 3_600)
         return TaskRecord(
@@ -99,7 +109,7 @@ struct TaskListTests {
             activity: activity,
             followed: followed,
             archivedAt: archivedHoursAgo.map { now.addingTimeInterval(-$0 * 3_600) },
-            computerID: "cmp_1",
+            computerID: computerID,
             model: "gpt-5",
             projectID: "chat_product",
             serverID: "srv",

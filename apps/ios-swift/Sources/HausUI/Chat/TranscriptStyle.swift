@@ -2,28 +2,71 @@ import SwiftUI
 
 /// How a transcript lays out its rows, chosen by the place it shows
 /// (`specs/ios-app.md`, "Places and transcripts").
-public enum TranscriptStyle: Equatable, Sendable {
-    /// Captain DMs and Task chats: the person's messages are right-aligned
-    /// bubbles, Captain replies are full-width prose with a copy control, and
-    /// turns are separated by centered times.
-    case assistant
-    /// Projects and `#all`: avatar, name, and time, then the message.
-    case roster
-    /// Every place at regular width: one left-aligned stream at the dense
-    /// scale, the reader's own messages included.
-    case stream
+public struct TranscriptStyle: Hashable, Sendable {
+    enum Layout: Hashable, Sendable {
+        /// Messaging rows: Captains at the start edge with an avatar and a
+        /// coloured name, people at the end edge in tinted bubbles.
+        case bubbles
+        /// Task chats: the Task agent writes plain prose under its run steps,
+        /// and people's messages stay bubbles at the end edge.
+        case assistant
+    }
+
+    let layout: Layout
+    /// The dense regular width: bodies and names at desktop sizes.
+    var isDense = false
+    /// The Captain whose place this is: its colour fills the viewer's bubbles,
+    /// and in a Task chat its messages are the prose.
+    var ownerAgentID: String?
+    var ownerTint: AgentTint?
+    /// A two-person DM names nobody: the peer is the chat's title.
+    var showsPeerNames = true
+    /// Whether the owning Captain's bubbles carry its avatar and name.
+    var showsOwnerIdentity = true
+
+    /// Every place but a Task chat.
+    public static let bubbles = TranscriptStyle(layout: .bubbles)
+    /// A Task chat.
+    public static let assistant = TranscriptStyle(layout: .assistant)
 
     /// The style a place's transcript draws in at this width.
     func atWidth(isDense: Bool) -> Self {
-        isDense ? .stream : self
+        var style = self
+        style.isDense = isDense
+        return style
+    }
+
+    /// This style in a place a Captain owns.
+    public func owned(by agentID: String?, tint: AgentTint?) -> Self {
+        var style = self
+        style.ownerAgentID = agentID
+        style.ownerTint = tint
+        return style
+    }
+
+    func namingPeers(_ showsPeerNames: Bool) -> Self {
+        var style = self
+        style.showsPeerNames = showsPeerNames
+        return style
+    }
+
+    /// A Captain DM leaves its own Captain's bubbles unlabeled: the header's identity already
+    /// says who speaks.
+    func namingOwner(_ showsOwnerIdentity: Bool) -> Self {
+        var style = self
+        style.showsOwnerIdentity = showsOwnerIdentity
+        return style
+    }
+
+    /// Whether a Captain's bubble carries its avatar and name.
+    func labelsCaptain(of message: MessagePresentation) -> Bool {
+        showsOwnerIdentity || message.author.id != ownerAgentID
     }
 }
 
-/// Who a row speaks for in the assistant layout.
+/// Who a row speaks for: a person or a Captain.
 enum TranscriptSpeaker: Equatable, Sendable {
-    /// A person, drawn as a bubble.
     case person
-    /// A Captain, drawn as full-width prose.
     case captain
 
     /// The author's kind decides, so a Captain with no presence (deleted, or not yet listed)
@@ -34,7 +77,7 @@ enum TranscriptSpeaker: Equatable, Sendable {
 }
 
 extension EnvironmentValues {
-    /// True inside a stream row: its body, mentions and cards draw at the
+    /// True inside a dense row: its body, mentions and cards draw at the
     /// dense scale. Rows live in table cells, so the row sets it itself.
     @Entry var denseTranscript = false
 }

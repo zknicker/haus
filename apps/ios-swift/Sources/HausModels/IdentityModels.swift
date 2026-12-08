@@ -117,6 +117,11 @@ public struct AgentSummary: Codable, Identifiable, Sendable, Equatable {
     /// Set while the Server has paused automatic wakes after repeated
     /// failures. Servers that predate the field omit it.
     public var wakePause: AgentWakePause? = nil
+    /// The preset an Owner or Admin chose (`agent.setColor`); nil is derived.
+    public var color: String? = nil
+    /// The preset nearest the avatar's dominant colour; nil without an avatar
+    /// or for a near-grey one.
+    public var avatarColor: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case availability
@@ -140,6 +145,8 @@ public struct AgentSummary: Codable, Identifiable, Sendable, Equatable {
         case serverID = "serverId"
         case status
         case wakePause
+        case color
+        case avatarColor
     }
 }
 

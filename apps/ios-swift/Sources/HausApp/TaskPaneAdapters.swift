@@ -2,7 +2,7 @@ import Foundation
 import HausModels
 import HausUI
 
-/// The Task pane's reads: the Task's header and starter, and the files its
+/// The Task pane's reads: the Task's header and Details, and the files its
 /// agent wrote, from `artifact.list` filtered to that agent as creator.
 extension HausStore {
     /// Nil until a read names the Task.
@@ -12,10 +12,31 @@ extension HausStore {
         return TaskPanePresentation(
             taskID: taskID,
             header: header,
-            starter: task.flatMap { actorPresentation(agentID: $0.captainID, userID: $0.createdBy.userID) },
+            details: taskDetails(taskID: taskID, header: header),
             agent: TaskPaneAgent(isLoaded: task != nil, agentID: task?.agentID),
             steers: TaskPaneSteers.unanswered(taskPaneMessages(taskID: taskID), status: task?.status)
         )
+    }
+
+    /// Started by, Status, Machine and Model; nil until a read names the Task.
+    func taskDetails(taskID: String) -> TaskDetailsPresentation? {
+        taskChatHeader(taskID: taskID).map { taskDetails(taskID: taskID, header: $0) }
+    }
+
+    private func taskDetails(taskID: String, header: TaskChatHeaderPresentation) -> TaskDetailsPresentation {
+        TaskDetailsPresentation(
+            startedBy: taskStartedBy(taskID: taskID),
+            status: header.disc.label,
+            machine: tasks.record(taskID: taskID)?.computerID.map(taskMachineLabel),
+            model: header.model
+        )
+    }
+
+    /// The Machine's name, with its health when it is not healthy.
+    private func taskMachineLabel(_ computerID: String) -> String {
+        guard let computer = computers?.first(where: { $0.id == computerID }) else { return "Device unavailable" }
+        let name = computerLabel(computer)
+        return computer.health == .healthy ? name : "\(name) · \(computerHealthLabel(computer.health))"
     }
 
     /// The Task chat's recent messages: its page when this client holds it,

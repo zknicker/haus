@@ -2,8 +2,8 @@ import Foundation
 import HausModels
 import HausUI
 
-/// The two identity facts every projection ends in: what an Agent's
-/// availability looks like, and where a stored avatar path actually lives.
+/// The identity facts every projection ends in: what an Agent's availability
+/// looks like, the colour it wears, and where a stored avatar path lives.
 ///
 /// They sit beside the projections rather than inside any one of them because
 /// transcripts, activity, tasks, the Inbox, and settings all finish the same way.
@@ -16,6 +16,12 @@ extension HausStore {
         case .stopped: .stopped
         case .working: .working
         }
+    }
+
+    /// The colour an Agent wears. An Agent the directory no longer holds
+    /// still gets its id's derived preset.
+    func agentTint(agentID: String) -> AgentTint {
+        AgentTint(hex: agentsByID[agentID]?.resolvedColor ?? derivedAgentColor(id: agentID))
     }
 
     /// Avatar paths are stored Server-relative, so they only resolve against

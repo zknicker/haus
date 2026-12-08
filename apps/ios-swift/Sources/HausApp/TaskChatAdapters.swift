@@ -43,17 +43,33 @@ extension HausStore {
         tasks.record(taskID: taskID)?.origin
     }
 
-    func taskStartedFrom(taskID: String) -> TaskStartedFromPresentation? {
-        guard let origin = taskOrigin(taskID: taskID) else { return nil }
-        let place = chatsByID[origin.chatID].map(conversationLabel) ?? "its project"
-        let message = messagesByChatID[origin.chatID]?.messages.first { $0.id == origin.messageID }
-        let excerpt = message.flatMap { message -> String? in
-            let line = RichMessageParser.oneLinePreview(message.content)
-            guard !line.isEmpty else { return nil }
-            let author = authorPresentation(message.author)?.name ?? StoredActorName.text(message.author)
-            return "\(author): \(line)"
+    /// The Task's Started by: the origin message's author and its place,
+    /// or with no origin the creator alone. Until the origin message is in
+    /// the cache the creator stands in for its author.
+    func taskStartedBy(taskID: String) -> TaskStartedByPresentation? {
+        guard let task = tasks.record(taskID: taskID) else { return nil }
+        guard let origin = task.origin else {
+            let creator = actorPresentation(agentID: task.createdBy.agentID, userID: task.createdBy.userID)
+            return creator.map { TaskStartedByPresentation(person: $0.name, avatarURL: $0.avatarURL, place: nil, origin: nil) }
         }
-        return TaskStartedFromPresentation(placeLabel: place, excerpt: excerpt)
+        let message = messagesByChatID[origin.chatID]?.messages.first { $0.id == origin.messageID }
+        let author = message.flatMap { authorPresentation($0.author) }
+            ?? actorPresentation(agentID: task.createdBy.agentID, userID: task.createdBy.userID)
+        return TaskStartedByPresentation(
+            person: author?.name ?? "Haus member",
+            avatarURL: author?.avatarURL,
+            place: originPlace(chatsByID[origin.chatID]),
+            origin: origin
+        )
+    }
+
+    /// Where an origin message was written, as desktop's `originPlace` says it.
+    func originPlace(_ chat: ChatSummary?) -> String {
+        switch chat?.kind {
+        case .channel?: "#\(chat?.name ?? "channel")"
+        case .captain?: chat?.peerAgentDisplayName.map { "\($0)\u{2019}s Captain chat" } ?? "Captain chat"
+        case .dm?, .unknown?, nil: "DM"
+        }
     }
 
     func isTaskChatLoaded(chatID: String?) -> Bool {

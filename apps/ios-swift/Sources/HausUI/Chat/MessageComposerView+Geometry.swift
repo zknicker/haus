@@ -65,7 +65,9 @@ extension MessageComposerView {
 
     var collapsesDraft: Bool { !isExpanded && !draftFitsOneLine && !text.isEmpty }
 
+    /// A true capsule at rest, half the pill's own scaled height, and desktop's ×5 squircle
+    /// once it expands.
     var surfaceCornerRadius: CGFloat {
-        isExpanded ? metrics.expandedCornerRadius : metrics.restingCornerRadius
+        isExpanded ? metrics.expandedCornerRadius : (controlHeight + metrics.verticalInset * 2) / 2
     }
 }

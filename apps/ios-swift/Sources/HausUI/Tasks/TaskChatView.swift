@@ -2,7 +2,9 @@ import SwiftUI
 
 public struct TaskChatView: View {
     let header: TaskChatHeaderPresentation?
-    let startedFrom: TaskStartedFromPresentation?
+    let startedBy: TaskStartedByPresentation?
+    /// Started by, Status, Machine and Model, behind the `…` menu's Details.
+    let details: TaskDetailsPresentation?
     let onOpenOrigin: () -> Void
     private let messageProvider: () -> [MessagePresentation]
     private let isLoaded: Bool
@@ -22,6 +24,11 @@ public struct TaskChatView: View {
     /// The Task's Work pill over the composer; nil or hidden while it has no work.
     private let workPill: WorkPillState?
     private let onOpenWork: () -> Void
+    /// The Task agent's runs, whose steps sit above its prose; nil draws none.
+    let runs: TaskRunsSource?
+    let taskAgentID: String?
+    /// The Task agent's colour, which fills the viewer's bubbles.
+    private let taskAgentTint: AgentTint?
 
     /// Owned above this screen, keyed by Server and Task, so leaving the Task
     /// keeps the draft and its staged files.
@@ -37,16 +44,20 @@ public struct TaskChatView: View {
     @State var attachmentPreview: AttachmentPreview?
     @State var attachmentTiles = AttachmentImageTileRegistry()
     @State var visualHeights = VisualHeightRegistry()
+    @State var runContent = TaskRunsContent()
+    @State var expandedRunIDs: Set<String> = []
     @Environment(\.reactionStickers) var reactionBoard
     @Environment(\.liveTaskDisc) var liveTaskDisc
     @Environment(\.shellChrome) var shellChrome
     @Environment(\.isDenseDetail) var isDenseDetail
-    @State var actionMessage: MessagePresentation?
+    @State var liftTarget: MessageLiftTarget?
+    @State var liftFrames = MessageLiftFrames()
     @State var heldMessageID: String?
     @State var unreadJump = TranscriptUnreadJump(messageID: nil)
     @State var isRenamePresented = false
     @State var renameDraft = ""
     @State var editFailure: String?
+    @State var isDetailsPresented = false
     @AppStorage(ScrollNewMessagesToTop.storageKey)
     var scrollsNewMessagesToTop = ScrollNewMessagesToTop.defaultValue
     @FocusState private var isComposerFocused: Bool
@@ -55,7 +66,8 @@ public struct TaskChatView: View {
 
     public init(
         header: TaskChatHeaderPresentation?,
-        startedFrom: TaskStartedFromPresentation?,
+        startedBy: TaskStartedByPresentation?,
+        details: TaskDetailsPresentation? = nil,
         onOpenOrigin: @escaping () -> Void,
         messages: @escaping () -> [MessagePresentation],
         isLoaded: Bool,
@@ -75,12 +87,16 @@ public struct TaskChatView: View {
         editing: TaskChatEditing? = nil,
         workPill: WorkPillState? = nil,
         onOpenWork: @escaping () -> Void = {},
+        runs: TaskRunsSource? = nil,
+        taskAgentID: String? = nil,
+        taskAgentTint: AgentTint? = nil,
         mentionOptions: [MentionOptionPresentation] = [],
         onLoadMentionOptions: @escaping () async -> Void = {},
         onVisibleMessagesChange: @escaping ([String]) -> Void = { _ in }
     ) {
         self.header = header
-        self.startedFrom = startedFrom
+        self.startedBy = startedBy
+        self.details = details
         self.onOpenOrigin = onOpenOrigin
         self.messageProvider = messages
         self.isLoaded = isLoaded
@@ -96,6 +112,9 @@ public struct TaskChatView: View {
         self.editing = editing
         self.workPill = workPill
         self.onOpenWork = onOpenWork
+        self.runs = runs
+        self.taskAgentID = taskAgentID
+        self.taskAgentTint = taskAgentTint
         self.mentionOptions = mentionOptions
         self.onLoadMentionOptions = onLoadMentionOptions
         self.onVisibleMessagesChange = onVisibleMessagesChange
@@ -119,8 +138,9 @@ public struct TaskChatView: View {
                 try? await Task.sleep(for: Self.firstPageHold)
                 holdExpired = true
             }
-            .messageActionDrawer(for: $actionMessage, board: reactionBoard)
-            .carriesAcrossPoses($actionMessage, as: "actionMessage")
+            .messageLift($liftTarget, board: reactionBoard)
+            .carriesAcrossPoses(liftTarget, as: "liftTarget") { liftTarget = $0?.unplaced }
+            .followsTaskRuns(runs: runs, agentID: taskAgentID, content: runContent, liveRunID: liveRunID)
             .carriesAcrossPoses(isComposerFocused, as: "composerFocus", key: .composerFocus(composerPoseKey)) {
                 isComposerFocused = $0
             }
@@ -129,17 +149,18 @@ public struct TaskChatView: View {
     private var screen: some View {
         let messages = messageProvider()
         projection.update(
-            startedFrom: startedFrom,
             messages: messages,
-            hasOlder: history.hasOlder,
-            style: TranscriptStyle.assistant.atWidth(isDense: isDenseDetail)
+            style: TranscriptStyle.assistant
+                .owned(by: taskAgentID, tint: taskAgentTint)
+                .atWidth(isDense: isDenseDetail)
         )
         let items = projection.items
-        let rowRevision = rowRevision
+        let placement = runPlacement(messages: messages)
+        let rowRevision = rowRevision(placement: placement)
 
         return GeometryReader { geometry in
             ZStack(alignment: .bottomLeading) {
-                transcript(items: items, rowRevision: rowRevision)
+                transcript(items: items, rowRevision: rowRevision, placement: placement)
                     .opacity(isLoaded || holdExpired ? 1 : 0)
                     .overlay(alignment: .top) {
                         if let engagementChatID {
@@ -195,9 +216,10 @@ public struct TaskChatView: View {
         .onChange(of: unreadMessageID, initial: true) { _, id in
             unreadJump = TranscriptUnreadJump(messageID: id)
         }
+        .task(id: placement.outlineRunIDs) { await loadOutlines(placement.outlineRunIDs) }
     }
 
-    private func transcript(items: [TaskTranscriptItem], rowRevision: Int) -> some View {
+    private func transcript(items: [TaskTranscriptItem], rowRevision: Int, placement: TaskRunPlacement) -> some View {
         GeometryReader { proxy in
             TranscriptListView(
                 items: items,
@@ -211,10 +233,17 @@ public struct TaskChatView: View {
                 isNearNewest: $isNearNewest,
                 onContentTap: { isComposerFocused = false },
                 onVisibleItems: observeVisibleMessages,
-                onLongPress: { item in actionMessage = Self.drawerMessage(for: item) },
-                onHoldChange: { item in heldMessageID = item.flatMap(Self.drawerMessage(for:))?.id },
+                onLongPress: { item, row in
+                    guard let entry = Self.liftEntry(for: item) else { return }
+                    $liftTarget.setWithoutAnimation(MessageLiftTarget(
+                        message: entry.message,
+                        style: entry.style,
+                        frame: liftFrames.frame(for: entry.message.id, inRow: row)
+                    ))
+                },
+                onHoldChange: { item in heldMessageID = item.flatMap(Self.liftEntry(for:))?.id },
                 rowRevision: rowRevision,
-                row: { item in taskRow(item) },
+                row: { item in taskRow(item, placement: placement, isLast: item.id == items.last?.id) },
                 accessory: {
                     if history.hasOlder {
                         TranscriptLoadOlderButton(

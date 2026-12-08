@@ -77,6 +77,10 @@ Current iPhone behavior is in [ios.md](../internals/ios.md). Swift paths are rel
   rail's avatar menu does. Activity is a new tab screen after the desktop Activity page: the
   Captain activity strip on top, then the log. Drive leaves You and becomes a tab root.
   **Decided (Zach, 2026-12-07):** the fourth tab is Activity. Issues comes later (see Later).
+  **Decided (Zach, 2026-12-07):** the Inbox leaves Home's list and becomes its own tab, second:
+  Home · Inbox · Tasks · Drive · Activity · Search. Its symbol is `tray`, and the open Decisions'
+  count is the tab's native badge (`.badge`), hidden at zero; the custom bar draws the same red
+  count bubble. Inbox rows keep their dot.
 
 **A5. Task list rows.**
 - **Desktop:** rows are grouped by activity: Working, Needs you, Waiting, Idle, Failed. A row has
@@ -346,6 +350,71 @@ checkout/restore/stash.
 - **Frozen afterwards:** the seam files above, plus `HausApp/HausStore.swift` and
   `HausApp/IdentityPresentationAdapters.swift`. Slices add `HausStore+<Feature>.swift` extensions
   instead.
+
+**Seam as landed (2026-12-07): frozen files and extension points**
+
+Slices must not edit these files. To change one, ask the orchestrator.
+- Tokens: `scripts/agent-html-tokens/generate-ios-design-tokens.ts`,
+  `HausUI/Kit/HausDesignTokens.generated.swift`, `HausModels/AgentColorPresets.generated.swift`,
+  `HausUI/Kit/{HausPalette,HausTone,HausFont,HausDensity,AgentTint}.swift`, and
+  `HausUI/Platform/{HausRadius,PlatformAppearance,OpenCaptainProfileAction}.swift`. Change a value in
+  `default-theme.css`, then run `bun run gen:ios-tokens`. Do not edit generated files.
+- Models: `HausModels/{IdentityModels,AgentColor,CaptainOrganization}.swift` and
+  `HausAppModel/CaptainOrganizationModel.swift`.
+- Routing: `HausAppModel/Router/{HausRoute,HausRouter,TabPanes}.swift` and
+  `HausApp/Router/AuthenticatedHausView+{Tabs,Sheets,Split,Rails,Destinations}.swift`.
+  `AuthenticatedHausView+Roots.swift` is frozen except that A replaces `driveRoot` and
+  `activityRoot` and B replaces nothing.
+- Store: `HausApp/{HausStore,IdentityPresentationAdapters,HausStoreServerReload,HausStoreRealtime}.swift`.
+- Task origin: `HausUI/Tasks/{TaskChatPresentation,TaskTranscriptItem}.swift`.
+
+What the seam provides:
+- **Tokens.** `HausDesignTokens.*` covers colours (`HausTone`), lengths (`CGFloat`, 1 px = 1 pt), and
+  the transcript fractions. On top of it:
+  - `HausTone.hairline`, `.surfaceSeparator`, `.dangerSoft`, and `.outlineEdge`, with matching
+    `HausPlatformColor` accessors.
+  - `HausPlatformColor.separator` (now the token, not the system colour) and
+    `hairlineWidth(displayScale:)`.
+  - `HausRadius.base`, `.medium` (base ×2, 12), `.large` (base ×3, 18), and `.expandedComposer`
+    (base ×5, 30).
+  - `HausRule` (horizontal or vertical): every divider and edge rule draws through it, in
+    `HausPlatformColor.separator` (or `.surfaceSeparator` inside a raised surface) at one device
+    pixel (`hairlineWidth(displayScale:)`), the native iOS hairline. Slices replace hand-drawn
+    `Rectangle().frame(height: 1)` and `Divider()` rules in files they own with it.
+  - The text roles `.reading`, `.chrome`, `.chromeEmphasized`, `.metadata`, `.denseReading`,
+    `.denseChrome`, `.denseChromeEmphasized`, and `.denseMetadataRole`.
+  - `HausDensity.buttonHeight` and `.buttonHeightSmall`.
+
+  Canvas, card, ink, and fill keep their hand-tuned phone values. `HausRadius.large` moved from 16
+  to 18 (decided 2026-12-07).
+- **Agent colour.** `AgentSummary.color` and `.avatarColor` hold the colour fields.
+  `resolveAgentColor(color:avatarColor:id:)` and `AgentSummary.resolvedColor` resolve them;
+  `derivedAgentColor(id:)` gives the hashed fallback. `HausStore.agentTint(agentID:)` returns an
+  `AgentTint` with `.color`.
+- **Pins and folders.** `store.captainOrganization` (`CaptainOrganizationModel`) holds `pins`,
+  `folders`, and `isPinned(_:)`. Its writes are `setPinned(_:agentID:)` (optimistic, and it rolls
+  back on failure), `createFolder(named:filing:)`, `renameFolder`, `deleteFolder`, and
+  `moveCaptain(_:to:)`. Launch and foreground read pins and folders; a Server switch resets them.
+  A adds UI-facing helpers in `HausApp/HausStore+CaptainOrganization.swift`.
+- **Routing.**
+  - `HausTab` is `home, inbox, tasks, drive, activity, search`. The Inbox tab's root is the
+    Decisions list; a Decision opens over it, and split it replaces the selection.
+  - Channels and Project settings open in Home.
+  - Settings are a sheet: `HausSheet.settings` with `router.settingsPath`, opened by
+    `router.openSettings(_:)` or by any `.settings(...)` route.
+  - The Captain profile is `HausSheet.captainProfile(agentID:)`, opened by
+    `router.openCaptainProfile(_:)` or the `@Environment(\.openCaptainProfile)` action installed at
+    the shell. It shows `CaptainProfilePlaceholder` until B swaps the `.captainProfile` case in
+    `+Sheets.swift`, the one line B may edit there.
+  - Drive's root is the existing Files browser; Activity's was a placeholder until A's Activity screen.
+  - Nothing opens Settings from Home yet: A adds the header avatar and calls `router.openSettings()`.
+  - Compact Projects now live only in Home's sidebar sections (A3). `ProjectsTabView` and
+    `ListRails.you` are unused; A deletes them.
+- **Task origin.** `TaskStartedByPresentation` (person, avatar, place, `origin: TaskOrigin?`, `text`)
+  comes from `store.taskStartedBy(taskID:)` and `store.originPlace(_:)`. B4 renders it; C has no head
+  row to keep. The transcript head row is gone, and the chat menu's "Open <place>" stays.
+- **New files go beside the seam,** never into it: `HausStore+<Feature>.swift`,
+  `HausAppModel/<Feature>Model.swift`, `HausUI/<Area>/<NewView>.swift`.
 
 **A owns**
 - `HausUI/Home/*`, `HausUI/TasksTab/*`, `HausUI/Adaptive/*`, `HausUI/Projects/*`.

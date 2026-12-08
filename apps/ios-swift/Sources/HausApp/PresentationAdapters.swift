@@ -101,7 +101,8 @@ extension HausStore {
                 visualBody: parsed.visuals,
                 cause: message.cause.flatMap(MessageCausePresentation.init),
                 tasks: tasksByOrigin[message.id] ?? [],
-                decision: message.body?.decision.map { decisionCard($0, page: page) }
+                decision: message.body?.decision.map { decisionCard($0, page: page) },
+                runID: message.runID
             )
         }
     }
@@ -174,7 +175,8 @@ extension HausStore {
                 name: agent?.displayName ?? "Deleted Captain",
                 avatarURL: resolvedAvatarURL(agent?.avatarURL),
                 presence: agent.map { presence(availability(for: $0)) },
-                kind: .captain
+                kind: .captain,
+                tint: agentTint(agentID: agentID)
             )
         }
         if let userID {
@@ -182,7 +184,8 @@ extension HausStore {
             return MessageAuthorPresentation(
                 id: userID,
                 name: member?.displayName ?? member?.handle ?? "Haus member",
-                avatarURL: resolvedAvatarURL(member?.avatarURL)
+                avatarURL: resolvedAvatarURL(member?.avatarURL),
+                isViewer: userID == members?.viewerUserID
             )
         }
         return nil
@@ -197,14 +200,16 @@ extension HausStore {
                 name: agent?.displayName ?? profile?.displayName ?? "Deleted Captain",
                 avatarURL: resolvedAvatarURL(agent?.avatarURL ?? profile?.avatarURL),
                 presence: agent.map { presence(availability(for: $0)) },
-                kind: .captain
+                kind: .captain,
+                tint: agentTint(agentID: agentID)
             )
         case .human(let profile, let userID):
             let member = membersByID[userID]
             return MessageAuthorPresentation(
                 id: userID,
                 name: member?.displayName ?? profile?.displayName ?? "Haus member",
-                avatarURL: resolvedAvatarURL(member?.avatarURL ?? profile?.avatarURL)
+                avatarURL: resolvedAvatarURL(member?.avatarURL ?? profile?.avatarURL),
+                isViewer: userID == members?.viewerUserID
             )
         case .system:
             return nil
@@ -215,13 +220,14 @@ extension HausStore {
         guard let directory = members,
               let viewer = membersByID[directory.viewerUserID]
         else {
-            return MessageAuthorPresentation(id: "viewer", name: "You", avatarURL: nil)
+            return MessageAuthorPresentation(id: "viewer", name: "You", avatarURL: nil, isViewer: true)
         }
 
         return MessageAuthorPresentation(
             id: viewer.userID,
             name: viewer.displayName ?? viewer.email ?? "You",
-            avatarURL: resolvedAvatarURL(viewer.avatarURL)
+            avatarURL: resolvedAvatarURL(viewer.avatarURL),
+            isViewer: true
         )
     }
 

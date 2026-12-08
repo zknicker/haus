@@ -22,6 +22,8 @@ public final class HausRouter {
     public private(set) var tabBeforeSearch: HausTab = .home
     public private(set) var paths: [HausTab: [HausRoute]] = [:]
     public private(set) var sheet: HausSheet?
+    /// The settings screens pushed in the Settings sheet, over its hub.
+    public var settingsPath: [SettingsRoute] = []
     public var tasksView: TaskListView = .mine
     /// The message the next screen for its conversation reveals.
     public private(set) var reveal: MessageReveal?
@@ -67,12 +69,18 @@ public final class HausRouter {
         path(selectedTab).last
     }
 
+    /// The tab whose stack is still sliding away the screen its Back left,
+    /// on the way to its root (`setStackPath`, `settleStack`).
+    public internal(set) var settlingStack: HausTab?
+
     /// Stacked, the bar belongs to a tab's root and every pushed screen hides
-    /// it; split, it stays beside the selection.
+    /// it; split, it stays beside the selection. A Back to the root shows it
+    /// once the leaving screen has slid away, so that screen never passes
+    /// under the bar.
     public var showsTabBar: Bool {
         switch panes(selectedTab) {
         case .split: true
-        case let .stack(path): path.isEmpty
+        case let .stack(path): path.isEmpty && settlingStack != selectedTab
         }
     }
 
@@ -89,6 +97,10 @@ public final class HausRouter {
     /// Split beside a Task, a route that stacks closes the Task first and
     /// stacks over its conversation.
     public func open(_ route: HausRoute, from origin: RouteOrigin = .inside) {
+        if case .settings(let settings) = route {
+            openSettings(settings)
+            return
+        }
         sheet = nil
         reveal = route.revealedMessage
         if origin == .taskCard, case .task = route, Self.canStack(route, on: selectedTab) {
@@ -113,7 +125,7 @@ public final class HausRouter {
         let tab = route.homeTab ?? (staysHere ? selectedTab : .home)
         selectedTab = tab
         unseenStacks.remove(tab)
-        paths[tab] = route.outsideStack
+        paths[tab] = [route]
     }
 
     /// A tab at its root, with nothing over it.
@@ -152,14 +164,30 @@ public final class HausRouter {
         if isChromeCollapsed { isChromeCollapsed = false }
     }
 
+    /// A pop that reaches a stacked tab's root settles it, as a stack's own
+    /// Back does (`setStackPath`).
     public func pop() {
         guard paths[selectedTab]?.isEmpty == false else { return }
         paths[selectedTab]?.removeLast()
-        if paths[selectedTab]?.isEmpty == true { paths[selectedTab] = nil }
+        if paths[selectedTab]?.isEmpty == true {
+            paths[selectedTab] = nil
+            if layout == .stack { settlingStack = selectedTab }
+        }
     }
 
     public func present(_ sheet: HausSheet) {
         self.sheet = sheet
+    }
+
+    /// The Settings sheet, at its hub or with one screen pushed over it.
+    public func openSettings(_ route: SettingsRoute? = nil) {
+        settingsPath = route.map { [$0] } ?? []
+        sheet = .settings
+    }
+
+    /// The Captain profile sheet.
+    public func openCaptainProfile(_ agentID: String) {
+        sheet = .captainProfile(agentID: agentID)
     }
 
     public func dismissSheet() {
@@ -184,6 +212,7 @@ public final class HausRouter {
         guard previous != nil else { return }
         paths = [:]
         sheet = nil
+        settingsPath = []
         reveal = nil
         tasksView = .mine
     }

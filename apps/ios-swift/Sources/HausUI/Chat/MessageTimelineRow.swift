@@ -1,79 +1,48 @@
 import SwiftUI
 
-/// One transcript message: the line it answers or replies to, what it said in
-/// the layout its place asks for, its attachments, and the cards that hang off
-/// it.
+/// One transcript message: the quote it replies to, what it said in the shape
+/// its place asks for, its footnote, its attachments, and the cards that hang
+/// off it.
 ///
 /// Split out of `MessageTimelineView` so the screen keeps only the list, the
 /// reveal, and the screen-owned registries the rows write into.
 struct MessageTimelineRow: View {
     let message: MessagePresentation
     let isContinuation: Bool
-    /// Whether the inline-reply reference leads this row (`TranscriptRowGrouping`).
+    /// Whether the reply quote leads this row (`TranscriptRowGrouping`).
     var showsReplyReference = true
     let isHighlighted: Bool
-    /// Held under a finger, or the target of the open action drawer.
+    /// Held under a finger, or lifted.
     var isPressed = false
+    /// Where the row reports its liftable shape for a long press.
+    var liftFrames: MessageLiftFrames?
     @Binding var attachmentPreview: AttachmentPreview?
     let attachmentTiles: AttachmentImageTileRegistry
     let visualHeights: VisualHeightRegistry
     let reactionBoard: ReactionStickerBoard?
     let onOpenInlineReply: (MessageReplyReferencePresentation) -> Void
     let onOpenAttachment: (MessageAttachmentPresentation) async throws -> URL
-    /// The drawer's actions, for VoiceOver.
+    /// The lift's actions, for VoiceOver.
     var accessibilityActions: MessageRowAccessibilityActions = .none
-    var style = TranscriptStyle.roster
+    var style = TranscriptStyle.bubbles
 
-    static let avatarSize: CGFloat = 32
-    static let avatarSpacing: CGFloat = 10
-
-    @ScaledMetric(relativeTo: .footnote) var streamAvatarSize = HausDensity.messageAvatar
+    @ScaledMetric(relativeTo: .subheadline) var bubbleLine = TranscriptBubbleMetrics.lineHeight
+    @ScaledMetric(relativeTo: .subheadline) var denseBubbleLine = TranscriptBubbleMetrics.denseLineHeight
+    @ScaledMetric(relativeTo: .subheadline) var avatarSize = TranscriptBubbleMetrics.avatarSize
 
     var body: some View {
         Group {
             switch MessageRowLayout(style: style, message: message) {
-            case .roster: rosterRow
-            case .bubble: bubbleRow
+            case .agentBubble: agentRow
+            case .personBubble(let tone): personRow(tone: tone)
             case .prose: proseRow
-            case .stream: streamRow
             }
         }
+        .environment(\.denseTranscript, style.isDense)
         .failedSendControls(message)
         .modifier(ReactionThud(stamps: reactionBoard?.stamps(messageID: message.id) ?? [:]))
         .modifier(ReactionObservation(messageID: message.id, reactions: message.reactions, board: reactionBoard))
         .messageRowTint(isHighlighted: isHighlighted, isPressed: isPressed)
-    }
-
-    private var rosterRow: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            lead
-            HStack(alignment: .top, spacing: Self.avatarSpacing) {
-                if isContinuation {
-                    Color.clear.frame(width: Self.avatarSize, height: 1)
-                } else {
-                    MessageAuthorAvatar(author: message.author, size: Self.avatarSize)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        if !isContinuation { identity }
-                        prose
-                    }
-                    .messageRowAccessibility(message, actions: accessibilityActions)
-                    cards(alignment: .leading)
-                }
-            }
-        }
-    }
-
-    private var identity: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(message.author.name)
-                .hausFont(.transcriptAuthor)
-                .lineLimit(1)
-            Text(message.createdAt, format: .dateTime.hour().minute())
-                .hausFont(.transcriptTime)
-                .foregroundStyle(HausPlatformColor.faintInk)
-        }
     }
 
     @ViewBuilder
@@ -81,21 +50,6 @@ struct MessageTimelineRow: View {
         if !message.prose.isEmpty {
             RichMessageContentView(blocks: message.richBlocks)
                 .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// A fire is why the Agent spoke, so its line replaces a reply's.
-    @ViewBuilder
-    var lead: some View {
-        if let cause = message.cause {
-            // Read inside the identity block's element instead.
-            MessageCauseLine(cause: cause)
-                .accessibilityHidden(true)
-        } else if showsReplyReference, let inlineReply = message.inlineReply {
-            InlineReplyPreview(
-                reference: inlineReply,
-                onOpen: { onOpenInlineReply(inlineReply) }
-            )
         }
     }
 
@@ -157,23 +111,23 @@ struct MessageTimelineRow: View {
     }
 }
 
-/// Which of the three row shapes a message takes in a transcript style.
+/// Which shape a message takes in a transcript style.
 enum MessageRowLayout: Equatable, Sendable {
-    /// Avatar, name, and time, then the message.
-    case roster
-    /// The person's message, right-aligned in a bubble.
-    case bubble
-    /// A Captain's reply as full-width prose with a copy control.
+    /// A Captain at the start edge: avatar, coloured name, neutral bubble.
+    case agentBubble
+    /// A person at the end edge, in their tinted bubble.
+    case personBubble(TranscriptBubbleTone)
+    /// A Task chat's own agent, as plain prose under its run steps.
     case prose
-    /// Anyone's message in the dense left-aligned stream.
-    case stream
 
     init(style: TranscriptStyle, message: MessagePresentation) {
-        switch (style, TranscriptSpeaker(message)) {
-        case (.roster, _): self = .roster
-        case (.stream, _): self = .stream
-        case (.assistant, .person): self = .bubble
-        case (.assistant, .captain): self = .prose
+        switch TranscriptSpeaker(message) {
+        case .captain:
+            let ownsPlace = style.ownerAgentID.map { $0 == message.author.id } ?? true
+            self = style.layout == .assistant && ownsPlace ? .prose : .agentBubble
+        case .person:
+            let isOwn = message.author.isViewer || message.isPending
+            self = .personBubble(isOwn ? .own(style.ownerTint) : .peer(style.ownerTint))
         }
     }
 }

@@ -7,31 +7,23 @@ import SwiftUI
 /// model on the device.
 public struct ChatDetailsView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openCaptainProfile) private var openCaptainProfile
 
     private let chat: ChatDestination
     private let server: ServerPresentation
     private let currentActivity: AgentActivityPresentation?
     private let loadAgentActivity: @Sendable (String) async throws -> [AgentActivityPresentation]
-    private let agentProfile: (String) -> AgentProfilePresentation?
-    private let onOpenAgentProfile: (String) -> Void
+    private let agentWakePause: (String) -> AgentWakePausePresentation?
     private let stoppedClaims: AgentStoppedClaimsActions
     @State private var historyState = ActivityHistoryState.idle
-    @State private var path: [ChatDetailsRoute] = []
-    @State private var detent = PresentationDetent.medium
+    @State private var stoppedClaimsState = AgentStoppedClaimsState.loading
 
-    /// - Parameter agentProfile: the Server facts the Chat itself does not
-    ///   carry — handle, description, runtime, model. Absent, the pushed
-    ///   profile still shows identity and presence.
-    /// - Parameter onOpenAgentProfile: hands the Agent id to the shell, which
-    ///   dismisses this sheet and opens Settings on that Agent's profile. Only
-    ///   the pushed profile's explicit "Manage in Settings" row uses it.
     public init(
         chat: ChatDestination,
         server: ServerPresentation,
         currentActivity: AgentActivityPresentation? = nil,
         loadAgentActivity: @escaping @Sendable (String) async throws -> [AgentActivityPresentation] = { _ in [] },
-        agentProfile: @escaping (String) -> AgentProfilePresentation? = { _ in nil },
-        onOpenAgentProfile: @escaping (String) -> Void = { _ in },
+        agentWakePause: @escaping (String) -> AgentWakePausePresentation? = { _ in nil },
         stoppedClaims: AgentStoppedClaimsActions = .unavailable
     ) {
         self.stoppedClaims = stoppedClaims
@@ -39,12 +31,11 @@ public struct ChatDetailsView: View {
         self.server = server
         self.currentActivity = currentActivity
         self.loadAgentActivity = loadAgentActivity
-        self.agentProfile = agentProfile
-        self.onOpenAgentProfile = onOpenAgentProfile
+        self.agentWakePause = agentWakePause
     }
 
     public var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             List {
                 Section {
                     hero
@@ -73,38 +64,16 @@ public struct ChatDetailsView: View {
 #endif
             .navigationTitle("")
             .hausInlineNavigationTitle()
-            .navigationDestination(for: ChatDetailsRoute.self) { route in
-                switch route {
-                case .agentProfile(let agent):
-                    AgentProfileDetailsView(
-                        agent: agent,
-                        profile: agentProfile(agent.id),
-                        currentActivity: currentActivity,
-                        stoppedClaims: stoppedClaims,
-                        onOpenClaim: { item in
-                            stoppedClaims.open(item)
-                            dismiss()
-                        },
-                        onManageInSettings: { onOpenAgentProfile(agent.id) }
-                    )
-                }
-            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
             }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(HausPlatformColor.groupedBackground)
         .task(id: agentID) { await loadHistory() }
-        // A profile is a screenful of facts. The sheet grows to meet the push
-        // rather than sliding a full screen into a half-height window, and it
-        // stays large on the way back so returning is one animation, not two.
-        .onChange(of: path.isEmpty) { _, isRoot in
-            if !isRoot { detent = .large }
-        }
     }
 
     /// The profile leads, so the activity section landing below it moves
@@ -114,12 +83,23 @@ public struct ChatDetailsView: View {
     @ViewBuilder
     private func activitySections(agent: AgentPresentation) -> some View {
         Section {
-            // A real push, so the row's chevron is the stack's own and the
-            // profile arrives on this surface instead of replacing it.
-            NavigationLink(value: ChatDetailsRoute.agentProfile(agent)) {
-                Label("View profile", systemImage: "person.crop.circle")
+            Button {
+                openCaptainProfile?(agent.id)
+            } label: {
+                Label("Captain Profile", systemImage: "person.crop.circle")
             }
-            .accessibilityLabel("View \(agent.name)'s profile")
+            .accessibilityLabel("\(agent.name)'s profile")
+        }
+
+        if let wakePause = agentWakePause(agent.id) {
+            Section {
+                AgentWakePauseNotice(pause: wakePause)
+            }
+        }
+
+        AgentStoppedClaimsSection(state: stoppedClaimsState) { item in
+            stoppedClaims.open(item)
+            dismiss()
         }
 
         switch historyState {
@@ -173,6 +153,13 @@ public struct ChatDetailsView: View {
             return
         } catch {
             historyState = .failed
+        }
+        do {
+            stoppedClaimsState = .loaded(try await stoppedClaims.load(agentID))
+        } catch is CancellationError {
+            return
+        } catch {
+            stoppedClaimsState = .failed(error.localizedDescription)
         }
     }
 
@@ -228,11 +215,6 @@ public struct ChatDetailsView: View {
     }
 }
 
-/// Everything the details sheet can push to on its own stack.
-enum ChatDetailsRoute: Hashable {
-    case agentProfile(AgentPresentation)
-}
-
 private enum ActivityHistoryState {
     case idle
     case loading
@@ -278,14 +260,6 @@ private extension AgentActivityState {
 #Preview("Agent details") {
     ChatDetailsView(
         chat: .durableChat(ChatFixtures.chats[3]),
-        server: ChatFixtures.server,
-        agentProfile: { _ in
-            AgentProfilePresentation(
-                handle: "cove",
-                description: "Onboards new Servers and keeps the plan tight.",
-                runtime: "Claude Code",
-                model: "claude-opus-4"
-            )
-        }
+        server: ChatFixtures.server
     )
 }

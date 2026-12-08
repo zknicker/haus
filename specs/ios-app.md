@@ -28,18 +28,20 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
 
 ## Shell
 
-- **The root is a `TabView`** with five tabs in this order:
+- **The root is a `TabView`** with six tabs in this order:
 
   | Tab | Holds |
   | --- | --- |
-  | **Home** | The Inbox row, Captain tiles, Recent, the active Tasks |
-  | **Projects** | Projects, `#all`, People, Archived |
+  | **Home** | Captain tiles, Recent, the active Tasks |
+  | **Inbox** | The open Decisions (see Inbox below) |
   | **Tasks** | My tasks, All tasks, Archived, grouped by activity |
-  | **You** | Profile, Server switcher, Automations, Drive, settings |
+  | **Drive** | The Files browser at the top folder |
+  | **Activity** | Who is working now, then every Captain's settled turns |
   | **Search** | `Tab(role: .search)` |
 
 - **The tab bar:**
-  - is icon-only, and the You tab shows the person's avatar
+  - is icon-only: Home, Inbox, Tasks, Drive, Activity, Search; Settings open from the viewer's avatar in Home
+  - badges the Inbox tab with the open Decisions' count (`decision.listOpen`), the system tab badge, hidden at zero
   - minimizes on scroll (`tabBarMinimizeBehavior`)
   - carries the "Ask anything" accessory (`tabViewBottomAccessory`). Like the web App's Home composer, it starts a
     Task (`task.start`) in a chosen Project, on a chosen Machine (the Project's default Machine first) with a chosen
@@ -51,9 +53,6 @@ The iPhone app (`apps/ios-swift`) is a native SwiftUI client of Haus Server.
 - **Home:**
   - The `+` starts a new Captain, for Owners and Admins. Beside the detail column (iPhone Duo) it is the `+` on the
     Captains label instead.
-  - The Inbox row leads once `decision.listOpen` has landed: the tray mark, "Inbox", and the open Decisions' count
-    as an accent badge, shown once and only when it is above zero, like the desktop sidebar's Inbox link (ADR 0066
-    rule 6). It opens `inbox` (see Inbox below).
   - Captain tiles open the Captain chat. They show a working badge from live activity and an unread dot while the
     Captain chat is unread. A stopped or away Captain's name dims. Long-press offers the profile and automations.
   - Recent lists every unread Chat and every followed Task chat with unread messages, then the newest DMs and the
@@ -109,8 +108,7 @@ holds its own navigation state.
 | `settings(SettingsRoute)` | You | |
 | `projectSettings(projectId)` | Projects | A Project's name, key, and default Machine. |
 | `newTask` | the current tab | A Task not started yet, beside a split list. The started Task replaces it. |
-| `inbox` | Home | The open Decisions. At regular width it replaces Home's selection. |
-| `decision(decisionId)` | Home | One open Decision full screen. From outside it opens over `inbox`, so Back reaches the rest. |
+| `decision(decisionId)` | Inbox | One open Decision full screen, over the Inbox tab's list, so Back reaches the rest. At regular width it replaces the Inbox's selection. |
 
 A route opened from inside a tab pushes onto that tab's stack. A route opened from outside (push, deep link) selects
 its tab and replaces that tab's stack with the route on top of the tab's root.
@@ -125,7 +123,7 @@ its tab and replaces that tab's stack with the route on top of the tab's root.
 
 | Payload (`packages/haus-api/src/push.ts`) | Tap opens |
 | --- | --- |
-| message whose `messageId` is an open Decision the Inbox holds | `decision(decisionId)` over `inbox` |
+| message whose `messageId` is an open Decision the Inbox holds | `decision(decisionId)` in the Inbox tab |
 | message, `conversation.kind: channel`, `taskId: null` | `channel(chatId, messageId)` |
 | message, `conversation.kind: dm`, `taskId: null` | `dm(chatId, messageId)` |
 | message, `conversation.kind: captain`, `taskId: null` | `captain(agentId, messageId)`, the Captain read from `chat.list`; `dm(chatId, messageId)` while the list does not hold the chat yet |
@@ -153,8 +151,8 @@ switch Servers first, and a link for a Server the person left is dropped with a 
 | --- | --- |
 | `haus://servers/<serverId>/tasks/<taskId>` | `task(taskId)` |
 | `haus://servers/<serverId>/tasks` | Tasks at its root |
-| `haus://servers/<serverId>/decisions/<decisionId>` | `decision(decisionId)` over `inbox` |
-| `haus://servers/<serverId>/decisions` | `inbox` |
+| `haus://servers/<serverId>/decisions/<decisionId>` | `decision(decisionId)` in the Inbox tab |
+| `haus://servers/<serverId>/decisions` | Inbox at its root |
 
 ## Server lifecycle
 
@@ -199,7 +197,7 @@ switch Servers first, and a link for a Server the person left is dropped with a 
 The open Decisions addressed to the person (`decision.listOpen`), oldest first, ADR 0066. One and done: there is no
 skip, no remind, and no Undo.
 
-- **List (`inbox`):** "Good afternoon <first name>", "N things need you", then one row per Decision: the asker's face
+- **List (the Inbox tab's root):** "Good afternoon <first name>", "N things need you", then one row per Decision: the asker's face
   (a crew's with a badge), the question, the source and age, and the due chip. Blank until the first read lands;
   "Nothing needs you" with the "Ask anything" field only when it is truly empty.
 - **Decision (`decision(decisionId)`):** the byline, the question, the evidence, the media, the options as large
@@ -245,7 +243,7 @@ skip, no remind, and no Undo.
 
 ## Models
 
-- **Model in a Captain chat's `…` menu**, with the current model under it, opens the Model sheet: searchable,
+- **Model in a Captain chat's header menu**, with the current model under it, opens the Model sheet: searchable,
   grouped by model connection, with effort drill-in. It is not in the composer, because it sets the Captain's
   model everywhere, not this draft's.
 - **What it writes:** the Captain's model (`agent.configure`), never a per-chat model.

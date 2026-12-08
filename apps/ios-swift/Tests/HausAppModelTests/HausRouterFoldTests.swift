@@ -13,7 +13,7 @@ struct HausRouterFoldTests {
     private func taskMode() -> HausRouter {
         let router = HausRouter()
         router.layout = .split
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(channel)
         router.open(task, from: .taskCard)
         return router
@@ -24,28 +24,28 @@ struct HausRouterFoldTests {
         let router = taskMode()
         router.layout = .stack
 
-        #expect(router.panes(.projects) == .stack([channel, task]))
+        #expect(router.panes(.activity) == .stack([channel, task]))
         #expect(router.topRoute == task)
         #expect(router.visibleConversations == [.task("task_1")])
         #expect(!router.showsTabBar)
 
         router.pop()
-        #expect(router.panes(.projects) == .stack([channel]))
+        #expect(router.panes(.activity) == .stack([channel]))
         #expect(router.visibleConversations == [.chat("chat_product")])
     }
 
     @Test("Unfolding again puts the Task back beside the same conversation")
     func roundTripKeepsTaskMode() {
         let router = taskMode()
-        let before = router.panes(.projects)
+        let before = router.panes(.activity)
         let visible = router.visibleConversations
 
         router.layout = .stack
         router.layout = .split
 
-        #expect(router.panes(.projects) == before)
+        #expect(router.panes(.activity) == before)
         #expect(router.visibleConversations == visible)
-        #expect(router.path(.projects) == [channel, task])
+        #expect(router.path(.activity) == [channel, task])
     }
 
     @Test("Back on the outer display, then unfolding, leaves the conversation alone selected")
@@ -55,8 +55,8 @@ struct HausRouterFoldTests {
         router.pop()
         router.layout = .split
 
-        #expect(router.panes(.projects) == .split(selection: channel, stack: []))
-        #expect(router.besideTask(of: channel, in: .projects) == nil)
+        #expect(router.panes(.activity) == .split(selection: channel, stack: []))
+        #expect(router.besideTask(of: channel, in: .activity) == nil)
     }
 
     @Test("The selection and what stacks over it survive a fold in every tab")
@@ -71,7 +71,7 @@ struct HausRouterFoldTests {
         #expect(router.panes(.home) == .stack(home))
         router.layout = .split
         #expect(router.panes(.home) == .split(selection: .captain(agentID: "agent_1"), stack: [.work(.chat("chat_captain"))]))
-        #expect(router.path(.projects) == [channel, task])
+        #expect(router.path(.activity) == [channel, task])
     }
 
     @Test("The chip's composer, folded, is the Task chat's own: one draft follows the Task")
@@ -80,19 +80,19 @@ struct HausRouterFoldTests {
         let drafts = ComposerDraftStore(makeStaged: StagedFiles.init, discardStaged: { _ in })
         let conversation = ComposerDraftKey(serverID: "srv_a", destination: .chat("chat_product"))
 
-        let chip = drafts.target(conversation, beside: router.besideTask(of: channel, in: .projects))
+        let chip = drafts.target(conversation, beside: router.besideTask(of: channel, in: .activity))
         #expect(chip == .task("task_1"))
         drafts.setText("Keep 3XL under $30", for: ComposerDraftKey(serverID: "srv_a", destination: chip))
         drafts.setText("Looks good", for: conversation)
 
         router.layout = .stack
-        #expect(router.besideTask(of: channel, in: .projects) == nil)
-        #expect(drafts.target(conversation, beside: router.besideTask(of: channel, in: .projects)) == .chat("chat_product"))
+        #expect(router.besideTask(of: channel, in: .activity) == nil)
+        #expect(drafts.target(conversation, beside: router.besideTask(of: channel, in: .activity)) == .chat("chat_product"))
         #expect(drafts.text(for: ComposerDraftKey(serverID: "srv_a", destination: .task("task_1"))) == "Keep 3XL under $30")
         #expect(drafts.text(for: conversation) == "Looks good")
 
         router.layout = .split
-        #expect(drafts.target(conversation, beside: router.besideTask(of: channel, in: .projects)) == .task("task_1"))
+        #expect(drafts.target(conversation, beside: router.besideTask(of: channel, in: .activity)) == .task("task_1"))
     }
 
     @Test("A chip let go before the fold stays let go after it")
@@ -105,7 +105,7 @@ struct HausRouterFoldTests {
         router.layout = .stack
         router.layout = .split
 
-        #expect(drafts.target(conversation, beside: router.besideTask(of: channel, in: .projects)) == .chat("chat_product"))
+        #expect(drafts.target(conversation, beside: router.besideTask(of: channel, in: .activity)) == .chat("chat_product"))
     }
 
     @Test("Half open to closed and back: stacks torn down by the swap write nothing, so the Task, its chip and its draft stay")
@@ -113,36 +113,36 @@ struct HausRouterFoldTests {
         let router = taskMode()
         let drafts = ComposerDraftStore(makeStaged: StagedFiles.init, discardStaged: { _ in })
         let conversation = ComposerDraftKey(serverID: "srv_a", destination: .chat("chat_product"))
-        let chip = ComposerDraftKey(serverID: "srv_a", destination: drafts.target(conversation, beside: router.besideTask(of: channel, in: .projects)))
+        let chip = ComposerDraftKey(serverID: "srv_a", destination: drafts.target(conversation, beside: router.besideTask(of: channel, in: .activity)))
         drafts.setText("Fold draft check", for: chip)
 
         router.layout = .stack
-        router.setSplitStack([], for: .projects)
-        #expect(router.panes(.projects) == .stack([channel, task]))
+        router.setSplitStack([], for: .activity)
+        #expect(router.panes(.activity) == .stack([channel, task]))
 
         router.layout = .split
-        router.setStackPath([], for: .projects)
+        router.setStackPath([], for: .activity)
         router.layout = .stack
-        router.setSplitStack([], for: .projects)
+        router.setSplitStack([], for: .activity)
 
-        #expect(router.path(.projects) == [channel, task])
+        #expect(router.path(.activity) == [channel, task])
         #expect(router.topRoute == task)
         #expect(drafts.text(for: ComposerDraftKey(serverID: "srv_a", destination: .task("task_1"))) == "Fold draft check")
 
         router.layout = .split
-        #expect(router.besideTask(of: channel, in: .projects) == "task_1")
-        #expect(drafts.target(conversation, beside: router.besideTask(of: channel, in: .projects)) == chip.destination)
+        #expect(router.besideTask(of: channel, in: .activity) == "task_1")
+        #expect(drafts.target(conversation, beside: router.besideTask(of: channel, in: .activity)) == chip.destination)
     }
 
     @Test("Folded, the stack on screen still pops and pushes")
     func compactStackWritesWhileFolded() {
         let router = taskMode()
         router.layout = .stack
-        router.stackAppeared(.projects)
-        router.setStackPath([channel], for: .projects)
-        #expect(router.path(.projects) == [channel])
-        router.setStackPath([], for: .projects)
-        #expect(router.path(.projects).isEmpty)
+        router.stackAppeared(.activity)
+        router.setStackPath([channel], for: .activity)
+        #expect(router.path(.activity) == [channel])
+        router.setStackPath([], for: .activity)
+        #expect(router.path(.activity).isEmpty)
     }
 
     @Test("The stack the fold rebuilds can't empty itself before its top screen appears")
@@ -151,77 +151,63 @@ struct HausRouterFoldTests {
         let revision = router.stackRevision
         router.layout = .stack
 
-        #expect(!router.setStackPath([], for: .projects))
-        #expect(router.path(.projects) == [channel, task])
+        #expect(!router.setStackPath([], for: .activity))
+        #expect(router.path(.activity) == [channel, task])
         #expect(router.stackRevision == revision + 1)
 
-        #expect(!router.setStackPath([], for: .projects))
+        #expect(!router.setStackPath([], for: .activity))
         #expect(router.stackRevision == revision + 1)
 
-        router.stackAppeared(.projects)
-        #expect(router.setStackPath([], for: .projects))
-        #expect(router.path(.projects).isEmpty)
+        router.stackAppeared(.activity)
+        #expect(router.setStackPath([], for: .activity))
+        #expect(router.path(.activity).isEmpty)
     }
 
     @Test("A lone conversation survives the fold's pop before its screen appears, and Back pops it after")
     func loneConversationSurvivesTheFold() {
         let router = HausRouter()
         router.layout = .split
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(channel)
         router.layout = .stack
 
-        #expect(!router.setStackPath([], for: .projects))
-        #expect(router.path(.projects) == [channel])
+        #expect(!router.setStackPath([], for: .activity))
+        #expect(router.path(.activity) == [channel])
 
-        router.stackAppeared(.projects)
-        #expect(router.setStackPath([], for: .projects))
-        #expect(router.path(.projects).isEmpty)
+        router.stackAppeared(.activity)
+        #expect(router.setStackPath([], for: .activity))
+        #expect(router.path(.activity).isEmpty)
     }
 
     @Test("Each fold marks the stacks it rebuilds unseen again")
     func eachFoldMarksUnseen() {
         let router = taskMode()
         router.layout = .stack
-        router.stackAppeared(.projects)
+        router.stackAppeared(.activity)
         router.layout = .split
         router.layout = .stack
-        #expect(!router.setStackPath([], for: .projects))
-        #expect(router.path(.projects) == [channel, task])
-    }
-
-    @Test("After a fold, You's Settings stack jumps back several levels once its top Settings screen appears")
-    func settingsStackWaitsForItsTop() {
-        let router = HausRouter()
-        router.layout = .split
-        router.selectedTab = .you
-        router.setPath([.settings(.captains), .settings(.agent(id: "agent_1")), .settings(.agentRuntime(id: "agent_1"))], for: .you)
-        router.layout = .stack
-
-        #expect(!router.setStackPath([.settings(.captains)], for: .you))
-        router.stackAppeared(.you)
-        #expect(router.setStackPath([.settings(.captains)], for: .you))
-        #expect(router.path(.you) == [.settings(.captains)])
+        #expect(!router.setStackPath([], for: .activity))
+        #expect(router.path(.activity) == [channel, task])
     }
 
     @Test("A path the reader replaces after a fold is the router's to draw, so its unseen mark goes")
     func replacingAPathClearsUnseen() {
         let written = taskMode()
         written.layout = .stack
-        written.setPath([channel, task, .work(.task("task_1"))], for: .projects)
-        #expect(written.setStackPath([], for: .projects))
+        written.setPath([channel, task, .work(.task("task_1"))], for: .activity)
+        #expect(written.setStackPath([], for: .activity))
 
         let opened = taskMode()
         opened.layout = .stack
         opened.open(.work(.task("task_1")))
-        #expect(opened.setStackPath([], for: .projects))
+        #expect(opened.setStackPath([], for: .activity))
     }
 
     @Test("Only the conversation right under the Task carries its chip")
     func onlyTheConversationBeneath() {
         let router = taskMode()
-        #expect(router.besideTask(of: channel, in: .projects) == "task_1")
-        #expect(router.besideTask(of: task, in: .projects) == nil)
+        #expect(router.besideTask(of: channel, in: .activity) == "task_1")
+        #expect(router.besideTask(of: task, in: .activity) == nil)
         #expect(router.besideTask(of: channel, in: .home) == nil)
     }
 }

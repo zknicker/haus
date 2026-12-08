@@ -42,17 +42,6 @@ extension AuthenticatedHausView {
                 onCompose: askAnything,
                 onSelect: openRailTarget
             )
-        case .projects:
-            ListRail(
-                groups: ListRails.conversations(
-                    captains: store.captainTiles,
-                    projects: store.projectRows,
-                    filter: projectsFilter,
-                    selected: railTarget(tab)
-                ),
-                onCompose: askAnything,
-                onSelect: openRailTarget
-            )
         case .tasks:
             ListRail(
                 groups: ListRails.tasks(
@@ -65,17 +54,9 @@ extension AuthenticatedHausView {
                 onCompose: askAnything,
                 onSelect: openRailTarget
             )
-        case .you:
-            ListRail(groups: youRail, onCompose: nil, onSelect: openRailTarget)
-        case .search:
+        case .inbox, .drive, .activity, .search:
             EmptyView()
         }
-    }
-
-    private var youRail: [[ListRailItem]] {
-        guard let data = store.settingsData else { return [] }
-        let selected = YouStack.row(selection: railSelection(.you)).map(ListRailTarget.settings)
-        return ListRails.you(data, captains: store.captainTiles, selected: selected)
     }
 
     private var askAnything: () -> Void {
@@ -83,12 +64,12 @@ extension AuthenticatedHausView {
     }
 
     /// A Captain opens its DM and a Project its Chat from any tab's rail; a
-    /// settings row selects its screen beside You's list.
+    /// settings row opens the Settings sheet on its screen.
     private func openRailTarget(_ target: ListRailTarget) {
         switch target {
         case .captain(let agentID): router.open(.captain(agentID: agentID))
         case .chat(let chatID): router.open(route(forChatID: chatID))
-        case .settings(let route): router.open(YouStack.route(route))
+        case .settings(let route): router.openSettings(route)
         }
     }
 

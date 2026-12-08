@@ -137,10 +137,12 @@ extension HausStore {
 
     private func loadDeferredServerState(serverID: String) async {
         async let badge: Void = refreshIconBadge()
+        async let organization: Void = self.captainOrganization.refresh()
         await loadComputers(serverID: serverID)
-        // The widget snapshot and the Inbox row stand on the open Decisions
-        // even when Home, which reads them, never mounts.
+        // The widget snapshot and the Inbox tab's badge stand on the open
+        // Decisions even when no screen that reads them mounts.
         if decisions.open == nil { await decisions.refresh() }
+        await organization
         await badge
     }
 
@@ -194,6 +196,7 @@ extension HausStore {
     func discardServerScopedState() {
         chatList.reset()
         captains.reset()
+        captainOrganization.reset()
         members = nil
         resetTranscripts()
         pendingMessagesByChatID = [:]

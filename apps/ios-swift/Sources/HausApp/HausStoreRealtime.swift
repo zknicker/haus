@@ -125,6 +125,7 @@ extension HausStore {
         // the snapshot covers what no iPhone stream owns.
         startEventStreams(serverID: serverID)
 
+        async let organization: Void = self.captainOrganization.refresh()
         do {
             try await refreshServerSnapshot(serverID: serverID)
             markConnected()
@@ -132,6 +133,7 @@ extension HausStore {
             markDisconnected()
             Self.logger.error("Foreground refresh failed: \(error.localizedDescription, privacy: .public)")
         }
+        await organization
     }
 
     /// Reads the durable Server projections concurrently and applies them in one

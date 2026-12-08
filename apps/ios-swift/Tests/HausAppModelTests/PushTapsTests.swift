@@ -45,7 +45,7 @@ struct PushTapsTests {
         #expect(PushRouteTable.request(for: push, lookups: lookups) == .open(.decision(decisionID: "dcs_1")))
     }
 
-    @Test("A Decision link opens the Decision over the Inbox; the Inbox link opens the Inbox")
+    @Test("A Decision link opens the Decision over the Inbox tab; the Inbox link opens the Inbox tab at its root")
     func decisionLinks() throws {
         let router = HausRouter()
         let taps = PushTaps()
@@ -55,12 +55,29 @@ struct PushTapsTests {
         #expect(HausLink(url: link.url) == link)
         taps.receive(link)
         #expect(taps.route(into: router, activeServerID: "srv_a", memberServerIDs: ["srv_a"]) == .routed)
-        #expect(router.selectedTab == .home)
-        #expect(router.path(.home) == [.inbox, .decision(decisionID: "dcs_1")])
+        #expect(router.selectedTab == .inbox)
+        #expect(router.path(.inbox) == [.decision(decisionID: "dcs_1")])
+        #expect(router.path(.home).isEmpty)
 
+        router.selectedTab = .tasks
         taps.receive(.inbox(serverID: "srv_a"))
         _ = taps.route(into: router, activeServerID: "srv_a", memberServerIDs: ["srv_a"])
-        #expect(router.path(.home) == [.inbox])
+        #expect(router.selectedTab == .inbox)
+        #expect(router.path(.inbox).isEmpty)
+    }
+
+    @Test("A push for an open Decision lands in the Inbox tab, split beside its list")
+    func decisionPushSplit() throws {
+        let router = HausRouter()
+        router.layout = .split
+        let push = try #require(HausPush(userInfo: message(kind: "channel")))
+        let lookups = PushRouteLookups(decisionOf: { $0 == "msg_1" ? "dcs_1" : nil })
+        router.apply(PushRouteTable.request(for: push, lookups: lookups), from: .outside)
+        #expect(router.selectedTab == .inbox)
+        #expect(router.panes(.inbox) == .split(selection: .decision(decisionID: "dcs_1"), stack: []))
+
+        router.open(.decision(decisionID: "dcs_2"))
+        #expect(router.path(.inbox) == [.decision(decisionID: "dcs_2")])
     }
 
     @Test("A Captain chat the Chat list does not know yet opens by its Chat id")
@@ -87,8 +104,8 @@ struct PushTapsTests {
         #expect(router.paths.isEmpty)
         taps.mount()
         #expect(taps.route(into: router, activeServerID: "srv_a", memberServerIDs: ["srv_a"]) == .routed)
-        #expect(router.selectedTab == .projects)
-        #expect(router.path(.projects) == [.channel(chatID: "chat_product", messageID: "msg_1")])
+        #expect(router.selectedTab == .home)
+        #expect(router.path(.home) == [.channel(chatID: "chat_product", messageID: "msg_1")])
         #expect(taps.pending == nil)
         #expect(taps.route(into: router, activeServerID: "srv_a", memberServerIDs: ["srv_a"]) == .idle)
     }
@@ -149,7 +166,7 @@ struct PushTapsTests {
         taps.mount()
         #expect(taps.route(into: router, activeServerID: "srv_a", memberServerIDs: ["srv_a"]) == .routed)
         #expect(router.selectedTab == .home)
-        #expect(router.path(.projects).isEmpty)
+        #expect(router.path(.home).isEmpty)
     }
 
     @Test("A widget row's link opens its Task in the Tasks tab, switching Servers first")

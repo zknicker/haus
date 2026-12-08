@@ -45,9 +45,11 @@ where Item.ID == String {
     /// because a SwiftUI opacity animation over a platform view can be dropped
     /// mid-flight by the table's own layout, freezing the fade partway.
     var animatesEntrance = false
-    /// A long press on a row, which opens the screen's message drawer; nil
-    /// means rows take no long press.
-    var onLongPress: ((Item) -> Void)? = nil
+    /// A long press on a row, which lifts the screen's message, with the row's
+    /// rect in window coordinates: the origin of `TranscriptRowSpace`, so a
+    /// frame a row reports in that space lands on the screen. Nil means rows
+    /// take no long press.
+    var onLongPress: ((Item, CGRect) -> Void)? = nil
     /// The row a resting finger is holding, reported a beat before the long
     /// press lands so the screen can tint it; nil once the finger lifts,
     /// drifts off the row, or the transcript scrolls. A tap never reports.
@@ -219,7 +221,7 @@ where Item.ID == String {
         } else {
             let item = items[items.count - 1 - indexPath.row]
             cell.contentConfiguration = UIHostingConfiguration {
-                view.row(item)
+                view.row(item).coordinateSpace(.named(TranscriptRowSpace.name))
             }
             .margins(.vertical, 0)
             .margins(.horizontal, TranscriptMargins.side)

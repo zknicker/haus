@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The floating header's single `…` menu: any place-specific actions first, then Call, Search,
-/// and Details.
+/// The floating header's single menu, a two-line chrome circle: any place-specific actions
+/// first, then Call, Search, and Details.
 struct ChatHeaderMenu: View {
     let actions: [ChatHeaderMenuAction]
     let onCall: (() -> Void)?
@@ -9,23 +9,14 @@ struct ChatHeaderMenu: View {
     let onOpenChatDetails: () -> Void
 
     var body: some View {
-        Menu {
+        GlassChromeMenu(label: "More") {
             ChatHeaderMenuItems(
                 actions: actions,
                 onCall: onCall,
                 onOpenSearch: onOpenSearch,
                 onOpenChatDetails: onOpenChatDetails
             )
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: GlassChromeButton.iconGlyphSize - 3, weight: .semibold))
-                .frame(width: GlassChromeButton.diameter - 14, height: GlassChromeButton.diameter - 14)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .foregroundStyle(HausPlatformColor.label)
-        .fixedSize()
-        .accessibilityLabel("More")
     }
 }
 

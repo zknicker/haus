@@ -20,14 +20,23 @@ struct HeaderEngagement: View {
     let style: HeaderEngagementStyle
     /// Under a system navigation bar the pill keeps clear of its edge.
     var underNavigationBar = false
+    /// Centered under a floating identity; nil follows the chrome (leading under stock bars).
+    var isCentered: Bool?
     /// Set by a message's "View turn details"; the pill's own tap needs none.
     var turnDetails: Binding<TurnDetailsFocus?>?
 
     @Environment(\.chatEngagementSource) private var source
+    @Environment(\.shellChrome) private var shellChrome
 
     var body: some View {
         if let source {
-            HeaderEngagementContent(chatID: chatID, style: style, source: source, turnDetails: turnDetails)
+            HeaderEngagementContent(
+                chatID: chatID,
+                style: style,
+                source: source,
+                isCentered: isCentered ?? (shellChrome == .custom),
+                turnDetails: turnDetails
+            )
                 .padding(.top, underNavigationBar ? 6 : 0)
                 .id(chatID)
         }
@@ -38,6 +47,7 @@ private struct HeaderEngagementContent: View {
     let chatID: String
     let style: HeaderEngagementStyle
     let source: ChatEngagementSource
+    let isCentered: Bool
     let turnDetails: Binding<TurnDetailsFocus?>?
 
     @State private var tapped: TurnDetailsFocus?
@@ -46,7 +56,6 @@ private struct HeaderEngagementContent: View {
     @State private var announcer = EngagementAnnouncer()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.shellChrome) private var shellChrome
 
     var body: some View {
         let typists = ChatTypingLabel.typists(model.shownEngagements, resolve: source.typist)
@@ -65,7 +74,7 @@ private struct HeaderEngagementContent: View {
                 .transition(rowTransition)
             }
         }
-        .frame(maxWidth: .infinity, alignment: shellChrome == .stock ? .leading : .center)
+        .frame(maxWidth: .infinity, alignment: isCentered ? .center : .leading)
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.32), value: label)
         .sheet(item: turnDetailsPresented) { focus in
             if let turnSource = source.turnDetails {

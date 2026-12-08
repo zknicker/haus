@@ -11,7 +11,8 @@ enum TranscriptStyleFixture {
     }()
 
     static let start = Date(timeIntervalSince1970: 1_800_000_000)
-    static let person = MessageAuthorPresentation(id: "user-zach", name: "Zach", avatarURL: nil)
+    static let person = MessageAuthorPresentation(id: "user-zach", name: "Zach", avatarURL: nil, isViewer: true)
+    static let peer = MessageAuthorPresentation(id: "user-mia", name: "Mia", avatarURL: nil)
     static let captain = MessageAuthorPresentation(
         id: "agent-blippy",
         name: "Blippy",

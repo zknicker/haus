@@ -83,29 +83,3 @@ private struct ColumnHeaderGlyph: View {
         .accessibilityLabel(title)
     }
 }
-
-/// A section label in Home's list column with its create button at its end,
-/// as the desktop sidebar's sections carry New Captain and New project.
-struct SidebarSectionLabel: View {
-    let title: String
-    let actionTitle: String
-    let action: (() -> Void)?
-
-    @ScaledMetric(relativeTo: .caption) private var glyph: CGFloat = 14
-
-    var body: some View {
-        HStack(spacing: 8) {
-            SectionCountLabel(title)
-            Spacer(minLength: 0)
-            if let action {
-                Button(actionTitle, systemImage: "plus", action: action)
-                    .labelStyle(.iconOnly)
-                    .font(.system(size: glyph, weight: .medium))
-                    .foregroundStyle(HausPlatformColor.mutedInk)
-                    .frame(width: HausDensity.headerButton, height: HausDensity.headerButton)
-                    .contentShape(.rect.inset(by: -6))
-                    .buttonStyle(.borderless)
-            }
-        }
-    }
-}

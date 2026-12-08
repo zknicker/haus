@@ -14,12 +14,15 @@ public struct AgentPresentation: Identifiable, Hashable, Sendable {
     public let name: String
     public let avatarURL: URL?
     public let presence: AgentPresence
+    /// The Agent's resolved colour; nil draws the accent.
+    public let tint: AgentTint?
 
-    public init(id: String, name: String, avatarURL: URL?, presence: AgentPresence) {
+    public init(id: String, name: String, avatarURL: URL?, presence: AgentPresence, tint: AgentTint? = nil) {
         self.id = id
         self.name = name
         self.avatarURL = avatarURL
         self.presence = presence
+        self.tint = tint
     }
 }
 
@@ -95,19 +98,27 @@ public struct MessageAuthorPresentation: Identifiable, Hashable, Sendable {
     /// From the message's author, never from presence: a deleted Captain has no presence but
     /// still wrote as a Captain.
     public let kind: MessageAuthorKind
+    /// A Captain's resolved colour: its name ink and the tint of people's bubbles in its chat.
+    public let tint: AgentTint?
+    /// The person reading: their bubbles take the chat's tint and no name.
+    public let isViewer: Bool
 
     public init(
         id: String,
         name: String,
         avatarURL: URL?,
         presence: AgentPresence? = nil,
-        kind: MessageAuthorKind = .person
+        kind: MessageAuthorKind = .person,
+        tint: AgentTint? = nil,
+        isViewer: Bool = false
     ) {
         self.id = id
         self.name = name
         self.avatarURL = avatarURL
         self.presence = presence
         self.kind = kind
+        self.tint = tint
+        self.isViewer = isViewer
     }
 }
 
@@ -177,6 +188,8 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
     /// The Decision this Message carries, drawn as its card in place of the
     /// Markdown fallback the Message's text holds.
     public let decision: DecisionCardPresentation?
+    /// The run that wrote it, on an Agent's message: a Task chat hangs that run's steps above it.
+    public let runID: String?
 
     public init(
         id: String,
@@ -194,10 +207,12 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         visualBody: VisualMessageBody? = nil,
         cause: MessageCausePresentation? = nil,
         tasks: [TaskPreviewPresentation] = [],
-        decision: DecisionCardPresentation? = nil
+        decision: DecisionCardPresentation? = nil,
+        runID: String? = nil
     ) {
         self.tasks = tasks
         self.decision = decision
+        self.runID = runID
         let body = Self.body(content: content)
         // Fences are split off the resolved body before anything renders it:
         // the message content IS the visual, and the prose above the cards is

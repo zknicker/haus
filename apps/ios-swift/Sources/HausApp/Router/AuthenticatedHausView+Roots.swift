@@ -7,13 +7,14 @@ import SwiftUI
 /// Each tab's root screen, re-homed from the drawer, the Inbox, and the
 /// Settings sheet as they were.
 extension AuthenticatedHausView {
+    /// Home reads afresh for each Server, so a launch that settles on a
+    /// different Server than the cached one still lands its Tasks.
     var homeRoot: some View {
         HomeTabView(
             firstRun: firstRun,
-            tiles: store.captainTiles,
-            recent: store.homeRecentRows,
-            activeTasks: store.homeActiveTaskRows,
-            sidebar: router.layout == .split ? store.homeSidebar : nil,
+            captains: store.homeCaptains,
+            sidebar: store.homeSidebar,
+            viewer: store.homeViewer,
             selected: selectedHomeTarget,
             tileActions: captainTileActions,
             onOpen: openHomeRow,
@@ -21,27 +22,11 @@ extension AuthenticatedHausView {
             onRefresh: refreshHome,
             onNewCaptain: store.canManageServer ? { router.present(.newCaptain) } : nil,
             onNewProject: { router.present(.newProject) },
+            onOpenArchivedProjects: { router.present(.archivedProjects) },
             onCompose: { router.composeTask() },
-            inboxCount: store.decisions.open?.count,
-            isInboxSelected: router.layout == .split && router.path(.home).first == .inbox,
-            onOpenInbox: { router.open(.inbox) }
+            onOpenSettings: { router.openSettings() }
         )
-        .toolbar {
-            if router.layout == .stack { askAnythingCompose }
-        }
-    }
-
-    var projectsRoot: some View {
-        ProjectsTabView(
-            projects: store.projectRows,
-            people: store.personRows,
-            captains: store.agents.map(store.captainIdentity),
-            archivedCount: store.projects.archivedCount,
-            isLoaded: store.hasLoadedChats,
-            filter: $projectsFilter,
-            selectedChatID: selectedProjectsChatID,
-            actions: projectsTabActions
-        )
+        .task(id: store.scope.serverID) { await refreshHome() }
         .toolbar {
             if router.layout == .stack { askAnythingCompose }
         }
@@ -55,62 +40,72 @@ extension AuthenticatedHausView {
             onOpenTask: { router.open(.task(taskID: $0, messageID: nil)) },
             onNewTask: { router.composeTask() }
         )
+        .toolbar { viewerAvatar }
     }
 
-    /// Settings and the Drive it browses, on one stack: the hub pushes its
-    /// own screens, and Drive opens through the router.
-    var youStack: some View {
-        let _ = router.stackRevision
-        return NavigationStack(path: navigationPath({ router.path(.you) }) { router.setStackPath($0, for: .you) }) {
-            youRoot
-                .foldsBottomChrome(.you, router: router)
-                .navigationDestination(for: HausRoute.self) { route in
-                    routeDestination(route).onAppear { stackRouteAppeared(route, tab: .you) }
-                }
+    /// Every tab root but Search ends its header with the viewer's avatar, which opens Settings.
+    var viewerAvatar: ViewerToolbarItem {
+        ViewerToolbarItem(viewer: store.homeViewer) { router.openSettings() }
+    }
+
+    /// Drive's root: the Files browser at the top folder, titled as a tab and
+    /// refreshed by a pull. Its folders and files push onto the Drive stack.
+    var driveRoot: some View {
+        let listing = store.drive.listing.flatMap { $0.query.prefix.isEmpty ? $0.page : nil }
+        return DriveBrowserView(
+            title: "Drive",
+            listing: listing.map {
+                HausUI.DriveListing(folders: $0.folders, files: $0.artifacts.map(store.driveFilePresentation))
+            },
+            onOpenFolder: { router.open(.driveFile(path: DrivePath.folder($0.path))) },
+            onOpenFile: { router.open(.driveFile(path: $0.metadata.path)) },
+            onRefresh: loadDriveRoot
+        )
+        .task(id: store.scope.serverID) { await loadDriveRoot() }
+        .toolbar { viewerAvatar }
+    }
+
+    private func loadDriveRoot() async {
+        do {
+            try await store.drive.show(DriveQuery(prefix: ""))
+        } catch {
+            Logger(subsystem: "chat.haus.ios", category: "drive")
+                .error("Reading Drive failed: \(error.localizedDescription, privacy: .public)")
         }
-        .id(mountedChrome)
     }
 
-    /// You's root: the hub, which beside the content pane selects a row
-    /// instead of pushing it.
-    var youRoot: some View {
-        settings(root: nil, selection: youListSelection)
+    /// Activity's root: who is working now, then every Captain's settled turns.
+    var activityRoot: some View {
+        ActivityTabScreen(store: store, onOpen: openHomeRow)
+            .toolbar { viewerAvatar }
     }
 
-    /// A settings screen as the selection beside You's list.
-    func settingsDestination(_ route: SettingsRoute) -> some View {
-        settings(root: route, selection: nil)
-    }
-
-    private var youListSelection: SettingsListSelection? {
-        guard case let .split(selection, _, _) = router.panes(.you) else { return nil }
-        return SettingsListSelection(route: YouStack.row(selection: selection)) { router.open(YouStack.route($0)) }
-    }
-
+    /// Settings as a sheet on their own stack: the hub, then the screens it
+    /// pushes. Drive opens in the Drive tab.
     @ViewBuilder
-    private func settings(root: SettingsRoute?, selection: SettingsListSelection?) -> some View {
+    var settingsSheet: some View {
         if let data = store.settingsData {
-            SettingsSheet(
-                root: root,
-                selection: selection,
-                tabPath: settingsPath,
-                data: data,
-                persistence: store.settingsPersistence,
-                automations: store.agentAutomations { router.open(route(forChatID: $0), from: .outside) },
-                stoppedClaims: store.agentStoppedClaims { openClaim($0) },
-                notifications: push.setting,
-                server: store.settingsServerContent { router.open(.driveFile(path: $0.metadata.path)) },
-                appearance: appearanceBinding,
-                serverSwitcher: ServerSwitcher(
-                    servers: store.servers.map { ServerSwitcher.Server(id: $0.id, name: $0.displayName) },
-                    activeServerID: store.activeServer?.id,
-                    onSwitch: { serverID in Task { await switchServer(serverID) } }
-                ),
-                onSignOut: { try await store.signOut() },
-                onScreenAppear: { stackRouteAppeared(.settings($0), tab: .you) }
-            )
-        } else {
-            Color.clear.navigationTitle("You")
+            NavigationStack(path: $router.settingsPath) {
+                SettingsSheet(
+                    tabPath: $router.settingsPath,
+                    data: data,
+                    persistence: store.settingsPersistence,
+                    automations: store.agentAutomations { router.open(route(forChatID: $0), from: .outside) },
+                    stoppedClaims: store.agentStoppedClaims { openClaim($0) },
+                    notifications: push.setting,
+                    server: store.settingsServerContent { file in
+                        router.selectedTab = .drive
+                        router.open(.driveFile(path: file.metadata.path))
+                    },
+                    appearance: appearanceBinding,
+                    serverSwitcher: ServerSwitcher(
+                        servers: store.servers.map { ServerSwitcher.Server(id: $0.id, name: $0.displayName) },
+                        activeServerID: store.activeServer?.id,
+                        onSwitch: { serverID in Task { await switchServer(serverID) } }
+                    ),
+                    onSignOut: { try await store.signOut() }
+                )
+            }
         }
     }
 
@@ -131,7 +126,7 @@ extension AuthenticatedHausView {
                 onNewTask: { router.composeTask() },
                 onNewProject: { router.present(.newProject) },
                 onGoToTasks: { router.selectedTab = .tasks },
-                onGoToSettings: { router.selectedTab = .you },
+                onGoToSettings: { router.openSettings() },
                 onClose: { router.closeSearch() },
                 onAppear: { await store.loadSearchPalette() }
             ),
@@ -145,10 +140,6 @@ extension AuthenticatedHausView {
     private func selectedConversation(_ tab: HausTab) -> HausConversation? {
         guard case let .split(selection?, _, _) = router.panes(tab) else { return nil }
         return selection.conversation
-    }
-
-    private var selectedProjectsChatID: String? {
-        if case .chat(let chatID)? = selectedConversation(.projects) { chatID } else { nil }
     }
 
     private var selectedTaskID: String? {
@@ -190,13 +181,6 @@ extension AuthenticatedHausView {
                     .init(title: "New Captain") { router.present(.newCaptain) }
                 }
             }
-        )
-    }
-
-    private var settingsPath: Binding<[SettingsRoute]> {
-        Binding(
-            get: { YouStack.settings(in: router.path(.you)) },
-            set: { router.setPath(YouStack.path(router.path(.you), writing: $0), for: .you) }
         )
     }
 }

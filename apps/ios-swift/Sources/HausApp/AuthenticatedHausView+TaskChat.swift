@@ -28,9 +28,11 @@ extension AuthenticatedHausView {
     private func taskChatDestination(_ taskID: String) -> some View {
         let chatID = store.taskChatID(taskID: taskID)
         let origin = store.taskOrigin(taskID: taskID)
+        let agentID = store.taskAgentID(taskID: taskID)
         return TaskChatView(
             header: store.taskChatHeader(taskID: taskID),
-            startedFrom: store.taskStartedFrom(taskID: taskID),
+            startedBy: store.taskStartedBy(taskID: taskID),
+            details: store.taskDetails(taskID: taskID),
             onOpenOrigin: {
                 guard let origin else { return }
                 router.open(route(forChatID: origin.chatID, messageID: origin.messageID))
@@ -43,7 +45,12 @@ extension AuthenticatedHausView {
             composerInteraction: store.composerInteraction(for: .task(taskID)),
             onSend: { content, attachments in
                 guard let chatID else { return false }
-                return await store.send(content, to: chatID, attachments: attachments)
+                return await store.send(
+                    content,
+                    to: chatID,
+                    attachments: attachments,
+                    delivery: TaskDeliveryPreference.current()
+                )
             },
             onOpenAttachment: { attachment in
                 try await store.downloadAttachment(attachment)
@@ -54,6 +61,9 @@ extension AuthenticatedHausView {
             editing: store.taskChatEditing(taskID: taskID),
             workPill: store.workPill(.task(taskID)),
             onOpenWork: { router.open(.work(.task(taskID))) },
+            runs: store.taskRunsSource,
+            taskAgentID: agentID,
+            taskAgentTint: agentID.map { store.agentTint(agentID: $0) },
             mentionOptions: chatID.map { store.mentionOptions(chatID: $0) } ?? [],
             onLoadMentionOptions: {
                 guard let chatID else { return }

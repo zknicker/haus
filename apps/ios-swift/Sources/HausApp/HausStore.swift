@@ -30,6 +30,7 @@ final class HausStore {
     let tasks: TasksModel
     let decisions: DecisionsModel
     let captains: CaptainsModel
+    let captainOrganization: CaptainOrganizationModel
     let projects: ProjectsModel
     let drive: DriveModel
     let settingsModel: SettingsModel
@@ -141,6 +142,7 @@ final class HausStore {
         tasks = TasksModel(client: client, scope: scope)
         decisions = DecisionsModel(client: client, scope: scope)
         captains = CaptainsModel(client: client, scope: scope)
+        captainOrganization = CaptainOrganizationModel(client: client, scope: scope)
         projects = ProjectsModel(client: client, scope: scope)
         drive = DriveModel(client: client, scope: scope)
         settingsModel = SettingsModel(client: client, scope: scope)

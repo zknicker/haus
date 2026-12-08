@@ -6,23 +6,44 @@ import Testing
 /// what the assistant layout's turn times say.
 struct TranscriptStyleTests {
     private typealias Fixture = TranscriptStyleFixture
+    private static let tint = AgentTint(hex: "#7C5CFF")
 
-    @Test func theRosterGivesEveryoneARosterRow() {
-        let ask = Fixture.message("m1", by: Fixture.person, at: 0)
-        let reply = Fixture.message("m2", by: Fixture.captain, at: 10)
-
-        #expect(MessageRowLayout(style: .roster, message: ask) == .roster)
-        #expect(MessageRowLayout(style: .roster, message: reply) == .roster)
-    }
-
-    @Test func theAssistantBubblesThePersonAndSetsTheCaptainAsProse() {
-        let ask = Fixture.message("m1", by: Fixture.person, at: 0)
-        let pending = Fixture.message("m2", by: Fixture.person, at: 5, isPending: true)
+    @Test func bubblesPutCaptainsAtTheStartAndPeopleAtTheEnd() {
+        let style = TranscriptStyle.bubbles.owned(by: "agent-blippy", tint: Self.tint)
+        let own = Fixture.message("m1", by: Fixture.person, at: 0)
+        let peer = Fixture.message("m2", by: Fixture.peer, at: 5)
         let reply = Fixture.message("m3", by: Fixture.captain, at: 10)
 
-        #expect(MessageRowLayout(style: .assistant, message: ask) == .bubble)
-        #expect(MessageRowLayout(style: .assistant, message: pending) == .bubble)
-        #expect(MessageRowLayout(style: .assistant, message: reply) == .prose)
+        #expect(MessageRowLayout(style: style, message: own) == .personBubble(.own(Self.tint)))
+        #expect(MessageRowLayout(style: style, message: peer) == .personBubble(.peer(Self.tint)))
+        #expect(MessageRowLayout(style: style, message: reply) == .agentBubble)
+    }
+
+    @Test func aCaptainDMLeavesOnlyItsOwnCaptainUnlabeled() {
+        let style = ChatKind.captainChat(
+            AgentPresentation(id: Fixture.captain.id, name: "Blippy", avatarURL: nil, presence: .idle)
+        ).transcriptStyle
+        let guest = MessageAuthorPresentation(id: "agent-tiny", name: "Tiny", avatarURL: nil, kind: .captain)
+
+        #expect(!style.labelsCaptain(of: Fixture.message("m1", by: Fixture.captain, at: 0)))
+        #expect(style.labelsCaptain(of: Fixture.message("m2", by: guest, at: 5)))
+        #expect(TranscriptStyle.bubbles.labelsCaptain(of: Fixture.message("m3", by: Fixture.captain, at: 9)))
+    }
+
+    @Test func aPendingSendIsTheViewersBubble() {
+        let stranger = MessageAuthorPresentation(id: "viewer", name: "You", avatarURL: nil)
+        let pending = Fixture.message("m1", by: stranger, at: 0, isPending: true)
+
+        #expect(MessageRowLayout(style: .bubbles, message: pending) == .personBubble(.own(nil)))
+    }
+
+    @Test func aTaskChatSetsOnlyItsOwnAgentAsProse() {
+        let style = TranscriptStyle.assistant.owned(by: "agent-blippy", tint: nil)
+        let guest = MessageAuthorPresentation(id: "agent-tiny", name: "Tiny", avatarURL: nil, kind: .captain)
+
+        #expect(MessageRowLayout(style: style, message: Fixture.message("m1", by: Fixture.captain, at: 0)) == .prose)
+        #expect(MessageRowLayout(style: style, message: Fixture.message("m2", by: guest, at: 5)) == .agentBubble)
+        #expect(MessageRowLayout(style: style, message: Fixture.message("m3", by: Fixture.person, at: 9)) == .personBubble(.own(nil)))
     }
 
     @Test func theSpeakerComesFromTheAuthorKindNotPresence() {
@@ -30,22 +51,25 @@ struct TranscriptStyleTests {
         let personWithPresence = MessageAuthorPresentation(id: "user-x", name: "X", avatarURL: nil, presence: .idle)
 
         #expect(MessageRowLayout(style: .assistant, message: Fixture.message("m1", by: deletedCaptain, at: 0)) == .prose)
-        #expect(MessageRowLayout(style: .assistant, message: Fixture.message("m2", by: personWithPresence, at: 5)) == .bubble)
+        #expect(MessageRowLayout(style: .bubbles, message: Fixture.message("m2", by: personWithPresence, at: 5)) == .personBubble(.peer(nil)))
     }
 
-    @Test func aCaptainChatIsTheAssistantLayoutAndEveryOtherPlaceKeepsRosterRows() {
+    @Test func everyChatIsBubblesAndACaptainsChatCarriesItsColour() {
         let captain = ChatKind.captainChat(ChatFixtures.cove)
         let person = ChatKind.humanDirectMessage(HumanPresentation(id: "u", name: "Mia", handle: nil, avatarURL: nil))
 
-        #expect(captain.transcriptStyle == .assistant)
-        #expect(ChatKind.channel.transcriptStyle == .roster)
-        #expect(person.transcriptStyle == .roster)
+        #expect(
+            captain.transcriptStyle
+                == .bubbles.owned(by: ChatFixtures.cove.id, tint: ChatFixtures.cove.tint).namingOwner(false)
+        )
+        #expect(ChatKind.channel.transcriptStyle == .bubbles)
+        #expect(!person.transcriptStyle.showsPeerNames)
         #expect(captain.composerPlace(title: "Cove").placeholder == "Reply")
         #expect(ChatKind.channel.composerPlace(title: "product").placeholder == "Message #product")
         #expect(person.composerPlace(title: "Mia").placeholder == "Message Mia")
     }
 
-    @Test func theRosterKeepsDayDividersAndIdentityBlocks() {
+    @Test func bubblesLeadEachDayAndStackAnAuthorsRun() {
         let messages = [
             Fixture.message("m1", by: Fixture.person, at: 0),
             Fixture.message("m2", by: Fixture.person, at: 60),
@@ -53,11 +77,19 @@ struct TranscriptStyleTests {
             Fixture.message("m4", by: Fixture.captain, at: 26 * 3_600),
         ]
 
-        let entries = MessageTimelineProjection.entries(for: messages, style: .roster, calendar: Fixture.utc)
+        let entries = MessageTimelineProjection.entries(for: messages, style: .bubbles, calendar: Fixture.utc)
 
         #expect(entries.map(\.grouping.divider) == [.day, nil, nil, .day])
         #expect(entries.map(\.grouping.isContinuation) == [false, true, false, false])
-        #expect(entries.map(\.topSpacing) == [0, 4, 16, 0])
+        #expect(entries.map(\.topSpacing) == [0, 4, 22, 0])
+    }
+
+    @Test func theDenseWidthKeepsTheLayout() {
+        let dense = TranscriptStyle.bubbles.atWidth(isDense: true)
+
+        #expect(dense.layout == .bubbles)
+        #expect(dense.isDense)
+        #expect(TranscriptStyle.assistant.atWidth(isDense: true).layout == .assistant)
     }
 
     @Test func theAssistantTimesEachTurnAfterAPause() {
@@ -65,12 +97,9 @@ struct TranscriptStyleTests {
             Fixture.message("m1", by: Fixture.person, at: 0),
             Fixture.message("m2", by: Fixture.captain, at: 30),
             Fixture.message("m3", by: Fixture.captain, at: 60),
-            // A quick follow-up turn reads as the same exchange.
             Fixture.message("m4", by: Fixture.person, at: 120),
             Fixture.message("m5", by: Fixture.captain, at: 150),
-            // A turn after a pause states its time.
             Fixture.message("m6", by: Fixture.person, at: 20 * 60),
-            // A Captain speaking after a long quiet states it too.
             Fixture.message("m7", by: Fixture.captain, at: 3 * 3_600),
         ]
 
@@ -109,10 +138,10 @@ struct TranscriptStyleTests {
     @Test func aStyleChangeChangesEveryEntry() {
         let messages = Fixture.history(turns: 4)
 
-        let roster = MessageTimelineProjection.entries(for: messages, style: .roster, calendar: Fixture.utc)
+        let bubbles = MessageTimelineProjection.entries(for: messages, style: .bubbles, calendar: Fixture.utc)
         let assistant = MessageTimelineProjection.entries(for: messages, style: .assistant, calendar: Fixture.utc)
 
-        #expect(Fixture.changedIDs(from: roster, to: assistant) == messages.map(\.id))
+        #expect(Fixture.changedIDs(from: bubbles, to: assistant) == messages.map(\.id))
     }
 
     @Test func turnTimesReadTheTimeTodayAndTheDayBeforeIt() {
@@ -131,11 +160,6 @@ struct TranscriptStyleTests {
         #expect(!today.contains("Today"))
         #expect(today.contains(":"))
         #expect(yesterday.hasPrefix("Yesterday "))
-    }
-
-    @Test func aBubbleHugsShortWordsAndWrapsAtItsShareOfTheRow() {
-        #expect(TranscriptTrailingColumn.width(ideal: 120, available: 400) == 120)
-        #expect(TranscriptTrailingColumn.width(ideal: 900, available: 400) == 304)
     }
 
     @Test func theReadersOwnSendLandsAtTheTopWhenTheSettingIsOn() {

@@ -14,7 +14,8 @@ extension HausStore {
         to chatID: String,
         attachments: [ComposerAttachment] = [],
         replyToMessageID: String? = nil,
-        replyPreview: MessageReplyReferencePresentation? = nil
+        replyPreview: MessageReplyReferencePresentation? = nil,
+        delivery: TaskDeliveryMode? = nil
     ) async -> Bool {
         guard activeServer?.id != nil else { return false }
         let content = content.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -27,7 +28,8 @@ extension HausStore {
             createdAt: .now,
             nonce: UUID().uuidString.lowercased(),
             inlineReply: replyPreview,
-            target: .chat(chatID: chatID, replyToMessageID: replyToMessageID)
+            target: .chat(chatID: chatID, replyToMessageID: replyToMessageID),
+            delivery: delivery
         )
         // A page scrolled away from the latest messages would put the new row
         // mid-history, so the latest page loads first.

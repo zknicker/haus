@@ -24,6 +24,20 @@ struct HausTextRole: Equatable, Sendable {
     static let workPillChevron = HausTextRole(size: 10, weight: .bold, textStyle: .subheadline)
 }
 
+/// The phone's stand-ins for desktop's type roles: chrome `sm`, reading
+/// `base`, metadata `xs`, scaled to the Dynamic Type anchors. The dense
+/// regular width uses desktop's exact sizes (`HausDensity.swift`).
+extension HausTextRole {
+    /// Message bodies, descriptions, anything read rather than scanned.
+    static let reading = HausTextRole(size: 17, weight: .regular, textStyle: .body)
+    /// Row labels, buttons, cell rows, menus.
+    static let chrome = HausTextRole(size: 15, weight: .regular, textStyle: .subheadline)
+    /// A cell row's label and a chrome label that leads its row.
+    static let chromeEmphasized = HausTextRole(size: 15, weight: .medium, textStyle: .subheadline)
+    /// Ages, captions, counts.
+    static let metadata = HausTextRole(size: 13, weight: .regular, textStyle: .footnote)
+}
+
 extension View {
     /// Sets the font for a Haus text role, scaled with Dynamic Type.
     func hausFont(_ role: HausTextRole) -> some View {

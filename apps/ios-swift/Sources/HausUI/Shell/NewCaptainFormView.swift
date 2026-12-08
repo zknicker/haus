@@ -1,5 +1,8 @@
 import HausModels
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// What the New Captain form hands the App for `agent.create`.
 public struct NewCaptainDraft: Equatable, Sendable {
@@ -9,10 +12,13 @@ public struct NewCaptainDraft: Equatable, Sendable {
     public let deviceID: String
     public let runtimeID: String
     public let modelID: String
+    public let avatar: AvatarImagePayload?
 }
 
-/// A new Captain: a name, a home Project, and the Device and model it runs on.
-/// `agent.create` refuses a Captain without a home Project and a Device.
+/// A new Captain, laid out as its profile will be: the mark and the name in
+/// place over the handle, then flat cells for its home Project, Machine,
+/// runtime and model. `agent.create` refuses a Captain without a home Project
+/// and a Device.
 public struct NewCaptainFormView: View {
     private let projects: [AskAnythingChoice]
     private let devices: [AskAnythingChoice]
@@ -26,6 +32,7 @@ public struct NewCaptainFormView: View {
     @State private var deviceID: String?
     @State private var runtimeID: String?
     @State private var modelID: String?
+    @State private var photo: AvatarImagePayload?
     @State private var isCreating = false
     @State private var error: String?
 
@@ -43,47 +50,40 @@ public struct NewCaptainFormView: View {
 
     public var body: some View {
         NavigationStack {
-            Form {
+            List {
+                header
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 Section {
-                    TextField("Name", text: $name)
-                        .onChange(of: name) { previous, current in
-                            if handle.isEmpty || handle == Self.handle(from: previous) { handle = Self.handle(from: current) }
-                        }
-                    TextField("Handle", text: $handle)
-                        #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                        #endif
-                        .autocorrectionDisabled()
-                } footer: {
-                    if !handle.isEmpty, !ParticipantHandle.isValid(handle) {
-                        Text("Use 2 to 31 lowercase letters, numbers, or dashes.")
-                    }
-                }
-                Section {
-                    Picker("Home project", selection: $projectID) { options(projects) }
-                    Picker("Device", selection: $deviceID) { options(devices) }
-                }
-                Section {
-                    Picker("Runtime", selection: $runtimeID) {
-                        options(runtimes.map { AskAnythingChoice(id: $0.id, name: $0.label) })
-                    }
-                    Picker("Model", selection: $modelID) {
-                        options(models.map { AskAnythingChoice(id: $0.id, name: $0.label) })
-                    }
+                    choiceCell("Project", choices: projects, selection: $projectID)
+                    choiceCell("Machine", choices: devices, selection: $deviceID)
+                    choiceCell("Runtime", choices: runtimes.map { AskAnythingChoice(id: $0.id, name: $0.label) }, selection: $runtimeID)
+                    choiceCell("Model", choices: models.map { AskAnythingChoice(id: $0.id, name: $0.label) }, selection: $modelID)
                 }
                 if let error {
-                    Section { Text(error).foregroundStyle(.red) }
+                    Text(error)
+                        .hausFont(.metadata)
+                        .foregroundStyle(HausPlatformColor.critical)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(HausPlatformColor.canvas)
             .navigationTitle("New Captain")
             .hausInlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") { Task { await submit() } }
-                        .disabled(draft == nil || isCreating)
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        Task { await submit() }
+                    } label: {
+                        if isCreating { ProgressView() } else { Text("Create Captain") }
+                    }
+                    .disabled(draft == nil || isCreating)
                 }
             }
             .onAppear(perform: chooseDefaults)
@@ -93,6 +93,72 @@ public struct NewCaptainFormView: View {
             .onChange(of: runtimeID) { modelID = models.first?.id }
         }
         .presentationDetents([.large])
+    }
+
+    private var header: some View {
+        VStack(spacing: 10) {
+            CaptainMark(name: name.isEmpty ? "Captain" : name, side: Self.side) {
+                NewCaptainPhoto(name: name.isEmpty ? "Captain" : name, photo: photo, size: Self.side * 2.squareRoot())
+            }
+            .overlay(alignment: .bottomTrailing) {
+                let photo = $photo
+                AvatarPhotoPicker(label: "Choose photo") { payload in
+                    await MainActor.run { photo.wrappedValue = payload }
+                }
+                .offset(x: 6, y: 6)
+            }
+            VStack(spacing: 2) {
+                TextField("Name", text: $name)
+                    .hausFont(.profileName)
+                    .foregroundStyle(HausPlatformColor.ink)
+                    .multilineTextAlignment(.center)
+                    .textFieldStyle(.plain)
+                    .hausWordsAutocapitalization()
+                    .onChange(of: name) { previous, current in
+                        if handle.isEmpty || handle == Self.handle(from: previous) { handle = Self.handle(from: current) }
+                    }
+                    .accessibilityLabel("Name")
+                HStack(spacing: 0) {
+                    Text("@")
+                    TextField("handle", text: $handle)
+                        .textFieldStyle(.plain)
+                        .fixedSize()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                        .autocorrectionDisabled()
+                        .accessibilityLabel("Handle")
+                }
+                .hausFont(.chrome)
+                .foregroundStyle(HausPlatformColor.mutedInk)
+                if !handle.isEmpty, !ParticipantHandle.isValid(handle) {
+                    Text("Use 2 to 31 lowercase letters, numbers, or dashes.")
+                        .hausFont(.metadata)
+                        .foregroundStyle(HausPlatformColor.critical)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+    }
+
+    private func choiceCell(_ label: String, choices: [AskAnythingChoice], selection: Binding<String?>) -> some View {
+        CellRow(label) {
+            Menu {
+                Picker(label, selection: selection) {
+                    ForEach(choices) { choice in
+                        Text(choice.name).tag(Optional(choice.id))
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                CellTriggerLabel(choices.first { $0.id == selection.wrappedValue }?.name ?? "None", indicator: .menu)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.cellTrigger)
+            .menuIndicator(.hidden)
+            .disabled(choices.isEmpty)
+        }
     }
 
     private var models: [SettingsRuntimeModel] {
@@ -110,14 +176,9 @@ public struct NewCaptainFormView: View {
             projectID: projectID,
             deviceID: deviceID,
             runtimeID: runtimeID,
-            modelID: modelID
+            modelID: modelID,
+            avatar: photo
         )
-    }
-
-    private func options(_ choices: [AskAnythingChoice]) -> some View {
-        ForEach(choices) { choice in
-            Text(choice.name).tag(Optional(choice.id))
-        }
     }
 
     private func chooseDefaults() {
@@ -139,9 +200,42 @@ public struct NewCaptainFormView: View {
         }
     }
 
+    private static let side: CGFloat = 84
+
     nonisolated static func handle(from name: String) -> String {
         let lowered = name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }
         let collapsed = String(lowered).split(separator: "-").joined(separator: "-")
         return String(collapsed.prefix(31))
     }
+}
+
+/// The picked photo before the Captain exists, else its initials.
+private struct NewCaptainPhoto: View {
+    let name: String
+    let photo: AvatarImagePayload?
+    let size: CGFloat
+
+    var body: some View {
+        #if canImport(UIKit)
+        if let photo, let image = UIImage(data: photo.data) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: size, height: size)
+        } else {
+            AvatarView(name: name, url: nil, size: size)
+        }
+        #else
+        AvatarView(name: name, url: nil, size: size)
+        #endif
+    }
+}
+
+#Preview("New Captain") {
+    NewCaptainFormView(
+        projects: [AskAnythingChoice(id: "p", name: "product")],
+        devices: [AskAnythingChoice(id: "d", name: "MacBook Pro")],
+        runtimes: [],
+        create: { _ in }
+    )
 }

@@ -2,7 +2,6 @@
 /// route can carry it.
 public enum SettingsRoute: Hashable, Sendable {
     case profile
-    case agent(id: String)
     case agentRuntime(id: String)
     case agentAutomations(id: String)
     case automations

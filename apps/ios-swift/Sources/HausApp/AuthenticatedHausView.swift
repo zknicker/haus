@@ -9,9 +9,6 @@ struct AuthenticatedHausView: View {
     @State var router = HausRouter()
     @State var agentCall: AgentCallRequest?
     @State var ask = AskAnythingDraft()
-    @State var youTabIcon: Image?
-    /// The Projects list's filter, which its rail follows too.
-    @State var projectsFilter = ProjectsFilter()
     /// What screens hold across a fold or unfold, which remounts every tab.
     @State var poseCarry = PoseCarry()
     /// Which bars the shell draws, resolved before the first frame (`ShellChromeScope`).
@@ -96,6 +93,7 @@ struct AuthenticatedHausView: View {
 
     private var loadedContent: some View {
         tabShell
+            .environment(\.chatPeek, store.chatPeekSource)
             .onChange(of: store.activeServer?.id, initial: true) { _, serverID in
                 router.adopt(serverID: serverID)
             }

@@ -96,36 +96,6 @@ struct ListRailsTests {
         #expect(groups.joined().allSatisfy { $0.activity == nil })
     }
 
-    @Test func youLeadsWithTheCaptainsThenTheViewerThenTheHubsGroups() {
-        let captains = [CaptainTilePresentation(captain: piper, isWorking: false, isUnread: false, isResting: false)]
-
-        let groups = ListRails.you(SettingsFixtures.data, captains: captains, selected: .settings(.drive(prefix: "")))
-
-        #expect(groups.map { $0.map(\.target) } == [
-            [.captain(piper.id)],
-            [.settings(.profile)],
-            [.settings(.automations), .settings(.drive(prefix: ""))],
-            [.settings(.general), .settings(.notifications)],
-            [.settings(.captains), .settings(.models), .settings(.projects), .settings(.computers), .settings(.people)],
-            [.settings(.server), .settings(.appInfo)],
-        ])
-        #expect(groups.joined().filter(\.isSelected).map(\.target) == [.settings(.drive(prefix: ""))])
-        #expect(groups[1][0].mark == .person(name: "Zach Knickerbocker", avatarURL: nil))
-        #expect(groups[3][0].mark == .icon(.settings))
-    }
-
-    @Test func youLeavesAutomationsOutForSomeoneWhoCannotManageTheServer() {
-        let member = SettingsData(
-            server: SettingsServer(id: "srv", name: "Haus", slug: "haus", role: "Member", memberCount: 1, agentCount: 0),
-            viewer: SettingsFixtures.viewer,
-            agents: []
-        )
-
-        let targets = ListRails.you(member, captains: [], selected: nil).joined().map(\.target)
-
-        #expect(!targets.contains(.settings(.automations)))
-    }
-
     private func projectRow(
         _ chatID: String,
         isAll: Bool = false,

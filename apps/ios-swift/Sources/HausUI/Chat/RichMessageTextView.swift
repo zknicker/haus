@@ -141,7 +141,7 @@ final class RichMessageUITextView: UITextView {
         return result
     }
 
-    /// A long press on a row opens the message drawer through
+    /// A long press on a row opens the message lift through
     /// `TranscriptListView`'s own long-press recognizer. A selectable text
     /// view's loupe gesture sits on a nearer view and would swallow that press,
     /// so it is refused here. The tap that opens a link, double-tap word
@@ -183,7 +183,7 @@ final class RichMessageUITextView: UITextView {
 /// tap means. A single tap hands the address to the system — a website or
 /// pull-request chip, an ordinary anchor, a `mailto:` or `tel:` — and a long
 /// press offers no menu of its own, because the press belongs to the row's
-/// message drawer, which `RichMessageUITextView` already refuses its own
+/// message lift, which `RichMessageUITextView` already refuses its own
 /// recognizers for.
 @MainActor
 final class RichMessageLinkCoordinator: NSObject, UITextViewDelegate {

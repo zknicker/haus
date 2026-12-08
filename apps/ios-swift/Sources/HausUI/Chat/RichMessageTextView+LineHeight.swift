@@ -10,15 +10,15 @@ import AppKit
 /// text engine both measures and draws the body, so a line height set here is
 /// the row's height too.
 public enum RichMessageLineHeight: Hashable, Sendable {
-    /// The font's own line box: roster rows and the person's bubbles.
+    /// The font's own line box.
     case natural
     /// Lines this multiple of the body's point size apart, scaling with it.
     case relative(CGFloat)
 
-    /// A Captain's prose in the assistant layout: 15 pt type on 22 pt lines.
+    /// A bubble's body and Task prose: 15 pt type on 22 pt lines.
     public static let assistantProse = RichMessageLineHeight.relative(22.0 / 15.0)
 
-    /// The stream's body at regular width: 14.5 pt type on 20.5 pt lines.
+    /// The same body at the dense regular width: 14.5 pt type on 20.5 pt lines.
     public static let denseBody = RichMessageLineHeight.relative(20.5 / 14.5)
 
     /// The height of each line for a body set at `pointSize`; nil keeps the

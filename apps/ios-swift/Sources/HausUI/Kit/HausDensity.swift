@@ -5,18 +5,24 @@ import SwiftUI
 extension HausTextRole {
     static let densePageTitle = HausTextRole(size: 20, weight: .semibold, textStyle: .title3)
     static let denseDetailTitle = HausTextRole(size: 15, weight: .semibold, textStyle: .subheadline)
-    static let denseCardTitle = HausTextRole(size: 14, weight: .semibold, textStyle: .subheadline)
     static let denseTaskTitle = HausTextRole(size: 16, weight: .semibold, textStyle: .subheadline)
-    static let denseListTitle = HausTextRole(size: 14, weight: .medium, textStyle: .subheadline)
-    static let denseListTitleUnread = HausTextRole(size: 14, weight: .semibold, textStyle: .subheadline)
-    static let denseListSubtitle = HausTextRole(size: 13, weight: .regular, textStyle: .footnote)
+    static let denseListTitle = HausTextRole(size: HausDesignTokens.textBase, weight: .medium, textStyle: .subheadline)
+    static let denseListSubtitle = HausTextRole(size: HausDesignTokens.textSM, weight: .regular, textStyle: .footnote)
     static let denseChatBody = HausTextRole(size: 14.5, weight: .regular, textStyle: .subheadline)
     static let denseChatAuthor = HausTextRole(size: 13.5, weight: .semibold, textStyle: .footnote)
     static let denseComposer = HausTextRole(size: 14.5, weight: .regular, textStyle: .subheadline)
-    static let denseChip = HausTextRole(size: 13, weight: .medium, textStyle: .footnote)
+    static let denseChip = HausTextRole(size: HausDesignTokens.textSM, weight: .medium, textStyle: .footnote)
     static let denseQuote = HausTextRole(size: 12.5, weight: .regular, textStyle: .caption)
-    static let denseSectionLabel = HausTextRole(size: 12, weight: .semibold, textStyle: .caption)
-    static let denseMetadata = HausTextRole(size: 12, weight: .regular, textStyle: .caption)
+    static let denseSectionLabel = HausTextRole(size: HausDesignTokens.textXS, weight: .semibold, textStyle: .caption)
+    static let denseMetadata = HausTextRole(size: HausDesignTokens.textXS, weight: .regular, textStyle: .caption)
+}
+
+/// Desktop's type roles at its exact sizes, for the dense regular width.
+extension HausTextRole {
+    static let denseReading = HausTextRole(size: HausDesignTokens.textBase, weight: .regular, textStyle: .subheadline)
+    static let denseChrome = HausTextRole(size: HausDesignTokens.textSM, weight: .regular, textStyle: .footnote)
+    static let denseChromeEmphasized = HausTextRole(size: HausDesignTokens.textSM, weight: .medium, textStyle: .footnote)
+    static let denseMetadataRole = HausTextRole(size: HausDesignTokens.textXS, weight: .regular, textStyle: .caption)
 }
 
 /// The dense sizes and spacing for the Duo's inner display, at the default
@@ -34,13 +40,8 @@ enum HausDensity {
     static let railGlyph: CGFloat = 17
     static let railSelection: CGFloat = 36
 
-    static let messageAvatar: CGFloat = 24
-    static let messageGroupGap: CGFloat = 14
-    static let messageBodyGap: CGFloat = 2
-    static let quoteHeight: CGFloat = 20
     static let listAvatar: CGFloat = 24
     static let headerAvatar: CGFloat = 20
-    static let captainShelfAvatar: CGFloat = 40
 
     static let composerHeight: CGFloat = 44
     static let composerActionRow: CGFloat = 34
@@ -49,6 +50,11 @@ enum HausDensity {
     static let chipHeight: CGFloat = 30
     static let sendButton: CGFloat = 28
     static let searchField: CGFloat = 36
+
+    /// Desktop's `md` and `sm` button heights. A dense button draws at one
+    /// inside a `hitTarget` content shape.
+    static let buttonHeight = HausDesignTokens.buttonHeightMD
+    static let buttonHeightSmall = HausDesignTokens.buttonHeightSM
 
     static let radiusSmall: CGFloat = 10
     static let radiusLarge: CGFloat = 16
@@ -85,12 +91,6 @@ extension HausDensity {
     static let homeGhost: CGFloat = 21
     static let emptyGhost: CGFloat = 28
 
-    /// Home's Captains: 38 pt avatars in 44 pt cells, as many to a row as fit,
-    /// spread edge to edge, 2 pt between rows.
-    static let captainTile: CGFloat = 44
-    static let captainTileAvatar: CGFloat = 38
-    static let captainTileRowGap: CGFloat = 2
-
     static let railGroupGap: CGFloat = 8
     static let railDivider: CGFloat = 20
     static let railActivityDot: CGFloat = 7
@@ -110,40 +110,31 @@ extension EnvironmentValues {
 extension HausTextRole {
     /// The desktop sidebar's row label and section label: 14 pt, medium for an
     /// unread or selected row and for a section's name.
-    static let denseRowLabel = HausTextRole(size: 14, weight: .regular, textStyle: .subheadline)
-    static let denseRowLabelEmphasized = HausTextRole(size: 14, weight: .medium, textStyle: .subheadline)
-    static let denseChipSelected = HausTextRole(size: 13, weight: .semibold, textStyle: .footnote)
-    static let denseSearchField = HausTextRole(size: 14, weight: .regular, textStyle: .subheadline)
+    static let denseRowLabel = HausTextRole(size: HausDesignTokens.textBase, weight: .regular, textStyle: .subheadline)
+    static let denseRowLabelEmphasized = HausTextRole(size: HausDesignTokens.textBase, weight: .medium, textStyle: .subheadline)
+    static let denseChipSelected = HausTextRole(size: HausDesignTokens.textSM, weight: .semibold, textStyle: .footnote)
+    static let denseSearchField = HausTextRole(size: HausDesignTokens.textBase, weight: .regular, textStyle: .subheadline)
 }
 
 extension HausTextRole {
     static let denseQuoteAuthor = HausTextRole(size: 12.5, weight: .medium, textStyle: .caption)
     static let denseStatus = HausTextRole(size: 13.5, weight: .medium, textStyle: .footnote)
     static let densePrompt = HausTextRole(size: 15, weight: .regular, textStyle: .subheadline)
-    static let denseBadge = HausTextRole(size: 12, weight: .medium, textStyle: .caption)
+    static let denseBadge = HausTextRole(size: HausDesignTokens.textXS, weight: .medium, textStyle: .caption)
 }
 
 /// The detail side's dense geometry: conversations, the composer, the Task
 /// pane and New Task.
 extension HausDensity {
-    static let messageAvatarGap: CGFloat = 10
-    static let messageContinuationGap: CGFloat = 4
     static let continuationWindow: TimeInterval = 3 * 60
-    static let quoteAvatar: CGFloat = 14
-    static let quoteMaxWidth: CGFloat = 360
     static let taskCardHeight: CGFloat = 44
     static let attachmentCardHeight: CGFloat = 46
     static let attachmentTile: CGFloat = 28
-    static let composerInset: CGFloat = 8
     static let composerSideMargin: CGFloat = 12
-    static let composerMaxHeight: CGFloat = 136
-    static let pickerRow: CGFloat = 40
     static let pickerMaxHeight: CGFloat = 180
     static let pickerOpacity: Double = 1
-    static let headerOpacity: Double = 0.94
     static let taskTabStrip: CGFloat = 32
     static let taskActivityRow: CGFloat = 42
-    static let statusBadge: CGFloat = 24
     static let promptMinHeight: CGFloat = 112
 }
 

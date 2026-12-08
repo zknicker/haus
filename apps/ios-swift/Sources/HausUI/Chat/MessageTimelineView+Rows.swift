@@ -24,14 +24,15 @@ extension MessageTimelineView {
                 isContinuation: grouping.isContinuation,
                 showsReplyReference: grouping.showsReplyReference,
                 isHighlighted: highlightedMessageID == message.id,
-                isPressed: message.id == heldMessageID || message.id == actionMessage?.id,
+                isPressed: liftTarget == nil && message.id == heldMessageID,
+                liftFrames: liftFrames,
                 attachmentPreview: $attachmentPreview,
                 attachmentTiles: attachmentTiles,
                 visualHeights: visualHeights,
                 reactionBoard: reactionBoard,
                 onOpenInlineReply: requestInlineReply,
                 onOpenAttachment: onOpenAttachment,
-                accessibilityActions: rowAccessibilityActions(for: message),
+                accessibilityActions: rowAccessibilityActions(for: entry),
                 style: entry.style
             )
             .padding(.top, entry.topSpacing)
@@ -61,7 +62,7 @@ extension MessageTimelineView {
         hasher.combine(attachmentTiles.revision)
         hasher.combine(reactionBoard?.revision)
         hasher.combine(heldMessageID)
-        hasher.combine(actionMessage?.id)
+        hasher.combine(liftTarget?.id)
         hasher.combine(highlightedMessageID)
         hasher.combine(history.hasOlder)
         hasher.combine(history.isLoading)

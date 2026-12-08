@@ -40,7 +40,7 @@ struct ListColumnPreferenceTests {
 
         #expect(preference.column(serverID: "srv_a", tab: .home) == .rail)
         #expect(preference.column(serverID: "srv_a", tab: .search) == .hidden)
-        #expect(preference.column(serverID: "srv_a", tab: .projects) == .full)
+        #expect(preference.column(serverID: "srv_a", tab: .activity) == .full)
     }
 
     @Test("Another user's columns are not this user's")
@@ -59,7 +59,7 @@ struct ListColumnPreferenceTests {
             "srv_b": ["tasks": "full"],
         ])
         #expect(ListColumnPreference.decode(ListColumnPreference.encode(columns)) == columns)
-        #expect(ListColumnPreference.decode(["srv_a": ["home": "rail", "inbox": "rail", "tasks": "drawer"]]) == ["srv_a": [.home: .rail]])
+        #expect(ListColumnPreference.decode(["srv_a": ["home": "rail", "you": "rail", "tasks": "drawer"]]) == ["srv_a": [.home: .rail]])
         #expect(ListColumnPreference.decode(["srv_a": "rail"]).isEmpty)
         #expect(ListColumnPreference.decode(nil).isEmpty)
     }
@@ -68,11 +68,11 @@ struct ListColumnPreferenceTests {
     func clearing() {
         let preference = ListColumnPreference(userID: "user_1", defaults: defaults)
         preference.save(.rail, serverID: "srv_a", tab: .home)
-        preference.save(.hidden, serverID: "srv_b", tab: .projects)
+        preference.save(.hidden, serverID: "srv_b", tab: .activity)
 
         preference.clear(serverID: "srv_a")
 
-        #expect(ListColumnPreference(userID: "user_1", defaults: defaults).columns == ["srv_b": [.projects: .hidden]])
+        #expect(ListColumnPreference(userID: "user_1", defaults: defaults).columns == ["srv_b": [.activity: .hidden]])
 
         preference.clearAll()
 

@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The Server's Captains, each opening its profile.
+/// The Server's Captains, each opening its profile sheet.
 struct CaptainsSettingsView: View {
     let agents: [SettingsAgent]
-    let onOpen: (String) -> Void
+
+    @Environment(\.openCaptainProfile) private var openCaptainProfile
 
     var body: some View {
         ScrollView {
@@ -17,7 +18,7 @@ struct CaptainsSettingsView: View {
                             agent: agent,
                             value: agent.status,
                             showsDivider: agent.id != agents.last?.id
-                        ) { onOpen(agent.id) }
+                        ) { openCaptainProfile?(agent.id) }
                     }
                 }
             }
@@ -83,6 +84,6 @@ struct SettingsCaptainRow: View {
 
 #Preview("Captains") {
     NavigationStack {
-        CaptainsSettingsView(agents: [SettingsFixtures.blippy], onOpen: { _ in })
+        CaptainsSettingsView(agents: [SettingsFixtures.blippy])
     }
 }

@@ -35,38 +35,31 @@ public struct MessageCausePresentation: Hashable, Sendable {
     }
 }
 
-/// Why an Agent spoke, on a context line above its message — the line an
-/// inline reply's parent takes, so a fire reads as what the message answers
-/// (the App's `MessageCauseLine`). The automation's glyph stands where a reply
-/// shows its parent's avatar, in a soft box of the automation's own ink, and
-/// the title fills the rest of the line. A fire writes nothing else to the
-/// transcript, so this line is its only trace there.
+/// Why an Agent spoke, as a footnote under its message on the message's side
+/// (the App's `MessageCauseLine`): the automation's glyph in a soft box of its
+/// own ink, then the title. A fire writes nothing else to the transcript, so
+/// this line is its only trace there.
 ///
 /// The App's hover card and its link into the Agent's Automations have no
 /// phone surface yet, so the line is a statement, not a control.
 struct MessageCauseLine: View {
     let cause: MessageCausePresentation
     @Environment(\.colorScheme) private var colorScheme
-    @ScaledMetric(relativeTo: .footnote) private var markSize: CGFloat = 18
+    @ScaledMetric(relativeTo: .caption) private var markSize: CGFloat = 16
 
     var body: some View {
         let ink = AutomationMarkInk.tint(cause.kind, colorScheme)
-        HStack(spacing: 0) {
-            InlineReplyElbow(color: ink.opacity(0.45))
-                .frame(width: InlineReplyElbow.railWidth)
-            HStack(spacing: 6) {
-                HausIcon(cause.glyph, size: markSize * 0.66, weight: 1.8)
-                    .foregroundStyle(ink)
-                    .frame(width: markSize, height: markSize)
-                    .background(ink.opacity(0.18), in: .haus(HausRadius.mark(side: markSize)))
-                Text(cause.title)
-                    .fontWeight(.medium)
-                    .foregroundStyle(ink)
-            }
-            .font(.footnote)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: 6) {
+            HausIcon(cause.glyph, size: markSize * 0.66, weight: 1.8)
+                .foregroundStyle(ink)
+                .frame(width: markSize, height: markSize)
+                .background(ink.opacity(0.18), in: .haus(HausRadius.mark(side: markSize)))
+            Text(cause.title)
+                .hausFont(.denseMetadataRole)
+                .fontWeight(.medium)
+                .foregroundStyle(ink)
         }
+        .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(cause.accessibilityLabel)
     }

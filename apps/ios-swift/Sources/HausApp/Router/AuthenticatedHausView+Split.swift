@@ -88,10 +88,11 @@ extension AuthenticatedHausView {
     private func emptyDetailHint(_ tab: HausTab) -> String? {
         switch tab {
         case .home: store.hasLoadedChats ? "Open a chat or a Task from the list" : nil
-        case .projects: store.hasLoadedChats ? "Open a project from the list" : nil
+        case .inbox: store.decisions.open?.isEmpty == false ? "Open a Decision from the list" : nil
         case .tasks: store.taskListContent(for: router.tasksView).tasks == nil ? nil : "Open a Task from the list"
+        case .drive: "Open a folder or a file from the list"
         case .search: "Search messages, Tasks, Captains and projects"
-        case .you: nil
+        case .activity: nil
         }
     }
 

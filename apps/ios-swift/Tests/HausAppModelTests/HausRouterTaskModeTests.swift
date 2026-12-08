@@ -9,11 +9,11 @@ struct HausRouterTaskModeTests {
     func cardOpensBeside() {
         let router = HausRouter()
         router.layout = .split
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "chat_product"))
         router.open(.task(taskID: "task_1"), from: .taskCard)
-        #expect(router.path(.projects) == [.channel(chatID: "chat_product"), .task(taskID: "task_1")])
-        #expect(router.panes(.projects) == .split(
+        #expect(router.path(.activity) == [.channel(chatID: "chat_product"), .task(taskID: "task_1")])
+        #expect(router.panes(.activity) == .split(
             selection: .channel(chatID: "chat_product"),
             stack: [],
             side: .task(taskID: "task_1")
@@ -24,10 +24,10 @@ struct HausRouterTaskModeTests {
     func listAndLinkSelect() {
         let router = HausRouter()
         router.layout = .split
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "chat_product"))
         router.open(.task(taskID: "task_1"))
-        #expect(router.panes(.projects) == .split(selection: .task(taskID: "task_1"), stack: []))
+        #expect(router.panes(.activity) == .split(selection: .task(taskID: "task_1"), stack: []))
 
         router.selectedTab = .tasks
         router.open(.task(taskID: "task_2"))
@@ -62,15 +62,15 @@ struct HausRouterTaskModeTests {
     func sidePaneShape() {
         let router = HausRouter()
         router.layout = .split
-        router.selectedTab = .projects
-        router.setPath([.channel(chatID: "c"), .work(.chat("c")), .task(taskID: "task_1")], for: .projects)
-        #expect(router.panes(.projects) == .split(
+        router.selectedTab = .activity
+        router.setPath([.channel(chatID: "c"), .work(.chat("c")), .task(taskID: "task_1")], for: .activity)
+        #expect(router.panes(.activity) == .split(
             selection: .channel(chatID: "c"),
             stack: [.work(.chat("c")), .task(taskID: "task_1")]
         ))
 
-        router.setPath([.channel(chatID: "c"), .work(.chat("c")), .dm(chatID: "d"), .task(taskID: "task_1")], for: .projects)
-        #expect(router.panes(.projects) == .split(
+        router.setPath([.channel(chatID: "c"), .work(.chat("c")), .dm(chatID: "d"), .task(taskID: "task_1")], for: .activity)
+        #expect(router.panes(.activity) == .split(
             selection: .channel(chatID: "c"),
             stack: [.work(.chat("c")), .dm(chatID: "d")],
             side: .task(taskID: "task_1")
@@ -80,7 +80,7 @@ struct HausRouterTaskModeTests {
     @Test("Beside its conversation, the Task and the conversation are both visible")
     func visibleSet() {
         let router = HausRouter()
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "chat_product"))
         router.open(.task(taskID: "task_1"), from: .taskCard)
         #expect(router.visibleConversations == [.task("task_1")])
@@ -96,63 +96,63 @@ struct HausRouterTaskModeTests {
     func closeSide() {
         let router = HausRouter()
         router.layout = .split
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "chat_product"))
         router.open(.task(taskID: "task_1"), from: .taskCard)
-        router.closeSidePane(.projects)
-        #expect(router.panes(.projects) == .split(selection: .channel(chatID: "chat_product"), stack: []))
-        router.closeSidePane(.projects)
-        #expect(router.path(.projects) == [.channel(chatID: "chat_product")])
+        router.closeSidePane(.activity)
+        #expect(router.panes(.activity) == .split(selection: .channel(chatID: "chat_product"), stack: []))
+        router.closeSidePane(.activity)
+        #expect(router.path(.activity) == [.channel(chatID: "chat_product")])
     }
 
     @Test("A changed conversation stack closes the Task with it")
     func stackWriteClosesSide() {
         let router = HausRouter()
         router.layout = .split
-        router.selectedTab = .projects
-        router.setPath([.channel(chatID: "c"), .dm(chatID: "d"), .task(taskID: "task_1")], for: .projects)
-        router.setSplitStack([], for: .projects)
-        #expect(router.path(.projects) == [.channel(chatID: "c")])
+        router.selectedTab = .activity
+        router.setPath([.channel(chatID: "c"), .dm(chatID: "d"), .task(taskID: "task_1")], for: .activity)
+        router.setSplitStack([], for: .activity)
+        #expect(router.path(.activity) == [.channel(chatID: "c")])
     }
 
     @Test("Beside a Task, a screen that stacks closes the Task and stacks over its conversation")
     func stackingOpenClosesSide() {
         let router = HausRouter()
         router.layout = .split
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "c"))
         router.open(.task(taskID: "task_1"), from: .taskCard)
 
         router.open(.work(.chat("c")))
-        #expect(router.panes(.projects) == .split(selection: .channel(chatID: "c"), stack: [.work(.chat("c"))]))
+        #expect(router.panes(.activity) == .split(selection: .channel(chatID: "c"), stack: [.work(.chat("c"))]))
         router.pop()
-        #expect(router.panes(.projects) == .split(selection: .channel(chatID: "c"), stack: []))
+        #expect(router.panes(.activity) == .split(selection: .channel(chatID: "c"), stack: []))
     }
 
     @Test("Compact, a screen opened over a Task still stacks over it")
     func compactStackingOpenKeepsTask() {
         let router = HausRouter()
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "c"))
         router.open(.task(taskID: "task_1"), from: .taskCard)
         router.open(.driveFile(path: "notes.md"))
-        #expect(router.path(.projects) == [.channel(chatID: "c"), .task(taskID: "task_1"), .driveFile(path: "notes.md")])
+        #expect(router.path(.activity) == [.channel(chatID: "c"), .task(taskID: "task_1"), .driveFile(path: "notes.md")])
     }
 
     @Test("A file from the Task pane opens in a sheet over Task mode, which keeps both panes")
     func taskPaneFileKeepsSide() {
         let router = HausRouter()
         router.layout = .split
-        router.selectedTab = .projects
+        router.selectedTab = .activity
         router.open(.channel(chatID: "c"))
         router.open(.task(taskID: "task_1"), from: .taskCard)
-        let panes = router.panes(.projects)
+        let panes = router.panes(.activity)
 
         router.present(.driveFile(path: "report.md"))
         #expect(router.sheet == .driveFile(path: "report.md"))
-        #expect(router.panes(.projects) == panes)
+        #expect(router.panes(.activity) == panes)
 
         router.dismissSheet()
-        #expect(router.panes(.projects) == panes)
+        #expect(router.panes(.activity) == panes)
     }
 }

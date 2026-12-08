@@ -22,12 +22,15 @@ public enum AgentTurnTrigger: Hashable, Sendable {
     /// An Issue assigned to the agent or changed under it; `more` counts the
     /// others its run coalesced.
     case issue(code: String, issueID: String, title: String, more: Int?)
+    /// The agent tidied its own memory in a throwaway session; `summary` is
+    /// the pass's account of what changed, nil until it settles.
+    case memoryTidy(summary: String?)
     case hidden
 }
 
 extension AgentTurnTrigger: Decodable {
     enum CodingKeys: String, CodingKey {
-        case author, code, kind, more, preview, title
+        case author, code, kind, more, preview, summary, title
         case chatID = "chatId"
         case issueID = "issueId"
         case messageID = "messageId"
@@ -63,6 +66,7 @@ extension AgentTurnTrigger: Decodable {
                 title: try container.decode(String.self, forKey: .title),
                 more: try container.decodeIfPresent(Int.self, forKey: .more)
             )
+        case "memory_tidy": self = .memoryTidy(summary: try container.decode(String?.self, forKey: .summary))
         case "private": self = .hidden
         case let kind:
             throw DecodingError.dataCorruptedError(

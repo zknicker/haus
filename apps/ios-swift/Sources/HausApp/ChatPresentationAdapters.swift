@@ -71,7 +71,7 @@ extension HausStore {
             let agent = agentsByID[agentID]
             let name = agent?.displayName ?? chat.peerAgentDisplayName ?? "Former Captain"
             let presentation = agent.map(agentPresentation)
-                ?? AgentPresentation(id: agentID, name: name, avatarURL: nil, presence: .offline)
+                ?? AgentPresentation(id: agentID, name: name, avatarURL: nil, presence: .offline, tint: agentTint(agentID: agentID))
             return .durableChat(ChatPresentation(
                 id: chat.id,
                 title: name,
@@ -105,26 +105,16 @@ extension HausStore {
             id: agent.id,
             name: agent.displayName,
             avatarURL: resolvedAvatarURL(agent.avatarURL),
-            presence: presence(availability(for: agent))
+            presence: presence(availability(for: agent)),
+            tint: agentTint(agentID: agent.id)
         )
     }
 
-    /// Chat details pushes a read-only Agent profile, so it needs the Server
-    /// facts a ChatDestination does not carry. Sourced from the live Agent
-    /// directory, not `settingsData`, which stays nil until the member
-    /// directory loads and would blank the profile on a cold open. Keep the
-    /// field derivations in step with `SettingsAgent`.
-    func agentProfilePresentation(agentID: String) -> AgentProfilePresentation? {
-        guard let agent = agentsByID[agentID] else { return nil }
+    /// Why the Server stopped waking a Captain on its own, while it has. Read
+    /// from the live Agent directory, which loads before `settingsData`.
+    func agentWakePause(agentID: String) -> AgentWakePausePresentation? {
+        guard let agent = agentsByID[agentID], let wakePause = agent.wakePause else { return nil }
         let runtime = settingsRuntimeDisplayName(agent.effectiveRuntimeID ?? agent.desiredRuntimeID)
-        return AgentProfilePresentation(
-            handle: agent.handle,
-            description: agent.description ?? "",
-            runtime: runtime,
-            model: agent.effectiveModelID ?? agent.desiredModelID,
-            wakePause: agent.wakePause.map {
-                AgentWakePauseCopy.presentation(agentName: agent.displayName, runtimeLabel: runtime, wakePause: $0)
-            }
-        )
+        return AgentWakePauseCopy.presentation(agentName: agent.displayName, runtimeLabel: runtime, wakePause: wakePause)
     }
 }
