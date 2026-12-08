@@ -22,8 +22,9 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   shortcut its tooltip shows, also listed in Settings > Shortcuts and on its command-menu entry:
   ⌥⌘1 Inbox, ⌥⌘2 Issues, ⌥⌘3 Tasks, ⌥⌘4 Drive, ⌥⌘5 Activity (Ctrl+Alt
   off the Mac; `features/shortcuts/rail-shortcuts.ts`). ⌘1–9 stay with desktop tabs. On the
-  desktop they work while the App has focus, not while a web page in a tab does. At the bottom:
-  Settings (⌘, on the desktop) and your avatar menu (Sign out, the version). The rail is always
+  desktop they work while the App has focus, not while a web page in a tab does. The sections sit
+  at the rail's vertical center; at the bottom is your avatar menu (Settings, ⌘, on the desktop;
+  Sign out; the version). The rail is always
   shown; hiding the sidebar hides only the sidebar. On the desktop it sits on the window canvas
   under the traffic lights; on the web it runs the window's height on the old sidebar tint, the
   shell's one chrome step.

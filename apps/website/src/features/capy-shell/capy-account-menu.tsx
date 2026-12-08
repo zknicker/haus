@@ -1,5 +1,5 @@
 import type { ServerMemberDirectory } from '@haus/api/membership';
-import { Button, Dropdown, Label } from '@heroui/react';
+import { Button, Dropdown, Kbd, Label } from '@heroui/react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
@@ -8,10 +8,20 @@ import { humanDisplayName } from '../servers/human-identity.ts';
 import { shellRailItemClassName } from '../shell/shell-rail.tsx';
 import { useHausUpdate } from '../updates/use-haus-update.ts';
 
-export function CapyAccountMenu({ serverId }: { serverId: string }) {
+export function CapyAccountMenu({
+    onOpenSettings,
+    onPreloadSettings,
+    serverId,
+    settingsShortcut,
+}: {
+    onOpenSettings: () => void;
+    onPreloadSettings: () => void;
+    serverId: string;
+    settingsShortcut?: string;
+}) {
     const signOut = useSignOut();
     return (
-        <Dropdown>
+        <Dropdown onOpenChange={(open) => open && onPreloadSettings()}>
             <Button
                 aria-label="Account"
                 className={shellRailItemClassName}
@@ -26,12 +36,20 @@ export function CapyAccountMenu({ serverId }: { serverId: string }) {
                     aria-label="Account"
                     disabledKeys={['version']}
                     onAction={(key) => {
-                        if (key === 'sign-out') {
+                        if (key === 'settings') {
+                            onOpenSettings();
+                        } else if (key === 'sign-out') {
                             signOut();
                         }
                     }}
                 >
                     <Dropdown.Section>
+                        <Dropdown.Item id="settings" textValue="Settings">
+                            <Label>Settings</Label>
+                            {settingsShortcut ? (
+                                <Kbd slot="keyboard">{settingsShortcut}</Kbd>
+                            ) : null}
+                        </Dropdown.Item>
                         <Dropdown.Item id="sign-out" textValue="Sign out">
                             <Label>Sign out</Label>
                         </Dropdown.Item>

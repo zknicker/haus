@@ -1,45 +1,6 @@
 import { Sidebar } from '@heroui-pro/react';
-import { Button, Kbd, Tooltip } from '@heroui/react';
-import { ArrowLeft01Icon, Settings01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { ArrowLeft01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
-import { TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
-import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
-import { shellRailItemClassName } from './shell-rail.tsx';
-
-/**
- * Settings at the foot of the icon rail (`ShellRail`), under the account.
- * `shortcut` names the key that opens Settings where one exists.
- */
-export function SidebarSettingsAction({
-    onOpenSettings,
-    onPreloadSettings,
-    shortcut,
-}: {
-    onOpenSettings: () => void;
-    onPreloadSettings: () => void;
-    shortcut?: string;
-}) {
-    return (
-        <Tooltip>
-            <Button
-                aria-label="Settings"
-                className={shellRailItemClassName}
-                isIconOnly
-                onHoverStart={onPreloadSettings}
-                onPress={onOpenSettings}
-                {...opensPlace}
-                size="sm"
-                variant="ghost"
-            >
-                <Icon aria-hidden="true" icon={Settings01Icon} />
-            </Button>
-            <TooltipGroupContent>
-                Settings
-                {shortcut ? <Kbd>{shortcut}</Kbd> : null}
-            </TooltipGroupContent>
-        </Tooltip>
-    );
-}
 
 /**
  * Escape hatch for sidebar pages that replace the chat navigation (settings,

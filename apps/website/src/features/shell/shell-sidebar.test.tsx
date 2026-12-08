@@ -4,7 +4,7 @@ import { Sidebar } from '@heroui-pro/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { ShellSidebar, ShellSidebarPage, ShellSidebarPageContent } from './shell-sidebar.tsx';
-import { SidebarBackToChatRow, SidebarSettingsAction } from './sidebar-settings-action.tsx';
+import { SidebarBackToChatRow } from './sidebar-settings-action.tsx';
 
 test('renders only the active sidebar page so route changes are instant', () => {
     const markup = renderToStaticMarkup(
@@ -156,19 +156,6 @@ test('renders back navigation with the shared sidebar menu anatomy', () => {
     expect(markup).toContain('data-slot="sidebar-menu-label"');
     expect(markup).toContain('>Settings</span>');
     expect(markup).not.toContain('Back to chat</span>');
-});
-
-test('Settings is an icon-only rail item with no row of its own', () => {
-    const markup = renderToStaticMarkup(
-        <SidebarSettingsAction
-            onOpenSettings={() => undefined}
-            onPreloadSettings={() => undefined}
-        />
-    );
-
-    expect(markup).toContain('aria-label="Settings"');
-    expect(markup).toContain('shell-rail__item');
-    expect(markup).not.toContain('data-slot="sidebar-menu-item"');
 });
 
 /**

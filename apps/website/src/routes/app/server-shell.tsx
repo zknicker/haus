@@ -17,7 +17,6 @@ import { SettingsSidebar } from '../../features/shell/settings-sidebar.tsx';
 import { ShellRail } from '../../features/shell/shell-rail.tsx';
 import { ShellSidebar, ShellSidebarPage } from '../../features/shell/shell-sidebar.tsx';
 import { ShellTopbar } from '../../features/shell/shell-topbar.tsx';
-import { SidebarSettingsAction } from '../../features/shell/sidebar-settings-action.tsx';
 import { WindowBand } from '../../features/shell/window-band.tsx';
 import { HausUpdateFooterContainer } from '../../features/updates/haus-update-footer-container.tsx';
 import { AgentActivityProvider } from '../../hooks/agents/use-current-agent-activity.tsx';
@@ -111,14 +110,12 @@ export function ServerShell({
                         <SidebarNavigateProvider>
                             <ShellRail
                                 bottom={
-                                    <>
-                                        <SidebarSettingsAction
-                                            onOpenSettings={openSettings}
-                                            onPreloadSettings={preloadSettings}
-                                            shortcut={topbarInWindow ? '⌘,' : undefined}
-                                        />
-                                        <CapyAccountMenu serverId={server.id} />
-                                    </>
+                                    <CapyAccountMenu
+                                        onOpenSettings={openSettings}
+                                        onPreloadSettings={preloadSettings}
+                                        serverId={server.id}
+                                        settingsShortcut={topbarInWindow ? '⌘,' : undefined}
+                                    />
                                 }
                                 top={<CapyRailSections serverId={server.id} slug={slug} />}
                             />

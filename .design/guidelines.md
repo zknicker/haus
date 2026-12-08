@@ -1151,8 +1151,8 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   icon-only ones square with the chrome glyph (see **Chrome glyphs**); Back and Forward keep their
   16px glyph (`--shell-history-glyph-size`), and a tab's own button and close button keep the
   tab's anatomy. The whole band stays one window drag region; the
-  controls opt out on themselves. The web keeps its band row. Settings is not in the band: its
-  gear sits at the foot of the icon rail. Browser and workspace tabs share the
+  controls opt out on themselves. The web keeps its band row. Settings is not in the band: it is
+  the first item of the account menu at the foot of the icon rail. Browser and workspace tabs share the
   closable-tab rules (`.workspace-tab:not([data-kind="primary"])`).
 - **Settings rows:** Settings pages are stock `ItemCardGroup` lists of `ItemCard` rows, following
   HeroUI Pro's anatomy: a group's `Header` carries its `Title` (and any group-wide
@@ -1249,11 +1249,11 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   Under the band the icon rail sits on the grey canvas, then one rounded, bordered card inset 3px
   from the window holds the sidebar and the content on one ground. The theme layer's "Desktop
   window shell" section owns it; the web keeps its single-column topbar.
-- **Icon rail:** `ShellRail` (`.shell-rail`, `--shell-rail-width` 52px) left of the sidebar,
-  always shown: the Server's sections at the top (Issues, Tasks, Drive, Automations, Activity),
-  Settings and the account at the bottom. Items are stock ghost `sm` Buttons or links wearing
-  `.shell-rail__item`, at OpenBot's measure (2026-12-04): a 36px square (`--shell-rail-item-size`)
-  6px apart with an 18px muted glyph, on the Capy sidebar row's corner derived from the box (never
+- **Icon rail:** `ShellRail` (`.shell-rail`, `--shell-rail-width` 56px) left of the sidebar,
+  always shown: the Server's sections centered vertically (Inbox, Issues, Tasks, Drive,
+  Activity), and the account menu, which holds Settings, alone at the bottom (Zach 2026-12-08).
+  Items are stock ghost `sm` Buttons or links wearing `.shell-rail__item`: a 40px square
+  (`--shell-rail-item-size`) 2px apart with a 20px muted glyph, on the Capy sidebar row's corner derived from the box (never
   a pill), and the row's `--default` fill with label ink when current or open. Tooltips open to
   the right and name the section's shortcut. On the desktop the rail also spans the card's 3px
   window-side gutter, so its items center on the canvas column between the window edge and the
