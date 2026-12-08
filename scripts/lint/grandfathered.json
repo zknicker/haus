@@ -3019,7 +3019,7 @@
             "apps/server/src/server-mcp/requests.ts": 1,
             "apps/server/src/server-mcp/runtime-test-fixtures.ts": 1,
             "apps/server/src/server-mcp/runtime.ts": 12,
-            "apps/server/src/server-mcp/safe-remote-fetch.ts": 12,
+            "apps/server/src/server-mcp/safe-remote-fetch.ts": 11,
             "apps/server/src/server-mcp/secure-fetch.ts": 2,
             "apps/server/src/server-mcp/service.ts": 6,
             "apps/server/src/server-mcp/sign-in-required.ts": 1,
