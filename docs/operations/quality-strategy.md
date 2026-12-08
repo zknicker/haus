@@ -1,10 +1,9 @@
 ---
-summary: The Haus quality bar. Where each kind of rule lives (shape, types, lint, tests, runtime, docs, agent text), what a test must prove, which tests and comments we never write, and how exemption lists only shrink.
+summary: The Haus quality bar for where each kind of rule lives and which tests, comments, and docs we write.
 read_when:
   - writing, keeping, or deleting a test
   - adding a convention, lint rule, or exemption
-  - writing a comment, a doc, an AGENTS.md line, or a skill
-  - reviewing a diff for quality, or auditing tests or docs
+  - writing a comment, doc, AGENTS.md line, or skill
 ---
 
 # Quality strategy

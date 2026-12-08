@@ -1,11 +1,9 @@
 ---
-summary: Triggers as people and Agents see them. Agent-owned webhook and GitHub wakes anchored to a Chat, created from the Agent's Automations or by the Agent itself, answered by the Agent's own marked message, with a once-shown secret, test fires, and fire history.
+summary: Triggers as people and Agents see them, from webhook and GitHub wakes to secrets, test fires, and fire history.
 read_when:
   - changing Trigger creation, secrets, firing, or fire history
-  - changing what a GitHub Trigger listens to or how its fires read
-  - changing the Automations section's Trigger walkthrough, detail view, or controls
-  - changing how a Trigger fire appears in a conversation
-  - deciding whether new work is a Reminder (time) or a Trigger (outside event)
+  - changing GitHub Trigger events or the Automations section
+  - deciding whether new work is a Reminder or a Trigger
 ---
 
 # Triggers

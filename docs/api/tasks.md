@@ -1,9 +1,9 @@
 ---
-summary: The Task API and the `taskKey` ledger read (keys number Issues, not Tasks). What a Task record means (short id, archive time, hidden agent, Machine, model, derived activity, follow), the side effects of start, archive, and unarchive, refusal codes, and realtime events.
+summary: The Task API and `taskKey` ledger, what a Task record means, start and archive effects, and refusal codes.
 read_when:
   - calling or changing a `task.*` or `taskKey.*` procedure
-  - reading a Task's `agentId`, `captainId`, `computerId`, `model`, `titleCustom`, `activity`, or `followed`
-  - subscribing to `task.onCreated`, `task.onUpdated`, or `task.onFollowUpdated`
+  - reading a Task record's agent, Machine, model, or activity
+  - subscribing to Task created, updated, or follow events
 ---
 
 # Tasks API

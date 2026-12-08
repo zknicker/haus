@@ -1,9 +1,8 @@
 ---
-summary: Claims, the hidden Agent-only lock on a message. Who can claim, assign, and change status, background and tracked tiers, the claim chip and its Show claims preference, the Captain panel's Blocked group, and coordination handoffs.
+summary: Claims as the hidden Agent-only message lock, their tiers, the claim chip, and coordination handoffs.
 read_when:
   - changing claiming, assignment, statuses, or tiers
-  - changing the claim chip in Chat or the Show claims in chat preference
-  - changing the Captain panel's stalled claims or the `haus claim` CLI
+  - changing the claim chip, Show claims preference, or `haus claim`
 ---
 
 # Claims

@@ -1,8 +1,8 @@
 ---
-summary: Agents create Agents directly through the Agent CLI when a human asks. Creation returns the new handle, the new Agent inherits its creator's configuration and greets #all once, and the creator answers the human. No prepared actions and no Agent-to-Agent DMs.
+summary: Agents create Agents through the CLI when a human asks, and the new Agent inherits its creator's configuration.
 read_when:
-  - changing Agent creation from an Agent, its consent norm, or what the new Agent inherits
-  - changing the standing brief or the new Agent's #all greeting
+  - changing Agent creation from an Agent or what the new Agent inherits
+  - changing the new Agent's `#all` greeting
   - proposing any Agent-to-Agent direct message
 status: accepted
 ---

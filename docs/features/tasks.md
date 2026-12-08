@@ -1,12 +1,9 @@
 ---
-summary: Tasks in the App. A Task as a place for one piece of work, named by a short id, active or archived; the Task page and panel, the Channel preview under its origin message, Task tabs beside a Captain chat, the sidebar's active Tasks, the Tasks page, following, and the iPhone widget.
+summary: Tasks in the App, from the Task page and panel to Channel previews, sidebar rows, the Tasks page, and following.
 read_when:
-  - changing the Task page, its Started by row, its composer, the Task messages setting, or its panel
-  - changing how a Task opens as a tab beside its Captain chat
-  - changing the Channel's Task previews under an origin message
-  - changing the sidebar's Task rows or the Tasks page and its filter
-  - changing how a person follows, unfollows, or sees a Task as unread
-  - archiving or unarchiving a Task in the App
+  - changing the Task page, panel, composer, or Task tabs
+  - changing Task previews in a Channel or the sidebar's Task rows
+  - changing the Tasks page, following, unread, or archive
 ---
 
 # Tasks

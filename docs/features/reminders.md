@@ -1,10 +1,9 @@
 ---
-summary: Reminders as people and Agents see them. Agent-owned reminders anchored to a message or a Task, one-time or recurring, answered by the Agent's own marked message, with timezones, scripts and wake rules, run history, and the profile's Reminders section.
+summary: Reminders as people and Agents see them, from anchors and cadences to scripts, wake rules, and run history.
 read_when:
-  - changing reminder scheduling, cadences, timezones, fires, scripts, or wake rules
-  - changing run history, its retention, or the History drawer
-  - changing Agent-profile reminder rows or the reminder detail sheet, on web or iPhone
-  - changing how a reminder fire appears in a conversation or waits for an offline Agent
+  - changing reminder scheduling, cadences, timezones, or scripts
+  - changing run history, the History drawer, or reminder rows
+  - changing how a reminder fire appears in a conversation
 ---
 
 # Reminders

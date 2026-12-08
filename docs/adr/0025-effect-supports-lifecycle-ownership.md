@@ -1,11 +1,10 @@
 ---
 status: accepted
-summary: Effect is an implementation tool for process lifecycle ownership inside Haus Server and Haus Computer, never a product, wire, or domain boundary. `@haus/effect` owns only the shared Promise settlement, logging, telemetry, and test-clock policy.
+summary: Effect owns process lifecycle inside Haus Server and Haus Computer and is never a product, wire, or domain boundary.
 read_when:
-  - adding or changing Effect code
+  - adding or changing Effect code or Effect-to-Promise seams
   - changing Server or Computer process runtime ownership
-  - adding recurring work, scoped resources, or Effect-to-Promise seams
-  - adding telemetry spans, metrics, or trace propagation
+  - adding recurring work, scoped resources, or telemetry spans
 ---
 
 # ADR 0025: Effect Supports Lifecycle Ownership

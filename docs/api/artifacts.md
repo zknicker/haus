@@ -1,12 +1,9 @@
 ---
-summary: "Files, the Server-wide shared files (wire name: artifacts): the Agent actions, Drive pushes and Task writes, revisions and retention, thumbnails, public links, zip downloads, `haus drive`, and R2 storage."
+summary: The Files API for Server-wide shared files, their revisions and links, `haus drive`, and R2 storage.
 read_when:
-  - "changing Files (the shared artifact library), media or text previews, or revision viewer"
-  - "changing shared artifact APIs, revision storage, `haus drive`, or Agent file sharing"
-  - "changing R2 authorization or storage limits"
-  - "changing shared artifact paths, folders, or compare-and-set writes (see specs/artifact-drive.md)"
-  - "changing Drive areas, revision attribution, the change counter, pushes, merges, kept-both conflict copies, citations by revision, or the Drive page (see specs/artifact-drive.md)"
-  - "changing the drive/ folder on a machine, turn-start pull, or the push after a turn (see specs/drive-folder.md)"
+  - changing Files, previews, revisions, or the shared artifact APIs
+  - changing `haus drive`, Drive pushes, or R2 limits
+  - changing Drive areas or the drive/ folder
 ---
 
 # Files

@@ -1,11 +1,9 @@
 ---
-summary: How to set up a worktree, run the local Haus stack (Server, runner, Computer, App), run it on Linux and in cloud sessions, run the iPhone app against it, and upgrade harness pins or add a model.
+summary: How to set up a worktree and run the local Haus stack, on Linux, in cloud sessions, and with the iPhone app.
 read_when:
-  - running Haus locally or changing the managed development stack
-  - changing local stack startup, ports, seeds, or developer verification
-  - running or verifying the iPhone app in Simulator against a local Server
-  - upgrading the runner's Claude Agent SDK or Pi pins, or adding a model
-  - setting up or repairing a Linux or cloud agent session
+  - running Haus locally or changing the development stack
+  - running the iPhone app in Simulator against a local Server
+  - upgrading harness pins, adding a model, or fixing a cloud session
 ---
 
 # Development

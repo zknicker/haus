@@ -1,10 +1,9 @@
 ---
-summary: Authentication boundaries for people, the runner, Computers, Agents, and model providers. The Cloudflare Access sign-in for browser and native clients, Haus sessions, realtime authentication, and where each secret lives.
+summary: Authentication boundaries for people, the runner, Computers, Agents, and model providers, and where each secret lives.
 read_when:
-  - changing Cloudflare Access identity, Server authorization, Computer credentials, or runner access
-  - changing secret custody or model-connection credentials
-  - changing the browser or native sign-in flow
-  - changing how App WebSockets authenticate, refresh, or close
+  - changing Cloudflare Access sign-in, Haus sessions, or authorization
+  - changing Computer credentials, runner access, or secret custody
+  - changing how App WebSockets authenticate or refresh
 ---
 
 # Auth

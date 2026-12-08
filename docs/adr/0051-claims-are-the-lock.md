@@ -1,9 +1,8 @@
 ---
-summary: A claim is the hidden, Agent-only lock on one Message, with Server-owned lifecycle metadata. Only an explicit status update completes it, and work left open when a run settles becomes tracked. A claim is not an Issue and not a Task.
+summary: A claim is the hidden Agent-only lock on one Message, completed only by an explicit status update.
 read_when:
-  - changing claims, claim numbers, claim status, claim assignees, or `haus claim`
+  - changing claims, claim status, assignees, or `haus claim`
   - deciding whether work needs a claim, an Issue, or a Task
-  - changing where a claim may live
 status: accepted
 ---
 

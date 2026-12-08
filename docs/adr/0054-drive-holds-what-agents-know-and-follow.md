@@ -1,11 +1,9 @@
 ---
-summary: Drive holds the rule layers (Haus, Project, and Agent AGENTS.md, plus a Captain's WORKER.md for its crew Tasks), MEMORY.md, notes, and skills, with attributed revisions everyone can read. Each Captain keeps a plain drive/ folder on its Machine that pulls at turn start and pushes after the reply. The runner reads rules and memory from the Server.
+summary: Drive holds rules, MEMORY.md, notes, and skills with attributed revisions, synced through each Captain's drive/ folder.
 read_when:
-  - changing Drive areas, revisions, attribution, History, or Restore
-  - changing how rules (AGENTS.md, WORKER.md) or MEMORY.md reach an Agent or a Task
-  - changing the drive/ folder, turn-start pull, turn-end push, or Drive conflicts
-  - changing what happens to a drive/ folder when an Agent's Machine changes
-  - changing where an Agent writes a "from now on" rule
+  - changing Drive areas, revisions, History, or Restore
+  - changing how AGENTS.md, WORKER.md, or MEMORY.md reach an Agent
+  - changing the drive/ folder pull, push, or conflicts
 status: accepted
 ---
 

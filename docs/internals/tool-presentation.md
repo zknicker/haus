@@ -1,9 +1,8 @@
 ---
-summary: How the App presents turn activity from durable Server evidence and synced execution journals. Summary versus detail, Task run steps, the turn trace model, row labels, and the rules that keep untrusted payloads safe.
+summary: How the App presents turn activity from Server evidence and execution journals while keeping untrusted payloads safe.
 read_when:
-  - changing turn activity rows, the turn-details drawer, or the Agent Activity tab
-  - changing execution-journal presentation or access
-  - changing the run steps a Task chat shows inline
+  - changing turn activity rows, the details drawer, or Activity tab
+  - changing execution-journal presentation or Task run steps
   - adding presentation for a new tool kind
 ---
 

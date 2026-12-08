@@ -1,10 +1,9 @@
 ---
-summary: The App's shell. The desktop window band and card, the icon rail of sections (Inbox, Issues, Tasks, Drive, Activity), the sidebar of Captain tiles and rows, folders, Projects led by #all, Tasks and People, and Home, the prompt box that starts a Task, with its first-run state.
+summary: The App's shell of window band, icon rail, sidebar, and Home with its first-run state.
 read_when:
-  - changing the desktop window layout, the window band, traffic-light placement, or the sidebar toggle
-  - changing the icon rail, the sidebar, its header, its New menu, or Captain pins and folders
-  - changing what a sidebar row reads or shows, or unread row navigation
-  - changing Home, its pickers, its send path, or its first-run state (Home's background is in appearance.md)
+  - changing the desktop window layout, band, or sidebar toggle
+  - changing the icon rail, sidebar rows, New menu, pins, or folders
+  - changing Home, its pickers, send path, or first-run state
 ---
 
 # App shell

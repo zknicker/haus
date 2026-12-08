@@ -1,10 +1,9 @@
 ---
-summary: Realtime contract. Focused per-event tRPC subscriptions as live notifications, React Query reads owning state and recovery, refusal classes, the App's restart and recovery triggers, and the volatile streams (composition, engagement, lifecycle, activity, thoughts).
+summary: The realtime contract of per-event subscriptions, React Query recovery, refusal classes, and volatile streams.
 read_when:
-  - changing websocket subscriptions, restart, or reconnect behavior
-  - adding or changing a realtime event type or the reads an event invalidates
-  - changing the composition stream, presence, engagement, or Agent activity streams
-  - changing membership-loss, Chat deletion, or window-focus recovery in the App
+  - changing websocket subscriptions, restart, or reconnect
+  - adding a realtime event type or the reads it invalidates
+  - changing presence, engagement, or membership-loss recovery
 ---
 
 # Realtime

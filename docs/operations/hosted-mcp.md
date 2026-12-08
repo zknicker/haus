@@ -1,10 +1,8 @@
 ---
-summary: How the Server runs, packages, and supervises its hosted MCP connectors (Skool today), how a person connects a Skool account, where account sessions live, and how to verify the connector.
+summary: How the Server runs and packages its hosted MCP connectors and how a person connects a Skool account.
 read_when:
   - running or extending Haus-hosted MCP connectors
-  - provisioning a private Skool account
-  - changing hosted MCP worker limits or account isolation
-  - packaging hosted MCPs in a Server release
+  - provisioning a Skool account or changing worker limits
 ---
 
 # Server-hosted MCPs

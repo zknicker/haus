@@ -1,10 +1,9 @@
 ---
-summary: Repos belong to the Server, added by name from what the Haus GitHub App can reach. Each Device holds a Repos folder for clones Haus makes when needed, plus optional linked checkouts. Agents and Tasks work in git worktrees outside the folder, push as the Haus GitHub App, and unpushed work is never deleted.
+summary: Repos belong to the Server, Devices clone them when needed, and Agents work in git worktrees that keep unpushed work.
 read_when:
-  - changing the Server's repo list, Haus → GitHub, or Haus → Repositories
-  - changing a Device's Repos folder, linked checkouts, or clone-when-needed
-  - changing `haus repo checkout`, Task-start checkout, worktree paths, branches, or commit identity
-  - changing worktree cleanup, or what a Machine change does to worktrees
+  - changing the Server's repo list or a Device's Repos folder
+  - changing `haus repo checkout`, worktree paths, or branches
+  - changing worktree cleanup or commit identity
 status: accepted
 ---
 

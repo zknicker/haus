@@ -1,7 +1,7 @@
 ---
-summary: Front door to the Haus docs. Where each kind of doc lives and which doc to open first for the common areas.
+summary: Front door to the Haus docs and which doc to open first for common areas.
 read_when:
-  - looking for Haus's docs map or architecture entrypoints
+  - looking for the Haus docs map or architecture entrypoints
   - changing top-level docs navigation
 ---
 

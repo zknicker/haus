@@ -1,8 +1,8 @@
 ---
-summary: Documentation policy for where docs live, their routed frontmatter, product language, and how a doc changes with behavior.
+summary: Where docs live, their routed front matter, product language, and how a doc changes with behavior.
 read_when:
   - adding docs, reorganizing docs, or changing documentation style
-  - turning implementation notes, specs, or architecture decisions into docs
+  - turning implementation notes, specs, or decisions into docs
 ---
 
 # Docs policy

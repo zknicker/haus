@@ -1,10 +1,9 @@
 ---
-summary: Captains as a person sees them. Creation from the App or by another Agent, the Captain panel and profile modal, identity, personality and color, Machine and model, lifecycle actions, and retirement.
+summary: Captains as a person sees them, from creation and profile through Machine, model, lifecycle, and retirement.
 read_when:
-  - changing Agent creation, profiles, the Captain panel, or the profile modal
-  - changing Agent identity, description, conversation style, signature emoji, color, or avatar
-  - changing an Agent's Machine, model, or reasoning effort
-  - changing Stop, Restart, session reset, full reset, or retirement
+  - changing Agent creation, profiles, the Captain panel, or modal
+  - changing Agent identity, style, color, avatar, Machine, or model
+  - changing Stop, Restart, reset, or retirement
 ---
 
 # Agents

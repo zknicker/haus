@@ -1,8 +1,8 @@
 ---
-summary: Issues in the App. The Issues page with For you, Assigned to me, Created by me, Mentioned, and All tabs, Project, assignee, and label filters, a list by status and a board with drag to move; the Issue page with its property chips, linked Tasks, sub-issues, activity, and comment box.
+summary: The Issues page with its tabs, filters, list, and board, and the Issue page with its chips and comments.
 read_when:
   - changing the Issues page, its tabs, filters, list, or board
-  - changing the Issue page, its property chips, sub-issues, linked Tasks, activity, or comment box
+  - changing the Issue page, sub-issues, linked Tasks, or comments
   - changing how the App reads or refreshes Issues
 ---
 

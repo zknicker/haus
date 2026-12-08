@@ -1,9 +1,9 @@
 ---
 status: accepted
-summary: Hosted, Agent-owned, message-anchored reminders are the only scheduling primitive. The Server fires them while machines are offline, a fire writes nothing to the transcript, and an optional script is opaque data that only a machine runs.
+summary: Hosted, Agent-owned, message-anchored reminders are the only scheduling primitive and fire while machines are offline.
 read_when:
-  - changing reminder scheduling, cadences, fires, script payloads, or run history
-  - changing how agents are woken for scheduled work, or adding any recurring-work surface
+  - changing reminder scheduling, cadences, fires, or scripts
+  - adding any recurring-work or scheduled wake surface
 ---
 
 # ADR 0016: Reminders Are the Scheduling Primitive

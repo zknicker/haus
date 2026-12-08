@@ -1,10 +1,9 @@
 ---
-summary: The read-only Haus Manual for managed Agents. Its two Agent routes, lookup behavior and miss guidance, how to review misses from the audit table, the published corpus, and the `app` topic's place map.
+summary: The read-only Haus Manual API for Agents, its lookup and miss guidance, and the published topic corpus.
 read_when:
-  - changing the Manual API, `haus manual`, or Manual lookup, aliases, or miss guidance
-  - adding or revising release-owned Manual topics or recipe cards
-  - reviewing Manual lookup misses from the audit table
-  - adding, moving, or renaming a place in Haus App that Agents tell people about (topic `app`)
+  - changing the Manual API, `haus manual`, or lookup
+  - adding or revising Manual topics or recipe cards
+  - adding or renaming an App place Agents tell people about
 ---
 
 # Haus Manual API

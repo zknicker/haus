@@ -1,10 +1,9 @@
 ---
-summary: Computer Secrets. The Server Owner connects one 1Password vault per Computer from the desktop App, and every Agent on that Computer reads it through `haus-secrets`. Connect, Refresh items, status, Agent use, and Disconnect.
+summary: The one 1Password vault per Computer that the Owner connects and every Agent there reads through `haus-secrets`.
 read_when:
-  - changing the Device page's 1Password row, Connect 1Password, Refresh items, or Disconnect
-  - changing the desktop `op` bridge (`apps/website/electron/onepassword*.cjs`)
-  - changing how a 1Password token or item list travels from the App to a Computer, or where a Computer stores it
-  - changing `haus-secrets`, its Varlock schema, the pinned secrets runtime, or the Agent PATH
+  - changing the Device page's 1Password row or its actions
+  - changing the desktop `op` bridge or how tokens reach a Computer
+  - changing `haus-secrets`, its schema, or the Agent PATH
 ---
 
 # Computer Secrets

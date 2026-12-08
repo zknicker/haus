@@ -1,9 +1,9 @@
 ---
-summary: One Haus-registered GitHub App per lifecycle makes GitHub the first built-in connection. Owner-proven installations bind to a Server, GitHub's hosted MCP is the only tool surface, and one app webhook feeds a `github` Trigger kind. Settings live at Haus → GitHub.
+summary: GitHub is the first built-in connection, through one Haus GitHub App per lifecycle and GitHub's hosted MCP.
 read_when:
-  - changing the GitHub connection, its sign-in, installation, permissions, or tools
-  - changing `github` Triggers, the GitHub webhook endpoint, or GitHub event routing
-  - deciding whether a new service integration is a built-in connection, a custom MCP connection, or a webhook Trigger
+  - changing the GitHub connection, installation, permissions, or tools
+  - changing `github` Triggers or the GitHub webhook endpoint
+  - choosing a built-in connection, custom MCP, or webhook Trigger
 status: accepted
 ---
 

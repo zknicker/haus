@@ -1,9 +1,8 @@
 ---
-summary: The Server decides which inbox bodies may drain into a run; the runner decides the lane. A resumed session drains every human body, a cold start drains only items addressed to this Agent, and every wake reports the unread work it does not carry.
+summary: The Server decides which inbox bodies may drain into a run, and the runner picks the cold or warm lane.
 read_when:
-  - changing which inbox bodies enter a run's prompt, or the cold and warm drain lanes
-  - changing what a wake tells an Agent about work in other chats
-  - adding a signal that needs to know an item was addressed to one Agent
+  - changing which inbox bodies enter a run's prompt
+  - changing what a wake says about unread work in other chats
 status: accepted
 ---
 

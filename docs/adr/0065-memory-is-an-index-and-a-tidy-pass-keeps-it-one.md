@@ -1,10 +1,9 @@
 ---
-summary: An Agent's MEMORY.md is one capped index of standing preferences, active context, and one-line pointers to notes. The runner delivers it in the turn input when it changed, up to 16,000 characters with a warning past 12,000. A short tidy pass runs on compaction or the first warning, at most daily. Heartbeats and dreams are retired.
+summary: MEMORY.md is one capped index delivered in the turn input and kept small by an at-most-daily tidy pass.
 read_when:
-  - changing the memory section of the Captain prompt, MEMORY.md's shape, or what belongs in notes/
-  - changing how MEMORY.md reaches a turn, the cap, the warning size, or the memory notices
-  - changing the memory tidy pass, its triggers, or what it shows people
-  - proposing heartbeats, dreams, or any other background pass over an Agent's memory
+  - changing MEMORY.md's shape, cap, delivery, or notices
+  - changing the memory tidy pass or its triggers
+  - proposing heartbeats, dreams, or other background memory passes
 status: accepted
 ---
 

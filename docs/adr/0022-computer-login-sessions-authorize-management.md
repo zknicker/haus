@@ -1,10 +1,9 @@
 ---
 status: accepted
-summary: Haus Computer keeps one revocable login session per data root that authorizes only Computer management, through a Haus-owned device authorization flow. Each attached Server still issues its own Computer credential for execution.
+summary: Haus Computer keeps one revocable login session per data root that authorizes only Computer management.
 read_when:
-  - changing Haus Computer login, logout, attach, setup, or status
-  - changing device authorization, Computer management credentials, or Clerk account switching
-  - changing Computer attachment recovery
+  - changing Computer login, logout, attach, setup, or status
+  - changing device authorization or Computer management credentials
 ---
 
 # ADR 0022: Computer Login Sessions Authorize Management

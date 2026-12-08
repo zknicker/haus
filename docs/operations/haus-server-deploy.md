@@ -1,12 +1,9 @@
 ---
-summary: How the single-node Haus Server at haus.chat is built, deployed, supervised, backed up, restored, set up on a new host, and rolled back, including the runner container and migration rehearsal.
+summary: How the hosted Haus Server is built, deployed, supervised, backed up, restored, and rolled back.
 read_when:
   - deploying or operating the hosted Haus Server
-  - changing haus.chat ingress, PostgreSQL roles, or the delivered Server environment
-  - preparing a Haus Server release artifact
-  - adding a PostgreSQL migration or rehearsing migrations against production
-  - backing up or restoring the hosted Haus Server's database or runner volume
-  - running or proving the Agent runner container and its network deny
+  - adding a PostgreSQL migration or rehearsing it against production
+  - backing up or restoring the database or runner volume
 ---
 
 # Haus Server deployment

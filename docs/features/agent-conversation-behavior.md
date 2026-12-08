@@ -1,12 +1,9 @@
 ---
-summary: How a Haus Agent behaves in conversation. Reply placement, voice, reactions, formatting, who answers, visible work, when work becomes a Task, and where a "from now on" rule goes, each with the source that owns it and the eval that guards it.
+summary: How an Agent behaves in conversation, with the source and eval that own each behavior.
 read_when:
-  - changing the Agent prompt's voice, personality, conversation style, signature emoji, or formatting guidance
-  - changing where Agents post acknowledgments, progress, or answers, or when they react instead of replying
-  - changing mention routing or sole-addressee narrowing
-  - changing when an Agent starts a crew Task or does the work itself
-  - changing where an Agent writes a "from now on" rule, or what it keeps in MEMORY.md
-  - reviewing an Agent transcript that "feels off" and looking for which contract it broke
+  - changing the Agent prompt's voice, style, emoji, or formatting
+  - changing where Agents reply, react, or start a crew Task
+  - reviewing an Agent transcript that feels off
 ---
 
 # Agent conversation behavior

@@ -1,8 +1,8 @@
 ---
-summary: Haus Server owns hosted MCP connectors as supervised child processes on a private Unix socket, shipped in the Server artifact, with no independent release or public endpoint.
+summary: Haus Server owns hosted MCP connectors as supervised child processes on a private Unix socket.
 read_when:
   - adding or changing a Server-hosted MCP connector
-  - changing Server subprocess supervision or connector release packaging
+  - changing Server subprocess supervision or connector packaging
 status: accepted
 ---
 

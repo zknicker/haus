@@ -1,9 +1,9 @@
 ---
-summary: Settings > Appearance as a person sees it. Mode, Text size, the Theme gallery with plain, open-license, seasonal, and custom themes, each theme's Home background, the Christmas roofline's Snow, and how to add a theme. Every choice is per device.
+summary: Settings > Appearance with its mode, text size, theme gallery, Home backgrounds, and Snow, all saved per device.
 read_when:
-  - changing Settings > Appearance, the Mode tiles, Text size, the Theme gallery, custom themes, the Background section, or the Snow row, or their Cmd+K commands
-  - changing a Home background pattern, effect, slider, upload, or a preset's default background
-  - adding or changing a color theme, a seasonal scene, or a theme preview
+  - changing Settings > Appearance or its Cmd+K commands
+  - changing a Home background or a preset's default background
+  - adding or changing a color theme, seasonal scene, or preview
 ---
 
 # Appearance

@@ -1,9 +1,8 @@
 ---
-summary: The `advent.calendar` query behind "Your year in Haus". Its date gate, how its copy is chosen, what each fact approximates, its privacy rules, and its query budget.
+summary: The `advent.calendar` query behind Your year in Haus, with its date gate, fact copy, privacy, and query budget.
 read_when:
-  - changing `advent.calendar`, `packages/haus-api/src/advent.ts`, or `apps/server/src/advent/`
-  - changing how an advent fact is counted, worded, or gated by date
-  - adding a durable record an advent fact should count
+  - changing `advent.calendar` or `apps/server/src/advent/`
+  - changing how an advent fact is counted, worded, or gated
 ---
 
 # Advent calendar API

@@ -1,8 +1,8 @@
 ---
-summary: An inline reply stays in its parent's channel with a parent reference and a Server-derived root. Agents follow reply chains they take part in, separately from claims. Progress on real work goes in a Task, not the channel.
+summary: An inline reply stays in its parent's channel with a Server-derived root, and progress on real work goes in a Task.
 read_when:
-  - changing inline replies, reply-chain follows, or Agent inbox recipients for replies
-  - changing where Agents post acknowledgments, progress, questions, or answers
+  - changing inline replies, reply-chain follows, or reply recipients
+  - changing where Agents post acknowledgments, progress, or answers
 status: accepted
 ---
 

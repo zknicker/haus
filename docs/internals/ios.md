@@ -1,11 +1,9 @@
 ---
-summary: Architecture of the native Haus iPhone app. Module layers and dependencies, transport, the Store cache and launch snapshot, realtime recovery, optimistic sends, read tracking, the flipped transcript, keyboard handling, rendering choices, and sign-in.
+summary: Architecture of the native Haus iPhone app, from modules and transport to the Store, transcript, and extensions.
 read_when:
-  - changing the iPhone app's module layout, transport, Store, or realtime handling
-  - adding a dependency to apps/ios-swift
-  - changing the iPhone transcript, composer keyboard handling, read tracking, or optimistic sends
-  - deciding whether mobile behavior belongs in shared logic, native UI, or a web canvas
-  - changing the iPhone app's extensions (Notification Service, Decisions widget) or what they share
+  - changing the iPhone app's modules, transport, Store, or realtime
+  - changing the iPhone transcript, keyboard, read tracking, or sends
+  - adding a dependency or extension to apps/ios-swift
 ---
 
 # Haus for iPhone

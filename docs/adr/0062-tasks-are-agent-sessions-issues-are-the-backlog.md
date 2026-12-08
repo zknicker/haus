@@ -1,13 +1,9 @@
 ---
-summary: A Task is one fresh agent session with its own chat, a Machine, and a model, active or archived, with an activity status and a short id but no backlog fields. An Issue is the backlog card, coded with its Project's key (GEN-12), with fixed states and one assignee from which the woken agent is derived. Each Captain has one shared Captain chat. Workers and the cloud hand-off are gone.
+summary: A Task is one fresh agent session with its own chat, and an Issue is the Project-keyed backlog card.
 read_when:
-  - changing what a Task is, how one starts, its chat, Machine, model, activity status, archive, or unarchive
-  - changing Issues, their states, assignee, claiming, sub-issues, comments, activity, or codes
-  - changing the Captain chat, a Captain's owner, or what a Captain hears
-  - changing crew briefs, crew finishes, how Tasks message each other, or delivery modes
-  - changing a Task's Device access, runner capacity, the desktop lease, or background processes
-  - deciding whether a change needs migration or compatibility code
-  - comparing a Haus noun, field, state, or verb with Capy's API
+  - changing what a Task is, how it starts, or its archive
+  - changing Issues, their states, assignee, or codes
+  - changing the Captain chat, crew briefs, or Task messaging
 status: accepted
 ---
 

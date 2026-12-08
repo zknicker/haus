@@ -1,8 +1,8 @@
 ---
-summary: The Server Activity page. Every Agent's turns in one event log by day, the Captain activity strip, the Agent filter, and the per-Agent Activity view as its filtered form.
+summary: The Server Activity page, its per-day event log of every Agent's turns, and the per-Agent Activity view.
 read_when:
-  - changing the Server Activity page, its rail entry, its activity strip, or its Agent filter
-  - changing how a per-Agent Activity view and the Server Activity page share the event log
+  - changing the Activity page, its rail entry, strip, or Agent filter
+  - changing the per-Agent Activity view
 ---
 
 # Activity

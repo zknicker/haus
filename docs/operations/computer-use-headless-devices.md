@@ -1,8 +1,8 @@
 ---
-summary: Runbook for computer use on a Mac without a person at it, such as a Mac mini — Screen Sharing for the one-time permission grant, a display or HDMI dummy plug, auto-login, never sleeping, and what a locked screen does.
+summary: Runbook for computer use on a Mac with no person at it, such as a Mac mini.
 read_when:
-  - setting up computer use on a Mac mini or another headless Mac
-  - a Captain reports a locked screen, nobody logged in, or missing permissions on a remote Device
+  - setting up computer use on a Mac mini or other headless Mac
+  - a Captain reports a locked screen or missing permissions
 ---
 
 # Computer use on headless Devices

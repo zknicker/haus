@@ -1,14 +1,9 @@
 ---
-summary: Haus Server invariants and the reasons behind them. Identity and sessions, the PostgreSQL pool split, Computer attachment, membership, schedulers and retention sweeps, attachment bytes, authorization, and shutdown.
+summary: Haus Server invariants and their reasons, from identity and the PostgreSQL pool to schedulers and shutdown.
 read_when:
-  - changing Haus Server creation, slugs, membership, roles, or invitations
-  - changing hosted PostgreSQL connections, schema invariants, or Server authorization
-  - changing the reminder scheduler or a retention sweep
-  - changing Cloudflare Access identity mapping or Haus sessions
-  - changing hosted attachment storage or recovery
-  - changing Computer login, attachment, or update admission
-  - changing Server shutdown order, bounds, or signal handling
-  - adding a Server setting
+  - changing Server membership, roles, sessions, or authorization
+  - changing PostgreSQL connections, schedulers, or retention sweeps
+  - changing Computer admission, attachments, shutdown, or a setting
 ---
 
 # Haus Server

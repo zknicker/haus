@@ -1,9 +1,8 @@
 ---
-summary: Agent charts are inline SVG built from a scale recipe, with no charting library in the sandbox. Charts read as static images with direct labels, and the categorical palette is Claude's dataviz order.
+summary: Agent charts are hand-drawn inline SVG from a scale recipe, with no charting library and Claude's dataviz palette.
 read_when:
-  - changing what the visuals skill teaches about charts, scales, or fragments
-  - changing the visual sandbox CSP or its CDN allowlist
-  - changing the chart palette, `--chart-1..5`, or the chart chrome tokens
+  - changing what the visuals skill teaches about charts or fragments
+  - changing the chart palette or the `--chart-1..5` tokens
   - adding or editing a chart fragment or its lint rules
 status: accepted
 ---

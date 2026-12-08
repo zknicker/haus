@@ -1,8 +1,8 @@
 ---
-summary: The sidebar updater and offline Computer attention. What the one-click updater offers, how it runs App, Computer, and website updates in order, how it reports progress and failure, and when an offline Computer gets attention.
+summary: The sidebar updater for App, Computer, and website updates, and when an offline Computer gets attention.
 read_when:
-  - changing the sidebar updater, its tooltip, its progress, or update sequencing
-  - changing how offline Computers appear outside Computer settings
+  - changing the sidebar updater, its progress, or update order
+  - changing how offline Computers appear outside settings
   - changing App, Computer, or website version presentation
 ---
 

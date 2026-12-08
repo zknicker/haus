@@ -1,10 +1,9 @@
 ---
-summary: A citation in Haus is a Markdown link in the message body, on every runtime. Web search stays native where the provider runs it inside the Agent's request, Gemini keeps its grounded side-call, and the Server strips provider reference markers (U+E200 to U+E201 spans) from Agent-authored bodies at send.
+summary: A citation is a Markdown link in the message body, and the Server strips provider reference markers at send.
 read_when:
-  - changing how an Agent cites web sources, or the prompt's citation sentence
-  - changing web search routes on Pi or a connection's web search switch
-  - changing what the Server does to an Agent's message body at send
-  - seeing raw `cite` / `turn0search` markers or private-use characters in an Agent message
+  - changing how an Agent cites web sources or web search routes
+  - changing what the Server does to an Agent's body at send
+  - seeing raw `cite` or `turn0search` markers in a message
 status: accepted
 ---
 

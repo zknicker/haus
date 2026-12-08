@@ -1,9 +1,9 @@
 ---
-summary: Who a new message notifies and how. The one notification rule, desktop and web notifications, macOS background behavior, and iPhone pushes, badges, and Focus.
+summary: Who a new message notifies and how, on desktop, web, and iPhone.
 read_when:
-  - changing who a new message notifies on desktop, web, or iPhone
-  - changing notification text, grouping, permission, or the Test notification row
-  - changing the iPhone push, its badge, or its Focus behavior
+  - changing who a new message notifies on any client
+  - changing notification text, grouping, permission, or tests
+  - changing iPhone pushes, badges, or Focus behavior
 ---
 
 # Notifications

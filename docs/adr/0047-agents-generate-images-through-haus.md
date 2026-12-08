@@ -1,10 +1,9 @@
 ---
-summary: Agents generate images through `haus image`, a Server-owned curated multi-provider capability on the Server Owner's keys. Each generation is a standalone record that Messages link to, started detached from any chat. Avatar generation is a separate Server-owned service. Runtime-native image tools stay allowed.
+summary: Agents generate images through `haus image`, a Server-owned capability whose generation records Messages link to.
 read_when:
-  - adding or changing `haus image`, the curated image model registry, or an image provider adapter
-  - changing image generation records, their links to Messages, image cards, or provider keys in Settings
+  - changing `haus image`, the image model registry, or a provider
+  - changing image generation records, image cards, or provider keys
   - changing avatar generation or its provider credential
-  - adding a record kind that Messages link to rather than embed
 status: accepted
 ---
 

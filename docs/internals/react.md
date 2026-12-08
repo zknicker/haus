@@ -1,9 +1,9 @@
 ---
-summary: React ownership and conventions for routes, the shell, hooks, queries, realtime, components, render stability, styling, and forms, with the reasons behind each.
+summary: React ownership and conventions for routes, hooks, queries, realtime, components, styling, and forms.
 read_when:
-  - changing React file layout, shared UI ownership, frontend hooks, or presentation helpers
-  - changing route structure, loading behavior, the shell, desktop tabs, or component boundaries
-  - reviewing React data ownership, query policy, realtime hooks, or render stability
+  - changing React file layout, hooks, or component boundaries
+  - changing routes, loading behavior, the shell, or desktop tabs
+  - reviewing data ownership, query policy, or render stability
 ---
 
 # React

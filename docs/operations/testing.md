@@ -1,14 +1,9 @@
 ---
-summary: Which test lane proves which change, how to run each lane, and what each opt-in lane (App e2e, live runner tests, agent tests, evals, visuals lab, perf) needs.
+summary: Which test lane proves which change and how to run each lane, including the opt-in lanes.
 read_when:
-  - choosing a verification lane for a change, or running one test file
-  - changing `check:fast`, `check:heavy`, or the Quality CI workflow
-  - running a live runner test against a real model login
-  - running App e2e, the tracer, `test:agents`, an eval, or `eval:sessions`
-  - adding or changing an agent-behavior scenario under scripts/agent-tests/
-  - running or changing an eval (`bun run eval`, scripts/eval/), or comparing a change against a baseline commit
-  - changing the visuals lab, its battery, or how rendered visuals are judged
-  - measuring or changing App interaction performance (chat switch, profile open, pop-in)
+  - choosing a verification lane or running one test file
+  - changing `check:fast`, `check:heavy`, or the Quality workflow
+  - running App e2e, `test:agents`, evals, visuals lab, or perf
 ---
 
 # Testing

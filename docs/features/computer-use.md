@@ -1,11 +1,9 @@
 ---
-summary: The Device page and computer use as a person sees them. The permissions warning and its setup Modal, Access (Shared, off meaning Private, and the Computer use switch), Repositories, Tools, Captains using the Device, Diagnostics, Stop Agent Input, and what a refused Captain is told.
+summary: The Device page and computer use as a person sees them, including access, permissions, and Stop Agent Input.
 read_when:
-  - changing the Device page's sections, its ⋯ menu, or when its Software update row shows
-  - changing Settings → Devices → (Device) → Access (Private or Shared), or what a Captain sees when a Device is Private
-  - changing the Computer use switch
-  - changing the macOS permissions section, its deep links, or its setup Modal
-  - changing Stop Agent Input or what a person sees when a Captain is refused computer use
+  - changing the Device page's sections or its menu
+  - changing Device access (Private or Shared) or the computer use switch
+  - changing the macOS permissions setup or Stop Agent Input
 ---
 
 # Computer use

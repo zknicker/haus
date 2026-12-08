@@ -1,8 +1,8 @@
 ---
-summary: An inline visual is a transparent block capped at 46rem and aligned with the prose, with no host card around it. The conversation is the container. The page fence keeps its card.
+summary: An inline visual is a transparent block capped at 46rem with no host card, while the page fence keeps its card.
 read_when:
-  - changing the inline visual frame, its width, or its sandbox base styles
-  - changing what the visuals skill teaches about cards, tiles, and plates
+  - changing the inline visual frame, width, or sandbox base styles
+  - changing what the visuals skill teaches about cards
 status: accepted
 ---
 

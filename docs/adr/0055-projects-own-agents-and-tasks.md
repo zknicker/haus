@@ -1,11 +1,9 @@
 ---
-summary: Humans create Projects, and each Project is its channel; `#all` is the only channel that is not a Project. A Project carries one key that prefixes its Issues, its rules, its Captains, and a default Machine for Tasks. Each Captain belongs to one Project, hears its channel and `#all`, and only @mentions elsewhere.
+summary: Humans create Projects, each Project is its channel with one key, and each Captain belongs to one Project.
 read_when:
-  - creating, configuring, or listing channels or Projects, or changing Project keys
-  - deciding which Project a Task or Issue belongs to
+  - creating or configuring channels, Projects, or Project keys
   - changing which messages reach an Agent across channels
-  - changing an Agent's home Project, the team room `#all`, or handoffs between Agents
-  - changing the sidebar's Agent tiles or Project rows
+  - changing an Agent's home Project or the team room `#all`
 status: accepted
 ---
 

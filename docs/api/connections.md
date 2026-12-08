@@ -1,9 +1,9 @@
 ---
-summary: Server tRPC and runner contracts for remote MCP connections, GitHub installations and the setup route, and Project connection grants (`project.setConnection`).
+summary: Server and runner contracts for remote MCP connections, GitHub installations, and Project connection grants.
 read_when:
-  - changing MCP Server tRPC procedures or `project.setConnection`
-  - changing connection, secret, discovery, runner, or grant schemas
-  - changing the `github` tRPC router or `/github/setup`
+  - changing MCP tRPC procedures or `project.setConnection`
+  - changing connection, secret, discovery, or grant schemas
+  - changing the `github` router or `/github/setup`
 ---
 
 # Connections API

@@ -1,5 +1,5 @@
 ---
-summary: What belongs in docs/features. User-facing capabilities, what a person sees and why, with contracts left to specs/ and implementation to the code.
+summary: What belongs in docs/features, which covers what a person sees and why.
 read_when:
   - adding, renaming, merging, or deleting a feature doc
 ---

@@ -1,9 +1,8 @@
 ---
-summary: The Haus App and iPhone app call an Agent a Captain, a channel a Project, and a Computer a Device, and use Task, Issue, Captain chat, Machine, and crew. Only user-visible copy changes; code, contracts, and Agent-facing text keep the backend nouns.
+summary: The App and iPhone app say Captain, Project, and Device in visible copy, while code keeps the backend nouns.
 read_when:
-  - writing or reviewing user-visible copy in the Haus App or iPhone app
-  - naming a UI label, heading, button, empty state, toast, or aria-label that mentions an Agent, channel, or Computer
-  - deciding whether a doc or spec should use the UI name or the backend noun
+  - writing user-visible copy in the Haus App or iPhone app
+  - deciding whether a doc uses the UI name or the backend noun
 status: accepted
 ---
 

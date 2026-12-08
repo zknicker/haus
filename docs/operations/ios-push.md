@@ -1,10 +1,9 @@
 ---
-summary: iPhone push (APNs) for message and Issue notifications. Who gets a push, how the Server sends it, and the one-time Apple and 1Password setup and rotation.
+summary: iPhone push for message and Issue notifications, how the Server sends it, and the Apple and 1Password setup.
 read_when:
-  - enabling, rotating, or debugging iPhone push notifications
-  - changing `push.registerDevice`, `push.unregisterDevice`, or the push payload
-  - changing how pushes behave under iPhone Focus
-  - changing the App ID capabilities, entitlements, or provisioning profiles of the Haus iPhone app and its Notification Service extension
+  - enabling, rotating, or debugging iPhone push
+  - changing push registration, payload, or Focus behavior
+  - changing the iPhone App ID capabilities or profiles
 ---
 
 # iPhone push

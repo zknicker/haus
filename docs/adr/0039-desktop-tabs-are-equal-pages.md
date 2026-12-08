@@ -1,10 +1,9 @@
 ---
-summary: Every desktop tab is an equal page with its own history, in one pane or two. Tabs multi-select, drag, and tear off Chrome-style. The sidebar and command menu navigate the left pane in place (Go); anything inside a page opens a new tab on the right (Open).
+summary: Every desktop tab is an equal page with its own history, and tabs multi-select, drag, and tear off like Chrome.
 read_when:
-  - changing desktop workspace tabs, panes, tab multi-select, tab drag, tear-off, or cross-window drag
-  - changing desktop routing, per-tab history, or how hidden tabs keep their state
-  - changing what a sidebar row, command menu result, chip, link, notification, or deep link does on desktop
-  - changing tab persistence, reopening closed tabs, or moving tabs between windows
+  - changing desktop tabs, panes, drag, tear-off, or cross-window drag
+  - changing desktop routing, per-tab history, or hidden tab state
+  - changing what a click, link, or deep link opens on desktop
 status: accepted
 ---
 

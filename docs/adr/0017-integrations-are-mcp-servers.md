@@ -1,9 +1,9 @@
 ---
 status: accepted
-summary: External services reach Agents as Server-owned remote MCP connections, granted per Project. The Server is the MCP client and credential broker; Agents reach the tools through one fixed `execute` tool. Plugins, local MCP, and stdio transport are retired.
+summary: External services reach Agents as Server-owned remote MCP connections, granted per Project, through one `execute` tool.
 read_when:
-  - changing MCP connections, OAuth, discovery, or connection grants
-  - deciding whether a capability is an MCP connection, host tool, skill, or model capability
+  - changing MCP connections, OAuth, discovery, or grants
+  - choosing between MCP connection, host tool, skill, or model capability
   - adding an external service integration
 ---
 

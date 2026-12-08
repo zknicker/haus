@@ -1,10 +1,9 @@
 ---
-summary: What a person sees when a message references something. Mentions and typed links, chips and hover cards, connection chips such as Amazon products, pull requests, image generation links, and the iPhone differences.
+summary: What a person sees when a message references something, from mentions and typed links to chips and hover cards.
 read_when:
-  - changing chat mentions, rich reference rendering, autocomplete references, or typed links in messages
-  - changing the `image-generation://` link, its label, or which trailing link paragraph the transcript hides
-  - adding a reference type or a chip a connection provides
-  - changing Amazon product chips or their hover card
+  - changing mentions, typed links, or rich reference rendering
+  - changing the `image-generation://` link or hidden link paragraphs
+  - adding a reference type or a connection chip
 ---
 
 # Rich references

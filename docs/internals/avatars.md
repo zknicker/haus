@@ -1,9 +1,8 @@
 ---
-summary: The one identity mark for Agents and people. An uploaded square image or initials, its storage and URL contract, Server-side generation, and the one React component that draws it.
+summary: The one identity mark for Agents and people, its storage and URL contract, generation, and its component.
 read_when:
-  - rendering an identity mark for an Agent or a person anywhere in the App
-  - changing avatar upload rules, storage, generation, or the avatar URL contract
-  - adding a surface that shows who authored or owns something
+  - rendering an identity mark for an Agent or a person
+  - changing avatar upload, storage, generation, or URL contract
 ---
 
 # Avatars

@@ -1,8 +1,9 @@
 ---
 status: accepted
-summary: The web Artifact Panel opens beside a chat and shows targets from that chat; on desktop the same targets open as tabs instead.
+summary: The web Artifact Panel opens beside a chat and shows that chat's targets, while desktop opens them as tabs.
 read_when:
-  - changing Artifact Panel scope, linked output opening, or chat-side inspection surfaces
+  - changing Artifact Panel scope or chat-side inspection surfaces
+  - changing how linked output opens
 ---
 
 # ADR 0004: The Artifact Panel Is Chat-Scoped

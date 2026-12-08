@@ -1,11 +1,9 @@
 ---
-summary: Haus has two kinds of place. Channels, Captain chats, and DMs hold conversation; Tasks hold work. There are no Threads; side conversation is inline replies. A Task is a place with its own agent that pull requests and reminders report to, unread only for its followers.
+summary: Channels, Captain chats, and DMs hold conversation and Tasks hold work, with no Threads.
 read_when:
   - deciding where an Agent posts work, progress, or an outcome
-  - changing Task places, origin Messages, followers, Task unread, or the Tasks page
-  - attaching pull requests to a Task, or changing what wakes a Task
-  - proposing Threads, work threads, or any third kind of place
-  - changing the Agent prompt's placement text
+  - changing Task places, followers, unread, or what wakes a Task
+  - proposing Threads or any third kind of place
 status: accepted
 ---
 

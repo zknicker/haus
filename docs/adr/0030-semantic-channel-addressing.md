@@ -1,7 +1,7 @@
 ---
-summary: The Server narrows human channel delivery with bounded Jev judgments, either to the sole addressee of an unaddressed message or to the mentioned Agents alone. Low confidence, failure, or a changed snapshot keeps ordinary delivery. Every decision is audited in delivery_routing.
+summary: The Server narrows channel delivery with audited Jev judgments to a sole addressee or the mentioned Agents.
 read_when:
-  - changing semantic message routing, Jev questions, or Agent inbox recipients
+  - changing semantic message routing or Jev questions
   - changing how an explicit @mention in a channel is delivered
   - enabling or disabling TypeSafe channel addressing
 status: accepted

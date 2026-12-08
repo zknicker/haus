@@ -1,10 +1,9 @@
 ---
 status: accepted
-summary: A hosted Haus Server is the durable tenant for collaboration, identity, and Agent configuration. Haus Computer is a local service on a person's Mac that attaches to Servers over an outbound socket and runs Agent tools there. The App talks to the Server directly.
+summary: A hosted Haus Server owns collaboration and identity, and Haus Computer runs Agent tools on a person's Mac.
 read_when:
-  - changing the Haus Server or Computer boundary
-  - changing identity, membership, roles, invites, member removal, or Server deletion
-  - changing App-to-Server or Computer-to-Server transport
+  - changing the Server and Computer boundary or their transport
+  - changing identity, membership, roles, invites, or Server deletion
   - changing Computer attachment, isolation, updates, or its data root
 ---
 

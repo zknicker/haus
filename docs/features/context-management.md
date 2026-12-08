@@ -1,11 +1,9 @@
 ---
-summary: What an Agent's model sees and when its session changes. Composed instructions, MEMORY.md and AGENTS.md rule delivery in the turn input, session rotation, compaction, and the Context section on the hover card.
+summary: What an Agent's model sees each turn and when its session resumes, rotates, compacts, or resets.
 read_when:
-  - changing composed Agent instructions or what reaches the turn input
-  - changing how MEMORY.md or the AGENTS.md rule layers reach a turn, or their receipts
-  - changing session resume, reset, rotation, model switching, or recovery
-  - changing compaction or the Idle compaction Server setting
-  - changing the hover card's Context section or what it counts
+  - changing composed instructions or what reaches the turn input
+  - changing session resume, reset, rotation, or compaction
+  - changing the hover card's Context section
 ---
 
 # Context management

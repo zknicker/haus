@@ -1,11 +1,9 @@
 ---
-summary: How the Server delivers inbox work to the runner and why. The durable inbox, accepted/served/seen states, exact visibility, the delivery ledger, the automation chain budget, failure backoff and the wake pause, and the runner's turn lifecycle.
+summary: How the Server delivers inbox work to the runner, with delivery states, the ledger, budgets, and turn lifecycle.
 read_when:
-  - changing Server-to-runner Agent delivery, busy notices, or steering
-  - changing accepted, served, or seen semantics, or the retained delivery ledger
-  - changing which visibility writes start and end chat engagement
-  - changing automation chain limits or turn failure retry policy
-  - changing runner session lifecycle, Stop, Restart, or reset
+  - changing Server-to-runner delivery, busy notices, or steering
+  - changing accepted, served, or seen semantics or the ledger
+  - changing chain limits, retry policy, or runner session lifecycle
 ---
 
 # Agent delivery

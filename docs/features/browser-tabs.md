@@ -1,12 +1,9 @@
 ---
-summary: Desktop tabs as equal pages with per-tab history, one or two panes, where clicks land (the sidebar and command menu go in the left pane, anything inside a page opens on the right, modifiers open beside the source, Settings is one per window), tab menus, drag and tear-off, persistence, the new tab page, in-app web pages, and the boundary with the person's own browser.
+summary: Desktop tabs as equal pages, where clicks land, tab menus, drag and tear-off, persistence, and in-app web pages.
 read_when:
-  - changing desktop tabs, panes, tab multi-select, tab drag, tear-off, or where new tabs land
-  - changing what the sidebar, command menu, a chip, a link, a modified click, a notification, or a web link does on desktop
-  - changing desktop Task, Attachments, workspace, or Agent pages
-  - changing the new tab page, desktop web pages, external-link opening, or browser session storage
-  - changing tab shortcuts, find in page, page zoom, reopening closed tabs, or the tab and App menus
-  - changing tab persistence per window
+  - changing desktop tabs, panes, drag, tear-off, or tab persistence
+  - changing where a sidebar row, link, or modified click opens
+  - changing the new tab page, web pages, or tab shortcuts
 ---
 
 # Desktop tabs

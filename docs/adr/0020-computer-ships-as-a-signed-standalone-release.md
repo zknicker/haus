@@ -1,10 +1,10 @@
 ---
 status: accepted
-summary: Haus Computer ships as an independently versioned, signed and notarized macOS app bundle, verified by an Ed25519-signed descriptor, swapped atomically with one previous version kept for rollback, and published before any Server release that needs its protocol.
+summary: Haus Computer ships as a signed, independently versioned macOS app with atomic updates and one rollback.
 read_when:
-  - changing Computer packaging, installation, updates, rollback, or release publishing
+  - changing Computer packaging, installation, updates, or rollback
   - changing Computer update UI or bootstrap progress
-  - cutting a release that changes Computer or the Computer protocol
+  - cutting a release that changes Computer or its protocol
 ---
 
 # ADR 0020: Computer Ships as a Signed Standalone Release

@@ -1,9 +1,9 @@
 ---
-summary: How Haus environment values are declared in .env.schema, stored in 1Password, resolved per lifecycle by Varlock, and delivered to the dev stack, tests, releases, and the hosted Server.
+summary: How environment values are declared in .env.schema, stored in 1Password, resolved by Varlock, and delivered.
 read_when:
   - adding, renaming, rotating, or removing an environment variable
-  - wiring a new consumer (script, workflow, cloud agent, service) to a credential
-  - a value resolves empty, a deploy refuses to run, or `env:contract` fails
+  - wiring a new consumer to a credential
+  - a value resolves empty or `env:contract` fails
 ---
 
 # Environment and secrets

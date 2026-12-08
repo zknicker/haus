@@ -1,10 +1,9 @@
 ---
-summary: Haus release targets, the release ledger, target impact and baselines, the Computer protocol pairing, production Server promotion, release evidence, and how app icons are rebuilt.
+summary: Haus release targets, the release ledger, Computer protocol pairing, Server promotion, and app icon rebuilds.
 read_when:
   - cutting, publishing, or monitoring a Haus release
-  - deciding which Haus release targets changed
-  - changing release records, target jobs, or production promotion
-  - changing an App, iOS, Computer, or web icon
+  - deciding which release targets changed
+  - changing release records, promotion, or an app icon
 ---
 
 # Releases

@@ -1,10 +1,9 @@
 ---
-summary: Which store owns which state across Server PostgreSQL, the runner volume, Computers, and App storage, plus the modeling decisions the schema alone does not explain.
+summary: Which store owns which state across Server, runner, Computer, and App, and the modeling decisions behind the schema.
 read_when:
-  - changing database schema, persistence ownership, or durable product records
-  - deciding whether state belongs in Server, runner, Computer, or App
-  - changing read markers, Agent read positions, or sequence allocation
-  - changing automation provenance, Task or Issue records, or per-person Captain state
+  - changing database schema or durable product records
+  - deciding which store owns new state
+  - changing read markers, sequences, or automation provenance
 ---
 
 # Data model

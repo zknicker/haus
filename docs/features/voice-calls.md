@@ -1,8 +1,8 @@
 ---
-summary: The iPhone voice-call preview. A phone button in an Agent DM connects to OpenAI GPT-Live, which speaks as the Agent and hands requests to the Agent's own session as DM messages.
+summary: The iPhone voice-call preview, where GPT-Live speaks as an Agent and hands requests to its session.
 read_when:
-  - changing Agent voice calls, live audio, or spoken request delivery
-  - connecting a voice model to an existing Agent session
+  - changing Agent voice calls, live audio, or spoken requests
+  - connecting a voice model to an Agent session
 ---
 
 # Agent voice calls

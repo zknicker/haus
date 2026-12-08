@@ -1,18 +1,9 @@
 ---
-summary: Server Agent contracts, the runner's model catalog, turn and delivery observability, execution journals and outlines, and the managed Agent API routes (inbox, claims, Tasks, reminders, Agent creation).
+summary: Server Agent contracts, the model catalog, turn observability, execution journals, and managed Agent routes.
 read_when:
-  - changing Agent CRUD, execution configuration, the model catalog, or managed Agent routes
-  - changing execution journals, outlines, or `agent.executionJournal`
-  - reading Agent turn records or the delivery ledger
-  - changing the Agent inbox list, `message read --unread`, or the Agent read position
-  - changing an Agent's conversation style, signature emoji, or self-profile update
-  - changing an Agent's colour (`agent.setColor`, `agentColorPresets`)
-  - changing per-person Captain pins (`agent.pins`, `agent.setPinned`)
-  - changing per-person Captain folders (`captainFolder.*`)
-  - changing Agent homes (`agent.setHome`, creation's home Project) or the channel info routes
-  - changing an Agent's Machine (`agent.machine`, `agent.setMachine`) or removing a Device's Captains
-  - changing the Agent Task routes (`/api/agent/tasks/*`) or claim routes
-  - changing the per-model effort list the runner reports
+  - changing Agent CRUD, configuration, the model catalog, or effort list
+  - changing managed Agent routes, the inbox, or execution journals
+  - changing Agent color, pins, folders, home, or Machine procedures
 ---
 
 # Agents API

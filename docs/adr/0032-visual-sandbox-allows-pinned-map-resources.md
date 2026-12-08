@@ -1,9 +1,9 @@
 ---
-summary: The visual sandbox CSP allows exactly four pinned jsdelivr files (D3, topojson-client, and two atlases) so agents can draw real maps. Every addition is an exact version and exact path, never an origin.
+summary: The visual sandbox CSP allows exactly four pinned jsdelivr files so Agents can draw real maps.
 read_when:
-  - changing the visual sandbox CSP, its CDN allowlist, or connect-src
+  - changing the visual sandbox CSP, CDN allowlist, or connect-src
   - adding a library or data file the visual fence may load
-  - changing what the visuals skill teaches about maps or geography
+  - changing what the visuals skill teaches about maps
 status: accepted
 ---
 

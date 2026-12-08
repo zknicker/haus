@@ -1,12 +1,9 @@
 ---
-summary: The public inbound Trigger route, managed Agent Trigger routes, the operator Trigger tRPC procedures, and the automation provenance carried on an Agent's message.
+summary: The public inbound Trigger route, managed Agent Trigger routes, operator procedures, and message provenance.
 read_when:
-  - changing the inbound Trigger route, its status codes, headers, or limits
-  - changing the GitHub App webhook endpoint, the sink, or `github` Trigger create, update, or preview
-  - changing managed Agent Trigger routes, secrets, or fire log reads
-  - changing operator Trigger creation, editing, status, rotation, test fires, or deletion
-  - changing Agent-wide Trigger history or fire retention
-  - changing message provenance, the `cause` field, or `automation.fireContext`
+  - changing the inbound Trigger route or the GitHub webhook endpoint
+  - changing Trigger routes, procedures, secrets, or fire history
+  - changing message provenance, `cause`, or `automation.fireContext`
 ---
 
 # Triggers API

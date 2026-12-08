@@ -1,9 +1,9 @@
 ---
-summary: Agent skills as people and Agents see them. Each Agent's own skill library in Drive, importing a skill from a Computer, operator editing, Agent authoring with `haus skill`, and the factory-managed skills with their update notice.
+summary: Agent skills in Drive, importing and editing them, `haus skill` authoring, and factory-managed skill updates.
 read_when:
   - changing Agent skill discovery, import, authoring, or editing
-  - changing factory-managed skill seeding or the skill update notice
-  - changing the Skills settings surface or the Agent profile's Skills
+  - changing factory-managed skill seeding or its update notice
+  - changing the Skills settings surface or profile Skills
 ---
 
 # Skills

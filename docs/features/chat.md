@@ -1,10 +1,9 @@
 ---
-summary: What a person sees in a Chat. Channels and DMs, inline replies, sending, reactions, attachments, pages, the typing strip with faces and thought bubbles, archive and delete, and channel appearance.
+summary: What a person sees in a Chat, from composer and transcript to replies, reactions, attachments, and typing.
 read_when:
-  - changing the main conversation experience, the composer, or the transcript
-  - changing inline replies, reactions, attachments, pages, or the Task preview under a message
-  - changing the typing strip, its faces, or thought bubbles
-  - changing channel and DM structure, archive, delete, or channel appearance
+  - changing the composer, the transcript, or inline replies
+  - changing reactions, attachments, pages, or Task previews
+  - changing the typing strip, channel structure, archive, or delete
 ---
 
 # Chat

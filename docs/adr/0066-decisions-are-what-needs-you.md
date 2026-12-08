@@ -1,10 +1,9 @@
 ---
-summary: A Captain or Task brings one named person each thing that needs them by writing a Decision, a message body with a question, short evidence, optional media, and two to four options with one recommended. Only that person answers, one and done. The Inbox lists each person's open Decisions in arrival order. Notifications and the badge reuse read state; there is no Needs you anywhere.
+summary: Agents bring a person what needs them as a Decision with options, answered once and listed in that person's Inbox.
 read_when:
-  - adding or changing Decisions, the decision message body, its options, or answers
-  - changing how an Agent asks a person for a decision, approval, or choice
-  - reviving a Needs you section, an attention tier, or an inbox above unread
-  - changing the iPhone widget, its snapshot, or what it shows
+  - adding or changing Decisions, their options, or answers
+  - changing how an Agent asks a person for a choice or approval
+  - changing the iPhone widget or reviving a Needs you section
 status: accepted
 ---
 

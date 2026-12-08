@@ -1,10 +1,9 @@
 ---
-summary: Logs, OpenTelemetry traces and metrics, what telemetry may carry, how the runner's turn span reaches the Server's exporter, and how to confirm a run's execution journal synced.
+summary: Logs, OpenTelemetry traces and metrics, what telemetry may carry, and how runner spans reach the Server.
 read_when:
-  - adding telemetry, logs, spans, metrics, or operational diagnostics
-  - changing the runner's turn span, its trace context, or the Server relay that re-exports it
-  - configuring an OTLP collector
-  - confirming a run's execution journal reached the Server, or checking the runner's journal resend pass
+  - adding telemetry, logs, spans, metrics, or diagnostics
+  - changing the runner's turn span or the Server relay
+  - confirming a run's execution journal synced
 ---
 
 # Observability

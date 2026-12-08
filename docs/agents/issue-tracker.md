@@ -1,5 +1,5 @@
 ---
-summary: Agent-skill issue tracker for Haus. Issues live in Haus Issues and are filed, read, and updated with `haus issue`; a Task does the work on one.
+summary: Agent-skill issues live in Haus Issues and are filed, read, and updated with `haus issue`.
 read_when:
   - using issue-writing, PRD, or triage skills in this repo
   - changing where Haus agent-skill issues are tracked

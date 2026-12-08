@@ -1,11 +1,9 @@
 ---
-summary: Agent reasoning surfaces as one short first-person phrase in a thought bubble on the typing strip. The runner excerpts and scrubs reasoning and tool actions, the Server phrases them with Gemini against the request the run answers, paced by workstream. Always on, never persisted.
+summary: Agent reasoning surfaces as one short Gemini-phrased thought on the typing strip and is never persisted.
 read_when:
-  - changing the typing strip's thought bubble, chat.onThought, or the agent-thought runner frame
-  - changing how reasoning or tool actions are excerpted and scrubbed on the runner
-  - changing which tool results ride a thought
-  - changing HAUS_GEMINI_API_KEY, the thought summarizer, its SKIP rule, or its fallback
-  - changing thought cadence, novelty, or how long a bubble holds
+  - changing the thought bubble, `chat.onThought`, or the thought frame
+  - changing how the runner excerpts and scrubs reasoning or tool actions
+  - changing the thought summarizer, its cadence, or HAUS_GEMINI_API_KEY
 status: accepted
 ---
 

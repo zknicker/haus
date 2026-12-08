@@ -1,10 +1,9 @@
 ---
-summary: Decisions. The card an Agent posts to bring one person something that needs them, who answers and how, the Inbox of open Decisions and its count, how a Decision closes, and the iPhone widget.
+summary: The Decision card an Agent posts for one person, how it is answered and closed, the Inbox, and the iPhone widget.
 read_when:
-  - changing the Decision card in a chat, its options, or its answer
-  - changing the Inbox page, its keys, or the open-Decision count on the rail's Inbox link
-  - changing when a Decision closes or what a closed card says
-  - changing the iPhone Decisions widget
+  - changing the Decision card, its options, or its answer
+  - changing the Inbox page or its open-Decision count
+  - changing when a Decision closes or the iPhone Decisions widget
 ---
 
 # Decisions

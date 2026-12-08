@@ -1,10 +1,9 @@
 ---
 status: accepted
-summary: The Chat transcript is human conversation only, with no Server-authored or hidden rows. The agent inbox is the one agent-only lane. A fire, assignment, or session reset that matters to a person shows on the content it explains, such as the cause badge on an Agent's avatar, never as a log line.
+summary: The Chat transcript is human conversation only, and automation provenance shows on the Agent's own message.
 read_when:
-  - adding any delivery only an Agent should see, or proposing a Server-authored Chat message
-  - changing what a Reminder, Trigger, assignment, or session reset writes to a Chat
-  - changing agent inbox item kinds, their identities, or their delivery lifecycle
+  - proposing a Server-authored Chat message or an Agent-only delivery
+  - changing what a Reminder, Trigger, or session reset writes to a Chat
   - changing message provenance, `--cause`, or the cause badge
 ---
 

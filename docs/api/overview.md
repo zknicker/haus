@@ -1,9 +1,9 @@
 ---
-summary: Who talks to whom across Haus. App tRPC, the runner socket, the Computer attachment protocol, scoped Agent HTTP routes, and the public Trigger route; where each contract lives; how offline detection and protocol versions work.
+summary: Who talks to whom across Haus, where each contract lives, and how offline detection and protocol versions work.
 read_when:
-  - changing Server routers, the runner or Computer protocol, Agent HTTP routes, or shared API types
+  - changing Server routers, Agent HTTP routes, or shared API types
+  - changing the runner or Computer protocol or its version
   - adding a first-party cross-boundary capability
-  - bumping the App or Computer protocol version
 ---
 
 # API overview

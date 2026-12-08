@@ -1,9 +1,8 @@
 ---
-summary: App Store Connect setup and the TestFlight contract for the Haus iPhone target, its two extensions, build numbers, CI signing, processing evidence, and the privacy manifest.
+summary: App Store Connect setup and the TestFlight contract for the Haus iPhone target and its extensions.
 read_when:
-  - preparing or promoting a Haus iOS target
-  - signing, archiving, or uploading a Haus iOS build
-  - changing the iOS bundle identifier, entitlements, extensions, version, build number, or App Store metadata
+  - preparing, signing, archiving, or uploading a Haus iOS build
+  - changing the iOS bundle id, entitlements, version, or metadata
 ---
 
 # iOS TestFlight

@@ -1,8 +1,8 @@
 ---
-summary: Haus App ownership, the desktop bridge as a cross-version contract, desktop web views, window cache handoff, sign-in, and reconnect without remounting.
+summary: Haus App ownership, the desktop bridge contract, desktop web views, window cache handoff, sign-in, and reconnect.
 read_when:
-  - changing App data flow, routing, caching, settings, or Electron behavior
-  - changing the desktop bridge, desktop web views, or window cache handoff
+  - changing App data flow, routing, caching, settings, or Electron
+  - changing the desktop bridge, web views, or cache handoff
   - deciding whether behavior belongs in App or Server
 ---
 

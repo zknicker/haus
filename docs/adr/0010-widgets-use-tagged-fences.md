@@ -1,10 +1,10 @@
 ---
 status: accepted
-summary: Agents render app UI by writing tagged code fences in a message. Two fences exist, `visual` for inline sandboxed HTML or SVG and `page` for a durable Drive HTML file; the closed widget catalog and json-render specs are retired.
+summary: Agents render UI through tagged fences, `visual` for inline sandboxed HTML or SVG and `page` for a Drive HTML file.
 read_when:
   - changing fence parsing, fence kinds, or rendered assistant UI
-  - considering a generative UI library, a component catalog, or model-authored layout primitives
-  - touching legacy stored widget activity or its fallback rendering
+  - considering a component catalog or model-authored layout
+  - touching legacy stored widget rows
 ---
 
 # ADR 0010: Widgets Use Tagged Fences

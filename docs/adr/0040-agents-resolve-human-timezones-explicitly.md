@@ -1,9 +1,8 @@
 ---
-summary: Instants stay UTC and each viewer sees their own zone. Every human has a timezone preference that rides their message headers as sender_tz and shows in people lookup. Agents pass the requester's zone explicitly when scheduling a calendar reminder, whose first fire is always a slot of its cadence.
+summary: Instants stay UTC, each human has a timezone preference, and Agents pass the requester's zone when scheduling.
 read_when:
-  - changing how a human's timezone is captured, stored, edited, or shown to Agents
-  - changing reminder timezone resolution, first-fire derivation, or off-slot rules
-  - proposing a Server-wide default zone or inferring a requester's zone
+  - changing how a human's timezone is captured, stored, or shown
+  - changing reminder timezone resolution or first-fire rules
   - changing the inbox header's `time=` or `sender_tz=` fields
 status: accepted
 ---

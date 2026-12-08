@@ -1,9 +1,8 @@
 ---
-summary: A new Server starts with its first Owner and `#all` and nothing else. There is no onboarding Agent, setup gate, or onboarding channel. Home points Owners to New project, Add device, Settings → Models, and New Captain. The Manual stays for every Agent.
+summary: A new Server starts with only its first Owner and `#all`, with no onboarding Agent or setup gate.
 read_when:
-  - changing what a new Server contains or what the first-run Home shows
-  - changing Settings → Devices → Add device, or New Captain
-  - proposing an onboarding Agent, a setup gate, or a reserved Agent identity
+  - changing what a new Server contains or the first-run Home
+  - proposing an onboarding Agent, setup gate, or reserved identity
   - changing the development seed's demo Agents and Projects
 status: accepted
 ---

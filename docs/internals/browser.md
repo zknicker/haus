@@ -1,5 +1,5 @@
 ---
-summary: How a Computer connects Agents to an existing automation-enabled Chrome, why Haus never owns Chrome's lifecycle, and how Agents share one browser without stealing each other's tabs.
+summary: How a Computer shares one existing automation-enabled Chrome among Agents without owning its lifecycle.
 read_when:
   - changing Browser settings, discovery, or agent-browser forwarding
   - debugging shared browser access on a Computer

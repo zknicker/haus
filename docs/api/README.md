@@ -1,5 +1,5 @@
 ---
-summary: Front door for first-party Haus contracts shared by Server, App, Computer, the runner, and the Agent CLI. Says which transport each caller uses; `bun run docs:list` routes to the per-area docs.
+summary: Front door for first-party Haus contracts and the transport each caller uses.
 read_when:
   - looking for Haus API capability contracts
   - changing client-facing API docs or shared wire types

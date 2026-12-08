@@ -1,10 +1,9 @@
 ---
-summary: An Agent's accepted run shows as typing in every chat whose human messages it has read and not yet answered. Engagement is derived from durable visibility, announced as volatile events, and ended by a --done send or turn settlement.
+summary: An Agent's accepted run shows as typing in every chat it has read and not yet answered.
 read_when:
-  - changing the typing strip above the chat composer, or which runs count as engaging a chat
-  - changing chat.engagement events, the chat.engagements read, or chat.onEngagement
+  - changing the typing strip or which runs count as engaging a chat
+  - changing chat engagement events or reads
   - changing `haus message send --done` or which sends end engagement
-  - considering suppressing typing for messages judged not to want a reply
 status: accepted
 ---
 

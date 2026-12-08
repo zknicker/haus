@@ -1,9 +1,8 @@
 ---
 status: accepted
-summary: One seeded `visuals` skill carries all rendering and design guidance for visual and page fences; the system prompt keeps a short pointer to it.
+summary: One seeded `visuals` skill carries all rendering and design guidance, and the prompt only points to it.
 read_when:
-  - changing the visuals skill or fence guidance
-  - changing the agent system prompt's Visuals section or prompt budgets
+  - changing the visuals skill or the prompt's Visuals section
   - tuning generated-visual quality or running the design battery
 ---
 

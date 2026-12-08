@@ -1,12 +1,9 @@
 ---
-summary: An Agent's loop runs on the Server in a sandboxed runner, on the Claude Agent SDK for Claude plans and Pi for every other model. Each Agent has a changeable Machine where its tools run by default, and every machine tool takes an optional per-call `computer` target. A Device is Private or Shared, computer use is one switch, and only the attacher turns either on. The Server holds model logins.
+summary: An Agent's loop runs on the Server in a sandboxed runner, and its tools run on a changeable Machine.
 read_when:
-  - changing where an Agent's loop runs, its harnesses, or where its session is stored
-  - changing an Agent's Machine, moving an Agent, or what an Agent can do while its Machine is offline
-  - changing which Devices a tool call may target, Device access (Private or Shared), or the computer use switch
-  - changing the Agent's tools, the invocation contract, timeouts, offline answers, refusals, or the invocation ledger
-  - changing which harness an Agent runs on, or who holds model logins
-  - changing agent-desktop, agent-browser, computer use, or local MCP support
+  - changing where an Agent's loop runs, its harness, or its session
+  - changing an Agent's Machine, Device access, or computer use
+  - changing the Agent's tools, invocation contract, or model logins
 status: accepted
 ---
 

@@ -1,10 +1,9 @@
 ---
-summary: The Christmas advent calendar, "Your year in Haus". The chip, the 24-door dialog, today's reveal, opened-door memory, and the dev date override. The chip is not mounted since the Inbox became the Decisions page.
+summary: The Christmas advent calendar Your year in Haus, its doors and daily reveal, and the dev date override.
 read_when:
-  - changing the advent calendar chip, dialog, doors, day card, or recap
-  - changing which ornament a year-in-Haus fact shows, or the advent art assets
-  - changing the advent.calendar read or how the App asks for it
-  - testing a seasonal feature outside its season (haus.debug-today)
+  - changing the advent chip, dialog, doors, day card, or recap
+  - changing advent ornaments, art, or how the App reads facts
+  - testing a seasonal feature outside its season
 ---
 
 # Advent calendar

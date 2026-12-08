@@ -1,10 +1,9 @@
 ---
 status: accepted
-summary: Each Captain owns one persistent session spanning every chat it is in, runs one turn at a time, and keeps it until a person resets it or its harness changes. Chat history is canonical; turns are execution evidence. Recycling sessions on a cold wake was measured and rejected.
+summary: Each Captain owns one persistent session across all its chats and runs one turn at a time until a reset.
 read_when:
   - changing agent session ownership, rotation, reset, or model switching
-  - changing how agent turns are scheduled across chats
-  - changing the seen ledger, catch-up, or action gating
+  - changing how turns are scheduled across chats or the seen ledger
   - proposing a time-based or cache-based session reset
 ---
 

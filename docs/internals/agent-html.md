@@ -1,11 +1,9 @@
 ---
-summary: Agent-authored HTML. Inline visuals from a `visual` fence, durable pages from a `page` fence, the shared sandbox and token contract, the pinned CDN allowlist, the iPhone port, and legacy widget replay.
+summary: Agent-authored HTML from `visual` and `page` fences, their shared sandbox and tokens, and the iPhone port.
 read_when:
-  - changing visual or page fences, their parsing, or their renderers on web or iPhone
-  - changing the agent HTML sandbox, its CSP or CDN allowlist, or theme-token injection
-  - changing the published agent-HTML token vocabulary or the chart palette
-  - changing the visuals skill, its fragments, or reply composition guidance
-  - touching legacy stored widget rows
+  - changing visual or page fences or their renderers
+  - changing the agent HTML sandbox, CSP, or token vocabulary
+  - changing the visuals skill, its fragments, or legacy widgets
 ---
 
 # Agent-authored HTML

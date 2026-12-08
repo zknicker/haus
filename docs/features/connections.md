@@ -1,11 +1,9 @@
 ---
-summary: Settings → Connections as a person sees it. Adding remote MCP accounts from presets or a custom address, sign-in, a connection's page, which Projects use each connection, Agent connection admins, and what disconnect and remove do. GitHub is a built-in connection on Settings → GitHub.
+summary: Settings → Connections, adding remote MCP accounts, which Projects use them, and disconnect and remove.
 read_when:
   - changing Settings → Connections or a connection's page
-  - adding an MCP preset
-  - changing connect, reconnect, disconnect, or remove, or a Project's connections
-  - changing Agent connection admins
-  - changing GitHub sign-in, organizations, or what removing a GitHub connection does
+  - adding an MCP preset or changing a Project's connections
+  - changing GitHub sign-in, organizations, or removal
 ---
 
 # Connections

@@ -1,10 +1,10 @@
 ---
 status: accepted
-summary: Agents speak only by running `haus message send`. Model text outside a `haus` command reaches no one, turns float on the Agent's session rather than a chat, and wakes carry content-free notices that the Agent pulls from.
+summary: Agents speak only through `haus message send`, so model text outside a `haus` command reaches no one.
 read_when:
-  - changing agent turn scheduling, delivery, cursors, notices, or the agent tool surface
+  - changing agent turn scheduling, delivery, cursors, or notices
+  - adding an Agent capability, which arrives as a CLI verb
   - changing chat timeline projection or agent status UI
-  - adding an Agent capability (it arrives as a CLI verb, not a tool schema)
 ---
 
 # ADR 0014: The CLI Is the Agent's Only Output Channel

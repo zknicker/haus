@@ -1,10 +1,9 @@
 ---
-summary: Waiting means unread, cleared by viewing in focus or Mark read. A human is addressed by @mention, inline reply, a Task started from their message, or their DM, and one shared rule in @haus/api decides who a message notifies on every client. There is no inferred attention tier; Decisions are explicit (ADR 0066).
+summary: Waiting means unread, and one shared rule in @haus/api decides who each message notifies on every client.
 read_when:
-  - changing what counts as unread, Mark read, or the unread badge
-  - changing who a new message notifies on iPhone, desktop, or web, or the APNs badge
-  - changing `message.created`'s notification facts or `messageNotificationReason`
-  - considering an attention tier, a Done marker, or "unanswered" logic above unread
+  - changing unread, Mark read, or the unread badge
+  - changing who a message notifies or `messageNotificationReason`
+  - considering an attention tier or unanswered logic above unread
 status: accepted
 ---
 

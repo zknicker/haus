@@ -1,10 +1,10 @@
 ---
 status: accepted
-summary: A Trigger is an Agent-owned, anchored, authenticated inbound wake. A `webhook` Trigger is a private URL plus a bearer secret whose payload the Server stores and relays but never interprets; a `github` Trigger is fed by the Haus GitHub App. Triggers have no schedule and are not MCP connections.
+summary: A Trigger is an Agent-owned, authenticated inbound wake fed by a webhook URL or the Haus GitHub App.
 read_when:
-  - adding or changing inbound wakes, webhooks, callbacks, or any outside-event surface
-  - deciding whether work is a Reminder (time) or a Trigger (outside event)
-  - changing how the Server bounds, stores, and relays untrusted third-party payloads
+  - adding or changing inbound wakes, webhooks, or callbacks
+  - deciding whether work is a Reminder (time) or a Trigger (event)
+  - changing how the Server stores and relays untrusted payloads
 ---
 
 # ADR 0027: Triggers Are the Inbound Stimulus Primitive

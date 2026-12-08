@@ -1,7 +1,7 @@
 ---
-summary: Skill API contracts. The Agent's `haus skill` routes, the Computer's skill report, operator import, the operator SKILL.md relay, and the host skill preview, with who may call each and what the Server never stores.
+summary: Skill API contracts for `haus skill`, Computer skill reports, operator import and editing, and the host preview.
 read_when:
-  - changing Agent skill routes, `agent.importSkill`, `agent.skillFile`, `agent.updateSkillFile`, `agent.deleteSkillFile`, or `computer.skillFile`
+  - changing Agent skill routes or the operator skill procedures
   - changing what a Computer reports about skills
 ---
 

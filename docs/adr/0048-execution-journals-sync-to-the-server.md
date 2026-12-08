@@ -1,10 +1,9 @@
 ---
-summary: Agent work has two projections. Activity is a small semantic catalog the Server keeps durably. The execution journal is redacted detailed evidence that the runner uploads while a run runs; the Server stores it for 30 days and every reader reads only Server records. Readers of a Task chat may read that Task's journal.
+summary: The runner uploads redacted execution journals during a run, and readers read only the Server's 30-day copy.
 read_when:
-  - changing execution journal sync, storage, retention, redaction, or reads
-  - changing `agent.executionJournal`, `agent.executionOutlines`, or `agent.onExecutionJournal`
-  - changing the semantic Activity catalog or how tool calls map into it
-  - deciding whether the Server may request anything from a user's machine
+  - changing execution journal sync, storage, retention, or reads
+  - changing the semantic Activity catalog or tool call mapping
+  - deciding whether the Server may request anything from a machine
 status: accepted
 ---
 

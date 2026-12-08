@@ -1,9 +1,9 @@
 ---
-summary: The Device Access and computer use API. Who may change Shared and Computer use, what Private fences, the Agent's `GET /api/agent/computers`, and how the Server refuses an invocation (`not-found`, `no-access`, and the desktop causes).
+summary: The Device access and computer use API, the Agent's Device list, and how the Server refuses an invocation.
 read_when:
-  - calling or changing `computer.setAgentAccessScope`, `computer.setComputerUse`, `computer.stewards`, `computer.desktopActivity`, `computer.onDesktopActivity`, or `computer.stopDesktopInput`
-  - changing `GET /api/agent/computers` (`haus computer list`)
-  - changing the Server's invocation gate, its refusal causes, or the `refusal` ledger column
+  - changing `computer.setAgentAccessScope` or `computer.setComputerUse`
+  - changing `GET /api/agent/computers` or `haus computer list`
+  - changing the invocation gate or its refusal causes
 ---
 
 # Computer use API

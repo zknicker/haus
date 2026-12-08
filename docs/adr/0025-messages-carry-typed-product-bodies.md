@@ -1,10 +1,9 @@
 ---
 status: accepted
-summary: Every transcript item is one authored Message with meaningful immutable content. A Server-validated body kind (`text`, `agent-created`, `decision`, `decision-reply`) may project one lifecycle-rich record; mutable state lives in that record, never in the Message.
+summary: Every transcript item is one immutable Message whose typed body kind may project one lifecycle-rich record.
 read_when:
   - changing Message storage, contracts, search, delivery, or rendering
-  - adding a body kind or another native Message presentation
-  - deciding whether a card or product record is a Message
+  - adding a body kind or deciding whether a card is a Message
 ---
 
 # ADR 0025: Messages Carry Typed Product Bodies

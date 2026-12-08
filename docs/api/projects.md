@@ -1,13 +1,9 @@
 ---
-summary: The Project tRPC procedures (`project.create`, `project.update`, `project.list`, `project.onUpdated`), their inputs, results, refusal codes, and the key rule the Server applies, plus the Server-level repo list (added by name), each Device's Repos folder and repo folders, and the clone a checkout makes (ADR 0060).
+summary: The Project and repo procedures, their refusal codes and key rule, and each Device's Repos folder.
 read_when:
-  - calling or changing `project.create`, `project.update`, `project.list`, or `project.onUpdated`
-  - creating or renaming a channel, or changing its description, icon, color, or key
-  - handling `TASK_KEY_TAKEN`, `PROJECT_KEY_FIXED`, `PROJECT_HAS_AGENTS`, or `PROJECT_NAME_FIXED`
-  - reading a Project's home Agents or moving an Agent's home (`agent.setHome`)
-  - calling or changing `repo.list`, `repo.add`, `repo.remove` or `repo.reachable`
-  - calling or changing `computer.repos`, `setReposFolder`, `scanRepoFolders`, `linkRepoFolders`, `changeRepoFolder`, `removeRepoFolder`, `repoFolderStates`, or `/computer/repos/*`
-  - changing the `repo-checkout` gate, its folder or clone source, or the git credential gate
+  - calling or changing `project.*` or `repo.*` procedures
+  - changing Device Repos folder procedures or `/computer/repos/*`
+  - changing the `repo-checkout` gate or its clone source
 ---
 
 # Projects API

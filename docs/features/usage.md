@@ -1,10 +1,9 @@
 ---
-summary: Where people read Agent token volume and plan capacity. The Settings → Usage dashboard, how tokens are counted, the daily rollup, and plan windows on model connections.
+summary: Settings → Usage, how Agent tokens are counted and rolled up daily, and plan capacity on model connections.
 read_when:
-  - changing the `stats` router or how clients read usage
-  - changing the Usage dashboard, its filters, totals, chart, or Agent colors
-  - changing how turn token counts are reported, counted, or rolled up
-  - changing plan capacity shown on Settings → Models
+  - changing the `stats` router or the Usage dashboard
+  - changing how turn token counts are reported or rolled up
+  - changing plan capacity on Settings → Models
 ---
 
 # Usage

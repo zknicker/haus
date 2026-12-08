@@ -1,10 +1,10 @@
 ---
 status: accepted
-summary: Every Agent reads one release-owned, Server-hosted, read-only Haus Manual through `haus manual get` and `haus manual search`. The prompt holds mandatory rules, the Manual holds expandable guidance and recipe cards, and Agents start with a minimal workspace. Archetypes and a factory Haus skill are retired.
+summary: Every Agent reads one release-owned Haus Manual through `haus manual`, and the prompt keeps only mandatory rules.
 read_when:
-  - changing the Agent Manual, its topics, or the recipe corpus
-  - deciding whether guidance belongs in the prompt, the Manual, or a skill
-  - changing what a new Agent's workspace starts with, or proposing Agent archetypes
+  - changing the Agent Manual, its topics, or recipe cards
+  - deciding whether guidance belongs in the prompt, Manual, or a skill
+  - changing a new Agent's starting workspace
 ---
 
 # ADR 0021: Agents Share a Manual
