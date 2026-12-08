@@ -11,7 +11,6 @@ export default defineConfig({
     trailingComma: 'es5',
     ignorePatterns: [
         ...(ultracite.ignorePatterns ?? []),
-        '.agents/skills/vercel-composition-patterns',
         '.claude/settings.local.json',
         '.context',
         'apps/ios-swift/**/*.xcassets',
