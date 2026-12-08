@@ -47,3 +47,4 @@ scripts/visuals-lab/skills
 
 .agents/*
 !.agents/cloud/
+!.agents/skills/
