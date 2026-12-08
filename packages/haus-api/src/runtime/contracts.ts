@@ -349,8 +349,6 @@ export const agentRuntimeUpdateAgentBioSchema = agentRuntimeAgentEngineConfigMut
     bio: z.string().trim().min(1).max(280).nullable(),
 });
 
-// The local runtime keeps avatars inline as data: URLs; base64 inflates the
-// stored image ceiling by 4/3.
 const agentRuntimeAvatarUrlSchema = z
     .string()
     .trim()
@@ -653,13 +651,11 @@ export const agentRuntimeSkillSummarySchema = z.object({
     configChecks: z.array(agentRuntimeSkillConfigCheckSchema).default([]),
     description: z.string().nullable(),
     disabled: z.boolean().optional(),
-    // Local content differs from the last Haus-written version.
     edited: z.boolean().optional(),
     eligible: z.boolean().optional(),
     filePath: z.string().trim().min(1).nullable().optional(),
     id: z.string().trim().min(1),
     install: z.array(agentRuntimeSkillInstallOptionSchema).default([]),
-    // Managed source with a Haus default that can be restored.
     managedSource: z.enum(['seeded', 'hub']).nullable().optional(),
     missing: agentRuntimeSkillRequirementsSchema,
     modelVisible: z.boolean().optional(),
@@ -669,7 +665,6 @@ export const agentRuntimeSkillSummarySchema = z.object({
     runtimeSource: z.string().trim().min(1).nullable().optional(),
     skillKey: z.string().trim().min(1).nullable().optional(),
     source: agentRuntimeSkillSourceSchema,
-    // The current Haus version differs from the last written version.
     updateAvailable: z.boolean().optional(),
     updatedAt: z.string().datetime().nullable(),
     userInvocable: z.boolean().optional(),
@@ -830,8 +825,6 @@ export const agentRuntimeChatSchema = z.object({
     scope: agentRuntimeChatScopeSchema,
     target: z.string().trim().min(1).nullable(),
     trigger: z.string().trim().min(1).nullable(),
-    // Unread messages for the chat's human seat; null when the projection
-    // skipped the count.
     unreadCount: z.number().int().nonnegative().nullable(),
 });
 
@@ -999,9 +992,6 @@ export const agentRuntimeFrontendSchema = z.enum(['cli', 'discord', 'sdk', 'haus
 
 export const agentRuntimeAgentSessionStatusSchema = z.enum(['active', 'archived', 'stopped']);
 
-// One global session per agent spanning all its chats (specs/sessions.md,
-// ADR 0011). Per-chat seen cursors live in the Runtime seen ledger, not on
-// the session record.
 export const agentRuntimeAgentSessionSchema = z.object({
     agentId: z.string().trim().min(1),
     archivedAt: z.string().datetime().nullable(),
@@ -1023,15 +1013,11 @@ export const agentRuntimeProfileSchema = z.object({
     updatedAt: z.string().datetime(),
 });
 
-// Aggregated from the session's durable turn evidence. Null when there is no
-// current session.
 export const agentRuntimeAgentSessionStatsSchema = z.object({
     contextTokens: z.number().int().nonnegative().nullable(),
     turnCount: z.number().int().nonnegative(),
 });
 
-// High-level history entry for an agent's earlier sessions: enough for a
-// list row, never the session's resume state.
 export const agentRuntimeAgentSessionSummarySchema = z.object({
     archivedAt: z.string().datetime().nullable(),
     createdAt: z.string().datetime(),
@@ -1043,22 +1029,12 @@ export const agentRuntimeAgentSessionSummarySchema = z.object({
 });
 
 export const agentRuntimeCurrentAgentSessionResultSchema = z.object({
-    // Whether the current session's delivered instructions still match a
-    // fresh compose. Null when there is no session or it has not delivered
-    // instructions yet. Instructions apply per session, so changes land on
-    // the next session.
     instructionsFresh: z.boolean().nullable().default(null),
-    // Newest first, excluding the current session.
     pastSessions: z.array(agentRuntimeAgentSessionSummarySchema),
     session: agentRuntimeAgentSessionSchema.nullable(),
     stats: agentRuntimeAgentSessionStatsSchema.nullable(),
 });
 
-// Manual reset contract (specs/sessions.md): agent-scoped, human-initiated.
-// Archives the agent's global session; the next turn anywhere opens a fresh
-// one. Timelines stay untouched; the reset lands as a durable new-session
-// notice in the agent's DM. 'session' starts fresh context (workspace and
-// memory persist); 'full' also wipes the workspace.
 export const agentRuntimeResetAgentSessionSchema = z.object({
     kind: z.enum(['full', 'session']).default('session'),
 });
@@ -1067,24 +1043,13 @@ export const agentRuntimeResetAgentSessionResultSchema = z.object({
     session: agentRuntimeAgentSessionSchema,
 });
 
-// Restart (specs/sessions.md): restart the executor and resume the current
-// session unchanged. Unlike a reset it rotates neither the session generation
-// nor the agent token, and lands no receipt. `stopped` reports whether a live
-// turn was interrupted; `session` is the resumed current session.
 export const agentRuntimeRestartAgentResultSchema = z.object({
     session: agentRuntimeAgentSessionSchema,
     stopped: z.boolean(),
 });
 
-// Agent presence (specs/presence.md): one agent-scoped busy/idle fact,
-// projected from the turn queue. Busy anchors to the running turn's chat
-// (or the oldest queued chat mid-drain); chatTitle is presentation sugar so
-// clients never join chats to render a status line.
-// Floating turns (I1): presence is one busy/idle fact per agent — turns
-// anchor to the session, never a chat, so there is no chat anchor here.
 export const agentRuntimeAgentPresenceSchema = z.object({
     agentId: z.string().trim().min(1),
-    // Total unsettled turns (running + queued).
     pendingTurns: z.number().int().nonnegative(),
     since: z.string().datetime().nullable(),
     state: z.enum(['busy', 'idle']),
@@ -1099,8 +1064,6 @@ export const agentRuntimeAgentStopResultSchema = z.object({
     stopped: z.boolean(),
 });
 
-// Read-only inbox visibility (I4): pending targets, mutes, and follows on
-// the agent profile. Cursors are dev-mode diagnostics.
 export const agentRuntimeAgentInboxSchema = z.object({
     cursors: z.array(
         z.object({
@@ -1125,10 +1088,6 @@ export const agentRuntimeAgentInboxSchema = z.object({
     ),
 });
 
-// Agent activity feed (specs/agent-activity.md): a turn-grained projection
-// over durable turn rows and session notices. The entry catalog is the
-// rendering contract; `detail` carries the per-kind context (sender label,
-// automation name, task title, or fresh-session reason).
 export const agentRuntimeAgentActivityKindSchema = z.enum([
     'completed',
     'failed',
@@ -1478,8 +1437,6 @@ export const agentRuntimeWidgetProgressSchema = z.object({
     validationError: z.string().trim().min(1).nullable(),
 });
 
-// Chat pane state: the Runtime-owned tab set of a chat's artifact pane.
-// Targets mirror the app's haus:// link scheme; identity is kind + path.
 export const chatPaneTargetSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('workspaceDirectory'), path: z.string() }),
     z.object({ kind: z.literal('workspaceFile'), path: z.string().trim().min(1) }),
@@ -1506,7 +1463,6 @@ export const agentRuntimeSetChatPaneStateRequestSchema = z.object({
     targets: z.array(chatPaneTargetSchema).max(maxChatPaneTargets),
 });
 
-// conflict=true carries the current state so clients can refetch-free rebase.
 export const agentRuntimeSetChatPaneStateResultSchema = z.object({
     conflict: z.boolean(),
     state: agentRuntimeChatPaneStateSchema,
@@ -1543,9 +1499,6 @@ export const agentRuntimeChatAcceptedMessageSchema = z.object({
     timestamp: z.string().datetime(),
 });
 
-// Post-flip (ADR 0014) a human message dispatches no per-agent turn, so the
-// accepted event carries no agent or run identity — delivery is
-// planner-owned runtime-side.
 export const agentRuntimeChatMessageAcceptedEventSchema = z.object({
     chatId: z.string().trim().min(1),
     message: agentRuntimeChatAcceptedMessageSchema,
@@ -1553,8 +1506,6 @@ export const agentRuntimeChatMessageAcceptedEventSchema = z.object({
     type: z.literal('chat.messageAccepted'),
 });
 
-// Durable rows were dismissed or cleared; clients refetch the chat log
-// instead of patching caches row by row.
 export const agentRuntimeChatHistoryChangedEventSchema = z.object({
     chatId: z.string().trim().min(1),
     timestamp: z.string().datetime(),
@@ -1603,11 +1554,6 @@ export const agentRuntimePaneUpdatedEventSchema = z.object({
     type: z.literal('pane.updated'),
 });
 
-// Ephemeral composition stream (I1): a provisional bubble for an in-flight
-// `haus message send`. Volatile event class — never persisted, never
-// replayed; the durable message's compositionId metadata echo is the commit
-// signal, `retracted` is the freshness-hold path, and clients TTL-fade a
-// composition that stops updating.
 export const agentRuntimeCompositionEventSchema = z.object({
     agentId: z.string().trim().min(1),
     compositionId: z.string().trim().min(1),

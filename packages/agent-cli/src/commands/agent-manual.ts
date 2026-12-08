@@ -9,7 +9,6 @@ interface ManualDeps {
     write(text: string): void;
 }
 
-// Intent is the work; reason is why the Manual is needed for it right now.
 const INTENT_FLAG = {
     description: 'What you are trying to accomplish (12–500 characters)',
     name: '--intent',
@@ -128,7 +127,6 @@ export async function runManualSearch(args: ParsedArgs, deps: ManualDeps): Promi
     return 0;
 }
 
-/** The get command for a topic, reusing this lookup's own intent and reason. */
 function manualGetCommand(topicId: string, args: ParsedArgs): string {
     const intent = shellQuote(requiredManualText(args, '--intent'));
     const reason = shellQuote(requiredManualText(args, '--reason'));

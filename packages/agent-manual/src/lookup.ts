@@ -17,7 +17,6 @@ export interface ManualLookup {
     resolve(input: string): ManualTopic | null;
 }
 
-/** Per-term weight of the strongest field a term hits. */
 const FIELD_WEIGHTS = {
     alias: 7,
     body: 1,
@@ -35,9 +34,7 @@ const PHRASE_BONUS = 10;
 
 interface IndexedTopic {
     fields: Record<Field, ReadonlySet<string>>;
-    /** Normalized keys a `get` or an exact search resolves to this topic. */
     keys: readonly string[];
-    /** Normalized aliases, titles, and triggers that may contain the whole query. */
     phrases: readonly string[];
     topic: ManualTopic;
 }
@@ -86,7 +83,6 @@ function scoreTopic(
         score += EXACT_KEY_BONUS;
     } else if (
         query.terms.length > 1 &&
-        // Whole words only: "ask me" must not hit "task message".
         entry.phrases.some((phrase) => ` ${phrase} `.includes(` ${query.key} `))
     ) {
         score += PHRASE_BONUS;
@@ -104,7 +100,6 @@ function termWeight(entry: IndexedTopic, term: string, vocabulary: ReadonlySet<s
     if (best > 0 || vocabulary.has(term)) {
         return best;
     }
-    // Only a word the whole corpus lacks can be a typo; a real word stays itself.
     for (const field of Object.keys(FIELD_WEIGHTS) as Field[]) {
         if (fuzzyMatch(term, entry.fields[field])) {
             best = Math.max(best, Math.ceil(FIELD_WEIGHTS[field] / 2));
@@ -120,7 +115,6 @@ function indexTopic(topic: ManualTopic): IndexedTopic {
         topic.kind === 'recipe'
             ? [topic.class, topic.tier, ...topic.industries, ...topic.prereqs]
             : [];
-    // A recipe index body lists every card; matching it would put the index in every result.
     const body = topic.kind === 'recipe-index' ? '' : topic.body;
     const shortId = topic.id.startsWith('recipes/') ? topic.id.slice('recipes/'.length) : null;
     return {

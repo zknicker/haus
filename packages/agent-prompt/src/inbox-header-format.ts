@@ -1,12 +1,6 @@
 import { createLineBreakPattern } from '@haus/api';
 
 /**
- * The header facts every inbox line prints — the `msg=` short id, the `time=`
- * instant, and a human sender's `sender_tz=` — shared by envelopes, notices,
- * and the Agent CLI.
- */
-
-/**
  * An instant as explicit UTC, `YYYY-MM-DD HH:MM:SS UTC`. Message times stay UTC
  * whatever the Agent's home timezone so ordering and elapsed-time arithmetic
  * never depend on a zone; a human's own zone rides `sender_tz=` instead.
@@ -40,12 +34,6 @@ export function formatSenderLabel(handle: string, description?: string | null): 
     return description ? `${name} — ${indentContinuationLines(description)}` : name;
 }
 
-/**
- * An id that addresses no Chat message: a Trigger fire (`trf_…`), a Reminder
- * fire (`rmf_…`), or a pull request change. None of them can be read, replied
- * to, reacted to, or handed to `--message-id`. A fire carries the id that does
- * work on its own envelope line instead: `fire=<id>` and `--cause <fireId>`.
- */
 function isBodilessInboxId(id: string): boolean {
     return /^(?:rmf|trf)_|#\d+:/u.test(id);
 }
@@ -67,14 +55,6 @@ export function shortInboxId(id: string): string {
     return subject.replace(/^[a-z]+_/u, '').slice(0, 8) || '-';
 }
 
-/**
- * Raft's `  │ ` continuation prefix (`indentAgentBodyContinuationLines`). Header
- * lines (`[target=…]`, history `[seq=…]`) always start at column 0,
- * so prefixing every continuation line of a sender handle, description, or
- * body keeps a newline in that free text from forging one. The `│` survives a
- * reader that trims each line. Every separator a universal-newline reader
- * breaks on counts, not just `\n`; `\r\n` matches as one.
- */
 const bodyContinuationPrefix = '  │ ';
 
 export function indentContinuationLines(text: string): string {

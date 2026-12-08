@@ -20,7 +20,6 @@ interface ProfileDeps {
 
 type Profile = z.infer<typeof agentProfileResponseSchema>['profile'];
 
-/** The pickup reaction an Agent uses when it has not chosen one. Computer applies it. */
 const DEFAULT_SIGNATURE_EMOJI = '👀';
 
 export const PROFILE_SUBCOMMANDS: SubCommand[] = [

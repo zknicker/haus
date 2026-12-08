@@ -42,9 +42,6 @@ import {
     wakeOnChangeFlag,
 } from './reminder-wake-rules.ts';
 
-// Family 8 — Reminders (D4). Author-owned wake signals anchored to a
-// fire time: empty output is a quiet tick, output rides the fire. The opt-in
-// wake rules and `reminder log` live in reminder-wake-rules.ts.
 export const REMINDER_SUBCOMMANDS: SubCommand[] = [
     {
         examples: [
@@ -260,7 +257,6 @@ export async function runReminderUpdate(args: ParsedArgs, deps: ReminderDeps): P
         title: args.values['--title'],
         wakeOnChange,
     };
-    // The title and description are one label, so they may change together.
     const provided = [
         fields.title ?? fields.description,
         fields.fireAt,

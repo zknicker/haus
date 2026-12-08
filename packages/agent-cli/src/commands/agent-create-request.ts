@@ -6,7 +6,6 @@ import {
 } from '@haus/api';
 import { type AgentApiRequester, AgentApiTransportError } from '../agent-api-client.ts';
 
-/** Avatar generation alone takes up to 75 s; a create that waits on one needs the headroom. */
 const createWithAvatarTimeoutMs = 120_000;
 const CREATE_ROUTE = '/api/agent/agents';
 
@@ -29,7 +28,6 @@ export function deriveAgentCreateNonce(callerAgentId: string, request: AgentCrea
         request.avatarConcept,
         request.brief,
         request.project,
-        // Appended only when set, so emoji-less requests keep their pre-emoji nonce.
         ...(request.signatureEmoji === null ? [] : [request.signatureEmoji]),
     ]);
     return `agent-create-${createHash('sha256').update(canonical).digest('hex')}`;

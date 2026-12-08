@@ -1,5 +1,3 @@
-// Lists recorded Manual lookups that still miss under the current corpus.
-// Input: JSON lines of ManualLookupRecord on stdin; see docs/api/manual.md.
 import { type ManualLookupRecord, unresolvedManualLookups } from '../src/miss-review.ts';
 
 const lines = (await Bun.stdin.text()).split('\n').filter((line) => line.trim());

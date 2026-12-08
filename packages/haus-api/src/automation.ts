@@ -1,6 +1,5 @@
 import * as z from 'zod';
 
-// Declared locally so `chat.ts` can import this module without a cycle.
 const idSchema = z.string().trim().min(1);
 const timestampSchema = z.iso.datetime({ offset: true });
 
@@ -27,12 +26,6 @@ export const messageCauseStatusSchema = z.enum([
     'scheduled',
 ]);
 
-/**
- * Why an Agent wrote this message. A fire writes nothing to the transcript, so
- * the Agent's own message is the only chat-visible trace of a Trigger or
- * Reminder firing, and this is its provenance. Every field the cause line
- * and its hover card need rides the message itself.
- */
 /**
  * What the automation looks like right now, read live from its record. Null
  * once the Trigger or Reminder (or its fire) has been archived; the mark then

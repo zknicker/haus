@@ -20,10 +20,6 @@ import {
 } from './agent-claim-format.ts';
 import { refuseRemovedThreadTarget } from './agent-command-utils.ts';
 
-// Family 5 — Claims (D8). A claim is a message with claim metadata; claiming
-// is the concurrency lock. `claim create` posts a fresh message and publishes
-// it as a claim in one step.
-
 export interface ClaimDeps {
     client: AgentApiRequester;
     mintNonce(): string;
@@ -85,9 +81,6 @@ export async function runClaimCreate(args: ParsedArgs, deps: ClaimDeps): Promise
             throw new AgentCliError('MISSING_CONTENT', 'Claim body from stdin was empty.');
         }
     }
-    // One nonce per invocation: an unanswered request may already have created
-    // the claims, so it is retried once on that nonce and the Server replays them.
-    // An answered refusal is the Server's decision and is never repeated.
     const input = withClaimSignal(deps, {
         body: {
             assignee: args.values['--assignee'],

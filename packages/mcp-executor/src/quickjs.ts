@@ -1,6 +1,5 @@
 import { makeQuickJsExecutor, setQuickJSModule } from '@executor-js/runtime-quickjs';
 import variant from '@jitl/quickjs-wasmfile-release-sync';
-// Bun embeds this asset in the standalone Computer executable.
 // @ts-expect-error -- the package exports a WASM asset without a TypeScript declaration.
 import wasmPath from '@jitl/quickjs-wasmfile-release-sync/wasm' with { type: 'file' };
 import { newQuickJSWASMModuleFromVariant, newVariant } from 'quickjs-emscripten-core';

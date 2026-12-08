@@ -116,7 +116,6 @@ function parseSize(raw: string): { height: number; width: number } {
     return { height: Number(match[2]), width: Number(match[1]) };
 }
 
-/** An existing file is uploaded as an attachment; anything else must already be an attachment id. */
 async function resolveReferences(
     references: readonly string[],
     deps: ImageGenerateDeps
@@ -174,7 +173,6 @@ async function uploadReference(
     return response.attachment.id;
 }
 
-/** One transport retry is safe: the nonce is stable, so the Server returns the same record. */
 async function createGeneration(body: AgentImageGenerationCreateInput, deps: ImageGenerateDeps) {
     const send = () =>
         deps.client.request(

@@ -57,12 +57,9 @@ export function formatAutomationEnvelope(event: AgentCliAutomationEvent): string
 }
 
 export function formatSender(message: AgentCliMessage): string {
-    // System and unlabeled authors legitimately have no handle (Raft renders
-    // them as @unknown); never fail a whole read over one such row.
     return formatSenderLabel(message.sender.handle ?? 'unknown', message.sender.description);
 }
 
-/** A human sender's saved zone, right after `time=`; Agents and zoneless humans print none. */
 function senderTimezoneField(message: AgentCliMessage): string[] {
     return message.sender.type === 'human' && message.sender.timezone
         ? [`sender_tz=${message.sender.timezone}`]
@@ -73,16 +70,10 @@ export function shortMessageId(messageId: string): string {
     return messageId.startsWith('msg_') ? messageId.slice(4, 12) : messageId;
 }
 
-/**
- * Every product record a Message carries rides its line in one fixed order:
- * attachments, the claim metadata, the Agent this Message created, the
- * Decision it asks or answers, then its reactions.
- */
 function messageSuffixes(message: AgentCliMessage): string {
     return `${formatAttachmentSuffix(message.attachments)}${claimSuffix(message)}${agentCreatedSuffix(message)}${decisionSuffix(message)}${formatReactionsSuffix(message.reactions)}`;
 }
 
-/** A Decision's state and outcome; an option is numbered from 1, as `--recommend` counts. */
 function decisionSuffix(message: AgentCliMessage): string {
     if (message.body_kind === 'decision-reply') {
         return ' [decision answer]';
@@ -125,7 +116,6 @@ export function formatReactionsSuffix(reactions: AgentCliMessage['reactions']): 
     return ` [reactions: ${rendered.join(' · ')}]`;
 }
 
-/** Claim-messages ride every surface with their metadata suffix (D8). */
 function claimSuffix(message: AgentCliMessage): string {
     const claim = message.claim;
     if (!claim) {
@@ -135,11 +125,6 @@ function claimSuffix(message: AgentCliMessage): string {
     return ` [claim #${claim.number} status=${claim.status}${assignee}]`;
 }
 
-/**
- * The Agent this Message created, so a history read answers "where did @orbit
- * come from?" without a second command. A retired Agent says so; the row is
- * never deleted.
- */
 function agentCreatedSuffix(message: AgentCliMessage): string {
     const created = message.agent_created;
     if (!created) {

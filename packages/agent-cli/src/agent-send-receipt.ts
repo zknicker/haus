@@ -59,7 +59,6 @@ function placementSentence(
     const replyTo = message.reply?.parentMessageId ?? options.replyToMessageId;
     if (replyTo) {
         const parentId = shortMessageId(replyTo);
-        // Only a human author is notified; without the response reference the author is unknown.
         return message.reply?.parent.author.kind === 'human'
             ? `Posted in ${chat} as an inline reply to message ${parentId}; its author is notified.`
             : `Posted in ${chat} as an inline reply, quoted under message ${parentId}.`;

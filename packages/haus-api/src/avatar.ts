@@ -1,8 +1,5 @@
 import * as z from 'zod';
 
-// One avatar vocabulary for every identity — agents and people alike. An
-// avatar is a square image the user uploads, or nothing at all (surfaces then
-// fall back to initials).
 export const avatarMediaTypes = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
 export type AvatarMediaType = (typeof avatarMediaTypes)[number];
@@ -25,7 +22,6 @@ export function isAvatarId(value: unknown): value is AvatarId {
 
 const idSchema = z.string().trim().min(1);
 
-/** Base64 inflates the byte ceiling by 4/3; the slack covers padding. */
 const base64MaxLength = Math.ceil((avatarMaxBytes * 4) / 3) + 8;
 
 export const avatarBytesInputSchema = z

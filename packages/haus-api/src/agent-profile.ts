@@ -42,7 +42,6 @@ export const agentConversationStyleSchema = z
 
 export type AgentConversationStyle = z.infer<typeof agentConversationStyleSchema>;
 
-/** Absent leaves a field alone; null (or a blank style) clears it. */
 const conversationStyleChangeShape = {
     conversationStyle: agentConversationStyleInputSchema.nullable().optional(),
     signatureEmoji: signatureEmojiInputSchema.nullable().optional(),

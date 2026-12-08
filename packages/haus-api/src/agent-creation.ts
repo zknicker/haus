@@ -10,7 +10,6 @@ import { idSchema as appIdSchema } from './chat-contract-primitives.ts';
 import { participantHandleSchema } from './participant-handle.ts';
 import { TASK_KEY_PREFIX_PATTERN } from './task-key-ledger.ts';
 
-/** Local so the Message body union never imports the Chat contracts back. */
 const idSchema = z.string().trim().min(1).max(200);
 
 /**
@@ -58,17 +57,6 @@ export const projectKeyTargetSchema = z
     .toUpperCase()
     .regex(TASK_KEY_PREFIX_PATTERN, 'A Project key looks like "SEC".');
 
-/**
- * Creation writes no Message. `target` names the conversation authorizing the
- * request; the caller introduces the returned identity through ordinary send.
- * The new Agent inherits the caller's execution configuration.
- *
- * `brief` is the new Agent's standing instruction. It is durable Server state
- * rendered into the seeded workspace memory, not a Message, so nothing has to
- * DM the new Agent to tell it what it owns. `project` names its home Project
- * by key; null homes it in the creating Agent's own home Project.
- * `signatureEmoji` is the new Agent's pickup reaction; null means the default 👀.
- */
 /** Server decoder retains missing legacy briefs solely for skew errors and nonce replay. */
 export const agentCreateAgentRequestSchema = z
     .object({

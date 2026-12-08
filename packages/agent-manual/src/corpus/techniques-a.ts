@@ -170,7 +170,6 @@ Build each round as a self-contained HTML file in your workspace and show it wit
         industries: [
             'universal (anything with a visual/structural shape — UI, docs layout, posters, slides, flows)',
         ],
-        // Haus posts rounds as page fences or Drive files, not attachment uploads.
         prereqs: ['page fence'],
         related: [
             'technique/video-review',

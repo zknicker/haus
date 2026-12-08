@@ -1,12 +1,3 @@
-/**
- * Ordinary Agent workspace seed. MEMORY.md starts in the prompt's shape: hot
- * memory (role, standing preferences, Active Context) then an empty Key
- * Knowledge index, beside an empty `notes/` for the deeper knowledge it
- * indexes (Raft's `initializeAgentWorkspace`); durable guidance remains
- * available through the shared Manual rather than being copied into every
- * Agent workspace.
- */
-
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -61,13 +52,6 @@ ${renderBriefSection(input)}
 `;
 }
 
-/**
- * The brief its creator wrote, as a durable memory fact rather than a message.
- * It is seeded once, with the rest of this file, so the Agent owns it from
- * there: later edits are the Agent's own, and an owned workspace is never
- * overwritten. The one-time greeting is not memory: it rides the first turn's
- * input (`apps/server/src/agent-delivery/greeting.ts`).
- */
 function renderBriefSection(input: StarterMemoryInput): string {
     const brief = input.brief?.trim();
     const author = input.briefAuthorHandle?.trim();

@@ -1,9 +1,3 @@
-/**
- * Pure phrase shaping for Agent thoughts (ADR 0036), shared by the Computer
- * and the Server: one short, first-person line per reasoning block ("I'm
- * checking the bids"), and the bounded, scrubbed excerpt a Computer may send
- * when a block has no title.
- */
 import { withoutRequestNarration } from './agent-thought-request-narration.ts';
 
 export const thoughtPhraseMaxWords = 8;
@@ -37,17 +31,14 @@ export function thoughtRequestExcerpt(message: string): string | null {
 }
 
 function scrubThoughtText(text: string, maxLength: number): string {
-    return (
-        text
-            .replace(/[^\S\n]*\S+/gu, (word) => (looksSensitive(word.trim()) ? '' : word))
-            // Control characters other than line breaks never ride a frame.
-            .replace(/[^\P{Cc}\n]+/gu, ' ')
-            .replace(/[^\S\n]+/gu, ' ')
-            .replace(/ *\n[\s]*/gu, '\n')
-            .trim()
-            .slice(0, maxLength)
-            .trim()
-    );
+    return text
+        .replace(/[^\S\n]*\S+/gu, (word) => (looksSensitive(word.trim()) ? '' : word))
+        .replace(/[^\P{Cc}\n]+/gu, ' ')
+        .replace(/[^\S\n]+/gu, ' ')
+        .replace(/ *\n[\s]*/gu, '\n')
+        .trim()
+        .slice(0, maxLength)
+        .trim();
 }
 
 /**
@@ -123,13 +114,11 @@ export function finishThoughtPhrase(
     maxWords: number = thoughtPhraseMaxWords
 ): string | null {
     const words = candidate
-        // Typographic apostrophes are apostrophes: "app’s" must stay one word.
         .replace(/[‘’]/gu, "'")
         .replace(/[\p{Cc}]+/gu, ' ')
         .split(/\s+/u)
         .filter((word) => !looksSensitive(word))
         .flatMap((word) => word.replace(/[*_`#>"“”]+/gu, ' ').split(/\s+/u))
-        // Quote marks go; a plural possessive's trailing apostrophe ("charts'") stays.
         .map((word) => word.replace(/^'+/u, '').replace(/(?<![sS])'+$/u, ''))
         .filter((word) => word.length > 0);
     const kept = dropTrailingNow(dropLeadingFiller(words)).slice(0, maxWords);
@@ -146,10 +135,6 @@ export function finishThoughtPhrase(
     return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
-/**
- * A leading "Next,", "OK,", "Hmm,", or "Still" is filler, not progress:
- * "Still fetching the forecast" → "fetching the forecast".
- */
 function dropLeadingFiller(words: readonly string[]): string[] {
     const [first = '', second = ''] = words;
     const withComma = /^(?:ok|okay|hmm+|alright|so|now|next|first|then),$/iu.test(first);
@@ -157,10 +142,6 @@ function dropLeadingFiller(words: readonly string[]): string[] {
     return words.length > 1 && (withComma || stillDoing) ? words.slice(1) : [...words];
 }
 
-/**
- * "…right now" and a trailing "now" are the summarizer's verbal tic, not
- * information: "Checking the NYC forecast right now" → "Checking the NYC forecast".
- */
 function dropTrailingNow(words: readonly string[]): string[] {
     const kept = [...words];
     const bare = (word: string | undefined) =>
@@ -253,7 +234,6 @@ const danglingWords = new Set([
     'with',
 ]);
 
-/** URLs, emails, paths, and long opaque tokens never ride a thought or an excerpt. */
 function looksSensitive(word: string): boolean {
     return (
         /:\/\//u.test(word) ||

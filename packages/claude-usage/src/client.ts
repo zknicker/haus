@@ -103,7 +103,6 @@ export async function getClaudeUsage(
         );
     }
 
-    // Usage reporting has no way to spend a refresh token; the CLI owns that.
     if (loaded.expired) {
         throw new ClaudeUsageAuthError(
             'Claude access token expired. Run `claude` once to refresh it.'

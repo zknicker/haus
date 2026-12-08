@@ -45,7 +45,6 @@ export async function dispatchSubcommand(
     groupName: string,
     subs: SubCommand[],
     raw: string[],
-    /** Closing help line shared by the group, e.g. its Manual pointer. */
     helpFooter?: string
 ): Promise<number> {
     const bareSub = raw[0]?.startsWith('-') ? subs.find((entry) => entry.bare) : undefined;
@@ -86,7 +85,6 @@ export function parseSubcommandArgs(groupName: string, sub: SubCommand, raw: rea
     return parsed;
 }
 
-/** Exact-arity check for declared positionals; UsageError carries the spec. */
 function validateArity(spec: CliCommand, sub: SubCommand, parsed: ParsedArgs): void {
     if (sub.allowExtraPositionals) {
         return;
@@ -103,7 +101,6 @@ function validateArity(spec: CliCommand, sub: SubCommand, parsed: ParsedArgs): v
     );
 }
 
-/** Adapt a SubCommand to the CliCommand shape `parseArgs` validates against. */
 function toCliCommand(groupName: string, sub: SubCommand): CliCommand {
     return {
         name: commandName(groupName, sub),

@@ -83,7 +83,6 @@ function parseView(raw: string | undefined): AgentInboxView {
     return view;
 }
 
-/** The key is opaque: the Server validates it; the CLI only bounds its size. */
 function parseBefore(raw: string | undefined): string | undefined {
     if (raw === undefined) {
         return undefined;
@@ -98,7 +97,6 @@ function parseBefore(raw: string | undefined): string | undefined {
     return value;
 }
 
-/** The list still renders without the queue snapshot; the output says what is missing. */
 async function readPendingSnapshot(
     client: AgentApiRequester
 ): Promise<{ pendingError: string } | { pendingRows: AgentInboxPendingRow[] }> {

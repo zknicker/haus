@@ -12,13 +12,6 @@ import {
 import type { TriggerDeps } from './agent-trigger-actions.ts';
 import { describeTrigger } from './agent-trigger-view.ts';
 
-// The two verbs that mint a webhook secret. The secret goes only to a newly
-// created mode-0600 file named by --output (Raft's rotate-secret pattern): the
-// file is created before the Server is contacted, so a missing or taken path
-// fails with nothing minted, and no stdout, stderr, or error text ever carries
-// the secret. The Server's own `curl` field embeds the secret, so it is never
-// printed either; the receipt builds a test command that reads the file.
-
 export async function createWebhookTrigger(
     args: ParsedArgs,
     deps: TriggerDeps,
@@ -56,7 +49,6 @@ export async function rotateWebhookSecret(
     return 0;
 }
 
-/** Keeps the Server's refusal, adding what happened to the file and whether anything was minted. */
 async function requestIntoSink(
     sink: PrivateSecretSink,
     verb: 'create' | 'rotate',

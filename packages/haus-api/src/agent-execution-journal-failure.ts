@@ -7,7 +7,6 @@ const toolUseErrorPattern = /^<tool_use_error>([\s\S]*)<\/tool_use_error>$/u;
 const exitCodeLinePattern = /^Exit code (-?\d+)(?:\r?\n|$)/u;
 const errorPrefixPattern = /^Error: /u;
 
-/** Codes the Computer itself writes when a tool or turn ends without a runtime error. */
 const journalCodeMessages: Readonly<Record<string, string>> = {
     failed: 'The tool did not finish because the turn failed.',
     interrupted: 'The tool was interrupted.',

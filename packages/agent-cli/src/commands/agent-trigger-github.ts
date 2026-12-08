@@ -10,9 +10,6 @@ import {
 import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 
-// Turns `haus trigger create --kind github` repository flags into the wire
-// config (specs/github-triggers.md#agent-cli-and-manual).
-
 /** The Server resolves `account` to an installation you can use. */
 export function readGithubTriggerConfig(args: ParsedArgs): AgentGithubTriggerConfigInput {
     const events = readGithubTriggerEvents(args);
@@ -57,7 +54,6 @@ function readRepositoryTarget(args: ParsedArgs): RepositoryTarget {
     };
 }
 
-/** Repeated flags, each value also split on commas. */
 function listValues(args: ParsedArgs, flag: string): string[] {
     const raw = args.valueLists?.[flag] ?? (args.values[flag] ? [args.values[flag]] : []);
     return raw

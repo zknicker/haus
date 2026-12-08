@@ -95,7 +95,6 @@ async function waitForSettled(
         try {
             generation = await fetchGeneration(generation.id, deps);
         } catch (error) {
-            // A dropped poll is not a failed generation; the next poll recovers or the timeout speaks.
             if (!(error instanceof AgentApiTransportError)) {
                 throw error;
             }
@@ -104,7 +103,6 @@ async function waitForSettled(
     return generation;
 }
 
-/** `20261006-130501`, in UTC, so saved images sort by when they were made. */
 function formatStamp(date: Date): string {
     return date.toISOString().slice(0, 19).replace(/[-:]/gu, '').replace('T', '-');
 }

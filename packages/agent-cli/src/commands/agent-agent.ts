@@ -14,7 +14,6 @@ import type { SubCommand } from '../subcommand.ts';
 import { assertAgentTarget, requiredValue } from './agent-command-utils.ts';
 import { requestAgentCreate } from './agent-create-request.ts';
 
-/** Avatar generation alone takes up to 75 s; an avatar call has to outwait it. */
 const avatarTimeoutMs = 75_000;
 const maxNameLength = 80;
 const maxConceptLength = 280;
@@ -193,7 +192,6 @@ export async function runAgentAvatar(args: ParsedArgs, deps: AgentAgentDeps): Pr
     return 0;
 }
 
-/** Uppercased here so `prd` and `PRD` derive the same nonce. */
 function readProject(args: ParsedArgs) {
     const raw = args.values['--project'];
     if (raw === undefined) {
@@ -209,7 +207,6 @@ function readProject(args: ParsedArgs) {
     return project;
 }
 
-/** Normalized here so the derived nonce matches what the Server stores. */
 function readSignatureEmoji(args: ParsedArgs): string | null {
     const raw = args.values['--emoji'];
     if (raw === undefined) {
@@ -234,7 +231,6 @@ function readAgentHandle(args: ParsedArgs): string {
     return raw;
 }
 
-/** A description rides every message the Agent sends, so the refusal names where detail goes. */
 function boundedDescription(value: string): string {
     if (value.length > AGENT_DESCRIPTION_MAX_LENGTH) {
         throw new AgentCliError(

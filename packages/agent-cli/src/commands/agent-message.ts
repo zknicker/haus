@@ -108,7 +108,6 @@ export const MESSAGE_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-/** One drained envelope, kept with the identity that orders it against the rest. */
 interface CheckedEnvelope {
     createdAt: string;
     id: string;
@@ -130,8 +129,6 @@ export async function runCheck(deps: MessageDeps): Promise<number> {
                 line: formatDeliveryEnvelope(row.target, row.message),
             });
         }
-        // A fire or a claim assignment has no Chat message but is still an inbox
-        // item: it must drain and page exactly like one.
         for (const event of response.automations) {
             envelopes.push({
                 createdAt: event.createdAt,
@@ -192,8 +189,6 @@ export async function runRead(args: ParsedArgs, deps: MessageDeps): Promise<numb
         deps.write(renderHistory(response, { anchored: anchors.length > 0 }));
         return 0;
     }
-    // A Server that does not know `unread` ignores it and returns the latest
-    // page; printing that as unread would be wrong without anyone noticing.
     if (typeof response.unread_after_seq !== 'number') {
         throw new AgentCliError(
             'UNSUPPORTED_BY_SERVER',

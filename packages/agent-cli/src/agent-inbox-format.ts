@@ -36,8 +36,6 @@ export function formatInboxCheck(input: InboxCheckInput): string {
     const pendingRows = input.pendingRows ?? [];
     const pendingByChat = new Map(pendingRows.map((row) => [row.chatId, row]));
     const listed = new Set(list.items.map((item) => item.chatId));
-    // Pending targets the durable list does not show yet lead the first page:
-    // they are the newest activity there is.
     const extraPending =
         input.before === undefined
             ? pendingRows.filter(
@@ -129,7 +127,6 @@ function renderConversation(
     return openableRow(parts, openCommand(item.target, item.lastReadSequence));
 }
 
-/** Pending-only rows, in queue order. */
 function renderPendingOnly(rows: readonly AgentInboxPendingRow[]): RenderedRow[] {
     return rows.map((row) => {
         const parts = [row.target, `${row.pendingCount} new, not yet delivered`];

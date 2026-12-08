@@ -2,14 +2,6 @@ import * as z from 'zod';
 import { idSchema } from './chat.ts';
 
 /**
- * The sub-agent wake handshake (specs/runtime-drivers.md "Background work"). Background work
- * an Agent started on its runtime finished or stopped after the turn that started it, and the
- * Computer asks the Server for a turn. Each request carries a Computer-minted `wakeId`; the
- * Server answers every request with a result, and the Computer keeps resending a request until
- * one arrives.
- */
-
-/**
  * Computer→Server: background work this Agent started needs a turn. `finished`: the runtime
  * started a turn on its own to report it, which the wake run adopts. `stopped`: the process
  * running it ended (a crash or a Computer restart), so it was lost. The Server queues at most

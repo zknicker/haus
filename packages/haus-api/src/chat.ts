@@ -72,10 +72,8 @@ const chatSendBaseSchema = z
     .object({
         attachmentIds: z.array(idSchema).default([]),
         content: z.string().trim().max(chatMessageAuthoredContentMaxLength),
-        /** How the message reaches a Task's agent; only a Task chat reads it (ADR 0062). */
         delivery: taskDeliveryModeSchema.default('steer'),
         nonce: z.string().trim().min(1).max(128),
-        /** The direct parent of an inline reply; the Server derives its root. */
         replyToMessageId: idSchema.optional(),
         serverId: idSchema,
     })

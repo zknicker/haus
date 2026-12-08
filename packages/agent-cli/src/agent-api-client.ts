@@ -109,11 +109,6 @@ function invalidJson(): AgentCliError {
     });
 }
 
-/**
- * The response parsed as JSON but did not match the schema this command
- * expects. This is a different failure than `invalidJson`: the body was
- * well-formed, just not the shape the Computer's current version reads.
- */
 function unexpectedResponseShape(error: z.ZodError): AgentCliError {
     const issue = error.issues[0];
     const where = issue?.path.length ? ` at "${issue.path.join('.')}"` : '';

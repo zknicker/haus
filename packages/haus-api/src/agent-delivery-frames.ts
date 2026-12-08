@@ -56,13 +56,6 @@ export const agentBackgroundWorkReportSchema = z
 
 export type AgentBackgroundWorkReport = z.infer<typeof agentBackgroundWorkReportSchema>;
 
-/**
- * The inbox items whose bodies may enter this run's prompt. Eligibility is
- * Server-owned; the lane is not. The Computer knows whether its harness session
- * resumed, so it drains {@link agentStartCommandSchema.shape.drainItemIds} on
- * every start and the warm set only when the session is alive, then attests what
- * it composed as exact run visibility (specs/inbox.md).
- */
 const drainItemIdsSchema = z.array(idSchema).max(100).default([]);
 
 /** Server→Computer launch command; Computer mints authority instead of receiving it. */

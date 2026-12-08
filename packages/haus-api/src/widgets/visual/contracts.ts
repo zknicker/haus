@@ -47,17 +47,10 @@ export type VisualFenceSegment =
     | { kind: 'text'; text: string }
     | { html: string; kind: 'visual'; open: boolean; title?: string };
 
-/** The tag that opens a visual: exactly three backticks and the word. */
 const visualFenceTag = '```visual';
 
-/** A backtick or tilde run opening a fenced block of some other language. */
 const enclosingFenceOpenPattern = /^[ \t]{0,3}(`{3,}|~{3,})/u;
 
-/**
- * The terminator: a backtick run that ends a body line or is followed by
- * whitespace. The word boundary is what keeps a run inside markup — a visual
- * that draws the fence syntax it is teaching — from closing the fence early.
- */
 const closingRunPattern = /`{3,}(?=\s|$)/u;
 
 /**
@@ -87,8 +80,6 @@ export function splitVisualFences(content: string): VisualFenceSegment[] {
     while (cursor <= content.length) {
         const lineEnd = lineEndIndex(content, cursor);
         const line = content.slice(cursor, lineEnd);
-        // A fence only opens or closes at a true line start; after a closing
-        // run the cursor sits mid-line, and the rest of that line is prose.
         const startsLine = cursor === 0 || content[cursor - 1] === '\n';
 
         if (enclosingRun) {
@@ -126,7 +117,6 @@ export function splitVisualFences(content: string): VisualFenceSegment[] {
     return segments;
 }
 
-/** The absolute index of the first real fence opener on this line, if any. */
 function findVisualOpener(content: string, lineStart: number, line: string): number | null {
     let from = 0;
 
@@ -153,12 +143,6 @@ function findVisualOpener(content: string, lineStart: number, line: string): num
     return null;
 }
 
-/**
- * The fence that starts at `opener`: its title, its body, and the index the
- * message resumes at. The body ends at the first backtick run of a body line —
- * on its own line the run drops the newline before it, glued to the markup it
- * keeps that line — and anything after the run on that line is prose again.
- */
 function readVisualFence(content: string, opener: number, openerLineEnd: number) {
     const title = content.slice(opener + visualFenceTag.length, openerLineEnd).trim();
 

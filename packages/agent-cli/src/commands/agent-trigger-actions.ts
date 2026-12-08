@@ -19,10 +19,6 @@ import { readKind, readTriggerConfig } from './agent-trigger-config.ts';
 import { createWebhookTrigger, rotateWebhookSecret } from './agent-trigger-secret.ts';
 import { describeTrigger, problemFix } from './agent-trigger-view.ts';
 
-// Request and render logic behind `haus trigger`. Trigger mutations are
-// deliberately not idempotent (no command ledger on the Server), so no request
-// here is ever retried on its own the way a reminder command is.
-
 export interface TriggerDeps {
     client: AgentApiRequester;
     write(text: string): void;
@@ -163,7 +159,6 @@ function describeFire(fire: TriggerFire): string {
     return `${formatUtcTime(fire.receivedAt)} ${fire.id} ${fire.payloadBytes}B${dedupe}`;
 }
 
-/** Metadata, a blank line, then the payload exactly as the Server stored it. */
 function renderFireDetail(fire: TriggerFireDetail): string {
     const contentType = fire.contentType ? ` type=${fire.contentType}` : '';
     const payload = fire.payload.endsWith('\n') ? fire.payload : `${fire.payload}\n`;
@@ -204,7 +199,6 @@ function readInstruction(args: ParsedArgs): string | undefined {
     return instruction;
 }
 
-/** `--limit` for the fire history. Absent means the Server default of 50. */
 function readLimit(args: ParsedArgs): number | undefined {
     const raw = args.values['--limit']?.trim();
     if (!raw) {

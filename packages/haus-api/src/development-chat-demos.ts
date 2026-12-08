@@ -1,7 +1,5 @@
 export const developmentChatDemoId = 'cht_demo';
-// Multi-agent demo chat: two agent seats sharing one channel.
 export const developmentChatTeamDemoId = 'cht_demo_team';
-// Visuals gallery: one turn per rendered visual, plus fallback states.
 export const developmentChatVisualsDemoId = 'cht_demo_visuals';
 
 export const developmentChatDemoIds = {

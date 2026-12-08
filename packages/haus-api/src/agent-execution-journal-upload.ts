@@ -1,14 +1,3 @@
-/**
- * How a Computer syncs each run's execution journal to the Server (ADR 0048).
- *
- * The Computer sends a run's records in `agent-execution-journal-records`
- * frames as the turn writes them, each record under a per-run sequence that
- * only grows. An `open` record replaces everything before it: it starts a run,
- * resumes one after a restart, or resends a whole settled run, followed by one
- * `tool` and one `reasoning` record per element so no frame outgrows the cap.
- * The Server stores every record idempotently and answers each frame with an
- * `agent-execution-journal-ack` naming the frame's last sequence.
- */
 import * as z from 'zod';
 import type {
     ExecutionJournalDocument,
@@ -45,7 +34,6 @@ const uploadedResultSchema = executionJournalResultSchema.extend({
     output: valueSchema.optional(),
 });
 
-/** A raw journal tool: the stored shape, without the fields a reader derives. */
 const uploadedToolSchema = executionJournalToolSchema.omit({ failure: true }).extend({
     error: valueSchema.optional(),
     final: uploadedResultSchema.optional(),

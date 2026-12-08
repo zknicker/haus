@@ -100,7 +100,6 @@ const setupPrograms = new Set([
     'unset',
 ]);
 
-/** A journal input is an object, or that object as JSON text. */
 function readInput(input: unknown): Record<string, unknown> {
     let value = input;
     if (typeof value === 'string') {
@@ -115,7 +114,6 @@ function readInput(input: unknown): Record<string, unknown> {
         : {};
 }
 
-/** `command` or `cmd` as a script, or a `["bash", "-lc", "…"]` argv as its script. */
 function readCommand(input: Record<string, unknown>): string | null {
     const command = input.command ?? input.cmd;
     if (typeof command === 'string') {

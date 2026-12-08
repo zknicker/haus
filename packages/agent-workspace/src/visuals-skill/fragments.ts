@@ -1,6 +1,3 @@
-// The skill's copy-ready fragments, one file each, bundled as text so seeding
-// needs no filesystem walk at runtime. Add a file here and in the owning
-// module's index table; `visuals-fragments.test.ts` lints whatever lands.
 /// <reference path="./markdown.d.ts" />
 
 import areaMd from './fragments/area.md' with { type: 'text' };

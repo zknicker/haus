@@ -1,14 +1,6 @@
 import { chatMessageReplyReferenceSchema, chatMessageReplySchema, idSchema } from '@haus/api';
 import * as z from 'zod';
 
-/**
- * Parses the same shape as `@haus/api`'s `.strict()` inline-reply schemas,
- * loosened at every nested object so an older Computer tolerates a field a
- * newer Server added instead of rejecting the whole message or inbox item
- * that carries a reply. Those canonical schemas stay strict for the
- * Server's own construction; only response parsing needs this tolerance.
- */
-
 const chatMessageAuthorProfileResponseSchema = z.looseObject({
     avatarUrl: z.string().nullable(),
     deleted: z.boolean(),

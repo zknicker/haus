@@ -1,5 +1,3 @@
-/** ANSI styling, gated on TTY + NO_COLOR. All CLI output routes through here. */
-
 const CODES = {
     reset: '[0m',
     bold: '[1m',
