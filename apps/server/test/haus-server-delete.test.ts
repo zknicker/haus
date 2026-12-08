@@ -93,7 +93,7 @@ test('defers every internal foreign key in the Server cascade', async () => {
 });
 
 test('revokes immediately, never waits for an offline Computer, and asynchronously cascades', async () => {
-    const invitation = await owner.trpc.invitation.create.mutate({
+    await owner.trpc.invitation.create.mutate({
         email: 'future-member@haus.test',
         serverId,
     });
@@ -136,9 +136,12 @@ test('revokes immediately, never waits for an offline Computer, and asynchronous
     expect(deletion).toMatchObject({ serverId, status: 'pending' });
     await expect(owner.trpc.server.bySlug.query({ slug })).rejects.toThrow(/No Haus server/i);
     await expect(member.trpc.server.bySlug.query({ slug })).rejects.toThrow(/No Haus server/i);
-    const status = await waitForDeletion(deletion.deletionId);
-    expect(status).toMatchObject({ error: null, serverId, status: 'completed' });
-    await expect(owner.trpc.server.list.query()).resolves.toEqual([]);
+    await harness.restart();
+    const ownerAfterPurge = await signIn('server-delete-owner');
+    await expect(
+        ownerAfterPurge.trpc.server.deletionStatus.query({ deletionId: deletion.deletionId })
+    ).resolves.toMatchObject({ error: null, serverId, status: 'completed' });
+    await expect(ownerAfterPurge.trpc.server.list.query()).resolves.toEqual([]);
 
     const [remaining] = (await harness.sql`
         select
@@ -162,10 +165,8 @@ test('revokes immediately, never waits for an offline Computer, and asynchronous
         servers: 0,
     });
     await expect(lstat(serverAttachmentPath)).rejects.toMatchObject({ code: 'ENOENT' });
-    expect(invitation.invitation.id).toBeTruthy();
-    await expect(owner.trpc.server.bySlug.query({ slug })).rejects.toThrow();
     await expect(
-        owner.trpc.server.create.mutate({ displayName: 'Vanishing HQ Again', slug })
+        ownerAfterPurge.trpc.server.create.mutate({ displayName: 'Vanishing HQ Again', slug })
     ).resolves.toMatchObject({ slug });
 });
 
@@ -257,17 +258,6 @@ test('keeps a failed asynchronous purge observable without restoring access', as
         await connection.close();
     }
 });
-
-async function waitForDeletion(deletionId: string) {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-        const status = await owner.trpc.server.deletionStatus.query({ deletionId });
-        if (status.status !== 'pending') {
-            return status;
-        }
-        await Bun.sleep(10);
-    }
-    throw new Error('Server deletion did not finish.');
-}
 
 async function signIn(subject: string) {
     const client = createHausClient(harness, await harness.humans.mintSessionToken(subject));
