@@ -5,7 +5,7 @@ import react from 'ultracite/oxlint/react';
 import { grandfatherOverrides } from './scripts/lint/grandfathered-overrides.mts';
 import { landminesOverrides, landminesRules } from './scripts/lint/landmines.mts';
 
-export default defineConfig({
+const config = defineConfig({
     extends: [core, react, landmines],
     env: { ...core.env, node: true },
     globals: { Bun: 'readonly' },
@@ -217,6 +217,7 @@ export default defineConfig({
             },
         },
         ...landminesOverrides,
-        ...grandfatherOverrides(),
     ],
 });
+
+export default { ...config, overrides: [...config.overrides, ...grandfatherOverrides(config)] };

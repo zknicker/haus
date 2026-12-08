@@ -2,59 +2,99 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Grandfathered } from './grandfathered-overrides.mts';
 
-/**
- * Regenerates `grandfathered.json` from a lint run without the exemptions.
- *
- *   bun scripts/lint/grandfather.ts                  shrink every list
- *   bun scripts/lint/grandfather.ts --adopt <rule>   start a rule's file list
- *   bun scripts/lint/grandfather.ts --ratchet <rule> start a rule's `allow` counts
- *
- * Without a flag, a list only shrinks: a file that is clean now drops out, a
- * new violation stays a lint error, and a count or complexity ceiling only falls.
- */
+const usage = `Usage: bun scripts/lint/grandfather.ts [--check | --adopt <rule>...]
+
+  (no flag)       Lower each per-file count to the file's current violations and drop clean files.
+  --adopt <rule>  Record every current violation of <rule> as per-file counts. Use it once, when
+                  the rule lands; afterwards the counts only fall.
+  --check         Lint the repo. Fail when a file breaks a rule more often than its count allows,
+                  or when a count is higher than the file's violations.`;
 
 const root = join(import.meta.dir, '..', '..');
 const listPath = join(import.meta.dir, 'grandfathered.json');
 const complexityRule = 'complexity';
 const complexityMessage = /has a complexity of (\d+)/u;
 
-const flags = readFlags(process.argv.slice(2));
+const args = process.argv.slice(2);
 const current: Grandfathered = await Bun.file(listPath).json();
-const violations = lintWithoutExemptions();
 
-const next: Grandfathered = {
-    allowances: shrinkAllowances(),
-    complexity: shrinkComplexity(),
-    rules: shrinkRules(),
-};
-writeFileSync(listPath, `${JSON.stringify(next, null, 4)}\n`);
-Bun.spawnSync(['bun', 'x', 'oxfmt', listPath], { cwd: root, stderr: 'inherit' });
-report();
-
-function shrinkRules() {
-    const rules: Grandfathered['rules'] = {};
-    for (const rule of [...new Set([...Object.keys(current.rules), ...flags.adopt])].sort()) {
-        const files = [...(violations.counts.get(rule)?.keys() ?? [])].sort();
-        const kept = flags.adopt.has(rule)
-            ? files
-            : files.filter((file) => current.rules[rule]?.includes(file));
-        if (kept.length > 0) {
-            rules[rule] = kept;
-        }
-    }
-    return rules;
+if (args.length === 1 && args[0] === '--check') {
+    process.exitCode = check();
+} else {
+    regenerate(readAdopted(args));
 }
 
-function shrinkAllowances() {
+function check() {
+    const found = countByRule(lint({}));
+    const failures: string[] = [];
+    const stale: string[] = [];
+    for (const [rule, files] of found) {
+        for (const [file, diagnostics] of files) {
+            const allowed = current.allowances[rule]?.[file] ?? 0;
+            if (diagnostics.length > allowed) {
+                failures.push(overLimit(rule, file, diagnostics, allowed));
+            }
+        }
+    }
+    for (const [rule, counts] of Object.entries(current.allowances)) {
+        for (const [file, allowed] of Object.entries(counts)) {
+            const count = found.get(rule)?.get(file)?.length ?? 0;
+            if (count < allowed) {
+                stale.push(`${file}: ${rule} allows ${allowed}, the file has ${count}.`);
+            }
+        }
+    }
+    if (stale.length > 0) {
+        failures.push(
+            [
+                'Grandfathered counts are higher than the violations left. Lower them with',
+                '`bun scripts/lint/grandfather.ts` so a fixed violation cannot come back:',
+                ...stale,
+            ].join('\n')
+        );
+    }
+    if (failures.length > 0) {
+        console.error(failures.join('\n\n'));
+        return 1;
+    }
+    console.log(`Lint passed. ${summary(current)}`);
+    return 0;
+}
+
+function overLimit(rule: string, file: string, diagnostics: Diagnostic[], allowed: number) {
+    const heading =
+        allowed === 0
+            ? `${file}: ${rule}`
+            : `${file}: ${diagnostics.length} ${rule} violations where ${allowed} are grandfathered. Fix the new ones; the list below has all of them.`;
+    return [
+        heading,
+        ...diagnostics.map((diagnostic) => `  ${location(diagnostic)} ${diagnostic.message}`),
+    ].join('\n');
+}
+
+function regenerate(adopted: Set<string>) {
+    const found = countByRule(lint({ HAUS_LINT_GRANDFATHER: 'off' }));
+    const next: Grandfathered = {
+        allowances: nextAllowances(found, adopted),
+        complexity: nextComplexity(found.get(complexityRule), adopted.has(complexityRule)),
+    };
+    writeFileSync(listPath, `${JSON.stringify(next, null, 4)}\n`);
+    Bun.spawnSync(['bun', 'x', 'oxfmt', listPath], { cwd: root, stderr: 'inherit' });
+    console.log(`Before: ${summary(current)}`);
+    console.log(`After: ${summary(next)}`);
+}
+
+function nextAllowances(found: Map<string, Map<string, Diagnostic[]>>, adopted: Set<string>) {
     const allowances: Grandfathered['allowances'] = {};
-    const ratcheted = [...new Set([...Object.keys(current.allowances), ...flags.ratchet])];
-    for (const rule of ratcheted.sort()) {
-        const counts = violations.counts.get(rule) ?? new Map<string, number>();
+    const rules = new Set([...Object.keys(current.allowances), ...adopted]);
+    rules.delete(complexityRule);
+    for (const rule of [...rules].sort()) {
         const kept: Record<string, number> = {};
-        for (const [file, count] of [...counts].sort(([a], [b]) => a.localeCompare(b))) {
+        const files = [...(found.get(rule) ?? [])].sort(([a], [b]) => a.localeCompare(b));
+        for (const [file, diagnostics] of files) {
             const previous = current.allowances[rule]?.[file];
-            if (previous !== undefined || flags.ratchet.has(rule)) {
-                kept[file] = Math.min(count, previous ?? count);
+            if (previous !== undefined || adopted.has(rule)) {
+                kept[file] = Math.min(diagnostics.length, previous ?? diagnostics.length);
             }
         }
         if (Object.keys(kept).length > 0) {
@@ -64,61 +104,65 @@ function shrinkAllowances() {
     return allowances;
 }
 
-function shrinkComplexity() {
+function nextComplexity(found: Map<string, Diagnostic[]> | undefined, adopt: boolean) {
     const complexity: Grandfathered['complexity'] = {};
-    const ceilings = [...violations.complexity].sort(([a], [b]) => a.localeCompare(b));
-    for (const [file, ceiling] of ceilings) {
+    const files = [...(found ?? [])].sort(([a], [b]) => a.localeCompare(b));
+    for (const [file, diagnostics] of files) {
+        const ceiling = Math.max(
+            ...diagnostics.map(({ message }) => Number(complexityMessage.exec(message)?.[1]))
+        );
         const previous = current.complexity[file];
-        if (previous !== undefined || flags.adopt.has(complexityRule)) {
+        if (previous !== undefined || adopt) {
             complexity[file] = Math.min(ceiling, previous ?? ceiling);
         }
     }
     return complexity;
 }
 
-function report() {
-    for (const [rule, files] of Object.entries(next.rules)) {
-        console.log(`${rule}: ${files.length} files (was ${current.rules[rule]?.length ?? 0})`);
-    }
-    for (const [rule, counts] of Object.entries(next.allowances)) {
-        const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-        console.log(`${rule}: ${total} allowed in ${Object.keys(counts).length} files`);
-    }
-    const before = Object.keys(current.complexity).length;
-    console.log(`complexity: ${Object.keys(next.complexity).length} files (was ${before})`);
+function summary(list: Grandfathered) {
+    const counts = Object.values(list.allowances).flatMap((files) => Object.values(files));
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    const rules = Object.keys(list.allowances).length;
+    const ceilings = Object.keys(list.complexity).length;
+    return `${total} grandfathered violations in ${counts.length} file entries across ${rules} rules; ${ceilings} complexity ceilings.`;
 }
 
 interface Diagnostic {
     code: string;
     filename: string;
+    labels: { span: { line: number; column: number } }[];
     message: string;
 }
 
-function lintWithoutExemptions() {
+function lint(env: Record<string, string>) {
     const run = Bun.spawnSync(['bun', 'x', 'oxlint', '--format', 'json', '.'], {
         cwd: root,
-        env: { ...process.env, HAUS_LINT_GRANDFATHER: 'off' },
+        env: { ...process.env, ...env },
         stderr: 'inherit',
     });
-    const lint: { diagnostics: Diagnostic[] } = JSON.parse(run.stdout.toString());
-    const counts = new Map<string, Map<string, number>>();
-    const complexity = new Map<string, number>();
-    for (const diagnostic of lint.diagnostics) {
-        const rule = ruleName(diagnostic.code);
-        const file = diagnostic.filename;
-        if (rule === complexityRule) {
-            const score = Number(complexityMessage.exec(diagnostic.message)?.[1]);
-            complexity.set(file, Math.max(score, complexity.get(file) ?? 0));
-            continue;
-        }
-        const files = counts.get(rule) ?? new Map<string, number>();
-        files.set(file, (files.get(file) ?? 0) + 1);
-        counts.set(rule, files);
+    if (run.exitCode !== 0 && run.exitCode !== 1) {
+        throw new Error(`Oxlint exited with ${run.exitCode}.`);
     }
-    return { complexity, counts };
+    const output: { diagnostics: Diagnostic[] } = JSON.parse(run.stdout.toString());
+    return output.diagnostics;
 }
 
-/** `eslint(no-empty)` → `no-empty`; `react-hooks(rules-of-hooks)` → `react/rules-of-hooks`. */
+function countByRule(diagnostics: Diagnostic[]) {
+    const found = new Map<string, Map<string, Diagnostic[]>>();
+    for (const diagnostic of diagnostics) {
+        const rule = ruleName(diagnostic.code);
+        const files = found.get(rule) ?? new Map<string, Diagnostic[]>();
+        files.set(diagnostic.filename, [...(files.get(diagnostic.filename) ?? []), diagnostic]);
+        found.set(rule, files);
+    }
+    return found;
+}
+
+function location({ filename, labels }: Diagnostic) {
+    const span = labels[0]?.span;
+    return span ? `${filename}:${span.line}:${span.column}` : filename;
+}
+
 function ruleName(code: string) {
     const match = /^([\w-]+)\((.+)\)$/u.exec(code);
     if (!match) {
@@ -131,17 +175,15 @@ function ruleName(code: string) {
     return `${plugin === 'react-hooks' ? 'react' : plugin}/${rule}`;
 }
 
-function readFlags(args: string[]) {
-    const adopt = new Set<string>();
-    const ratchet = new Set<string>();
-    for (let index = 0; index < args.length; index += 2) {
-        const [flag, rule] = [args[index], args[index + 1]];
-        if (!rule || (flag !== '--adopt' && flag !== '--ratchet')) {
-            throw new Error(
-                'Usage: bun scripts/lint/grandfather.ts [--adopt <rule> | --ratchet <rule>]...'
-            );
+function readAdopted(flags: string[]) {
+    const adopted = new Set<string>();
+    for (let index = 0; index < flags.length; index += 2) {
+        const [flag, rule] = [flags[index], flags[index + 1]];
+        if (flag !== '--adopt' || !rule) {
+            console.error(usage);
+            process.exit(2);
         }
-        (flag === '--adopt' ? adopt : ratchet).add(rule);
+        adopted.add(rule);
     }
-    return { adopt, ratchet };
+    return adopted;
 }

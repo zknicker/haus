@@ -52,18 +52,8 @@ jobs:
           export MERCHBASE_HUGEICONS_LICENSE_KEY
           bun install --frozen-lockfile
 
-      # `check:fast` pins the schema's `test` lifecycle itself, so every gate
-      # here runs fully offline with no 1Password access of its own.
-      #
-      # Policy, not an oversight: Quality runs the fast lane only. The Haus
-      # App typecheck and its unit tests both need the licensed HeroUI Pro dist
-      # download; the Server suites each provision a real PostgreSQL cluster;
-      # the Computer suites spawn runtimes; the App end-to-end suites drive
-      # Playwright; the agent evals call live models. All of that lives in
-      # `check:heavy`, which `bun run check` runs on the operator's machine, in
-      # cloud agents, and in the release preflight. Keep this job free of
-      # licensed downloads, databases, browsers, and builds. The one focused
-      # Computer prompt-contract file in `check:fast` is pure and catches prompt
-      # budget drift without spawning an execution runtime.
+      # Quality runs only `check:fast`, which pins the schema's `test` lifecycle and runs offline.
+      # Lanes that need licensed downloads, PostgreSQL, browsers, live models, or builds stay in
+      # `check:heavy`; see docs/operations/testing.md.
       - name: Run fast quality gates
         run: bun run check:fast
