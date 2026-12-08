@@ -1,5 +1,5 @@
 ---
-summary: How every Haus environment value is declared, stored, resolved, and delivered — the .env.schema contract, its 1Password sources, and the four venues that read it.
+summary: How Haus environment values are declared in .env.schema, stored in 1Password, resolved per lifecycle by Varlock, and delivered to the dev stack, tests, releases, and the hosted Server.
 read_when:
   - adding, renaming, rotating, or removing an environment variable
   - wiring a new consumer (script, workflow, cloud agent, service) to a credential
@@ -8,223 +8,84 @@ read_when:
 
 # Environment and secrets
 
-Haus has no `.env` step. The committed root [`.env.schema`](../../.env.schema)
-is the contract — canonical names, types, sensitivity, and the exact 1Password
-reference each lifecycle resolves — and [Varlock](https://varlock.dev) is the
-only loader. Nothing else reads an environment file, in development or in
-production.
+Haus has no `.env` step. The committed root [`.env.schema`](../../.env.schema) is the contract: each
+variable's name, type, sensitivity, purpose, and the `op://` reference each lifecycle resolves.
+[Varlock](https://varlock.dev) is the only loader, in development and in production. Read the
+schema's comment on a variable before you change it.
 
-## The three lifecycles
+## Lifecycles
 
-`VARLOCK_ENV` selects one, and it is a fail-loud enum: any other value,
-including lifecycles Varlock can infer for itself in CI, is rejected at load
-rather than quietly riding each value's development arm.
+`VARLOCK_ENV` selects one, and any other value fails at load.
 
 | Lifecycle | Resolves from | Used by |
 | --- | --- | --- |
-| `development` | `Development` vault | the dev stack, Cursor and Claude cloud agents, operator commands |
-| `production` | `Production` vault | the Mac mini deploy job only |
-| `test` | fake-but-shaped literals in the schema | every test lane and `env:check` — fully offline, no 1Password access |
+| `development` | the `Development` vault | the dev stack, cloud agents, operator commands |
+| `production` | the `Production` vault | the Mac mini deploy job only |
+| `test` | fake but well-shaped literals in the schema | every test lane and `env:check`, with no 1Password access |
 
-Sensitivity fails safe: an item with no explicit `@sensitive` or `@public`
-resolves as sensitive. `env:contract` rejects an item that states neither, and
-rejects any `VITE_` item marked sensitive — those are inlined into the public
-Haus App bundle at build time.
+The 1Password account is `knickerbockerventures.1password.com`, and the vaults are the access
+boundary. Release credentials live in a separate `Tooling` vault. Local release operators read it
+through the desktop app; the Release workflow uses its own read-only identity for it, and no
+deploy, Quality, cloud agent, or product runtime identity can read it.
 
-## Where values live
+## Who reads what
 
-Server-owned hosted MCPs need no external endpoint or deployment control secret.
-Server generates a per-process provisioning credential and sends it through a private
-stdin pipe. The logical connection URL selects private transport; account sessions
-persist under `HAUS_ATTACHMENT_ROOT/.hosted-mcp`. See [Hosted MCPs](hosted-mcp.md).
-The former `HAUS_SKOOL_MCP_URL` and `HAUS_SKOOL_CONTROL_TOKEN` variables are retired.
-
-1Password account `knickerbockerventures.1password.com`. Lifecycle vaults are
-the access boundary.
-
-| Item | Vault | Holds |
-| --- | --- | --- |
-| `Google MCP OAuth - Haus` | `Development` | OAuth client for the Google Calendar MCP connection |
-| `GitHub App - Haus` | `Development`, `Production` | The Haus GitHub App (**Haus Dev** in Development): `app_id`, `slug`, `client_id`, `client_secret`, `private_key` (PEM), `webhook_secret`; optional |
-| `OpenAI API - Haus` | `Development`, `Production` | Server-owned transient Agent avatar generation; one independently rotated key per lifecycle |
-| `Google AI Studio - Haus` | `Development`, `Production` | Server-owned Gemini key that summarizes Agent thought excerpts and action descriptions; one per lifecycle |
-| `Apple Push - Haus` | `Development`, `Production` | Server-owned APNs token-signing key for iPhone push: `key_id` and `private_key` (the `.p8` PEM); optional |
-| `Postgres - Haus` | `Production` | runtime URL, migration URL, container admin password |
-| `Agent Runner - Haus` | `Production` | `credential`: the token that opens the Server's runner socket and nothing else; development mints one per stack run |
-| `Secrets Key - Haus` | `Development`, `Production` | `credential`: `HAUS_SECRETS_KEY`, the base64 of 32 random bytes that seals model connections at rest; one per lifecycle, optional |
-| `HugeIcons Pro - Merchbase` | `Development` | shared licensed registry key (adopted, not copied) |
-| `HeroUI Pro CICD - Merchbase` | `Development` | shared licensed artifact token (adopted, not copied) |
-| `Apple Notarization - Merchbase` | `Tooling` | shared notarization identity (adopted, not copied) |
-| `S3 Release - Merchbase Desktop` | `Tooling` | shared release-bucket IAM key (adopted, not copied) |
-| `Computer Release Signing - Haus` | `Tooling` | Ed25519 keypair that signs Computer releases |
-
-Local release operators read `Tooling` through desktop authorization. The
-GitHub Release workflow uses a separate read-only service identity scoped to
-that vault; no deploy, Quality, Cursor, or product runtime identity can read it.
-
-Transient avatar generation uses `HAUS_OPENAI_API_KEY`. Development and production each resolve
-their own `OpenAI API - Haus` credential because Agent creation cards and profile generation use
-the real Server-owned provider in both lifecycles. Production requires its item before promotion;
-normal development startup resolves the Development item through its own identity. Release jobs
-deliberately suppress both runtime credentials. There is no App setting for this Server deployment
-capability. Test fixtures never need the key and never call the provider.
-
-`HAUS_MCP_ALLOW_PRIVATE_NETWORKS` lifts the SSRF guard on MCP connection, OAuth, and icon fetches
-so an operator can point a self-hosted or local-dev Server at a private or loopback address.
-Operator/deploy-time only; there is no App or Postgres setting for it, and it must never become
-one, since `mcp.add` is gated only by workspace admin, not a deployment operator.
-
-The opt-in Agent-creation E2E scenario can set `HAUS_AGENT_E2E_AVATAR_FIXTURE=1`,
-an absolute `HAUS_AGENT_E2E_AVATAR_FIXTURE_PATH`, and an absolute
-`HAUS_AGENT_E2E_AVATAR_REQUEST_LOG` path. The Server honors these only when
-`HAUS_DEV_STACK=1`, reads the operator-selected stable PNG, and logs request
-metadata without the concept or image bytes. The fixture path is runtime input,
-so the PNG is not bundled into the Server artifact. Do not enable the fixture in
-a released Server environment.
-
-Agent thought summaries use `HAUS_GEMINI_API_KEY`, resolved per lifecycle from
-`Google AI Studio - Haus` and delivered only to the Server; a Computer never holds it. It is
-optional everywhere: `fallback(op(…), undefined)` turns an empty 1Password field into an absent
-value, and without a key the Server condenses thought excerpts with a local heuristic and shows
-no bubble for an action. Test and
-release lifecycles resolve no credential.
-
-The Haus GitHub App ([GitHub App connection](../../specs/github-app-connection.md#environment))
-uses `HAUS_GITHUB_APP_ID` and `HAUS_GITHUB_APP_SLUG` (public), and `HAUS_GITHUB_APP_CLIENT_ID`,
-`HAUS_GITHUB_APP_CLIENT_SECRET`, `HAUS_GITHUB_APP_PRIVATE_KEY`, and
-`HAUS_GITHUB_APP_WEBHOOK_SECRET` (sensitive), resolved per lifecycle from `GitHub App - Haus`
-with `allowMissing=true`. All six are delivered only to the Server. The private key is the PEM
-GitHub generates, delivered like `HAUS_APNS_PRIVATE_KEY`; it signs App JWTs in Server memory and
-never leaves it. The App is configured only when all six are present: otherwise the GitHub
-connection reports unavailable and the app webhook answers `503`. The GitHub connection's sign-in
-uses the App's client id and secret as its configured OAuth client (the callback is
-`https://haus.chat/mcp/oauth/callback`, loopback in development); user tokens expire, so the Server
-needs the secret to refresh them. Test resolves fake literals and no private key, because tests
-inject generated keys; release resolves none.
-
-iPhone push uses `HAUS_APNS_KEY_ID` and `HAUS_APNS_PRIVATE_KEY`, resolved per lifecycle from
-`Apple Push - Haus` with `allowMissing=true`, so a lifecycle without the item still loads. The Server
-signs its APNs provider token with the public `APPLE_TEAM_ID`, which the renderer therefore
-delivers to the hosted Server too. All three are optional: without the key the Server logs
-`iPhone push disabled: APNs key not configured` at startup and sends nothing. Test and release
-lifecycles resolve no key. Setup is in [iPhone Push](ios-push.md).
-
-## Who is allowed to read
-
-Humans and supervised local agents authorize through the 1Password desktop app.
-Unattended consumers each hold their own read-only identity, and the schema
-names four bootstrap slots for them:
+People and supervised local agents authorize through the 1Password desktop app. Each unattended
+consumer has its own read-only token in a bootstrap slot:
 
 | Slot | Filled by | Reads |
 | --- | --- | --- |
-| `DEPLOY_AGENT_PRODUCTION_OP_TOKEN` | the `GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN` repository secret, on the mini's self-hosted runner | `Production` + `Development` |
-| `CLOUD_AGENTS_DEVELOPMENT_OP_TOKEN` | a Cursor account-level Runtime Secret and a Claude cloud environment variable, fleet-wide | `Development` |
-| `CI_OP_TOKEN` | the same GitHub repository secret, mapped only by Quality | `Development` |
+| `DEPLOY_AGENT_PRODUCTION_OP_TOKEN` | the `GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN` repository secret, on the mini's runner | `Production`, `Development` |
+| `CLOUD_AGENTS_DEVELOPMENT_OP_TOKEN` | a Cursor account Runtime Secret and a Claude cloud environment variable, fleet-wide | `Development` |
+| `CI_OP_TOKEN` | the same repository secret, mapped only by Quality | `Development` |
 | `RELEASE_AGENT_TOOLING_OP_TOKEN` | the `GH_RELEASE_AGENT_TOOLING_OP_TOKEN` repository secret, mapped only by Release target jobs | `Tooling` |
 
-All are `@internal`, so ordinary `varlock run` never passes them to a child
-process. GitHub holds two bootstraps: the existing deploy identity and a
-separate read-only Tooling identity for releases. `env:contract` rejects any
-other workflow secret or any mapping outside its named consumer.
+The slots are `@internal`, so a plain `varlock run` never passes them to a child process.
 
 ## Context switches
 
-Machinery credentials resolve only behind an explicit switch, so the Vite
-build, the dev stack, the Server, and the test lanes never contact 1Password —
-and a cloud agent that can reach none of them still passes `check`.
+Machinery credentials resolve only behind an explicit switch, so the Vite build, the dev stack,
+the Server, and the test lanes never contact 1Password for them:
 
-- `HAUS_RESOLVE_INSTALL_TOKENS` — the licensed registry credentials, set by
+- `HAUS_RESOLVE_INSTALL_TOKENS`: the licensed registry credentials, set by
   `scripts/setup-worktree.mjs` and the Quality workflow.
-- `HAUS_RESOLVE_RELEASE_TOKENS` — Apple, S3, and Computer signing
-  credentials, set by the `release:*`, `computer:release`, and `publish:desktop`
-  scripts.
+- `HAUS_RESOLVE_RELEASE_TOKENS`: Apple, S3, and Computer signing credentials, set by the
+  `release:*`, `computer:release`, and `publish:desktop` scripts. It also leaves every product
+  runtime credential undefined, so release jobs stay on their Tooling-only identity.
 
-Release commands run `varlock run --include-internal`, because `varlock run`
-strips `@internal` items by default and every release credential is one.
-The release switch also leaves Google, GitHub OAuth, Gemini, and OpenAI runtime credentials
-undefined. Human sign-in uses public Cloudflare Access
-configuration and has no release-time credential. This keeps GitHub release jobs on their Tooling-only
-identity instead of making an unrelated Development-vault read part of signing or publication.
+Release commands use `varlock run --include-internal`, because every release credential is
+`@internal`.
 
-## Source → delivery → runtime
+## Delivery to the hosted Server
 
-```
-                    .env.schema  (the contract; committed)
-                          │
-        ┌─────────────────┼──────────────────┬───────────────────┐
-        │                 │                  │                   │
-   varlock run       varlock printenv   deploy job          test lifecycle
-   (dev stack,       (install tokens,   (VARLOCK_ENV=          (literals,
-    build, release)   under a switch)    production)            offline)
-        │                 │                  │                   │
-   process env        process env      config/server.env     process env
-                                        (0600 + one ACL)
-                                              │
-                                    operations/run-server
-                                              │
-                                    launchd com.haus.server
-```
-
-The hosted Server never invokes Varlock. `config/server.env` is the delivered
-runtime copy, rendered fresh on every deploy by
-`scripts/render-server-env.ts` from the names the Server's typed env module
-validates plus explicit native Bun startup flags, then read back names-only by
-`scripts/verify-deployed-secrets.ts` against that same set, which both derive
-from `deliveredEnvironmentNames` in `scripts/lib/env-schema.ts`. Required public
-flags are checked for presence just like required secrets. A deploy-time
-credential such as `HAUS_DATABASE_MIGRATION_URL` is production-required in the
-schema and deliberately outside the delivered set: the deploy job resolves it
-for itself and the running Server never receives it. The contract comes from the deploy
-workflow's own revision rather than the released artifact — see
-[the deployment doc](haus-server-deploy.md#where-the-contract-comes-from) for
-why, and for the guard that keeps the two from drifting apart silently. A launchd job stores a command line, so
-`run-server` invokes the Server binary directly — a job that re-entered Varlock
-would resolve the schema again at boot, under the development lifecycle.
+The hosted Server never runs Varlock. On every deploy, `scripts/render-server-env.ts` renders
+`config/server.env` (mode `0600` plus one ACL entry) from the names the Server's typed env module
+validates, and `scripts/verify-deployed-secrets.ts` reads it back names-only. Both take the set from
+`deliveredEnvironmentNames` in `scripts/lib/env-schema.ts`. A deploy-time credential such as
+`HAUS_DATABASE_MIGRATION_URL` stays outside that set: the deploy job uses it, and the Server never
+receives it. Why the contract comes from the deploy workflow's revision is in
+[Haus Server deployment](haus-server-deploy.md#where-the-contract-comes-from).
 
 ## Commands
 
-Files (shared artifacts) are on in production and development through
-`HAUS_ENABLE_ARTIFACT_STORAGE`; tests and release builds leave them off. When enabled, Server
-requires the S3 endpoint, bucket, access key ID, and secret. Production resolves the private R2
-endpoint and the key pair from `Cloudflare R2 - Haus` in the Production vault. Development has no
-vault item: the dev stack supplies its local gateway's endpoint, and the key pair is a fixed,
-non-secret local credential written in `.env.schema` (see
-[Development](development.md#local-stack)). `HAUS_ARTIFACT_R2_SESSION_TOKEN` additionally
-supports temporary R2 credentials. Computer and App receive no storage credentials.
-See [Artifacts](../api/artifacts.md) for limits and deployment requirements.
-
 | Command | Does |
 | --- | --- |
-| `bun run env:check` | validates the schema in the `test` lifecycle, fully offline |
-| `bun run env:contract` | name-only drift check across schema, Server, release scripts, launchd, and workflows |
-| `bun run env:load` | resolves the current lifecycle and prints it with secrets masked |
-| `bun run dev` | the dev stack under `varlock run` |
+| `bun run env:check` | Validates the schema in the `test` lifecycle, offline |
+| `bun run env:contract` | Checks names across the schema, Server, release scripts, launchd, and workflows |
+| `bun run env:load` | Resolves the current lifecycle and prints it with secrets masked |
 
 ## Rules
 
-- Add a variable by adding it to `.env.schema` with an explicit sensitivity
-  marker and an arm for every lifecycle — including a fake-but-shaped `test`
-  arm, or the offline lanes break.
-- A value the dev stack derives per worktree (ports, state roots) is a process
-  contract between our own processes, not a schema item. It resolves to
-  `undefined` in the schema's development arm, never `""`: the Server's zod
-  schema treats an empty string as present and would reject it instead of
-  applying its default.
-- Never commit a `.env`. The deploy job refuses to run when one exists in the
-  workspace or the deploy root: Varlock loads it above the schema, and a `$` in
-  any of its values is parsed as an expression.
-- Rotate at the provider, update the 1Password item, redeploy, verify, revoke.
-  Stable names mean no repository change.
-
-## Semantic channel addressing
-
-Semantic channel addressing runs for every Server when `HAUS_TYPESAFE_API_KEY` is
-configured; there is no per-Server flag or allowlist. Development resolves
-`op://Development/TypeSafe AI - Merchbase/credential`; Production resolves
-`op://Production/TypeSafe AI - Haus/credential`. The production item currently holds
-an operator-requested copy of the development credential, so both share provider
-quota and revocation. Test/release lifecycles resolve no credential. The existing
-environment renderer delivers the credential only to Server. Without a credential,
-normal deterministic delivery remains available.
-
-See [ADR 0030](../adr/0030-semantic-channel-addressing.md) for context disclosure and routing limits.
+- Add a variable to `.env.schema` with an explicit `@sensitive` or `@public` marker and an arm for
+  every lifecycle, including a `test` arm, or the offline lanes break. A `VITE_` variable is inlined
+  into the public App bundle, so it is always `@public`.
+- A value the dev stack derives per worktree (ports, state roots) is a contract between our own
+  processes, not a schema item. Its development arm is `undefined`, never `""`: the Server's zod
+  schema treats an empty string as present and rejects it.
+- An optional 1Password field uses `fallback(op(…), undefined)` so an empty field reads as absent.
+- Deployment-only switches such as `HAUS_MCP_ALLOW_PRIVATE_NETWORKS` never become App or database
+  settings: a Server admin is not a deployment operator.
+- Never commit a `.env`. Varlock loads it above the schema, and the deploy job refuses to run when
+  one exists.
+- To rotate, change the value at the provider, update the 1Password item, redeploy, verify, then
+  revoke the old value. Names stay stable, so the repository does not change.

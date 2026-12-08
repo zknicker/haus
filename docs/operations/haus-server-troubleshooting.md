@@ -20,10 +20,9 @@ The existing deployment-helper grant does not grant arbitrary sudo.
 
 ## Credential recovery
 
-The existing key is backed up in the `Production` vault as the Document
-`SSH Recovery - Mac Mini Operator`. Its bytes were verified against the working
-local key on 2026-09-21. The local file remains the SSH working copy; the key was
-not rotated. Document storage is a CLI fallback, not a native SSH-agent item.
+The key is backed up in the `Production` vault as the Document
+`SSH Recovery - Mac Mini Operator`. The local file stays the working copy; the Document is a CLI
+fallback, not a native SSH-agent item.
 
 On a trusted MacBook with the Keychain-backed `agent-op` identity, recover to a
 new private directory without overwriting an existing key:
@@ -38,16 +37,11 @@ ssh -i "$recovery_dir/macmini_tailscale" -o BatchMode=yes zknicker@100.117.221.7
 ```
 
 Keep key material out of tool output, chat, repository files, and command arguments.
-The mini does not need a 1Password token. Native 1Password SSH-agent adoption is
-a separate change; this recovery copy does not configure it.
+The mini does not need a 1Password token.
 
 ## Install troubleshooting grants
 
-Installed on the mini on 2026-09-21. Passwordless log reads, Server stack sampling,
-and Server restart were verified; local and public health returned HTTP 200 after
-the restart. Future sessions must still inspect actual grants with `sudo -n -l`.
-
-The reviewed policy is
+Always inspect the installed grants with `sudo -n -l`; never assume them. The reviewed policy is
 [`haus-troubleshooting.sudoers`](../../apps/server/operations/haus-troubleshooting.sudoers).
 It grants exact commands for the four current Server/Tunnel logs, service state,
 Haus sockets, a five-second Server stack sample, and Server/Tunnel restarts.
@@ -98,12 +92,9 @@ while PostgreSQL remained healthy. Compare active transactions, lock waits,
 process lifetime, and connection activity before attributing it to a DB crash.
 The health check shares product pools, so its timeout is not independent DB proof.
 
-On Bun 1.3.5, check that `BUN_FEATURE_FLAG_DISABLE_SQL_AUTO_PIPELINING=1`
-reaches the delivered environment before process startup. Without it, concurrent
-cached and uncached query shapes can misattribute results and permanently stall
-reads on idle connections. Bun 1.4.2 includes the upstream fix; production keeps
-the flag while older artifacts remain rollback targets. Production delivery
-includes native flags separately from the application's typed env module.
+Check that `BUN_FEATURE_FLAG_DISABLE_SQL_AUTO_PIPELINING=1` reached `config/server.env`. On
+Bun releases before 1.4.2, concurrent query shapes without it can misattribute results and stall
+reads on idle connections; production still delivers it.
 
 When recovery is authorized, restart only the affected service:
 
