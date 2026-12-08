@@ -9,10 +9,6 @@ import {
 } from './github-trigger-seed.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-// Creating and editing `github` Triggers through the operator and Agent paths:
-// each authoring check refuses with a code that names the fix, and the cap
-// holds at twenty-five per installation.
-
 const userToken = 'ghu_authoring';
 const workflowFailures = [{ conclusions: ['failure'], event: 'workflow_run' }] as const;
 
@@ -214,7 +210,6 @@ test('the twenty-sixth github Trigger on an installation is refused', async () =
         data: { code: 'BAD_REQUEST' },
         message: expect.stringMatching(/^github_trigger_limit: /u),
     });
-    // Editing a Trigger already under the cap is not a new Trigger.
     const edited = await world.owner.trpc.trigger.update.mutate({
         github: { ...config, events: [{ event: 'push' }] } as never,
         serverId: world.serverId,

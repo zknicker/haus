@@ -12,7 +12,6 @@ import { type NotificationFixture, startNotificationFixture } from './notificati
 import { captureTopic, settleRealtime, type TopicCapture } from './realtime-capture.ts';
 import { startTestTask } from './task-place-fixture.ts';
 
-/** A Task's Reminders: who may read them, and how an open Task hears they changed. */
 const clock = { now: () => new Date() };
 const later = () => new Date(Date.now() + 3_600_000);
 let fixture: NotificationFixture;
@@ -40,7 +39,6 @@ async function createTask(title: string) {
     return { ...task, version: 1 };
 }
 
-/** An Agent's Reminder on a fresh message in `chatId`, describing `description`. */
 async function schedule(agentId: string, chatId: string, description: string) {
     const { owner, serverId } = fixture;
     commands += 1;
@@ -77,7 +75,6 @@ function command(reminder: { id: string; version: number }) {
     };
 }
 
-/** The Tasks `run` announced, with each event's version. */
 async function announced(run: () => Promise<unknown>) {
     await settleRealtime();
     const seen = updates.events.length;
@@ -151,7 +148,6 @@ test('scheduling, editing, snoozing, and canceling announce every Task they touc
         throw new Error('Expected a Reminder.');
     }
 
-    // Moving the reference announces the Task it left and the one it reached.
     const moved = await announced(async () => {
         reminder = (
             await updateReminder(
@@ -198,7 +194,6 @@ test('an operator cancel, a fire, and a retention sweep announce the Task too', 
 
     const fired = await schedule(orbitAgentId, channelId, `Fire [it](task://${task.id})`);
     const fireClock = { now: () => new Date(Date.now() + 2 * 3_600_000) };
-    // Earlier tests' Reminders are due at this clock too.
     expect(await announced(() => tickReminders(db, fireClock))).toContainEqual(expected[0]);
     const detail = await fixture.owner.trpc.task.get.query({ serverId, taskId: task.id });
     expect(detail.reminders.find((row) => row.reminderId === fired.id)?.nextFireAt).toBeNull();

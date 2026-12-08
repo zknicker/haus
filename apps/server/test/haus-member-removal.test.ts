@@ -2,12 +2,6 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * Removal revokes access immediately and clears the personal work a
- * human holds today — their Channel participation and read markers. What they
- * authored stays theirs, and the membership row survives as the anchor those
- * records point at.
- */
 let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
@@ -64,7 +58,6 @@ test('a removed human loses access at once while their authorship remains', asyn
     const directory = await owner.trpc.member.list.query({ serverId });
     expect(directory.members.map((entry) => entry.userId)).not.toContain(leaverUserId);
 
-    // Authorship and the DM they took part in are collaboration history.
     const messages = await owner.trpc.chat.messages.query({ chatId: allChatId, serverId });
     expect(messages.messages.map((message) => message.content)).toContain(
         'Authored before removal'
@@ -80,14 +73,12 @@ test('a removed human loses access at once while their authorship remains', asyn
     `;
     expect(dmRow.total).toBe(1);
 
-    // The membership row is revoked, never deleted, so those records resolve.
     const [membership] = await harness.sql`
         select revoked_at is not null as revoked from server_memberships
         where server_id = ${serverId} and user_id = ${leaverUserId}
     `;
     expect(membership.revoked).toBe(true);
 
-    // Personal work is gone.
     const [personal] = await harness.sql`
         select
             (select count(*)::int from channel_participants
@@ -186,7 +177,6 @@ test('the last Owner can neither leave nor be removed', async () => {
         userId: secondUserId,
     });
 
-    // With two Owners the invariant lifts for either of them.
     await expect(
         second.trpc.member.remove.mutate({ confirmation: slug, serverId, userId: ownerUserId })
     ).resolves.toMatchObject({ userId: ownerUserId });

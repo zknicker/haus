@@ -184,16 +184,13 @@ describe('Gemini thought summarizer', () => {
         const system = JSON.stringify(call?.body.systemInstruction);
         expect(system).toContain('Reply with exactly SKIP');
         expect(system).toContain('claiming, assigning, syncing, or updating its tasks');
-        // Reading what the request is about is work, and the line never invents details.
         expect(system).toContain('Reading the checklist doc');
         expect(system).toContain('Never add a place, day, name, or result');
         expect(system).toContain('its own chat reply');
         expect(system).not.toContain('right now for');
-        // Own voice: never narrate the requester's ask, and restating it alone is SKIP.
         expect(system).toContain('never say what the user, the person, or anyone by name wants');
         expect(system).toContain('only restating what the person asked or how the answer');
         expect(system).toContain('even when you could guess the next step');
-        // Plain words about the subject, never the machinery or a filler opener.
         expect(system).toContain('never how it is done');
         expect(system).toContain('no opener like');
     });
@@ -209,7 +206,6 @@ describe('Gemini thought summarizer', () => {
                 reasoning: 'Zach wants me to check the build status and the NYC forecast.',
                 requester: 'Zach Knickerbocker',
             });
-            // The name only filters the answer; it never reaches the model.
             expect(JSON.stringify(gemini.calls[0]?.body)).not.toContain('Knickerbocker');
             return summary;
         };
@@ -221,7 +217,6 @@ describe('Gemini thought summarizer', () => {
         ]) {
             expect(await summarize(text)).toEqual({ kind: 'skip' });
         }
-        // Tools and services are subjects of work, not the requester.
         for (const text of [
             'Reconciling two date formats in the export',
             'Postgres wants an index here',

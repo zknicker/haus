@@ -10,11 +10,6 @@ import {
 import { ArtifactThumbnails } from '../src/artifacts/thumbnails.ts';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
 
-/**
- * Raster revisions get a WebP thumbnail beside the original: eagerly after publish, lazily on
- * the first `artifact.thumbnail` read for older revisions. A source that does not decode keeps
- * its kind icon and never fails the publish.
- */
 const { publish, state, storage } = artifactDriveFixture('artifact-thumbnails');
 const failures: string[] = [];
 const thumbnails = () =>
@@ -26,7 +21,6 @@ test('renders a large raster to a WebP whose longest edge is the thumbnail edge'
     const thumbnail = await renderArtifactThumbnail(await poster(3000, 3600));
     const metadata = await imageMetadata(thumbnail);
     expect(metadata).toEqual({ format: 'webp', height: artifactThumbnailEdge, width: 853 });
-    // Small sources are never enlarged.
     expect(await imageMetadata(await renderArtifactThumbnail(await poster(300, 200)))).toEqual({
         format: 'webp',
         height: 200,
@@ -44,7 +38,6 @@ test('a published raster gets its thumbnail and the read signs its key', async (
         thumbnails: service,
     });
     const revision = await revisionRow(published.artifact.revision_id);
-    // The publish kicked off the render; ensure joins it rather than rendering twice.
     expect(await service.ensure(revision)).toBe(true);
     const key = artifactThumbnailKey(revision.objectKey);
     expect(await imageMetadata(storage.objects.get(key) ?? new Uint8Array())).toMatchObject({
@@ -113,7 +106,6 @@ test('bytes that do not decode publish fine, mark the thumbnail failed, and read
 });
 
 test('a print-size source renders and one over the pixel cap is refused', async () => {
-    // 4500×5400 (24.3M pixels) is a common print size and stays under the cap.
     expect(await imageMetadata(await renderArtifactThumbnail(await poster(4500, 5400)))).toEqual({
         format: 'webp',
         height: artifactThumbnailEdge,
@@ -161,7 +153,6 @@ test('non-raster files never render a thumbnail', async () => {
     expect((await revisionRow(published.artifact.revision_id)).thumbnailState).toBeNull();
 });
 
-/** A flat test image, encoded by the same codec the Server renders with. */
 async function poster(width: number, height: number) {
     const image = Bun as unknown as {
         Image: new (source: Uint8Array) => {

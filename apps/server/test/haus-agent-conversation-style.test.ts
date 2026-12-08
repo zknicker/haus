@@ -31,7 +31,6 @@ test('an Owner sets, keeps, and clears a conversation style the member-wide reco
     const listed = await owner.trpc.agent.list.query({ serverId });
     expect(JSON.stringify(listed)).not.toContain(conversationStyle);
 
-    // A profile save and an emoji-only write leave the style alone.
     await owner.trpc.agent.updateProfile.mutate({
         agentId,
         description: 'Keeps release notes current.',
@@ -109,7 +108,6 @@ test('an Agent reads and tunes its own conversation style and emoji, and only it
     expect(peer.profile).not.toHaveProperty('conversationStyle');
     expect(JSON.stringify(peer)).not.toContain('Peer secret style.');
 
-    // No target exists on the self route, so naming another Agent is refused outright.
     const aimed = await fixture.post('/api/agent/profile/update', runner, {
         agent: '@peer',
         conversationStyle: 'Hijacked.',

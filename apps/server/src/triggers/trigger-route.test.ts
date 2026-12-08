@@ -15,8 +15,6 @@ test('refuses a body Fastify could not read and leaves every other fault alone',
         )
     ).toEqual({ code: 'unsupported_media_type', status: 415 });
 
-    // A Server fault is not a media-type problem: it belongs to Fastify's
-    // default handler, which logs it and answers 500.
     expect(bodyRefusal(new Error('the database is on fire'))).toBeNull();
     expect(
         bodyRefusal(Object.assign(new Error('deliberate'), { code: 'FST_ERR_SEND_INSIDE_ONERR' }))

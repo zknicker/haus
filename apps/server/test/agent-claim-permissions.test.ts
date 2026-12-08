@@ -35,7 +35,6 @@ test('any member Agent moves status along the transition table, not only the hol
     await claimAgentClaims(connection.db, ada, { numbers: [claim.number], target: server.target });
     await update(ada, claim.number, 'in_review');
 
-    // Rook reviews Ada's claim and finishes it without holding it.
     const done = await update(rook, claim.number, 'done');
     expect(done.claim).toMatchObject({ assignee: { handle: 'ada' }, status: 'done' });
 
@@ -105,7 +104,6 @@ test('an Agent cannot assign a person, and loses to a stale revision', async () 
     `;
     const claim = await createClaim(server, 'Approve the budget');
 
-    // Claims are Agent work (ADR 0037): a person is @mentioned, never assigned.
     await expect(
         assignAgentClaim(connection.db, ada, delivery, {
             assignee: '@perm-owner',

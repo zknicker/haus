@@ -6,12 +6,6 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { createTestProject } from './project.fixture.ts';
 
-/**
- * `reminder.history` is the Agent's fire log: one entry per fire, newest first,
- * so a recurring reminder appears once per wake. The whole fixture is fired
- * against a fixed clock in `beforeAll` and every test reads that one log.
- */
-
 let agentId: string;
 let anchorMessageId: string;
 let answerChatId: string;
@@ -56,8 +50,6 @@ beforeAll(async () => {
             (${otherAgentId}, ${serverId}, 'history-moss', 'Moss', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
 
-    // Fires, in order: the other Agent's reminder, a plain one-shot, a script
-    // reminder, then two wakes of one recurring reminder.
     otherReminderId = await schedule(otherAgentId, {
         commandId: 'history-other',
         fireAt: hoursAfterBase(0),
@@ -92,16 +84,11 @@ beforeAll(async () => {
         where reminder_id = ${scriptReminderId}
     `;
 
-    // Both reminders are edited after they fired, in opposite directions: the
-    // script reminder loses its script and the plain one gains one. History
-    // must still describe each fire the way it actually happened.
     await harness.sql`update reminders set script = null where id = ${scriptReminderId}`;
     await harness.sql`
         update reminders set script = 'added-later.sh' where id = ${plainReminderId}
     `;
 
-    // The Agent answered the recurring reminder's first wake in another
-    // Channel, so the entry's Chat can only come from the message row.
     const otherChannel = await createTestProject(owner, {
         agentIds: [agentId],
         name: 'history-answers',
@@ -128,8 +115,6 @@ beforeAll(async () => {
         )
     `;
 
-    // Nothing stops an Agent naming the same fire twice: `message_causes` keys
-    // on the message, so one fire can carry two answers.
     const lateAnswer = await owner.trpc.chat.send.mutate({
         chatId: answerChatId,
         content: 'Following up on the inbox sweep.',
@@ -172,8 +157,6 @@ test("logs every fire of the Agent's reminders, newest first", async () => {
         { firedAt: hoursAfterBase(2).toISOString(), reminderId: scriptReminderId },
         { firedAt: hoursAfterBase(1).toISOString(), reminderId: plainReminderId },
     ]);
-    // The recurring reminder is one row with two wakes, and each wake is its
-    // own entry carrying its own scheduled slot.
     const wakes = history.filter((entry) => entry.reminderId === recurringReminderId);
     expect(new Set(wakes.map((entry) => entry.fireId)).size).toBe(2);
     expect(wakes.map((entry) => entry.scheduledFor)).toEqual([
@@ -190,15 +173,12 @@ test("logs every fire of the Agent's reminders, newest first", async () => {
 test('carries the script result the fire itself recorded, not the reminder as it stands now', async () => {
     const history = await owner.trpc.reminder.history.query({ agentId, serverId });
 
-    // The script was removed from the reminder after this fire ran it. Its
-    // outcome was never decided at write time, so it reads as not reported.
     expect(history.find((entry) => entry.reminderId === scriptReminderId)?.script).toEqual({
         durationMs: null,
         exitCode: 2,
         outcome: 'not_reported',
         timedOut: true,
     });
-    // And added to the other reminder after this fire ran without one.
     expect(history.find((entry) => entry.reminderId === plainReminderId)?.script).toBeNull();
 });
 

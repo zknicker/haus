@@ -94,7 +94,6 @@ describe('Gemini thought summarizer context', () => {
             previous: ['Pulling the CI runs', 'Checking the build status'],
         });
 
-        // A run's first thought keeps exactly the prompt it had before.
         const bare = '<title>\nInspecting CI logs\n</title>';
         expect(userText(gemini.bodies[0])).toBe(`${bare}${firstCue}`);
         expect(userText(gemini.bodies[1])).toBe(`${bare}${firstCue}`);

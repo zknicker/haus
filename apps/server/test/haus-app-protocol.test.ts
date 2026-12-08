@@ -56,9 +56,6 @@ test('development mode still requires a Haus session', async () => {
     }
 });
 
-// The App runs subscriptions over the tRPC WebSocket, where the version arrives
-// in connectionParams. The same exact-equality gate must fail closed there
-// before any subscription is served.
 test('the WebSocket gate rejects a stale subscription before serving it', async () => {
     const client = createHausClient(harness, null, {
         protocolVersion: appProtocolVersion + 1,
@@ -90,8 +87,6 @@ test('the WebSocket gate admits the exact App protocol, then runs auth', async (
     const client = createHausClient(harness, null);
 
     try {
-        // The gate passes, so the very next check — the Haus session — is what
-        // refuses this unauthenticated subscription. A stale client never gets here.
         await expect(startServerSubscription(client)).rejects.toThrow(/sign in/i);
     } finally {
         client.close();

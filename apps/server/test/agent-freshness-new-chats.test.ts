@@ -45,8 +45,6 @@ test('a queued greeting is not a message: it never holds or stales the greeting 
     expect(await send(runner, seed.channelId, 'Hi all, I just joined.')).toMatchObject({
         kind: 'send',
     });
-    // The freshness check's seen advance retires message rows only; the
-    // greeting stays queued for the run that carries it.
     const [greeting] = await db
         .select({ state: agentInboxTable.state })
         .from(agentInboxTable)

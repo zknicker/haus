@@ -7,14 +7,12 @@ export function taskFixture(harness: HausServerHarness) {
         createHausClient(harness, await harness.humans.mintSessionToken(subject));
 
     return {
-        /** Inserts a non-retired Agent on the Server. */
         async addAgent(serverId: string, agentId: string, handle: string) {
             await harness.sql`
                 insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
                 values (${agentId}, ${serverId}, ${handle}, 'Agent', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)})
             `;
         },
-        /** Signs a person in and makes them a Member of the Server (no Channel participation). */
         async addMember(serverId: string, subject: string) {
             const client = await signIn(subject);
             await client.trpc.server.create.mutate({

@@ -1,12 +1,6 @@
 import { expect, test } from 'bun:test';
 import { type SweepTimers, startBootSweep } from '../src/boot-sweep.ts';
 
-/**
- * A boot sweep writes, so shutting the Server down has to wait for the write
- * in flight: closing the pool underneath an open delete or close transaction
- * fails it for no reason, and a test that closes its Server would see it.
- */
-
 test('close resolves only once the run in flight has settled', async () => {
     const gate = deferred();
     let ran = false;

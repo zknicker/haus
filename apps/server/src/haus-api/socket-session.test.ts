@@ -38,7 +38,6 @@ describe('SocketSession', () => {
 
         session.observe('token-a', sessionIdentity('has_ada', 'usr_ada', 60_000));
         session.refresh('token-b', sessionIdentity('has_ada', 'usr_ada', 120_000));
-        // A slow operation that verified token-a must not re-arm its earlier expiry.
         session.observe('token-a', sessionIdentity('has_ada', 'usr_ada', 60_000));
 
         clock.advanceTo(60_000);

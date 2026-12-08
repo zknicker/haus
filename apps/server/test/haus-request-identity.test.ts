@@ -49,7 +49,6 @@ test('concurrent humans each see only their own Servers', async () => {
     }
 });
 
-/** Building a context must read no dependency; touching one is the failure. */
 function unavailable<T extends object>(subject: string): T {
     return new Proxy({} as T, {
         get() {

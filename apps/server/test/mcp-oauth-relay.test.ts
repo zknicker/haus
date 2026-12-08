@@ -140,7 +140,6 @@ test.each(['missing', 'mismatched'])('rejects a %s callback issuer', async (kind
         });
         expect(response.statusCode).toBe(400);
         expect(response.body).toContain('Connection failed');
-        // A rejected callback keeps the tokens the first sign-in saved.
         expect((await runtime.readSecret(connectionId)).tokens).toMatchObject({
             access_token: 'controlled-access',
         });

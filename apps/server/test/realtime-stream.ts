@@ -1,12 +1,6 @@
-/**
- * Collects one realtime subscription the way the App consumes it: over the
- * tRPC WebSocket, through the procedure's own authorization and filtering.
- */
 export interface StreamCollector<Event> {
-    /** Resolves with the error that ended the stream; rejects on timeout. */
     ended(timeoutMs?: number): Promise<StreamError>;
     readonly events: Event[];
-    /** Resolves with the next matching event after the last one read. */
     next(match?: (event: Event) => boolean, timeoutMs?: number): Promise<Event>;
     readonly started: Promise<void>;
     stop(): void;

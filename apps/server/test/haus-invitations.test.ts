@@ -3,11 +3,6 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { collectStream } from './realtime-stream.ts';
 
-/**
- * Invitations are Server-owned, email-bound, single-use, and expire after seven
- * days. The raw token leaves the Server exactly once, in the response to the
- * Owner or Admin who issued it.
- */
 let harness: HausServerHarness;
 let owner: HausClient;
 let admin: HausClient;
@@ -37,9 +32,6 @@ beforeAll(async () => {
     });
     outsiderServerId = outsiderServer.id;
 
-    // Slice fixture: acceptance does not exist yet, so the Admin and Member
-    // standings are seeded directly. Later slices create them through the
-    // product flow.
     await admin.trpc.server.create.mutate({ displayName: 'Admin Root', slug: 'invite-admin-root' });
     await plainMember.trpc.server.create.mutate({
         displayName: 'Member Root',
@@ -179,7 +171,6 @@ test('an invitation past its seventh day reads as expired', async () => {
 
     expect(found?.status).toBe('expired');
 
-    // A lapsed invitation must not hold the address hostage.
     const reissued = await owner.trpc.invitation.create.mutate({
         email: 'stale@haus.test',
         serverId,

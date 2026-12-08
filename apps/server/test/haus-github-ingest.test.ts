@@ -19,9 +19,6 @@ import {
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { lockWaiters } from './server-row-lock.ts';
 
-// Ingest driven directly: atomic fan-out and rollback, the 25-Trigger cap's
-// worth of matches in one delivery, and problems found at match time.
-
 const runtime = makeTestRuntime();
 const offline: DeliveryTransport = { isOnline: () => false, send: () => false };
 const failureEvents = [{ conclusions: ['failure'], event: 'workflow_run' }];
@@ -86,7 +83,6 @@ test('a failure mid fan-out rolls back every fire, and a stale claim is retried'
     expect(await firesFor(guid)).toBe(0);
     expect(await deliveryState(guid)).toBe('processing');
 
-    // A fresh claim is someone else's attempt; a stale one is retried.
     expect(await ingestGithubDelivery(dependencies(real), delivery)).toEqual({
         kind: 'in_progress',
     });
@@ -121,7 +117,6 @@ test('twenty-five matching Triggers all fire from one delivery', async () => {
 test('a grant revoked while a delivery waits for the Server lock stops it firing', async () => {
     const triggerId = await insertGithubTrigger(harness, world, { events: failureEvents });
     const { promise: released, resolve: release } = Promise.withResolvers<void>();
-    // A grant mutation holds the Server lock, as `project.setConnection` does.
     const revoking = harness.sql.begin(async (tx) => {
         await tx`select id from servers where id = ${world.serverId} for update`;
         await released;

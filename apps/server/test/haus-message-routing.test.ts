@@ -15,7 +15,6 @@ const router: MessageRouter = {
         calls.push(state);
         return await judge(state);
     },
-    // Mention-scope judgments are covered in haus-message-routing-mention.test.ts.
     judgeMentionScope: async () => ({ kind: 'broadcast', reason: 'uncertain' }),
 };
 const fixture = agentCreationFixture(router);
@@ -100,7 +99,6 @@ test('DMs, mentions, inline replies and unauthorized sends skip the audience que
     judge = narrow;
     const before = calls.length;
     const root = await send('@peer please check this.');
-    // A mention asks the mention-scope question instead; uncertain keeps ambient recipients.
     expect(await recipients(root.message.id)).toHaveLength(2);
     await fixture.owner.trpc.chat.send.mutate({
         chatId: fixture.channelId,
@@ -189,7 +187,6 @@ test('debug reads expose the committed decision, timing, uncertain and kept scor
 });
 
 test('debug reads identify deterministic bypasses and never invent historical decisions', async () => {
-    // Every eligible Agent is mentioned, so there is nothing for Jev to narrow.
     const mention = await send('@orbit @peer please check the input too.');
     const input = { serverId: fixture.serverId, messageId: mention.message.id };
     expect((await fixture.owner.trpc.chat.messageRouting.query(input)).audit).toMatchObject({

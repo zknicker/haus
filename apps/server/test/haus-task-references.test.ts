@@ -91,7 +91,6 @@ describe('description references', () => {
             { shortId: audit.shortId, taskId: audit.id, text: link(audit) },
         ]);
 
-        // Read time, not write time: an edit resolves on the next read with no bookkeeping.
         await owner.trpc.task.update.mutate({
             expectedVersion: task.version,
             patch: { description: `Now ${link(gen)} in #${channelName}` },
@@ -105,7 +104,6 @@ describe('description references', () => {
         expect(edited.descriptionTaskLinks).toEqual([
             { shortId: gen.shortId, taskId: gen.id, text: link(gen) },
         ]);
-        // A description names a Task; it is not one of its Mentioned in.
         expect((await owner.trpc.task.get.query({ serverId, taskId: gen.id })).mentions).toEqual(
             []
         );

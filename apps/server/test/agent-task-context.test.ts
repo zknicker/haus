@@ -67,7 +67,6 @@ test('a Task mention with no visible context carries the origin and the earlier 
         taskTarget: task.target,
         truncated: false,
     });
-    // The ordinary reply is not a mention and carries no package of its own.
     expect(start?.inbox.find((entry) => entry.id === reply)?.taskContext).toBeUndefined();
 });
 
@@ -90,7 +89,6 @@ test("a human sender's saved zone rides the envelope, never the quoted Task line
         .where(eq(usersTable.id, seed.userId));
     const zoned = (await wake())?.inbox.find((entry) => entry.id === mention);
     expect(zoned?.senderTimezone).toBe('America/Chicago');
-    // Quoted lines stay zoneless: a Computer's strict context schema predates the field.
     expect(zoned?.taskContext?.parentMessage).not.toHaveProperty('senderTimezone');
 });
 
@@ -142,7 +140,6 @@ test('a long parent is clipped and long replies stop at the quoted-text budget',
 
     expect(context?.parentMessage.clipped).toBe(true);
     expect(context?.parentMessage.content).toHaveLength(2001);
-    // Only the newest reply fits beside a 2,000-character parent.
     expect(context?.recentMessages.map((message) => message.content[0])).toEqual(['b']);
     expect(context?.truncated).toBe(true);
 });
@@ -196,8 +193,6 @@ test('the drain budget reserves a package even though it may be omitted', async 
 
     const start = await wake();
 
-    // Bodies alone total about 20,000 characters; the package pushes the
-    // second DM past the 24,000-character drain budget.
     expect(start?.drainItemIds).toEqual([mention, dms[0]]);
 });
 
@@ -210,7 +205,6 @@ function contextOf(
 
 let parentSequence = 1_000_000;
 
-/** A Task started from a new #product Message, `task:ctx00001` on its own Server. */
 async function addTask(seed: Seed, parentContent: string) {
     const parentMessageId = createOpaqueId('msg');
     parentSequence += 1;

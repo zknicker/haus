@@ -128,7 +128,6 @@ describe('renderedResolutionClass', () => {
 
     test('Gemini keeps the requested class whatever the aspect makes the long edge', () => {
         const { request } = resolve({ aspect: '21:9', resolution: '1K' });
-        // 21:9 at 1K renders 1584x672, whose long edge alone would read as 2K.
         expect(resolutionClassOf({ height: 672, width: 1584 })).toBe('2K');
         expect(renderedResolutionClass(nano, request, { height: 672, width: 1584 })).toBe('1K');
     });
@@ -153,7 +152,6 @@ describe('costOfImageGeneration', () => {
             resolution: '1K',
             usage: { imageInputTokens: 1_000_000, outputTokens: 100_000, textInputTokens: 200_000 },
         });
-        // 0.2M * $5 + 1M * $8 + 0.1M * $30
         expect(cost).toEqual({ basis: 'usage', usd: 12 });
     });
 

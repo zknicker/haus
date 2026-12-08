@@ -3,7 +3,6 @@ import { implicitVersionAttempts, withImplicitVersion } from '../src/agent-api/t
 import { TaskConflictError, TaskInvariantError } from '../src/tasks/task-errors.ts';
 import { agentCreationFixture } from './agent-creation-fixture.ts';
 
-/** Agent writes without `expectedVersion`: the last write wins; with one, they fail closed. */
 const fixture = agentCreationFixture();
 let runner: { token: string };
 

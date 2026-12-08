@@ -143,11 +143,9 @@ export async function startControlledOAuthMcpProvider() {
     return {
         origin: `http://127.0.0.1:${port}`,
         registrations: () => registrations,
-        /** Expires the issued access token; new sign-ins receive the replacement. */
         rotateAccessToken: (next: string) => {
             accessToken = next;
         },
-        /** Makes the token endpoint fail with a server error, a transient outage. */
         setTokenOutage: (outage: boolean) => {
             tokenOutage = outage;
         },
@@ -159,10 +157,6 @@ export async function startControlledOAuthMcpProvider() {
     };
 }
 
-/**
- * A refresh carries no code, so it answers invalid_grant: the provider honors
- * no refresh token, like Cloudflare Access rejecting a stale one.
- */
 function exchangeCode(
     body: URLSearchParams,
     authorizations: Map<string, Authorization>,
@@ -186,7 +180,6 @@ function exchangeCode(
     });
 }
 
-/** Approves an authorization URL as the person would, returning the callback URL. */
 export async function approveControlledAuthorization(authorization: URL): Promise<URL> {
     const response = await fetch(`${authorization.origin}/approve`, {
         body: new URLSearchParams({

@@ -231,7 +231,6 @@ test('Raft action names publish without a nonce and read the same native artifac
 
 test('Agents share public links; only the link creator or an Owner/Admin disables one', async () => {
     const author = await fixture.mintRunner('run_public_link_author');
-    // The peer Agent was retired above; Cove stands in as another Agent.
     const peer = await fixture.mintRunner('run_public_link_peer', fixture.coveAgentId);
     const created = await publish(author.token, { path: 'haus/pod/design.txt' }, 'design');
     const { artifact_id } = artifactPublishResultSchema.parse(await created.json()).artifact;

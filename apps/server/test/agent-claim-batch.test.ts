@@ -35,7 +35,6 @@ test('a batch claim answers per claim and keeps every granted claim and its even
     const mine = await createClaim(server, 'Tag the release');
     await claimAgentClaims(connection.db, rook, { numbers: [held.number], target });
     await claimAgentClaims(connection.db, ada, { numbers: [mine.number], target });
-    // An unrelated human edit bumps the version; only the holder decides a claim.
     await owner.trpc.claim.update.mutate({
         expectedVersion: first.version,
         messageId: first.messageId,

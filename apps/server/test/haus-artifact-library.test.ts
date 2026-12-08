@@ -5,11 +5,6 @@ import { pngDpi } from '../src/artifacts/image-facts.ts';
 import { ArtifactThumbnails } from '../src/artifacts/thumbnails.ts';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
 
-/**
- * The App's library reads: records carry each revision's author and image facts, files sort by
- * name (naturally), size, kind, or time, a search also finds folders, and Restore publishes an
- * old revision's bytes as a new one.
- */
 const { publish, state, storage } = artifactDriveFixture('artifact-library');
 
 beforeAll(async () => {

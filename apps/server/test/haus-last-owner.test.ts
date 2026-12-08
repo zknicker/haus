@@ -2,12 +2,6 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * Two Owners racing to unseat each other is the case a per-request check gets
- * wrong: each reads two Owners, each decides the other is removable, and the
- * Server ends up with none. Every membership change serializes on the Server
- * row, so exactly one of these commits.
- */
 let harness: HausServerHarness;
 let servers = 0;
 

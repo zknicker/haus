@@ -79,7 +79,6 @@ test('stores the media type the bytes resolve to when the declared type is gener
     const mislabeledUpload = await upload(owner, mislabeled.attachmentId, png);
     expect(await mislabeledUpload.json()).toMatchObject({ attachment: { mediaType: 'image/png' } });
 
-    // A retried reservation repeats the declared type; the finalized row keeps the resolved one.
     const retried = await reserve(owner, 'sniff-pasted', 'image', 'application/octet-stream');
     expect(retried).toMatchObject({ attachmentId: pasted.attachmentId, idempotent: true });
 

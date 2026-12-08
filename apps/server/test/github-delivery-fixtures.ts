@@ -1,8 +1,3 @@
-// Recorded-shape GitHub webhook bodies for Server tests. Field names and
-// nesting follow GitHub's documented payloads (API version 2022-11-28),
-// trimmed to what Haus reads plus enough noise to prove projections drop it.
-// Replace with real Haus Dev deliveries (secrets removed) once the dev App is
-// live; see specs/github-triggers.md#verification.
 
 export const fixtureInstallationId = 4242;
 export const fixtureRepository = {
@@ -42,7 +37,6 @@ export function workflowRunPayload(
         branch?: string;
         path?: string;
         headRepository?: string;
-        /** The run's own trigger, e.g. `push` for a bot-authored main-branch run. */
         runEvent?: string;
         sender?: { id: number; login: string; type: string };
     } = {}
@@ -58,7 +52,6 @@ export function workflowRunPayload(
                 event: overrides.runEvent ?? 'pull_request',
                 head_branch: overrides.branch ?? 'main',
                 head_commit: { id: 'acb5820ced9479c074f688cc328bf03f341a511d', message: 'Fix' },
-                // Same-repo by default; a fork run carries a different full_name here.
                 head_repository: { full_name: overrides.headRepository ?? 'acme/api', id: 7001 },
                 head_sha: 'acb5820ced9479c074f688cc328bf03f341a511d',
                 html_url: 'https://github.com/acme/api/actions/runs/30433642',
@@ -84,11 +77,6 @@ export function checkSuitePayload(
         check_suite: {
             app: { id: 15_368, name: 'GitHub Actions', slug: 'github-actions' },
             conclusion: overrides.conclusion ?? 'failure',
-            // null reproduces GitHub's documented behavior: a check whose
-            // commit lives only in a fork reports a null head_branch and an
-            // empty pull_requests, together, as GitHub actually sends them.
-            // The same null also occurs for a tag push or a detached commit,
-            // so this fixture stands in for all three, not forks alone.
             head_branch: overrides.headBranch === undefined ? 'main' : overrides.headBranch,
             head_sha: 'ec26c3e57ca3a959ca5aad62de7213c562f8c821',
             id: 118_578_147,
@@ -129,10 +117,6 @@ export function workflowJobPayload(
         workflow_job: {
             completed_at: '2026-10-11T12:00:00Z',
             conclusion: overrides.conclusion ?? 'failure',
-            // Unlike check_suite/check_run, GitHub does NOT null this for a
-            // fork job — a fork PR's workflow_job carries the fork's real
-            // branch name. head_branch is not a trust signal for this event;
-            // the override exists only for the branches filter tests below.
             head_branch: overrides.headBranch === undefined ? 'main' : overrides.headBranch,
             html_url: 'https://github.com/acme/api/runs/30433642',
             id: 30_433_642,

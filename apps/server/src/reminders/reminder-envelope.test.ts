@@ -7,7 +7,6 @@ const base = {
     reminder: { description: null, title: 'Check the deploy' },
 };
 
-/** Every fire envelope ends with the command that answers it with provenance. */
 const replyLine =
     'reply with: --cause rmf_fire on haus message send (a fire is not a message: it takes no claim, so do not create one)';
 

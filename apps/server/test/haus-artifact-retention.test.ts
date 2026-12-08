@@ -34,7 +34,6 @@ test('prunes revisions replaced before the window and keeps the current revision
 
     const deleted = await deleteExpiredArtifactRevisions(state.connection.db, storage, now);
 
-    // `first` was replaced by `second` eight days ago; `second` only by `third` six days ago.
     expect(deleted.map((row) => row.id)).toEqual([first.artifact.revision_id]);
     expect(await revisionIds(first.artifact.artifact_id)).toEqual([
         second.artifact.revision_id,
@@ -166,7 +165,6 @@ test('closing stops between revisions and hands unprocessed claims back', async 
     const deleted = await deleteExpiredArtifactRevisions(state.connection.db, closeAfterOne, now, {
         closing: closing.signal,
     });
-    // One revision's object is two keys (bytes, thumbnail); the abort lands after the first.
     expect(deleted).toHaveLength(1);
     const states = await Promise.all(firsts.map(revisionState));
     expect(states.filter((value) => value === 'deleted')).toHaveLength(1);
@@ -191,7 +189,6 @@ async function ageFile(artifactId: string, createdAt: Date) {
     `;
 }
 
-/** Revisions still listed: a pruned row stays, soft-deleted, for retries and conflict lookups. */
 async function revisionIds(artifactId: string) {
     const rows = (await state.harness.sql`
         select id from artifact_revisions

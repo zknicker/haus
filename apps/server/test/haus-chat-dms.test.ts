@@ -15,9 +15,6 @@ let ownerServerId: string;
 let outsiderUserId: string;
 let peerUserId: string;
 
-// Fixed ids whose byte order ('Z' before 'h') disagrees with the collation
-// order most databases default to ('h' before 'Z'). Random ids only land on
-// this shape about one pair in eight, so the pair is pinned here.
 const byteFirstUserId = 'usr_Zcollation0001';
 const byteSecondUserId = 'usr_hcollation0002';
 
@@ -66,8 +63,6 @@ afterAll(async () => {
     await harness.close();
 });
 
-// Runs first so it observes the owner/peer DM's first resolution rather than
-// opening a second pair.
 test('a first DM resolution emits one lifecycle event scoped to its two members', async () => {
     const input = { serverId: ownerServerId };
     const streams = [owner, peer, outsider].map((client) =>
@@ -80,8 +75,6 @@ test('a first DM resolution emits one lifecycle event scoped to its two members'
 
     await expect(ownerStream?.next()).resolves.toMatchObject(created);
     await expect(peerStream?.next()).resolves.toMatchObject(created);
-    // A deletion reaches every member, so it fences the outsider's stream: the
-    // DM's creation would have arrived first.
     chatLifecycleTopic.announce({
         action: 'deleted',
         chatId: 'cht_dm_fence',
@@ -180,8 +173,6 @@ test('a member pair whose collation order fights byte order still opens one DM',
                 as byte_first
     `) as { byte_first: boolean; collation_first: boolean }[];
 
-    // Guards the regression: if the database's default collation ever matched
-    // byte order, this pair would stop exercising the disagreement.
     expect(ordering).toEqual({ byte_first: true, collation_first: false });
 
     const dm = await byteFirst.trpc.chat.ensureDm.mutate({

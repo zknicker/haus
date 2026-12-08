@@ -32,7 +32,6 @@ test('reactions list in arrival order, not by emoji', async () => {
         nonce: 'reaction-order-target',
         serverId,
     });
-    // 🎉 sorts before 🔥 by code point; arrival order must win.
     await owner.trpc.chat.react.mutate({ emoji: '🔥', messageId: message.id, serverId });
     const { message: reacted } = await owner.trpc.chat.react.mutate({
         emoji: '🎉',

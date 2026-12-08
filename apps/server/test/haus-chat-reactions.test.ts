@@ -168,7 +168,6 @@ test('human reactions persist, group by emoji, hydrate for a fresh client, and s
         changed: false,
         message: { reactions: [] },
     });
-    // Four changes announced; the duplicate add and the no-op remove announce nothing.
     await settleRealtime();
     expect(subscription.events).toHaveLength(4);
     subscription.stop();

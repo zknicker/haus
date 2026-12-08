@@ -2,9 +2,6 @@ import { generateKeyPairSync } from 'node:crypto';
 import type { GithubAppConfig } from '../src/github/app-auth.ts';
 import { createGithubApp, type GithubApp } from '../src/github/github-app.ts';
 
-// A faked GitHub for Server tests: the REST API (App JWT and user tokens) and
-// the OAuth token endpoint. Nothing here talks to the network.
-
 export interface FakeInstallation {
     account: { id: number; login: string; type: 'Organization' | 'User' };
     events?: string[];
@@ -16,24 +13,15 @@ export interface FakeInstallation {
 
 export interface FakeGithub {
     app: GithubApp;
-    /** Installation id → repositories its installation tokens list and read. */
     appRepositories: Map<number, { full_name: string; id: number; private: boolean }[]>;
-    /** Status overrides for `GET /app/installations/{id}` (404, 429, 503…). */
     appStatus: Map<number, number>;
-    /** Installation id → repository names its scoped tokens may name (absent: any). */
     installationRepositories: Map<number, string[]>;
-    /** Every installation token minted, with the scope asked for. */
     mints: { body: unknown; installationId: number; token: string }[];
-    /** User tokens GitHub now answers 401 for (expired). */
     expired: Set<string>;
     installations: Map<number, FakeInstallation>;
-    /** `${token}:${org}` → membership. */
     memberships: Map<string, { role: 'admin' | 'member'; state: 'active' | 'pending' }>;
-    /** Refresh token → the pair GitHub issues for it (single use). */
     refreshes: Map<string, { access_token: string; refresh_token: string }>;
-    /** `${token}:${installationId}` → repositories that user reaches. */
     repositories: Map<string, { full_name: string; id: number; private: boolean }[]>;
-    /** Status overrides for `GET /user/installations/{id}/repositories` and `GET /installation/repositories`. */
     repositoryStatus: Map<number, number>;
     requests: string[];
     userInstallations: Map<string, number[]>;
@@ -106,7 +94,6 @@ function answer(fake: FakeState, input: RequestInfo | URL, init?: RequestInit) {
     return answerUser(fake, token, url.pathname);
 }
 
-/** The faked App's bot user id, as `GET /users/haus-test[bot]` answers it. */
 export const fakeBotUserId = 41_898_282;
 
 function answerMint(fake: FakeState, token: string, id: number, body: RequestInit['body']) {

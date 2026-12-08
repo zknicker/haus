@@ -80,7 +80,6 @@ test('continuation over stable data walks every conversation once', async () => 
     const seed = await seedReader(db);
     const chats = await otherChannels(seed, 7);
     for (const [index, chatId] of chats.entries()) {
-        // Pairs share a timestamp so ties straddle page boundaries too.
         await postMessage(db, seed, {
             chatId,
             createdAt: at(20 + Math.floor(index / 2)),
@@ -119,14 +118,12 @@ test('deleting a newest message between pages reorders that conversation without
     });
     await postMessage(db, seed, { chatId: second ?? '', createdAt: at(40), recipient: true });
     await postMessage(db, seed, { chatId: third ?? '', createdAt: at(30), recipient: true });
-    // `#product` has nothing unread, so the list is exactly these three.
 
     const first = await page(seed, { before: null, limit: 2 });
     expect(first.items.map((item) => item.chatId)).toEqual([moved, second]);
     await db.delete(chatMessagesTable).where(eq(chatMessagesTable.id, newest.id));
     const next = await page(seed, { before: decode(first.nextBefore), limit: 2 });
 
-    // Accepted: the stateless key cannot hide a conversation that moved below it.
     expect(next.items.map((item) => item.chatId)).toEqual([third, moved]);
 });
 
@@ -208,7 +205,6 @@ function decode(key: string | null) {
     return position;
 }
 
-/** Channels outside the seeded Agent's home, listed by the messages that reached it. */
 async function otherChannels(seed: Seed, count: number): Promise<string[]> {
     const chats: string[] = [];
     for (let index = 0; index < count; index += 1) {

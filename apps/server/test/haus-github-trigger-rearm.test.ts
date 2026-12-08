@@ -7,10 +7,6 @@ import {
     triggerState,
 } from './github-fixture.ts';
 
-// Problems only follow armed Triggers, so arming a `github` Trigger re-derives
-// its problem (specs/github-triggers.md#failure-modes). Without that, a Trigger
-// disabled while its installation went away comes back clean and never fires.
-
 let fixture: GithubFixture;
 let installationRowId: string;
 
@@ -60,7 +56,6 @@ test('re-arming a Trigger whose installation was removed while disabled shows th
     );
     expect(await problemNotices(fixture, 'trg_rearmremoved01')).toHaveLength(1);
 
-    // Arming again is a no-op and queues no second notice.
     await setStatus('armed');
     expect(await problemNotices(fixture, 'trg_rearmremoved01')).toHaveLength(1);
 });

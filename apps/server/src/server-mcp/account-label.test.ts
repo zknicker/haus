@@ -3,7 +3,6 @@ import type { McpPreset } from '@haus/api';
 import { resolveAccountLabel } from './account-label.ts';
 import { makeClient } from './runtime-test-fixtures.ts';
 
-// github-mcp-server's get_me: MarshalledTextResult(MinimalUser) — JSON in one text block.
 const getMeText = {
     content: [
         {

@@ -17,7 +17,6 @@ import { randomShortId } from '../src/tasks/task-short-id.ts';
 import { testAgentHome, testProject } from './agent-home.ts';
 import { FakeTransport, type Seed, seedAgent } from './agent-inbox-harness.ts';
 
-/** A seeded Agent whose home is `#product`, as the inbox and read position see it. */
 export async function seedReader(db: HausDatabase): Promise<Seed> {
     const seed = await seedAgent(db);
     await homeAgentIn(db, {
@@ -28,7 +27,6 @@ export async function seedReader(db: HausDatabase): Promise<Seed> {
     return seed;
 }
 
-/** Makes the channel a Project and moves the Agent's home there, as `agent.setHome` does. */
 export async function homeAgentIn(
     db: HausDatabase,
     input: { agentId: string; chatId: string; serverId: string }
@@ -41,10 +39,6 @@ export async function homeAgentIn(
     });
 }
 
-/**
- * One durable message as a real send writes it: the next Chat sequence and —
- * for a recipient — a queued inbox row.
- */
 export async function postMessage(
     db: HausDatabase,
     seed: Seed,
@@ -134,7 +128,6 @@ export async function addTask(
     return { chatId, target: `task:${shortId}` };
 }
 
-/** A second Agent on the same Server, for messages the reader did not write. */
 export async function addPeerAgent(db: HausDatabase, seed: Seed): Promise<string> {
     const id = createOpaqueId('agt');
     await db.insert(agentsTable).values({

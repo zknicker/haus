@@ -91,7 +91,6 @@ test('a read replaces the frozen snapshot with what GitHub says now', async () =
 });
 
 test('a mark written by Postgres itself, with microseconds, clears after its read', async () => {
-    // Migration 0113 marked every backfilled row with now(), which keeps microseconds.
     await harness.sql`
         update pull_request_readings
         set refresh_requested_at = '2026-11-01 12:00:00.123456+00'

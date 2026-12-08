@@ -5,10 +5,6 @@ import { moveArtifacts } from '../src/artifacts/move.ts';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
 import { createHausClient } from './haus-client.ts';
 
-/**
- * Public links (specs/artifact-public-links.md): an opt-in `/f/<token>` URL that serves a file's
- * current revision to anyone, with safe content types, until it is disabled or the file is deleted.
- */
 const { publish, state } = artifactDriveFixture('artifact-public-links');
 const favicon = () =>
     Bun.file(new URL('../../website/public/favicon-32.png', import.meta.url)).bytes();
@@ -35,7 +31,6 @@ test('sharing creates one unguessable link that follows the current revision acr
     expect(token).toMatch(artifactPublicTokenPattern);
     expect(url.pathname).not.toContain(artifactId);
     expect(link).toMatchObject({ can_disable: true, creator: { type: 'user' } });
-    // Sharing again reuses the live link.
     expect((await state.owner.trpc.artifact.share.mutate(target)).link?.url).toBe(link.url);
 
     const image = await get(token);
@@ -53,7 +48,6 @@ test('sharing creates one unguessable link that follows the current revision acr
     const head = await fetch(new URL(`/f/${token}`, state.harness.url), { method: 'HEAD' });
     expect(head.status).toBe(200);
     expect(head.headers.get('content-type')).toBe('image/png');
-    // HEAD reports the object's real size, not Fastify's empty-body zero.
     expect(head.headers.get('content-length')).toBe(String((await favicon()).byteLength));
 
     const thumbnail = await get(`${token}/thumbnail`);
@@ -61,7 +55,6 @@ test('sharing creates one unguessable link that follows the current revision acr
     expect(thumbnail.headers.get('content-type')).toBe('image/webp');
     await thumbnail.arrayBuffer();
 
-    // A new revision and a rename keep the link and serve the latest bytes.
     await publish({
         base: first.artifact.revision_id,
         body: 'second',

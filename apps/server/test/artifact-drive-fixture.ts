@@ -9,12 +9,10 @@ import { findUserById } from '../src/users/haus-user.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/** An in-memory R2 whose uploads can be held open to force publish races. */
 export class MemoryArtifactStorage implements ArtifactStorage {
     readonly objects = new Map<string, Uint8Array>();
     failUploads = false;
     private held: { release: Promise<void>; started: () => void } | null = null;
-    /** Holds the next upload open after it starts, which is after its write reserved storage. */
     holdNextUpload() {
         const started = Promise.withResolvers<void>();
         const release = Promise.withResolvers<void>();
@@ -68,7 +66,6 @@ export interface DrivePublish {
     base?: string;
     body?: string | Uint8Array;
     contentType?: string;
-    /** Resolves when the upload may finish; lets two writers hold uploads open together. */
     gate?: Promise<void>;
     path: string;
     replace?: boolean;
@@ -77,7 +74,6 @@ export interface DrivePublish {
     thumbnails?: ArtifactThumbnails;
 }
 
-/** One Server with an owner member, shared by the drive test files. */
 export function artifactDriveFixture(slug: string) {
     const storage = new MemoryArtifactStorage();
     const state = {} as {

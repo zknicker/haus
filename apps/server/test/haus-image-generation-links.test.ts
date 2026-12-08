@@ -22,7 +22,6 @@ test('only visible generations link; the projection follows link order; updates 
     await fixture.settled(runner, secondId);
     const link = formatImageGenerationLink;
 
-    // The owner has not seen either generation, so a human link degrades to its label.
     const human = await owner.trpc.chat.send.mutate({
         chatId: channelId,
         content: `Look ${link(firstId)}`,
@@ -68,7 +67,6 @@ test('only visible generations link; the projection follows link order; updates 
             .sort()
     ).toEqual([firstId, secondId].sort());
 
-    // A retry replays the stored content instead of conflicting.
     const replay = await fixture.agentCall(runner, 'POST', '/api/agent/messages/send', {
         content,
         nonce: 'agent-links',
@@ -77,7 +75,6 @@ test('only visible generations link; the projection follows link order; updates 
     expect(replay.status).toBe(200);
     expect(replay.body.message.id).toBe(messageId);
 
-    // Now that a readable Message links it, a human can link it too.
     const relinked = await owner.trpc.chat.send.mutate({
         chatId: channelId,
         content: `Again ${link(firstId)}`,
@@ -109,12 +106,10 @@ test('claim Messages record image links for Agent and human authors, and replay'
         where server_id = ${serverId} and message_id = ${agentMessageId}
     `) as { generation_id: string }[];
     expect(agentRows).toEqual([{ generation_id: generationId }]);
-    // The unseen link degraded to its label, and a retry replays instead of conflicting.
     const replay = await fixture.agentCall(runner, 'POST', '/api/agent/claims/create', agentClaim);
     expect(replay.status).toBe(200);
     expect(JSON.stringify(replay.body)).not.toContain(ghost);
 
-    // The Owner can read the Message above, so a human claim may now link the generation too.
     const humanInput = {
         chatId: channelId,
         content: `Polish ${link}`,

@@ -8,8 +8,6 @@ import { type HausServerHarness, startHausServerHarness } from './haus-server-ha
 import { captureTopic } from './realtime-capture.ts';
 import { collectStream } from './realtime-stream.ts';
 
-// Chat events are live notifications over focused topics: nothing replays, and
-// each stream applies its own Chat access (specs/realtime-events.md).
 let harness: HausServerHarness;
 let connection: HausConnection;
 let owner: HausClient;
@@ -85,7 +83,6 @@ test('an inline reply persists in its Chat and names the human it answers', asyn
         content: 'reply event follow-up',
         nonce: 'reply-event-follow-up',
         sequence: anchor.message.sequence + 1,
-        // A human message belongs to no Agent session.
         sessionGeneration: null,
     });
 
@@ -125,8 +122,6 @@ test('event delivery skips an inaccessible Chat without terminating the stream',
     `;
     const visible = await send('visible after joining', 'realtime-event-visible');
 
-    // The first event delivered is the visible one: the hidden one was skipped
-    // and the stream kept going.
     await expect(stream.next()).resolves.toMatchObject({ messageId: visible.message.id });
     expect(stream.events).toHaveLength(1);
     stream.stop();

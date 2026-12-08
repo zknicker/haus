@@ -69,8 +69,6 @@ test('mints one readable secret, publishes a curl probe, and stores only the has
     expect(created.body.curl).toContain(`Authorization: Bearer ${created.body.secret}`);
     expect(created.body.trigger).toMatchObject({
         anchorTarget: '#all',
-        // An Agent-created trigger has no human creator and anchors on the
-        // asking message rather than on a DM receipt.
         createdByHandle: null,
         createdByUserId: null,
         fireCount: 0,
@@ -148,7 +146,6 @@ test('writes no receipt and commits the fire row and the envelope the Agent will
     });
     const fireId = fired.body.fireId ?? '';
 
-    // A fire writes nothing to the transcript: the Agent's own reply is the row.
     const receipts = (await harness.sql`
         select id from chat_messages
         where chat_id = ${channelId}
@@ -198,8 +195,6 @@ test('writes no receipt and commits the fire row and the envelope the Agent will
         ].join('\n')
     );
 
-    // No receipt Message and no realtime topic publish: a fire is
-    // observed only in the Automations tab's history.
     const published = await publishedSince(realtime);
     realtime.stop();
     expect(published.filter((event) => event.chatId === channelId)).toEqual([]);
@@ -305,7 +300,6 @@ test('answers a replay from history without spending rate-limit budget', async (
         expect(replay.body.fireId).toBe(first.body.fireId);
     }
 
-    // The replays cost nothing, so the burst budget still admits new deliveries.
     await expect(fire(triggerId, { secret: created.body.secret })).resolves.toMatchObject({
         status: 202,
     });

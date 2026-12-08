@@ -61,7 +61,6 @@ async function sender(origin: string, options: ApnsSenderOptions = {}) {
     return created;
 }
 
-/** An APNs stand-in that answers 200, never answers `hang` tokens, and counts sessions. */
 async function apnsStandIn(answer: (token: string) => { reason?: string; status: number } | null) {
     const server = http2.createServer();
     const state = { requests: 0, sessions: 0 };
@@ -98,7 +97,6 @@ test('a timed-out request drops the session so the next push reconnects', async 
 });
 
 test('a silent connection fails in-flight pushes at the missed ping, not the request timeout', async () => {
-    // Accepts TCP and never speaks HTTP/2: the dead-session shape a NAT drop leaves.
     const sockets: net.Socket[] = [];
     const silent = net.createServer((socket) => sockets.push(socket));
     const origin = await listen(silent);
@@ -114,7 +112,6 @@ test('a silent connection fails in-flight pushes at the missed ping, not the req
     expect(outcome.kind).toBe('rejected');
     expect(outcome).not.toMatchObject({ reason: 'APNs request timed out' });
     expect(Date.now() - started).toBeLessThan(2000);
-    // close() cannot hang on a stream that was never answered.
     await apnsSender.close();
 });
 

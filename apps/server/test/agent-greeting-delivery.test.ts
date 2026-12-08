@@ -27,7 +27,6 @@ test("the creation wake and the creator's @mention coalesce into one greeting tu
     const seed = await seedAgent(connection.db);
     const allChannelId = await greet(seed);
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
-    // The creator answers the human where they asked and names the new Agent.
     const mentionId = await deliverHuman(connection.db, delivery, seed, {
         addressedReason: 'mention',
         chatId: seed.channelId,
@@ -39,7 +38,6 @@ test("the creation wake and the creator's @mention coalesce into one greeting tu
 
     expect(runner.starts()).toHaveLength(1);
     expect(start).toMatchObject({ chatId: seed.channelId, greets: true });
-    // The mention is drained into that one first turn; the greeting is never an item.
     expect(start?.drainItemIds).toEqual([mentionId]);
     expect(start?.inbox.map((item) => item.id)).toEqual([mentionId]);
     expect(start?.inbox.some((item) => item.chatId === allChannelId)).toBe(false);
@@ -55,7 +53,6 @@ test('a mention landing during the greeting turn reaches it as a notice, never a
     const allChannelId = await greet(seed);
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
 
-    // Alone, the greeting leads its own run in #all as soon as the Agent can run.
     const start = await wake();
     expect(start).toMatchObject({
         chatId: allChannelId,
@@ -77,7 +74,6 @@ test('a mention landing during the greeting turn reaches it as a notice, never a
 
     await settle(delivery, seed, start?.runId ?? '');
 
-    // Any later turn carries no greeting: the one claim was consumed.
     expect(runner.starts().filter((frame) => frame.greets)).toHaveLength(1);
     expect(await greetingState(seed)).toBe('seen');
 });
@@ -90,18 +86,15 @@ test('the greeting is claimed once per Agent and survives a resend and a failed 
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
 
     const first = await wake();
-    // An unacknowledged greeting run resends as itself, not as an empty notice to retire.
     await delivery.sweep();
     const resent = runner.starts();
     expect(resent).toHaveLength(2);
     expect(resent[1]).toMatchObject({ greets: true, runId: first?.runId ?? '' });
 
-    // A turn that fails before any output returns the greeting to the queue.
     await delivery.onAck({ agentId: seed.agentId, runId: first?.runId ?? '' });
     await delivery.onTurnSettled(seed.computerId, summary(seed, first?.runId ?? '', 'failed'));
     expect(await greetingState(seed)).toBe('queued');
 
-    // Skip the failure backoff rather than wait it out.
     await connection.db
         .update(agentDeliveryTable)
         .set({ retryAfter: null })
@@ -112,7 +105,6 @@ test('the greeting is claimed once per Agent and survives a resend and a failed 
     expect(retry?.greets).toBe(true);
     await settle(delivery, seed, retry?.runId ?? '');
 
-    // Replaying creation after the greeting settled queues nothing new.
     await greet(seed);
     expect(await greetingRows(seed)).toHaveLength(1);
     expect(await greetingState(seed)).toBe('seen');
@@ -141,8 +133,6 @@ test('a greeting a stopped run already posted is spent; one it never posted ride
     const allChannelId = await greet(seed);
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
 
-    // Stopped after the session was saved but before posting: the greeting is
-    // requeued and rides the next run, which the Computer shows even when warm.
     const first = await wake();
     await delivery.onAck({ agentId: seed.agentId, runId: first?.runId ?? '' });
     await delivery.stop({ agentId: seed.agentId, serverId: seed.serverId });
@@ -152,7 +142,6 @@ test('a greeting a stopped run already posted is spent; one it never posted ride
     expect(second?.runId).not.toBe(first?.runId);
     expect(second?.greets).toBe(true);
 
-    // This run posts its introduction and is stopped before it settles.
     await delivery.onAck({ agentId: seed.agentId, runId: second?.runId ?? '' });
     await postAsAgent(seed, allChannelId, second?.runId ?? '');
     await delivery.stop({ agentId: seed.agentId, serverId: seed.serverId });
@@ -163,7 +152,6 @@ test('a greeting a stopped run already posted is spent; one it never posted ride
     });
     await delivery.start({ agentId: seed.agentId, serverId: seed.serverId });
 
-    // The introduction is already in #all, so no later run greets again.
     const third = runner.starts().at(-1);
     expect(third?.runId).not.toBe(second?.runId);
     expect(third?.greets).toBeUndefined();
@@ -182,8 +170,6 @@ test('a replayed run whose introduction is already posted resends without the gr
     const first = await wake();
     expect(first?.greets).toBe(true);
 
-    // The turn posts its introduction, then the Computer loses the process and
-    // reconnects, replaying the accepted run into its saved session.
     await delivery.onAck({ agentId: seed.agentId, runId: first?.runId ?? '' });
     await postAsAgent(seed, allChannelId, first?.runId ?? '');
     await delivery.dispatchAgent(seed.agentId, seed.serverId, { resendActive: true });

@@ -42,7 +42,6 @@ beforeAll(async () => {
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
         values (${agentId}, ${serverId}, 'granted', 'Granted', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
-    // Discovery never leaves the process: the fixture client stands in for api.x.com.
     runtime = new McpRuntime(connection.db, serverEffectRuntime, {
         clientFactory: () => Promise.resolve(makeClient('xmcp').client),
         hostedMcps: {

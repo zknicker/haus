@@ -3,10 +3,6 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { collectStream } from './realtime-stream.ts';
 
-// Refusal classes over a real tRPC WebSocket (specs/realtime-events.md,
-// "Refusal classes"). A membership refusal keeps its domain cause, and
-// `serverProcedure` remaps errors by cause class, so these prove the code
-// survives the middleware chain and reaches the client as error data.
 let harness: HausServerHarness;
 let owner: HausClient;
 let member: HausClient;

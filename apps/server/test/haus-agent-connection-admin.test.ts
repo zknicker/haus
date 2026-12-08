@@ -124,7 +124,6 @@ test('a connection admin lists, grants, and revokes for another Project and its 
             { connected: false, id: offlineId, name: 'Notion', projects: [] },
         ],
     });
-    // Agents see no URL, header names, or account labels.
     expect(JSON.stringify(listed.body)).not.toContain('mcp.example.test');
 
     for (const project of [captains.key, product.key]) {

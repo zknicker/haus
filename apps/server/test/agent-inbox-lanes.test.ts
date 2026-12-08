@@ -30,8 +30,6 @@ test('an addressed DM drains while its channel siblings stay notice rows', async
 
     const start = await wake();
     expect(start).toMatchObject({ inboxDelivery: 'notice' });
-    // Oldest-first candidates, so the addressed DM rides drainItemIds while its
-    // older channel siblings ride the notice rows: Raft's hybrid shape.
     expect(start?.drainItemIds).toEqual([dmId]);
     expect(start?.warmDrainItemIds).toEqual(channelIds);
     expect(start?.inbox.map((item) => item.id)).toEqual([...channelIds, dmId]);
@@ -87,8 +85,6 @@ test('a resend does not widen the drain sets past the drain budget', async () =>
         );
     }
 
-    // All three ride the notice rows; only the two inside the 24,000-character
-    // budget may become bodies.
     const first = await wake();
     expect(first?.inbox.map((item) => item.id)).toEqual(ids);
     expect(first?.warmDrainItemIds).toEqual(ids.slice(0, 2));

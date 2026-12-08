@@ -50,7 +50,6 @@ test('admits a thought for the accepted run, once per Chat it engages, and nowhe
             serverId: overrides.serverId ?? seed.serverId,
         });
 
-    // Accepted but not yet engaged anywhere: there is no Chat to show it in.
     expect(await admit(phrase(seed.agentId, runner.runId))).toEqual([]);
 
     await attestAgentEvents(connection.db, runner as never, [wakeMessage], { composed: true });
@@ -100,21 +99,17 @@ test('rephrases titles and excerpts, drops SKIP, and falls back to the filtered 
     expect(await ingest(reasoning(seed.agentId, runner.runId))).toEqual([
         'Comparing the two deploys',
     ]);
-    // SKIP is final: no bubble, and no heuristic second opinion.
     expect(await ingest(phrase(seed.agentId, runner.runId))).toEqual([]);
     expect(await ingest(reasoning(seed.agentId, runner.runId))).toEqual([]);
-    // A failed, late, or refused summary still shows the title or local condensation.
     expect(await ingest(phrase(seed.agentId, runner.runId))).toEqual([
         'Checking Halloween bid changes',
     ]);
     expect(await ingest(reasoning(seed.agentId, runner.runId))).toEqual([
         "I'm comparing the Halloween bids with last week",
     ]);
-    // Every source carries the engaged human message as context.
     const request = 'Can you check the deploy?';
     const title = { kind: 'title', request, title: 'Checking Halloween bid changes' };
     const reasoned = { kind: 'reasoning', reasoning: excerpt, request };
-    // After the first shown line, each source also carries the run's shown lines.
     const shown = ['Pulling the deploy log', 'Comparing the two deploys'];
     expect(summarizer.seen).toEqual([
         title,
@@ -206,7 +201,6 @@ test('announces thoughts live without replaying them to a later subscriber', asy
     late.abort();
 });
 
-/** Ingests one frame from the seeded Computer and returns the texts announced for it. */
 function recorder(seed: { computerId: string; serverId: string }) {
     return async (thoughts: ReturnType<typeof createAgentThoughts>, frame: AgentThoughtFrame) => {
         const heard: AgentThoughtEvent[] = [];

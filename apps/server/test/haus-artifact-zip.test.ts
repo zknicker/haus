@@ -3,10 +3,6 @@ import { unzipSync } from 'fflate';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
 import { createHausClient } from './haus-client.ts';
 
-/**
- * `artifact.zip` plans a selection and issues a short-lived link; `GET /artifacts/zip/:token`
- * streams it as a STORE archive named relative to the selection root.
- */
 const { publish, state, storage } = artifactDriveFixture('artifact-zip');
 const bytes = (seed: number, length: number) =>
     Uint8Array.from({ length }, (_, index) => (index * 31 + seed) % 251);
@@ -46,7 +42,6 @@ test('a selection zips relative to its root, and the link survives a retry', asy
 });
 
 test('zips refuse oversize selections, paths outside the root, and outsiders', async () => {
-    // Sixteen files at the 256 MiB per-file limit pass the 4 GB zip cap.
     for (const index of Array.from({ length: 16 }, (_, at) => at)) {
         const huge = await publish({ path: `haus/zip/huge/print-${index}.png` });
         await state.harness.sql`
@@ -139,7 +134,6 @@ function zip(root: string, paths: string[]) {
     });
 }
 
-/** The compression method of every local file header (0 is STORE). */
 function compressionMethods(archive: Uint8Array): number[] {
     const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
     const methods: number[] = [];
@@ -150,7 +144,6 @@ function compressionMethods(archive: Uint8Array): number[] {
         const extraLength = view.getUint16(offset + 28, true);
         const flags = view.getUint16(offset + 6, true);
         const start = offset + 30 + nameLength + extraLength;
-        // Streamed members carry their sizes in the central directory; find this one's there.
         const size =
             flags & 8 ? centralSize(view, methods.length - 1) : view.getUint32(offset + 18, true);
         offset = start + size + (flags & 8 ? 16 : 0);

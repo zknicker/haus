@@ -77,7 +77,6 @@ test('sends a finished action’s result excerpt to the summarizer for that call
             result,
         },
     ]);
-    // Without a summarizer, a result is never shown or condensed.
     expect(await heard(seed, null, { ...action(seed.agentId, runner.runId), result })).toEqual([]);
 });
 
@@ -109,7 +108,6 @@ test('passes a thought frame of a kind it does not know on, without error', asyn
     expect(summarizer.seen).toEqual([]);
 });
 
-/** Ingests one frame with a fresh thought pipeline and returns the texts announced for it. */
 async function heard(
     seed: { computerId: string; serverId: string },
     summarizer: ThoughtSummarizer | null,

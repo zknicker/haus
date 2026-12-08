@@ -50,7 +50,6 @@ test('a delayed task waits without holding a slot, and drain waits for it', asyn
     await queue.drain();
     expect(order).toEqual(['now', 'delayed']);
 
-    // A delayed task counts toward the backlog while it waits.
     const full = createPushQueue({ concurrency: 1, maxBacklog: 1 });
     expect(full.enqueue(() => Promise.resolve(), 20)).toBe(true);
     expect(full.enqueue(() => Promise.resolve())).toBe(false);

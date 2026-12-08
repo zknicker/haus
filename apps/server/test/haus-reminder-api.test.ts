@@ -90,8 +90,6 @@ describe('reminder operator API', () => {
                 event.type === 'reminder.updated' && event.reminderId === reminder.reminder.id
         );
         expect(reminderEvents.map((event) => event.action)).toEqual(['scheduled', 'fired']);
-        // Neither scheduling nor firing writes a Chat message any more, so no
-        // `message.created` rides alongside a `reminder.updated`.
         expect(published.filter((event) => event.type === 'message.created')).toEqual([]);
         await expect(member.trpc.reminder.list.query({ serverId })).rejects.toThrow(
             /Owner or Admin/i

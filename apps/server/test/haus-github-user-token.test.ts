@@ -9,10 +9,6 @@ import {
     triggerState,
 } from './github-fixture.ts';
 
-// GitHub refresh tokens are single use (specs/github-app-connection.md#sign-in):
-// concurrent refreshes share one exchange, and a refresh never overwrites a
-// pair another path rotated first.
-
 let fixture: GithubFixture;
 let installationRowId: string;
 
@@ -80,7 +76,6 @@ test('a refresh never overwrites a pair another path rotated meanwhile', async (
     const transport = {
         fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
             if (String(input).endsWith('/login/oauth/access_token')) {
-                // The MCP OAuth provider rotates and stores its own pair first.
                 await fixture.harness.sql`
                     update mcp_secrets
                     set secret = jsonb_set(
@@ -105,7 +100,6 @@ test('a refresh never overwrites a pair another path rotated meanwhile', async (
 });
 
 test('a sign-in GitHub refuses invalidates the access cache and degrades Triggers at once', async () => {
-    // `ghu_winner` is unknown to GitHub and `ghr_winner` has no refresh: sign-in is required.
     const outcome = await reconcileGithubInstallation(
         {
             app: fixture.fake.app.signer,

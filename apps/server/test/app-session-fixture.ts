@@ -14,7 +14,6 @@ export interface AppSessionFixtureInput {
     verifiedEmails: readonly string[];
 }
 
-/** Mints a real opaque Server session for test-runner injection; never a public auth path. */
 export async function createAppSessionFixture(input: AppSessionFixtureInput): Promise<{
     session: AppSession;
     sessionExpiresAt: string;

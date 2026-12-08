@@ -6,12 +6,6 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureTopic, settleRealtime } from './realtime-capture.ts';
 
-/**
- * Review that went quiet for `CLAIM_IN_REVIEW_STALE_DAYS` is closed by Server
- * through the ordinary update path, so App caches invalidate on the same
- * `claim.updated` event a human's change emits.
- */
-
 let chatId: string;
 let connection: HausConnection;
 let harness: HausServerHarness;

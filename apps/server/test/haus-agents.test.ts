@@ -277,7 +277,6 @@ test('saves desired config from the runner catalog while the Computer is offline
         session_generation: 2,
         session_reset_kind: 'session',
     });
-    // The rotation is a durable Agent fact, not a Chat message.
     const rotations = await harness.sql`
         select generation, reason from agent_session_rotations where agent_id = ${agent.id}
     `;
@@ -287,7 +286,6 @@ test('saves desired config from the runner catalog while the Computer is offline
     `;
     expect(dmMessages).toEqual([]);
 
-    // The rotation record reads that fact back.
     await expect(
         owner.trpc.agent.sessionRotation.query({ agentId: agent.id, generation: 2, serverId })
     ).resolves.toMatchObject({
@@ -296,11 +294,9 @@ test('saves desired config from the runner catalog while the Computer is offline
         reason: 'configuration',
         rotatedAt: expect.any(String),
     });
-    // The Agent's first session never rotated into being.
     await expect(
         owner.trpc.agent.sessionRotation.query({ agentId: agent.id, generation: 1, serverId })
     ).rejects.toThrow(/no session rotation/i);
-    // Any Server member reads it; the card is part of the transcript.
     await expect(
         member.trpc.agent.sessionRotation.query({ agentId: agent.id, generation: 2, serverId })
     ).resolves.toMatchObject({ generation: 2, reason: 'configuration' });
@@ -505,7 +501,6 @@ test('hides a retired Agent DM, preserves its transcript, and rejects new sends'
     const captainChatId = (await openCaptainChat(owner, { agentId: created.agent.id, serverId }))
         .id;
 
-    // A normal DM send arms durable delivery for an active Agent.
     await owner.trpc.chat.send.mutate({
         chatId: captainChatId,
         content: 'Hello Fen',
@@ -537,8 +532,6 @@ test('hides a retired Agent DM, preserves its transcript, and rejects new sends'
     await update.promise;
     subscription.unsubscribe();
 
-    // The DM leaves active navigation with the Agent, while its durable
-    // transcript remains readable by stable Chat id.
     expect(await owner.trpc.agent.list.query({ serverId })).toEqual([]);
     const listed = (await owner.trpc.chat.list.query({ serverId })).find(
         (chat) => chat.id === captainChatId

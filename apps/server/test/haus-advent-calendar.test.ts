@@ -12,7 +12,6 @@ let serverId: string;
 let agentId: string;
 
 const computerId = 'cmp_advent0000000000';
-/** Message words that must never come back in a calendar. */
 const secrets = ['SECRET-PINEAPPLE', 'SECRET-MANGO', 'SECRET-KIWI'];
 
 beforeAll(async () => {
@@ -52,7 +51,6 @@ beforeAll(async () => {
         serverId,
     });
 
-    // New York evening of Fri Feb 28 2025 is the small hours of Sat Mar 1 in UTC.
     const sends = [
         {
             at: '2025-03-01T02:30:00Z',
@@ -60,7 +58,6 @@ beforeAll(async () => {
         },
         { at: '2025-03-01T02:45:00Z', content: `${secrets[1]} by the fire` },
         { at: '2025-06-15T13:05:00Z', content: `${secrets[2]} on a Sunday` },
-        // Monday evening in New York, already Tuesday in UTC.
         { at: '2025-06-17T01:50:00Z', content: 'and again on Monday' },
     ];
     const ids: string[] = [];
@@ -76,7 +73,6 @@ beforeAll(async () => {
     }
     await owner.trpc.chat.react.mutate({ emoji: '🎉', messageId: ids[1] as string, serverId });
     await harness.sql`update message_reactions set created_at = '2025-03-02T12:00:00Z' where server_id = ${serverId}`;
-    // Channel creation stamps the Chat and its creator's participant row together.
     await harness.sql`update chats set created_at = '2025-02-01T12:00:00Z' where id = ${channel.id}`;
     await harness.sql`
         update channel_participants set created_at = '2025-02-01T12:00:00Z'

@@ -9,10 +9,6 @@ import { githubDeliveryCursorTable, githubWebhookDeliveriesTable } from '../src/
 import { workflowRunPayload } from './github-delivery-fixtures.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
-// Recovery against a recorded-shape delivery log: newest-first pages linked by
-// `Link`, entries GitHub calls "OK" that Haus never finished, redeliveries
-// that share a guid, overlap with work already done, and the retention gap.
-
 const runtime = makeTestRuntime();
 const hour = 3_600_000;
 const appId = 123_456;
@@ -27,7 +23,6 @@ let failingDetail: Set<string>;
 interface LogEntry {
     delivered_at: string;
     guid: string;
-    /** Digits, written into the JSON as a bare integer like GitHub's (often > 2^53). */
     id: string;
     status: string;
 }
@@ -59,7 +54,6 @@ function entry(id: number | string, ageMs: number, status = 'OK', guid = `guid-$
     };
 }
 
-/** GitHub's JSON with each `id` as a bare integer literal, exactly as sent. */
 function githubJson(value: unknown, headers: Record<string, string> = {}): Response {
     const text = JSON.stringify(value).replace(/"id":"(\d+)"/gu, '"id":$1');
     return new Response(text, { headers: { ...headers, 'content-type': 'application/json' } });
@@ -155,7 +149,6 @@ test('pages until a page is wholly older than the cutoff and ingests every unfin
     });
     pages = {
         first: [entry(1, 1000, 'OK'), entry(2, 2000), entry(3, 3000, 'Invalid HTTP Response: 500')],
-        // A redelivery reuses its guid; GitHub's order is not trusted within a page.
         p2: [
             entry(4, 2.5 * hour, 'OK'),
             entry(5, 4000, 'timed out', 'guid-1'),
@@ -256,7 +249,6 @@ test('a first sweep starts ten minutes back', async () => {
     pages = { first: [entry(30, 5 * 60 * 1000), entry(31, 20 * 60 * 1000)] };
     const ingested: GithubDelivery[] = [];
     await sweep(ingested);
-    // The hour of overlap reaches both; the cursor row is created on first use.
     expect(ingested.map((delivery) => delivery.guid)).toEqual(['guid-30', 'guid-31']);
     expect((await cursor())?.watermark).toEqual(now);
 });

@@ -12,7 +12,6 @@ const computerId = `cmp_${'i'.repeat(16)}`;
 const credential = `image-generation-computer-credential-${'x'.repeat(16)}`;
 const credentialHash = createHash('sha256').update(credential).digest('hex');
 
-/** A PNG header carrying only the claimed size. */
 export const fakePng = (() => {
     const bytes = new Uint8Array(33);
     bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
@@ -24,11 +23,6 @@ export const fakePng = (() => {
     return bytes;
 })();
 
-/**
- * A Server with an Owner, a peer, the Agent Orbit on a Computer, and a shared
- * `#art` Channel, over fake image providers. `behavior.mode` flips the fakes
- * between rendering and failing; `providerCalls` records `provider:key:prompt`.
- */
 export function imageGenerationFixture() {
     let harness: HausServerHarness;
     let owner: HausClient;

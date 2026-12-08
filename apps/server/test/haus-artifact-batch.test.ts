@@ -5,11 +5,6 @@ import { artifactDriveFixture } from './artifact-drive-fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { settleRealtime } from './realtime-capture.ts';
 
-/**
- * Batched Files actions: `artifact.moveMany` moves a selection into one folder in one
- * transaction, and `artifact.deleteMany` deletes the files the caller may write. Each
- * announces one Files update per batch.
- */
 const { publish, state } = artifactDriveFixture('artifact-batch');
 let member: HausClient;
 let events: ArtifactUpdatedEvent[] = [];
@@ -158,7 +153,6 @@ async function paths(prefix: string) {
     return listed.artifacts.map((item) => item.path);
 }
 
-/** Publishes as the plain member through the App's upload route; returns the artifact id. */
 async function memberPublish(path: string) {
     const url = new URL(`/artifacts/${state.serverId}/publish`, state.harness.url);
     url.searchParams.set('path', path);

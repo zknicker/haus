@@ -7,18 +7,6 @@ import { testSqlAgentHome } from './agent-home.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * Reminder history is deleted 30 days after it happened
- * (`REMINDER_HISTORY_RETENTION_DAYS`). Each fire expires on its own `fired_at`
- * clock, and a settled reminder — a fired one-shot or a canceled reminder —
- * expires on its `updated_at`. A recurring reminder never settles, so it is
- * never swept and only its old fires drop away. A fire whose wake is still
- * queued for its Agent is unfinished business and is never swept, however old;
- * the Agent seeing it is what lets it expire. The Agent's answer to a swept
- * fire stays in the transcript and keeps its provenance mark, which reads
- * archived from the snapshot the cause carries (ADR 0026).
- */
-
 let agentId: string;
 let anchorMessageId: string;
 let chatId: string;
@@ -27,7 +15,6 @@ let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
 
-/** The sweep's reference "now"; every fixture is placed relative to it. */
 const sweptAt = new Date('2026-09-04T12:00:00.000Z');
 
 beforeAll(async () => {
@@ -94,13 +81,10 @@ test('keeps a recurring reminder and its recent fire, dropping the expired one',
     expect(await countRows('reminder_fires', reminder.id)).toBe(2);
     expect(await countRows('reminder_agent_attention', reminder.id)).toBe(2);
 
-    // The old wake has been seen; the recent one is still queued.
     await handleWakes(reminder.id, daysBeforeSweep(40));
 
     await deleteExpiredReminderHistory(connection.db, sweptAt);
 
-    // The reminder never settles, so it stays; the 40-day-old fire is history
-    // past its window, its wake handled, and goes on its own.
     expect(await countRows('reminders', reminder.id, 'id')).toBe(1);
     const fires = (await harness.sql`
         select fired_at from reminder_fires where reminder_id = ${reminder.id}
@@ -115,8 +99,6 @@ test('keeps an expired fire whose wake is still queued for its Agent', async () 
 
     await deleteExpiredReminderHistory(connection.db, sweptAt);
 
-    // The Agent has not seen this wake, so the fire is not history yet and
-    // neither it nor the reminder that owns it may be swept.
     expect(await countRows('reminders', reminder.id, 'id')).toBe(1);
     expect(await countRows('reminder_fires', reminder.id)).toBe(1);
     expect(await countRows('reminder_agent_attention', reminder.id)).toBe(1);
@@ -191,8 +173,6 @@ test("leaves a swept fire's answer marked with the automation that provoked it",
 
     await deleteExpiredReminderHistory(connection.db, sweptAt);
 
-    // The provenance row outlives the reminder (ADR 0026): the mark still names
-    // the reminder from its snapshot, and only the live half of it goes.
     expect(await countRows('message_causes', reminder.id, 'reminder_id')).toBe(1);
     const transcript = await owner.trpc.chat.messages.query({ chatId, limit: 50, serverId });
     const rendered = transcript.messages.find((message) => message.id === answer.message.id);
@@ -209,7 +189,6 @@ test("leaves a swept fire's answer marked with the automation that provoked it",
         summary: 'One time',
         title: 'Reminder retention-provenance',
     });
-    // The context card answers from the snapshot instead of faulting.
     const context = await owner.trpc.automation.fireContext.query({
         messageId: answer.message.id,
         serverId,
@@ -232,7 +211,6 @@ test("leaves a swept fire's answer marked with the automation that provoked it",
     );
 });
 
-/** The Agent seeing a wake: the queued attention that blocks the sweep goes. */
 async function handleWakes(reminderId: string, firedAt?: Date) {
     if (firedAt) {
         await harness.sql`
@@ -248,7 +226,6 @@ async function handleWakes(reminderId: string, firedAt?: Date) {
     await harness.sql`delete from reminder_agent_attention where reminder_id = ${reminderId}`;
 }
 
-/** Schedules a reminder and fires it, settling it at `settledAt`. */
 async function fireOneShot(commandId: string, settledAt: Date, options: { repeat?: string } = {}) {
     const fireAt = new Date(settledAt.getTime() - 60_000);
     const scheduled = await scheduleReminder(

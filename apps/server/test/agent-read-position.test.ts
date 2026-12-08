@@ -88,7 +88,6 @@ test('read --unread starts after the read position and moves it through the page
     expect(first.messages.map((message) => message.sequence)).toEqual([3, 4]);
     expect(first).toMatchObject({
         has_newer: true,
-        // `last_read` is the position before this read moved it (Raft parity).
         last_read: { after: 2, unread_after: 2 },
         read_through_seq: 4,
         unread_after_seq: 2,
@@ -150,10 +149,8 @@ test('delivery-seen moves the read position through the contiguous visible prefi
         });
 
     await serve([one, four]);
-    // Message 2 is still unseen, so the position stops before it.
     expect(await readPosition(db, seed, seed.channelId)).toBe(1);
 
     await serve([two]);
-    // The Agent's own message 3 needs no visibility.
     expect(await readPosition(db, seed, seed.channelId)).toBe(4);
 });

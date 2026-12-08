@@ -13,14 +13,6 @@ afterAll(async () => {
     await fixture.close();
 });
 
-/**
- * The badge count is its own query, but it must mean exactly what the Inbox
- * means: listed Chats with `unreadCount > 0` plus unread followed Task rows,
- * summed over the human's Servers. Every step below moves the count and
- * re-proves the equality — DM and Channel unread, Task attention alone
- * (mention and follow) as its own row, reads, archiving, a second Server, and
- * leaving it.
- */
 test('the badge count equals unread chat.list rows plus unread Tasks, across Servers', async () => {
     const { createChannel, harness, owner, ownerUserId, peer, serverId } = fixture;
     const servers = [serverId];
@@ -39,7 +31,6 @@ test('the badge count equals unread chat.list rows plus unread Tasks, across Ser
     });
     count = await expectStep(servers, count, 1);
 
-    // the unread row, and the Channel stays read.
     const mentionChannelId = await createChannel('count-mention');
     const mentionTask = await startTestTask(harness, owner, {
         channelId: mentionChannelId,
@@ -110,7 +101,6 @@ test('the badge count equals unread chat.list rows plus unread Tasks, across Ser
     });
     count = await expectStep([serverId, sideServerId], count, 1);
 
-    // Leaving a Server drops its Chats from the count; counting never throws.
     await peer.trpc.member.remove.mutate({
         confirmation: sideSlug,
         serverId: sideServerId,
@@ -125,7 +115,6 @@ async function expectStep(serverIds: readonly string[], before: number, delta: n
     return after;
 }
 
-/** Proves the count equals the Inbox's unread rows, through the API and directly. */
 async function expectCountMatchesList(serverIds: readonly string[]) {
     let listed = 0;
     for (const serverId of serverIds) {

@@ -7,10 +7,6 @@ import {
 } from './github-fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 
-// Binding authority (specs/github-app-connection.md#binding): Haus Owner or
-// Admin on one side, GitHub ownership of the account on the other, App-JWT
-// facts, single-use Server-held state, and one Server per installation.
-
 let fixture: GithubFixture;
 let member: HausClient;
 let outsider: HausClient;

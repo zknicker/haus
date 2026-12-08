@@ -4,10 +4,6 @@ import { fixtureInstallationId, fixtureRepository } from './github-delivery-fixt
 import { createHausClient, type HausClient } from './haus-client.ts';
 import type { HausServerHarness } from './haus-server-harness.ts';
 
-// One Server wired for GitHub Triggers: an Agent in #all with a message to
-// anchor on, a connected GitHub connection the Agent holds a grant on, and an
-// active installation whose access cache reaches acme/api.
-
 export interface GithubTriggerWorld {
     agentId: string;
     anchorMessageId: string;
@@ -96,7 +92,6 @@ export async function seedGithubTriggerWorld(
 
 let triggerSequence = 0;
 
-/** Inserts an armed `github` Trigger directly, as authoring would store it. */
 export async function insertGithubTrigger(
     harness: HausServerHarness,
     world: GithubTriggerWorld,
@@ -126,7 +121,6 @@ export async function insertGithubTrigger(
     return triggerId;
 }
 
-/** POSTs one delivery the way GitHub does, signed with `secret` unless overridden. */
 export async function postGithubDelivery(
     harness: HausServerHarness,
     input: {

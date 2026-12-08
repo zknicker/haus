@@ -205,7 +205,6 @@ test('the sole Agent of a one-human channel is addressed without a judgment', as
         recipientAgentIds: [agentId],
     });
 
-    // A second human joining before the commit makes it ordinary channel traffic.
     await addHuman(channel);
     expect((await commit(channel, sole)).map((row) => row.addressedReason)).toEqual([null]);
     expect(await auditOf(channel)).toMatchObject({ bypassReason: null, outcome: 'stale' });

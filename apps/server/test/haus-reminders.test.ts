@@ -99,8 +99,6 @@ describe('reminders', () => {
             }),
         ]);
 
-        // Scheduling writes nothing to the transcript; the Automations tab and
-        // the `reminder.changed` event carry the new Reminder.
         const transcript = await owner.trpc.chat.messages.query({
             chatId,
             limit: 20,

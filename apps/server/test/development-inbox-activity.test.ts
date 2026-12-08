@@ -28,8 +28,6 @@ afterAll(async () => {
     await harness?.close();
 });
 
-// The demo workspace is judged from the Inbox, so every section of that page
-// is proved through the read the App actually issues.
 test('Unread reads the demo Chats with their last line', async () => {
     const chats = await owner.trpc.chat.list.query({ serverId });
     const all = chats.find((chat) => chat.isAll);
@@ -109,7 +107,6 @@ test('the roster reads seven days of turns for every demo Agent', async () => {
         turnsByHandle.set(agent.handle, turns.length);
         expect(turns.every((turn) => turn.summary !== null && turn.summary.length > 0)).toBe(true);
     }
-    // The Inbox seed's turns.
     expect(turnsByHandle.get('blippy')).toBe(13);
     expect(turnsByHandle.get('tiny')).toBe(9);
     expect([...turnsByHandle.keys()].sort()).toEqual(['blippy', 'tiny']);
@@ -143,9 +140,6 @@ async function countActivity() {
     return counts;
 }
 
-// The seed runs inside every dev bootstrap, so a Server that is not the demo
-// workspace — one a developer made by hand, or a database that predates the
-// seed — has to boot untouched rather than fail the whole App load.
 test('a Server without the demo shape is left alone', async () => {
     const plain = await owner.trpc.server.create.mutate({
         displayName: 'Plain Workspace',

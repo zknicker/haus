@@ -32,11 +32,6 @@ import { reportRunnerModels, testRunnerToken } from './runner.fixture.ts';
 import { listRoutes } from './server-route-list.ts';
 import { createTestHumanAuth, type TestHumanAuth } from './test-human-auth.ts';
 
-/**
- * Boots the Haus Server against a throwaway PostgreSQL cluster and attachment root.
- * Tests speak its public tRPC surface over HTTP, and read
- * committed rows straight from PostgreSQL through `sql`.
- */
 export interface HausServerHarness {
     appOrigin: string;
     attachmentRoot: string;
@@ -68,16 +63,12 @@ export async function startHausServerHarness(
         connectLive?: () => WebSocket;
         computerSocketLiveness?: ComputerSocketLivenessTiming;
         invocationClock?: InvocationClock;
-        /** The Haus GitHub App, usually over a faked GitHub transport. */
         githubApp?: GithubApp | null;
         enableDevelopmentAuth?: boolean;
-        /** Fake image providers; image generation never reaches OpenAI or Gemini in tests. */
         imageGenerationAdapters?: ImageProviderAdapters;
         cloudflareAccess?: CloudflareAccessOptions;
         cloudflareOAuthMetadataFetch?: typeof fetch;
-        /** Seals model connections; defaults to `testSecretsKey`, null runs without one. */
         secretsKey?: SecretsKey | null;
-        /** Off unless a test asks, so other tests' Drive areas hold only what they wrote. */
         seedManagedSkills?: boolean;
     } = {}
 ): Promise<HausServerHarness> {
@@ -143,7 +134,6 @@ export async function startHausServerHarness(
                 invocationClock: options.invocationClock,
                 githubApp: options.githubApp,
                 imageGenerationAdapters: options.imageGenerationAdapters,
-                // Tests drive GitHub delivery recovery directly, never on a timer.
                 githubRecoveryIntervalMs: null,
                 enableDevelopmentAuth: options.enableDevelopmentAuth,
             });

@@ -40,8 +40,6 @@ test('a claim the run answers stays open and tracked until explicit completion',
 
     await run.delivery.onTurnSettled(claim.computerId, turnSummary(claim.agentId, run.runId));
 
-    // A run reply is evidence of conversation only. The Agent must explicitly
-    // update the claim to `done`.
     expect(await readClaim(connection.db, claim)).toMatchObject({
         status: 'in_progress',
         tier: 'tracked',
@@ -118,7 +116,6 @@ test('a claimant inline reply does not affect settlement tier', async () => {
     });
 });
 
-// claim is tracked regardless of who spoke there.
 test("a peer Agent's inline reply does not change settlement", async () => {
     const claim = await seedBackgroundClaim(connection.db);
     const peerAgentId = await seedPeerAgent(connection.db, claim);
@@ -162,7 +159,6 @@ test('a failed run leaves the claim in progress and tracked', async () => {
 test('a reply from a different run in the same Chat does not complete the claim', async () => {
     const claim = await seedBackgroundClaim(connection.db);
     const run = await beginRun(connection.db, claim);
-    // Same Agent, same Chat, another run: run output never completes a claim.
     await answerInChat(connection.db, claim, `${run.runId}-other`);
 
     await run.delivery.onTurnSettled(claim.computerId, turnSummary(claim.agentId, run.runId));
@@ -229,8 +225,6 @@ test('an interrupted run leaves its claim tracked and emits a claim update', asy
 });
 
 test('a claim the Agent closed itself settles without a second write', async () => {
-    // The Agent prompt tells it to reply and set same-turn work `done` itself.
-    // Auto-resolve must be a no-op then: no double-fire, no error, no reopen.
     const claim = await seedBackgroundClaim(connection.db);
     const run = await beginRun(connection.db, claim);
     await answerInChat(connection.db, claim, run.runId);

@@ -50,13 +50,11 @@ test('a ready generated image loads exactly where its generation is visible', as
     }
     const { attachmentId } = ready.result;
 
-    // The requesting Agent always loads its own image; nobody else can before a link.
     expect((await agentView(orbit, attachmentId)).status).toBe(200);
     expect((await agentView(nova, attachmentId)).status).toBe(403);
     expect((await humanDownload(owner, attachmentId)).status).toBe(403);
     expect((await humanDownload(peer, attachmentId)).status).toBe(403);
 
-    // A link in a Chat Nova reads lets Nova view it, and so use it as a reference.
     await readTargetAsAgent(harness, { agentId: orbitAgentId, serverId }, orbit, '#shared');
     const shared = await fixture.agentCall(orbit, 'POST', '/api/agent/messages/send', {
         content: `Shared ${formatImageGenerationLink(generationId)}`,

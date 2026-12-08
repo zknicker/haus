@@ -2,12 +2,6 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * A returning human comes back as a fresh Member joined to exactly `#all`. The
- * membership row is reused because authored history points at it, so the reset
- * has to prove it carries nothing forward: no old role, no private Channel, no
- * read markers.
- */
 let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
@@ -23,8 +17,6 @@ beforeAll(async () => {
     serverId = created.id;
     allChatId = created.channels[0].id;
 
-    // A private Channel is Server-owned state a later slice manages; seeding one
-    // here is the only way to prove a returning human does not regain it.
     privateChatId = 'cht_return_private';
     await harness.sql`
         insert into chats (id, server_id, kind, name)
@@ -41,7 +33,6 @@ test('a re-invited human returns as a Member joined only to #all', async () => {
     await join(returner, 'returner@haus.test');
     const returnerUserId = await readUserId('user_return_member');
 
-    // Build up standing worth losing: Admin, a private Channel, and read state.
     await owner.trpc.member.changeRole.mutate({
         confirmation: slug,
         role: 'admin',
@@ -81,7 +72,6 @@ test('a re-invited human returns as a Member joined only to #all', async () => {
         returner.trpc.chat.messages.query({ chatId: privateChatId, serverId })
     ).rejects.toThrow(/participant/i);
 
-    // The stint is new, and the reused row still anchors what they authored.
     const [secondStint] = await harness.sql`
         select joined_at, revoked_at from server_memberships
         where server_id = ${serverId} and user_id = ${returnerUserId}
@@ -97,7 +87,6 @@ test('a re-invited human returns as a Member joined only to #all', async () => {
         content: 'From my first stint',
     });
 
-    // Read markers did not survive, so their first message reads as unread.
     expect(chats[0].unreadCount).toBe(0);
 });
 
@@ -140,8 +129,6 @@ test('a returning human cannot reopen DM history from their former membership st
         userId: returnerUserId,
     });
 
-    // Removal preserves the collaboration history for the peer who still owns
-    // access to it.
     await expect(
         owner.trpc.chat.messages.query({ chatId: formerDm.id, serverId })
     ).resolves.toMatchObject({

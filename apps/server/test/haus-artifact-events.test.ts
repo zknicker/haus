@@ -8,10 +8,6 @@ import { artifactUpdatedTopic } from '../src/realtime/topics.ts';
 import { artifactDriveFixture } from './artifact-drive-fixture.ts';
 import { settleRealtime } from './realtime-capture.ts';
 
-/**
- * `artifact.onUpdated` notifies after every committed Files change: a publish, a file or folder
- * move, a delete, and a retention prune. A failed write publishes nothing.
- */
 const { publish, state, storage } = artifactDriveFixture('artifact-events');
 let events: ArtifactUpdatedEvent[] = [];
 let controller: AbortController;

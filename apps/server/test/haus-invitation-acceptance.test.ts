@@ -3,11 +3,6 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { collectStream } from './realtime-stream.ts';
 
-/**
- * Acceptance is one PostgreSQL transaction: the invitation is validated and
- * consumed, the verified Cloudflare email must match, and the human lands as a
- * Member joined to exactly `#all`. The token is single-use under concurrency.
- */
 let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
@@ -72,7 +67,6 @@ test('a different verified email cannot consume the invitation', async () => {
 
     const preview = await stranger.trpc.invitation.preview.query({ token });
     expect(preview.emailMatches).toBe(false);
-    // The preview must never disclose whose address the invitation is bound to.
     expect(JSON.stringify(preview)).not.toContain('intended@haus.test');
 
     await expect(stranger.trpc.invitation.accept.mutate({ token })).rejects.toThrow(
@@ -142,8 +136,6 @@ test('availability is judged on the PostgreSQL clock, not the application clock'
         serverId,
     });
 
-    // One second short of expiry: still listed pending, still previewable, and
-    // still acceptable. Both answers have to come from the same clock.
     await harness.sql`
         update server_invitations set expires_at = now() + interval '1 second'
         where id = ${created.invitation.id}
@@ -156,7 +148,6 @@ test('availability is judged on the PostgreSQL clock, not the application clock'
         candidate.trpc.invitation.preview.query({ token: created.token })
     ).resolves.toMatchObject({ emailMatches: true });
 
-    // One second past expiry: the listed status and acceptance agree.
     await harness.sql`
         update server_invitations set expires_at = now() - interval '1 second'
         where id = ${created.invitation.id}
@@ -179,8 +170,6 @@ test('an existing member accepting keeps their standing and the invitation live'
     });
     await existing.trpc.invitation.accept.mutate({ token: first.token });
 
-    // Fixture: role management is a later slice. Promoting directly keeps this
-    // slice about acceptance refusing to touch an existing standing.
     await harness.sql`
         update server_memberships set role = 'admin'
         where server_id = ${serverId} and user_id = ${await readUserId('user_accept_existing')}
@@ -194,8 +183,6 @@ test('an existing member accepting keeps their standing and the invitation live'
         /already a member/i
     );
 
-    // The standing they already hold is untouched, and the unused invitation
-    // stays available for an Owner to revoke.
     await expect(existing.trpc.server.bySlug.query({ slug: serverSlug })).resolves.toMatchObject({
         role: 'admin',
     });
