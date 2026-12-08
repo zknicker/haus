@@ -121,6 +121,6 @@ function inertTimers(): SweepTimers & { tick(): void } {
 
 function settleMicrotasks() {
     return new Promise<void>((resolve) => {
-        setTimeout(resolve, 0);
+        setImmediate(resolve);
     });
 }

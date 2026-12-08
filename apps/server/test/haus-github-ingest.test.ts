@@ -17,6 +17,7 @@ import {
     seedGithubTriggerWorld,
 } from './github-trigger-seed.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { lockWaiters } from './server-row-lock.ts';
 
 // Ingest driven directly: atomic fan-out and rollback, the 25-Trigger cap's
 // worth of matches in one delivery, and problems found at match time.
@@ -244,19 +245,8 @@ async function problemOf(triggerId: string) {
     return row?.problem ?? null;
 }
 
-/** Resolves once some backend is blocked on a row lock (the held Server row). */
-async function waitForLockWaiter() {
-    for (let attempt = 0; attempt < 200; attempt += 1) {
-        const [row] = (await harness.sql`
-            select count(*)::int as waiting from pg_stat_activity
-            where wait_event_type = 'Lock' and datname = current_database()
-        `) as { waiting: number }[];
-        if ((row?.waiting ?? 0) > 0) {
-            return;
-        }
-        await Bun.sleep(10);
-    }
-    throw new Error('Nothing waited for the Server lock.');
+function waitForLockWaiter() {
+    return lockWaiters(harness.sql, 1);
 }
 
 async function deleteTriggers(ids: string[]) {

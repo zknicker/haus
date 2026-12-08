@@ -167,7 +167,6 @@ async function linkFrom(generationId: string, target: string, nonce: string) {
         target,
     });
     expect(sent.status).toBe(200);
-    await Bun.sleep(5);
 }
 
 async function insertGeneration(nonce: string, state: 'generating' | 'pending') {

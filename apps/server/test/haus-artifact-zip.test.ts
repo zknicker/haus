@@ -102,20 +102,16 @@ test('HEAD answers the headers without reading storage', async () => {
 test('a cancelled download stops reading storage', async () => {
     const slow = await publish({ path: 'haus/zip/slow/endless.png' });
     const original = storage.stream.bind(storage);
-    let cancelled = false;
-    let key = '';
+    const cancelled = Promise.withResolvers<void>();
     const [row] = await state.harness.sql`
         select object_key from artifact_revisions where id = ${slow.artifact.revision_id}
     `;
-    key = row.object_key as string;
+    const key = row.object_key as string;
     storage.stream = (objectKey: string) =>
         objectKey === key
             ? new ReadableStream<Uint8Array>({
-                  cancel: () => {
-                      cancelled = true;
-                  },
-                  pull: async (controller) => {
-                      await Bun.sleep(5);
+                  cancel: () => cancelled.resolve(),
+                  pull: (controller) => {
                       controller.enqueue(new Uint8Array(64 * 1024));
                   },
               })
@@ -129,8 +125,7 @@ test('a cancelled download stops reading storage', async () => {
         const reader = response.body?.getReader();
         await reader?.read();
         abort.abort();
-        await Bun.sleep(200);
-        expect(cancelled).toBe(true);
+        await cancelled.promise;
     } finally {
         storage.stream = original;
     }

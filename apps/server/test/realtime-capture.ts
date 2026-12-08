@@ -1,17 +1,10 @@
 import type { RealtimeDelivery, RealtimeTopic } from '../src/realtime/topic.ts';
 import * as topics from '../src/realtime/topics.ts';
 
-/**
- * Records what one realtime topic publishes, from the moment it is created, so
- * a test can act first and then assert what the Server announced. The
- * harness runs the Server in-process, so this hears exactly what every
- * subscription procedure hears, before any access filtering.
- */
 export interface TopicCapture<Event> {
     readonly deliveries: RealtimeDelivery<Event>[];
     readonly events: Event[];
-    /** Resolves with the next matching event published after the last one read. */
-    next(match?: (event: Event) => boolean, timeoutMs?: number): Promise<Event>;
+    next(match?: (event: Event) => boolean): Promise<Event>;
     stop(): void;
 }
 
@@ -53,20 +46,15 @@ export function captureTopic<Event>(topic: RealtimeTopic<Event>): TopicCapture<E
         get events() {
             return deliveries.map((delivery) => delivery.event);
         },
-        next(match = () => true, timeoutMs = 5000) {
-            return new Promise<Event>((resolve, reject) => {
+        next(match = () => true) {
+            return new Promise<Event>((resolve) => {
                 const check = () => {
                     const found = take(match);
                     if (found) {
                         waiters.delete(check);
-                        clearTimeout(timer);
                         resolve(found.event);
                     }
                 };
-                const timer = setTimeout(() => {
-                    waiters.delete(check);
-                    reject(new Error(`No matching ${topic.name} event within ${timeoutMs}ms.`));
-                }, timeoutMs);
                 waiters.add(check);
                 check();
             });

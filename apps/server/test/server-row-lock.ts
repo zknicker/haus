@@ -21,7 +21,7 @@ export async function whileServerRowIsHeld(
     }
 }
 
-async function lockWaiters(sql: SQL, waiting: number) {
+export async function lockWaiters(sql: SQL, waiting: number) {
     for (;;) {
         const [row] = await sql`
             select count(*)::int as waiting from pg_stat_activity

@@ -46,10 +46,9 @@ afterAll(async () => {
     await cluster?.stop();
 });
 
-/** Lets the in-process feed deliver what was just published. */
 async function drained() {
     await Promise.all(settleWork);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setImmediate(resolve));
 }
 
 function eventsFor(runId: string) {

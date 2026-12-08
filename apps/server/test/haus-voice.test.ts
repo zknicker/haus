@@ -3,8 +3,10 @@ import { appProtocolHeaders, appProtocolVersion } from '@haus/api';
 import { WebSocket, WebSocketServer } from 'ws';
 import { createHomedAgent } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
+import { messageCreatedTopic } from '../src/realtime/topics.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { captureTopic } from './realtime-capture.ts';
 import {
     connectRunner,
     frameOfType,
@@ -21,6 +23,8 @@ let runner: RunnerClient;
 let provider: WebSocket;
 const upstream = new WebSocketServer({ port: 0 });
 const received: Record<string, unknown>[] = [];
+const arrivals = new Set<() => void>();
+let ownerUserId: string;
 
 beforeAll(async () => {
     upstream.on('connection', (socket) => {
@@ -28,6 +32,7 @@ beforeAll(async () => {
         socket.on('message', (bytes) => {
             const event = JSON.parse(bytes.toString()) as Record<string, unknown>;
             received.push(event);
+            notify();
             if (event.type === 'session.start') {
                 socket.send(JSON.stringify({ type: 'session.started' }));
             }
@@ -66,6 +71,7 @@ beforeAll(async () => {
         serverId,
     });
     const [user] = await harness.sql`select id from users where auth_subject = 'user_voice_owner'`;
+    ownerUserId = user.id;
     const inventory = {
         runtimes: [
             {
@@ -91,7 +97,7 @@ beforeAll(async () => {
     ).agent.id;
     chatId = (await openCaptainChat(owner, { agentId, serverId })).id;
     await harness.sql`update agents set effective_model_id = 'claude-opus' where id = ${agentId}`;
-}, 30_000);
+});
 
 afterAll(async () => {
     runner?.close();
@@ -115,8 +121,8 @@ test('requires membership, private DM access, and the exact app protocol', async
     const channel = (await owner.trpc.chat.list.query({ serverId })).find(
         (chat) => chat.kind === 'channel'
     );
-    expect(channel).toBeDefined();
-    await expect(rejectedCall(owner.sessionToken, appProtocolVersion, channel!.id)).resolves.toBe(
+    expect(channel?.kind).toBe('channel');
+    await expect(rejectedCall(owner.sessionToken, appProtocolVersion, channel?.id)).resolves.toBe(
         403
     );
     stranger.close();
@@ -125,13 +131,17 @@ test('requires membership, private DM access, and the exact app protocol', async
 test('delegates once into the unchanged Claude session, speaks committed replies, and closes on rotation', async () => {
     const events: Record<string, unknown>[] = [];
     const socket = openCall(owner.sessionToken);
-    socket.on('message', (raw) => events.push(JSON.parse(raw.toString())));
+    socket.on('message', (raw) => {
+        events.push(JSON.parse(raw.toString()));
+        notify();
+    });
     socket.on('error', () => {});
     try {
         await waitFor(() => events.some((event) => event.type === 'ready'));
         const initial = (
             await harness.sql`select session_generation, desired_model_id from agents where id = ${agentId}`
         )[0];
+        const created = captureTopic(messageCreatedTopic);
         const delegation = {
             type: 'session.delegation.created',
             delegation: { id: 'voice-test', target: 'client' },
@@ -144,16 +154,14 @@ test('delegates once into the unchanged Claude session, speaks committed replies
             })
         );
         provider.send(JSON.stringify(delegation));
-        await waitFor(
-            async () =>
-                (await harness.sql`select id from chat_messages where chat_id = ${chatId}`)
-                    .length === 1
-        );
-        const messages =
-            await harness.sql`select content, author_user_id from chat_messages where chat_id = ${chatId}`;
-        expect(messages).toHaveLength(1);
-        expect(messages[0].content).toBe('Please review the launch copy.');
-        expect(messages[0].author_user_id).toBeTruthy();
+        await created.next((event) => event.chatId === chatId);
+        created.stop();
+        expect(
+            await harness.sql`
+                select content, author_user_id = ${ownerUserId} as by_owner
+                from chat_messages where chat_id = ${chatId}
+            `
+        ).toEqual([{ by_owner: true, content: 'Please review the launch copy.' }]);
         expect(
             await harness.sql`select id from agent_inbox where agent_id = ${agentId} and source <> 'greeting'`
         ).toHaveLength(1);
@@ -185,12 +193,15 @@ test('delegates once into the unchanged Claude session, speaks committed replies
     } finally {
         socket.terminate();
     }
-}, 15_000);
+});
 
 test('hangup gracefully closes the Live session', async () => {
     const events: Record<string, unknown>[] = [];
     const socket = openCall(owner.sessionToken);
-    socket.on('message', (raw) => events.push(JSON.parse(raw.toString())));
+    socket.on('message', (raw) => {
+        events.push(JSON.parse(raw.toString()));
+        notify();
+    });
     socket.on('error', () => {});
     try {
         await waitFor(() => events.some((event) => event.type === 'ready'));
@@ -206,13 +217,16 @@ test('hangup gracefully closes the Live session', async () => {
 test('Server shutdown releases an active call before tearing down its database', async () => {
     const events: Record<string, unknown>[] = [];
     const socket = openCall(owner.sessionToken);
-    socket.on('message', (raw) => events.push(JSON.parse(raw.toString())));
+    socket.on('message', (raw) => {
+        events.push(JSON.parse(raw.toString()));
+        notify();
+    });
     socket.on('error', () => {});
     try {
         await waitFor(() => events.some((event) => event.type === 'ready'));
-        const activeProvider = provider;
+        const providerClosed = new Promise((resolve) => provider.once('close', resolve));
         await harness.restart();
-        await waitFor(() => activeProvider.readyState === WebSocket.CLOSED);
+        await providerClosed;
         expect(socket.readyState).toBe(WebSocket.CLOSED);
     } finally {
         socket.terminate();
@@ -250,13 +264,21 @@ function rejectedCall(token: string | null, protocol = appProtocolVersion, targe
     });
 }
 
-async function waitFor(check: () => boolean | Promise<boolean>) {
-    const deadline = Date.now() + 7000;
-    while (Date.now() < deadline) {
-        if (await check()) {
-            return;
-        }
-        await Bun.sleep(25);
+function notify() {
+    for (const check of arrivals) {
+        check();
     }
-    throw new Error('Voice condition timed out');
+}
+
+function waitFor(check: () => boolean) {
+    return new Promise<void>((resolve) => {
+        const run = () => {
+            if (check()) {
+                arrivals.delete(run);
+                resolve();
+            }
+        };
+        arrivals.add(run);
+        run();
+    });
 }

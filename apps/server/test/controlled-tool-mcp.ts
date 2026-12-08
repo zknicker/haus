@@ -8,10 +8,28 @@ export function startControlledToolMcp(modern: boolean, notifications = modern) 
     const calls: string[] = [];
     const streams = new Map<string | number, ReadableStreamDefaultController<Uint8Array>>();
     const encoder = new TextEncoder();
+    const watchers = new Set<() => void>();
+    const touch = () => {
+        for (const check of watchers) {
+            check();
+        }
+    };
+    const when = (predicate: () => boolean) =>
+        new Promise<void>((resolve) => {
+            const check = () => {
+                if (predicate()) {
+                    watchers.delete(check);
+                    resolve();
+                }
+            };
+            watchers.add(check);
+            check();
+        });
     function subscribe(id: string | number) {
         return new ReadableStream<Uint8Array>({
             start(controller) {
                 streams.set(id, controller);
+                touch();
                 controller.enqueue(
                     encoder.encode(
                         `data: ${JSON.stringify({
@@ -39,6 +57,7 @@ export function startControlledToolMcp(modern: boolean, notifications = modern) 
                     new ReadableStream<Uint8Array>({
                         start(controller) {
                             streams.set('legacy', controller);
+                            touch();
                         },
                         cancel() {
                             streams.delete('legacy');
@@ -94,6 +113,7 @@ export function startControlledToolMcp(modern: boolean, notifications = modern) 
                     });
                 case 'tools/list':
                     lists += 1;
+                    touch();
                     await listWait;
                     if (failLists) {
                         return new Response(null, { status: 503 });
@@ -115,8 +135,9 @@ export function startControlledToolMcp(modern: boolean, notifications = modern) 
     return {
         url: `http://127.0.0.1:${server.port}/mcp`,
         calls,
+        listed: () => when(() => lists > 0),
         lists: () => lists,
-        subscribed: () => streams.size > 0,
+        subscribed: () => when(() => streams.size > 0),
         replace(names: string[]) {
             tools = names;
         },

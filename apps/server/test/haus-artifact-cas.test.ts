@@ -204,13 +204,13 @@ test('a retry is checked against the bytes the writer sent, not the stored head'
 });
 
 async function waitForUploads(requestIds: string[]) {
-    for (let attempt = 0; attempt < 200; attempt += 1) {
-        const [row] = await state.harness
-            .sql`select count(*)::int as count from artifact_revisions where request_id in ${state.harness.sql(requestIds)} and state = 'uploading'`;
+    for (;;) {
+        const [row] = await state.harness.sql`
+            select count(*)::int as count from artifact_revisions
+            where request_id in ${state.harness.sql(requestIds)} and state = 'uploading'
+        `;
         if (row.count === requestIds.length) {
             return;
         }
-        await Bun.sleep(10);
     }
-    throw new Error('Uploads never started.');
 }

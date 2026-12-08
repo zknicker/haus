@@ -29,7 +29,7 @@ async function send(runner: { token: string }, body: Record<string, unknown>) {
     const sent = response.body as { message?: { id: string }; state?: string };
     expect(response.status).toBe(200);
     expect(sent.state).toBe('sent');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setImmediate(resolve));
     return sent.message?.id ?? '';
 }
 
