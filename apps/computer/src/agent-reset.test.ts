@@ -2,11 +2,8 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { visualsSkillFiles } from '@haus/agent-workspace';
 import { parseResetCommand } from './agent-command-frames.ts';
 import { resetAgentState } from './agent-reset.ts';
-import { prepareAgentDrive } from './drive-migration/prepare-agent-drive.ts';
-import { createDriveRoutes, serveDrive } from './drive-migration/testing/drive-server.ts';
 import { agentDrive } from './drive/agent-drive.ts';
 import { removeTree } from './remove-tree.ts';
 
@@ -45,7 +42,7 @@ test('a reset command parses only the two reset kinds', () => {
     ).toBe(null);
 });
 
-test('full reset clears the Drive folder and the next launch seeds the factory area', async () => {
+test('full reset clears the Drive folder and keeps the Agent configuration', async () => {
     const { agentRoot, configurationJson, drive } = await seedResetFixture();
 
     await resetAgentState({ agentId, dataRoot, serverId: 'srv_reset' });
@@ -57,38 +54,6 @@ test('full reset clears the Drive folder and the next launch seeds the factory a
     await expect(stat(join(agentRoot, 'workspace', 'kept.txt'))).rejects.toThrow();
     await expect(stat(drive.folder)).rejects.toThrow();
     expect(await readFile(join(agentRoot, 'configuration.json'), 'utf8')).toBe(configurationJson);
-
-    const routes = createDriveRoutes({ agentId, runnerToken: 'runner-reset' });
-    const server = serveDrive(routes);
-    try {
-        await prepareAgentDrive({
-            agentId,
-            agentRoot,
-            handle: 'scout',
-            runId: 'run_after_reset',
-            runnerToken: 'runner-reset',
-            seed: {
-                agentDescription: 'Onboarding guide',
-                agentName: 'Scout',
-                brief: null,
-                briefAuthorHandle: null,
-            },
-            serverOrigin: `http://127.0.0.1:${server.port}`,
-        });
-    } finally {
-        server.stop(true);
-    }
-
-    expect([...routes.heads.keys()].sort()).toEqual(
-        [
-            'agents/scout/MEMORY.md',
-            'agents/scout/skills/visuals/SKILL.md',
-            ...Object.keys(visualsSkillFiles).map((path) => `agents/scout/skills/visuals/${path}`),
-        ].sort()
-    );
-    const seeded = await readFile(drive.memory, 'utf8');
-    expect(seeded.startsWith('# Scout\n\n## Role\n\nOnboarding guide\n')).toBe(true);
-    await expect(stat(join(drive.skills, 'custom-skill'))).rejects.toThrow();
 });
 
 test('full reset of an unmigrated Agent keeps every legacy source for the next launch', async () => {
@@ -115,42 +80,6 @@ test('full reset of an unmigrated Agent keeps every legacy source for the next l
     }
     await expect(stat(join(agentRoot, 'workspace', 'kept.txt'))).rejects.toThrow();
     await expect(stat(join(agentRoot, 'session.json'))).rejects.toThrow();
-
-    const routes = createDriveRoutes({ agentId, runnerToken: 'runner-reset' });
-    const server = serveDrive(routes);
-    try {
-        await prepareAgentDrive({
-            agentId,
-            agentRoot,
-            handle: 'scout',
-            runId: 'run_after_reset',
-            runnerToken: 'runner-reset',
-            seed: {
-                agentDescription: 'Onboarding guide',
-                agentName: 'Scout',
-                brief: null,
-                briefAuthorHandle: null,
-            },
-            serverOrigin: `http://127.0.0.1:${server.port}`,
-        });
-    } finally {
-        server.stop(true);
-    }
-
-    expect([...routes.heads.keys()].sort()).toEqual([
-        'agents/scout/MEMORY.md',
-        'agents/scout/notes/leads.md',
-        'agents/scout/pages/launch.html',
-        'agents/scout/skills/digest/SKILL.md',
-        'agents/scout/workbench/pricing.html',
-    ]);
-    expect(await readFile(agentDrive(agentRoot, 'scout').memory, 'utf8')).toBe(memory);
-    expect(
-        await readFile(
-            join(agentRoot, 'workspace', 'drive-refused', 'agents', 'scout', 'notes', 'big.bin'),
-            'utf8'
-        )
-    ).toBe('refused bytes');
 });
 
 test("full reset removes other Agents' read-only folders and the folder's bookkeeping", async () => {

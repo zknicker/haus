@@ -1,7 +1,5 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { legacyRoots } from './drive-migration/drive-sources.ts';
-import { hasDriveSeedReceipt } from './drive-migration/prepare-agent-drive.ts';
 import { driveFolderLayout } from './drive/folder-state.ts';
 import { settleDriveFolder } from './drive/turn-sync.ts';
 import { removeTree } from './remove-tree.ts';
@@ -26,7 +24,9 @@ export async function resetAgentState(input: {
     const workspace = workspaceVolumePaths(agentRoot).path;
     const kept = new Set([
         join(workspace, 'drive-refused'),
-        ...((await hasDriveSeedReceipt(agentRoot)) ? [] : Object.values(legacyRoots(agentRoot))),
+        ...((await exists(join(agentRoot, 'runtime', 'drive-seed.json')))
+            ? []
+            : legacyRoots(agentRoot)),
     ]);
     await resetWorkspaceContents(agentRoot, kept);
     await Promise.all(
@@ -35,4 +35,15 @@ export async function resetAgentState(input: {
             .filter((path) => !kept.has(path))
             .map((path) => removeTree(path))
     );
+}
+
+function legacyRoots(agentRoot: string) {
+    const workspace = join(agentRoot, 'workspace');
+    return [
+        join(workspace, 'MEMORY.md'),
+        join(workspace, 'notes'),
+        join(workspace, 'pages'),
+        join(agentRoot, 'skills'),
+        join(workspace, 'workbench'),
+    ];
 }

@@ -362,17 +362,6 @@
                 "timer": 0
             }
         },
-        "apps/computer/src/drive-migration/drive-sources.ts": {
-            "disposition": "finite-cleanup",
-            "reason": "The awaited seed render removes its scratch directory under runtime/ in lexical finally before returning the entries it read.",
-            "risks": {
-                "abortController": 0,
-                "catchAndIgnore": 0,
-                "finallyBlock": 1,
-                "manualPromise": 0,
-                "timer": 0
-            }
-        },
         "apps/computer/src/login.ts": {
             "disposition": "finite-cleanup",
             "reason": "The awaited login command removes its TTY listener and temporary credential file before returning.",
