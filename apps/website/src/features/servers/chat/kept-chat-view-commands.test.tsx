@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { TRPCLink } from '@trpc/client';
 import { observable } from '@trpc/server/observable';
 import * as React from 'react';
@@ -155,6 +155,13 @@ test('a hidden kept view never marks its chat read, and a reveal marks through i
                 }
                 observer.error(new Error('offline') as never);
             });
+    const queryClient = new QueryClient();
+    const failed = Promise.withResolvers<void>();
+    queryClient.getMutationCache().subscribe((event) => {
+        if (event.mutation?.state.status === 'error') {
+            failed.resolve();
+        }
+    });
     const fakeDocument = document as unknown as Record<string, unknown>;
     fakeDocument.hasFocus = () => true;
     fakeDocument.visibilityState = 'visible';
@@ -171,7 +178,11 @@ test('a hidden kept view never marks its chat read, and a reveal marks through i
                 visibleSequence={sequences[id] as VisibleChatSequence}
             />
         ),
-        ({ children }) => <StableTrpc link={link}>{children}</StableTrpc>
+        ({ children }) => (
+            <StableTrpc link={link} queryClient={queryClient}>
+                {children}
+            </StableTrpc>
+        )
     );
     await show('a');
     await show('b');
@@ -185,11 +196,20 @@ test('a hidden kept view never marks its chat read, and a reveal marks through i
     await React.act(() => marked.promise);
     expect(marks).toEqual([{ chatId: 'a', sequence: 7, serverId: 's' }]);
 
+    await React.act(() => failed.promise);
+    await React.act(() => new Promise<void>((resolve) => notifyManager.schedule(resolve)));
     await unmount();
 });
 
-function StableTrpc({ children, link }: { children: React.ReactNode; link: TRPCLink<never> }) {
-    const [queryClient] = React.useState(() => new QueryClient());
+function StableTrpc({
+    children,
+    link,
+    queryClient,
+}: {
+    children: React.ReactNode;
+    link: TRPCLink<never>;
+    queryClient: QueryClient;
+}) {
     const [client] = React.useState(() => hausTrpc.createClient({ links: [link as never] }));
     return (
         <QueryClientProvider client={queryClient}>
