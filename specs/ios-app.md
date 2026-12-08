@@ -185,10 +185,14 @@ switch Servers first, and a link for a Server the person left is dropped with a 
   as media, numbered one-line options 1–4 (the recommendation's number accent-tinted), a "For <name> · Due …" footer,
   and under it the asker's face with "Waiting for your answer" or "Waiting for <name>". Only the addressee's rows
   are buttons: an option answers at once (`decision.answer`), and "Something else" opens `decision(decisionId)` for
-  an answer in their own words. Everyone else sees it read-only. A closed card is one compact line under the
-  question: "<name> answered: …", "Withdrawn by <Captain>", or "Closed: …".
-- **Answer replies:** a `decision-reply` body is the addressee's inline reply to the card. It reads
-  "Answered: **<option or words>**", and its reply line names the Decision ("Decision · <question>").
+  an answer in their own words. Everyone else sees it read-only. A resolved Decision leaves the card for an ordinary bubble:
+  the question, then a muted line, "✓ <answer> · Answered by <name>", "Withdrawn by <Captain>", or "Closed: …".
+- **Answer replies:** a `decision-reply` body is the addressee's inline reply to the card. A picked option
+  shows only on the Decision, so its reply is hidden; a written answer stays as an ordinary reply whose
+  reply line names the Decision ("Decision · <question>").
+- **Causes and replies:** a Reminder or Trigger cause is a badge on the Agent's avatar corner, and a caused
+  message opens its own run so the avatar shows; a row with no avatar keeps it as a footnote. When a name
+  leads the row, "↩ replied to <name>" rides the name line and the faded parent sits flush on the bubble.
 - **Unknown bodies:** any body kind this build cannot read, or a known kind it cannot decode, renders as the
   Message's text.
 

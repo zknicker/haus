@@ -5,7 +5,8 @@ import SwiftUI
 /// the evidence, the asker's media, and numbered one-line options, then who
 /// it is for and when it is due, and under it who the asker is waiting for.
 /// Only the addressee's rows are buttons, with "Something else" for an
-/// answer in their own words. A closed Decision is one compact line.
+/// answer in their own words. A resolved Decision leaves the card for an
+/// ordinary bubble (`ResolvedDecision`).
 struct MessageDecisionCard<Media: View>: View {
     let card: DecisionCardPresentation
     @ViewBuilder let media: () -> Media
@@ -14,9 +15,7 @@ struct MessageDecisionCard<Media: View>: View {
     @State private var failed = false
 
     var body: some View {
-        if let outcome = card.outcome {
-            closed(outcome)
-        } else {
+        if card.resolution == nil {
             VStack(alignment: .leading, spacing: 6) {
                 openCard
                 waiting
@@ -106,39 +105,6 @@ struct MessageDecisionCard<Media: View>: View {
                 .foregroundStyle(failed ? HausPlatformColor.critical : HausPlatformColor.mutedInk)
         }
         .padding(.leading, 2)
-    }
-
-    private func closed(_ outcome: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: closedSymbol)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(HausPlatformColor.mutedInk)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(card.question)
-                    .hausFont(.denseListTitle)
-                    .foregroundStyle(HausPlatformColor.ink)
-                    .lineLimit(1)
-                Text(outcome)
-                    .hausFont(.denseListSubtitle)
-                    .foregroundStyle(HausPlatformColor.mutedInk)
-                    .lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(HausPlatformColor.fill, in: .rect(cornerRadius: HausDensity.radiusLarge, style: .continuous))
-        .frame(maxWidth: 520, alignment: .leading)
-        .padding(.top, 6)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var closedSymbol: String {
-        switch card.state {
-        case .answered: "checkmark.circle"
-        case .withdrawn: "arrow.uturn.backward"
-        case .open, .closed: "xmark"
-        }
     }
 
     private func send(_ index: Int) {

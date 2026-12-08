@@ -63,7 +63,7 @@ struct MessageTimelineRow: View {
             heights: visualHeights,
             topPadding: message.prose.isEmpty ? 0 : 3
         )
-        if let decision = message.decision {
+        if let decision = message.decision, decision.resolution == nil {
             MessageDecisionCard(card: decision) {
                 if !message.attachments.isEmpty {
                     attachmentGroup

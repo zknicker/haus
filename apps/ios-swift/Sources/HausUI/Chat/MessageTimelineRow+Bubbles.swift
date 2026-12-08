@@ -7,13 +7,17 @@ extension MessageTimelineRow {
     var agentRow: some View {
         let isLabeled = style.labelsCaptain(of: message)
         return VStack(alignment: .leading, spacing: 0) {
-            if isLabeled, !isContinuation {
-                Text(message.author.name)
-                    .hausFont(.transcriptName)
-                    .foregroundStyle(TranscriptTint.nameInk(message.author.tint).color)
-                    .lineLimit(1)
-                    .padding(.leading, rail + TranscriptBubbleMetrics.horizontalPadding)
-                    .padding(.bottom, 4)
+            if isNamed {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(message.author.name)
+                        .hausFont(.transcriptName)
+                        .foregroundStyle(TranscriptTint.nameInk(message.author.tint).color)
+                        .layoutPriority(1)
+                    replyNote
+                }
+                .lineLimit(1)
+                .padding(.leading, rail + TranscriptBubbleMetrics.horizontalPadding)
+                .padding(.bottom, 4)
             }
             replyQuote(edge: .leading)
                 .padding(.leading, isLabeled ? rail : 0)
@@ -24,11 +28,18 @@ extension MessageTimelineRow {
                     Color.clear.frame(width: avatarSize, height: 1)
                 } else {
                     MessageAuthorAvatar(author: message.author, size: avatarSize)
+                        .overlay(alignment: .bottomTrailing) {
+                            if let cause = message.cause {
+                                MessageCauseBadge(cause: cause)
+                            }
+                        }
                         .padding(.top, max(0, bubbleRadius - avatarSize / 2))
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     bubble(tone: .agent, edge: .leading)
-                    footnote(alignment: .leading)
+                    if !isLabeled {
+                        footnote(alignment: .leading)
+                    }
                     cards(alignment: .leading)
                 }
             }
@@ -37,13 +48,17 @@ extension MessageTimelineRow {
 
     func personRow(tone: TranscriptBubbleTone) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
-            if !isContinuation, !message.author.isViewer, style.showsPeerNames {
-                Text(message.author.name)
-                    .hausFont(.transcriptName)
-                    .foregroundStyle(HausPlatformColor.mutedInk)
-                    .lineLimit(1)
-                    .padding(.trailing, TranscriptBubbleMetrics.horizontalPadding)
-                    .padding(.bottom, 4)
+            if isNamed {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(message.author.name)
+                        .hausFont(.transcriptName)
+                        .foregroundStyle(HausPlatformColor.mutedInk)
+                        .layoutPriority(1)
+                    replyNote
+                }
+                .lineLimit(1)
+                .padding(.trailing, TranscriptBubbleMetrics.horizontalPadding)
+                .padding(.bottom, 4)
             }
             replyQuote(edge: .trailing)
             VStack(alignment: .trailing, spacing: 4) {
@@ -74,7 +89,16 @@ extension MessageTimelineRow {
 
     @ViewBuilder
     private func bubble(tone: TranscriptBubbleTone, edge: HorizontalEdge) -> some View {
-        if message.prose.isEmpty {
+        if let card = message.decision, let resolution = card.resolution {
+            TranscriptBubbleColumn(edge: edge) {
+                ResolvedDecision(card: card, resolution: resolution)
+                    .transcriptBubble(tone: tone, radius: bubbleRadius)
+                    .reportsLiftFrame(message.id, to: liftFrames)
+                    .messageRowAccessibility(message, actions: accessibilityActions)
+            }
+            .padding(.top, showsQuote ? -TranscriptReplyQuote.overlap : 0)
+            .zIndex(1)
+        } else if message.prose.isEmpty {
             accessibilityAnchor
         } else {
             TranscriptBubbleColumn(edge: edge) {
@@ -95,12 +119,32 @@ extension MessageTimelineRow {
                 author: message.author,
                 edge: edge,
                 radius: bubbleRadius,
+                showsCaption: !isNamed,
                 onOpen: { onOpenInlineReply(reference) }
             )
         }
     }
 
-    /// The fire a message answers, under its bubble on its side.
+    @ViewBuilder
+    private var replyNote: some View {
+        if showsQuote, let reference = message.inlineReply {
+            TranscriptReplyNote(reference: reference, author: message.author) {
+                onOpenInlineReply(reference)
+            }
+        }
+    }
+
+    /// Whether the author's name leads the row, which then carries the reply's caption.
+    private var isNamed: Bool {
+        guard !isContinuation else { return false }
+        switch MessageRowLayout(style: style, message: message) {
+        case .agentBubble: return style.labelsCaptain(of: message)
+        case .personBubble: return !message.author.isViewer && style.showsPeerNames
+        case .prose: return false
+        }
+    }
+
+    /// The fire a message answers, under its bubble, when no avatar carries its badge.
     @ViewBuilder
     private func footnote(alignment: HorizontalAlignment) -> some View {
         if let cause = message.cause {

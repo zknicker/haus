@@ -24,10 +24,7 @@ struct MessageBubble: View {
     var body: some View {
         RichMessageContentView(blocks: blocks)
             .environment(\.richMessageLineHeight, isDense ? .denseBody : .assistantProse)
-            .modifier(BubbleInk(tone: tone))
-            .padding(.vertical, TranscriptBubbleMetrics.verticalPadding)
-            .padding(.horizontal, TranscriptBubbleMetrics.horizontalPadding)
-            .background(fill, in: Self.shape(radius: radius))
+            .transcriptBubble(tone: tone, radius: radius)
     }
 
     var radius: CGFloat {
@@ -38,8 +35,22 @@ struct MessageBubble: View {
         RoundedRectangle(cornerRadius: radius, style: .circular)
     }
 
-    private var fill: Color {
-        switch tone {
+}
+
+extension View {
+    /// Pads content into a bubble of a tone's fill and ink, for anything a
+    /// message draws in place of its words.
+    func transcriptBubble(tone: TranscriptBubbleTone, radius: CGFloat) -> some View {
+        modifier(BubbleInk(tone: tone))
+            .padding(.vertical, TranscriptBubbleMetrics.verticalPadding)
+            .padding(.horizontal, TranscriptBubbleMetrics.horizontalPadding)
+            .background(tone.fill, in: MessageBubble.shape(radius: radius))
+    }
+}
+
+private extension TranscriptBubbleTone {
+    var fill: Color {
+        switch self {
         case .agent: TranscriptTint.agentFill.color
         case .own(let tint): TranscriptTint.selfFill(tint).color
         case .peer(let tint): TranscriptTint.peerFill(tint).color

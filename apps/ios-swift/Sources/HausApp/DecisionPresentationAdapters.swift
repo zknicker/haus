@@ -67,13 +67,6 @@ extension HausStore {
         )
     }
 
-    /// The text an answer reply draws: "Answered: **Enroll all five**".
-    static func decisionReplyContent(_ content: String) -> String {
-        let answer = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !answer.contains("\n"), !answer.contains("*") else { return "Answered:\n\n\(answer)" }
-        return "Answered: **\(answer)**"
-    }
-
     /// An answer reply's parent line names the Decision, not the Markdown
     /// fallback its Message text holds.
     func decisionReplyParent(

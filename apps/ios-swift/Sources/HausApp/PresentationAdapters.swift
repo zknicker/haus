@@ -78,13 +78,14 @@ extension HausStore {
             actorPresentation(agentID: message.authorAgentID, userID: message.authorUserID)
         }
         return page.messages.compactMap { message in
+            // A picked option shows on its Decision; only a written answer stays as a reply.
+            if message.body?.decisionReply?.optionIndex != nil { return nil }
             guard let author = authorPresentation(message.author) else { return nil }
             // Resolved here so the body goes through the parser that knows the
             // Server's Agents and members, and the trimmed string and its
             // segments always describe each other.
             let isDecisionReply = message.body?.decisionReply != nil
-            let content = isDecisionReply ? Self.decisionReplyContent(message.content) : message.content
-            let parsed = parsedBody(id: message.id, content: content, chatID: message.chatID)
+            let parsed = parsedBody(id: message.id, content: message.content, chatID: message.chatID)
             return MessagePresentation(
                 id: message.id,
                 author: author,

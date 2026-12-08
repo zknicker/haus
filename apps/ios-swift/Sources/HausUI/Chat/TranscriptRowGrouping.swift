@@ -45,6 +45,7 @@ struct TranscriptRowGrouping: Equatable {
                     && $0.author.id == message.author.id
                     && $0.author.kind == message.author.kind
                     && message.createdAt.timeIntervalSince($0.createdAt) <= Self.continuationWindow
+                    && message.cause == nil
             } ?? false
             isContinuation = follows
             showsReplyReference = parentID != nil && !(follows && previous?.inlineReply?.id == parentID)

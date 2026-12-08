@@ -101,14 +101,24 @@ public struct DecisionCardPresentation: Hashable, Sendable {
         self.state = state
     }
 
-    /// The closed card's one line under the question.
-    public var outcome: String? {
+    /// What a resolved Decision says under its question, nil while it is open.
+    public var resolution: DecisionResolution? {
         switch state {
         case .open: nil
-        case let .answered(answer): answer.map { "\(addresseeName) answered: \($0)" } ?? "\(addresseeName) answered"
-        case .withdrawn: "Withdrawn by \(asker.name)"
-        case let .closed(reason): "Closed: \(reason)"
+        case let .answered(answer): DecisionResolution(answer: answer, byline: "Answered by \(addresseeName)")
+        case .withdrawn: DecisionResolution(answer: nil, byline: "Withdrawn by \(asker.name)")
+        case let .closed(reason): DecisionResolution(answer: nil, byline: "Closed: \(reason)")
         }
+    }
+}
+
+/// A resolved Decision's line: the answer when there is one, then who settled it.
+public struct DecisionResolution: Hashable, Sendable {
+    public let answer: String?
+    public let byline: String
+
+    public var line: String {
+        answer.map { "\($0) · \(byline)" } ?? byline
     }
 }
 

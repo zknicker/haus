@@ -56,6 +56,24 @@ struct TranscriptBubbleTests {
         #expect(TranscriptReplyQuote.caption(author: blippy, parent: viewer) == "Blippy replied to you")
         #expect(TranscriptReplyQuote.caption(author: viewer, parent: viewer) == "You replied to yourself")
         #expect(TranscriptReplyQuote.caption(author: blippy, parent: mia) == "Blippy replied to Mia")
+        #expect(TranscriptReplyQuote.predicate(author: blippy, parent: viewer) == "replied to you")
+        #expect(TranscriptReplyQuote.predicate(author: mia, parent: blippy) == "replied to Blippy")
+    }
+
+    @Test func aResolvedDecisionSaysItsAnswerThenWhoSettledIt() {
+        let blippy = MessageAuthorPresentation(id: "a1", name: "Blippy", avatarURL: nil, kind: .captain)
+        func card(_ state: DecisionCardState) -> DecisionCardPresentation {
+            DecisionCardPresentation(
+                decisionID: "dcs_1", question: "Which?", evidence: "", options: ["Top two only"],
+                recommendedIndex: 0, addresseeName: "Zach", asker: blippy, due: nil, state: state
+            )
+        }
+
+        #expect(card(.open(isAddressee: true)).resolution == nil)
+        #expect(card(.answered("Top two only")).resolution?.line == "Top two only · Answered by Zach")
+        #expect(card(.answered(nil)).resolution?.line == "Answered by Zach")
+        #expect(card(.withdrawn).resolution?.line == "Withdrawn by Blippy")
+        #expect(card(.closed("Zach left the Server")).resolution?.line == "Closed: Zach left the Server")
     }
 
     @Test func theTaskCardCountsMessagesOnlyOnceThereAreAny() {

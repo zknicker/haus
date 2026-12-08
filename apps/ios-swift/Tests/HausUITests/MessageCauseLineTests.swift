@@ -3,8 +3,8 @@ import Foundation
 @testable import HausUI
 import Testing
 
-/// The Reminder or Trigger footnote under a caused message (the App's
-/// `MessageCauseLine` and `TurnContext`).
+/// The Reminder or Trigger badge on a caused message's avatar (the App's
+/// `MessageCauseAvatarBadge` and `TurnContext`).
 struct MessageCauseLineTests {
     @Test func presentsAReminderAndATrigger() throws {
         let reminder = try #require(MessageCausePresentation(cause(kind: .reminder, title: " Morning check ")))
@@ -21,8 +21,9 @@ struct MessageCauseLineTests {
         #expect(MessageCausePresentation(cause(kind: .unknown("webhook"), title: "Inbound")) == nil)
     }
 
-    /// The cause is a footnote under the bubble, so it never breaks its author's run.
-    @Test func aCausedMessageKeepsItsAuthorsRun() {
+    /// The badge rides the avatar, so a caused message opens its own run and
+    /// the next plain message continues it.
+    @Test func aCausedMessageOpensItsOwnRun() {
         let agent = MessageAuthorPresentation(id: "agent_1", name: "Cove", avatarURL: nil)
         let start = Date(timeIntervalSince1970: 0)
         let earlier = MessagePresentation(id: "m1", author: agent, content: "Earlier", createdAt: start)
@@ -35,7 +36,7 @@ struct MessageCauseLineTests {
         )
         let plain = MessagePresentation(id: "m3", author: agent, content: "Also", createdAt: start.addingTimeInterval(40))
 
-        #expect(TranscriptRowGrouping(caused, after: earlier).isContinuation)
+        #expect(!TranscriptRowGrouping(caused, after: earlier).isContinuation)
         #expect(TranscriptRowGrouping(plain, after: caused).isContinuation)
     }
 
