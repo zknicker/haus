@@ -1,11 +1,12 @@
 import type * as React from 'react';
 import { CursorHoverCard } from '../../components/ui/cursor-hover-card.tsx';
+import { usePreloadAgentHoverCard } from '../../hooks/members/use-preload-agent-hover-card.ts';
 import { AgentHoverCardContent } from './agent-hover-card-content.tsx';
 
 /**
- * The one Captain hover card, used on mentions, chat avatars, and the sidebar's
- * Captain tiles. It follows the pointer, follows the app theme, and grows with
- * its rows up to a cap; past it, the activity rows truncate.
+ * The Captain hover card on mentions and chat avatars. It follows the pointer
+ * and the app theme; the sidebar's Captain tiles anchor the same content
+ * beside the sidebar (`CaptainTileHoverCard`).
  */
 export function AgentHoverCard({
     agentId,
@@ -20,6 +21,7 @@ export function AgentHoverCard({
     serverId: string;
     triggerClassName?: string;
 }) {
+    const preload = usePreloadAgentHoverCard(serverId, agentId);
     return (
         <CursorHoverCard
             className={agentHoverCardClassName}
@@ -30,6 +32,7 @@ export function AgentHoverCard({
                     serverId={serverId}
                 />
             }
+            onHoverIntent={preload}
             theme="app"
             triggerClassName={triggerClassName}
         >
@@ -38,5 +41,4 @@ export function AgentHoverCard({
     );
 }
 
-const agentHoverCardClassName =
-    'haus-hover-card--sectioned w-max max-w-[min(42rem,calc(100vw-1.5rem))]';
+export const agentHoverCardClassName = 'haus-hover-card--sectioned w-80 max-w-[calc(100vw-1.5rem)]';

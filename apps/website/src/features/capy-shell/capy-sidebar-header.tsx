@@ -11,7 +11,6 @@ import { Icon } from '../../components/ui/icon.tsx';
 import { useHasAgents } from '../../hooks/members/use-agents.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
-import { InboxHeaderLink } from '../decisions/inbox-header-link.tsx';
 import { CreateAgentDialog } from '../members/create-agent-dialog.tsx';
 import { serverChatRoute, serverRoute } from '../servers/server-routes.ts';
 import { useCommandMenu } from '../shell/command-menu-provider.tsx';
@@ -32,7 +31,6 @@ export function CapySidebarHeader({
     return (
         <div className="capy-sidebar-header">
             <SearchTrigger />
-            <InboxHeaderLink serverId={serverId} slug={slug} />
             <NewMenu
                 canOperate={canOperate}
                 onCreate={setCreating}

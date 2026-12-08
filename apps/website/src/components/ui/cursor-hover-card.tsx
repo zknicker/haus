@@ -6,6 +6,8 @@ import { cn } from '../../lib/utils.ts';
 const viewportPadding = 12;
 const pointerGap = 15;
 
+export const entityHoverDelay = { close: 150, open: 400 } as const;
+
 /**
  * The one hover-card material: always-dark glass with a compact inset, in
  * both app themes. `dark` scopes HeroUI's own dark tokens onto the card.
@@ -25,6 +27,7 @@ export function CursorHoverCard({
     children,
     className,
     content,
+    onHoverIntent,
     onOpenChange,
     revealed,
     theme = 'dark',
@@ -33,6 +36,7 @@ export function CursorHoverCard({
     children: React.ReactNode;
     className?: string;
     content: React.ReactNode;
+    onHoverIntent?: () => void;
     onOpenChange?: (open: boolean) => void;
     revealed?: boolean;
     /** `dark` is the always-dark glass; `app` follows the app theme. */
@@ -137,7 +141,12 @@ export function CursorHoverCard({
     useCloseWhenAppLeaves(open, () => handleOpenChange(false));
 
     return (
-        <Tooltip closeDelay={0} delay={0} isOpen={open} onOpenChange={handleOpenChange}>
+        <Tooltip
+            closeDelay={0}
+            delay={entityHoverDelay.open}
+            isOpen={open}
+            onOpenChange={handleOpenChange}
+        >
             {/* Inline wrapper stays on the baseline: `vertical-align: middle` on a
                 plain inline span shifts the chip it wraps ~1.4px below the line. */}
             <Tooltip.Trigger<'span'>
@@ -151,9 +160,11 @@ export function CursorHoverCard({
                     ) {
                         return;
                     }
+                    onHoverIntent?.();
                     anchorToTrigger();
                     handleOpenChange(true);
                 }}
+                onPointerEnter={onHoverIntent}
                 onPointerMove={handlePointerMove}
                 ref={triggerRef}
                 render={(props) => <span {...props} />}

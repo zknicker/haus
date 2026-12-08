@@ -1,12 +1,13 @@
 import type { KeyChord } from './shortcut-registry.ts';
 
-export type RailSection = 'activity' | 'drive' | 'issues' | 'tasks';
+export type RailSection = 'activity' | 'drive' | 'inbox' | 'issues' | 'tasks';
 
 export const railSections = [
-    { command: 'Go to Issues', digit: '1', id: 'issues' },
-    { command: 'Go to Tasks', digit: '2', id: 'tasks' },
-    { command: 'Go to Drive', digit: '3', id: 'drive' },
-    { command: 'Go to Activity', digit: '4', id: 'activity' },
+    { command: 'Go to Inbox', digit: '1', id: 'inbox' },
+    { command: 'Go to Issues', digit: '2', id: 'issues' },
+    { command: 'Go to Tasks', digit: '3', id: 'tasks' },
+    { command: 'Go to Drive', digit: '4', id: 'drive' },
+    { command: 'Go to Activity', digit: '5', id: 'activity' },
 ] as const satisfies readonly { command: string; digit: string; id: RailSection }[];
 
 export function railChord(section: RailSection) {

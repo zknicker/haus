@@ -7,7 +7,7 @@ read_when:
   - changing how MEMORY.md reaches the turn input, its 16,000-character cap and 12,000-character warning, or the memory receipt
   - changing how the AGENTS.md rule layers reach the turn input on a Computer, or their receipts
   - changing compaction, idle compaction, or the Idle compaction Server setting
-  - changing the hover card's Context column or what it counts
+  - changing the hover card's Context section or what it counts
 ---
 
 # Context Management
@@ -176,12 +176,12 @@ instead of inferring session health from process presence.
 
 ## What people see
 
-A Captain's hover card carries its **Context** as a second column: hover the Captain's sidebar
-tile, its avatar on a message, or an @mention of it. The column shows tokens used over the
+A Captain's hover card carries its **Context** as a section below its identity: hover the Captain's sidebar
+tile, its avatar on a message, or an @mention of it. The section shows tokens used over the
 session's compaction threshold with a percentage, a stacked bar, one row each for System prompt,
 Tools, Skills, Rules and memory, and Conversation, and **Compact at** the threshold over the
 model's window. Agents keep one global session, so every view of the same Captain shows the same
-numbers. An idle compaction updates the column as soon as it finishes, without waiting for the
-next turn. The column hides until the current session reports its first snapshot. How the runner
+numbers. An idle compaction updates the section as soon as it finishes, without waiting for the
+next turn. The section hides until the current session reports its first snapshot. How the runner
 counts each row is in [specs/sessions.md](../../specs/sessions.md#context).
 

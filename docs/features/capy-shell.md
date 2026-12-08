@@ -15,12 +15,12 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
 ## The shell
 
 - **Icon rail.** A narrow column left of the sidebar, as in OpenBot (`ShellRail`,
-  `features/shell/shell-rail.tsx`). At the top, icon-only with a tooltip each: Issues, Tasks,
-  Drive, and Activity (`capy-rail-sections.tsx`). Drive opens the Files route
-  (`/s/<slug>/artifacts`). All four are real links: a modified or middle click opens a tab, hover warms
+  `features/shell/shell-rail.tsx`). At the top, icon-only with a tooltip each: Inbox, Issues,
+  Tasks, Drive, and Activity (`capy-rail-sections.tsx`). Drive opens the Files route
+  (`/s/<slug>/artifacts`). All five are real links: a modified or middle click opens a tab, hover warms
   the route, and the open one is the current page, wearing the sidebar row's fill. Each has a
   shortcut its tooltip shows, also listed in Settings > Shortcuts and on its command-menu entry:
-  ⌥⌘1 Issues, ⌥⌘2 Tasks, ⌥⌘3 Drive, ⌥⌘4 Activity (Ctrl+Alt
+  ⌥⌘1 Inbox, ⌥⌘2 Issues, ⌥⌘3 Tasks, ⌥⌘4 Drive, ⌥⌘5 Activity (Ctrl+Alt
   off the Mac; `features/shortcuts/rail-shortcuts.ts`). ⌘1–9 stay with desktop tabs. On the
   desktop they work while the App has focus, not while a web page in a tab does. At the bottom:
   Settings (⌘, on the desktop) and your avatar menu (Sign out, the version). The rail is always
@@ -28,14 +28,14 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   under the traffic lights; on the web it runs the window's height on the old sidebar tint, the
   shell's one chrome step.
 - **Sidebar.** It shares the content's ground. Top to bottom: a header row with a Search field
-  (opens the command menu, ⌘K), the Inbox link, and one "+" New menu, then Captains (pinned tiles, then rows), Projects (led
+  that fills the row (opens the command menu, ⌘K) and one "+" New menu, then Captains (pinned tiles, then rows), Projects (led
   by the #all team room, pinned first), Tasks, and People. The New menu holds every create the
   sidebar offers: New task (opens Home with its prompt focused; disabled with the reason while the
   Server has no Captain), New Captain (Owners and Admins), and New project. Sections carry no "+"
   of their own; the Captains label shows a "…" on hover holding New folder. On the web the Haus mark (opens Home) rides the titlebar strip above the header.
-  - The Inbox link opens `/s/<slug>/inbox`, the open Decisions addressed to you, oldest first
-    (ADR 0066). It is a real link (a modified or middle click opens a tab), reads as the current
-    page there, and carries an accent badge with your open Decision count while you have any.
+  - The rail's Inbox link opens `/s/<slug>/inbox`, the open Decisions addressed to you, oldest
+    first (ADR 0066). It is a real link (a modified or middle click opens a tab), reads as the
+    current page there, and carries an accent badge with your open Decision count while you have any.
     On the page, 1–4 answer the selected Decision and J/K move between them, only while the Inbox
     is shown in the pane you are using. A Decision notification opens the Inbox on that Decision
     (`?d=<decisionId>`).
@@ -51,8 +51,9 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
     with the Captain row avatars and Project marks below. Hover and the current Captain show a
     quiet rounded fill around the avatar only, starting on the row fills' edge, with the name
     left plain below it. The avatar carries the unread count
-    badge and a presence dot (working, needs attention, paused), and hovering a tile opens the
-    Agent hover card right beside the hovered tile; its accessible name adds the presence and unread count. Unpinned Captains
+    badge and a presence dot (working, needs attention, paused), and resting the pointer on a tile for 400ms opens
+    the Agent hover card past the sidebar's trailing edge, level with the tile
+    (`captain-tile-hover-card.tsx`); it stays open while the pointer crosses into it; its accessible name adds the presence and unread count. Unpinned Captains
     follow as compact rows: a 24px avatar filling the row's mark box, the name, and an unread dot, with no age beside them.
     Right-clicking a tile or row offers Pin or Unpin, applied optimistically.
   - Captain folders, as in Capy, are each person's own and synced (`captainFolder.*`; see

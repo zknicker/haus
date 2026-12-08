@@ -3,6 +3,7 @@ import { useRelativeNow } from '../../components/time/relative-time.tsx';
 import { useOptionalCurrentAgentActivity } from '../../hooks/agents/use-current-agent-activity.tsx';
 import { useAgentActivityPreview } from '../../hooks/members/use-agent-activity-preview.ts';
 import { useAgentTurns } from '../../hooks/members/use-agent-turns.ts';
+import { agentHoverTurnRead } from '../../hooks/members/use-preload-agent-hover-card.ts';
 import { formatHoverLiveLine, selectHoverLogLines } from './agent-hover-activity-model.ts';
 import { formatAgentDelegationSummary } from './agent-hover-delegations.ts';
 import { AgentHoverTurn, HoverLogRow, HoverTimedRow } from './agent-hover-rows.tsx';
@@ -10,8 +11,6 @@ import { groupAgentActivityTurns } from './agent-profile/agent-activity-turns.ts
 import { collapseRecentActivity } from './agent-profile/recent-activity-rows.ts';
 import { useRunTitle, useTurnRowTitles } from './agent-profile/use-turn-row-titles.ts';
 
-/** Turns read to find the last two rows once repeated failures fold. */
-const recentTurnRead = 10;
 const recentTurnRows = 2;
 
 /**
@@ -83,7 +82,7 @@ function AgentHoverLive({
 }
 
 function AgentHoverRecentTurns({ agentId, serverId }: { agentId: string; serverId: string }) {
-    const turns = useAgentTurns(serverId, agentId, recentTurnRead);
+    const turns = useAgentTurns(serverId, agentId, agentHoverTurnRead);
     const rows = collapseRecentActivity(
         groupAgentActivityTurns([], turns.data ?? []),
         recentTurnRows

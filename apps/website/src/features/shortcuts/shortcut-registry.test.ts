@@ -82,7 +82,7 @@ test('every key a desktop tab or web page answers is listed', () => {
     expect(missing(answered)).toEqual([]);
 });
 
-test('the rail shortcuts are Option-Command 1 to 4 in rail order, Control-Alt off the Mac', () => {
+test('the rail shortcuts are Option-Command 1 to 5 in rail order, Control-Alt off the Mac', () => {
     const press = (code: string, keys: Partial<KeyboardEvent>) => ({
         altKey: false,
         code,
@@ -91,11 +91,12 @@ test('the rail shortcuts are Option-Command 1 to 4 in rail order, Control-Alt of
         shiftKey: false,
         ...keys,
     });
-    expect(railShortcut(press('Digit1', { altKey: true, metaKey: true }), true)).toBe('issues');
-    expect(railShortcut(press('Digit4', { altKey: true, metaKey: true }), true)).toBe('activity');
-    expect(railShortcut(press('Digit2', { altKey: true, ctrlKey: true }), false)).toBe('tasks');
+    expect(railShortcut(press('Digit1', { altKey: true, metaKey: true }), true)).toBe('inbox');
+    expect(railShortcut(press('Digit2', { altKey: true, metaKey: true }), true)).toBe('issues');
+    expect(railShortcut(press('Digit5', { altKey: true, metaKey: true }), true)).toBe('activity');
+    expect(railShortcut(press('Digit3', { altKey: true, ctrlKey: true }), false)).toBe('tasks');
     expect(railShortcut(press('Digit2', { metaKey: true }), true)).toBeNull();
-    expect(railShortcut(press('Digit5', { altKey: true, metaKey: true }), true)).toBeNull();
+    expect(railShortcut(press('Digit6', { altKey: true, metaKey: true }), true)).toBeNull();
     expect(
         railShortcut(press('Digit1', { altKey: true, metaKey: true, shiftKey: true }), true)
     ).toBeNull();

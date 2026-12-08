@@ -30,6 +30,7 @@ test('the rail sections are links a modified click can open in a new tab', () =>
         (match) => match[1]
     );
     expect(links).toEqual([
+        '/s/render/inbox',
         '/s/render/issues',
         '/s/render/tasks',
         '/s/render/artifacts',

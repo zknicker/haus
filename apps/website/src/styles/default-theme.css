@@ -416,6 +416,8 @@
     --shell-card-border: color-mix(in oklab, var(--foreground) 6%, transparent);
     --shell-band-divider: color-mix(in oklab, var(--foreground) 4.5%, transparent);
     --shell-tab-separator: color-mix(in oklab, var(--foreground) 6%, transparent);
+    /* Rows in a list box divide on a faint hairline, OpenBot's; 8% read white. */
+    --surface-separator: color-mix(in oklab, var(--foreground) 5%, transparent);
     --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.2) inset;
 }
 
@@ -1782,17 +1784,15 @@
     }
 
     /*
-     * The Settings rail is a list to scan, so it runs tighter than the chat
-     * sidebar: a ~26px row pitch, Capy's, against the chat sidebar's ~30px. Zach chose
-     * Settings-only density (2026-11-22), so the chat sidebar keeps its rows.
-     * HeroUI sizes a row ×9 tall with ×1.5 block padding; the rail takes ×7.5
-     * and ×0.75, and its group labels lose a step of block padding to match.
-     * Its search field keeps HeroUI's height, the app's field height (Zach,
-     * 2026-11-24). Inline insets stay stock, so icons and labels keep their
-     * columns.
+     * The Settings rail reads as a calm table of contents, OpenBot's rhythm:
+     * ~32px rows (×10 at the sidebar's density, against HeroUI's ×9), and each
+     * group opens with air above its label. The earlier ~26px Capy pitch read
+     * cramped (Zach, 2026-12-07). Its search field keeps HeroUI's height, the
+     * app's field height. Inline insets stay stock, so icons and labels keep
+     * their columns.
      */
     .settings-rail {
-        --settings-rail-row: calc(var(--spacing) * 7.5);
+        --settings-rail-row: calc(var(--spacing) * 10);
     }
 
     .settings-rail .sidebar__menu-item-content {
@@ -1800,8 +1800,8 @@
         padding-block: calc(var(--spacing) * 0.75);
     }
 
-    .settings-rail .sidebar__group-label {
-        padding-block: var(--spacing);
+    .settings-rail .sidebar__group + .sidebar__group {
+        margin-block-start: calc(var(--spacing) * 4);
     }
 
     /*
@@ -2700,7 +2700,9 @@
         padding-inline: 0;
     }
 
-    :is(.modal__dialog, .drawer__dialog, .sheet__dialog) .item-card-group--transparent > [data-slot='separator'] {
+    :is(.modal__dialog, .drawer__dialog, .sheet__dialog, .settings-frame)
+        .item-card-group--transparent
+        > [data-slot='separator'] {
         background-color: var(--hairline, var(--surface-separator, var(--separator)));
     }
 
@@ -5259,6 +5261,20 @@
 
     .decision-card > .card__header {
         gap: calc(var(--spacing) * 1);
+    }
+
+    /*
+     * A Decision in a chat draws its own surface, so the bubble around it draws
+     * none, and it fills the in-chat card column whatever its text says.
+     */
+    .transcript-bubble-row:has(.decision-surface) {
+        grid-template-columns: min(var(--chat-card-width), 100%) minmax(0, 1fr);
+    }
+
+    .chat-transcript-turn[data-bubble-tone] .transcript-bubble:has(.decision-surface) {
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
     }
 
     .decision-card > .card__content {

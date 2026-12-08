@@ -6,17 +6,18 @@ import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { showCaptainPanel } from '../../hooks/agents/use-open-captain.ts';
 import { useSetAgentPinned, useUnpinnedAgentIds } from '../../hooks/members/use-agent-pins.ts';
 import { useCaptainFolders } from '../../hooks/members/use-captain-folders.ts';
+import { usePreloadAgentHoverCard } from '../../hooks/members/use-preload-agent-hover-card.ts';
 import { usePreloadAgentRecord } from '../../hooks/members/use-preload-agent-profile.ts';
 import { usePreloadChat } from '../../hooks/servers/use-preload-chat.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.ts';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
-import { AgentHoverCard } from '../members/agent-hover-card.tsx';
 import { DmNavigationContextMenu } from '../shell/dm-navigation-context-menu.tsx';
 import { CaptainFolderGroup } from './captain-folder-group.tsx';
 import { CaptainFolderMenuContext, CaptainsSectionMenu } from './captain-folder-menu.tsx';
 import { groupCaptains } from './captain-groups.ts';
 import { CaptainNavigationRow } from './captain-rows.tsx';
+import { CaptainTileHoverCard } from './captain-tile-hover-card.tsx';
 import { CapySection } from './capy-section.tsx';
 import type { CaptainPresence } from './sidebar-model.ts';
 import { useCaptainFolderMenu } from './use-captain-folder-menu.tsx';
@@ -120,10 +121,12 @@ export const CaptainTileLink = React.memo(function CaptainTileLink({
     const dmChatId = tile?.dmChatId ?? undefined;
     const { preload: preloadChat } = usePreloadChat(serverId, dmChatId);
     const preloadAgent = usePreloadAgentRecord(serverId, agentId);
+    const preloadHoverCard = usePreloadAgentHoverCard(serverId, agentId);
     const preload = React.useCallback(() => {
         preloadChat();
         preloadAgent();
-    }, [preloadAgent, preloadChat]);
+        preloadHoverCard();
+    }, [preloadAgent, preloadChat, preloadHoverCard]);
     const href = captainChatRoute(slug, agentId);
     const open = React.useCallback(() => showCaptainPanel(agentId), [agentId]);
     const pressRef = usePressNavigationWith(useSidebarNavigate(), href, () => {
@@ -150,12 +153,7 @@ export const CaptainTileLink = React.memo(function CaptainTileLink({
             layout="tile"
             pin={{ pinned: true, setPinned: (pinned) => onSetPinned(agentId, pinned) }}
         >
-            <AgentHoverCard
-                agentId={agentId}
-                agentName={tile.name}
-                serverId={serverId}
-                triggerClassName="block"
-            >
+            <CaptainTileHoverCard agentId={agentId} agentName={tile.name} serverId={serverId}>
                 <Link
                     aria-current={isCurrent ? 'page' : undefined}
                     aria-label={label}
@@ -187,7 +185,7 @@ export const CaptainTileLink = React.memo(function CaptainTileLink({
                         <span className="captain-tile__name-text">{tile.name}</span>
                     </span>
                 </Link>
-            </AgentHoverCard>
+            </CaptainTileHoverCard>
         </DmNavigationContextMenu>
     );
 });

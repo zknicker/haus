@@ -1,4 +1,3 @@
-import { Spinner } from '@heroui/react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { useAgentContext } from '../../hooks/agents/use-agent-context.ts';
 import { useAgent } from '../../hooks/members/use-agent.ts';
@@ -38,20 +37,15 @@ export function AgentHoverCardContent({
     const connections = useModelConnections(serverId);
     const context = useAgentContext(serverId, agentId);
 
-    if (agent.isPending && !agent.data) {
-        return (
-            <span className="haus-hover-card__section text-muted flex min-h-12 w-80 items-center justify-center gap-2 text-xs">
-                <Spinner color="current" size="sm" />
-                Loading Captain…
-            </span>
-        );
-    }
-
     if (!agent.data) {
         return (
-            <div className="haus-hover-card__section w-80">
+            <div className="haus-hover-card__section">
                 <ReferencePreviewHeader mark={null} meta="Captain" title={agentName}>
-                    <ReferencePreviewText>Captain details are unavailable.</ReferencePreviewText>
+                    {agent.isError ? (
+                        <ReferencePreviewText>
+                            Captain details are unavailable.
+                        </ReferencePreviewText>
+                    ) : null}
                 </ReferencePreviewHeader>
             </div>
         );
@@ -122,17 +116,15 @@ export function AgentHoverCardContent({
     return (
         <div className="flex min-w-0 flex-col">
             {banner}
-            <div className="flex">
-                <div className="haus-hover-card__section flex w-72 min-w-0 flex-auto flex-col gap-2">
-                    {identity}
-                    {body}
-                </div>
-                {context ? (
-                    <div className="haus-hover-card__section border-separator w-64 shrink-0 border-l">
-                        <ContextUsagePanel view={contextUsageView(context)} />
-                    </div>
-                ) : null}
+            <div className="haus-hover-card__section flex min-w-0 flex-col gap-2">
+                {identity}
+                {body}
             </div>
+            {context ? (
+                <div className="haus-hover-card__section border-separator border-t">
+                    <ContextUsagePanel view={contextUsageView(context)} />
+                </div>
+            ) : null}
             <AgentHoverActivity agentId={agentId} serverId={serverId} />
         </div>
     );

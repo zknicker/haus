@@ -1,8 +1,9 @@
-import { buttonVariants, Tooltip } from '@heroui/react';
+import { Badge, buttonVariants, Tooltip } from '@heroui/react';
 import {
     Activity03Icon,
     CheckListIcon,
     Folder01Icon,
+    InboxIcon,
     TaskDone01Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type { IconSvgElement } from '@hugeicons/react';
@@ -12,12 +13,19 @@ import { useLocation } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
 import { TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import { isMacPlatform } from '../../hooks/browser/browser-shortcut-keys.ts';
+import { useOpenDecisionCount } from '../../hooks/decisions/use-open-decisions.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
-import { preloadServerSection } from '../../routes/app/server-route-modules.ts';
-import { activityRoute, driveRoute, issuesRoute, tasksRoute } from '../servers/server-routes.ts';
+import { preloadServerSection, serverRouteModules } from '../../routes/app/server-route-modules.ts';
+import {
+    activityRoute,
+    driveRoute,
+    inboxRoute,
+    issuesRoute,
+    tasksRoute,
+} from '../servers/server-routes.ts';
 import { ShortcutChord } from '../settings/shortcuts/shortcut-chord.tsx';
 import { shellRailItemClassName } from '../shell/shell-rail.tsx';
 import { type RailSection, railChord } from '../shortcuts/rail-shortcuts.ts';
@@ -25,8 +33,22 @@ import { useRailShortcut } from './use-rail-shortcut.ts';
 
 export function CapyRailSections({ serverId, slug }: { serverId: string; slug: string }) {
     const preloadActivity = usePreloadActivity(serverId);
+    const decisionCount = useOpenDecisionCount(serverId) ?? 0;
     return (
         <nav aria-label="Sections" className="contents">
+            <RailLink
+                badge={decisionCount}
+                href={inboxRoute(slug)}
+                icon={InboxIcon}
+                label="Inbox"
+                linkLabel={
+                    decisionCount > 0
+                        ? `Inbox, ${decisionCount} ${decisionCount === 1 ? 'Decision' : 'Decisions'}`
+                        : 'Inbox'
+                }
+                onPreload={preloadInbox}
+                section="inbox"
+            />
             <RailLink
                 href={issuesRoute(slug)}
                 icon={TaskDone01Icon}
@@ -60,15 +82,19 @@ export function CapyRailSections({ serverId, slug }: { serverId: string; slug: s
 }
 
 function RailLink({
+    badge,
     href,
     icon,
     label,
+    linkLabel = label,
     onPreload: preload,
     section,
 }: {
+    badge?: number;
     href: string;
     icon: IconSvgElement;
     label: string;
+    linkLabel?: string;
     onPreload: () => void;
     section: RailSection;
 }) {
@@ -79,13 +105,13 @@ function RailLink({
         preload();
         navigate(href);
     });
-    return (
+    const link = (
         <Tooltip>
             <Link
                 aria-current={
                     pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined
                 }
-                aria-label={label}
+                aria-label={linkLabel}
                 className={railLinkClass}
                 href={href}
                 onFocus={preload}
@@ -99,6 +125,19 @@ function RailLink({
                 <RailShortcutKeys section={section} />
             </TooltipGroupContent>
         </Tooltip>
+    );
+    if (badge === undefined) {
+        return link;
+    }
+    return (
+        <Badge.Anchor>
+            {link}
+            {badge > 0 ? (
+                <Badge className="tabular-nums" color="accent" size="sm">
+                    {badge}
+                </Badge>
+            ) : null}
+        </Badge.Anchor>
     );
 }
 
@@ -115,6 +154,10 @@ function usePreloadActivity(serverId: string) {
         preloadServerSection('activity');
         void utils.stats.live.prefetch({ serverId }, queryPolicy.syncedSnapshot);
     }, [serverId, utils]);
+}
+
+function preloadInbox() {
+    serverRouteModules.inbox().catch(() => undefined);
 }
 
 function preloadIssues() {
