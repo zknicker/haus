@@ -1907,7 +1907,7 @@ test('a slow MCP discovery is bounded without hiding healthy granted tools', asy
         toolName: 'healthy_echo',
     });
     const slow = createMcpFixture({
-        delayMs: 600_000,
+        hangs: true,
         toolName: 'slow_echo',
     });
     const runtime = new McpRuntime(connection.db, serverEffectRuntime, {
@@ -1957,7 +1957,7 @@ test('a slow MCP discovery is bounded without hiding healthy granted tools', asy
 test('MCP invocation distinguishes revoked access, timeout, and upstream auth', async () => {
     const timeoutId = 'mcp_timeoutruntime00';
     const authId = 'mcp_authruntime00000';
-    const timeout = createMcpFixture({ delayMs: 200, toolName: 'wait' });
+    const timeout = createMcpFixture({ hangs: true, toolName: 'wait' });
     const auth = Bun.serve({
         fetch: () => new Response('reauthorize', { status: 401 }),
         hostname: '127.0.0.1',

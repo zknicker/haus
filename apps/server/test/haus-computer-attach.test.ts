@@ -115,7 +115,7 @@ test('Computer attach allows an Owner and keeps the human login separate from ex
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer attach returns the same attachment after a crash and concurrent retry', async () => {
     const harness = await startHausServerHarness();
@@ -161,7 +161,7 @@ test('Computer attach returns the same attachment after a crash and concurrent r
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer attach reports missing Server, wrong account, and insufficient role directly', async () => {
     const harness = await startHausServerHarness();
@@ -212,7 +212,7 @@ test('Computer attach reports missing Server, wrong account, and insufficient ro
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer attach accepts an Admin and isolates multiple Server credentials', async () => {
     const harness = await startHausServerHarness();
@@ -252,4 +252,4 @@ test('Computer attach accepts an Admin and isolates multiple Server credentials'
     } finally {
         await harness.close();
     }
-}, 60_000);
+});

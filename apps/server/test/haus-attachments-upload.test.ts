@@ -141,7 +141,7 @@ test('accepts missing Content-Length and rejects streamed overflow without a rea
     });
     expect(inventory.objectKeys).not.toContain(failed?.expectedObjectKey);
     expect(inventory.stagingKeys).not.toContain(failed?.expectedStagingKey);
-}, 20_000);
+});
 
 test('upload fails closed for a foreign member and foreign Server id', async () => {
     const reservation = await reserve(owner, 'foreign-upload', 'private.txt', 'text/plain');

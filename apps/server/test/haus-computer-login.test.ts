@@ -162,7 +162,7 @@ test('Computer login grants approve without Server membership and exchange once'
         client.close();
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer login exchange serializes concurrent polling to one session', async () => {
     const harness = await startHausServerHarness();
@@ -188,7 +188,7 @@ test('Computer login exchange serializes concurrent polling to one session', asy
         client.close();
         await harness.close();
     }
-}, 60_000);
+});
 
 test('setup login stays finishing until the Computer acknowledges durable attachment storage', async () => {
     const harness = await startHausServerHarness();
@@ -218,7 +218,7 @@ test('setup login stays finishing until the Computer acknowledges durable attach
         client.close();
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer login reports malformed, denied, and expired terminal states', async () => {
     const harness = await startHausServerHarness();
@@ -265,7 +265,7 @@ test('Computer login reports malformed, denied, and expired terminal states', as
         client.close();
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer login rotates access and refresh credentials atomically', async () => {
     const harness = await startHausServerHarness();
@@ -301,7 +301,7 @@ test('Computer login rotates access and refresh credentials atomically', async (
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer login refresh-token reuse revokes the whole family', async () => {
     const harness = await startHausServerHarness();
@@ -342,7 +342,7 @@ test('Computer login refresh-token reuse revokes the whole family', async () => 
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer management authority is inspectable but cannot access Agent execution', async () => {
     const harness = await startHausServerHarness();
@@ -369,7 +369,7 @@ test('Computer management authority is inspectable but cannot access Agent execu
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer logout revokes idempotently and rejects a late persistence acknowledgement', async () => {
     const harness = await startHausServerHarness();
@@ -399,4 +399,4 @@ test('Computer logout revokes idempotently and rejects a late persistence acknow
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
