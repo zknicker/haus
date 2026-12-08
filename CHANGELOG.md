@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.18.3 - 2026-12-08
+
+- Haus for iPhone opens again. Builds 89 and 90 closed at launch on iPhone. 31.18.2 carried this fix, but its iPhone build never uploaded.
+- Haus for iPhone 14.6.2 (build 92) publishes alone. Server, Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.18.2 - 2026-12-08
 
 - Haus for iPhone opens again. Builds 89 and 90 closed at launch on iPhone.
