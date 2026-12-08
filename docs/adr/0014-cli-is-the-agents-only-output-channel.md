@@ -1,61 +1,39 @@
 ---
-summary: Decision to make the haus CLI the agent's only output channel, with floating turns and inbox delivery replacing reply-based dispatch.
-read_when: changing agent turn scheduling, delivery, cursors, notices, or the agent tool surface; changing chat timeline projection or agent status UI; reading the history behind the memory/wiki/cron retirements
+status: accepted
+summary: Agents speak only by running `haus message send`. Model text outside a `haus` command reaches no one, turns float on the Agent's session rather than a chat, and wakes carry content-free notices that the Agent pulls from.
+read_when:
+  - changing agent turn scheduling, delivery, cursors, notices, or the agent tool surface
+  - changing chat timeline projection or agent status UI
+  - adding an Agent capability (it arrives as a CLI verb, not a tool schema)
 ---
 
-# 14. The CLI is the agent's only output channel
+# ADR 0014: The CLI Is the Agent's Only Output Channel
 
-Date: 2026-07-22
+## Context
 
-## Status
-
-Accepted. Implements decisions D1/D5/I1–I4 of the Raft-alignment program
-contract (removed 2026-11-27);
-supersedes the reply-based turn model of ADR 0007/0011 (the global-session
-core of ADR 0011 survives).
+Agents used to answer with a final reply that Haus posted for them. That needed `NO_REPLY`
+conventions, per-message evaluation dispatch, per-turn response rows, and a per-runtime tool
+schema for every product action. Raft has its agents speak only through a CLI.
 
 ## Decision
 
-Agents speak only by running `haus message send`. The engine gets no Haus
-output tool; web search and fetch are the runtime's native tools, and Haus
-product actions are a CLI on PATH. Consequences adopted together as one landing:
+Agents speak only by running `haus message send`. Haus product actions are `haus` CLI verbs.
+Web search and fetch are the runtime's own tools.
 
-- **No final replies.** Text a model emits outside a `haus` command is
-  delivered to no one. `NO_REPLY`, outcome notes, per-message evaluation
-  dispatch, and per-turn chat response rows are gone.
-- **Floating turns.** A turn anchors to the agent's global session, never a
-  chat. Ordinary idle wakes and busy steering carry content-free notice
-  metadata; Computer-local bodies enter context only when the Agent pulls.
-  A pending notice is the first prompt of a fresh session; bare `Start.` is
-  used only when no delivery is pending. Startup never races a second input.
-- **Inbox delivery.** A delivery planner listens on `message.created` and
-  queues per attention rules: joined channels, followed threads, and DMs
-  deliver ordinarily; a channel mute suppresses the channel itself while followed threads remain active;
-  personal @mentions pierce Channel mutes, while direct Thread mentions restore the follow.
-- **Exact delivery and visibility.** Pending work is exact transport debt, not a scalar
-  delivered horizon. Exact message identities record model visibility for the active run; settled
-  visibility plus an optional verified contiguous boundary answer later freshness checks without
-  consuming unseen gaps. Notices and wakes advance nothing.
-- **Content-free notices.** Idle and busy agents see only batched target rows —
-  counts, ids, latest sender — never bodies.
-- **Chat level shows humans human things.** The timeline is durable messages plus the ephemeral,
-  message-bound composition stream. ADR 0023 rejects inferring typing from general Agent work;
-  execution evidence remains separate Agent-level state.
+- **No final replies.** Text a model writes outside a `haus` command reaches no one.
+- **Floating turns.** A turn belongs to the Agent's session, never to one chat. A wake carries
+  content-free notice metadata, and bodies enter context when the Agent pulls them, except the
+  addressed bodies a wake carries ([ADR 0034](0034-addressed-messages-ride-the-wake.md)).
+- **Inbox delivery.** The Server plans delivery from attention rules and queues it in the Agent's
+  inbox ([specs/inbox.md](../../specs/inbox.md)).
+- **Exact visibility.** Pending work is a set of exact message identities, not a scalar
+  horizon. Notices and wakes advance nothing.
+- **The chat shows people people things.** The timeline is durable messages. Execution evidence
+  is separate Agent-level state.
 
-The same landing retires the systems the CLI-only model replaces: the memory
-pipeline (extraction, dreaming, core-memory injection), the Wiki, the cron
-product, SOUL injection (the agent description was then the personality surface;
-voice now comes from the house personality and the private conversation style),
-first-party plugin engine tools, and the first task tracker (chat-first tasks
-return with the tasks workstream). ADR 0017 later replaced the retired plugin
-model with standard MCP connections and Runtime-relayed exact tool grants.
+## Consequences
 
-## Why
-
-One decision carries the design: with the CLI as the only output channel,
-silence is the default and speaking is an act, the freshness gate lives on
-the send path exactly once, one prompt works on every runtime because it
-needs only a shell, and every capability arrives as a CLI verb instead of a
-tool-schema change. The full rationale and the Raft evidence audit live in
-the program contract; the wire contract is
-[specs/haus-cli.md](../../specs/haus-cli.md).
+- Silence is the default and speaking is an act. The freshness gate lives once, on the send path.
+- One prompt works on every runtime, because it needs only a shell.
+- Every new capability is a CLI verb, not a tool-schema change. The wire contract is
+  [specs/haus-cli.md](../../specs/haus-cli.md).

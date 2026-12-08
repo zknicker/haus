@@ -1,22 +1,27 @@
 ---
-summary: Decision to keep the Artifact Panel scoped to the active chat.
+status: accepted
+summary: The web Artifact Panel opens beside a chat and shows targets from that chat; on desktop the same targets open as tabs instead.
 read_when:
   - changing Artifact Panel scope, linked output opening, or chat-side inspection surfaces
 ---
 
-# Artifact Panel Is Chat-Scoped
+# ADR 0004: The Artifact Panel Is Chat-Scoped
 
-The Artifact Panel opens beside Haus chat and shows panes for the active
-chat's Artifact Panel targets. Targets include chat Artifacts and linked
-inspectable outputs such as Wiki pages or workspace files. The panel can also
-open chat-scoped source browsers for Memory and the agent workspace without
-navigating away from the chat.
+## Context
 
-We chose a chat-scoped panel instead of a global artifact workspace because the
-open action is grounded in the conversation that produced or referenced the
-target. A global artifact library can be added later as a separate browsing
-surface without changing the panel's primary scope.
+A chat produces and references outputs: artifacts, Drive files, and files in a Captain's
+workspace. People want to inspect them without leaving the conversation that produced them.
 
-Desktop workspace tabs are that separate surface on desktop: there an artifact opens as its own
-workspace tab, scoped to the Server rather than the chat, and the panel does not appear. The website
-keeps the chat-scoped panel. See `docs/features/browser-tabs.md`.
+## Decision
+
+On the web App, the Artifact Panel opens beside the chat and shows panes for the active chat's
+targets. It can also browse the Captain's workspace from the panel. It is not a global artifact
+library.
+
+On desktop, a target opens as its own tab, scoped to the Server, and the panel does not appear
+([ADR 0039](0039-desktop-tabs-are-equal-pages.md)).
+
+## Consequences
+
+- The open action stays grounded in the conversation that produced the target.
+- A Server-wide browsing surface is Drive, not the panel.

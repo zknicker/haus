@@ -1,44 +1,41 @@
 ---
-summary: Haus Server owns hosted MCP packages, process supervision, private transport, storage, and observability.
+summary: Haus Server owns hosted MCP connectors as supervised child processes on a private Unix socket, shipped in the Server artifact, with no independent release or public endpoint.
 read_when:
   - adding or changing a Server-hosted MCP connector
   - changing Server subprocess supervision or connector release packaging
+status: accepted
 ---
 
-# ADR 0042: Server owns hosted MCP processes
+# ADR 0042: Server Owns Hosted MCP Processes
 
-Accepted 2026-10-11.
+## Context
 
-Haus Server manages a catalog of hosted MCP connectors. Each connector keeps its own
-package, runtime, process, and credential storage. A connector may use any language;
-the catalog declares its command and sanitized environment. Hosted connectors ship
-in the Server artifact and participate in the Server's startup and shutdown.
-They have no independent release, launchd job, or public endpoint.
+Some MCP connectors, Skool first, have no vendor-hosted endpoint and need per-account sessions.
+Running each as its own service would mean another release, another launchd job, and another
+public endpoint to secure.
 
-The Server's Effect scope supervises each connector. Initial readiness is required
-before Server listens. Process exit or a failed health probe triggers cleanup and
-restart with bounded exponential delay. A failing connector degrades Server health
-without interrupting healthy connectors. Shutdown closes MCP clients before stopping
-connectors and reaps connector and account-worker process groups.
+## Decision
 
-A private Unix socket carries standard MCP Streamable HTTP and account provisioning.
-The socket directory is temporary and mode 0700. Server generates a new control
-credential per connector process and passes it through stdin. The pipe also reports
-Server death to the connector. Account tokens and native sessions persist in separate
-mode-0600 account records under Server-owned private storage.
+- **A Server catalog of hosted connectors.** Each keeps its own package, runtime, process, and
+  credential storage, in any language. The catalog declares its command and sanitized
+  environment. Connectors ship in the Server artifact and start and stop with it.
+- **The Server's Effect scope supervises each connector.** Initial readiness is required before
+  the Server listens. Exit or a failed health probe restarts it with bounded exponential delay. A
+  failing connector degrades Server health without interrupting others. Shutdown closes clients
+  first, then reaps process groups.
+- **Private transport.** A mode-0700 temporary Unix socket carries MCP Streamable HTTP and account
+  provisioning. A per-process control credential goes over stdin, and the pipe tells the connector
+  when the Server dies. Account tokens persist in mode-0600 records under Server-private storage.
+- **Logical URLs.** Connections keep stable URLs under `https://hosted-mcp.haus.invalid/`, which
+  never resolve. Only a catalog preset uses the private transport; a custom URL cannot select a
+  connector process. Server membership, connection secrets, and Project grants remain the
+  authorization boundary.
+- **Observability.** Logs report readiness, failures, and restart counts. Connector output,
+  sessions, tokens, and tool bodies never enter logs or telemetry.
 
-Connections retain stable logical URLs under `https://hosted-mcp.haus.invalid/`.
-These identifiers never resolve on the network. Only a catalog-selected preset uses
-the private transport; custom URLs cannot select a connector process. Existing
-Server membership, connection secrets, and Agent grants remain the authorization
-boundary.
+## Consequences
 
-Logs report connector readiness, failures, and restart counts. Lifecycle and request
-spans use the Server telemetry resource and a safe connector identifier. Arbitrary
-connector output, sessions, tokens, and tool bodies never enter logs or telemetry.
-Worker lifecycle events carry process ids only for local cleanup.
-
-Skool is the first connector. Its bounded account worker pool retains per-account
-isolation, deadlines, capacity limits, and idle eviction. Adding another connector
-requires its own catalog definition, package, and verification, rather than another
-service deployment or another copy of process supervision.
+- Adding a connector means a catalog definition, a package, and its verification, not another
+  service deployment or another copy of process supervision.
+- A connector's account worker pool keeps per-account isolation, deadlines, capacity limits, and
+  idle eviction inside the connector.
