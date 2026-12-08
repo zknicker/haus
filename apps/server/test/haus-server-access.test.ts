@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { collectStream } from './realtime-stream.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -97,40 +98,14 @@ test('delivers Server updates to a member subscription', async () => {
 
     await subscription.started;
     await owner.trpc.server.rename.mutate({ displayName: 'Haus HQ 2', serverId: server.id });
-    await expect(subscription.nextEvent).resolves.toMatchObject({ serverId: server.id });
+    await expect(subscription.next()).resolves.toMatchObject({ serverId: server.id });
+    subscription.stop();
 
     await owner.trpc.server.rename.mutate({ displayName: 'Haus HQ', serverId: server.id });
 });
 
-const subscriptionTimeoutMs = 5000;
-
 function subscribeToServer(client: HausClient, serverId: string) {
-    const started = Promise.withResolvers<void>();
-    const nextEvent = Promise.withResolvers<{ serverId: string }>();
-    const timeout = setTimeout(() => {
-        nextEvent.reject(new Error('Timed out waiting for a Server update.'));
-    }, subscriptionTimeoutMs);
-    const subscription = client.trpc.server.onUpdated.subscribe(
-        { serverId },
-        {
-            onData: (event) => {
-                clearTimeout(timeout);
-                subscription.unsubscribe();
-                nextEvent.resolve(event as { serverId: string });
-            },
-            onError: (error) => {
-                clearTimeout(timeout);
-                started.reject(error);
-                nextEvent.reject(error);
-            },
-            onStarted: () => started.resolve(),
-        }
-    );
-
-    started.promise.catch(() => undefined);
-    nextEvent.promise.catch(() => undefined);
-
-    return { nextEvent: nextEvent.promise, started: started.promise };
+    return collectStream(client.trpc.server.onUpdated, { serverId });
 }
 
 async function signIn(subject: string) {

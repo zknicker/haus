@@ -1,7 +1,8 @@
 export interface StreamCollector<Event> {
-    ended(timeoutMs?: number): Promise<StreamError>;
+    ended(): Promise<StreamError>;
     readonly events: Event[];
-    next(match?: (event: Event) => boolean, timeoutMs?: number): Promise<Event>;
+    failure(): StreamError | null;
+    next(match?: (event: Event) => boolean): Promise<Event>;
     readonly started: Promise<void>;
     stop(): void;
 }
@@ -52,11 +53,7 @@ export function collectStream<Input, Event>(
         }
     }
 
-    function waitFor<Result>(
-        poll: () => Result | null,
-        timeoutMs: number,
-        label: string
-    ): Promise<Result> {
+    function waitFor<Result>(poll: () => Result | null) {
         return new Promise<Result>((resolve, reject) => {
             const check = () => {
                 let found: Result | null;
@@ -64,46 +61,37 @@ export function collectStream<Input, Event>(
                     found = poll();
                 } catch (error) {
                     waiters.delete(check);
-                    clearTimeout(timer);
                     reject(error);
                     return;
                 }
                 if (found !== null) {
                     waiters.delete(check);
-                    clearTimeout(timer);
                     resolve(found);
                 }
             };
-            const timer = setTimeout(() => {
-                waiters.delete(check);
-                reject(new Error(`Timed out waiting for ${label}.`));
-            }, timeoutMs);
             waiters.add(check);
             check();
         });
     }
 
     return {
-        ended: (timeoutMs = 5000) => waitFor(() => failure, timeoutMs, 'the stream to end'),
+        ended: () => waitFor(() => failure),
         events,
-        next: (match = () => true, timeoutMs = 5000) =>
-            waitFor(
-                () => {
-                    if (failure) {
-                        throw new Error(`The stream ended: ${failure.message}`);
+        failure: () => failure,
+        next: (match = () => true) =>
+            waitFor(() => {
+                if (failure) {
+                    throw new Error(`The stream ended: ${failure.message}`);
+                }
+                while (cursor < events.length) {
+                    const event = events[cursor] as Event;
+                    cursor += 1;
+                    if (match(event)) {
+                        return { event };
                     }
-                    while (cursor < events.length) {
-                        const event = events[cursor] as Event;
-                        cursor += 1;
-                        if (match(event)) {
-                            return { event };
-                        }
-                    }
-                    return null;
-                },
-                timeoutMs,
-                'a realtime event'
-            ).then(({ event }) => event),
+                }
+                return null;
+            }).then(({ event }) => event),
         started: started.promise,
         stop: () => subscription.unsubscribe(),
     };

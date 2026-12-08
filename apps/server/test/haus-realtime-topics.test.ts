@@ -200,7 +200,10 @@ test('Server deletion ends the sentinel with membership_lost and only that strea
     await expect(sentinel.ended()).resolves.toMatchObject({
         data: { code: 'FORBIDDEN', hausRefusal: 'membership_lost' },
     });
-    await expect(agents.ended(200)).rejects.toThrow(/Timed out/);
+    const barrier = collectStream(owner.trpc.server.onUpdated, { serverId });
+    await barrier.started;
+    expect(agents.failure()).toBeNull();
+    barrier.stop();
     agents.stop();
 });
 
