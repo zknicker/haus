@@ -2972,5 +2972,16 @@
             "computer": null,
             "agent": null
         }
+    },
+    {
+        "version": "31.18.2",
+        "date": "2026-12-08",
+        "targets": {
+            "server": null,
+            "app": null,
+            "ios": { "version": "14.6.1", "buildNumber": 91 },
+            "computer": null,
+            "agent": null
+        }
     }
 ]
