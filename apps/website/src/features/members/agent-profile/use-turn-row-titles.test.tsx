@@ -46,8 +46,6 @@ test('a running turn is titled by the trigger it reads before it settles', async
         place: '#product',
         text: 'Draft the launch post',
     });
-    // Only the running turn asks for its trigger; a settled one already carries it,
-    // quoted, so no row reads a message.
     expect(harness.paths().filter((path) => path === 'agent.runTrigger')).toHaveLength(1);
     expect(harness.paths()).not.toContain('chat.messages');
     await harness.unmount();

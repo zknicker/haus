@@ -19,12 +19,9 @@ test('an unresolvable ?agent= is a removable filter, not a silent drop', () => {
 });
 
 test('a resolved Agent is the scope picker alone, and a pending roster says nothing yet', () => {
-    // The dashboard's own picker already names the selected Agent, so a chip
-    // beside it would make one scope read as two filters.
     expect(
         usageFilterChips({ ...settled, requestedAgentId: 'agt_1', resolvedAgent: true })
     ).toEqual([]);
-    // Blank while agent.list settles: "Unavailable" is a claim we cannot make.
     expect(
         usageFilterChips({ ...settled, agentsPending: true, requestedAgentId: 'agt_1' })
     ).toEqual([]);

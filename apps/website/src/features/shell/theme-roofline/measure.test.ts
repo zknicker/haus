@@ -10,15 +10,12 @@ test('on the band the bulbs start past the sidebar lead and leave room for every
     expect(layout.leadEnd).toBe(236);
     expect(layout.bulbs.length).toBeGreaterThan(0);
     for (const { x } of layout.bulbs) {
-        // None in the lead: the snow runs over it, the bulbs do not.
         expect(x).toBeGreaterThan(236);
-        // None behind the tab or the New tab button.
         for (const control of [tab, newTab]) {
             const rect = control.getBoundingClientRect();
             expect(x < rect.left || x > rect.right).toBe(true);
         }
     }
-    // Past the tabs the grid keeps its spacing.
     const after = layout.bulbs.filter(({ x }) => x > 514).map(({ x }) => x);
     expect(after.slice(1).map((x, index) => x - (after[index] ?? 0))).toEqual(
         after.slice(1).map(() => bulbSpacing)

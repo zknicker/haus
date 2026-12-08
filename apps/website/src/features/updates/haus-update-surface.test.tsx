@@ -122,7 +122,6 @@ describe('Haus update surfaces', () => {
         const status = updateDonutStatus(view, sequence);
 
         expect(status.label).toBe('Updating Device · Home (2 of 3)');
-        // The App's slice is full; Home has filled 0.05 + 0.55 × 0.5 of its own.
         expect(status.progress).toBeCloseTo((1 + 0.325) / 3);
         expect(html).toContain('aria-label="Updating Device · Home (2 of 3)"');
         expect(html).toContain('aria-valuenow="44"');

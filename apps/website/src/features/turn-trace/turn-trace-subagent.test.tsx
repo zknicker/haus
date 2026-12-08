@@ -95,7 +95,6 @@ test('a background sub-agent still running past its run reads as started, not li
         'Started background sub-agent: Count files in apps'
     );
     assert.equal(resolveSubagentStatus(background), 'completed');
-    // One that finished within the run reads as any other.
     const folded = tool({ subagent: subagent({ backgrounded: true, status: 'completed' }) });
     assert.equal(formatSubagentLabel(folded), 'Ran sub-agent: Count files in apps');
 });
@@ -106,7 +105,6 @@ test('sub-agent meta prefers reported usage, else counts the calls seen so far',
     });
     assert.equal(formatSubagentToolCount(settled, 3), '12 tools');
     const timing = { durationMs: 41_000, isRunning: false, offsetMs: 0 };
-    // The default type is noise; a specific one says what ran.
     assert.equal(formatSubagentDetails(settled, timing), '34.2K tokens · 41s');
     const explorer = tool({
         subagent: subagent({
@@ -176,7 +174,6 @@ test('an interrupted sub-agent takes a calm stop mark; a failed one the danger m
             />
         );
 
-    // Interrupted is not failed: a calm stop mark, closed, nothing in danger.
     const interrupted = render('interrupted');
     assert.match(interrupted, /Sub-agent interrupted: Count files in apps/);
     assert.match(interrupted, /aria-expanded="false"/);

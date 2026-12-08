@@ -14,10 +14,8 @@ test('the cause badge sits on the avatar: the key alone, named for screen reader
     expect(trigger).toContain('data-testid="avatar"');
     expect(trigger).toContain('aria-label="Open Trigger: Deploy finished"');
     expect(reminder).toContain('Reminder: Weekly self-review');
-    // No visible title or cadence: the hover card carries those.
     expect(trigger + reminder).not.toContain('>Deploy finished<');
     expect(reminder).not.toContain('Every Monday at 09:00');
-    // Neither borrows a status colour: a fired automation is not a warning.
     expect(trigger + reminder).not.toContain('text-warning');
     expect(trigger + reminder).not.toContain('text-danger');
 });
@@ -32,7 +30,6 @@ test('a Trigger keycap prints a bolt; a Reminder keycap is a calendar page with 
     expect(reminder).toContain('data-automation-keycap="reminder"');
     expect(reminder).toContain('bg-reminder-mark');
     expect(reminder).toContain(`>${keycapHour(reminderCause().firedAt)}</span>`);
-    // A badge-sized key on the avatar's corner.
     expect(reminder).toMatch(/height:18px;width:18px/);
     expect(reminder).toContain('data-message-cause=""');
 });
@@ -44,7 +41,6 @@ test('keycapHour prints the hour on a 12-hour clock, and nothing for a bad stamp
     expect(keycapHour(nineOFour)).toBe('9');
     expect(keycapHour(afternoon)).toBe('3');
     expect(keycapHour('not a time')).toBe('');
-    // A named zone reads the same instant on that zone's clock.
     expect(keycapHour('2026-10-23T13:04:00.000Z', 'America/New_York')).toBe('9');
 });
 
@@ -70,7 +66,6 @@ test('the hover card previews the automation without management links', () => {
     expect(markup).toContain('Armed · Last fired 4m ago · 12 fires');
     expect(markup).toContain('Summarize the deploy in this DM; flag failures.');
     expect(markup).toContain('haus-hover-card__identity');
-    // A preview, not a control panel: managing lives in Automations.
     expect(markup).not.toContain('<a');
     expect(markup).not.toContain('Manage in Automations');
 });
@@ -81,8 +76,6 @@ test('a hover card says when Haus inferred the link rather than the Agent naming
     );
 
     expect(inferred).toContain('Attributed by Haus');
-    // An unqualified mark already means the Agent said so, so an explicit
-    // cause carries no note.
     expect(render(<MessageCauseHoverContent cause={triggerCause()} />)).not.toContain(
         'Attributed by Haus'
     );
@@ -112,14 +105,12 @@ test('an archived hover card states the snapshot and says the record is gone', (
     expect(markup).toContain('Deploy finished');
     expect(markup).toContain('Webhook');
     expect(markup).toContain('Archived · Fired 4m ago');
-    // The live facts and the standing instruction go with the record.
     expect(markup).not.toContain('Armed');
     expect(markup).not.toContain('Last fired');
     expect(markup).not.toContain('fires');
     expect(markup).not.toContain('Summarize the deploy in this DM; flag failures.');
 });
 
-/** Rendered where the transcript lives, so the manage link resolves a real slug. */
 function render(element: React.ReactElement) {
     return renderToStaticMarkup(
         <TrpcTestProvider>

@@ -8,7 +8,6 @@ import {
     type TabDragStep,
 } from './tab-drag-machine.ts';
 
-// One row of three 100px tabs a, b, c at 0, 104, 208, inside a 40px band.
 const layout: BandLayout = {
     band: { bottom: 40, left: 0, right: 1200, top: 0 },
     rows: [
@@ -59,7 +58,6 @@ test('a press is not a drag until the pointer travels; a click commits nothing',
 test('an attached drag slides past midpoints and commits its slot on drop', () => {
     const dragging = play(press, move(30), move(160));
     expect(dragging.all).toEqual([{ kind: 'start', tabIds: ['a'] }]);
-    // a's left edge at 140, center 190, past b's midpoint (154) but not c's (258).
     expect(dragging.state).toMatchObject({ phase: 'attached', slot: { index: 1 } });
     expect(play(press, move(30), move(160), { kind: 'release' }).effects).toEqual([
         { kind: 'commit', slot: { index: 1, row: 'primary' }, tabIds: ['a'] },
@@ -83,7 +81,6 @@ test('a multi-selection drags as one block of its width and commits together', (
         layout,
         point: { x, y: 10 },
     });
-    // The block's left at 230 puts its center (332) past c's midpoint (258).
     const dropped = play(group, wide(30), wide(250), { kind: 'release' });
     expect(dropped.all).toEqual([
         { kind: 'start', tabIds: ['a', 'b'] },
@@ -116,7 +113,6 @@ test('a release while the detach is in flight ends the drag once Electron answer
         { kind: 'end', outcome: 'drop' },
         { kind: 'cleanup' },
     ]);
-    // Refused: the tab lands where it rode.
     expect(stepTabDrag(early.state, { kind: 'detach-refused' }).effects[0]).toMatchObject({
         kind: 'commit',
     });

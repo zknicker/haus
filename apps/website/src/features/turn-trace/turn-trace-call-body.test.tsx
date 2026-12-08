@@ -122,10 +122,8 @@ test('a call shows the evidence codex-acp journals for a command, an edit, and a
     ]);
 
     assert.match(markup, /Wed Sep 23 13:47:04 EDT 2026/);
-    // Only a failing command states its exit code.
     assert.equal(markup.match(/>Exit code</g)?.length, 1);
     assert.match(markup, /boom/);
-    // A step whose start and end arrived together claims no duration.
     assert.doesNotMatch(markup, />0ms</);
     assert.match(markup, /Created probe-notes\.txt/);
     assert.match(markup, /alpha/);
@@ -150,7 +148,6 @@ test('a call body bounds a single unbroken line of tool output', () => {
     assert.match(markup, /Only the first 20,000 characters are shown\./);
 });
 
-/** Each call's label, then the body its row opens to. */
 function renderBodies(tools: AgentExecutionJournalTool[]) {
     return tools
         .map((source) => {
@@ -194,7 +191,6 @@ test('a sent message opens to everything: where it went, the message, then the c
 
     assert.match(markup, /<strong>green<\/strong>/);
     assert.match(markup, />DM</);
-    // No disclosure inside a body: the command and the CLI's reply are open beside the message.
     assert.doesNotMatch(markup, /aria-expanded/);
     assert.ok(markup.indexOf('>Message<') < markup.indexOf('>Command<'));
     assert.ok(markup.indexOf('>Command<') < markup.indexOf('>Output<'));

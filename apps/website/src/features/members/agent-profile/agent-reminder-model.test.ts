@@ -196,7 +196,6 @@ test('a run states its duration, exit code, and (when it woke) its tokens, and n
     expect(
         formatReminderRunDetail({ durationMs: null, outcome: 'woke', scriptExitCode: null })
     ).toBeNull();
-    // A quiet or unchanged run spent no tokens, so none is shown even if the field is zero.
     expect(
         formatReminderRunDetail({
             durationMs: 50,

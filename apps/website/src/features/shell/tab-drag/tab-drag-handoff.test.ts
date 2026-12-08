@@ -13,13 +13,6 @@ import {
 } from './tab-drag-geometry.ts';
 import { projectRow } from './tab-drag-projection.ts';
 
-/**
- * The row handoff end to end: each step lays the rows out from the
- * projection (as the DOM would after React commits), then paints the dragged
- * tab the way the engine does. Wherever its row changes, the painted left
- * must stay exactly pointer minus grab.
- */
-
 function windowTabs(primary: string[], secondary: string[]): DesktopTabsState {
     const pane = (ids: string[]): PaneState => ({ selectedTabId: ids[0] ?? '', tabIds: ids });
     return {
@@ -32,7 +25,6 @@ function windowTabs(primary: string[], secondary: string[]): DesktopTabsState {
     };
 }
 
-/** The left row spans 0–600 with 150px tabs; the right row 600–1200 with 100px tabs. */
 const rowShapes = {
     primary: { left: 0, right: 600, tabWidth: 150 },
     secondary: { left: 600, right: 1200, tabWidth: 100 },
@@ -88,7 +80,6 @@ function sweep(
         });
         drag = { slot: slot ?? drag.slot, tabIds };
         rowsSeen.add(drag.slot.row);
-        // React commits the new projection; the engine repaints against it.
         const after = layoutOf(state, drag);
         const offset = dragOffset(after, { draggedIds: tabIds, grabX, pointer });
         expect(offset).not.toBeNull();

@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 
-// The loop's contract, driven against fake browser globals and a fake renderer:
-// it draws only while it can be seen, pauses on blur, survives context loss,
-// and leaves nothing behind when stopped.
-
 const renderers: { disposed: number; draws: number }[] = [];
 mock.module('./halloween-sky-gl.ts', () => ({
     createSkyRenderer: () => {
@@ -123,7 +119,6 @@ test('draws while visible and focused, and holds still while blurred', async () 
     windowEvents.dispatch('blur');
     flushFrames();
     expect(renderers[0]?.draws).toBe(2);
-    // Blurred: the frame is held and nothing more is scheduled.
     await Bun.sleep(130);
     expect(frames.size).toBe(0);
 
@@ -140,7 +135,6 @@ test('rebuilds on a restored context instead of going blank for good', () => {
     flushFrames();
 
     const lost = canvas.dispatch('webglcontextlost');
-    // Without preventDefault the browser never restores the context.
     expect(lost.preventDefault).toHaveBeenCalled();
     windowEvents.dispatch('focus');
     flushFrames();

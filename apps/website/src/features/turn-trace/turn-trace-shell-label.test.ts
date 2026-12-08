@@ -11,7 +11,6 @@ test('a heredoc body is never read as a command', () => {
         'Sent a message to #all'
     );
     assert.equal(formatShellLabel('cat > notes.md <<EOF\nnpm test\nEOF'), 'Wrote notes.md');
-    // A bit shift is not a heredoc opener.
     assert.equal(
         formatShellLabel("node -e 'console.log(1 << 3)'"),
         "Ran node -e 'console.log(1 << 3)'"
@@ -70,7 +69,6 @@ test('P0-3: a script that claimed a message, wrote files, and ran tests reads as
     const label = readShellLabel(setupCommand);
     assert.equal(label.past, 'Wrote 7 files, ran npm test');
     assert.equal(label.present, 'Writing 7 files, running npm test');
-    // mkdir and the line count; the haus claim, cd, and heredoc bodies are not commands.
     assert.equal(label.extraCommands, 2);
     assert.equal(label.lines, 10);
 });
@@ -158,7 +156,6 @@ test('a heredoc script names its language and quotes its first working line, nev
             .past,
         'Ran a Node script'
     );
-    // A script file is typed as run; only stdin reads stand in for a language.
     assert.equal(formatShellLabel('python3 build.py'), 'Ran python3 build.py');
     assert.equal(readShellLabel('python3 build.py').detail, null);
 });

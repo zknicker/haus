@@ -89,7 +89,6 @@ test('an installation the Agent cannot author on is listed with what blocks it',
     expect(blocker([{ ...signedIn, grants: [{ projectId: 'cht_other' }] }])).toBe(
         'project_access_required'
     );
-    // A blocked installation is never the preselected one.
     expect(
         createGithubTriggerDraft(options([installation('ghi_a')], [{ ...signedIn, grants: [] }]))
             .installationId

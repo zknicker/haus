@@ -31,7 +31,6 @@ const mounts: Record<string, number> = {};
 const readMarks: string[] = [];
 const shownByChat: Record<string, boolean> = {};
 
-/** Stands in for a chat view: counts mounts, and "marks read" the way useChatRead does. */
 function FakeChatView({ chatId }: { chatId: string }) {
     React.useState(() => {
         mounts[chatId] = (mounts[chatId] ?? 0) + 1;
@@ -73,7 +72,6 @@ test('returning to a kept chat reveals its view without remounting, and a hidden
     await show('a');
     expect(mounts).toEqual({ a: 1, b: 1 });
     expect(shownByChat).toEqual({ a: true, b: false });
-    // Only the revealed chat reconnects its effects; the hidden one stays silent.
     expect(readMarks).toEqual(['a']);
 
     await act(() => root?.unmount());
@@ -87,7 +85,6 @@ test('a hidden kept view takes its band (a portal) off screen in the same commit
     const show = (chatId: string) =>
         act(() =>
             root.render(
-                // Inside a desktop tab, where kept chat views run (and the band has no chevrons).
                 <TabIdContext value="tab">
                     <TopbarProvider>
                         <ShellTopbar />
@@ -115,7 +112,6 @@ test('a hidden kept view takes its band (a portal) off screen in the same commit
     await act(() => root.unmount());
 });
 
-/** Band titles not under a hidden scope or a display-none node (the fake DOM has no layout). */
 function visibleBands(node: Node, hidden = false): string[] {
     const element = node as Partial<HTMLElement>;
     const off =
@@ -155,7 +151,6 @@ test('showing or hiding a kept view does not re-render its tab-id readers', asyn
     await show('a');
     await show('b');
     await show('a');
-    // Presence flipped for both views twice; each reader rendered only when it mounted.
     expect(openerRenders).toEqual({ a: 1, b: 1 });
 
     await act(() => root.unmount());

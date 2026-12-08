@@ -91,7 +91,6 @@ describe('the tab menu pane move', () => {
             secondary: 'a* b',
         });
         expect(moved.secondary?.selection?.tabIds).toEqual(ids);
-        // Every tab of a one-pane window has nowhere to go.
         expect(tabPaneMove(state, state.primary?.tabIds ?? [])).toBeNull();
     });
 });

@@ -23,7 +23,6 @@ function windowTabs(
     };
 }
 
-/** What the drop commits for `drag`, as the engine's `commit` effect does. */
 function drop(state: DesktopTabsState, drag: TabDragView): DesktopTabsState {
     const to = slotTarget(state, drag.draggingIds, drag.slot);
     return to ? desktopTabsReducer(state, { kind: 'move', tabIds: drag.draggingIds, to }) : state;
@@ -118,15 +117,12 @@ test('the layer mounts previewed tabs too, in a stable id order', () => {
 });
 
 test('tabs riding in from another window show as a preview, never viewed before the drop', () => {
-    // Adopted on band entry, the visiting tab is committed shown here, but only as a preview.
     const visiting: TabDragView = { ...intoRight, visiting: true };
     const adopted = drop(state, visiting);
     const placement = placeTabs(adopted, visiting);
     const viewable = viewableTabIds(placeTabs(adopted, null).shown, visiting);
     expect(framePlacement('a', placement, viewable)).toMatchObject({ shown: false, visible: true });
-    // The drop clears the drag view: the landed tab counts from then on.
     const landed = placeTabs(adopted, null);
     expect(framePlacement('a', landed, viewableTabIds(landed.shown, null)).shown).toBe(true);
-    // A tab dragged within its own window stays viewed.
     expect(viewableTabIds(['a', 'd'], intoRight)).toEqual(['a', 'd']);
 });

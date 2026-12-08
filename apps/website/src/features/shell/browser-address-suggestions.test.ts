@@ -75,7 +75,6 @@ test('tied rows keep recency order from keystroke to keystroke', () => {
     for (const query of ['gi', 'git', 'GIT']) {
         expect(typed(query)).toEqual(hosts.map((url) => `history:${url}`));
     }
-    // The same input always yields the same rows.
     expect(typed('git')).toEqual(typed('git'));
 });
 

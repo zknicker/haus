@@ -22,8 +22,6 @@ test('projecting the same list twice reuses the skeleton', () => {
 });
 
 test('a refetch that hands back new layout objects keeps every row and the array', () => {
-    // A list refetch shares index-wise, so a shifted page yields fresh objects
-    // for unchanged messages; rows compare their layout facts instead.
     const first = projectTranscriptSkeleton(
         input([layout('msg_1'), layout('msg_2')]),
         emptyTranscriptSkeleton

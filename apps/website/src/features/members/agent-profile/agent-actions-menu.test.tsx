@@ -7,7 +7,6 @@ import { hausTrpc, type ServerDetail } from '../../../lib/haus-server.tsx';
 import { testAgent } from '../agent-fixtures.ts';
 import { AgentActions, AgentActionsSections } from './agent-actions-menu.tsx';
 
-/** The menu's items, rendered open: the same sections every host's menu holds. */
 function renderMenu(role: ServerDetail['role'], onOpenProfile?: () => void) {
     const queryClient = new QueryClient();
     const client = hausTrpc.createClient({

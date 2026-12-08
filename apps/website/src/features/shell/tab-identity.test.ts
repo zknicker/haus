@@ -125,7 +125,6 @@ test('a Task tab shows its title, with the short id standing in until it loads',
         mark: { glyph: 'task', kind: 'glyph' },
         place: 'k3mq7xta',
     });
-    // An address that names no short id reads as the section it redirects to.
     expect(parseTabPage(app('/s/acme/tasks/SEC'))).toEqual({
         kind: 'section',
         section: 'tasks',

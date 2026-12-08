@@ -55,17 +55,13 @@ test('each child of an opened group hangs off its rail by a square elbow, nested
 
     const rails = markup.match(railPattern) ?? [];
     const elbows = markup.match(elbowPattern) ?? [];
-    // One stretch of rail and one elbow per child: the nested child's first.
     assert.equal(rails.length, 3);
     assert.equal(elbows.length, 3);
-    // Children of the outer group step 1.25rem in; the nested group's another.
     assert.match(rails[0] ?? '', /--trace-depth:2;--trace-indent:2.5rem/);
     assert.match(rails[1] ?? '', /--trace-depth:1;--trace-indent:1.25rem/);
     assert.match(rails[2] ?? '', /--trace-depth:1;--trace-indent:1.25rem/);
     for (const rail of rails) {
         assert.match(rail, /aria-hidden="true"/);
-        // Each stretch sits one branch step out, at the group row's icon, and
-        // runs across the list's gap; the last child's hides for its └.
         assert.match(rail, /inset-inline-start:calc\(var\(--trace-lead, 0rem\).*- 1.25rem/);
         assert.match(rail, /bg-separator/);
         assert.match(rail, /-bottom-px/);
@@ -89,6 +85,5 @@ test('rows outside an opened group draw no elbow', () => {
     );
 
     assert.doesNotMatch(markup, /data-trace-rail|data-trace-elbow/);
-    // A plain nesting (a log turn's steps) keeps the 0.75rem step.
     assert.match(markup, /--trace-indent:0.75rem/);
 });

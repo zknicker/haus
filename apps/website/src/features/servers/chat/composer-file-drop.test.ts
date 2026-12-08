@@ -45,7 +45,6 @@ test('the stray-drop guard blocks unclaimed file drops and leaves the rest alone
     expect(stray.defaultPrevented).toBe(true);
     expect(stray.dataTransfer.dropEffect).toBe('none');
 
-    // A surface already claimed it: its copy cursor stays.
     const claimed = dispatch('dragover', ['Files'], true);
     expect(claimed.dataTransfer.dropEffect).toBe('copy');
 

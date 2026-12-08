@@ -2,10 +2,6 @@ import { afterAll, expect, test } from 'bun:test';
 import * as React from 'react';
 import { installFakeDom } from '../../../test-support/fake-dom.ts';
 
-// A stamped sticker renders its burst and its glyph side by side, both keyed by
-// the stamp token. Sharing the bare token made React log "Encountered two
-// children with the same key" on every live reaction arrival.
-
 const restoreDom = installFakeDom();
 afterAll(() => restoreDom());
 
@@ -36,8 +32,6 @@ test('a stamped sticker gives its burst and glyph distinct keys', async () => {
                 />
             )
         );
-        // No unmount: React Aria's press cleanup reads `SVGElement`, which the
-        // fake DOM lacks. The root dies with the test process.
     } finally {
         console.error = realError;
     }

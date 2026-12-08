@@ -16,11 +16,6 @@ const ops26: TaskLink = {
     text: '[the rollout](task://tsk_26)',
 };
 
-/**
- * A Task description as `task.get` returns it for the production text: the
- * Server already rewrote `#joy-haus-ops:wHjAXiaR` and `#joy-haus-ops` into
- * references, and resolved the Task link into `descriptionTaskLinks`.
- */
 const descriptionContent = [
     'From [#joy-haus-ops message](chat://cht_ops?thread=msg_wHjAXiaR0000) and [#joy-haus-ops](chat://cht_ops) wHjAXiaR, asked by [@cove](agent://agt_cove).',
     'Blocked on [the rollout](task://tsk_26) and merchbase-fulfillment PR 29 (d66f487).',

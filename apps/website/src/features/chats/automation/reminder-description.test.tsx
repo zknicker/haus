@@ -6,7 +6,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { TrpcTestProvider } from '../../../test-support/trpc-test-provider.tsx';
 import { MessageCauseAvatarBadge, MessageCauseHoverContent } from './message-cause-line.tsx';
 
-// A Reminder's title is a short label; its description is what it stands for.
 const description = 'Look back at the week, list what slipped, and plan the next one';
 
 test('a Reminder badge names only its short title; the hover card adds the description', () => {
@@ -22,7 +21,6 @@ test('a Reminder badge names only its short title; the hover card adds the descr
     expect(line).not.toContain(description);
     expect(hover).toContain(description);
     expect(hover).toContain('weekly-review --quiet-when-ok');
-    // The description reads under the title, before the cadence and facts.
     expect(hover.indexOf(description)).toBeLessThan(hover.indexOf('Every Monday at 09:00'));
 });
 

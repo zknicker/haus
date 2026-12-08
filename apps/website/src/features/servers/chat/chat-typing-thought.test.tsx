@@ -32,7 +32,6 @@ test('a thought shows only for the run engaging this Chat', () => {
         runId: 'run_here',
         text: 'Checking Halloween bids',
     });
-    // The same Agent thinking in a run engaged elsewhere, or another Agent, stays quiet here.
     expect(
         resolveChatTypingThought(
             engaged,
@@ -54,7 +53,6 @@ test('a shown thought hides as soon as its engagement ends', () => {
 
 test('the bubble springs in, holds long enough to read, and fades out', () => {
     expect(chatTypingThoughtTiming).toEqual({ enterMs: 480, exitMs: 180 });
-    // About six seconds for a typical eight-word line, scaled by length within bounds.
     expect(chatTypingThoughtHoldMs('Still digging through the Bun changelog for breakage')).toBe(
         6300
     );
@@ -86,7 +84,6 @@ test('bubbles start at least a shortest hold apart, under the Server floor; an e
     expect(chatTypingThoughtDelay(null, 10_000)).toBe(0);
     expect(chatTypingThoughtDelay(10_000, 14_900)).toBe(100);
     expect(chatTypingThoughtDelay(10_000, 15_000)).toBe(0);
-    // The Server spaces a request's bubbles ten seconds apart, which never waits here.
     expect(chatTypingThoughtDelay(10_000, 20_000)).toBe(0);
 });
 
@@ -105,7 +102,6 @@ const building = {
     runId: 'run_here',
     text: 'Checking the build status',
 };
-// Shown at 10s; its first hold ends after the spring-in and hold.
 const onScreen = {
     hideAt: 10_000 + chatTypingThoughtTiming.enterMs + chatTypingThoughtHoldMs(building.text),
     shownAt: 10_000,
@@ -113,7 +109,6 @@ const onScreen = {
 };
 
 test('the same line while its bubble is up extends the hold instead of a new bubble', () => {
-    // The replayed turn's "Checking the build status" came back 1.5s later, reworded only in case.
     expect(
         resolveChatTypingThoughtArrival(
             onScreen,
@@ -146,11 +141,9 @@ test('a different line, or the same line from another run, replaces the bubble a
 test('repeats keep one bubble up at most twelve seconds from when it appeared', () => {
     expect(chatTypingThoughtMaxVisibleMs).toBe(12_000);
     const cap = onScreen.shownAt + chatTypingThoughtMaxVisibleMs;
-    // Late repeats extend only up to the cap...
     expect(
         resolveChatTypingThoughtArrival({ ...onScreen, hideAt: 20_000 }, building, 20_000)
     ).toEqual({ hideAt: cap, kind: 'extend' });
-    // ...and once the cap is reached they add nothing and show nothing new.
     expect(resolveChatTypingThoughtArrival({ ...onScreen, hideAt: cap }, building, 21_000)).toEqual(
         {
             kind: 'absorb',
@@ -177,10 +170,8 @@ test('hovering recalls the latest thought after its bubble has left', () => {
 });
 
 test('hovering a live bubble holds that same bubble; a newer thought replaces it', () => {
-    // Same thought, same key: the hover keeps it up without a second entrance.
     expect(shownChatTypingThought({ latest: earlier, live: earlier }, true)).toBe(earlier);
     expect(shownChatTypingThought({ latest: newer, live: newer }, true)).toBe(newer);
-    // Once the newer bubble's hold ends, the hover keeps showing the newer text.
     expect(shownChatTypingThought({ latest: newer, live: null }, true)).toBe(newer);
 });
 
@@ -189,7 +180,6 @@ test('hovering before any thought this engagement shows nothing', () => {
 });
 
 test('the recalled thought belongs to its engagement and clears when the run ends', () => {
-    // The hook keeps `latest` only while `visibleChatTypingThought` still admits it.
     expect(visibleChatTypingThought([], earlier)).toBeNull();
     expect(
         visibleChatTypingThought([{ agentId: 'agt_juniper', runId: 'run_next' }], earlier)
@@ -209,6 +199,5 @@ test('only the faces and dots take the pointer, and hover adds no tab stop', () 
         new RegExp(`${classAttribute('pointer-events-auto')} data-slot="chat-typing-recall"`)
     );
     expect(markup).not.toContain('tabindex');
-    // Not hovered: the retained thought stays hidden.
     expect(markup).not.toContain('data-slot="chat-typing-thought"');
 });

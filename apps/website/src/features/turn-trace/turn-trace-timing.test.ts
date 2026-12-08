@@ -30,7 +30,6 @@ test('a running step measures elapsed time from the caller clock', () => {
 });
 
 test('overlapping siblings share a group and take the first free lane', () => {
-    // Three sub-agents (19s, 16s, 7s) that ran together, then a later read.
     const lanes = assignLanes([
         span(4000, 19_000),
         span(5300, 15_800),

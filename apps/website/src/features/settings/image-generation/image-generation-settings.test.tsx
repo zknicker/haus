@@ -41,7 +41,6 @@ test('a model price is a labeled estimate range', () => {
 });
 
 test('the section renders nothing for anyone but the Owner, and never reads for them', () => {
-    // A non-Owner short-circuits before any query hook, so no provider is needed.
     expect(renderToStaticMarkup(<ImageGenerationSettings isOwner={false} serverId="srv_1" />)).toBe(
         ''
     );

@@ -52,7 +52,6 @@ test('reasoning is a one-line row, its first line as detail, even before the fir
             `>Thought<[\\s\\S]*?${classAttribute('text-muted')}>Inspecting the delivery queue\\.<`
         )
     );
-    // Closed like every other step; its prose mounts only once opened.
     assert.match(markup, /aria-expanded="false"/);
     assert.doesNotMatch(markup, /chat-markdown/);
 });
@@ -60,7 +59,6 @@ test('reasoning is a one-line row, its first line as detail, even before the fir
 test('the trace is one grid of borderless rows with totals stated once, in its footer', () => {
     const markup = renderJournal(complexTurn);
 
-    // Rows on the trace grid, not a stack of bordered ChatTool cards.
     assert.match(markup, /data-trace-row/);
     assert.doesNotMatch(markup, /class="chat-tool\b/);
     const footer = markup.slice(markup.indexOf('data-trace-footer'));
@@ -68,7 +66,6 @@ test('the trace is one grid of borderless rows with totals stated once, in its f
     assert.match(footer, /data-trace-stat="Sub-agents"[\s\S]*?>3<\/dd>/);
     assert.match(footer, /data-trace-stat="Failed"[\s\S]*?text-danger[^"]*">3<\/dd>/);
     assert.match(footer, /data-trace-stat="Done"[\s\S]*?>1m 25s<\/dd>/);
-    // Durations sit in one right-aligned tabular column; a sub-second leaf states none.
     assert.match(
         markup,
         new RegExp(
@@ -90,9 +87,7 @@ test('steps are tab stops only when they open to something', () => {
     assert.equal(buttons.length, 1);
     assert.match(buttons[0] ?? '', /data-trace-row/);
     assert.match(buttons[0] ?? '', /aria-expanded="false"/);
-    // The bare call is still a row, just not a control.
     assert.match(markup, /Used mystery_tool/);
-    // Only that trigger takes focus; rows, rails, and bars carry no tabindex.
     assert.equal(markup.match(/tabindex="0"/g)?.length, 1);
 });
 
@@ -101,7 +96,6 @@ test('same-kind runs fold into one expandable row, and parallel runs say so', ()
 
     assert.match(markup, /aria-expanded="false"[^>]*>[\s\S]*?Ran sleep 45 &amp;&amp; echo done ×5/);
     assert.match(markup, /in parallel/);
-    // Five lanes drawn inside the fold's one bar.
     assert.equal(markup.match(/height:calc\(20% - 1px\)/g)?.length, 5);
 });
 
@@ -149,7 +143,6 @@ test('a failed command opens to its reason, then its output, with nothing behind
         markup,
         /Command failed<span class="text-muted tabular-nums"> · exit code 1<\/span>/
     );
-    // The printed output is evidence, not the reason: it shows as Output, never as the error line.
     assert.match(markup, />Output<[\s\S]*ls: \/definitely\/not\/here: No such file or directory/);
     assert.doesNotMatch(markup, /aria-expanded/);
     assert.doesNotMatch(markup, /formatted_output|exit_code/);
@@ -175,7 +168,6 @@ test('an image step is a closed row like any step, its picture and prompt behind
 
     assert.match(trigger, /aria-expanded="false"/);
     assert.match(trigger, /text-trace-media/);
-    // Closed, neither the picture, its file, nor its prompt is in the page.
     assert.doesNotMatch(markup, /<img|20261006-174019-exec-0b47|lighthouse/i);
 });
 
@@ -223,13 +215,11 @@ test('the drawer states the outcome once: the chip leads the trace, the footer h
     assert.match(withSteps, /data-trace-stat="Calls"[\s\S]*?>2<\/dd>/);
     assert.doesNotMatch(withSteps, /Completed in|tool call|message/);
 
-    // No steps to total: the turn's own record says how it went.
     const summary = renderToStaticMarkup(
         <TurnTracePresentation access="summary" isPending outcome={outcome} presentation={null} />
     );
     assert.match(summary, />Completed<[\s\S]*Completed in 11s/);
 
-    // While the first relay is pending nothing stands in for the totals.
     const pending = renderToStaticMarkup(
         <TurnTracePresentation access="journal" isPending outcome={outcome} presentation={null} />
     );

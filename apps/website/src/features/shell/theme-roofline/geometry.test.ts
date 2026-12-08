@@ -8,8 +8,6 @@ import {
     tileOverlap,
 } from './geometry.ts';
 
-// The mock's window: 1600px wide, the traffic lights' 80px room, and Back and
-// Forward at the end of a 236px lead.
 const trafficLights = { end: 80, start: 0 };
 const backForward = { end: 230, start: 176 };
 
@@ -20,7 +18,6 @@ test('bulbs hang every 40px past the traffic lights, skipping Back and Forward',
     expect(xs.slice(0, 4)).toEqual([94, 134, 254, 294]);
     for (const [index, x] of xs.entries()) {
         expect((x - 94) % bulbSpacing).toBe(0);
-        // No bulb body within 3px of a control or past the trailing edge.
         expect(x - 10 >= backForward.end || x + 10 <= backForward.start).toBe(true);
         expect(x + 7).toBeLessThanOrEqual(1600);
         if (index > 0) {
@@ -32,7 +29,6 @@ test('bulbs hang every 40px past the traffic lights, skipping Back and Forward',
 
 test('a bulb keeps its slot, so its color and clock, while controls move past it', () => {
     const open = bulbSlots({ skip: [trafficLights, backForward], start: 80, width: 800 });
-    // Sidebar hidden: Back and Forward move up beside the traffic lights.
     const hidden = bulbSlots({
         skip: [trafficLights, { end: 136, start: 80 }],
         start: 80,
@@ -62,7 +58,6 @@ test('the snow tile alternates mirrored copies and overlaps every join', () => {
         expect(tile.width).toBeCloseTo(130 + tileOverlap * 2);
         const next = tiles[index + 1];
         if (next) {
-            // Each copy runs 0.7px into the next.
             expect(tile.left + tile.width - next.left).toBeCloseTo(tileOverlap * 2);
         }
     }
@@ -77,7 +72,6 @@ test('holly tucks in at the lead’s end and, mirrored, at the trailing edge', (
     expect(lead).toMatchObject({ left: 229, mirrored: false, top: -5, width: sprigWidth });
     expect(end).toMatchObject({ left: 1581, mirrored: true, top: -5, width: sprigWidth });
     expect(lead?.height).toBeCloseTo((sprigWidth * 160) / 150);
-    // The web strip has no lead: only the trailing sprig.
     expect(hollySprigs({ aspect: 1, leadEnd: null, width: 248 })).toEqual([
         { height: sprigWidth, left: 229, mirrored: true, top: -5, width: sprigWidth },
     ]);

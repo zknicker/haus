@@ -27,7 +27,6 @@ test('elapsed time uses the turn-row duration format', () => {
 });
 
 test('stale starts give way to the past-tense steps that ended them', () => {
-    // Newest first, all within one minute: the review's pile of "…ing" lines.
     const events = [
         event('e5', 5, { category: 'editing_files', phase: 'completed' }),
         event('e4', 4, { category: 'editing_files', phase: 'started' }),
@@ -37,7 +36,6 @@ test('stale starts give way to the past-tense steps that ended them', () => {
     ];
     const lines = selectHoverLogLines(events, { id: 'e9', runId: 'run_one' });
     expect(lines.map((line) => line.label)).toEqual(['Edited files', 'Read files']);
-    // One time for the burst, not one per line.
     expect(lines[0]?.time).toBeTruthy();
     expect(lines[1]?.time).toBeNull();
 });
@@ -49,7 +47,6 @@ test('a running sub-agent stays in the log beside the status line until it settl
         event('e2', 2, { category: 'delegating', operationId: 'b'.repeat(16), phase: 'started' }),
         event('e1', 1, { category: 'delegating', operationId: 'a'.repeat(16), phase: 'started' }),
     ];
-    // e4 is what the live line already says.
     const lines = selectHoverLogLines(events, { id: 'e4', runId: 'run_one' });
     expect(lines.map((line) => line.label)).toEqual(['Ran a sub-agent', 'Running a sub-agent…']);
 });

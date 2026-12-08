@@ -75,7 +75,6 @@ test('every image gets its own tile in one strip, with no overflow count', () =>
     expect(markup.match(/data-media-strip-tile/gu)).toHaveLength(6);
     expect(markup).toContain('blob:f');
     expect(markup).not.toContain('+2');
-    // The scroller is structure, not a tab stop; the tiles are.
     expect(markup).not.toMatch(/data-slot="message-media-strip"[^>]*tabindex/u);
 });
 

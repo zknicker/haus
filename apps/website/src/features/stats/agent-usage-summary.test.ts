@@ -28,12 +28,9 @@ const now = new Date('2026-08-14T09:00:00.000Z');
 const usage: TokenUsageOverview = {
     breakdown: [
         row({ agentId: 'agt_scout', date: '2026-08-13', totalTokens: 100 }),
-        // A second configuration on the same day adds to that day.
         row({ agentId: 'agt_scout', date: '2026-08-13', totalTokens: 20 }),
         row({ agentId: 'agt_scout', date: '2026-08-14', totalTokens: 5 }),
-        // Another Agent's usage never reaches this Agent's tile.
         row({ agentId: 'agt_cove', date: '2026-08-14', totalTokens: 900 }),
-        // Older than the window.
         row({ agentId: 'agt_scout', date: '2026-08-10', totalTokens: 700 }),
     ],
     days: 90,

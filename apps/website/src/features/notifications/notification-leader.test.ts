@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { claimNotificationLeadership, type LockManagerApi } from './notification-leader.ts';
 
-/** An in-memory exclusive lock queue with the Web Locks request shape. */
 function fakeLocks(): LockManagerApi {
     const queues = new Map<string, Array<() => void>>();
     const held = new Set<string>();
@@ -57,7 +56,6 @@ test('one tab leads per Server and the next takes over when it leaves', async ()
     expect(first.isLeader()).toBe(false);
     expect(second.isLeader()).toBe(true);
 
-    // A waiting tab that leaves never becomes leader.
     const third = claimNotificationLeadership('messages:srv_one', locks);
     third.release();
     second.release();

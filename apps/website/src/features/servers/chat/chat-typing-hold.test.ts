@@ -38,7 +38,6 @@ test('a --done end whose reply has not rendered holds the dots, ignoring interim
         hold: { end: end('sent'), expiresAt: 1000 + chatTypingReplyHoldMs },
         kind: 'hold',
     });
-    // Another Agent's or another run's message is not this reply.
     const others = [
         message('2026-09-25T01:26:44.890Z', { agentId: 'agt_tiny' }),
         message('2026-09-25T01:26:44.890Z', { runId: 'run_two' }),

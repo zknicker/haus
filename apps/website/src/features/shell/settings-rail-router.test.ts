@@ -9,7 +9,6 @@ import {
 import { settingsRailNavigate } from './settings-rail-router.tsx';
 
 test('Settings open in the right pane: a rail section pushes in that tab and stays there', () => {
-    // Settings on the right, focused, so chrome (and its rail) reads that tab.
     const base = run(
         split(),
         { fromTabId: 't0', kind: 'open', location: app('settings/profile'), newId: 's' },

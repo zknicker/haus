@@ -23,9 +23,6 @@ import { TurnTracePresentation } from './turn-trace.tsx';
 
 const tokens = readFileSync(new URL('../../styles/product-tokens.css', import.meta.url), 'utf8');
 
-// A failed sub-agent and its failed child call. Rows stay closed until opened,
-// so `render` draws the sub-agent's children one depth in and the failed
-// call's body beside the top-level rows: rows at depth 0 and 1, and a body.
 const nested: AgentExecutionJournal = journal(
     'run-grid',
     ['00:00.000', '00:30.000'],
@@ -69,8 +66,6 @@ test('every row, at every depth, lays out on the one grid', () => {
     for (const row of rows) {
         assert.ok(row.includes(traceGridClass), `row off the grid: ${row}`);
     }
-    // Depth lives in a custom property the label cell indents by; the row
-    // frame itself never moves.
     assert.match(markup, /data-trace-row[^>]*style="--trace-depth:0;--trace-indent:0rem"/);
     assert.match(markup, /data-trace-row[^>]*style="--trace-depth:1;--trace-indent:0.75rem"/);
 });
@@ -86,7 +81,6 @@ test('the track and duration columns are identical cells at every depth', () => 
     assert.equal(cells('track').size, 1);
     assert.equal(cells('duration').size, 1);
     assert.equal(cells('slot').size, 1);
-    // Only the label cell indents, by depth.
     assert.match(
         markup,
         /data-trace-cell="label" style="padding-inline-start:var\(--trace-indent, 0rem\)"/
@@ -102,7 +96,6 @@ test('every row carries a dotted leader through its track, and bars ring over it
         markup,
         /shadow-\[0_0_0_2px_var\(--trace-row-lift\),0_0_0_2px_var\(--trace-turn-lift\),0_0_0_2px_var\(--trace-ring\)\]/
     );
-    // Bars say what kind of work ran, in that kind's hue; a failure is danger.
     assert.match(markup, /data-trace-bar="file"/);
     assert.match(markup, /data-trace-bar="danger"/);
     assert.match(markup, /bg-trace-file/);
@@ -111,7 +104,6 @@ test('every row carries a dotted leader through its track, and bars ring over it
 test('a failed row tints whole, with a danger bar and a danger leader', () => {
     const markup = render(nested);
     const failed = markup.match(/<button[^>]*bg-trace-row-danger[^>]*>[\s\S]*?<\/button>/g) ?? [];
-    // The failed sub-agent and its failed call.
     assert.equal(failed.length, 2);
     for (const row of failed) {
         assert.match(row, /\[--trace-ring:var\(--trace-row-danger\)\]/);
@@ -125,12 +117,10 @@ test('a failed row tints whole, with a danger bar and a danger leader', () => {
 });
 
 test("a highlight lifts every row by the same layer, over a failed row's tint too", () => {
-    // Direct hover sets the row's lift; failed rows keep their tint beneath it.
     const failed = render(nested).match(/<button[^>]*bg-trace-row-danger[^>]*>/g) ?? [];
     assert.equal(failed.length, 2);
     for (const row of failed) {
         assert.ok(row.includes(traceRowHoverClass), row);
-        // Opaque tint, so it re-paints the turn's lift over itself.
         assert.ok(
             row.includes('linear-gradient(var(--trace-turn-lift),var(--trace-turn-lift))'),
             row
@@ -148,7 +138,6 @@ test("a highlight lifts every row by the same layer, over a failed row's tint to
     assert.match(leaf, /bg-trace-row-danger/);
     assert.ok(leaf.includes(traceRowHoverClass), leaf);
     assert.equal(traceRowHoverClass, 'hover:[--trace-row-lift:var(--trace-row-highlight)]');
-    // Linked highlight: the turn sets its lift to the same highlight layer.
     assert.ok(traceTurnClass(true).includes('[--trace-turn-lift:var(--trace-row-highlight)]'));
     assert.ok(!traceTurnClass(false).includes('--trace-row-highlight'));
     assert.match(

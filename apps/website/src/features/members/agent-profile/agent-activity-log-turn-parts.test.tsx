@@ -32,7 +32,6 @@ test('the Chat button sits at the end of the header track, not over the title or
     const markup = button('DM');
     expect(markup).toContain('col-start-3');
     expect(markup).toContain('justify-self-end');
-    // The narrow log has no track: the icon takes the end of the title instead.
     expect(markup).toContain('@max-2xl/activity-log:col-start-2');
 });
 
@@ -48,7 +47,6 @@ test('a ruler is its own thin row: the track column only, hidden and inert', () 
     expect(row).not.toContain('tabindex');
     expect(markup).toContain('data-trace-ruler="40000"');
     expect(markup).toContain('col-start-3');
-    // No time, label, or duration cell: nothing but the track.
     expect(markup).not.toMatch(/data-trace-cell="(time|label|duration|slot)"/);
     expect(markup).not.toMatch(/<(button|a)\b/);
 });

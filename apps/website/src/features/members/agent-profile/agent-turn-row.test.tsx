@@ -14,12 +14,10 @@ test('a titled row is one line: time, request, place, length — no action marks
     });
     expect(text(markup)).toEqual([time(), 'Ship the changelog Then tag it', 'DM', '11m']);
     expect(markup).toMatch(new RegExp(classAttribute('truncate', 'text-foreground')));
-    // The place stays regular weight even under a log header's semibold title.
     expect(markup).toMatch(
         new RegExp(`<span ${classAttribute('shrink-0', 'font-normal', 'text-muted')}>DM</span>`)
     );
     expect(markup).not.toMatch(/font-medium|Failed|<svg/);
-    // Time and length are tabular and never wrap.
     expect(markup).toMatch(
         new RegExp(`<time ${classAttribute('whitespace-nowrap', 'text-muted', 'tabular-nums')}`)
     );
@@ -70,7 +68,6 @@ function render(turn: AgentActivityTurn, title: TurnRowTitle, count = 1) {
     );
 }
 
-/** Leaf text in document order, ignoring icons and empty slots. */
 function text(markup: string): string[] {
     return [...markup.matchAll(/>([^<>]+)</g)].map((match) => match[1] ?? '');
 }

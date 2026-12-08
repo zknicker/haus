@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 import { clockStart, type FrameMode, frameMs, startFrameLoop } from './frame-loop.ts';
 
-// The loop's contract, driven against fake browser globals: it draws only
-// while it can be seen, holds its frame while blurred, shows one still frame
-// under reduced motion, and leaves nothing behind when stopped.
-
 type Listener = (event: Event) => void;
 
 function eventTarget() {
@@ -100,7 +96,6 @@ test('draws on its own clock while focused, and holds its frame while blurred', 
     expect(draw).toHaveBeenCalledTimes(1);
     expect(draw.mock.calls[0]).toEqual([clockStart, 'running']);
 
-    // Focused: the next frame is booked one beat later.
     await Bun.sleep(frameMs + 30);
     flushFrames();
     expect(draw).toHaveBeenCalledTimes(2);
@@ -112,11 +107,9 @@ test('draws on its own clock while focused, and holds its frame while blurred', 
     expect(draw).toHaveBeenCalledTimes(3);
     const held = draw.mock.calls[2]?.[0];
     expect(draw.mock.calls[2]?.[1]).toBe('held');
-    // Blurred: the frame is held and nothing more is scheduled.
     await Bun.sleep(frameMs + 30);
     expect(frames.size).toBe(0);
 
-    // A wake while blurred (a resize) redraws the held frame, on the held clock.
     loop.wake();
     flushFrames();
     expect(draw.mock.calls[3]).toEqual([held as number, 'held']);
@@ -128,7 +121,6 @@ test('runs every display frame while asked, then returns to its beat', () => {
     const draw = mock((_time: number, _mode: FrameMode) => undefined);
     const loop = startFrameLoop(target, draw, { displayRate: () => burst, ready: () => true });
     flushFrames();
-    // No beat to wait for: the next display frame is already booked.
     expect(frames.size).toBe(1);
     flushFrames();
     expect(draw).toHaveBeenCalledTimes(2);

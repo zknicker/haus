@@ -36,7 +36,6 @@ test('a face that arrives while the page is hidden is dropped, not queued', () =
     advance(400);
     queue.launch('😊');
     expect(queue.getSnapshot()).toEqual([]);
-    // Back in view, nothing from the hidden stretch bursts out.
     page.hidden = false;
     advance(1000);
     expect(queue.getSnapshot()).toEqual([]);
@@ -48,7 +47,6 @@ test('hiding the page drops airborne and waiting faces and frees the cap', () =>
     const { advance, page, queue, timers } = testQueue();
     queue.launch('🤔');
     advance(50);
-    // A reply face waits out the minimum gap on a timer.
     queue.launch('😊');
     expect(timers).toHaveLength(1);
     page.hidden = true;
@@ -67,7 +65,6 @@ test('hiding the page drops airborne and waiting faces and frees the cap', () =>
 
 test('faces admitted while animation frames stall are too late to play on return', () => {
     const { advance, queue } = testQueue();
-    // A blurred, occluded window: faces are admitted but no frame runs, so none finish.
     for (const face of ['🤔', '🧐', '🤓'] as const) {
         queue.launch(face);
         advance(400);

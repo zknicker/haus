@@ -26,7 +26,6 @@ test('a kind paints its bar and icon from its own token; Haus stays muted', () =
     assert.equal(traceKindFill.haus, 'bg-trace-quiet');
     assert.equal(traceKindText.haus, 'text-muted');
     assert.equal(barTone({ kind: 'thinking', status: 'completed' }), 'bg-trace-thinking');
-    // An outcome overrides the kind's hue.
     assert.equal(barTone({ kind: 'shell', status: 'failed' }), 'bg-danger');
     assert.equal(barTone({ kind: 'subagent', status: 'warning' }), 'bg-warning');
     assert.equal(barTone({ kind: 'web', status: 'interrupted' }), 'bg-trace-quiet');

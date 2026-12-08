@@ -22,9 +22,6 @@ import {
     type VisibleChatSequence,
 } from './use-visible-chat-sequence.ts';
 
-// A hidden kept chat view stays effect-alive: its composer, message reveal, and
-// mark-read must act only while shown, and catch up on reveal.
-
 installKeptChatViewTestDom();
 const scope = globalThis as Record<string, unknown>;
 
@@ -178,7 +175,6 @@ test('a hidden kept view never marks its chat read, and a reveal marks through i
         await show('b');
         marks.length = 0;
 
-        // Rows scrolling into view in a hidden chat mark nothing.
         await React.act(() => sequences.a?.set(7));
         await React.act(() => new Promise((resolve) => setTimeout(resolve, 20)));
         expect(marks).toEqual([]);
@@ -194,7 +190,6 @@ test('a hidden kept view never marks its chat read, and a reveal marks through i
     }
 });
 
-/** One tRPC client for the test's life; the shared provider builds one per render. */
 function StableTrpc({ children }: { children: React.ReactNode }) {
     const [queryClient] = React.useState(() => new QueryClient());
     const [client] = React.useState(() =>

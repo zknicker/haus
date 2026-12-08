@@ -43,17 +43,12 @@ function answer(path: string): unknown {
     }
 }
 
-/**
- * What `ServerEventListeners` mounts per accessible Server. Mounted directly:
- * haus-server-routes.test.tsx replaces that module for the whole test process.
- */
 function EveryServerStreams({ server }: { server: (typeof servers)[number] }) {
     useServerUpdateStream(server);
     useMemberUpdateStream(server);
     return null;
 }
 
-/** One Chat view's per-view streams and one transcript row. */
 function ChatView({ chatId }: { chatId: string }) {
     useChatEngagement('srv_a', chatId);
     useChatThoughtListener('srv_a', chatId, () => undefined);
@@ -124,11 +119,6 @@ function expectedStreams(role: 'admin' | 'member') {
     ].sort();
 }
 
-/**
- * The per-window subscription budget (specs/realtime-events.md, "Topology"):
- * 2 × accessible Servers, 23 active-Server streams, 2 role-gated streams for
- * Owners and Admins, the 2 hoisted Agent streams, and 3 per mounted Chat view.
- */
 describe('realtime subscription budget', () => {
     for (const [role, expected] of [
         ['member', 37],
@@ -150,7 +140,6 @@ describe('realtime subscription budget', () => {
             expect(open.filter((path) => path === 'chat.onEngagement')).toHaveLength(2);
             expect(open.includes('reminder.onUpdated')).toBe(role === 'admin');
 
-            // The hidden kept view holds no active entity observers.
             const entity = (chatId: string) =>
                 harness.queryClient
                     .getQueryCache()
@@ -159,10 +148,6 @@ describe('realtime subscription budget', () => {
             expect(entity('cht_shown')?.getObserversCount()).toBe(1);
             expect(entity('cht_kept')?.getObserversCount() ?? 0).toBe(0);
 
-            // A socket reconnect restarts every stream; each root stream's start
-            // reconciles its owned reads through the coalescer (recorded ops,
-            // filtered to reads fetched before the start); there is no App-wide
-            // reconnect pass, and no start invalidates a `chat.message` entity.
             harness.ops.length = 0;
             const reads = harness.reads.length;
             for (const stream of harness.streams.filter((candidate) => !candidate.closed)) {
@@ -174,7 +159,6 @@ describe('realtime subscription budget', () => {
                 invalidated(harness.ops).filter((entry) => entry.path === 'chat.message')
             ).toEqual([]);
             const startReads = harness.reads.slice(reads);
-            // Only the volatile streams re-read their live projections on every start.
             expect(
                 startReads.filter(
                     (path) =>
