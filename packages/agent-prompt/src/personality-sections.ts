@@ -1,5 +1,4 @@
-/** Reaction an Agent uses to signal pickup when it has no signature emoji of its own. */
-export const defaultSignatureEmoji = '👀';
+const defaultSignatureEmoji = '👀';
 
 export const housePersonalitySection = `## Personality
 

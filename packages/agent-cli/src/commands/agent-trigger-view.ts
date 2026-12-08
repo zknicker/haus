@@ -53,8 +53,7 @@ function githubDetailLines(trigger: GithubAgentTrigger): string[] {
     ];
 }
 
-/** `workflow_run completed conclusions=failure branches=main`, filters in a stable order. */
-export function describeEvent(entry: GithubTriggerEvent): string {
+function describeEvent(entry: GithubTriggerEvent): string {
     const parts: string[] = [entry.event];
     if ('actions' in entry) {
         parts.push(entry.actions.join(','));

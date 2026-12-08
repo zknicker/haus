@@ -96,11 +96,7 @@ function decisionOutcome(decision: NonNullable<AgentCliMessage['decision']>) {
 
 const reactionActorLimit = 3;
 
-/**
- * Reactions are visible on reads but never wake an Agent. Each emoji lists its
- * actors in arrival order, capped so a popular message stays one short line.
- */
-export function formatReactionsSuffix(reactions: AgentCliMessage['reactions']): string {
+function formatReactionsSuffix(reactions: AgentCliMessage['reactions']): string {
     const groups = (reactions ?? []).filter((reaction) => reaction.actors.length > 0);
     if (groups.length === 0) {
         return '';

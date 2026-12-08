@@ -98,8 +98,7 @@ export function parseArgs(command: CliCommand, args: string[]): ParsedArgs {
     return parsed;
 }
 
-/** Levenshtein distance, capped use for did-you-mean (≤ 2). */
-export function levenshtein(a: string, b: string): number {
+function levenshtein(a: string, b: string): number {
     const rows = a.length + 1;
     const cols = b.length + 1;
     const dist: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));

@@ -203,7 +203,7 @@ export async function runRead(args: ParsedArgs, deps: MessageDeps): Promise<numb
     return 0;
 }
 
-export async function runResolve(args: ParsedArgs, deps: MessageDeps): Promise<number> {
+async function runResolve(args: ParsedArgs, deps: MessageDeps): Promise<number> {
     const id = args.positionals[0];
     if (!id) {
         throw new AgentCliError('INVALID_ARG', 'A message id is required.');
@@ -216,7 +216,7 @@ export async function runResolve(args: ParsedArgs, deps: MessageDeps): Promise<n
     return 0;
 }
 
-export async function runReact(args: ParsedArgs, deps: MessageDeps): Promise<number> {
+async function runReact(args: ParsedArgs, deps: MessageDeps): Promise<number> {
     const messageId = args.values['--message-id'];
     const emoji = args.values['--emoji'];
     if (!messageId) {

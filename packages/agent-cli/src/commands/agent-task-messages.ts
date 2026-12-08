@@ -34,7 +34,7 @@ export const TASK_SEND_SUBCOMMAND: SubCommand = {
     usage: 'haus task send <id> [--delivery steer|interrupt|queue] < body',
 };
 
-export async function runTaskSend(args: ParsedArgs, deps: TaskDeps) {
+async function runTaskSend(args: ParsedArgs, deps: TaskDeps) {
     const delivery = args.values['--delivery'] ?? 'steer';
     if (!(taskDeliveryModes as readonly string[]).includes(delivery)) {
         throw new AgentCliError('INVALID_ARG', '--delivery is steer, interrupt or queue.');

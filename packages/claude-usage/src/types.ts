@@ -5,7 +5,7 @@ export interface ClaudeCredentials {
     subscriptionType: string | null;
 }
 
-export type ClaudeCredentialsSource = 'environment' | 'file' | 'keychain' | 'manual';
+type ClaudeCredentialsSource = 'environment' | 'file' | 'keychain' | 'manual';
 
 export interface ClaudeLoadedCredentials {
     credentials: ClaudeCredentials;

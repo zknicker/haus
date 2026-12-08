@@ -65,7 +65,7 @@ export async function runTaskUnarchive(args: ParsedArgs, deps: TaskDeps): Promis
     return 0;
 }
 
-export function expectedVersion(args: ParsedArgs) {
+function expectedVersion(args: ParsedArgs) {
     return optionalInteger(args, '--expected-version', { minimum: 1 });
 }
 

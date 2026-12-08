@@ -55,7 +55,7 @@ export function renderImageGenerationReady(input: {
     return `${lines.join('\n')}\n`;
 }
 
-export function formatCost(cost: { basis: 'estimate' | 'usage'; usd: number }): string {
+function formatCost(cost: { basis: 'estimate' | 'usage'; usd: number }): string {
     return `${formatUsd(cost.usd)} (${cost.basis})`;
 }
 

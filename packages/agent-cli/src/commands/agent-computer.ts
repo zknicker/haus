@@ -33,7 +33,7 @@ export const COMPUTER_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-export async function runComputerList(deps: ComputerDeps) {
+async function runComputerList(deps: ComputerDeps) {
     const response = await deps.client.request('/api/agent/computers', computerListSchema);
     deps.write(renderComputerList(response));
     return 0;

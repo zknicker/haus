@@ -37,7 +37,7 @@ export const messageSearchSubcommand: SubCommand = {
     usage: 'haus message search --query <text> [--target <t>] [--sender <handle>] [--sort relevance|recent] [--before <time>] [--after <time>] [--limit <n>] [--offset <n>]',
 };
 
-export async function runSearch(args: ParsedArgs, deps: SearchDeps): Promise<number> {
+async function runSearch(args: ParsedArgs, deps: SearchDeps): Promise<number> {
     const query = requiredValue(args, '--query');
     const target = args.values['--target']?.trim();
     if (target) {

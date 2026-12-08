@@ -6,7 +6,7 @@ import type { ParsedArgs } from '../parse.ts';
 export const ID = 'img_1234567890abcdef';
 export const link = formatImageGenerationLink(ID);
 
-export function generation(result: ImageGeneration['result']): ImageGeneration {
+function generation(result: ImageGeneration['result']): ImageGeneration {
     return {
         agentId: 'agt_orbit',
         computerId: 'cmp_studio',

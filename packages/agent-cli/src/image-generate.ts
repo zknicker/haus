@@ -11,8 +11,6 @@ import { AgentCliError } from './agent-error.ts';
 import { renderImageGenerationCreated } from './image-render.ts';
 import type { ParsedArgs } from './parse.ts';
 
-export const IMAGE_POLL_INTERVAL_MS = 1500;
-export const IMAGE_WAIT_TIMEOUT_MS = 5 * 60_000;
 const MAX_REFERENCE_BYTES = 50 * 1024 * 1024;
 const ATTACHMENT_ID_PATTERN = /^[a-z]{2,6}_[A-Za-z0-9_-]+$/u;
 

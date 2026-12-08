@@ -99,7 +99,7 @@ export const SKILL_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-export async function runSkillList(deps: SkillDeps): Promise<number> {
+async function runSkillList(deps: SkillDeps): Promise<number> {
     const response = await deps.client.request('/api/agent/skills', agentSkillListResponseSchema);
     const lines = response.skills.map((skill) => `${skill.id} — ${skill.description}`);
     deps.write(`${lines.length > 0 ? lines.join('\n') : 'No skills found.'}\n`);
@@ -109,7 +109,7 @@ export async function runSkillList(deps: SkillDeps): Promise<number> {
     return 0;
 }
 
-export async function runSkillView(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+async function runSkillView(args: ParsedArgs, deps: SkillDeps): Promise<number> {
     const skillId = requireSkillId(args);
     const response = await deps.client.request(
         `/api/agent/skills/${encodeURIComponent(skillId)}`,
@@ -127,7 +127,7 @@ export async function runSkillView(args: ParsedArgs, deps: SkillDeps): Promise<n
     return 0;
 }
 
-export async function runSkillCreate(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+async function runSkillCreate(args: ParsedArgs, deps: SkillDeps): Promise<number> {
     const name = args.values['--name'];
     const description = args.values['--description'];
     if (!(name && description)) {
@@ -143,7 +143,7 @@ export async function runSkillCreate(args: ParsedArgs, deps: SkillDeps): Promise
     return 0;
 }
 
-export async function runSkillPatch(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+async function runSkillPatch(args: ParsedArgs, deps: SkillDeps): Promise<number> {
     const skillId = requireSkillId(args);
     const expectedHash = args.values['--hash'];
     if (!expectedHash) {
@@ -161,7 +161,7 @@ export async function runSkillPatch(args: ParsedArgs, deps: SkillDeps): Promise<
     return 0;
 }
 
-export async function runSkillWriteFile(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+async function runSkillWriteFile(args: ParsedArgs, deps: SkillDeps): Promise<number> {
     const skillId = requireSkillId(args);
     const filePath = args.values['--file-path'];
     if (!filePath) {
@@ -187,7 +187,7 @@ export async function runSkillWriteFile(args: ParsedArgs, deps: SkillDeps): Prom
     return 0;
 }
 
-export async function runSkillDelete(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+async function runSkillDelete(args: ParsedArgs, deps: SkillDeps): Promise<number> {
     const skillId = requireSkillId(args);
     const response = await deps.client.request(
         `/api/agent/skills/${encodeURIComponent(skillId)}`,

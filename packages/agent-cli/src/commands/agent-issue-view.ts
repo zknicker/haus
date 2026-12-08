@@ -31,7 +31,7 @@ export function describeIssue(issue: AgentIssueRow) {
     return `${issue.code} [${issue.state}] "${title}" · ${facts.join(' · ')}`;
 }
 
-export function issueActorLabel(actor: AgentIssueActor) {
+function issueActorLabel(actor: AgentIssueActor) {
     if (actor.kind === 'task') {
         return actor.title ? `task:${actor.taskId} "${actor.title}"` : `task:${actor.taskId}`;
     }

@@ -26,12 +26,3 @@ export function workspaceFilePathSchema(extension: RegExp, extensionMessage: str
         )
         .refine((value) => extension.test(value), { message: extensionMessage });
 }
-
-export const workspaceWidgetHeight = { default: 480, max: 1200, min: 120 } as const;
-
-export const clampedWorkspaceWidgetHeightSchema = z
-    .number()
-    .finite()
-    .transform((value) =>
-        Math.round(Math.min(workspaceWidgetHeight.max, Math.max(workspaceWidgetHeight.min, value)))
-    );

@@ -136,8 +136,7 @@ function reportUnknownSub(groupName: string, name: string | undefined, subs: Sub
     return 2;
 }
 
-/** Per-subcommand help: summary, usage, flags, examples. */
-export function printSubHelp(sub: SubCommand, stream: NodeJS.WriteStream, footer?: string): void {
+function printSubHelp(sub: SubCommand, stream: NodeJS.WriteStream, footer?: string): void {
     const blocks: string[] = [sub.summary, `${heading('Usage', stream)}\n  ${sub.usage}`];
     const flags = sub.flags.filter((flag) => !flag.removed);
     if (flags.length > 0) {

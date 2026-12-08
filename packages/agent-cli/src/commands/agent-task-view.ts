@@ -88,7 +88,7 @@ export function taskPlaceLine(shortId: string) {
     return `Task target: ${formatTaskTarget(shortId)}`;
 }
 
-export function actorLabel(actor: TaskActorRow) {
+function actorLabel(actor: TaskActorRow) {
     if (actor.handle) {
         return `@${actor.handle}`;
     }

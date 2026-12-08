@@ -92,7 +92,7 @@ export async function runAttachmentUpload(args: ParsedArgs, deps: AttachmentDeps
     return 0;
 }
 
-export async function runAttachmentView(args: ParsedArgs, deps: AttachmentDeps): Promise<number> {
+async function runAttachmentView(args: ParsedArgs, deps: AttachmentDeps): Promise<number> {
     const id = args.positionals[0];
     if (!id) {
         throw new AgentCliError('INVALID_ARG', 'An attachment id is required.');

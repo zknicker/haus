@@ -104,7 +104,7 @@ export async function runRepoCoAuthor(deps: RepoDeps, people: readonly string[])
     return answer.coAuthors.length > 0 ? 0 : 1;
 }
 
-export function renderCoAuthors(answer: AgentCoAuthors) {
+function renderCoAuthors(answer: AgentCoAuthors) {
     const lines = answer.coAuthors.map(({ trailer }) => trailer);
     const notes = answer.missing.map(({ handle, reason }) =>
         reason === 'no-email'
@@ -114,7 +114,7 @@ export function renderCoAuthors(answer: AgentCoAuthors) {
     return `${[...lines, ...notes].join('\n')}\n`;
 }
 
-export function renderRepoList(list: RepoList) {
+function renderRepoList(list: RepoList) {
     if (list.repos.length === 0) {
         return 'This Server has no repos yet. An Owner or Admin adds them under Haus → GitHub.\n';
     }

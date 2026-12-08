@@ -117,7 +117,7 @@ export async function runConnectionGrant(
     return 0;
 }
 
-export function renderConnectionList(list: ConnectionList): string {
+function renderConnectionList(list: ConnectionList): string {
     if (list.connections.length === 0) {
         return 'This Server has no connections. A Server Owner or Admin adds them in Settings → Connections.\n';
     }
@@ -132,7 +132,7 @@ export function renderConnectionList(list: ConnectionList): string {
     return `${lines.join('\n')}\n`;
 }
 
-export function renderGrantReceipt(receipt: GrantReceipt): string {
+function renderGrantReceipt(receipt: GrantReceipt): string {
     const where = `#${receipt.project.name}`;
     const what = receipt.connection.name;
     if (!receipt.changed) {

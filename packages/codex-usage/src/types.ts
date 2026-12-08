@@ -5,7 +5,7 @@ export interface CodexCredentials {
     refreshToken: string | null;
 }
 
-export type CodexCredentialsSource = 'file' | 'manual';
+type CodexCredentialsSource = 'file' | 'manual';
 
 export interface CodexLoadedCredentials {
     credentials: CodexCredentials;

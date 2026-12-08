@@ -85,7 +85,7 @@ export async function runServerInfo(args: ParsedArgs, deps: DirectoryDeps): Prom
     return 0;
 }
 
-export async function runChannelInfo(args: ParsedArgs, deps: DirectoryDeps): Promise<number> {
+async function runChannelInfo(args: ParsedArgs, deps: DirectoryDeps): Promise<number> {
     const target = channelTarget(args);
     const response = await deps.client.request('/api/agent/channels/info', agentChannelSchema, {
         query: { target },

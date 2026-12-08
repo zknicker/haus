@@ -12,14 +12,6 @@ export interface AgentContext {
 
 type AgentEnvironment = Record<string, string | undefined>;
 
-export function hasAgentIdentityEnvironment(environment: AgentEnvironment = process.env): boolean {
-    return Boolean(
-        environment.HAUS_AGENT_ID ||
-        environment.HAUS_SERVER_URL ||
-        environment.HAUS_AGENT_TOKEN_FILE
-    );
-}
-
 export function resolveAgentContext(
     environment: AgentEnvironment = process.env,
     readFile: (filePath: string) => string = (filePath) => fs.readFileSync(filePath, 'utf8')

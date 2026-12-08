@@ -214,19 +214,17 @@ export const agentSearchResponseSchema = z.object({
 
 export const agentReactionResponseSchema = z.object({ message: agentMessageSchema });
 
-export const agentProfileSchema = z.object({
-    /** Present only on the caller's own profile. */
+const agentProfileSchema = z.object({
     conversationStyle: z.string().nullable().optional(),
     description: z.string().nullable(),
     handle: z.string().min(1),
     isSelf: z.boolean(),
-    /** Present only on the caller's own profile; null means the default pickup reaction. */
     signatureEmoji: z.string().nullable().optional(),
 });
 
 export const agentProfileResponseSchema = z.object({ profile: agentProfileSchema });
 
-export const agentAttachmentSchema = z.object({
+const agentAttachmentSchema = z.object({
     byteSize: z.number().int().nonnegative(),
     filename: z.string().min(1),
     id: z.string().min(1),
@@ -241,7 +239,7 @@ export const agentAttachmentViewResponseSchema = z.object({
     attachment: agentAttachmentSchema.extend({ dataBase64: z.string() }),
 });
 
-export const agentSkillSummarySchema = z.object({
+const agentSkillSummarySchema = z.object({
     description: z.string(),
     id: z.string(),
     name: z.string(),

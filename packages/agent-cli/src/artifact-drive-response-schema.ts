@@ -12,7 +12,7 @@ const artifactCreatorResponseSchema = z.discriminatedUnion('type', [
     z.looseObject(userCreator.shape),
 ]);
 
-export const artifactMetadataResponseSchema = z.looseObject({
+const artifactMetadataResponseSchema = z.looseObject({
     ...artifactMetadataSchema.shape,
     creator: artifactCreatorResponseSchema,
 });
