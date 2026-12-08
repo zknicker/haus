@@ -1,5 +1,5 @@
 import type { AgentRepoList, RepoFolder } from '@haus/api';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { computerNameSql } from '../computers/computer-name.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
@@ -91,34 +91,6 @@ export async function readComputerRepoFolders(
             : { ...fields, kind: 'haus-clone' };
         return folder;
     });
-}
-
-export async function readRepoFolderNames(
-    db: Reader,
-    serverId: string,
-    computerIds: readonly string[]
-) {
-    const byComputer = new Map<string, string[]>();
-    if (computerIds.length === 0) {
-        return byComputer;
-    }
-    const rows = await db
-        .select({
-            computerId: repoFoldersTable.computerId,
-            repository: repoFoldersTable.repository,
-        })
-        .from(repoFoldersTable)
-        .where(
-            and(
-                eq(repoFoldersTable.serverId, serverId),
-                inArray(repoFoldersTable.computerId, [...computerIds])
-            )
-        )
-        .orderBy(asc(repoFoldersTable.repository));
-    for (const row of rows) {
-        byComputer.set(row.computerId, [...(byComputer.get(row.computerId) ?? []), row.repository]);
-    }
-    return byComputer;
 }
 
 export async function listServerRepos(db: Reader, serverId: string) {

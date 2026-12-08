@@ -1,7 +1,7 @@
 export const thoughtPreviousLineCount = 4;
 export const thoughtPreviousLineTtlMs = 10 * 60_000;
 
-export interface ThoughtLineScope {
+interface ThoughtLineScope {
     chatId: string;
     computerId: string;
     requestId: string | null;

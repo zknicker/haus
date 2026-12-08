@@ -1,9 +1,9 @@
-import {
-    type Agent,
-    type AgentAvailability,
-    type AgentColor,
-    type AgentReasoningEffort,
-    type AgentStatus,
+import type {
+    Agent,
+    AgentAvailability,
+    AgentColor,
+    AgentReasoningEffort,
+    AgentStatus,
 } from '@haus/api';
 import { toWakePause, type WakeState } from '../agent-delivery/wake-pause.ts';
 import { avatarUrlFor } from '../avatars/avatar-url.ts';

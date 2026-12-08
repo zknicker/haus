@@ -9,7 +9,7 @@ import { realtimeRefusalData } from '../realtime/refusal.ts';
 import type { HausContext } from './context.ts';
 import { isUnexpectedError, unexpectedErrorMessage } from './unexpected-errors.ts';
 
-export const sseKeepalive = {
+const sseKeepalive = {
     client: { reconnectAfterInactivityMs: 45_000 },
     ping: { enabled: true, intervalMs: 15_000 },
 } as const;

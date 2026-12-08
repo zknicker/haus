@@ -203,10 +203,7 @@ async function readAgentHandle(db: HausDatabase, runner: ResolvedRunner) {
     return agent.handle;
 }
 
-export function countAgentFormalMentions(
-    messages: Array<{ content: string }>,
-    agentHandle: string
-) {
+function countAgentFormalMentions(messages: Array<{ content: string }>, agentHandle: string) {
     const mention = new RegExp(`(^|\\s)@${escapeRegex(agentHandle)}(?=$|[\\s.,!?;:])`, 'iu');
     return messages.filter(({ content }) => mention.test(content)).length;
 }

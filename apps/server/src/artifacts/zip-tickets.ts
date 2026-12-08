@@ -8,7 +8,7 @@ export interface ZipTicket {
     selection: Pick<ArtifactZipInput, 'paths' | 'root'>;
 }
 
-export const zipTicketPattern = /^[\w-]{32}$/u;
+const zipTicketPattern = /^[\w-]{32}$/u;
 
 export function createZipTickets(now: () => number = Date.now) {
     const tickets = new Map<string, ZipTicket>();

@@ -43,7 +43,7 @@ export function createScopedInstallationTokens(app: GithubApp, now: () => number
     };
 }
 
-export async function mintInstallationToken(
+async function mintInstallationToken(
     app: GithubApp,
     installationId: number,
     scope?: InstallationTokenScope

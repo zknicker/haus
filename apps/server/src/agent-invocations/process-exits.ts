@@ -10,7 +10,7 @@ import { readComputerFacts } from '../computer-access/computer-facts.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable } from '../postgres/schema.ts';
 
-export function processExitKey(processId: string) {
+function processExitKey(processId: string) {
     return `process-exit:${processId}`;
 }
 

@@ -4,9 +4,9 @@ import { type AdventScope, memberAgents } from '../year-scope.ts';
 import type { MessageColumns } from './message-columns.ts';
 import { type AdventReader, readRow } from './read-row.ts';
 
-export const agentMentionPattern = '\\(agent://([A-Za-z0-9_-]+)\\)';
+const agentMentionPattern = '\\(agent://([A-Za-z0-9_-]+)\\)';
 
-export const thanksPattern =
+const thanksPattern =
     '\\m(thanks|thank you|thank u|thankyou|thx|ty|tysm|tyvm|cheers|much appreciated|appreciate it)\\M';
 
 export function addressedCte(scope: AdventScope): SQL {

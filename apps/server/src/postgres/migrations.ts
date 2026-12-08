@@ -17,7 +17,7 @@ const packagedMigrationsFolder = join(
     'migrations'
 );
 
-export function resolveHausMigrationsFolder(folder = process.env.HAUS_MIGRATIONS_FOLDER) {
+function resolveHausMigrationsFolder(folder = process.env.HAUS_MIGRATIONS_FOLDER) {
     if (folder) {
         return resolve(folder);
     }

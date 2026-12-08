@@ -24,7 +24,7 @@ import {
     type ManagedSkillRelease,
 } from './release.ts';
 
-export type SkillSeedOutcome = 'current' | 'edited' | 'raced' | 'retired' | 'updated' | 'written';
+type SkillSeedOutcome = 'current' | 'edited' | 'raced' | 'retired' | 'updated' | 'written';
 
 export async function seedManagedSkills(
     db: HausDatabase,
@@ -39,7 +39,7 @@ export async function seedManagedSkills(
     return outcomes;
 }
 
-export function seedStep(held: string | null, release: string, seeded: string | undefined) {
+function seedStep(held: string | null, release: string, seeded: string | undefined) {
     if (held === null) {
         return 'write';
     }

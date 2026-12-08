@@ -5,11 +5,7 @@ import { join } from 'node:path';
 
 export const opensslAvailable = spawnSync('openssl', ['version']).status === 0;
 
-export const certificateHosts = [
-    'internal.example.test',
-    'pinned.example.test',
-    'public.example.test',
-];
+const certificateHosts = ['internal.example.test', 'pinned.example.test', 'public.example.test'];
 
 export async function createTestCertificates() {
     const dir = await mkdtemp(join(tmpdir(), 'haus-safe-fetch-tls-'));

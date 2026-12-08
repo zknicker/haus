@@ -2,7 +2,7 @@ import type { GithubTriggerProblem } from '@haus/api';
 import { enqueueInboxItem, ensureDeliveryState } from '../agent-delivery/store.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 
-export const triggerProblemInboxSource = 'trigger_problem';
+const triggerProblemInboxSource = 'trigger_problem';
 
 const problemFix: Record<GithubTriggerProblem, { cause: string; fix: string }> = {
     agent_access_revoked: {

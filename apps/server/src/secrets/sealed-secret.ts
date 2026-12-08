@@ -13,7 +13,7 @@ export interface SecretsKey {
 
 const base64Schema = z.base64().min(1);
 
-export const sealedSecretSchema = z
+const sealedSecretSchema = z
     .object({
         ct: base64Schema,
         iv: base64Schema,
@@ -22,7 +22,7 @@ export const sealedSecretSchema = z
         v: z.literal(1),
     })
     .strict();
-export type SealedSecret = z.infer<typeof sealedSecretSchema>;
+type SealedSecret = z.infer<typeof sealedSecretSchema>;
 
 export class SecretsKeyMissingError extends Error {
     constructor() {

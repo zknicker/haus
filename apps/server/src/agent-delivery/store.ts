@@ -120,16 +120,6 @@ export async function countQueuedInboxItems(db: HausDatabase, agentId: string): 
     return row?.total ?? 0;
 }
 
-export async function countQueuedMessageItems(db: HausDatabase, agentId: string): Promise<number> {
-    const [row] = await db
-        .select({ total: sql<number>`count(*)::int` })
-        .from(agentInboxTable)
-        .where(
-            and(queuedFor(agentId), notInArray(agentInboxTable.source, [...bodilessInboxSources]))
-        );
-    return row?.total ?? 0;
-}
-
 export async function countQueuedNoticeItems(db: HausDatabase, agentId: string): Promise<number> {
     const [row] = await db
         .select({ total: sql<number>`count(*)::int` })

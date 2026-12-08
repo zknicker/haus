@@ -7,7 +7,7 @@ import { resolveClaimTier } from './claim-tier.ts';
 
 export type MessageClaimRow = typeof messageClaimsTable.$inferSelect;
 
-export interface ClaimDerivation {
+interface ClaimDerivation {
     live: boolean;
     tier: MessageClaim['tier'];
 }
@@ -53,7 +53,7 @@ export async function listMessageClaimMap(
     return new Map(claims.map((claim) => [claim.messageId, claim]));
 }
 
-export async function toMessageClaim(
+async function toMessageClaim(
     db: Pick<HausDatabase, 'select'>,
     row: MessageClaimRow
 ): Promise<MessageClaim> {
@@ -78,7 +78,7 @@ export async function projectMessageClaims(
     );
 }
 
-export function toMessageClaimWithDerivation(
+function toMessageClaimWithDerivation(
     row: MessageClaimRow,
     derivation: ClaimDerivation
 ): MessageClaim {

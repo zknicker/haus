@@ -15,7 +15,7 @@ export interface DispatchResponse {
     status: number;
 }
 
-export type DispatchClaim =
+type DispatchClaim =
     | { id: string; state: 'claimed' }
     | { id: string; state: 'accepted' }
     | { fingerprint: string; id: string; response: DispatchResponse; state: 'finished' }

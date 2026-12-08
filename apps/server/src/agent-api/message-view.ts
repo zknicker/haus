@@ -217,7 +217,3 @@ export function visibleChatSql(runner: Pick<ResolvedRunner, 'agentId' | 'serverI
         and ${chatsTable.kind} <> 'dm'
     )`;
 }
-
-export function shortMessageId(id: string) {
-    return id.startsWith('msg_') ? id.slice(4, 12) : id;
-}

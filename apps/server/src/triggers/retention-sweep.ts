@@ -66,7 +66,7 @@ export async function deleteExpiredTriggerHistory(db: HausDatabase, now: Date): 
     return deleted.map((row) => row.id);
 }
 
-export async function deleteExpiredGithubDeliveries(db: HausDatabase, now: Date): Promise<void> {
+async function deleteExpiredGithubDeliveries(db: HausDatabase, now: Date): Promise<void> {
     await db
         .delete(githubWebhookDeliveriesTable)
         .where(

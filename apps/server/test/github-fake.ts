@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import type { GithubAppConfig } from '../src/github/app-auth.ts';
 import { createGithubApp, type GithubApp } from '../src/github/github-app.ts';
 
-export interface FakeInstallation {
+interface FakeInstallation {
     account: { id: number; login: string; type: 'Organization' | 'User' };
     events?: string[];
     id: number;

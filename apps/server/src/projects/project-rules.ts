@@ -4,7 +4,7 @@ import { type DriveSeedCreator, seedDriveFile } from '../drive/seed-file.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, projectsTable, taskKeysTable } from '../postgres/schema.ts';
 
-export function projectRulesPath(key: string) {
+function projectRulesPath(key: string) {
     return `projects/${key}/AGENTS.md`;
 }
 

@@ -19,9 +19,9 @@ import { messageSelection } from './message-view.ts';
 
 type ClaimRecord = typeof messageClaimsTable.$inferSelect;
 
-export type ClaimTakeOutcome = 'already_yours' | 'claimed' | 'refused';
+type ClaimTakeOutcome = 'already_yours' | 'claimed' | 'refused';
 
-export interface ClaimTakeResult {
+interface ClaimTakeResult {
     claim: AgentClaimRow | null;
     claimConflict: ClaimConflict | null;
     number: number;

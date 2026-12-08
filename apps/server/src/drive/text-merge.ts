@@ -1,6 +1,6 @@
 import { diffLines, type Hunk } from './text-diff.ts';
 
-export type TextMergeResult = { status: 'merged'; text: string } | { status: 'conflict' };
+type TextMergeResult = { status: 'merged'; text: string } | { status: 'conflict' };
 
 export function mergeText(base: string, head: string, incoming: string) {
     if (head === incoming || base === incoming) {

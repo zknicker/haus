@@ -14,8 +14,6 @@ import { artifactTextFromBytes } from './text.ts';
 type Artifact = typeof artifacts.$inferSelect;
 type Revision = typeof revisions.$inferSelect;
 
-export type RevisionMerge = Awaited<ReturnType<typeof mergeOntoHead>>;
-
 export async function mergeOntoHead(
     tx: HausDatabase,
     storage: ArtifactStorage,

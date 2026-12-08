@@ -7,7 +7,7 @@ export interface StreamCollector<Event> {
     stop(): void;
 }
 
-export interface StreamError {
+interface StreamError {
     data?: { code?: string; hausRefusal?: string };
     message: string;
 }

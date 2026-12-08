@@ -1,7 +1,7 @@
 import { createLineBreakPattern } from '@haus/api';
 import { automationReplyLine } from '../automations/automation-envelope.ts';
 
-export const reminderScriptOutputMaxChars = 30_000;
+const reminderScriptOutputMaxChars = 30_000;
 
 export interface ReminderScriptOutcome {
     exitCode: number;
@@ -37,7 +37,7 @@ function recoveredLines(failureStreak: number): string[] {
     return [`🔔 Reminder script recovered, after ${failureStreak} failed ${run}.`];
 }
 
-export function reminderHeading(title: string): string {
+function reminderHeading(title: string): string {
     return `🔔 Reminder: ${title}`;
 }
 

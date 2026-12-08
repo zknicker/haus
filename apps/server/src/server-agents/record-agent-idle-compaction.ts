@@ -38,7 +38,7 @@ export async function recordAgentIdleCompaction(
     });
 }
 
-export function idleCompactionSummary(
+function idleCompactionSummary(
     report: Pick<AgentIdleCompactionReport, 'tokensAfter' | 'tokensBefore'>
 ): string {
     const { tokensAfter, tokensBefore } = report;

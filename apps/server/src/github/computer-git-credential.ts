@@ -128,5 +128,3 @@ async function liveInstallation(db: Reader, serverId: string, owner: string) {
         .limit(1);
     return installation ?? null;
 }
-
-export type ComputerGitCredentialAnswer = Awaited<ReturnType<typeof issueComputerGitCredential>>;

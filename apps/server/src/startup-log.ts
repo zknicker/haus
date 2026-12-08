@@ -75,33 +75,3 @@ export function logStartupComplete(message: string) {
 export function logStartupFailure(message: string) {
     console.error(style(`\n╰─ ${message}\n`, ansi.bold, ansi.red));
 }
-
-export function formatDurationMs(durationMs: number) {
-    if (durationMs % 60_000 === 0) {
-        return `${durationMs / 60_000}m`;
-    }
-
-    if (durationMs % 1000 === 0) {
-        return `${durationMs / 1000}s`;
-    }
-
-    return `${durationMs}ms`;
-}
-
-export function shortenHomePath(path: string) {
-    const homeDirectory = process.env.HOME;
-    const compactPath =
-        homeDirectory && path.startsWith(homeDirectory)
-            ? `~${path.slice(homeDirectory.length)}`
-            : path;
-    const segments = compactPath.split('/').filter((segment) => segment.length > 0);
-
-    if (segments.length <= 4) {
-        return compactPath;
-    }
-
-    const prefix = compactPath.startsWith('~/') ? '~' : '';
-    const trailingSegments = segments.slice(-2).join('/');
-
-    return `${prefix}/…/${trailingSegments}`;
-}

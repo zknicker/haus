@@ -14,8 +14,6 @@ import {
 } from './attachment-upload-model.ts';
 import { digestAttachmentStream } from './attachment-upload-stream.ts';
 import { uploadStagedAttachment } from './staged-attachment-upload.ts';
-
-export type { AttachmentUploadFailureInjection } from './attachment-upload-model.ts';
 export { AttachmentUploadError } from './attachment-upload-model.ts';
 
 export async function uploadAttachment(

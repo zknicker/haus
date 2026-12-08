@@ -17,7 +17,6 @@ export function createGithubBotIdentity(app: GithubApp) {
         },
     };
 }
-export type GithubBotIdentity = ReturnType<typeof createGithubBotIdentity>;
 
 async function readBotIdentity(app: GithubApp) {
     const { slug } = app.config;

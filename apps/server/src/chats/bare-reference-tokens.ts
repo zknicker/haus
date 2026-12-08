@@ -55,7 +55,7 @@ function hasTokenBoundary(character: string | undefined) {
     return !(character && /[-A-Za-z0-9_@#]/u.test(character));
 }
 
-export function isInsidePlainUrl(content: string, start: number) {
+function isInsidePlainUrl(content: string, start: number) {
     return /(?:https?:\/\/|www\.)[^\s]*$/iu.test(content.slice(0, start));
 }
 
@@ -68,7 +68,7 @@ function readProtectedRanges(content: string): ReferenceRange[] {
     return mergeRanges([...readMarkdownLinkRanges(content), ...readCodeRanges(content)]);
 }
 
-export function readMarkdownLinkRanges(content: string): ReferenceRange[] {
+function readMarkdownLinkRanges(content: string): ReferenceRange[] {
     const ranges: ReferenceRange[] = [];
     const linkPattern = /!?\[[^\]\n]*\]\([^)\n]*\)/gu;
     for (const match of content.matchAll(linkPattern)) {

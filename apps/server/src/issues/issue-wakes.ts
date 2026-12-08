@@ -14,7 +14,7 @@ export interface IssueWake {
 
 type IssueFacts = Pick<Issue, 'assignee' | 'state'>;
 
-export function issueWakeRecipient(assignee: IssueActor | null) {
+function issueWakeRecipient(assignee: IssueActor | null) {
     if (assignee?.kind === 'captain') {
         return { agentId: assignee.agentId, kind: 'captain' } satisfies IssueWakeRecipient;
     }

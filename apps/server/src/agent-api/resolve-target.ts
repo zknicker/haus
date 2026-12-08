@@ -84,7 +84,7 @@ async function requireTaskTarget(db: HausDatabase, runner: ResolvedRunner, taskS
     return task.chatId;
 }
 
-export const captainTargetPrefix = 'captain:@';
+const captainTargetPrefix = 'captain:@';
 
 export function formatCaptainTarget(handle: string) {
     return `${captainTargetPrefix}${handle}`;
@@ -97,7 +97,7 @@ export class AgentTargetError extends Error {
     }
 }
 
-export class MessageTargetRefusedError extends AgentTargetError {
+class MessageTargetRefusedError extends AgentTargetError {
     constructor(parent: string, shortId: string) {
         super(
             `"${parent}:${shortId}" names a side conversation on a message, and Haus has none. ` +

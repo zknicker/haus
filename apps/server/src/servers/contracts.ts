@@ -22,7 +22,7 @@ export interface ServerSummary {
     slug: string;
 }
 
-export interface ServerChannel {
+interface ServerChannel {
     id: string;
     name: string;
 }

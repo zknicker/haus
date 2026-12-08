@@ -1,7 +1,7 @@
 export const triggerBurstLimit = 10;
 export const triggerBurstWindowMs = 10_000;
 export const triggerHourlyLimit = 60;
-export const triggerHourlyWindowMs = 3_600_000;
+const triggerHourlyWindowMs = 3_600_000;
 const sweepThreshold = 1000;
 
 export class TriggerRateLimiter {

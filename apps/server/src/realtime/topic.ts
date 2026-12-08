@@ -9,7 +9,7 @@ export interface RealtimeTopic<Event> {
     subscribe(signal?: AbortSignal): AsyncGenerator<RealtimeDelivery<Event>>;
 }
 
-export interface RealtimePrepareOptions {
+interface RealtimePrepareOptions {
     audienceUserId?: string;
 }
 

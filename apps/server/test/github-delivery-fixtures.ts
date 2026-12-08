@@ -268,14 +268,3 @@ export function installationPayload(action = 'suspend') {
         sender,
     };
 }
-
-export function installationRepositoriesPayload() {
-    return {
-        action: 'removed',
-        installation: { id: fixtureInstallationId },
-        repositories_added: [],
-        repositories_removed: [{ full_name: 'acme/api', id: 7001 }],
-        repository_selection: 'selected',
-        sender,
-    };
-}

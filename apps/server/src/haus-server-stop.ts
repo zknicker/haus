@@ -1,6 +1,6 @@
 export const serverStopDeadlineMs = 15_000;
 
-export type StopSignal = 'SIGINT' | 'SIGTERM';
+type StopSignal = 'SIGINT' | 'SIGTERM';
 
 export interface ServerStopInput {
     close(): Promise<void>;

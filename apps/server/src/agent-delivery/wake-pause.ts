@@ -7,8 +7,8 @@ import {
 import { shouldRetryFailure } from './failure-policy.ts';
 import { failureBackoffMs, rateLimitBackoffMs } from './retry-policy.ts';
 
-export const sameFailurePauseThreshold = 3;
-export const failurePauseThreshold = 5;
+const sameFailurePauseThreshold = 3;
+const failurePauseThreshold = 5;
 
 const hourMs = 60 * 60_000;
 export const probeDelaysMs = [hourMs, 4 * hourMs, 24 * hourMs] as const;

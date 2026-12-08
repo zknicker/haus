@@ -14,7 +14,7 @@ import {
 import { artifactUpdatedTopic } from '../realtime/topics.ts';
 import { type ArtifactStorage, deleteRevisionObjects } from './storage.ts';
 
-export const ARTIFACT_RETENTION_BATCH_SIZE = 200;
+const ARTIFACT_RETENTION_BATCH_SIZE = 200;
 
 const sweepIntervalMs = 60 * 60 * 1000;
 const dayMs = 24 * 60 * 60 * 1000;

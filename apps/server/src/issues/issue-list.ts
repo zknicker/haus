@@ -32,7 +32,7 @@ export async function listIssues(db: Reader, actor: IssueActor, input: IssueList
     return [...issues].sort(byPriorityThenAge);
 }
 
-export async function getIssue(db: Reader, actor: IssueActor, input: IssueGetInput) {
+async function getIssue(db: Reader, actor: IssueActor, input: IssueGetInput) {
     await requireIssueActor(db, input.serverId, actor);
     return 'code' in input
         ? await findIssueByCode(db, input.serverId, input.code)
@@ -52,7 +52,7 @@ export async function getIssueDetail(db: Reader, actor: IssueActor, input: Issue
     };
 }
 
-export function byPriorityThenAge(left: Issue, right: Issue) {
+function byPriorityThenAge(left: Issue, right: Issue) {
     return (
         (priorityRank.get(left.priority) ?? 0) - (priorityRank.get(right.priority) ?? 0) ||
         left.createdAt.localeCompare(right.createdAt)

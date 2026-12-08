@@ -57,7 +57,7 @@ export async function listenForIssuePushes(
     }
 }
 
-export async function pushIssueNotification(
+async function pushIssueNotification(
     db: HausDatabase,
     sender: PushSender,
     event: IssueNotifiedEvent

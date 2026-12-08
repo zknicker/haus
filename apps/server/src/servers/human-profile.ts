@@ -1,5 +1,4 @@
 import type {
-    ServerMember,
     SetHumanTimezoneInput,
     SyncHumanIdentityInput,
     UpdateHumanProfileInput,
@@ -146,8 +145,4 @@ export async function setHumanTimezone(
             .set({ timezone: input.timezone })
             .where(eq(usersTable.id, member.id));
     });
-}
-
-export function humanMemberLabel(member: Pick<ServerMember, 'displayName' | 'userId'>): string {
-    return member.displayName ?? `Human ${member.userId.slice(-6)}`;
 }

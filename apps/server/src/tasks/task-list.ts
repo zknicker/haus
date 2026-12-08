@@ -73,7 +73,7 @@ export async function getTask(
     };
 }
 
-export async function findTask(db: Reader, input: TaskGetInput, viewer?: TaskActor): Promise<Task> {
+async function findTask(db: Reader, input: TaskGetInput, viewer?: TaskActor): Promise<Task> {
     const where =
         'taskId' in input ? eq(tasksTable.id, input.taskId) : eq(tasksTable.shortId, input.shortId);
     const [task] = await readTasks(db, {
@@ -97,7 +97,7 @@ export async function findTaskByRef(db: Reader, input: { ref: string; serverId: 
     return task;
 }
 
-export async function readTaskByRef(db: Reader, input: { ref: string; serverId: string }) {
+async function readTaskByRef(db: Reader, input: { ref: string; serverId: string }) {
     const [task] = await readTasks(db, {
         serverId: input.serverId,
         where: eq(isTaskShortId(input.ref) ? tasksTable.shortId : tasksTable.id, input.ref),

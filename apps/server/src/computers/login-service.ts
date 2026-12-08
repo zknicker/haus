@@ -12,18 +12,18 @@ import {
 import { ComputerLoginError, computerLoginError } from './login-errors.ts';
 import { hashComputerSecret } from './service.ts';
 
-export const computerLoginGrantLifetimeMs = 10 * 60 * 1000;
-export const computerLoginPollingIntervalMs = 1000;
+const computerLoginGrantLifetimeMs = 10 * 60 * 1000;
+const computerLoginPollingIntervalMs = 1000;
 export const computerAccessTokenLifetimeMs = 15 * 60 * 1000;
-export const computerRefreshTokenLifetimeMs = 30 * 24 * 60 * 60 * 1000;
+const computerRefreshTokenLifetimeMs = 30 * 24 * 60 * 60 * 1000;
 const computerLoginCodeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-export function normalizeComputerLoginUserCode(value: string): string | null {
+function normalizeComputerLoginUserCode(value: string): string | null {
     const normalized = value.replace(/[\s-]/gu, '').toUpperCase();
     return /^[A-HJ-NP-Z2-9]{8}$/u.test(normalized) ? normalized : null;
 }
 
-export function normalizeComputerOrigin(value: string): string {
+function normalizeComputerOrigin(value: string): string {
     let origin: URL;
     try {
         origin = new URL(value);

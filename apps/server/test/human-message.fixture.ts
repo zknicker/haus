@@ -16,7 +16,7 @@ export async function deliverHumanMessage(
     await delivery.deliver(input);
 }
 
-export async function seedHumanMessage(
+async function seedHumanMessage(
     db: HausDatabase,
     input: { chatId: string; content: string; dedupeKey: string; serverId: string }
 ) {

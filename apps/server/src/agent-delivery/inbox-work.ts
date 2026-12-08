@@ -2,7 +2,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import type { EnqueueInput } from './enqueue-input.ts';
 import { enqueueInboxItem, ensureDeliveryState } from './store.ts';
 
-export type InboxWorkInput = EnqueueInput & { source: string };
+type InboxWorkInput = EnqueueInput & { source: string };
 
 export interface InboxWork {
     enqueue(tx: HausDatabase, input: InboxWorkInput): Promise<void>;

@@ -29,7 +29,7 @@ function getDependencies(): CleanupEvalChatsDependencies {
     return { nodeEnvironment: process.env.NODE_ENV };
 }
 
-export function createCleanupEvalChatsProcedure(
+function createCleanupEvalChatsProcedure(
     getProcedureDependencies: () => CleanupEvalChatsDependencies = getDependencies
 ) {
     return memberProcedure.input(cleanupEvalChatsInputSchema).mutation(async ({ ctx, input }) => {

@@ -4,7 +4,7 @@ import type { GithubApp } from './github-app.ts';
 import { registerGithubSinkRoute } from './sink-route.ts';
 import { registerGithubWebhookRoute } from './webhook-route.ts';
 
-export const githubRoutePaths = {
+const githubRoutePaths = {
     sink: '/api/github/sink',
     webhook: '/api/github/webhook',
 } as const;

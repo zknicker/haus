@@ -4,7 +4,7 @@ import { computersTable } from '../postgres/schema.ts';
 
 const computerPrefix = 'computer:';
 
-export type InvocationTarget =
+type InvocationTarget =
     | { computerId: string | null; kind: 'computer' }
     | { candidates: string[]; kind: 'not-found' };
 

@@ -11,7 +11,7 @@ export interface SafeFetchOptions {
     lookupHost?: (hostname: string) => Promise<string[]>;
 }
 
-export interface PinnedRequestTarget {
+interface PinnedRequestTarget {
     hostHeader: string;
     tls?: { serverName: string };
     urls: URL[];
@@ -77,7 +77,7 @@ async function lookupDns(hostname: string) {
     return records.map((record) => record.address);
 }
 
-export async function assertAllowedFetchTarget(
+async function assertAllowedFetchTarget(
     url: URL,
     label: string,
     options: SafeFetchOptions
@@ -104,7 +104,7 @@ export async function assertAllowedFetchTarget(
     return addresses;
 }
 
-export async function buildPinnedRequestTarget(
+async function buildPinnedRequestTarget(
     url: URL,
     label: string,
     options: SafeFetchOptions

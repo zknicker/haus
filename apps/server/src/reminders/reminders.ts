@@ -34,7 +34,6 @@ import { resolveScheduleTiming } from './schedule-timing.ts';
 
 export { cancelReminder, ReminderVersionConflictError } from './mutations.ts';
 export type { Reminder, ReminderClock, ScheduleReminderInput } from './reminder-model.ts';
-export { ReminderCommandConflictError } from './reminder-model.ts';
 export {
     listReminderAgentAttention,
     listReminderFires,

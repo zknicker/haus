@@ -3,7 +3,7 @@ import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { reminderUpdatedTopic } from '../realtime/topics.ts';
 import { prepareTaskLinkEvents, readReminderTaskIds } from '../tasks/task-reference-links.ts';
 
-export type ReminderEventAction = 'canceled' | 'fired' | 'scheduled' | 'snoozed' | 'updated';
+type ReminderEventAction = 'canceled' | 'fired' | 'scheduled' | 'snoozed' | 'updated';
 
 interface ReminderEventInput {
     action: ReminderEventAction;

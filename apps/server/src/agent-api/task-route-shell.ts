@@ -15,7 +15,7 @@ import {
 import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
 import { sendAgentIssueError } from './issue-route-shell.ts';
 
-export class AgentTaskInputError extends Error {}
+class AgentTaskInputError extends Error {}
 
 type Action<Input> = (runner: ResolvedRunner, input: Input) => Promise<unknown>;
 

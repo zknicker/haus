@@ -3,7 +3,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable, agentRunTriggersTable, agentTurnsTable } from '../postgres/schema.ts';
 import { memoryTidySource } from './memory-tidy-queue.ts';
 
-export const memoryTidyAttempts = 3;
+const memoryTidyAttempts = 3;
 
 export async function settleMemoryTidyFailure(
     tx: HausDatabase,

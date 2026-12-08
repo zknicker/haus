@@ -12,16 +12,14 @@ import { resolveCloudflareHuman } from './human-identities.ts';
 
 export { hashHausToken } from './haus-session-tokens.ts';
 export type {
-    HausAuthErrorCode,
     HausSessionIdentity,
     HausSessions,
     HausSessionsOptions,
-    IssuedHausSession,
 } from './haus-session-types.ts';
 export { HausAuthError } from './haus-session-types.ts';
 
-export const hausAccessTokenLifetimeMs = 60_000;
-export const hausResumeLifetimeMs = 14 * 24 * 60 * 60 * 1000;
+const hausAccessTokenLifetimeMs = 60_000;
+const hausResumeLifetimeMs = 14 * 24 * 60 * 60 * 1000;
 
 export function createHausSessions(
     db: HausDatabase,

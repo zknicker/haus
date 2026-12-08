@@ -144,7 +144,7 @@ async function startNativeAuth(
     return reply.code(302).redirect(authorize.toString());
 }
 
-export function validateLocalReturnTo(value: string | undefined, appOrigin: string) {
+function validateLocalReturnTo(value: string | undefined, appOrigin: string) {
     const candidate = value ?? '/';
     if (
         !candidate.startsWith('/') ||
@@ -165,7 +165,7 @@ export function validateLocalReturnTo(value: string | undefined, appOrigin: stri
     }
 }
 
-export function isAllowedNativeRedirectUri(
+function isAllowedNativeRedirectUri(
     value: string,
     client: 'desktop' | 'ios',
     allowLoopback: boolean

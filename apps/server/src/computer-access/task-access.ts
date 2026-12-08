@@ -4,7 +4,7 @@ import { computersTable, tasksTable } from '../postgres/schema.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-export interface TaskSession {
+interface TaskSession {
     archived: boolean;
     computerId: string;
 }

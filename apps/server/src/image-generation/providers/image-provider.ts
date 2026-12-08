@@ -58,7 +58,7 @@ export interface ImageProviderAdapter {
 
 export type ImageProviderFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
 
-export const imageProviderTimeoutMs = 5 * 60 * 1000;
+const imageProviderTimeoutMs = 5 * 60 * 1000;
 
 export async function fetchProvider(
     fetcher: ImageProviderFetch,

@@ -7,7 +7,7 @@ import type { InvocationVerdict } from './invocation-gate.ts';
 
 export type InvocationRecord = typeof agentInvocationsTable.$inferSelect;
 
-export type ResultSettlement =
+type ResultSettlement =
     | { kind: 'finished'; record: InvocationRecord }
     | { kind: 'late' }
     | { kind: 'stale' };

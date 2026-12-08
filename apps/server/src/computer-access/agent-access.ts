@@ -5,7 +5,7 @@ import { readTaskSession } from './task-access.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-export type AgentAccess = 'allowed' | 'no-access';
+type AgentAccess = 'allowed' | 'no-access';
 
 export async function isAgentAllowedOn(
     db: Reader,

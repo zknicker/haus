@@ -95,7 +95,7 @@ export function checkExactPixelSize(size: ImageGenerationSize, sizing: ExactPixe
     return `${size.width}x${size.height} is not renderable: ${reasons.join(', ')}. Nearest supported size: ${nearest.width}x${nearest.height}.`;
 }
 
-export function nearestExactPixelSize(size: ImageGenerationSize, sizing: ExactPixels) {
+function nearestExactPixelSize(size: ImageGenerationSize, sizing: ExactPixels) {
     let { height, width } = size;
     const long = Math.max(width, height);
     if (long > sizing.maxEdge) {

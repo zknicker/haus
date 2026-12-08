@@ -153,7 +153,7 @@ export function drainRowsFor(rows: store.InboxItemRow[], lead: store.InboxItemRo
     return boundedCompatibleRows(rows, lead.source);
 }
 
-export function boundedCompatibleRows(
+function boundedCompatibleRows(
     rows: store.InboxItemRow[],
     source: string,
     extraChars: (row: store.InboxItemRow) => number = () => 0
@@ -174,7 +174,7 @@ export function boundedCompatibleRows(
     return selected;
 }
 
-export async function humanDrainSets(db: HausDatabase, noticeRows: store.InboxItemRow[]) {
+async function humanDrainSets(db: HausDatabase, noticeRows: store.InboxItemRow[]) {
     const humanRows = noticeRows.filter((row) => row.source === 'human');
     const contexts = await readTaskContexts(db, humanRows);
     const drainable = boundedCompatibleRows(humanRows, 'human', (row) => {
@@ -187,7 +187,7 @@ export async function humanDrainSets(db: HausDatabase, noticeRows: store.InboxIt
     };
 }
 
-export function isAddressedHumanRow(row: store.InboxItemRow): boolean {
+function isAddressedHumanRow(row: store.InboxItemRow): boolean {
     return row.source === 'human' && row.addressedReason !== null;
 }
 

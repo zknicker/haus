@@ -12,7 +12,7 @@ import { mintTaskShortId } from './task-short-id.ts';
 
 type Tx = Parameters<Parameters<HausDatabase['transaction']>[0]>[0];
 
-export interface StartedTaskRecord {
+interface StartedTaskRecord {
     agentId: string;
     chatId: string;
     shortId: string;

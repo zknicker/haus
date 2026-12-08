@@ -24,7 +24,7 @@ export interface ThoughtCadence {
     offer(key: ThoughtCadenceKey, job: ThoughtJob): void;
 }
 
-export interface ThoughtCadenceKey {
+interface ThoughtCadenceKey {
     request: string;
     run: string;
 }

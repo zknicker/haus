@@ -21,8 +21,8 @@ export interface AuthRouteDependencies {
     sessionConnections: SessionConnections;
 }
 
-export const authResumeCookieName = '__Host-haus_resume';
-export const authStateCookieName = '__Host-haus_auth_state';
+const authResumeCookieName = '__Host-haus_resume';
+const authStateCookieName = '__Host-haus_auth_state';
 export const authIntentLifetimeMs = 10 * 60 * 1000;
 
 export function resumeCookieName(appOrigin: string) {

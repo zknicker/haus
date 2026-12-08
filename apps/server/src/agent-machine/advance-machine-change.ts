@@ -148,7 +148,7 @@ async function waitsForOldWork(
     return true;
 }
 
-export const flushResendMs = 2 * 60 * 1000;
+const flushResendMs = 2 * 60 * 1000;
 
 function flushOutstanding(change: PendingMachineChange) {
     return (

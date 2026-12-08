@@ -20,7 +20,7 @@ export interface AttachmentUploadInput {
     stream: AsyncIterable<Uint8Array>;
 }
 
-export interface AttachmentUploadFailureInjection {
+interface AttachmentUploadFailureInjection {
     afterFileFinalized?(): Promise<void> | void;
     afterFinalizingCommit?(): Promise<void> | void;
     afterStagingSynced?(): Promise<void> | void;

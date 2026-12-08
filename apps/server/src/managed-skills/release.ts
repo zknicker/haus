@@ -50,6 +50,6 @@ export function skillFingerprint(files: Iterable<{ path: string; sha256: string 
     return hash.digest('hex');
 }
 
-export function sha256(bytes: Uint8Array) {
+function sha256(bytes: Uint8Array) {
     return createHash('sha256').update(bytes).digest('hex');
 }

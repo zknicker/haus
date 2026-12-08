@@ -15,7 +15,7 @@ import { bindGithubInstallation } from './installation-binding.ts';
 import { reconcileGithubInstallation } from './installation-reconcile.ts';
 import { problemWakes } from './trigger-problems.ts';
 
-export const githubSetupPath = '/github/setup';
+const githubSetupPath = '/github/setup';
 
 export interface GithubSetupRouteDependencies {
     appOrigin: string;
@@ -133,7 +133,7 @@ async function githubSettingsPage(
     return `${origin}/s/${encodeURIComponent(server?.slug ?? '')}/settings/github`;
 }
 
-export const githubSetupUpdateWindowMs = 60_000;
+const githubSetupUpdateWindowMs = 60_000;
 const throttleCapacity = 256;
 
 function createUpdateThrottle(clock: { now(): Date }) {

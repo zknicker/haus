@@ -92,7 +92,7 @@ export async function requireRepoManager(db: Reader, userId: string | null, serv
     return server;
 }
 
-export async function requireRepoMember(db: Reader, userId: string | null, serverId: string) {
+async function requireRepoMember(db: Reader, userId: string | null, serverId: string) {
     try {
         return await requireServerMembership(db, userId ? { id: userId } : null, serverId);
     } catch (cause) {

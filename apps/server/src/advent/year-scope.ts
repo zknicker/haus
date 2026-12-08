@@ -7,11 +7,11 @@ export interface AdventScope {
     year: number;
 }
 
-export function yearStart(scope: AdventScope): SQL {
+function yearStart(scope: AdventScope): SQL {
     return sql`make_timestamptz(${scope.year}::int, 1, 1, 0, 0, 0, ${scope.timeZone}::text)`;
 }
 
-export function yearEnd(scope: AdventScope): SQL {
+function yearEnd(scope: AdventScope): SQL {
     return sql`make_timestamptz(${scope.year + 1}::int, 1, 1, 0, 0, 0, ${scope.timeZone}::text)`;
 }
 

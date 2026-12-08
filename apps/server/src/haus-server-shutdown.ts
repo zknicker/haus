@@ -101,11 +101,11 @@ export interface HausServerShutdown {
     ): Effect.Effect<void, never, Scope.Scope>;
 }
 
-export interface ShutdownStepOptions {
+interface ShutdownStepOptions {
     timeoutMs?: number;
 }
 
-export const shutdownStepTimeoutMs = 5000;
+const shutdownStepTimeoutMs = 5000;
 const mcpClientsStepTimeoutMs = 6000;
 const slowStepMs = 250;
 

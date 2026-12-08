@@ -7,7 +7,7 @@ import { chatsTable, imageGenerationLinksTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { ImageGenerationRow } from './image-generation-shape.ts';
 
-export const imageGenerationFailedInboxSource = 'image_generation_failed';
+const imageGenerationFailedInboxSource = 'image_generation_failed';
 
 export interface ImageGenerationFailureWake {
     agentId: string;

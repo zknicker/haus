@@ -17,7 +17,7 @@ export interface MessagePushOptions {
     readGraceMs?: number;
 }
 
-export const pushReadGraceMs = 4000;
+const pushReadGraceMs = 4000;
 
 const rememberedMessages = 1000;
 const pushConcurrency = 4;
@@ -85,7 +85,7 @@ export function startMessagePush(
     };
 }
 
-export async function pushMessage(
+async function pushMessage(
     db: HausDatabase,
     sender: PushSender,
     event: MessageCreatedEvent,

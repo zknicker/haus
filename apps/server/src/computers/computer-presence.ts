@@ -2,7 +2,7 @@ import type { ComputerUpdatePhase } from '@haus/api';
 import type { ComputerHealth } from '../postgres/schema/computers.ts';
 import type { ComputerConnections } from './connections.ts';
 
-export const unansweredUpdateTimeoutMs = 2 * 60_000;
+const unansweredUpdateTimeoutMs = 2 * 60_000;
 
 interface StoredComputerPresence {
     health: ComputerHealth;

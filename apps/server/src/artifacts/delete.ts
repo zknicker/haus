@@ -175,7 +175,7 @@ export async function reconcileArtifacts(db: HausDatabase, storage: ArtifactStor
     return { failedRevisionIds };
 }
 
-export async function purgeRevision(
+async function purgeRevision(
     db: HausDatabase,
     storage: ArtifactStorage,
     row: typeof revisions.$inferSelect

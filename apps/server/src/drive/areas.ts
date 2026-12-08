@@ -25,7 +25,7 @@ export async function driveAreaOfPath(tx: HausDatabase, serverId: string, path: 
     return await placeInArea(tx, serverId, path, 'file');
 }
 
-export async function driveAreaOfFolder(tx: HausDatabase, serverId: string, folder: string) {
+async function driveAreaOfFolder(tx: HausDatabase, serverId: string, folder: string) {
     return await placeInArea(tx, serverId, folder, 'folder');
 }
 

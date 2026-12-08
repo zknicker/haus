@@ -16,7 +16,7 @@ export type MentionScopeDecision =
           choice?: string;
       };
 export const mentionScopePromptVersion = 'mention-v3';
-export const mentionScopeOptions = ['mentioned', 'others', 'unclear'] as const;
+const mentionScopeOptions = ['mentioned', 'others', 'unclear'] as const;
 const probability = z.number().finite().min(0).max(1);
 const answerSchema = z.object({
     model: z.literal(routingModel),
@@ -30,7 +30,7 @@ const answerSchema = z.object({
     }),
 });
 
-export function mentionScopeQuestions() {
+function mentionScopeQuestions() {
     return {
         scope: {
             type: 'choice',

@@ -33,6 +33,6 @@ export async function insertTaskAgent(
     return id;
 }
 
-export function taskAgentHandle(shortId: string) {
+function taskAgentHandle(shortId: string) {
     return `task-${shortId}`;
 }

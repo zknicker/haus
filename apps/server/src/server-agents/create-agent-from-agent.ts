@@ -32,7 +32,7 @@ export interface CreationAvatar {
     outcome: AgentCreatedAvatarOutcome;
 }
 
-export interface AgentCreationConfiguration {
+interface AgentCreationConfiguration {
     agentDescription: string;
     agentId: string;
     agentName: string;

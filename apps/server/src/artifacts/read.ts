@@ -191,7 +191,7 @@ export function artifactMetadata(row: ArtifactRow, origin: string, slug: string)
     };
 }
 
-export function artifactTitle(row: ArtifactRow) {
+function artifactTitle(row: ArtifactRow) {
     return hasDefaultTitle(row.revision)
         ? artifactPathBasename(row.artifact.path)
         : row.revision.title;

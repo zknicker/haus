@@ -3,7 +3,7 @@ import { bodyRefusal } from '../triggers/trigger-route.ts';
 import type { GithubDelivery, GithubIngestOutcome } from './delivery-ingest.ts';
 import { verifyGithubSignature } from './webhook-signature.ts';
 
-export const githubWebhookBodyLimit = 10 * 1024 * 1024;
+const githubWebhookBodyLimit = 10 * 1024 * 1024;
 const deliveryGuidMaxLength = 64;
 
 export interface GithubWebhookRouteOptions {

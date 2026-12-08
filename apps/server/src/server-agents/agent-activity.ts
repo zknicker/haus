@@ -22,7 +22,7 @@ interface AppendActivityInput {
     toolRef?: string;
 }
 
-export async function appendAgentActivity(
+async function appendAgentActivity(
     tx: HausDatabase,
     input: AppendActivityInput
 ): Promise<AgentActivityEvent | null> {

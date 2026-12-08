@@ -61,7 +61,7 @@ export async function requireInvitationAuthority(
     return server;
 }
 
-export function invitationStatus(): SQL<ServerInvitation['status']> {
+function invitationStatus(): SQL<ServerInvitation['status']> {
     return sql<ServerInvitation['status']>`
         case
             when ${serverInvitationsTable.acceptedAt} is not null then 'accepted'

@@ -199,7 +199,7 @@ export async function reviveAt(
     return path;
 }
 
-export async function recordPut(
+async function recordPut(
     tx: HausDatabase,
     serverId: string,
     artifact: Pick<Artifact, 'id' | 'path'> & { currentRevisionId: string }

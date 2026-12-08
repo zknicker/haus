@@ -1,7 +1,7 @@
 const githubApiBaseUrl = 'https://api.github.com';
 const githubApiVersion = '2022-11-28';
 
-export type GithubCredential =
+type GithubCredential =
     | { jwt: string; kind: 'app' }
     | { kind: 'anonymous' }
     | { kind: 'installation' | 'user'; token: string };
@@ -88,9 +88,7 @@ export function githubNextPage(headers: Headers): string | null {
     return next?.match(/<([^>]+)>/u)?.[1] ?? null;
 }
 
-export function classifyGithubFailure(
-    response: Pick<Response, 'headers' | 'status'>
-): GithubApiFailure {
+function classifyGithubFailure(response: Pick<Response, 'headers' | 'status'>): GithubApiFailure {
     const { status } = response;
     if (status === 404) {
         return 'not_found';

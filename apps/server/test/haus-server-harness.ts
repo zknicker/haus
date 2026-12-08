@@ -45,7 +45,7 @@ export interface HausServerHarness {
 }
 
 export const harnessAppOrigin = 'https://app.haus.test';
-export const testSecretsKey = parseSecretsKey(Buffer.alloc(32, 11).toString('base64'));
+const testSecretsKey = parseSecretsKey(Buffer.alloc(32, 11).toString('base64'));
 
 export async function startHausServerHarness(
     options: {

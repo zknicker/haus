@@ -10,7 +10,6 @@ import {
     AvatarGenerationProviderError,
     AvatarGenerationUnavailableError,
     AvatarImageOutputError,
-    AvatarProviderError,
 } from './errors.ts';
 import {
     type NormalizedAvatarImage,
@@ -37,7 +36,6 @@ export {
     AvatarImageOutputError,
     AvatarGenerationProviderError,
     AvatarGenerationUnavailableError,
-    AvatarProviderError,
 };
 
 export interface AvatarGenerationInput {

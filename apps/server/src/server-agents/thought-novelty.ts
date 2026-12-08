@@ -1,7 +1,7 @@
 import { agentThoughtTextMaxLength } from '@haus/api';
 import type { ThoughtStream } from './agent-thought-summarizer.ts';
 
-export const thoughtRepeatOverlap = 0.6;
+const thoughtRepeatOverlap = 0.6;
 
 export interface PhrasedThought {
     stream: ThoughtStream;

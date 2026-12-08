@@ -9,17 +9,17 @@ function isTestEnvironment() {
     return process.env.NODE_ENV === 'test';
 }
 
-export function getDefaultHausServerPort() {
+function getDefaultHausServerPort() {
     const port = process.env.HAUS_SERVER_PORT;
 
     return port && isValidPort(port) ? Number(port) : 8090;
 }
 
-export function getDefaultDatabaseUrl() {
+function getDefaultDatabaseUrl() {
     return `postgres://127.0.0.1:5432/haus${isTestEnvironment() ? '_test' : ''}`;
 }
 
-export function getDefaultHausAttachmentRoot() {
+function getDefaultHausAttachmentRoot() {
     return join(os.homedir(), '.haus', 'server', 'attachments');
 }
 

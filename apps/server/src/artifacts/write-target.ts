@@ -16,7 +16,7 @@ export type ArtifactWriteExpectation =
     | { kind: 'head'; base: string | null; merges: boolean }
     | { kind: 'revive'; base: string; path: string };
 
-export interface ArtifactWriteTarget {
+interface ArtifactWriteTarget {
     artifact: typeof artifacts.$inferSelect;
     expect: ArtifactWriteExpectation;
     path: string;

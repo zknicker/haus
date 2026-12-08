@@ -33,7 +33,7 @@ export async function resolveImageGenerationLinks(
     return applyImageGenerationLinks(input.content, visible);
 }
 
-export function applyImageGenerationLinks(
+function applyImageGenerationLinks(
     content: string,
     allowed: ReadonlySet<string>
 ): ResolvedImageGenerationLinks {

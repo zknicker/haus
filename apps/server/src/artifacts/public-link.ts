@@ -101,7 +101,7 @@ export async function artifactPublicLinks(
     return Object.fromEntries(rows.map((row) => [row.id, publicLinkView(row, access, origin)]));
 }
 
-export function artifactPublicUrl(origin: string, token: string) {
+function artifactPublicUrl(origin: string, token: string) {
     return new URL(`/f/${token}`, origin).href;
 }
 

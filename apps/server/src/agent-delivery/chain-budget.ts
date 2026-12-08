@@ -7,7 +7,7 @@ import { concreteInboxSources } from './inbox-lanes.ts';
 import { type InboxItemRow, inboxItemColumns, inboxOrder, queuedFor } from './store.ts';
 
 export const maxAgentChainTurns = 16;
-export const agentChainIdleResetMs = 30 * 60 * 1000;
+const agentChainIdleResetMs = 30 * 60 * 1000;
 
 interface AuthoredWork {
     content?: string;
@@ -31,7 +31,7 @@ const automationInboxSources = [
     'memory_tidy',
 ] as const;
 
-export function isAutomationAuthored(row: AuthoredWork): boolean {
+function isAutomationAuthored(row: AuthoredWork): boolean {
     if (row.source === 'crew_finish') {
         return true;
     }
@@ -123,17 +123,6 @@ export async function restartIdleAgentChain(
         )
         .returning({ agentId: agentDeliveryTable.agentId });
     return restarted.length > 0 ? 0 : currentTurns;
-}
-
-export async function isAgentChainHeld(
-    tx: HausDatabase,
-    agentId: string,
-    currentTurns: number
-): Promise<boolean> {
-    return (
-        currentTurns >= maxAgentChainTurns &&
-        (await findOldestQueuedChainResetItem(tx, agentId)) === undefined
-    );
 }
 
 export async function settleAgentChain(

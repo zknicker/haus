@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { usersTable, userVerifiedEmailsTable } from '../postgres/schema.ts';
 
-export const developmentAuthFixture = {
+const developmentAuthFixture = {
     displayName: 'Zach',
     email: 'zknicker@gmail.com',
     identitySubject: 'dev:haus:owner',

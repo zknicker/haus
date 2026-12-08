@@ -1,4 +1,3 @@
-import { avatarGenerationModel, avatarGenerationOutputFormat } from '@haus/api';
 import { AvatarGenerationUnavailableError, AvatarProviderError } from './errors.ts';
 import type { AvatarImageProvider, AvatarProviderRequest } from './types.ts';
 
@@ -85,8 +84,3 @@ function readSingleBase64Image(payload: unknown): string | null {
     }
     return typeof first.b64_json === 'string' && first.b64_json.length > 0 ? first.b64_json : null;
 }
-
-export const avatarProviderContract = {
-    model: avatarGenerationModel,
-    outputFormat: avatarGenerationOutputFormat,
-} as const;

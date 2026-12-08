@@ -3,7 +3,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable, chatMessagesTable } from '../postgres/schema.ts';
 import { enqueueInboxItem, ensureDeliveryState, queuedFor } from './store.ts';
 
-export const greetingInboxSource = 'greeting';
+const greetingInboxSource = 'greeting';
 
 export function greetingDedupeKey(agentId: string): string {
     return `greeting:${agentId}`;
