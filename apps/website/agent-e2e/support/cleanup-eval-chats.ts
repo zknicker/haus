@@ -5,7 +5,6 @@ export interface EvalCleanupClaim {
     };
 }
 
-/** `claim.list` answers with the page wrapper, not a bare array. */
 export interface EvalCleanupClaimList {
     claims: readonly EvalCleanupClaim[];
 }

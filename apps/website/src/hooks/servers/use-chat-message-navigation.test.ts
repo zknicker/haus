@@ -41,8 +41,6 @@ test('a reveal flashes the message in its own transcript, never another copy in 
     }
 });
 
-// A bare scrollIntoView left the scroller following the end, so the resize from
-// the older page a far-off reveal just loaded pinned the transcript back to the bottom.
 test('a reveal jumps through the transcript scroller, so it stops following the end', () => {
     const scope = globalThis as unknown as Record<string, unknown>;
     const saved = { CSS: scope.CSS, window: scope.window };

@@ -27,16 +27,13 @@ test('web links open browser tabs on the right, and the sidebar keeps to the lef
     const link = page.getByRole('link', { name: 'Open Amazon listing' });
     await composer.fill('Keep this draft');
 
-    // A web link is Open: a new selected browser tab in the right pane, creating it.
     await link.click();
     await expect(left).toHaveCount(1);
     await expect(right).toHaveCount(1);
     await expect(right.first()).toContainText('www.amazon.com');
     await expect(right.first()).toHaveAttribute('data-active', 'true');
-    // At rest the address shows the condensed label: no scheme, `www.`, or query.
     await expect(address).toHaveValue('amazon.com/dp/B012345678');
     await expect(composer).toHaveText('Keep this draft');
-    // The App reports the web page's placement so Electron can show its native view.
     await expect
         .poll(() =>
             page.evaluate(() => (window as { __browserLayout?: unknown[] }).__browserLayout)
@@ -44,33 +41,28 @@ test('web links open browser tabs on the right, and the sidebar keeps to the lef
         .toHaveLength(1);
     await page.screenshot({ path: testInfo.outputPath('browser-split.png') });
 
-    // ⌘L focuses the address of the focused pane's web page.
     await page.keyboard.press('Meta+l');
     await expect(address).toBeFocused();
     await address.fill('https://example.com/docs');
     await address.press('Enter');
     await expect(address).toHaveValue('example.com/docs');
 
-    // Another web link from the chat lands after the right pane's selected tab.
     await link.click();
     await expect(right).toHaveCount(2);
     await expect(right.nth(1)).toContainText('www.amazon.com');
     await expect(right.nth(1)).toHaveAttribute('data-active', 'true');
 
-    // A Command-click on a web link opens a background tab beside the chat instead.
     await link.click({ modifiers: ['Meta'] });
     await expect(left).toHaveCount(2);
     await expect(left.nth(1)).toContainText('www.amazon.com');
     await expect(left.nth(0)).toHaveAttribute('data-active', 'true');
 
-    // The sidebar is Go: it navigates the left pane's tab and leaves the web pages alone.
     await openSection(page, 'Tasks');
     await expect(left.nth(0)).toContainText('Tasks');
     await expect(right).toHaveCount(2);
     await right.nth(0).click();
     await expect(address).toHaveValue('example.com/docs');
 
-    // Closing the right pane's tabs leaves the left pane.
     while (await right.count()) {
         await right
             .first()

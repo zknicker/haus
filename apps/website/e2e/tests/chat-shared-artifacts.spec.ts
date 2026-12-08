@@ -30,19 +30,15 @@ test('a shared-artifact link in a message opens the artifact in the App', async 
     await expect(chip).toHaveAttribute('href', `/s/${slug}/artifacts/${conceptId}`);
     await expect(chip).not.toHaveAttribute('target', '_blank');
 
-    // The linked artifact rides the message's media strip as one tile.
     const tile = page
         .locator('[data-slot="message-media-strip"]')
         .getByTestId('shared-artifact-tile');
     await expect(tile).toHaveCount(1);
     await expect(tile).toContainText('Concept render');
     await expect(tile).toHaveAttribute('aria-label', 'Open Concept render, Image');
-    // A decoded photo fills the tile, cropped like an attachment image.
     await expect(tile.locator('img')).toHaveCSS('object-fit', 'cover');
-    // The 176px tile less its 1px border on each side.
     await expect(tile.locator('img')).toHaveCSS('width', '174px');
 
-    // A foreign origin's look-alike URL stays an external link.
     await expect(
         page.locator(`a[href="https://example.com/s/${slug}/artifacts/${conceptId}"]`)
     ).toHaveAttribute('target', '_blank');

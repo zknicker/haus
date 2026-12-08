@@ -42,7 +42,6 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
         slug: 'agent-hq',
     });
 
-    // The Computer reports its sanitized inventory over its attachment socket.
     await reportInventory();
 
     await page.goto('/s/agent-hq');
@@ -52,12 +51,10 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     await createDialog.getByRole('textbox', { name: 'Name' }).fill('Scout');
     await createDialog.getByRole('button').filter({ hasText: 'Select a project' }).click();
     await page.getByRole('option', { name: /product/u }).click();
-    // The signature emoji is optional at creation and starts on the 👀 default.
     await createDialog.getByRole('button', { name: '👀 Signature emoji' }).click();
     await page.getByRole('option', { name: '🎉', exact: true }).click();
     await createDialog.getByRole('button', { name: 'Create Captain' }).click();
 
-    // A Captain made from the sidebar opens its Captain chat, with the Captain panel beside it.
     await expect(page).toHaveURL(/\/s\/agent-hq\/captain\/[^/]+$/u);
     const agentId = new URL(page.url()).pathname.split('/').at(-1);
     await page.goto(`/s/agent-hq/agents/${agentId}/home`);
@@ -65,7 +62,6 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     const panel = page.getByRole('complementary', { name: 'Captain panel' });
     await expect(panel.getByRole('heading', { level: 2, name: /^Scout/u })).toBeVisible();
 
-    // Setup holds Runs on, Model and All settings; All settings opens every other editor.
     const setup = panel.getByRole('grid', { name: 'Setup' });
     for (const row of ['Runs on', 'Model', 'All settings']) {
         await expect(setup.getByRole('row', { name: row, exact: true })).toBeVisible();
@@ -80,9 +76,6 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     }
     await panel.getByRole('button', { name: 'Back to Overview' }).click();
 
-    // The Captain modal is the one profile editor: Profile in the panel's Actions menu opens it.
-    // It carries the private conversation style and signature emoji beside the description, and
-    // the description's 280-character budget blocks Save rather than truncating.
     await runAgentAction(page, 'Profile');
     const editor = page.getByRole('dialog', { name: 'Captain' });
     await editor.getByRole('button', { name: /^Description/u }).click();
@@ -99,7 +92,6 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
         .getByRole('textbox', { name: 'Conversation style', exact: true })
         .fill('Dry and deadpan.');
     await page.keyboard.press('Escape');
-    // The emoji chosen at creation is already stored.
     await editor.getByRole('button', { name: '🎉 Signature emoji' }).click();
     await page.getByRole('option', { name: '🔥', exact: true }).click();
     await expect(editor.getByRole('button', { name: '🔥 Signature emoji' })).toBeVisible();
@@ -114,8 +106,6 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     await expect(reopened.getByRole('button', { name: '🔥 Signature emoji' })).toBeVisible();
     await page.keyboard.press('Escape');
 
-    // Every lifecycle verb is a menu item on the header now. Stop is the one
-    // that needs something to stop, so it is inert on an idle Agent.
     await panel.getByRole('button', { name: 'Actions', exact: true }).click();
     await expect(page.getByRole('menuitem', { exact: true, name: 'Stop' })).toBeDisabled();
     await expect(
@@ -130,13 +120,10 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     await resetConfirmation.getByRole('button', { name: 'Cancel' }).click();
     await expect(resetConfirmation).toBeHidden();
 
-    // Execution configuration lives behind Model, which owns its Edit dialog.
     await setup.getByRole('row', { name: 'Model', exact: true }).click();
     await expect(panel.getByRole('button', { name: 'Back to Overview' })).toBeVisible();
     await expect(page.getByText('Applies when device reconnects')).toBeVisible();
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
-    // The runner's catalog is the only model list. Saving needs the provider's login in
-    // Settings → Models, which this lane never holds, so every model points there instead.
     const modelDialog = page.getByRole('dialog', { name: 'Model' });
     await expect(modelDialog.getByRole('group', { name: 'Reasoning' })).toContainText('Medium');
     await modelDialog.getByRole('group').filter({ hasText: 'GPT-5.6 Sol' }).click();
@@ -149,8 +136,6 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     await expect(modelDialog).toHaveCount(0);
     await panel.getByRole('button', { name: 'Back to Overview' }).click();
 
-    // Deletion requires the exact Agent name. Cancel leaves this isolated
-    // e2e Agent intact for the adjacent DM and contract assertions.
     await runAgentAction(page, 'Delete Captain');
     const confirmation = page.getByRole('alertdialog', { name: 'Delete Captain' });
     await expect(confirmation).toContainText('permanently destroys');
@@ -164,11 +149,9 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     await confirmation.getByRole('button', { name: 'Cancel' }).click();
     await expect(confirmation).toBeHidden();
 
-    // The Captain appears as a sidebar tile.
     await page.goto('/s/agent-hq');
     await expect(captainTile(page, 'Scout')).toBeVisible();
 
-    // Cross-Computer / unreported references fail closed at the contract.
     const [computer] = await owner.computer.list.query({ serverId: attachment.serverId });
     await expect(
         createHomedAgent(owner, {

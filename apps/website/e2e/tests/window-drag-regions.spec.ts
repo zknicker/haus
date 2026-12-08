@@ -7,13 +7,6 @@ import {
 import { createTestServer, openChannel, sectionLink } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
-/**
- * The window-drag contract (desktop-window-layout.md → Window drag): the
- * window band is the one `drag` region, and only its controls are `no-drag`,
- * each on itself. Electron subtracts every `no-drag` box from the drag area,
- * so a no-drag wrapper around controls, or an inner drag box, breaks dragging
- * from empty title-bar space even while the band itself reads `drag`.
- */
 test('the window band drags from every empty spot and only its controls opt out', async ({
     page,
 }) => {
@@ -25,7 +18,6 @@ test('the window band drags from every empty spot and only its controls opt out'
     });
     await openDesktopWindow(page, `/s/${server.slug}`);
     await openChannel(page, 'all');
-    // The region rules are scoped to the macOS desktop root class; set it on any host OS.
     await page.evaluate(() => document.documentElement.classList.add('macos-electron'));
     await expect(page.locator('.shell-window-band')).toBeVisible();
 
@@ -45,7 +37,6 @@ async function expectDragContract(page: Page, layout: string) {
     expect(report.emptyPointsNotDrag, `${layout}: empty points drag`).toEqual([]);
 }
 
-/** Runs in the page: Electron's region math over the band, plus a point sweep. */
 function readBandRegions() {
     const control =
         'button, a[href], input, textarea, select, summary, [role="button"], [role="tab"], .workspace-tab, [contenteditable="true"], [contenteditable="plaintext-only"], [data-slot="input-control"], [data-slot="textarea-control"]';
@@ -76,7 +67,6 @@ function readBandRegions() {
     const noDragBoxes: DOMRect[] = [];
     for (const element of document.querySelectorAll('*')) {
         const box = element.getBoundingClientRect();
-        // Blink collects no region from a hidden box (the mounted, hidden activation frame).
         if (!inBand(box) || getComputedStyle(element).visibility !== 'visible') {
             continue;
         }
@@ -94,7 +84,6 @@ function readBandRegions() {
         }
     }
 
-    // Every point whose hit stack holds no control must sit in drag space.
     let emptyPoints = 0;
     const emptyPointsNotDrag: string[] = [];
     for (let y = bandBox.top + 2; y < bandBox.bottom - 1; y += 6) {
@@ -102,7 +91,6 @@ function readBandRegions() {
             const stack = document.elementsFromPoint(x, y);
             const inside = (box: DOMRect) =>
                 x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
-            // A control, or a rounded control's corner (hit-testing skips it; its no-drag box does not).
             if (
                 stack.some((element) => element.matches(control)) ||
                 noDragBoxes.some((box) => inside(box))

@@ -21,12 +21,6 @@ import { chatMessagesQueryKey } from '../hooks/servers/use-chat-messages.ts';
 import { hausTrpc } from '../lib/haus-server.tsx';
 import { createRenderCensus } from './render-census.tsx';
 
-/**
- * Real React Query, tRPC, router, and scroller providers around a transcript
- * tree, for render-isolation tests: seed the cache, mount, change the cache
- * the way a realtime event's refetch would, and read the render census. The
- * transport never answers, so nothing renders except what the test changes.
- */
 export const serverId = 'srv_render';
 export const viewerUserId = 'usr_viewer';
 export const agents: Agent[] = [
@@ -34,10 +28,6 @@ export const agents: Agent[] = [
     testAgent({ displayName: 'Tiny', handle: 'tiny', id: 'agt_tiny', serverId }),
 ];
 
-/**
- * The browser APIs a transcript reads beyond the fake DOM, as inert stubs.
- * Call after the fake DOM is installed; returns a restore function.
- */
 export function installTranscriptBrowserStubs(): () => void {
     const scope = globalThis as Record<string, unknown>;
     const stubs: Record<string, unknown> = {
@@ -55,7 +45,6 @@ export function installTranscriptBrowserStubs(): () => void {
     };
     const saved = Object.fromEntries(Object.keys(stubs).map((key) => [key, scope[key]]));
     Object.assign(scope, stubs);
-    // The scroller's effects read and mark its elements; nothing here lays out.
     const element = (scope.HTMLElement as { prototype: Record<string, unknown> }).prototype;
     const elementStubs: Record<string, unknown> = {
         children: [],
@@ -161,12 +150,10 @@ export function createTranscriptHarness() {
         return { container, unmount: () => act(() => root.unmount()) };
     }
 
-    /** Applies a cache change inside act and returns the renders it caused. */
     async function change(apply: () => unknown) {
         census.reset();
         await React.act(async () => {
             await apply();
-            // React Query notifies observers on a zero-delay timer.
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         return census;
@@ -177,7 +164,6 @@ export function createTranscriptHarness() {
         mount,
         queryClient,
         setChats: (chats: Chat[]) => utils.chat.list.setData({ serverId }, chats),
-        /** What a list read lands: its entities seeded, then its one page of ids. */
         setMessages: (chatId: string, messages: ChatMessage[]) => {
             const page = {
                 messages,
@@ -192,7 +178,6 @@ export function createTranscriptHarness() {
                 { pageParams: [undefined], pages: [toTranscriptPage(page)] }
             );
         },
-        /** What one entity refetch lands, e.g. after a reaction event. */
         setEntity: (message: ChatMessage) =>
             queryClient.setQueryData(
                 chatMessageQueryKey(message.serverId, message.chatId, message.id),
@@ -206,7 +191,6 @@ export function chat(id: string, overrides: Partial<Chat> = {}): Chat {
     return testChat({ id, name: id, serverId, ...overrides });
 }
 
-/** A fresh copy each call, the way a refetch delivers unchanged rows. */
 export function message(chatId: string, sequence: number, agentId?: string): ChatMessage {
     const profile = {
         avatarUrl: null,

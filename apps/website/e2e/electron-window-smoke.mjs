@@ -1,8 +1,3 @@
-// Headless smoke for File > New Window plumbing: launches the real Electron app against a
-// plain Vite dev server, verifies that openWindow spawns a second BrowserWindow seeded at
-// the requested route and that closeWindow (the last-tab-close path) closes it. Tear-off
-// and cross-window drag are out (ADR 0039). No backend required. Run with node (bun
-// stalls on the Electron inspector handshake): node e2e/electron-window-smoke.mjs
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -44,8 +39,6 @@ const vite = spawn('bun', ['run', 'dev'], {
     stdio: 'ignore',
 });
 
-// Electron must not inherit the dev-port vars or its quit-cleanup would kill our Vite.
-// A smoke-scoped stack id keeps this instance off a running dev app's single-instance lock.
 const electronEnv = {
     ...process.env,
     HAUS_DEV_STACK_ID: `window-smoke-${Date.now()}`,
@@ -89,7 +82,6 @@ try {
 
     console.log('PASS: openWindow spawned a second window seeded at', seededRoute);
 
-    // closeWindow drops the calling window (the last-tab-close path on desktop).
     await second.waitForFunction(() => Boolean(window.hausDesktop), null, { timeout: 20_000 });
     await second.evaluate(() => window.hausDesktop.closeWindow());
     await waitForWindowCount(app, 1);

@@ -38,7 +38,6 @@ describe('desktop tabs store', () => {
         expect(store.snapshot()).toBe(before);
         expect(pageState(store.latest(), 't0')).toEqual({ scrollTop: 120 });
 
-        // A no-op dispatch (selecting the shown tab) still publishes it.
         store.dispatch({ kind: 'select', tabId: 't0' });
         expect(renders).toBe(1);
         expect(pageState(store.snapshot(), 't0')).toEqual({ scrollTop: 120 });
@@ -57,7 +56,6 @@ describe('desktop tabs store', () => {
     });
 });
 
-/** Stands in for a tab frame: reads only its own entry, with a memoized page under it. */
 const frameRenders: Record<string, number> = {};
 const pageRenders: Record<string, number> = {};
 let commandRenders = 0;
@@ -107,7 +105,6 @@ test('navigating one tab or saving page state never re-renders another tab page'
     await act(() => commands.savePageState('t1', { scrollTop: 300 }));
     expect(frameRenders).toEqual({ t0: 2, t1: 1 });
 
-    // The next dispatch publishes t1's new entry: its frame re-reads it, its page stays.
     await act(() => commands.focusPane('secondary'));
     expect(frameRenders).toEqual({ t0: 2, t1: 2 });
     expect(pageRenders).toEqual({ t0: 2, t1: 1 });

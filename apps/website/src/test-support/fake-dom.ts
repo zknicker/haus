@@ -1,9 +1,3 @@
-/**
- * The least DOM `react-dom/client` needs to mount, update, and hide
- * (`<Activity>`) a tree under `bun test`, which has no DOM. Enough to assert
- * React identity (a component keeps its state across a re-render); it does no
- * layout, events, or selectors. Returns a restore function.
- */
 export function installFakeDom(): () => void {
     const scope = globalThis as Record<string, unknown>;
     const saved = Object.fromEntries(keys.map((key) => [key, scope[key]]));
@@ -103,11 +97,9 @@ class FakeNode {
     }
 
     addEventListener() {
-        // No events: the tests drive React directly.
     }
 
     removeEventListener() {
-        // No events.
     }
 }
 
@@ -122,7 +114,6 @@ class FakeElement extends FakeNode {
         },
     };
     readonly namespaceURI = 'http://www.w3.org/1999/xhtml';
-    // Unsynced with `attributes`: components only write their own data flags here.
     readonly dataset: Record<string, string> = {};
 
     get tagName() {
@@ -134,7 +125,6 @@ class FakeElement extends FakeNode {
     }
 
     focus() {
-        // No focus model: autoFocus fields mount without one.
     }
 
     setAttribute(name: string, value: string) {

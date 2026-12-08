@@ -9,11 +9,6 @@ import type { HausRouter } from '../../../server/src/haus-api/router.ts';
 import { type E2eIdentity, signInAsAppHuman } from './app-session.ts';
 import { type ServerState, serverStateFile } from './server-state.ts';
 
-/**
- * Restarts only the Server process, like a deploy: PostgreSQL, the port, and
- * the browser AppSession survive, and App sockets reconnect. Resolves
- * once the new process answers its health route.
- */
 export async function restartHausServer(timeoutMs = 40_000) {
     const before = readServerState();
     process.kill(before.harnessPid, 'SIGUSR2');
@@ -52,9 +47,6 @@ export async function createTestServer(
     return { client, server, session };
 }
 
-/**
- * Reports the signed-in human's Haus profile on the Server membership.
- */
 export async function seedHumanIdentity(
     client: ReturnType<typeof createClient>,
     serverId: string,
@@ -70,27 +62,16 @@ export async function openChannel(page: Page, name: string) {
     await page.getByRole('row', { exact: true, name }).click();
 }
 
-/**
- * An Agent's Profile and lifecycle verbs live in the Captain panel header's
- * Actions menu, so every spec reaches Profile, Stop, Restart, Start fresh
- * session, Full reset, and Delete Captain the same way.
- */
 export async function runAgentAction(page: Page, action: string) {
     await page
         .getByRole('complementary', { name: 'Captain panel' })
         .getByRole('button', { exact: true, name: 'Actions' })
         .click();
     const item = page.getByRole('menuitem', { exact: true, name: action });
-    // Every item is inert while a lifecycle mutation is still in flight.
     await expect(item).toBeEnabled();
     await item.click();
 }
 
-/**
- * The Capy shell's places: Tasks, Drive and Activity are footer links, Search is
- * the header button, Settings sits in the Account menu, and Chat is the sidebar
- * itself (a Settings page leads with a back row, "← Settings").
- */
 export async function openSection(page: Page, name: string) {
     if (name === 'Chat') {
         const back = page.getByRole('row', { exact: true, name: 'Back to chat' });
@@ -106,7 +87,6 @@ export async function openSection(page: Page, name: string) {
     await sectionLink(page, name).click();
 }
 
-/** A sidebar place: an icon rail link, or the header's Search button. */
 export function sectionLink(page: Page, name: string) {
     if (name === 'Search') {
         return page.getByRole('button', { exact: true, name: 'Search' });
@@ -121,13 +101,11 @@ export async function openSettings(page: Page) {
     await page.getByRole('button', { exact: true, name: 'Settings' }).click();
 }
 
-/** Picks a create from the sidebar header's New menu ("New task", "New Captain", "New project"). */
 export async function openNewMenuItem(page: Page, name: string) {
     await page.getByRole('button', { exact: true, name: 'New' }).click();
     await page.getByRole('menuitem', { exact: true, name }).click();
 }
 
-/** Opens the Inbox strip's Happening now popover; `page` must already be on the Inbox. */
 export async function openHappeningNow(page: Page) {
     await page.getByRole('button', { name: /running now$/u }).click();
     return page.getByRole('dialog').filter({ hasText: 'Happening now' });
@@ -234,7 +212,6 @@ function resolvePsql() {
     return roots.map((root) => join(root, 'psql')).find(existsSync) ?? 'psql';
 }
 
-/** A Captain's tile in the sidebar; its name leads the label, then presence and unread. */
 export function captainTile(page: Page, name: string) {
     return page
         .getByRole('list', { name: 'Captains' })

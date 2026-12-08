@@ -10,31 +10,16 @@ import {
     topComponents,
 } from './render-counter.ts';
 
-/**
- * Checks a scenario's component renders against the ratchet in
- * e2e/render-budgets.json: more than 20% over its budget fails with the top
- * components; more than 20% under prints a hint to lower the budget. Set
- * `HAUS_RENDER_BUDGET_RECORD=<file>` to append measurements (JSON lines)
- * instead of asserting, to reseed budgets from several runs.
- */
 type Layout = 'desktop' | 'web';
 type Budgets = Record<Layout, Record<string, number>>;
 
 const budgetFile = fileURLToPath(new URL('../render-budgets.json', import.meta.url));
 const tolerance = 0.2;
-/** Tiny budgets get a small absolute allowance, so one stray commit is not a failure. */
 const minimumSlack = 3;
 
-/**
- * Installs the render counter and a traffic recorder; call before the page
- * loads. `measure` waits for renders and Server traffic to go quiet, runs the
- * action, and checks the renders it caused against the scenario's budget.
- */
 export async function installRenderBudget(page: Page, testInfo: TestInfo, layout: Layout) {
     await installRenderCounter(page);
     const traffic = recordAppTraffic(page);
-    // Longer than the 1 s read-receipt settle (chat-read-cache.ts), so a previous
-    // step's trailing reads and renders never land in the next one.
     const settle = () => traffic.settled({ quietMs: 1500 });
     return {
         measure: async (name: string, action: () => Promise<void>) => {

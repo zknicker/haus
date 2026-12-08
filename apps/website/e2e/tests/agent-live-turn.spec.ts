@@ -65,8 +65,6 @@ test('live turn retains open tool evidence and scroll through refresh, reasoning
         `
         );
 
-        // The fake Computer syncs the run's journal the way a real one does;
-        // the App reads only what the Server stored (ADR 0048).
         let sequence = 0;
         const upload = async (records: ExecutionJournalUploadRecord[]) => {
             const throughSequence = sequence + records.length;
@@ -108,15 +106,12 @@ test('live turn retains open tool evidence and scroll through refresh, reasoning
                     startedAt: new Date(now.getTime() - 70_000 + index * 1000).toISOString(),
                     endedAt: new Date(now.getTime() - 69_500 + index * 1000).toISOString(),
                     status: 'completed',
-                    // One-line shell calls fold into one row; multi-line scripts keep a row
-                    // each, so the log is tall enough to scroll and call_2 stands alone.
                     input: { command: `cd /tmp\necho inspection-${index}` },
                     output: `Evidence ${index}`,
                 },
                 type: 'tool',
             })),
         ]);
-        // The running turn opens on arrival; its header is the Disclosure trigger.
         const turnHeader = page.locator(
             `[data-log-turn="${runId}"] [data-log-header][aria-expanded]`
         );
@@ -176,7 +171,6 @@ test('live turn retains open tool evidence and scroll through refresh, reasoning
         await expect(page.getByText('Loading detailed activity...', { exact: true })).toHaveCount(
             0
         );
-        // A collapsed thought previews its paragraphs on one line, so match a substring.
         await expect(
             page.getByText('Additional reasoning arrives above the inspected tool.').first()
         ).toBeAttached();
@@ -194,8 +188,6 @@ test('live turn retains open tool evidence and scroll through refresh, reasoning
             .poll(async () => beforeHumanScroll - (await inspected.boundingBox())!.y)
             .toBeGreaterThan(80);
 
-        // Reasoning changes without a semantic activity event still reach the
-        // open view: the Server announces each stored change.
         const latestAt = new Date().toISOString();
         await upload([
             { id: 'latest', startedAt: latestAt, type: 'reasoning-start' },
@@ -209,7 +201,6 @@ test('live turn retains open tool evidence and scroll through refresh, reasoning
             page.getByText('The latest reasoning is now visible.', { exact: true })
         ).toBeAttached();
         await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-        // A change stored while the App is offline arrives after it reconnects.
         await page.context().setOffline(true);
         await expect(inspected).toHaveAttribute('data-inspected-instance', 'retained');
         await upload([

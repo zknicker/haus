@@ -8,7 +8,6 @@ import {
     themeFaviconHref,
 } from './use-theme-app-icon.ts';
 
-/** A link that records every `href` write, so churn is visible. */
 function fakeLink(href: string | null) {
     const attributes = new Map<string, string>(href === null ? [] : [['href', href]]);
     const writes: string[] = [];

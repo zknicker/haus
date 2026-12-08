@@ -14,7 +14,6 @@ const plain = {
 
 test('only an unmodified primary mouse press navigates early', () => {
     expect(isPlainPrimaryPress(plain)).toBe(true);
-    // New-tab gestures (ADR 0039), right-click, and touch keep their click path.
     expect(isPlainPrimaryPress({ ...plain, metaKey: true })).toBe(false);
     expect(isPlainPrimaryPress({ ...plain, ctrlKey: true })).toBe(false);
     expect(isPlainPrimaryPress({ ...plain, shiftKey: true })).toBe(false);
@@ -70,11 +69,9 @@ test('a draggable row opens on press, and dragging it to reorder never opens it 
     const at = (x: number, y: number) => ({ ...plain, clientX: x, clientY: y });
     const { element, navigations } = boundElement();
 
-    // Like a Chrome tab, the press opens the row before any drag can start.
     element.dispatchEvent(gesture('pointerdown', at(10, 10)));
     expect(navigations).toEqual(['/s/haus/c/chat_one']);
 
-    // The drag that follows, and a drop that lands back on the row, add nothing.
     element.dispatchEvent(gesture('pointermove', at(10, 18)));
     element.dispatchEvent(gesture('pointermove', at(10, 11)));
     element.dispatchEvent(gesture('pointerup', at(10, 11)));
@@ -92,7 +89,6 @@ function boundElement() {
         current: {
             href: '/s/haus/c/chat_one',
             navigate: (href: string, options?: { flushSync?: boolean }) => {
-                // A transition would leave the old page up for frames (React Router's default).
                 expect(options?.flushSync).toBe(true);
                 navigations.push(href);
             },

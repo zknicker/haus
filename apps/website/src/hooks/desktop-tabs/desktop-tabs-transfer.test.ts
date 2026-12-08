@@ -29,7 +29,6 @@ test('a tab from another window lands at its slot with its history, selected and
         secondary: 'web:v1* tasks',
     });
     expect(state.tabs.moved?.history).toEqual(arriving.history);
-    // An id already here is never clobbered.
     expect(run(state, { bundle: one, kind: 'adopt', to: { index: 0, pane: 'primary' } })).toBe(
         state
     );

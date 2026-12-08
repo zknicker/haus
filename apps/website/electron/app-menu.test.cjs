@@ -4,7 +4,6 @@ const { EventEmitter } = require('node:events');
 const { expect, test } = require('bun:test');
 const { installAppMenu } = require('./app-menu.cjs');
 
-/** A fake menu bar: the last installed template, and the focused window. */
 function harness(platform = 'darwin') {
     const app = Object.assign(new EventEmitter(), { name: 'Haus' });
     const installed = [];
@@ -99,9 +98,7 @@ test('Tab items follow the focused window’s report and stay disabled before on
     expect(h.item('Tab', 'Duplicate Tab').enabled).toBe(true);
     expect(h.item('Tab', 'Move Tab to New Window').enabled).toBe(false);
     h.menu.report(two, { tabs: allTabs });
-    // Another window's report does not touch the focused one's menu…
     expect(h.item('Tab', 'Move Tab to New Window').enabled).toBe(false);
-    // …until it takes focus.
     h.focus(two);
     expect(h.item('Tab', 'Move Tab to New Window').enabled).toBe(true);
 });

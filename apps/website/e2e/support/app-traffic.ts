@@ -1,12 +1,5 @@
 import type { Page } from '@playwright/test';
 
-/**
- * Records what the App sends to its Server and website origins, the way
- * `scripts/perf/idle-network.mjs` does: each HTTP tRPC procedure (split out
- * of batched URLs), each other same-origin fetch, and each App socket's
- * opens, closes, subscription starts, and socket calls (`session.refresh`).
- * Idle specs read the entries after a mark so first-load reads stay out.
- */
 export type TrafficEntry =
     | { kind: 'trpc'; procedure: string }
     | { kind: 'fetch'; procedure: string }
@@ -17,9 +10,7 @@ export type TrafficEntry =
 
 export interface AppTraffic {
     mark(): number;
-    /** Resolves once no subscription has started and no tRPC read was sent for `quietMs`. */
     settled(options?: { quietMs?: number; timeoutMs?: number }): Promise<void>;
-    /** Every entry recorded since `since` (a value from `mark`), in order. */
     since(mark: number): TrafficEntry[];
 }
 
@@ -86,7 +77,6 @@ export function recordAppTraffic(page: Page): AppTraffic {
     };
 }
 
-/** `name ×count` lines for a failure message, most frequent first. */
 export function describeTraffic(entries: readonly TrafficEntry[]): string {
     const counts = new Map<string, number>();
     for (const entry of entries) {

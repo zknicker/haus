@@ -5,7 +5,6 @@ import {
     initialDesktopTabs,
 } from './desktop-tabs-reducer.ts';
 
-/** Test fixtures for the desktop tabs reducer: readable paths and sequential ids. */
 export function app(page: string): TabLocation {
     return { kind: 'app', path: `/s/acme/${page}` };
 }
@@ -14,7 +13,6 @@ export function web(viewId: string, url = `https://${viewId}.example`): TabLocat
     return { kind: 'browser', title: viewId, url, viewId };
 }
 
-/** The window's Home, which `run` passes to a close that names none. */
 export const home = { kind: 'app', path: '/s/acme' } satisfies TabLocation;
 
 export function start(page = 'inbox'): DesktopTabsState {
@@ -23,10 +21,6 @@ export function start(page = 'inbox'): DesktopTabsState {
 
 let counter = 0;
 
-/**
- * Applies actions in order; `newId` is filled with a fresh sequential id when absent, and a
- * close's `home` with `home`.
- */
 export function run(
     state: DesktopTabsState,
     ...actions: (DesktopTabsAction | WithoutId<DesktopTabsAction>)[]
@@ -41,10 +35,6 @@ export function run(
     }, state);
 }
 
-/**
- * Splits into `primary: [inbox]`, `secondary: [tasks]`, primary focused: a
- * new tab moved to the right pane.
- */
 export function split(): DesktopTabsState {
     return run(
         start(),
@@ -60,7 +50,6 @@ export function split(): DesktopTabsState {
     );
 }
 
-/** `pane: path, path*` per pane, `*` marking the selection; for compact assertions. */
 export function describeTabs(state: DesktopTabsState): Record<string, string> {
     const row = (pane: 'primary' | 'secondary') => {
         const value = state[pane];

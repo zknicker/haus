@@ -80,7 +80,6 @@ describe('stream refusal classes', () => {
         );
         await flush();
 
-        // Every stream of the lost Server closed; the other Server's sentinel stays.
         expect(harness.openPaths()).toEqual(['server.onUpdated']);
         expect(harness.streams.find((stream) => !stream.closed)?.input.serverId).toBe(kept.id);
         expect(harness.ops).toEqual([{ op: 'purgeServer', scope: { serverId: lost.id } }]);
@@ -93,7 +92,6 @@ describe('stream refusal classes', () => {
             4
         );
         expect(keys).toContain(JSON.stringify([['server', 'list'], { type: 'query' }]));
-        // A loss is final: nothing restarts.
         expect(runRestarts()).toBe(0);
     });
 
@@ -167,7 +165,6 @@ describe('message notification callback', () => {
         harness.start('chat.onMessageCreated');
 
         expect(heard).toEqual(['msg_live']);
-        // One subscription carries both the cache work and the notifications.
         expect(harness.openPaths().filter((path) => path === 'chat.onMessageCreated')).toHaveLength(
             1
         );

@@ -44,9 +44,6 @@ test('an Owner sees an Agent reminder in the Captain panel', async ({
         .getByRole('row', { name: 'Automations', exact: true })
         .click();
     await expect(page.getByText('Local watchdog', { exact: true })).toBeVisible();
-    // A row is one short line in the viewer's time, led by its kind: the
-    // cadence for a recurring reminder, "Once" for a one-time one. The
-    // schedule's own timezone lives in the detail, not the row.
     await expect(panel.getByText('Daily at 9:00 AM', { exact: true })).toBeVisible();
     await expect(
         page.getByText('Once · Tue, Sep 1, 2099 at 12:00 PM', { exact: true })
@@ -57,7 +54,6 @@ test('an Owner sees an Agent reminder in the Captain panel', async ({
         animations: 'disabled',
     });
 
-    // The row opens the reminder's detail: its kind, schedule, and context.
     await panel.getByRole('row', { name: /Local watchdog/u }).click();
     const sheet = page.getByRole('dialog');
     await expect(sheet.getByRole('heading', { name: 'Local watchdog' })).toBeVisible();
@@ -84,7 +80,6 @@ test('an Owner sees an Agent reminder in the Captain panel', async ({
     await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
 
-    // Times read in the viewer's saved zone, which a new device never overwrites.
     const { members, viewerUserId } = await client.member.list.query({ serverId: server.id });
     const savedZone = members.find((member) => member.userId === viewerUserId)?.timezone;
     if (!savedZone) {
@@ -117,27 +112,18 @@ test('an Owner sees an Agent reminder in the Captain panel', async ({
         });
     } finally {
         await context.close();
-        // The e2e human is shared, so the next spec reads times where this one found them.
         await client.member.setTimezone.mutate({ serverId: server.id, timezone: savedZone });
     }
-    // Reminders and Triggers share the Automations drill-in; a group with no rows is left out.
     await expect(panel.getByRole('heading', { name: /^Triggers/u })).toHaveCount(0);
 
-    // The section is the schedule: nothing that has already happened is listed
-    // beside the wakes still coming.
     await expect(page.getByText('Deploy check', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Weekly digest', { exact: true })).toHaveCount(0);
 
-    // Reminders and Triggers each carry their own history, so name the one.
     await panel.getByRole('button', { name: 'Automation history' }).click();
     await page.getByRole('menuitem', { name: 'Reminder history' }).click();
     const drawer = page.getByRole('dialog');
     await expect(drawer.getByRole('heading', { name: 'History' })).toBeVisible();
 
-    // History is a log of executions, so the recurring watchdog appears once
-    // per fire and the canceled reminder that never fired appears not at all.
-    // Newest fire first, and each row carries its reminder's cadence at read
-    // time — "Once" for the one-shot.
     const rows = drawer.getByRole('row');
     await expect(rows).toHaveCount(5);
     await expect(drawer.getByRole('columnheader', { name: 'Executed (your time)' })).toBeVisible();
@@ -157,8 +143,6 @@ test('an Owner sees an Agent reminder in the Captain panel', async ({
     await expect(rows.nth(4)).toContainText('Failing');
     await expect(drawer.getByText('Weekly digest')).toHaveCount(0);
 
-    // The one answered fire is reachable; a scripted fire reports its script
-    // instead, so only the scriptless unanswered row names the silence.
     const answerLink = drawer.getByRole('link', { name: 'Open' });
     await expect(answerLink).toHaveCount(1);
     await expect(answerLink).toHaveAttribute('href', `/s/reminders/chats/${chatId}`);
@@ -167,8 +151,6 @@ test('an Owner sees an Agent reminder in the Captain panel', async ({
 
     await page.keyboard.press('Escape');
 
-    // Canceling asks first, then removes the reminder from the schedule,
-    // which closes its detail.
     await panel.getByRole('row', { name: /Renewal check/u }).click();
     await sheet.getByRole('button', { name: 'Cancel Reminder' }).click();
     const confirm = page.getByRole('alertdialog');

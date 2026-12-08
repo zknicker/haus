@@ -57,10 +57,8 @@ test('a dragged tab moves its live views to the other window without reloading',
     expect(view.webContents.loads).toEqual(['https://example.org/']);
     expect(source.snapshot().tabs.map((tab) => tab.id)).toEqual(['a']);
     expect(target.snapshot().tabs.map((tab) => tab.id)).toEqual(['b']);
-    // The App's later `open` for the same view finds it there and never reloads.
     target.command({ kind: 'open', url: 'https://example.org', viewId: 'b' });
     expect(view.webContents.loads).toHaveLength(1);
-    // The old window's close for a view it no longer holds is a no-op.
     source.command({ kind: 'close', id: 'b' });
     expect(view.webContents.closed).toBe(false);
 });
@@ -131,10 +129,8 @@ test('a torn-off page shows in its new window at once until that App places it',
     expect(viewA.bounds).toEqual({ height: 600, width: 800, x: 200, y: 90 });
     expect(viewB.visible).toBe(false);
     expect(target.hasActiveTab()).toBe(false);
-    // The new window's navigation start does not hide the page it is booting under.
     to.webContents.emit('did-start-navigation', {}, 'https://haus.chat/', false, true);
     expect(viewA.visible).toBe(true);
-    // The App's first layout takes over: the same spot, then whatever it chooses.
     target.setLayout([
         { bounds: { height: 600, width: 800, x: 200, y: 90 }, focused: true, viewId: 'a' },
     ]);

@@ -25,7 +25,6 @@ function available(runId: string, status: 'completed' | 'running' = 'completed')
     } satisfies AgentExecutionOutlineEntry;
 }
 
-/** The Server as the batch sees it: one call per request, with scripted answers. */
 function server(answer: (runId: string) => AgentExecutionOutlineEntry) {
     const calls: string[][] = [];
     return {
@@ -37,7 +36,6 @@ function server(answer: (runId: string) => AgentExecutionOutlineEntry) {
     };
 }
 
-/** Reads like the hook does: the result lands in the query cache under the Agent's key. */
 async function read(
     client: QueryClient,
     runIds: string[],
@@ -59,11 +57,9 @@ test('reads a whole day in one request and never asks again for settled runs', a
     expect(remote.calls).toEqual([runIds]);
     expect(first.every(isSettledOutlineEntry)).toBe(true);
 
-    // A later read that overlaps reuses every settled outline and asks only for the new run.
     await read(client, [...runIds, 'run_new'], remote.fetch, 'day-1-plus');
     expect(remote.calls).toEqual([runIds, ['run_new']]);
 
-    // Revisiting asks for nothing at all.
     await read(client, runIds, remote.fetch, 'day-1-again');
     expect(remote.calls).toHaveLength(2);
 });

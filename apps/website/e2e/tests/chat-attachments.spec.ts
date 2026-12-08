@@ -6,7 +6,6 @@ import { expect, test } from '../support/test.ts';
 test.beforeAll(async () => {
     const { accessToken } = await createAppTestFixture();
     const owner = createClient(accessToken);
-    // A worker restarted after a failure runs this again against the same stack.
     const existing = await owner.server.bySlug
         .query({ slug: 'attachment-images' })
         .catch(() => null);
@@ -28,7 +27,6 @@ test('an image send renders as an image while pending and after the Server confi
     await page.goto('/s/attachment-images');
     await openChannel(page, 'all');
 
-    // Hold the byte upload so the pending row is observable.
     let releaseUpload: () => void = () => undefined;
     const uploadHeld = new Promise<void>((resolve) => {
         releaseUpload = resolve;
@@ -71,7 +69,6 @@ test('a PNG uploaded with no type and no extension is stored and shown as an ima
         chat(page).getByRole('button', { name: 'Open clipboard-paste' }).locator('img')
     ).toBeVisible();
 
-    // After a reload nothing local remains: the image comes from the stored type and bytes.
     await page.reload();
     await openChannel(page, 'all');
     const image = chat(page).getByRole('button', { name: 'Open clipboard-paste' }).locator('img');
@@ -108,7 +105,6 @@ test('the image viewer steps through a message’s images and keeps focus at the
     );
     await next.click();
     await expect(viewer).toContainText('step-two.png');
-    // At the last image the pressed button stays focused, so Escape still reaches the dialog.
     await expect(next).toHaveAttribute('aria-disabled', 'true');
     await expect(next).toBeFocused();
     await page.keyboard.press('ArrowLeft');
@@ -117,7 +113,6 @@ test('the image viewer steps through a message’s images and keeps focus at the
     await expect(viewer).toHaveCount(0);
 });
 
-/** The open #all chat; a kept, hidden chat view can hold a second composer. */
 function chat(page: import('@playwright/test').Page) {
     return page.getByRole('region', { name: 'all' });
 }
@@ -131,7 +126,6 @@ async function attach(
     await (await chooser).setFiles({ buffer: solidPng(48, 32), ...file });
 }
 
-/** A real, decodable PNG of one color, so the browser lays it out at its natural size. */
 function solidPng(width: number, height: number) {
     const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 0x5a)]);
     const header = Buffer.alloc(13);

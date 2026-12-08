@@ -1,6 +1,5 @@
 'use strict';
 
-// Test doubles for Electron's WebContentsView pages; never packaged.
 const { EventEmitter } = require('node:events');
 const { createBrowserWorkspace } = require('./browser-workspace.cjs');
 
@@ -13,7 +12,6 @@ class FakeContents extends EventEmitter {
     zoomFactor = 1;
     zoomLevel = 0;
     calls = [];
-    /** Every loadURL target, so tests can prove a page was never reloaded. */
     loads = [];
     navigationHistory = {
         canGoBack: () => false,

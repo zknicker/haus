@@ -13,7 +13,6 @@ installRealtimeTestDom();
 const serverId = 'srv_1';
 const chatStreams = ['chat.onEngagement', 'chat.onThought'];
 
-/** A chat view's per-Chat streams, as the typing indicator mounts them. */
 function ChatStreams({ chatId }: { chatId: string | undefined }) {
     useChatEngagement(serverId, chatId);
     useChatThoughtListener(serverId, chatId, () => undefined);
@@ -36,7 +35,6 @@ describe('per-Chat stream lifecycle', () => {
         const { harness, mounted } = await mountChat('cht_1');
         expect(harness.openPaths()).toEqual(chatStreams);
 
-        // A tab switch hides the view: its streams drop their Chat.
         await mounted.render(<ChatStreams chatId={undefined} />);
         expect(harness.openPaths()).toEqual([]);
         expect(runRestarts()).toBe(0);
@@ -71,8 +69,6 @@ describe('per-Chat stream lifecycle', () => {
     });
 
     test('a restored view onto an already-deleted Chat stops on chat_missing', async () => {
-        // No lifecycle event reaches a view mounted after the deletion: the
-        // Server's coded refusal on one stream is what tells the App.
         const { harness, mounted } = await mountChat('cht_gone');
         expect(harness.openPaths()).toEqual(chatStreams);
 
@@ -83,7 +79,6 @@ describe('per-Chat stream lifecycle', () => {
         });
         expect(runRestarts()).toBe(0);
 
-        // The harness records the purge; run the real one to prove it stops the rest.
         const coalescer = createTargetedReadCoalescer({
             client: harness.client,
             queryClient: harness.queryClient,

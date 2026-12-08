@@ -111,7 +111,6 @@ test('layout reports cover once while an overlay stays open and reveal once when
     await report(false);
     expect(log).toEqual(['show', 'frame', 'release']);
     log.length = 0;
-    // The list opens, then changes height with every keystroke; the page resizes underneath it.
     await report(true);
     for (const height of [600, 600, 580, 600]) {
         expect(report(true, height)).toBeNull();

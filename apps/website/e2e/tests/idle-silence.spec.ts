@@ -10,13 +10,6 @@ import { expectBurstCoalesced, recordPosts } from '../support/realtime-burst.ts'
 import { captainTile, createTestServer, openChannel } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
-// An App nobody touches sends nothing but its justified polls
-// (.agents/skills/perf-haus-app/SKILL.md, "Idle traffic"). Each case installs
-// a fake clock before load, settles, and then fast-forwards ten minutes of
-// App time; every timer that would fire in that window fires. The unit-lane
-// twin is apps/website/src/lib/query-polling-contract.test.ts.
-
-/** What may cross the wire while idle, per minute of App time, and why. */
 const idleAllowance: Record<string, { perMinute: number; reason: string }> = {
     'fetch GET /api/haus-release': {
         perMinute: 0.1,
@@ -28,13 +21,6 @@ const idleAllowance: Record<string, { perMinute: number; reason: string }> = {
     },
 };
 
-/**
- * What showing the window after more than the 3-minute focus stale window may
- * refetch (specs/realtime-events.md, "Recovery"): each active read once. The
- * per-Chat reads count once per mounted Chat view (the shown channel and the
- * one the Server route opened first, kept behind it). `chat.message` entities
- * never refetch on focus.
- */
 const focusRefetchAllowance: Record<string, { max: number; reason: string }> = {
     'trpc agent.activeActivity': { max: 1, reason: 'current Agent activity snapshot' },
     'trpc agent.list': { max: 1, reason: 'the Agent roster behind the sidebar' },
@@ -89,7 +75,6 @@ test.describe('an idle App stays silent', () => {
         await expect(composer(page)).toBeVisible();
         await traffic.settled();
 
-        // A quick return, inside the focus stale window, is silent.
         const quick = traffic.mark();
         await setVisibility(page, 'hidden');
         await idleFor(page, 60_000);
@@ -97,7 +82,6 @@ test.describe('an idle App stays silent', () => {
         await idleFor(page, 5000);
         expectWithinAllowance(traffic.since(quick), 2, 1);
 
-        // Past the window, showing refetches each active read at most once.
         const mark = traffic.mark();
         await setVisibility(page, 'hidden');
         await idleFor(page, 5 * 60_000);
@@ -113,7 +97,6 @@ test.describe('an idle App stays silent', () => {
             ).toBeLessThanOrEqual(max);
         }
         expect(count(entries, 'trpc', 'chat.message'), report).toBe(0);
-        // Showing the window also rechecks the build once (refetchOnWindowFocus).
         expectWithinAllowance(
             entries.filter((entry) => !(key(entry) in focusRefetchAllowance)),
             6,
@@ -147,14 +130,9 @@ test.describe('an idle App stays silent', () => {
             type: 'socket',
         });
         if (!dropped) {
-            // The socket survived: the browser's online event recovers nothing.
             expectWithinAllowance(entries, 1);
             return;
         }
-        // The socket dropped: one reconnect, one start per stream, and each
-        // read refetched at most once: the burst of starts shares one settle
-        // window, and reads fetched after a start are skipped
-        // (start-reconciliation.ts).
         const report = describeTraffic(entries);
         expect(count(entries, 'ws-open'), report).toBe(1);
         expect(duplicates(entries, 'ws-subscribe'), report).toEqual([]);
@@ -163,7 +141,6 @@ test.describe('an idle App stays silent', () => {
 });
 
 async function openIdleApp(page: Page, slug: string, options: { withAgent?: boolean } = {}) {
-    // Installed before load so every App timer runs on the fake clock.
     await page.clock.install();
     const traffic = recordAppTraffic(page);
     const { server, session } = await createTestServer(page, { displayName: slug, slug });
@@ -188,10 +165,6 @@ async function expectIdleSilence(page: Page, traffic: AppTraffic) {
     expectWithinAllowance(traffic.since(mark), idleMinutes);
 }
 
-/**
- * Advances App time in 5 s steps; each step fires every timer due in it, and
- * the short real pause lets the requests those timers send reach the wire.
- */
 async function idleFor(page: Page, ms: number) {
     for (let elapsed = 0; elapsed < ms; elapsed += 5000) {
         await page.clock.fastForward(5000);

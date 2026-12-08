@@ -44,8 +44,6 @@ test('inline reports track the reply column and grow and shrink with their docum
             })
             .toBeLessThanOrEqual(1);
     };
-    // No shell, so no border to subtract: the frame is the reply column itself,
-    // capped at the prose measure (max-w-[46rem]).
     const proseMeasure = 736;
     const rowsByViewport = new Map<number, number>();
     for (const width of [1440, 400, 1440]) {
@@ -63,9 +61,6 @@ test('inline reports track the reply column and grow and shrink with their docum
             );
         rowsByViewport.set(width, rows);
     }
-    // The document reflows inside the frame: at 1440 the frame is the 736px
-    // cap, at 400 it is the narrower column, so the same five tiles take more
-    // rows. Exact counts would pin the sidebar's default width as well.
     expect(rowsByViewport.get(1440)).toBeLessThan(rowsByViewport.get(400) ?? 0);
     await report.getByRole('button', { name: 'Tall report', exact: true }).click();
     await assertHeight();
@@ -82,14 +77,12 @@ test('inline reports track the reply column and grow and shrink with their docum
         y: element.scrollHeight > element.clientHeight,
     }));
     expect(overflow).toEqual({ x: true, y: false });
-    // Recently opened Chats stay mounted hidden; target the one on screen.
     const viewport = page
         .locator('[data-slot="message-scroller-viewport"]')
         .filter({ visible: true });
     await viewport.evaluate((element) => {
         element.scrollTop = element.scrollHeight;
     });
-    // A report growing while the reader follows the bottom keeps the bottom visible.
     await report.locator('#details').evaluate((element) => {
         element.style.height = '2200px';
     });

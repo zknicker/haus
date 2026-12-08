@@ -116,7 +116,6 @@ describe('Server-loss path', () => {
     });
 
     test('a Server detail a mounted view still observes fails closed instead of rendering cache', async () => {
-        // Regression: `server.bySlug` matches by its cached Server, which the reset clears.
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         const queryKey = [['server', 'bySlug'], { input: { slug: 'a-room' }, type: 'query' }];
         queryClient.setQueryData(queryKey, { id: 'srv_a', slug: 'a-room' });

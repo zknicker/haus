@@ -24,10 +24,6 @@ const serverId = 'srv_1';
 const server = { id: serverId, slug: 'team-room' };
 const read = (path: string, input?: Record<string, unknown>) => ({ input, path });
 
-/**
- * Event ops, then the ops of a restart after a completion (owned reads only).
- * The first start and a plain resubscribe reconcile the same owned reads.
- */
 async function drive(path: string, useStream: () => void, event: unknown) {
     const harness = createRealtimeHarness();
     function Stream() {
@@ -105,7 +101,6 @@ describe('Server-level stream hooks', () => {
             read('artifact.versions', file),
             read('artifact.publicLink', file),
         ]);
-        // Recovery (and a folder move's null id) refreshes every file's reads.
         expect(onRecovery).toEqual([
             read('artifact.list', { serverId }),
             read('artifact.creators', { serverId }),

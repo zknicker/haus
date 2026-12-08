@@ -1,22 +1,18 @@
 import type { Page, WebSocketRoute } from '@playwright/test';
 
-/** One tRPC socket message from the App. */
 interface ClientMessage {
     id?: number | string;
     method?: string;
     params?: { input?: unknown; path?: string };
 }
 
-/** One subscription start the App sent, on the socket it was sent on. */
 export interface ProxiedSubscription {
     id: number | string;
-    /** The subscription input, serialized: one stream instance per path and input. */
     input: string;
     path: string;
     socket: number;
 }
 
-/** The tRPC error codes a refused start answers with. */
 const refusalCodes = {
     FORBIDDEN: -32_003,
     INTERNAL_SERVER_ERROR: -32_603,
@@ -25,14 +21,6 @@ const refusalCodes = {
 
 export type ProxyRefusal = keyof typeof refusalCodes;
 
-/**
- * A proxy on the App's tRPC socket (`page.routeWebSocket`) for the realtime
- * incident detector (specs/realtime-events.md, "App e2e"). It records every
- * subscription start and every frame the Server delivers per subscription id,
- * and can hold starts at the proxy, refuse them with a coded error, inject an
- * error frame into a live subscription, and replay or reorder delivered
- * frames. Every App socket (a reconnect opens a new one) is proxied.
- */
 export async function installRealtimeProxy(page: Page) {
     const sockets: { client: WebSocketRoute; server: WebSocketRoute }[] = [];
     const subscriptions: ProxiedSubscription[] = [];
@@ -64,7 +52,6 @@ export async function installRealtimeProxy(page: Page) {
         client.onMessage((raw) => {
             const messages = parseMessages(raw);
             if (!messages) {
-                // Keep-alive PING and anything else that is not a tRPC message.
                 server.send(raw);
                 return;
             }
@@ -75,7 +62,6 @@ export async function installRealtimeProxy(page: Page) {
         server.onMessage((raw) => fromServer(socket, raw));
     });
 
-    /** Records an App message, and holds a start of a held path instead of forwarding it. */
     function fromApp(socket: number, message: ClientMessage) {
         const path = message.params?.path;
         if (message.method === 'subscription' && path && message.id !== undefined) {
@@ -95,7 +81,6 @@ export async function installRealtimeProxy(page: Page) {
         forward(socket, message);
     }
 
-    /** Records a Server frame, then drops, parks, duplicates, or passes it to the App. */
     function fromServer(socket: number, raw: string | Buffer) {
         const client = sockets[socket]?.client;
         const frame = parseFrame(raw);
@@ -114,7 +99,6 @@ export async function installRealtimeProxy(page: Page) {
         }
         delivered.set(key, [...(delivered.get(key) ?? []), frame.result.data]);
         if (parkNext?.path === subscription.path && parkNext.parked === null) {
-            // Hold this frame until the next one of its path has gone out.
             parkNext.parked = () => client?.send(raw);
             return;
         }
@@ -130,21 +114,15 @@ export async function installRealtimeProxy(page: Page) {
     }
 
     return {
-        /** Server-delivered data frames of one subscription. */
         deliveredTo: (subscription: ProxiedSubscription) =>
             delivered.get(`${subscription.socket}:${subscription.id}`) ?? [],
-        /** The next delivered frame of `path` reaches the App twice. */
         duplicateNext(path: string) {
             duplicateNext = path;
         },
-        /** Holds new starts of these paths (or of every path) at the proxy. */
         hold(paths: readonly string[] | 'all') {
             holdPaths = paths === 'all' ? 'all' : new Set(paths);
         },
-        /** Sends an error frame for a live subscription id, as if the Server ended it. */
         inject(subscription: ProxiedSubscription, code: ProxyRefusal) {
-            // An ended subscription delivers nothing more: drop its later frames
-            // and tell the Server to stop it, as a real error would.
             ended.add(`${subscription.socket}:${subscription.id}`);
             sockets[subscription.socket]?.server.send(
                 JSON.stringify({ id: subscription.id, method: 'subscription.stop' })
@@ -153,7 +131,6 @@ export async function installRealtimeProxy(page: Page) {
                 errorFrame(subscription.id, code, subscription.path)
             );
         },
-        /** The most recent start of `path`. */
         latest(path: string) {
             const found = subscriptions.filter((subscription) => subscription.path === path).at(-1);
             if (!found) {
@@ -161,15 +138,12 @@ export async function installRealtimeProxy(page: Page) {
             }
             return found;
         },
-        /** Delivers the next two frames of `path` in reverse order. */
         reverseNextPair(path: string) {
             parkNext = { parked: null, path };
         },
-        /** Answers the next starts of `path` with these errors, in order. */
         refuse(path: string, codes: readonly ProxyRefusal[]) {
             refusals.set(path, [...codes]);
         },
-        /** Stops holding and forwards every held start, in order. */
         release() {
             holdPaths = new Set();
             const due = held;

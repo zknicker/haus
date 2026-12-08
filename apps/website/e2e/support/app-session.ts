@@ -68,7 +68,6 @@ function assertLoopbackTestDatabase(value: string) {
     }
 }
 
-/** The test runner injects a real Server AppSession into the loopback renderer in memory. */
 export async function signInAsAppHuman(page: Page, who: E2eIdentity = 'human') {
     const fixture = await createAppTestFixture(who);
     await page.addInitScript((session: AppSession) => {

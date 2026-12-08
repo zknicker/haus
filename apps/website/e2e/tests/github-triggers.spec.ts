@@ -2,11 +2,6 @@ import { createTestCaptain } from '../support/captains.ts';
 import { attachComputer, createTestServer, runPsql } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
-// The GitHub App is not registered in tests, so the bound installation is
-// seeded the way binding leaves it: a signed-in GitHub connection, an active
-// installation with a fresh access cache, and the Agent's grant on the
-// connection. Creating a Trigger scoped to every accessible repository needs
-// no GitHub call, so the create below runs the real Server path.
 test('an Owner wires a GitHub Trigger and sees its organization and problem', async ({
     page,
 }, testInfo) => {
@@ -42,7 +37,6 @@ test('an Owner wires a GitHub Trigger and sees its organization and problem', as
     await sheet.getByRole('textbox', { name: 'Name' }).fill('CI failed on main');
     await sheet.getByRole('button', { name: /Trigger type/u }).click();
     await page.getByRole('option', { name: /GitHub/u }).click();
-    // One active installation is chosen for the reader.
     await expect(sheet.getByRole('button', { name: /acme-labs/u })).toBeVisible();
     await sheet.getByRole('button', { name: /Events/u }).click();
     await page.getByRole('option', { name: 'Workflow runs' }).click();
@@ -50,7 +44,6 @@ test('an Owner wires a GitHub Trigger and sees its organization and problem', as
     await sheet.getByRole('row', { exact: true, name: 'Failure' }).click();
     await sheet.getByRole('button', { name: 'Create' }).click();
 
-    // Creating lands on the detail: no URL, no secret, what it listens to.
     await expect(sheet.getByRole('heading', { name: 'CI failed on main' })).toBeVisible();
     await expect(sheet.getByText('GitHub trigger', { exact: true })).toBeVisible();
     await expect(sheet.getByText('All accessible repositories', { exact: true })).toBeVisible();

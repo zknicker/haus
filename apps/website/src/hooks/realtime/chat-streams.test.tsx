@@ -16,12 +16,6 @@ installRealtimeTestDom();
 
 const serverId = 'srv_1';
 
-/**
- * Mounts one stream hook, starts it, delivers `event`, and returns the cache
- * ops the event caused; then fails the stream, restarts it, and returns the
- * ops its recovery caused. The first start reconciles the same owned reads a
- * restart does (start-anchored recovery), and so does a plain resubscribe.
- */
 async function drive(path: string, useStream: (serverId: string) => void, event: unknown) {
     const harness = createRealtimeHarness();
     function Stream() {
@@ -37,7 +31,6 @@ async function drive(path: string, useStream: (serverId: string) => void, event:
     expect(runRestarts()).toBe(1);
     harness.start(path);
     const onRecovery = harness.ops.splice(0);
-    // A resubscribe on a reconnected socket starts without a failure first.
     harness.start(path);
     const onResubscribe = harness.ops.splice(0);
     await mounted.unmount();
@@ -71,7 +64,6 @@ describe('Chat stream hooks', () => {
         expect(invalidated(onEvent)).toEqual([
             listKey('chat.list', { serverId }),
             listKey('chat.search', { serverId }),
-            // Any message can join an unread row's waiting messages (ADR 0050).
             listKey('chat.unreadPreviews', { serverId }),
         ]);
         expect<unknown>(onRecovery[0]).toEqual(bulkLists);
@@ -130,7 +122,6 @@ describe('Chat stream hooks', () => {
             listKey('agent.chats', { serverId }),
             listKey('chat.unreadPreviews', { serverId }),
         ]);
-        // Lifecycle owns no transcript lists: its recovery is its own table row.
         expect(onRecovery.some((entry) => entry.op === 'recoverTranscriptLists')).toBe(false);
         expect(invalidated(onRecovery)).toContainEqual(listKey('chat.get', { serverId }));
     });
@@ -151,7 +142,6 @@ describe('Chat stream hooks', () => {
         });
         const reads = [listKey('taskLabel.list', { serverId })];
         expect(invalidated(onEvent)).toEqual(reads);
-        // No message carries a label, so a missed rename leaves transcripts alone.
         expect(onRecovery.some((entry) => entry.op === 'recoverTranscriptLists')).toBe(false);
         expect(invalidated(onRecovery)).toEqual(reads);
     });

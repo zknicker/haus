@@ -81,7 +81,6 @@ test('Control is the command key off macOS only', () => {
     expect(appShortcut(press('l', { ctrlKey: true }), false)).toBe('address');
     expect(appShortcut(press('1', { metaKey: true }), false)).toBeNull();
     expect(appShortcut(press('Tab', { ctrlKey: true }), true)).toBe('next-tab');
-    // The side-pane toggle is gone with the side pane (ADR 0039).
     expect(appShortcut(press('b', { metaKey: true, shiftKey: true }), true)).toBeNull();
 });
 

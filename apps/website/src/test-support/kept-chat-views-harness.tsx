@@ -4,10 +4,6 @@ import type { Root } from 'react-dom/client';
 import { KeptChatViews } from '../features/servers/chat/kept-chat-views.tsx';
 import { installFakeDom } from './fake-dom.ts';
 
-/**
- * Fake DOM plus synchronous animation frames for kept chat view tests, so
- * reveal-time work scheduled in a frame lands inside act(). Call at module top.
- */
 export function installKeptChatViewTestDom() {
     let restoreDom: () => void = () => undefined;
     const scope = globalThis as Record<string, unknown>;
@@ -26,7 +22,6 @@ export function installKeptChatViewTestDom() {
     });
 }
 
-/** Renders `KeptChatViews` for whichever chat `show` names; children come from `renderChat`. */
 export async function mountKept(
     renderChat: (id: string, active: boolean) => React.ReactNode,
     Wrapper: React.ComponentType<{ children: React.ReactNode }> = React.Fragment

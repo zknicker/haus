@@ -78,7 +78,6 @@ test('window chrome is always Go, even to the page the tab it reads already show
         kind: 'navigate',
         mode: 'replace',
     });
-    // The right pane is focused and shows #x: a sidebar click on #x still goes left.
     const x = app('/s/acme/chats/x');
     expect(resolveTabNavigation({ ...shell, from: x, mode: 'push', to: x })).toEqual({
         kind: 'goTo',
@@ -96,7 +95,6 @@ test('window chrome is always Go, even to the page the tab it reads already show
 test('a modified push opens a tab beside the source from a page and from chrome alike', () => {
     const from = app('/s/acme/inbox');
     for (const policy of ['page', 'shell'] as const) {
-        // Even to the page the tab already shows: modified clicks never dedupe.
         for (const to of [app('/s/acme/chats/c1'), app('/s/acme/inbox')]) {
             expect(
                 resolveTabNavigation({ from, gesture: 'backgroundTab', mode: 'push', policy, to })
