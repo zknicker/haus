@@ -3,6 +3,7 @@ import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { untilFileEvent } from './file-events.test-support.ts';
 import { getFreePort } from './test-port.ts';
 import { computerProtocolVersion, computerReleaseSigningPayload } from './update-contract.ts';
 import { finishRestart } from './update-recovery.ts';
@@ -69,14 +70,10 @@ for (const restartFails of [true, false]) {
                 stderr: 'pipe',
             });
             try {
-                const deadline = Date.now() + 3000;
-                while (
-                    daemon.exitCode === null &&
-                    !(await Bun.file(survived).exists()) &&
-                    Date.now() < deadline
-                ) {
-                    await Bun.sleep(10);
-                }
+                await Promise.race([
+                    daemon.exited,
+                    untilFileEvent(root, () => Bun.file(survived).exists()),
+                ]);
                 const progress = await readUpdateProgress(root);
                 expect(await Bun.file(join(root, 'update-job.lock')).exists()).toBe(false);
                 if (restartFails) {

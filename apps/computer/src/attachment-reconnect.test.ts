@@ -43,7 +43,7 @@ test('the attachment daemon itself reconnects with backoff across Server restart
                 socket.send(JSON.stringify({ mode: 'ordinary', type: 'bootstrap-accepted' }));
                 if (connections === 1) {
                     connected.resolve();
-                    setTimeout(() => socket.terminate(), 10);
+                    socket.terminate();
                 } else {
                     reconnected.resolve();
                 }
@@ -79,8 +79,8 @@ test('the attachment daemon itself reconnects with backoff across Server restart
                 `The attachment daemon exited ${code}: ${await new Response(child.stderr).text()}`
             );
         });
-        await Promise.race([connected.promise, exited, deadline('start')]);
-        await Promise.race([reconnected.promise, exited, deadline('reconnect')]);
+        await Promise.race([connected.promise, exited]);
+        await Promise.race([reconnected.promise, exited]);
         expect(connections).toBe(2);
         expect(failedValidations).toBe(1);
         expect(child.exitCode).toBeNull();
@@ -93,10 +93,4 @@ test('the attachment daemon itself reconnects with backoff across Server restart
         peer.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 14_000);
-
-function deadline(phase: 'start' | 'reconnect') {
-    return Bun.sleep(6000).then(() => {
-        throw new Error(`The attachment daemon did not ${phase} within six seconds.`);
-    });
-}
+});

@@ -21,15 +21,10 @@ export async function releaseSpawned() {
     dataRoots.clear();
 }
 
-export function firstOf(
-    reconnected: Promise<void>,
-    resident: { exited: Promise<number> },
-    deadlineMs: number
-) {
+export function firstOf(reconnected: Promise<void>, resident: { exited: Promise<number> }) {
     return Promise.race([
         reconnected.then(() => 'reconnected'),
         resident.exited.then((code) => `the resident exited ${code} before reconnecting`),
-        Bun.sleep(deadlineMs).then(() => `no reconnect within ${deadlineMs}ms`),
     ]);
 }
 

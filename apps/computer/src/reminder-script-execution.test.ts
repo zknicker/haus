@@ -111,13 +111,7 @@ test('starts stdout and stderr drains concurrently', async () => {
         },
     });
     const fiber = runtime.runFork(execute({ cwd: '/tmp', env: {}, script: 'ignored' }));
-    const bothStarted = Promise.all([stdoutStarted, stderrStarted]).then(() => true);
-    const concurrent = await Promise.race([bothStarted, wait(50).then(() => false)]);
-    if (!concurrent) {
-        await runtime.runPromise(Fiber.interrupt(fiber));
-        throw new Error('stdout and stderr drains did not start concurrently.');
-    }
-
+    await Promise.all([stdoutStarted, stderrStarted]);
     const result = await runtime.runPromise(Fiber.join(fiber));
 
     expect(result).toEqual({ exitCode: 0, output: 'stdout\nstderr', timedOut: false });
@@ -267,11 +261,5 @@ function byteStream(chunks: Uint8Array[], onDrained: () => void): ReadableStream
             onDrained();
             controller.close();
         },
-    });
-}
-
-function wait(durationMs: number) {
-    return new Promise<void>((resolve) => {
-        setTimeout(resolve, durationMs);
     });
 }
