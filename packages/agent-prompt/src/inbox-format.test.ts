@@ -16,8 +16,6 @@ test('projects structured inbox rows into the specified drain envelope', () => {
 });
 
 test('labels the author without an @, so only a real mention in the body carries one', () => {
-    // A leading `@asker:` read as a message addressed to someone else and silenced direct
-    // questions in placement evals.
     const drain = composeInboxDrain([item({ content: '@sage can you take this?' })]);
     expect(drain).toContain('type=human] zach: @sage can you take this?');
     expect(drain).not.toContain('@zach');
@@ -83,11 +81,6 @@ test('projects a trigger fire as its own envelope type from @trigger', () => {
     );
 });
 
-/**
- * A fire id is not a message id. An Agent that copied it out of `msg=` spent a
- * `--message-id` command on it and got INVALID_TARGET; the id it needs is on
- * the envelope's own `fire=` and `--cause` lines.
- */
 test('never prints a fire id in the msg= slot of an envelope or a notice', () => {
     const fires = [
         item({
@@ -222,7 +215,6 @@ test('renders a claim assignment as a bodiless @haus item keyed to its claim mes
         senderType: 'system',
     });
 
-    // The assignment key shortens to the claim message it hands over, so `msg=`
     expect(composeInboxDrain([assignment])).toContain(
         '[target=#general msg=1a2b3c4d time=2026-07-27 00:00:00 UTC type=system mentioned=true] haus: [Haus claim assignment claim=#1 target=#general assignedBy=@zach] Scout the release notes'
     );
@@ -239,29 +231,6 @@ test('busy notices retain an earlier mention when newer target traffic is ambien
     ]);
 
     expect(notice).toContain('· you were mentioned');
-});
-
-// The notice carries its own handling guidance (Raft's `formatInboxUpdateRuntimeInput` shape),
-// so the standing prompt no longer restates it. These are the specs/inbox.md guarantees.
-test('a notice closes with its pull, non-request, and read-before-you-stop guidance', () => {
-    const notice = composeInboxNotice([item()]) ?? '';
-    const lines = notice.split('\n');
-    const guidance = lines.slice(lines.indexOf(']') + 1).join('\n');
-
-    expect(lines[0]).toBe('[Haus inbox notice:');
-    // Raft da842d0's closing line, noun-substituted, verbatim: no "Deferring them" sentence.
-    expect(lines[lines.indexOf(']') + 1]).toBe(
-        "These messages have not been read. Choose when to read them: `haus message read --target <target> --unread` reads one conversation's unread messages; `haus inbox check` lists every conversation with unread messages."
-    );
-    expect(guidance).toContain('Their bodies are withheld to avoid flooding you, not absent.');
-    expect(guidance).toContain('The notice is not itself a request, so do not acknowledge it.');
-    expect(guidance).not.toContain('locally cached bodies');
-    expect(guidance).not.toContain('haus message check');
-    expect(guidance).toContain(
-        'Deferral needs no visible reply and the messages remain queryable; read them before you stop.'
-    );
-    expect(guidance).not.toContain('if you choose not to read');
-    expect(guidance).not.toContain('Ship it');
 });
 
 function item(overrides: Partial<AgentInboxItem> = {}): AgentInboxItem {

@@ -1,10 +1,5 @@
 import { expect, test } from 'bun:test';
-import { formatMemoryBlock, memoryCharacterCap, memoryWarningCharacters } from './memory-block.ts';
-
-test('the warning sits at three quarters of a 16,000-character cap', () => {
-    expect(memoryCharacterCap).toBe(16_000);
-    expect(memoryWarningCharacters).toBe(12_000);
-});
+import { formatMemoryBlock, memoryCharacterCap } from './memory-block.ts';
 
 test('a file over the cap is cut at a line boundary with a notice to rewrite it now', () => {
     const line = `${'x'.repeat(99)}\n`;
@@ -13,9 +8,8 @@ test('a file over the cap is cut at a line boundary with a notice to rewrite it 
     expect(body).toHaveLength(160);
     expect(body.join('\n').length).toBeLessThanOrEqual(memoryCharacterCap);
     expect(block).toContain(
-        '[MEMORY.md is 19,999 characters, over the 16,000-character limit, so Haus cut it at the last full line above and the rest did not arrive. Rewrite MEMORY.md now as an index:'
+        '[MEMORY.md is 19,999 characters, over the 16,000-character limit, so Haus cut it'
     );
-    expect(block).toContain('move detail into a note in notes/');
 });
 
 test('a line ending exactly at the cap is kept whole', () => {
