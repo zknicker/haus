@@ -47,7 +47,7 @@ test('product cache shares lookups and rechecks connection state before serving 
                                 status: 'available',
                                 url: 'https://images.example.com/cutout.webp',
                             },
-                            thumbnail: { status: 'unavailable' },
+                            imageUrl: null,
                             amazonListingStatus: 'active',
                         },
                         price: null,

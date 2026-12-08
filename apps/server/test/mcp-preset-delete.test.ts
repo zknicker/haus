@@ -27,7 +27,6 @@ test('product previews require membership and a connected RankWrangler account',
     const input = { serverId, asin: 'B07XN9T11R', marketplaceId: 'ATVPDKIKX0DER' as const };
     await expect(outsider.trpc.mcp.amazonProduct.query(input)).rejects.toThrow();
     await expect(owner.trpc.mcp.amazonProduct.query(input)).resolves.toBeNull();
-    await expect(owner.trpc.mcp.amazonProductDetail.query(input)).resolves.toBeNull();
 });
 
 test('GitHub lands as an OAuth preset awaiting sign-in', async () => {

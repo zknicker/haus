@@ -33,7 +33,7 @@ import { listMcpConnections } from '../../server-mcp/state.ts';
 import { requireServerMembership } from '../../servers/server-access.ts';
 import { memberProcedure } from '../server/procedure.ts';
 import { createRouter } from '../trpc.ts';
-import { amazonProduct, amazonProductDetail } from './amazon-products.ts';
+import { amazonProduct } from './amazon-products.ts';
 import { onMcpUpdatedProcedure } from './on-updated.ts';
 
 const guarded = memberProcedure.use(async ({ next }) => {
@@ -58,7 +58,6 @@ export const mcpRouter = createRouter({
             )
         ),
     amazonProduct,
-    amazonProductDetail,
     add: guarded
         .input(mcpConnectionCreateSchema)
         .output(mcpConnectionSchema)

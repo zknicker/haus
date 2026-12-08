@@ -70,23 +70,16 @@ standalone uppercase ASINs as product chips as soon as the text matches. The chi
 links to Amazon with the ASIN as its label and a product placeholder mark, and
 the RankWrangler lookup fills it in place. Without RankWrangler, an ASIN stays
 plain text and an Amazon link stays an ordinary website link.
-While the lookup runs, the placeholder pulses and the hover card says product
-details are being fetched. Once it completes, the label becomes RankWrangler’s
-generated short name (else the ASIN) and the mark becomes the transparent cutout
-thumbnail in an 18px box, else the listing photo. A lookup that does not
-resolve keeps the ASIN chip unchanged; only the hover card's notice explains it:
-"Fetching product details…" on the first read, "Product details are taking
-longer than usual. Retrying…" while bounded retries run, "Product details are
-temporarily unavailable. We’ll try again shortly." once they give up on a
-transient problem, and "Product details unavailable" for an unknown ASIN or a
-permanent failure. Once a lookup has explained a problem it never falls back to
-the bare loading copy.
-The card follows the pointer like other reference previews and opens on
-keyboard focus. Its first line is the ASIN in monospace in every lookup state
-(loading and failure), then the title when RankWrangler has one, brand, and
-price. Right-click the chip for Copy ASIN. Escape closes the card. The transparent product cutout floats beside the text, tilted
-slightly, with a brief settling entrance and sparkle. Reduced motion disables
-the decoration. Clicking the chip still opens Amazon.
+While the lookup runs, the placeholder pulses. Once it completes, the label
+becomes RankWrangler’s generated short name (else the ASIN) and the mark becomes
+the transparent cutout thumbnail in an 18px box, else the listing's Amazon image
+(`imageUrl`). A lookup that does not resolve keeps the ASIN chip unchanged.
+Hovering the chip floats the product image itself beside the pointer: no card,
+no text, just the 112px cutout (else the listing image), tilted slightly, with a
+brief settling entrance and sparkle. It follows the pointer and opens on keyboard
+focus; until there is an image, hovering shows nothing. Reduced motion disables
+the decoration. Right-click the chip for Copy ASIN. Clicking the chip still opens
+Amazon.
 
 ASIN recognition requires ten uppercase letters/digits beginning with B and
 containing a digit. Links support amazon.com `/dp/`, `/gp/product/`, and
@@ -100,7 +93,7 @@ account. Agent tool calls still require an explicit connection grant. Credential
 stay on Server. Lookups share a bounded five-minute Server cache; account changes
 clear it and invalidate App reads. Each chip makes its own
 `mcp.amazonProduct` read and fills in as soon as its answer arrives; no chip waits
-on another product. The App sends these reads, and the hover-card detail read, as
+on another product. The App sends these reads as
 their own unbatched HTTP requests (`skipBatch`), so a slow product never holds the
 tRPC batch that carries a screen's other queries. The read returns one typed
 result: `found` with the summary, `temporarilyUnavailable` with
@@ -117,15 +110,11 @@ else, including an unknown ASIN, is `unavailable`.
 
 The App's React Query lookup owns retries. A `temporarilyUnavailable` result or a
 failed read retries three times with exponential backoff that starts at
-`retryAfterSeconds` and caps at 30 seconds. After that the hover card shows the
-temporary notice and, while it stays open, the lookup tries again every 15
-seconds and fills in once a read succeeds. Transient and unavailable results are
+`retryAfterSeconds` and caps at 30 seconds. After that, while the chip stays hovered, the
+lookup tries again every 15 seconds and fills in once a read succeeds. Transient and unavailable results are
 never cached on Server.
 
-Market data loads only on preview, through a separate `mcp.amazonProductDetail`
-read with `include: ['marketData']`, so the chip never waits on market data.
-Removed listings show last-known data with a removal label. Missing prices and brands are omitted. An upstream detail failure leaves the thumbnail and title
-visible with an unavailable notice.
+Haus reads no market data (price, rank) for chips.
 
 The Agent Manual topic `amazon-product-references` explains the syntax and tool
 access. Rendering needs no Agent tool call; the prompt's ASIN ref appears only

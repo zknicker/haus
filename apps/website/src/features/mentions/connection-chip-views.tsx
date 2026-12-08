@@ -38,7 +38,7 @@ export const connectionChipViews: Record<ConnectionChipKind, ConnectionChipView>
         },
         Sample: () => (
             <AmazonReferenceChip
-                lookup={{ detailFailed: false, product: sampleProduct, status: 'ready' }}
+                lookup={{ product: sampleProduct, status: 'ready' }}
                 product={sampleProduct}
             />
         ),
@@ -67,6 +67,6 @@ const sampleProduct = {
     cutoutThumbnail: { status: 'available', url: sampleTeeImage },
     marketplaceId: 'ATVPDKIKX0DER',
     shortName: 'Pumpkin Patch Tee',
-    thumbnail: { status: 'unavailable' },
+    imageUrl: null,
     title: 'Pumpkin Patch Tee',
 } satisfies AmazonProductSummary;

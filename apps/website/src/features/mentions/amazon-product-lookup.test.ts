@@ -36,7 +36,7 @@ test('settled data wins over earlier failures', () => {
                     title: 'Freaky Lunch Lady Shirt',
                     brand: null,
                     shortName: null,
-                    thumbnail: { status: 'unavailable' },
+                    imageUrl: null,
                     cutoutThumbnail: null,
                     amazonListingStatus: 'active',
                 },

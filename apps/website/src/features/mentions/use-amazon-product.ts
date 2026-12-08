@@ -16,7 +16,7 @@ import {
     retryAmazonProduct,
 } from './amazon-product-retry.ts';
 
-// Slow upstream reads: their own HTTP request, so neither waits on nor holds a batch.
+// A slow upstream read: its own HTTP request, so neither waits on nor holds a batch.
 const unbatched = { context: { skipBatch: true } };
 
 export function useAmazonProduct(
@@ -50,12 +50,6 @@ export function useAmazonProduct(
         retry: retryAmazonProduct,
         retryDelay: amazonProductRetryDelay,
     });
-    const found = connected && summary.data?.status === 'found' ? summary.data.product : undefined;
-    const detail = hausTrpc.mcp.amazonProductDetail.useQuery(input, {
-        ...queryPolicy.localConfig,
-        enabled: previewOpen && found !== undefined,
-        trpc: unbatched,
-    });
     if (chip === 'error') {
         return { status: 'temporarilyUnavailable' };
     }
@@ -63,20 +57,5 @@ export function useAmazonProduct(
         return { status: 'loading' };
     }
     const state = amazonProductLookupState(summary);
-    if (state.status !== 'found') {
-        return state;
-    }
-    const ready = state.product;
-    return {
-        status: 'ready',
-        product: detail.data
-            ? {
-                  ...detail.data,
-                  brand: detail.data.brand ?? ready.brand,
-                  shortName: ready.shortName,
-                  cutoutThumbnail: ready.cutoutThumbnail,
-              }
-            : ready,
-        detailFailed: detail.isError,
-    };
+    return state.status === 'found' ? { status: 'ready', product: state.product } : state;
 }

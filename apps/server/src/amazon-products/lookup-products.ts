@@ -1,5 +1,4 @@
 import {
-    type AmazonProductDetail,
     type AmazonProductIdentity,
     type AmazonProductResult,
     amazonProductMaxRetryAfterSeconds,
@@ -7,7 +6,6 @@ import {
 import { McpUpstreamError } from '../server-mcp/errors.ts';
 import {
     assertSameProduct,
-    parseProductDetails,
     parseProductSummary,
     RankWranglerError,
     summaryFields,
@@ -41,17 +39,6 @@ export async function lookupProductSummary(
         // Retryable is retried by the App; stay quiet for it.
         return { ...product, status: 'temporarilyUnavailable', retryAfterSeconds: retryAfter };
     }
-}
-
-export async function lookupProductDetail(
-    read: RankWranglerRead,
-    product: AmazonProductIdentity
-): Promise<AmazonProductDetail> {
-    const detail = parseProductDetails(
-        await read({ operation: 'get', ...product, include: ['marketData'] })
-    );
-    assertSameProduct(detail, product);
-    return detail;
 }
 
 /** Seconds to wait before retrying a transient failure; null when retrying cannot help. */

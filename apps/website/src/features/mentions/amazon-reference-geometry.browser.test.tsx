@@ -30,14 +30,13 @@ test('product chips share the surrounding text baseline without growing the line
     const product = renderToStaticMarkup(
         <AmazonReferenceChip
             lookup={{
-                detailFailed: false,
                 product: {
                     ...identity,
                     amazonListingStatus: 'active',
                     brand: 'Boo',
                     cutoutThumbnail: { status: 'available', url: thumbnail },
                     shortName: 'The Boo Crew',
-                    thumbnail: { status: 'unavailable' },
+                    imageUrl: null,
                     title: 'The Boo Crew',
                 },
                 status: 'ready',

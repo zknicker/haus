@@ -1,8 +1,6 @@
 import {
-    type AmazonProductDetail,
     type AmazonProductIdentity,
     type AmazonProductSummary,
-    amazonProductDetailSchema,
     amazonProductSummarySchema,
 } from '@haus/api';
 import { z } from 'zod';
@@ -62,7 +60,6 @@ const getPayloadSchema = z.object({
         asin: z.string(),
         marketplaceId: z.string(),
         listing: amazonProductSummarySchema.omit({ asin: true, marketplaceId: true }),
-        price: amazonProductDetailSchema.shape.price,
     }),
 });
 
@@ -73,15 +70,6 @@ const getPayloadSchema = z.object({
 export function parseProductSummary(result: unknown): AmazonProductSummary {
     const { data } = getPayloadSchema.parse(rankWranglerPayload(result));
     return amazonProductSummarySchema.parse({ ...data.listing, ...identityOf(data) });
-}
-
-export function parseProductDetails(result: unknown): AmazonProductDetail {
-    const { data } = getPayloadSchema.parse(rankWranglerPayload(result));
-    return amazonProductDetailSchema.parse({
-        ...data.listing,
-        ...identityOf(data),
-        price: data.price,
-    });
 }
 
 export function assertSameProduct(

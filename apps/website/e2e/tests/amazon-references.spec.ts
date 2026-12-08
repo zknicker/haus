@@ -29,7 +29,7 @@ test('Amazon chips resolve prose and links, preview on focus, and turn back into
         shortName: 'Freaky Lunch Lady' as string | null,
         title: 'Freaky Lunch Lady Shirt',
         brand: 'Lunch Lady Designs',
-        thumbnail: { status: 'available', url: 'https://images.example.com/original.svg' },
+        imageUrl: 'https://images.example.com/original.svg',
         cutoutThumbnail: { status: 'available', url: 'https://images.example.com/cutout.svg' },
         amazonListingStatus: 'active',
     };
@@ -43,46 +43,29 @@ test('Amazon chips resolve prose and links, preview on focus, and turn back into
             body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><circle cx="48" cy="48" r="32" fill="black"/></svg>',
         });
     });
-    let detailCalls = 0;
     const slowAsin = 'B0DDZPDF14';
     let releaseSlow: () => void = () => undefined;
     const slowReleased = new Promise<void>((resolve) => {
         releaseSlow = resolve;
     });
     await page.route('**/trpc/mcp.amazonProduct*', async (route) => {
-        const path = new URL(route.request().url()).pathname.split('/trpc/')[1];
         const input = route.request().postDataJSON() as { asin: string };
-        if (path === 'mcp.amazonProduct') {
-            if (input.asin === slowAsin) {
-                await slowReleased;
-                await route.fulfill({
-                    json: {
-                        result: {
-                            data: {
-                                status: 'found',
-                                product: { ...summary, asin: slowAsin, shortName: 'Slow Shirt' },
-                            },
+        if (input.asin === slowAsin) {
+            await slowReleased;
+            await route.fulfill({
+                json: {
+                    result: {
+                        data: {
+                            status: 'found',
+                            product: { ...summary, asin: slowAsin, shortName: 'Slow Shirt' },
                         },
                     },
-                });
-                return;
-            }
-            await route.fulfill({
-                json: { result: { data: { status: 'found', product: summary } } },
+                },
             });
             return;
         }
-        detailCalls += 1;
         await route.fulfill({
-            json: {
-                result: {
-                    data: {
-                        ...summary,
-                        price: { amountMinor: 1999, currencyCode: 'USD' },
-                        bulletPoints: ['Soft fabric', 'Classic fit'],
-                    },
-                },
-            },
+            json: { result: { data: { status: 'found', product: summary } } },
         });
     });
     await client.chat.send.mutate({
@@ -101,7 +84,6 @@ test('Amazon chips resolve prose and links, preview on focus, and turn back into
     releaseSlow();
     await expect(page.getByRole('link', { name: 'Open Slow Shirt on Amazon' })).toHaveCount(1);
     await expect(page.locator('code').filter({ hasText: 'B07XN9T11R' })).toBeVisible();
-    expect(detailCalls).toBe(0);
     expect(originalImageRequests).toBe(0);
     await expect(chips.first().locator('img')).toHaveAttribute('src', summary.cutoutThumbnail.url);
     await expect(chips.first().locator('svg')).toHaveCount(0);
@@ -113,14 +95,10 @@ test('Amazon chips resolve prose and links, preview on focus, and turn back into
         await chips.first().hover();
         await expect(card).toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 10_000 });
-    await expect(card.getByText('Freaky Lunch Lady Shirt')).toBeVisible();
-    await expect(card.getByText('Lunch Lady Designs')).toBeVisible();
-    await expect(card.getByText('$19.99')).toBeVisible();
-    const asin = card.locator('code').filter({ hasText: 'B07XN9T11R' });
-    await expect(asin).toBeVisible();
-    await expect(asin).toHaveClass(/font-mono/);
+    await expect(card.getByText('Freaky Lunch Lady Shirt')).toHaveCount(0);
     await expect(card.getByRole('button')).toHaveCount(0);
     await expect(card.locator('img')).toHaveAttribute('src', summary.cutoutThumbnail.url);
+    await expect(card.locator('img')).toHaveAttribute('alt', summary.title);
     const chipBox = await chips.first().boundingBox();
     if (!chipBox) {
         throw new Error('The product chip has no box.');
@@ -141,9 +119,7 @@ test('Amazon chips resolve prose and links, preview on focus, and turn back into
     await chips.first().focus();
     await page.keyboard.press('Tab');
     await expect(chips.last()).toBeFocused();
-    await expect(card).toBeVisible();
-    await expect(card.getByText('Soft fabric')).toHaveCount(0);
-    expect(detailCalls).toBe(1);
+    await expect(card.locator('img')).toHaveAttribute('src', summary.cutoutThumbnail.url);
     await page.keyboard.press('Escape');
     await expect(card).toBeHidden();
     summary.shortName = null;

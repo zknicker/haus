@@ -81,11 +81,7 @@ describe('Server-level stream hooks', () => {
             () => useMcpUpdateStream(serverId),
             { serverId }
         );
-        const reads = [
-            read('mcp.list', { serverId }),
-            read('mcp.amazonProduct', { serverId }),
-            read('mcp.amazonProductDetail', { serverId }),
-        ];
+        const reads = [read('mcp.list', { serverId }), read('mcp.amazonProduct', { serverId })];
         expect(onEvent).toEqual(reads);
         expect(onRecovery).toEqual(reads);
     });

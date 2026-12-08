@@ -6,7 +6,7 @@ const identity = { asin: 'B07X1MGDCN', marketplaceId: 'ATVPDKIKX0DER' } as const
 const listing = {
     title: 'Flamingoween Halloween Flamingo Shirt',
     brand: 'Flamingo Designs',
-    thumbnail: { status: 'available', url: 'https://images.example.com/product.jpg' },
+    imageUrl: 'https://images.example.com/product.jpg',
     amazonListingStatus: 'active',
 } as const;
 const get = (enrichment: object, asin: string = identity.asin) => ({
@@ -16,6 +16,7 @@ const get = (enrichment: object, asin: string = identity.asin) => ({
             asin,
             marketplaceId: identity.marketplaceId,
             listing: { ...listing, ...enrichment, bulletPoints: [] },
+            salesRank: null,
             price: null,
         },
     },

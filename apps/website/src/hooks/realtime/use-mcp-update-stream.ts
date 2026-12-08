@@ -33,7 +33,4 @@ export function applyMcpUpdate(
 ) {
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.mcp.list, { serverId }) });
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.mcp.amazonProduct, { serverId }) });
-    coalescer.invalidate({
-        queryKey: getQueryKey(hausTrpc.mcp.amazonProductDetail, { serverId }),
-    });
 }

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { AmazonProductSummary } from '@haus/api';
-import { parseProductDetails, rankWranglerPayload } from './rankwrangler-payload.ts';
+import { parseProductSummary, rankWranglerPayload } from './rankwrangler-payload.ts';
 
 const product = {
     asin: 'B07XN9T11R',
@@ -9,60 +9,48 @@ const product = {
     cutoutThumbnail: { status: 'available', url: 'https://images.example.com/cutout.webp' },
     title: 'Freaky Lunch Lady',
     brand: 'Lunch Lady Designs',
-    thumbnail: { status: 'available', url: 'https://images.example.com/product.jpg' },
+    imageUrl: 'https://images.example.com/product.jpg',
     amazonListingStatus: 'active',
 } satisfies AmazonProductSummary;
-test('reads RankWrangler structured and text MCP envelopes', () => {
-    const payload = {
-        operation: 'get',
-        data: {
-            asin: product.asin,
-            marketplaceId: product.marketplaceId,
-            listing: { ...product, bulletPoints: [] },
-            price: null,
+
+const getPayload = (listing: object) => ({
+    operation: 'get',
+    data: {
+        asin: product.asin,
+        marketplaceId: product.marketplaceId,
+        listing: {
+            ...product,
+            firstAvailableAt: null,
+            bulletPoints: ['First', 'Second'],
+            isMerchListing: true,
+            ...listing,
         },
-    };
-    const expected = { ...product, price: null };
-    expect(parseProductDetails({ structuredContent: payload })).toEqual(expected);
-    expect(
-        parseProductDetails({ content: [{ type: 'text', text: JSON.stringify(payload) }] })
-    ).toEqual(expected);
-});
-test('maps title, brand and price without exposing feature bullets', () => {
-    expect(
-        parseProductDetails({
-            structuredContent: {
-                operation: 'get',
-                data: {
-                    asin: product.asin,
-                    marketplaceId: product.marketplaceId,
-                    listing: { ...product, bulletPoints: ['First', 'Second', 'Third'] },
-                    price: { amountMinor: 1999, currencyCode: 'USD' },
-                },
-            },
-        })
-    ).toEqual({
-        ...product,
+        category: null,
+        salesRank: 1234,
+        salesRankAverages: { last30Days: null, last90Days: null },
         price: { amountMinor: 1999, currencyCode: 'USD' },
+        boughtInPastMonth: null,
+    },
+});
+
+test('reads RankWrangler structured and text MCP envelopes', () => {
+    const payload = getPayload({});
+    expect(parseProductSummary({ structuredContent: payload })).toEqual(product);
+    expect(
+        parseProductSummary({ content: [{ type: 'text', text: JSON.stringify(payload) }] })
+    ).toEqual(product);
+});
+
+test('a listing without an Amazon image reads as no image', () => {
+    expect(parseProductSummary({ structuredContent: getPayload({ imageUrl: null }) })).toEqual({
+        ...product,
+        imageUrl: null,
     });
 });
-test('rejects upstream errors and invalid thumbnail URLs without inventing product data', () => {
+
+test('rejects upstream errors and invalid image URLs without inventing product data', () => {
     expect(() => rankWranglerPayload({ isError: true, structuredContent: product })).toThrow();
     expect(() =>
-        parseProductDetails({
-            structuredContent: {
-                operation: 'get',
-                data: {
-                    asin: product.asin,
-                    marketplaceId: product.marketplaceId,
-                    price: null,
-                    listing: {
-                        ...product,
-                        bulletPoints: [],
-                        thumbnail: { status: 'available', url: 'javascript:alert(1)' },
-                    },
-                },
-            },
-        })
+        parseProductSummary({ structuredContent: getPayload({ imageUrl: 'javascript:alert(1)' }) })
     ).toThrow();
 });

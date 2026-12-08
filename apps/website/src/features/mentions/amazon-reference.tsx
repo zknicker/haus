@@ -75,8 +75,8 @@ export function AmazonReferenceChip({
     const label = summary?.shortName ?? product.asin;
     return (
         <CursorHoverCard
-            className="haus-product-hover w-96 max-w-[calc(100vw-2rem)]"
-            content={<AmazonProductPreview asin={product.asin} lookup={lookup} />}
+            className="haus-product-hover"
+            content={<AmazonProductPreview lookup={lookup} />}
             onOpenChange={onPreviewOpenChange}
         >
             <AmazonProductContextMenu asin={product.asin}>

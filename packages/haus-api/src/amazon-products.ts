@@ -16,17 +16,12 @@ export const amazonProductSummarySchema = amazonProductIdentitySchema.extend({
     title: z.string().nullable(),
     brand: z.string().nullable().default(null),
     shortName: z.string().trim().min(1).nullable().default(null),
-    thumbnail: amazonThumbnailSchema,
+    /** Amazon's main product image. */
+    imageUrl: z.url().startsWith('https://').nullable(),
     cutoutThumbnail: amazonThumbnailSchema.nullable().default(null),
     amazonListingStatus: z.enum(['active', 'deleted']),
 });
-export const amazonProductDetailSchema = amazonProductSummarySchema.extend({
-    price: z
-        .object({ amountMinor: z.number().int().nonnegative(), currencyCode: z.literal('USD') })
-        .nullable(),
-});
 export type AmazonProductSummary = z.infer<typeof amazonProductSummarySchema>;
-export type AmazonProductDetail = z.infer<typeof amazonProductDetailSchema>;
 
 /** Upper bound on the wait Server passes through from RankWrangler's `retryAfterSeconds`. */
 export const amazonProductMaxRetryAfterSeconds = 30;
