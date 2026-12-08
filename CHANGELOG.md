@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.18.1 - 2026-12-08
+
+- The icon rail's section icons are larger and sit at the rail's vertical center. Settings moves from its own rail button into the menu under your avatar at the bottom of the rail.
+- In a chat, a Captain's avatar sits level with the top of an open Decision card, as it does beside a message.
+- Server 30.14.1 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.18.0 - 2026-12-08
 
 - An answered Decision reads as an ordinary message in its chat: the question, then the picked option or your words with who answered. A picked option no longer posts a separate "Answered" bubble; a written answer stays as your reply.
