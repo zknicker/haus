@@ -22,7 +22,7 @@ export interface ResolvedMessageLinks {
 }
 
 /**
- * The Message-boundary link check for every kind of linked record (ADR 0044's
+ * The Message-boundary link check for every kind of linked record (ADR 0047's
  * pattern): image generation links survive only when the author can already
  * see the record. Task references
  * (ADR 0051) resolve against the final content and never rewrite it: every

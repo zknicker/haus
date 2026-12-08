@@ -7,7 +7,7 @@ import { imageGenerationUpdatedTopic } from '../realtime/topics.ts';
 
 /**
  * Prepares `imageGeneration.onUpdated` for generations about to change or be
- * linked: one event per linking Message in a live Chat (ADR 0044 pattern), so
+ * linked: one event per linking Message in a live Chat (ADR 0047 pattern), so
  * every conversation showing the card hears it. Ids only; delivery stays
  * Chat-access scoped.
  */

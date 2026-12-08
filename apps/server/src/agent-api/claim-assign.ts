@@ -84,7 +84,7 @@ export async function assignAgentClaim(
 }
 
 /**
- * A handle names one active Agent; only Agents hold claims (ADR 0037). Missing,
+ * A handle names one active Agent; only Agents hold claims (ADR 0051). Missing,
  * human, and out-of-Chat handles all answer the same way, so assignment cannot
  * be used to probe who exists.
  */

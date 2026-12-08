@@ -18,7 +18,7 @@ import { serverMembershipsTable } from './server-memberships.ts';
 export const messageClaimsTable = pgTable(
     'message_claims',
     {
-        /** Claims are Agent work (ADR 0037): only an Agent ever holds one. */
+        /** Claims are Agent work (ADR 0051): only an Agent ever holds one. */
         assigneeAgentId: text('assignee_agent_id'),
         /**
          * The Chat the claim's message lives in: it owns the claim number, the

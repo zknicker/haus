@@ -78,7 +78,7 @@ export async function readInDemand(
 
 /**
  * Tasks the member created that reached `done` or `closed` this year. Tasks are
- * Agent work (ADR 0037), so no human is ever the assignee; `updated_at` is the
+ * Agent work (ADR 0051), so no human is ever the assignee; `updated_at` is the
  * closest durable stamp of the close.
  */
 export async function readTasksClosed(

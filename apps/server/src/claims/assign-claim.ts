@@ -25,7 +25,7 @@ export class ClaimClosedAssignError extends Error {
     }
 }
 
-/** Only an Agent holds a claim (ADR 0037); null unassigns. */
+/** Only an Agent holds a claim (ADR 0051); null unassigns. */
 export type ClaimAssigneeInput = { agentId: string } | null;
 
 /**

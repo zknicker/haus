@@ -23,7 +23,7 @@ export async function listClaimAssignees(
         chatId: claim.chatId,
         serverId: input.serverId,
     });
-    // Only an Agent holds a claim (ADR 0037); a Captain chat offers its Captain, a Project every Agent.
+    // Only an Agent holds a claim (ADR 0051); a Captain chat offers its Captain, a Project every Agent.
     return await listAssignableAgents(db, {
         captainAgentId: chat.captainAgentId,
         kind: chat.kind,

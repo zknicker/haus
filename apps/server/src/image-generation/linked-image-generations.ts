@@ -30,7 +30,7 @@ export async function readFailedImageGenerations(
 
 /**
  * The `ChatMessage.imageGenerations` annotation for one page of Messages: each
- * Message's linked generations in link order (ADR 0044 pattern). Whoever can
+ * Message's linked generations in link order (ADR 0047 pattern). Whoever can
  * read a Message can see the generations it links, so the caller's Message
  * authorization is the whole check. One batched read per page.
  */

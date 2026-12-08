@@ -22,7 +22,7 @@ import { bunJsonb } from './bun-jsonb.ts';
 
 /**
  * One image generation: one image, owned by the requesting Agent. Like Cloud
- * Agent work (ADR 0044) it belongs to no Message or Chat; Messages link to it
+ * Agent work (ADR 0047) it belongs to no Message or Chat; Messages link to it
  * through `image_generation_links`. `computer_id` is a historical pointer with
  * no foreign key. `attachment_id` names the ready image's attachment and is a
  * plain pointer too. The prompt is stored for the lightbox and the Agent's QC;

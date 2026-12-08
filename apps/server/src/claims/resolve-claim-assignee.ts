@@ -17,7 +17,7 @@ export interface ResolvedClaimAssignee {
 
 /**
  * Validates who a claim may be handed to. Only an Agent holds a claim (ADR
- * 0037), and it must be active and able to read the parent Chat: any Agent in a
+ * 0051), and it must be active and able to read the parent Chat: any Agent in a
  * Project, only its own Agent in a DM.
  */
 export async function resolveClaimAssignee(

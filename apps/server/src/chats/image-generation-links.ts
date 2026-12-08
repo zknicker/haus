@@ -18,7 +18,7 @@ export interface ResolvedImageGenerationLinks {
 }
 
 /**
- * The Message-boundary operation every writer runs (ADR 0044 pattern): an
+ * The Message-boundary operation every writer runs (ADR 0047 pattern): an
  * `image-generation://` link survives only when the generation exists and the
  * author can already see it; any other becomes its plain label text. Links
  * dedupe by first occurrence. Run inside the transaction that holds the Server

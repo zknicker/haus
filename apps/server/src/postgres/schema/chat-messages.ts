@@ -38,7 +38,7 @@ export const chatMessagesTable = pgTable(
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         id: text('id').primaryKey(),
         /**
-         * Human user ids this Message's content `user://` mentions (ADR 0037),
+         * Human user ids this Message's content `user://` mentions (ADR 0038),
          * written on every send path from `mentionedUserIds`.
          */
         mentionedUserIds: text('mentioned_user_ids')
