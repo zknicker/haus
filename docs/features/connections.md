@@ -1,175 +1,85 @@
 ---
-summary: Server settings for remote MCP accounts and which Projects use each connection. GitHub is a built-in connection whose sign-in, organizations and repos live on Settings → GitHub (ADR 0064).
+summary: Settings → Connections as a person sees it. Adding remote MCP accounts from presets or a custom address, sign-in, a connection's page, which Projects use each connection, Agent connection admins, and what disconnect and remove do. GitHub is a built-in connection on Settings → GitHub.
 read_when:
-  - changing Settings -> Connections
+  - changing Settings → Connections or a connection's page
   - adding an MCP preset
-  - changing connect, reconnect, disconnect, or a Project's connections
-  - changing GitHub sign-in, installations, or what removing a GitHub connection does
+  - changing connect, reconnect, disconnect, or remove, or a Project's connections
+  - changing Agent connection admins
+  - changing GitHub sign-in, organizations, or what removing a GitHub connection does
 ---
 
 # Connections
 
-Server Settings -> Connections manages remote MCP server accounts. The page leads with
-**Connected**: one borderless row per saved connection, each a brand tile, its name over its
-account, and its status, opening the connection's page on press. **Explore connections** (beside the
-title, and in the empty state) opens a dialog listing the presets not yet added, each with a **+**
-button that adds it, and **Add custom connection**, which opens the add drawer. Adding a preset
-keeps the dialog open and the new account joins Connected behind it. Product copy says
-"connection"; "MCP" appears only where the custom form asks for an MCP server's address.
+Settings → Connections manages remote MCP accounts for the Server, following Raft's flow: add a
+remote endpoint, pick no auth, headers, or OAuth, sign in in a browser window, then see the account
+and its tools. There is no local or stdio transport. Product copy says "connection"; "MCP" shows
+only where the custom form asks for a server address. The contract lives in
+[MCP connections](../../specs/mcp.md) and the [Connections API](../api/connections.md).
 
-**Add custom connection** saves a custom MCP entry in Haus. For OAuth MCPs, **Sign in** then opens the remote
-account's authorization flow; until that completes, the entry says **Sign in required**. Header
-authentication uses **Add credentials** instead. Adding a connection does not grant Agents access.
-A server address that resolves to a private or local network is refused with "This address isn't
-allowed: it points to a private or local network."
+## Add a connection
 
-The page follows Raft's flow: list MCP servers, add a remote endpoint, choose no auth, headers, or
-OAuth, complete authentication in a browser window, and inspect the connected identity and
-discovered tools. There is no Computer picker and no local or stdio transport.
+The page lists **Connected** accounts. **Explore connections** opens the presets not yet added and
+**Add custom connection**.
 
-RankWrangler, Google Calendar, Handmade, MerchBase, MerchBase Atlas, MerchBase Fulfillment, Trademark Terminal, Cloudflare, Factory, Kittl, X, CoinGecko, and Skool are presets for endpoint and auth defaults.
-They remain ordinary MCP connections. CoinGecko connects to its free remote endpoint immediately
-without an account or API key, subject to shared upstream rate limits. Agent access still requires
-an explicit grant. GitHub is the one built-in connection
-([ADR 0045](../adr/0045-github-is-a-built-in-connection.md)). It is not listed on this page or
-offered in Explore connections: its home is Settings → GitHub
-([ADR 0064](../adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)), and an old
-connection URL for it redirects there. A Project grants its tools in that Project's settings,
-under **Connections**. **Connect**, in Settings → GitHub's Account section, signs in through the Haus
-GitHub App, and Server keeps the expiring user token refreshed. Agent tool calls on an account with
-a bound installation post as the shared Haus bot; a call on an account with none is refused, and
-only reads that name no account, such as code search, run as the signed-in person. Agents with this
-connection also push from their worktrees as the bot ([Git on a Computer](../../specs/github-app-connection.md#git-on-a-computer)). Comments, reviews, issues, and pull requests end
-with a line naming the Agent ([Agent identity](../../specs/github-app-connection.md#agent-identity)). Server asks GitHub's hosted MCP for
-its default toolsets plus Actions, code scanning, and Dependabot, so Agents can read workflow runs
-and job logs, run, rerun, or cancel a workflow, and read security alerts. Notifications are not
-offered: GitHub's notifications API refuses GitHub App tokens, and GitHub Triggers cover that need.
-The hosted MCP sees what both the App's permissions and the signed-in user allow. Beyond sign-in, a
-GitHub connection binds **organizations** (installations of the App on an org or personal account,
-with its chosen repositories) to this Server. **Add organization**, the **+** in the Account header, sends an
-Owner or Admin to GitHub and binds the installation on return; when the signed-in user owns
-installations not yet on a Server it is a menu that also offers **Link …**, which binds one that
-is already installed. Either way the signed-in GitHub user must own the account (an organization admin, or
-the user account itself), and an installation belongs to one Haus Server only. Each organization
-is a section of the GitHub page listing the repos added from it, with **Add repository** (its
-header's **+**), and **Manage access on GitHub** and **Unlink** in its `···` menu. Organizations feed
-`github` Triggers ([GitHub Triggers](../../specs/github-triggers.md)); unlinking one pauses
-its Triggers and tells their Agents, and it stays installed on GitHub. X takes a token instead of a sign-in: pressing **+** asks
-for an app-only Bearer token from the owner's X developer app, which lets Agents search and read
-public posts on that app's credits. Factory also takes a token: the named agent's `fa_` credential from Factory Settings → Agents. It connects to
-`https://factory-agent.merchbase.co/mcp` and keeps that agent's Factory permissions. Skool opens an isolated browser tab in the Haus desktop app.
-Sign in directly to Skool; Haus captures the resulting session and provisions the hosted connection
-without showing internal tokens. Haus Server starts and supervises the bundled Skool connector; no separate service setup is required. Web users receive a desktop-required notice. After setup the
-connection works from web and mobile while the desktop app is closed. Reconnect and additional
-Skool accounts use the same desktop flow. A community is content within an account, not a preset.
-Skool sessions can expire; reconnect in desktop when reads require sign-in again. This is browser
-session authentication, not Skool OAuth. Token presets offer **Add token** while disconnected and **Replace
-token** on the account menu instead of a header editor. Once added, a preset disappears from Explore connections, even while disconnected. Another
-account can be added deliberately from the connection's page with **Add another account**. For a
-sign-in preset (MerchBase) one press opens the provider's sign-in tab, adds the account,
-and moves to its page, which shows it connecting until the sign-in finishes; the row shows a spinner
-and ignores further presses meanwhile, and a failed or untrusted sign-in leaves the new account on
-its page as **Sign in required**. Factory and X open the token form instead. Deleting the last account makes the
-preset available in Explore connections again; when every preset has been added the dialog says so.
+- Presets carry endpoint and sign-in defaults and are otherwise ordinary connections
+  (`apps/server/src/server-mcp/presets.ts`). A preset leaves Explore once added, even while
+  disconnected. **Add another account** on its page adds a second.
+- A sign-in preset opens the provider's sign-in at once and shows **Sign in required** if it fails.
+  Token presets, such as X and Factory, open a token form instead.
+- Skool signs in through an isolated browser tab in the desktop App, so the web App shows a
+  desktop-required notice. After setup the connection works without the desktop App.
+- A custom address that resolves to a private or local network is refused.
+- Adding a connection never grants Agents access.
 
-MerchBase Atlas connects to `https://atlas.merchbase.co/mcp` through Cloudflare Access
-OAuth. It exposes artwork search, asset management, and design exports. Adding it requires
-sign-in and does not grant Agent access.
+## A connection's page
 
-Handmade connects to `https://handmade.merchbase.co/mcp` through Cloudflare Access OAuth.
-It exposes Etsy listing management, order lookup, and product mockup tools. Etsy shop linking
-remains in Handmade; existing shops must reconnect there to authorize order reads. Adding the
-connection requires sign-in and does not grant Agent access.
+`settings/connections/<connectionId>` leads with the server's mark, name, and description, and a
+**Sign in** or **Add credentials** button while it needs one. Below come **Connected Account** (Sign
+in again, Replace credentials, Disconnect account), **In Chat** for a connection that adds chat
+chips ([Rich references](rich-references.md#connection-chips)), **Project access**, **Tools**, and
+for a custom connection its address. The Server stores each connection's icon when it is added or
+refreshed, so the page never waits on a third-party site.
 
-MerchBase Fulfillment connects to `https://fulfillment.merchbase.co/mcp/printful` through
-Cloudflare Access OAuth. It exposes Printful order review and fulfillment tools. Linking a Printful
-store happens through those tools after sign-in; adding the preset does not link a store or enable
-Agent access.
+## Which Projects use it
 
-Trademark Terminal connects to `https://tmterminal.merchbase.co/mcp` through Cloudflare Access
-OAuth. It exposes trademark search, exact serial or registration lookup, and listing text
-screening. Adding it requires sign-in and does not grant Agent access.
+Connections belong to Projects, as in Capy. A Project's settings and a connection's page show the
+same switches from both sides. Turning one on gives every agent in that Project, its Captains and
+every Task, all the connection's tools, including tools the service adds later. An Owner or Admin
+flips the switches; a Member sees them disabled. Changes reach each agent on its next tool call
+without resetting its session. A Project's connections are its agents' only MCP access; an MCP
+server an Agent writes into its own config is ignored.
 
-Cloudflare connects to its [official MCP](https://github.com/cloudflare/mcp) at
-`https://mcp.cloudflare.com/mcp` through OAuth, with permissions selected during authorization.
-It exposes Cloudflare API and documentation tools, including DNS and Workers operations.
-Cloudflare requires sign-in and an explicit Agent access grant.
+An Owner or Admin can make an Agent a **connection admin** with **Manage connections** on its
+Permissions page. That Agent can grant and revoke Project access with `haus connection`, and
+nothing else: it cannot add, sign in to, disconnect, or remove a connection, or make another Agent
+an admin. Each change it makes is logged
+([Agent connection admins](../api/connections.md#agent-connection-admins)).
 
-Kittl connects to its [official MCP](https://www.kittl.com/mcp) at
-`https://mcp.kittl.com/mcp` through OAuth with dynamic client registration. Sign in with a
-Kittl account to discover its design, image generation, and mockup tools. Adding Kittl does
-not grant Agent access; enable it explicitly on the connection page.
+## Sign-in lifecycle
 
-Vercel is not a built-in connection. Previously saved Vercel accounts remain custom MCP
-connections, retaining their credentials and Agent grants. Its official MCP requires approval of
-Haus's hosted OAuth callback before web sign-in can work.
+- **Disconnect account** clears credentials, tools, and grants and keeps the entry. **Remove from
+  Haus** deletes the entry and its credentials. Both name the Projects that lose access first, and
+  they are the only actions that remove Agent access.
+- Signing in again keeps every grant, and the connection keeps working on its old account until the
+  new sign-in completes. Grants follow the connection, not the upstream account.
+- When a provider rejects the saved sign-in, Haus marks the connection **Sign in required**. Its
+  grants stay stored but give no tools until someone signs in. A momentary outage changes nothing.
 
-**Disconnect account** warns which Projects lose access, then clears active credentials, discovered
-tools, and grants while keeping the MCP entry; a GitHub connection keeps its installations, and
-its Triggers pause until the owning Agent's Project has it again. **Remove from Haus** deletes that entry and its
-saved credentials, including for preset accounts; for GitHub it first removes every installation
-from Haus, pausing their Triggers with one notice to each owning Agent. Only these two actions
-remove Agent access. Signing in again uses the same connection and can reuse its configured OAuth
-client and previously approved authorization-server origins. It keeps every Agent grant, and the
-connection keeps working on its current account until the new sign-in completes; closing the
-sign-in tab changes nothing. Replacing credentials or a token also keeps grants. Grants follow the
-connection, not the upstream account: signing in as a different account gives the granted Agents
-that account. Haus does not check that the account matches, because the Owner or Admin signing in
-is the one choosing it.
+## GitHub
 
-When a provider rejects a connection's saved sign-in (an expired or revoked refresh token), Haus
-drops the dead tokens and marks the connection **Sign in required**. Its Agent grants stay stored
-but give no tools until someone signs in again, then apply as before. A momentary outage, where the
-saved sign-in is still intact, leaves the connection connected and retries.
+GitHub is the one built-in connection
+([ADR 0045](../adr/0045-github-is-a-built-in-connection.md)). It lives on Settings → GitHub, not on
+this page ([ADR 0064](../adr/0064-repos-are-added-by-name-and-cloned-when-needed.md)).
 
-Connections belong to a Project, as in Capy. Each Project's settings page has a **Connections**
-section with one switch per connected MCP server that offers tools; a connection's own page has
-the same switches the other way round, one per Project under **Project access**. Turning one on
-gives every agent in that Project all tools the connection exposes: its Captains and every Task
-in it, whether a Captain or a person started the Task. An Owner or Admin flips the switches; a
-Member sees them disabled. The tool names are read-only context, not individual permission
-controls. A connection grant also covers tools the service adds later. Haus Server keeps the list
-current in the background and listens for tool changes; no manual refresh is needed. Changes take
-effect on each agent's next MCP discovery or call without resetting its conversation, and moving a
-Captain to another Project gives it that Project's connections. The Captain panel shows no
-connections of its own.
-
-**Agent connection admins.** An Owner or Admin makes an Agent a connection admin by turning on
-**Manage connections** on the Agent profile's **Permissions** page, opened from the profile's
-`···` menu; Members do not see Permissions. A connection admin Agent manages the same switches
-from chat with `haus connection list`, `grant --project`, and `revoke --project`, for any Project
-on the Server. It cannot add, sign in to, disconnect, or remove connections, and it cannot make
-another Agent a connection admin. Other Agents that run these commands are told to ask an Owner
-or Admin. Each Agent-made change is logged with the acting Agent, Project, and connection ids. See
-[Connections API](../api/connections.md#agent-connection-admins).
-
-A Project's connections are its agents' only MCP access. Agents cannot add MCP servers themselves: MCP servers
-an Agent writes into its execution runtime's own config are ignored (see
-[MCP connections](../../specs/mcp.md#agent-execution) for the per-runtime contract).
-
-A custom connection shows the MCP server's own icon when one can be resolved, and a tinted
-monogram otherwise. Haus Server resolves and stores the image during discovery, so the settings
-page makes no third-party image requests. Legacy curated presets show bundled marks. Handmade, Cloudflare, MerchBase Atlas, and Fulfillment use their service-owned
-MCP icon metadata or favicon. Presets share one branding lookup across Explore connections and Connected,
-preferring homepage icon links before legacy favicons. Adding, signing in, or disconnecting an
-account does not discard its service branding. Icons are stored when a connection is added,
-connected, or refreshed, so opening Connections never waits on a third-party site; existing presets
-with missing artwork recover it in the background after Haus Server starts. See [Connections API](../api/connections.md#connection-icons).
-
-A connection has its own settings page at `settings/connections/<connectionId>`; the Settings rail
-keeps Connections active, and the top bar reads `Haus › Settings › Connections › <name>` with
-Connections linking back. An unknown or removed connection, including one just removed from its
-own page, returns to the list. The page reads like a product page in a centered reading column
-that scrolls with Settings. It leads with the server's mark and name, a `···` menu (Remove from Haus), and, while the connection still needs credentials, one primary **Sign in** or
-**Add credentials** button; the server's own description follows when it offers one. Below come
-ruled sections, actionable first: **Connected Account** (a card with the account label and its own
-`···` menu for Sign in again or Replace credentials and Disconnect account, plus **Add another
-account** for a built-in service; hidden for servers that take no credentials), **In Chat** for a
-connection that adds chat chips (RankWrangler's product chips, named with one line and an inert
-sample drawn by the real chip; see [Rich References](rich-references.md#connection-chips)),
-**Project access** (one switch per Project; a new grant waits for sign-in), then the reference material: **Tools** (name chips with a count, collapsed to the first few
-behind **Show all N**, expanding inline) and, for a custom connection only, **Information** (Server
-address and sign-in kind). The credentials form, the
-sign-in trust prompt, and the destructive confirmations stay dialogs over the page; Disconnect
-and Remove name the Projects that lose access, and replacing credentials names the Projects that
-keep access on the new ones.
+- **Connect** signs in through the Haus GitHub App, and the Server keeps the token fresh.
+- **Add organization** binds an installation of the App on an organization or personal account
+  that the signed-in user owns. An installation belongs to one Haus Server. Each organization lists
+  its repos with **Add repository**, **Manage access on GitHub**, and **Unlink**.
+- Agent tool calls on a bound installation post as the shared Haus bot, and comments, reviews,
+  issues, and pull requests end with a line naming the Agent
+  ([Agent identity](../../specs/github-app-connection.md#agent-identity)). Agents also push as the
+  bot ([Git on a Computer](../../specs/github-app-connection.md#git-on-a-computer)).
+- Agents can read workflow runs and logs, run or cancel workflows, and read security alerts.
+  Notifications are not offered; [GitHub Triggers](triggers.md#github-triggers) cover that need.
+- Unlinking an organization, disconnecting, or removing GitHub pauses its Triggers and tells their
+  Agents once. The App stays installed on GitHub.

@@ -1,38 +1,14 @@
 ---
-summary: Feature docs index for Haus product capabilities.
+summary: What belongs in docs/features. User-facing capabilities, what a person sees and why, with contracts left to specs/ and implementation to the code.
 read_when:
-  - looking for Haus's user-facing product capabilities
-  - adding, renaming, or reorganizing feature docs
+  - adding, renaming, merging, or deleting a feature doc
 ---
 
 # Features
 
-Feature docs describe what Haus exposes as a product. Architecture,
-implementation ownership, and runtime details live under
-[internals](../internals/).
+A feature doc says what a person sees and why. It points at the spec that owns the contract and at
+the file that owns a value, instead of restating either. Architecture and ownership live in
+[internals](../internals/). Run `bun run docs:list` for the current list and each doc's routing.
 
-| Feature | Doc |
-| --- | --- |
-| Chat | [Chat](chat.md) |
-| Notifications | [Notifications](notifications.md) |
-| Agents | [Agents](agents.md) |
-| Agent conversation behavior | [Agent conversation behavior](agent-conversation-behavior.md) |
-| Context management | [Context management](context-management.md) |
-| Rich references | [Rich references](rich-references.md) |
-| Claims | [Claims](claims.md) |
-| Decisions | [Decisions](decisions.md) |
-| Activity | [Activity](activity.md) |
-| Reminders | [Reminders](reminders.md) |
-| Triggers | [Triggers](triggers.md) |
-| Skills and Tools | [Skills and Tools](skills.md) |
-| Connections | [Connections](connections.md) |
-| Computer use | [Computer use](computer-use.md) |
-| Usage | [Usage](usage.md) |
-| Pets and rewards | [Pets and rewards](pets.md) |
-| Appearance | [Appearance](appearance.md) |
-
-Memory, Wiki, cron automations, and the first task tracker were retired; see
-[ADR 0014](../adr/0014-cli-is-the-agents-only-output-channel.md). Agents
-speak only by sending messages (see [Agent Inbox](../../specs/inbox.md)).
-Chat-first [Claims](claims.md) and [Reminders](reminders.md) are their
-successors.
+Memory, Wiki, cron automations, Threads, and the first task tracker were retired. Agents speak only
+by sending messages ([ADR 0014](../adr/0014-cli-is-the-agents-only-output-channel.md)).

@@ -76,10 +76,3 @@ you"; signed out, it says "Open Haus to sign in". Tap it to answer in the app. S
 
 > NOTE: The widget refreshes when the app runs, so it can lag a Decision that opened or closed while
 > Haus was in the background.
-
-## What's next
-
-- [Chat](chat.md): inline replies, which is how an answer shows.
-- [Notifications](notifications.md): the one rule for who a message notifies.
-- [Tasks](tasks.md): where a Task's Decisions come from.
-- [Agents](agents.md): Captains and their crew.

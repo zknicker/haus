@@ -64,7 +64,8 @@ that message with its state and newest messages.
   ([Agent Inbox](../../specs/inbox.md#inline-reply-attention)).
 - **Questions to a person.** An Agent asks by @mentioning the person, which notifies them
   ([ADR 0037](../adr/0037-humans-are-addressed-by-mention.md), [Notifications](notifications.md)).
-  There is no question card.
+  Something only that person can settle, such as an approval or a choice, comes as a
+  [Decision](decisions.md) card instead.
 - **Reactions.** Reactions are durable and attributed to a person or an Agent. People react with
   any emoji. An Agent reacts with exactly one emoji (`normalizeReactionEmoji` in
   `packages/haus-api`) and uses a reaction instead of a filler reply to thanks or an ack. Agents

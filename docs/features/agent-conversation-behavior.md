@@ -4,7 +4,7 @@ read_when:
   - changing the Agent prompt's voice, personality, conversation style, signature emoji, or formatting guidance
   - changing where Agents post acknowledgments, progress, or answers, or when they react instead of replying
   - changing mention routing or sole-addressee narrowing
-  - changing when an Agent starts a Task, where it reports Task work, or what wakes it on a Task
+  - changing when an Agent starts a crew Task or does the work itself
   - changing where an Agent writes a "from now on" rule, or what it keeps in MEMORY.md
   - reviewing an Agent transcript that "feels off" and looking for which contract it broke
 ---
@@ -41,7 +41,7 @@ Captain acknowledges, then sends one message when all the crew work is done. It 
 work ready while checks still run.
 
 The prompt pairs the placement description with the command flags (`--reply-to`, `--done`,
-`--target task:<KEY-n>`), because a live gate showed the description alone lost both flags.
+`--target task:<shortId>`), because a live gate showed the description alone lost both flags.
 
 - Owner: [ADR 0029](../adr/0029-inline-replies-preserve-conversation.md);
   `packages/agent-prompt/src/conversation-instructions.ts` and
@@ -120,23 +120,24 @@ person's answer, and answers a reminder fire at its anchor even mid-exchange.
 - Owner: Manual cards in `packages/agent-manual/src/corpus/`.
 - Guards: the `room` eval (`room-*` scenarios), each with a decoy the card warns against.
 
-## Start a Task when a reply will not finish the work
+## Start a crew Task only for substantial work
 
-An Agent starts a [Task](tasks.md) when the work needs more steps or time than a reply, and
-otherwise just replies. A Task starts from a Channel message. A DM request, a fire, or a finding
-first gets an origin message in the channel where the work belongs, and several findings become
-sibling Tasks from one message. Progress, questions, and the result go in the Task. A Task blocked
-on a person gets an @mention and goes back to `todo`.
-
-Assigned Tasks run one at a time, by priority then age. Tasks an Agent started itself can run
-side by side. Work for another Project goes to that Project's Agent with an @mention. A generalist
-may start a Task in any Project with `--project`
+A Captain has three ways to work: act directly, call `subagent` for side-work inside its turn, or
+start a crew [Task](tasks.md), a fresh agent session with its own chat. Lookups, edits, and short
+multi-step requests it does itself. Crew Tasks are for substantial, longer work such as code and
+pull requests, reports, or deep data dives. Separate pieces of work are separate Tasks, and
+independent ones run in parallel. A Captain starts Tasks only in its own Project; work for another
+Project goes to that Project's Captain with an @mention
 ([ADR 0055](../adr/0055-projects-own-agents-and-tasks.md)).
 
-- Owner: [ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md);
-  `packages/agent-prompt/src/task-instructions.ts`, `automation-instructions.ts`; the `tasks`
-  Manual topic in `packages/agent-manual/src/work-topics.ts`.
-- Guards: the `task-intake` and `task-pacing` evals.
+Waiting work lives in Issues. The open Issues assigned to an Agent are its queue, by priority then
+age ([Issues](issues.md)).
+
+- Owner: [ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md);
+  `crewSection` in `packages/agent-prompt/src/task-instructions.ts`;
+  `packages/agent-prompt/src/automation-instructions.ts`; the `tasks` Manual topic in
+  `packages/agent-manual/src/work-topics.ts`.
+- Guards: the `task-intake`, `task-pacing`, and `crew` evals.
 
 ## Put "from now on" in a rule file
 
