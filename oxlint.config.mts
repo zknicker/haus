@@ -2,6 +2,7 @@ import { defineConfig } from 'oxlint';
 import core from 'ultracite/oxlint/core';
 import landmines from 'ultracite/oxlint/landmines';
 import react from 'ultracite/oxlint/react';
+import { appContractOverrides } from './scripts/lint/app-contracts.mts';
 import { grandfatherOverrides } from './scripts/lint/grandfathered-overrides.mts';
 import { landminesOverrides, landminesRules } from './scripts/lint/landmines.mts';
 
@@ -216,6 +217,7 @@ const config = defineConfig({
                 ],
             },
         },
+        ...appContractOverrides,
         ...landminesOverrides,
     ],
 });

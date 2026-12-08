@@ -93,6 +93,7 @@ export function useServerMentionComposer({
         [scaffold.skillScopeAgentIds, serverId, targetAgentId, targetChatId]
     );
     const optionsQuery = hausTrpc.chat.mentionOptions.useQuery(input, {
+        ...queryPolicy.syncedSnapshot,
         enabled: scaffold.activeQuery !== null,
     });
     const utils = hausTrpc.useUtils();
@@ -113,9 +114,6 @@ export function useServerMentionComposer({
         [mentionAgents, optionsQuery.data?.options, scaffold.activeQuery?.query]
     );
     const prefetchMentionOptions = React.useCallback(() => {
-        // Depend on the memoized `utils` root, never on a `utils.chat.mentionOptions`
-        // proxy path: tRPC rebuilds that path object on every access, so depending on
-        // it re-created this callback each render and prefetched once per keystroke.
         void utils.chat.mentionOptions.prefetch(input, queryPolicy.syncedSnapshot);
     }, [input, utils]);
 
