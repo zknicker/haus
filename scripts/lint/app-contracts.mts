@@ -8,8 +8,6 @@ const timerModules = {
     'apps/website/src/features/turn-trace/use-turn-trace-now.ts': 'clock: turn trace elapsed time',
     'apps/website/src/hooks/time/use-second-clock.ts':
         'clock: wakes just after each whole second for every seconds label',
-    'apps/website/src/hooks/use-debounced-save.ts':
-        'debounce: the one hook that delays a settings save',
     'apps/website/src/lib/settle-within.ts':
         'deadline: rejects an awaited operation that never settles',
     'apps/website/src/features/shell/theme-roofline/frame-loop.ts':
@@ -20,8 +18,6 @@ const timerModules = {
         'frame loop: the sleigh ride animation and its departure delay',
     'apps/website/src/lib/app-auth.tsx':
         'one-shot session refresh 25 s before expiry; each successful refresh schedules the next short session once',
-    'apps/website/src/features/servers/chat/use-composition-draft.ts':
-        'one-shot 150 ms debounce of the composition draft publish',
     'apps/website/src/features/updates/use-haus-update-run.ts':
         'deadlines and step waits inside a human-pressed update run',
     'apps/website/src/hooks/realtime/use-artifact-update-stream.ts':
