@@ -12,7 +12,6 @@ export function parseAgentSkillFileRequest(frame: unknown): AgentSkillFileReques
     return parsed.success ? parsed.data : null;
 }
 
-/** Answers a relayed Agent skill file request; returns false when the frame is not one. */
 export function handleAgentSkillFileRequest(
     frame: unknown,
     input: {

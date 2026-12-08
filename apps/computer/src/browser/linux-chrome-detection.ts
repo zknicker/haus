@@ -16,10 +16,6 @@ export interface LinuxChromeHost {
     which(command: string): string | null;
 }
 
-/**
- * Linux has no app bundle, so the saved application path is the ELF binary itself.
- * Wrapper scripts are skipped because the running browser process is the ELF.
- */
 export async function detectLinuxChromeApplications(
     host: LinuxChromeHost = systemLinuxChromeHost
 ): Promise<ChromeApplication[]> {
@@ -43,7 +39,6 @@ export async function detectLinuxChromeApplications(
     );
 }
 
-/** `Chromium 141.0.7390.37` and `Google Chrome 141.0.7390.37 ` both yield the number. */
 export function parseChromeVersionOutput(output: string): string | null {
     return output.match(/\d+(?:\.\d+)+/u)?.[0] ?? null;
 }

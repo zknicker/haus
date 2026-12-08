@@ -12,12 +12,6 @@ import {
     workspaceVolumePaths,
 } from './workspace-volumes/workspace-volume.ts';
 
-/**
- * Applies a full reset inside exactly one Server/Agent filesystem partition. It clears the Drive folder with the rest of the workspace: the Server already deleted the Agent's
- * area, so the next launch seeds a fresh one and pulls every other area again. It keeps refused
- * Drive files, and until the Drive migration completes it keeps the legacy memory, notes, pages
- * and skills, so a file that never reached Drive survives and the next launch moves it.
- */
 export async function resetAgentState(input: {
     agentId: string;
     dataRoot: string;

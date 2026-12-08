@@ -22,7 +22,6 @@ const systemSearchPaths = [
     '/sbin',
 ];
 
-/** Stable service PATH: inherited entries first, then common user and system installs. */
 export function runtimeSearchPath(options: RuntimeSearchPathOptions = {}) {
     const homeDirectory = options.homeDirectory ?? homedir();
     const entries = [
@@ -34,10 +33,6 @@ export function runtimeSearchPath(options: RuntimeSearchPathOptions = {}) {
     return [...new Set(entries.filter(Boolean))].join(':');
 }
 
-/**
- * Resolves and probes the concrete CLI. Detection and launch both call this
- * seam so an executable-looking but unusable candidate is never advertised.
- */
 export function resolveRuntimeExecutable(
     command: string,
     options: { searchPath?: string } = {}

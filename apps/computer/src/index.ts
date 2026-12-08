@@ -241,7 +241,6 @@ async function main(args: string[]) {
         return;
     }
     if (command === '--version' || command === 'version') {
-        // The signed-release updater parses piped JSON; only a TTY gets presentation.
         if (process.stdout.isTTY === true) {
             console.log(
                 `${stdoutRenderer.header({ version: computerVersion })} ${stdoutRenderer.hint(
@@ -340,7 +339,6 @@ async function main(args: string[]) {
                 try {
                     await startAttachments(target);
                 } catch (error) {
-                    // The resident supervisor must outlive transient respawn failures.
                     console.error(error instanceof Error ? error.message : String(error));
                 }
             }
@@ -460,10 +458,6 @@ async function main(args: string[]) {
     await setupServer(slug, current);
 }
 
-/**
- * A terminally unlinked attachment never starts its daemon, so start/restart
- * must report the setup path instead of claiming success.
- */
 async function reportUnlinkedAttachment(attachment: AttachmentRecord): Promise<boolean> {
     if (!(await isTerminalUnlinked(dataRoot, attachment))) {
         return false;
@@ -699,7 +693,6 @@ async function startAttachmentDaemon(attachment: AttachmentRecord) {
         { mode: 0o600 }
     );
     attachmentDaemonProcesses.recordStarted(attachment.serverId, child.pid);
-    // The durable marker and resident supervisor own the daemon, not this command.
     child.unref();
     void child.exited.then(async () => {
         attachmentDaemonProcesses.recordExited(attachment.serverId, child.pid);

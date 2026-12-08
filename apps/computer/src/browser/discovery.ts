@@ -58,7 +58,6 @@ export function chromeUserDataDir(command: string): string | null {
 }
 
 function isHausProfile(userDataDir: string, root: string): boolean {
-    // Never offer another Server attachment's managed profile for adoption.
     const serversRoot =
         path.basename(path.dirname(path.dirname(root))) === 'servers'
             ? path.dirname(path.dirname(root))

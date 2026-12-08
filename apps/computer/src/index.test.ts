@@ -21,7 +21,7 @@ test('setup signs in, stores only a Server credential, and reruns by validation'
     await mkdir(browserBin, { recursive: true });
     const opener = '#!/bin/sh\nprintf \'%s\' "$1" > "$HAUS_BROWSER_OPEN_MARKER"\n';
     await writeFile(join(browserBin, 'open'), opener, { mode: 0o755 });
-    await writeFile(join(browserBin, 'xdg-open'), opener, { mode: 0o755 }); // Linux opener
+    await writeFile(join(browserBin, 'xdg-open'), opener, { mode: 0o755 });
     const requests: string[] = [];
     const socketFrames: unknown[] = [];
     const peer = Bun.serve({

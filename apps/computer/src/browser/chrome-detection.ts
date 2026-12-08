@@ -10,7 +10,6 @@ const execFileAsync = promisify(execFile);
 
 const chromeExecutableRelativePath = 'Contents/MacOS/Google Chrome';
 
-// macOS supports Google Chrome Stable at fixed bundle locations.
 function chromeBundleCandidates(): string[] {
     return [
         '/Applications/Google Chrome.app',

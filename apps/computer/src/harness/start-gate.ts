@@ -2,9 +2,7 @@ import { settle } from '@haus/effect';
 import { Data, Duration, Effect } from 'effect';
 import type { DaemonRuntime } from '../daemon-runtime.ts';
 
-/** Machine-wide cap on concurrent runtime starts, so a reconnect cannot launch every Agent at once. */
 export const maxConcurrentHarnessStarts = 5;
-/** A runtime start that has not produced a live session by now fails the turn for retry. */
 export const harnessStartupDeadlineMs = 120_000;
 
 export class HarnessStartupTimeoutError extends Error {
@@ -21,16 +19,10 @@ class HarnessStartFailure extends Data.TaggedError('HarnessStartFailure')<{
 }> {}
 
 export interface StartupWindow {
-    /** True once the caller stopped waiting; late sessions must be destroyed, not used. */
     abandoned(): boolean;
     signal: AbortSignal;
 }
 
-/**
- * Runs one runtime start inside the machine-wide start gate, then races it against the startup
- * deadline and the turn's abort. The deadline starts once the gate admits the start. Adapters
- * may ignore the abort signal, so the caller is released on time and the start is abandoned.
- */
 export function runHarnessStart<T>(
     runtime: DaemonRuntime,
     outer: AbortSignal | undefined,

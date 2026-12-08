@@ -85,7 +85,6 @@ export function parseAgentWorkspaceRequest(frame: unknown): AgentWorkspaceReques
     return parsed.success ? parsed.data : null;
 }
 
-/** Answers an Agent workspace request frame; returns false for any other frame. */
 export function handleAgentWorkspaceRequest(
     frame: unknown,
     input: {

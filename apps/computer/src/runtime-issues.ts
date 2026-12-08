@@ -12,7 +12,6 @@ const observationSchema = z.object({
 });
 const writes = new Map<string, Promise<void>>();
 
-/** Shared host credentials make authentication an issue of this Computer's runtime. */
 export async function recordRuntimeOutcome(input: {
     dataRoot: string;
     runtimeId: string;

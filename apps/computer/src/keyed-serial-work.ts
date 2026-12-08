@@ -10,7 +10,6 @@ interface KeyedSemaphore {
     users: number;
 }
 
-/** Runtime-owned mutual exclusion for independent keyed foreign operations. */
 export class KeyedSerialWork<R> {
     private closePromise: Promise<void> | null = null;
     private readonly entries = new Map<string, KeyedSemaphore>();

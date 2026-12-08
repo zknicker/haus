@@ -9,7 +9,6 @@ const versionSchema = z.object({
     webSocketDebuggerUrl: z.string().url(),
 });
 
-// Chrome writes its OS-selected port and browser target identity here.
 export function readDevToolsActivePort(
     userDataDir: string
 ): { port: number; webSocketPath: string } | null {

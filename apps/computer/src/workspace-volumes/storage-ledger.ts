@@ -8,7 +8,6 @@ const ledgerSchema = z.object({
     allocations: z.record(z.string(), z.number().int().positive()),
 });
 
-/** Serializes workspace conversion and legacy-ledger cleanup across attachment daemons. */
 export async function withStorageLock<T>(
     dataRoot: string,
     operation: () => Promise<T>
@@ -35,7 +34,6 @@ export async function releaseWorkspace(dataRoot: string, agentRoot: string) {
     await writeJson(file, ledger);
 }
 
-/** Drops reservations whose Agent partition no longer holds a volume; returns their roots. */
 export async function releaseOrphanedWorkspaces(
     dataRoot: string,
     holdsVolume: (agentRoot: string) => Promise<boolean>

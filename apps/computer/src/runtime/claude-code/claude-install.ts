@@ -8,10 +8,6 @@ import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 
-/**
- * The Claude Code release every Agent runs; the integrities are the npm registry's for each
- * platform package of that release.
- */
 export const CLAUDE_CODE_VERSION = '2.1.317';
 
 const platformIntegrity: Readonly<Record<string, string>> = {
@@ -37,7 +33,6 @@ export interface ClaudeInstallTarget {
     readonly tarballUrl: string;
 }
 
-/** Where this machine's pinned binary lives: machine software, shared by every Agent. */
 export function claudeInstallTarget(
     hostHomeDir: string = process.env.HAUS_COMPUTER_HOST_HOME ?? homedir(),
     platform: string = claudePlatformKey()
@@ -65,11 +60,6 @@ export function claudeInstallTarget(
 
 const installs = new Map<string, Promise<string>>();
 
-/**
- * Installs the pinned binary once per machine: download the platform tarball, verify its
- * registry integrity, unpack beside, and rename into place. A completed install is a single
- * existence check, so no turn pays for it twice.
- */
 export function ensureClaudeInstall(
     target: ClaudeInstallTarget,
     options: { fetch?: typeof fetch; signal?: AbortSignal } = {}
@@ -119,7 +109,6 @@ async function installClaude(
         const unpacked = join(staging, 'package', 'claude');
         await chmod(unpacked, 0o755);
         await mkdir(target.installDir, { recursive: true });
-        // Rename is atomic on one filesystem, so a concurrent Computer never sees half a binary.
         await rename(unpacked, target.binaryPath);
         await writeFile(marker, target.integrity);
         return target.binaryPath;
@@ -144,7 +133,6 @@ async function isInstalled(target: ClaudeInstallTarget, marker: string): Promise
     }
 }
 
-/** The npm platform suffix Claude Code's own installer picks (`install.cjs`). */
 export function claudePlatformKey(
     platform: NodeJS.Platform = process.platform,
     arch: string = process.arch,

@@ -21,7 +21,6 @@ const conversionSchema = z
     .strict();
 const volumeMetadata = new Set(['.fseventsd', '.Spotlight-V100', '.Trashes']);
 
-/** Converts only an idle, verified volume; the original image remains as a recovery backup. */
 export async function convertWorkspaceVolume(input: WorkspaceLocation, volumeUuid: string) {
     const disk = input.disk === undefined ? hostWorkspaceDisk : input.disk;
     if (!disk) {
@@ -70,7 +69,6 @@ export async function convertWorkspaceVolume(input: WorkspaceLocation, volumeUui
         }
         state = { ...state, stage: 'verified', digest };
         await writeJson(receipt, state);
-        // A process opened after the first holder check makes detach fail; never force a live workspace.
         await disk.detach(path);
         state = { ...state, stage: 'detached' };
         await writeJson(receipt, state);
@@ -103,7 +101,6 @@ async function commitWorkspaceDirectory(
     await writeJson(receipt, { ...state, stage: 'complete' });
 }
 
-/** A receipt makes interrupted archive renames safe to replay without overwriting a backup. */
 async function archive(source: string, backup: string) {
     if (!(await exists(source))) {
         return;

@@ -26,7 +26,6 @@ export interface WorkspaceState {
     path: string;
 }
 
-/** New workspaces are ordinary directories; older images convert before execution. */
 export function ensureAgentWorkspace(input: WorkspaceLocation): Promise<WorkspaceState> {
     return withStorageLock(input.dataRoot, () => ensureWorkspaceLocked(input));
 }
@@ -79,10 +78,6 @@ async function clearExcept(path: string, kept: ReadonlySet<string>) {
     }
 }
 
-/**
- * Detaches an Agent's own capped volume. Rejects, leaving it mounted, when it stays busy
- * under the `fail` policy or a forced detach fails; callers keep its reservation then.
- */
 export async function detachAgentWorkspace(input: {
     agentRoot: string;
     disk?: WorkspaceDisk | null;
@@ -140,11 +135,9 @@ export async function exists(path: string) {
     }
 }
 
-/** Ordinary host directories have no volume, cap, or reservation. */
 async function ensureUncappedWorkspace(agentRoot: string): Promise<WorkspaceState> {
     const { image, manifest, path } = workspaceVolumePaths(agentRoot);
     if ((await exists(manifest)) || (await exists(image))) {
-        // Never hide or replace a capped workspace's files with an empty directory.
         throw new Error('This workspace is a capped macOS volume; open it on macOS.');
     }
     await mkdir(path, { recursive: true, mode: 0o700 });

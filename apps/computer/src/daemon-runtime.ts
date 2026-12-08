@@ -27,7 +27,6 @@ export async function closeDaemonCoordination(runtime: DaemonRuntime): Promise<v
     await serialWork?.close();
 }
 
-/** Create the one Effect runtime owned by a Computer attachment daemon. */
 export function makeDaemonRuntime(): DaemonRuntime {
     return ManagedRuntime.make(
         Layer.merge(

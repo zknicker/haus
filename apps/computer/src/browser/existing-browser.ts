@@ -4,7 +4,6 @@ import { isApplicationProcess, SystemProcessList } from './chrome-processes.ts';
 import { chromeUserDataDir } from './discovery.ts';
 import type { BrowserTarget, CdpProber, ProcessListReader } from './types.ts';
 
-/** Observes an external browser. It has no process or profile mutation capability. */
 export class ExistingBrowserConnection {
     constructor(
         private readonly contract: BrowserTarget,

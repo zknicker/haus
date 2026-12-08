@@ -97,7 +97,6 @@ async function agentSkillMetadata(agentRoot: string) {
     return drive ? await listSkillMetadata(drive.skills) : [];
 }
 
-/** Resolves an opaque reported source id against a fresh scan of the host roots. */
 export async function findHostSkillSource(
     sourceId: string,
     roots = defaultImportRoots()

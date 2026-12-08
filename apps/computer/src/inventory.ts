@@ -6,14 +6,7 @@ import { supportsSubagents } from './runtime/runtime-subagents.ts';
 
 type ComputerRuntime = ComputerInventory['runtimes'][number];
 
-/**
- * Runtimes Haus Computer knows how to drive, keyed by the CLI that must be
- * on PATH. Only installed runtimes are reported, and the report carries no
- * provider credentials — model availability, never secrets.
- */
 const knownRuntimes: ComputerRuntime[] = [
-    // The App offers the first model of a runtime as its default, so a new
-    // model joins the end until someone decides it should lead.
     supportedRuntime('codex', [
         { id: 'gpt-5.6-sol', label: 'GPT-5.6 Sol' },
         { id: 'gpt-5.6-terra', label: 'GPT-5.6 Terra' },
@@ -40,7 +33,6 @@ const knownRuntimes: ComputerRuntime[] = [
     ]),
 ];
 
-/** Reports the sanitized runtime/model inventory, plus computer use readiness. */
 export async function detectFullInventory(options: {
     dataRoot: string;
     searchPath?: string;
@@ -52,11 +44,6 @@ export async function detectFullInventory(options: {
     };
 }
 
-/**
- * Reports the sanitized runtime/model inventory. `HAUS_COMPUTER_INVENTORY`
- * overrides detection with an explicit JSON catalogue for development and tests;
- * otherwise only runtimes whose CLI is installed are reported.
- */
 export function detectInventory(options: { searchPath?: string } = {}): ComputerInventory {
     const override = process.env.HAUS_COMPUTER_INVENTORY;
     if (override) {
@@ -88,7 +75,6 @@ function supportedRuntime(
     };
 }
 
-/** The runtimes expose effort settings, not per-model capability discovery. */
 export function reasoningEffortsForModel(
     runtimeId: ComputerRuntimeId,
     modelId: string
@@ -104,12 +90,6 @@ export function reasoningEffortsForModel(
     return ['low', 'medium', 'high', 'xhigh', 'max'];
 }
 
-/**
- * Core abilities as Haus launches each runtime, so this list must follow the driver launch:
- * sub-agents come from `supportsSubagents` (runtime/runtime-subagents.ts), with Codex's
- * `agents.enabled = false` and Grok's `GROK_SUBAGENTS=0` switching them off.
- * Codex and Grok Build keep their native image generation; Claude Code has none.
- */
 export function featuresForRuntime(runtimeId: ComputerRuntimeId): ComputerModelFeature[] {
     const features: ComputerModelFeature[] = [];
     if (supportsSubagents(runtimeId)) {

@@ -9,7 +9,6 @@ const volumeInfoSchema = z.object({
     VolumeUUID: z.string().optional(),
 });
 
-/** A process with an open file, cwd, or mapping on a mounted workspace volume. */
 export interface WorkspaceHolder {
     command: string;
     pid: number;
@@ -18,12 +17,10 @@ export interface WorkspaceHolder {
 export interface WorkspaceDisk {
     compact(image: string): Promise<void>;
     create(image: string, capacityBytes: number): Promise<void>;
-    /** Rejects with {@link WorkspaceVolumeBusyError} when the volume is in use. */
     detach(mountpoint: string, options?: { force: boolean }): Promise<void>;
     holders(mountpoint: string): Promise<WorkspaceHolder[]>;
     mount(image: string, mountpoint: string): Promise<string>;
     mountedUuid(mountpoint: string): Promise<string | null>;
-    /** Canonical mountpoints of every mounted filesystem on this host. */
     mounts(): Promise<string[]>;
 }
 
@@ -37,10 +34,8 @@ export class WorkspaceVolumeBusyError extends Error {
     }
 }
 
-/** Runs a host command; failures reject with execFile's error (code, stdout, stderr). */
 export type DiskCommandRunner = (command: string, args: readonly string[]) => Promise<string>;
 
-/** DiskImages still exposes sparsebundle compaction through hdiutil. */
 export function createMacWorkspaceDisk(run: DiskCommandRunner = runCommand): WorkspaceDisk {
     return {
         async create(image, capacityBytes) {
@@ -83,7 +78,6 @@ export function createMacWorkspaceDisk(run: DiskCommandRunner = runCommand): Wor
             return parseMountpoints(await run('/sbin/mount', []));
         },
         async holders(mountpoint) {
-            // Given a mountpoint, lsof reports every open file on that filesystem.
             const canonical = await realpath(mountpoint);
             try {
                 return parseHolders(
@@ -91,14 +85,12 @@ export function createMacWorkspaceDisk(run: DiskCommandRunner = runCommand): Wor
                 );
             } catch (error) {
                 if (commandExitCode(error) === 1) {
-                    // lsof exits 1 when nothing is open; keep any partial listing it printed.
                     return parseHolders(commandOutput(error, 'stdout'));
                 }
                 throw error;
             }
         },
         async detach(mountpoint, options) {
-            // Normal detach refuses busy filesystems; callers force only as a logged last resort.
             const args = options?.force ? ['detach', '-force', mountpoint] : ['detach', mountpoint];
             try {
                 await run('hdiutil', args);
@@ -119,7 +111,6 @@ export function createMacWorkspaceDisk(run: DiskCommandRunner = runCommand): Wor
 
 export const macWorkspaceDisk: WorkspaceDisk = createMacWorkspaceDisk();
 
-/** Capped sparsebundle workspaces exist only on macOS; other hosts use plain directories. */
 export const hostWorkspaceDisk: WorkspaceDisk | null =
     process.platform === 'darwin' ? macWorkspaceDisk : null;
 

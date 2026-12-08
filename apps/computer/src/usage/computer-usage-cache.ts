@@ -14,12 +14,6 @@ interface PendingRead {
     token: symbol;
 }
 
-/**
- * The one place that decides a provider's last good snapshot is still worth
- * showing. Provider readers throw; this cache substitutes the retained snapshot
- * and stamps `stale` with the failure that kept it, so the App can tell an
- * expired login apart from ordinary out-of-date numbers.
- */
 export function createComputerUsageCache(options: {
     dataRoot: string;
     load?: typeof readComputerUsage;
@@ -57,10 +51,6 @@ export function createComputerUsageCache(options: {
             return pending.promise;
         }
 
-        // A forced refresh never joins an unforced read already in flight: that
-        // read asked its providers to respect the guarded backoff, which is the
-        // one thing the operator pressed Refresh to get past. It queues behind
-        // it instead, so the forced attempt still happens.
         const queued = pending?.promise ?? null;
         const token = Symbol('usage-read');
         const run = async (): Promise<UsageOverview> => {
@@ -84,18 +74,12 @@ export function createComputerUsageCache(options: {
                 }
                 throw error;
             } finally {
-                // The pass closes even when the read as a whole rejected.
-                // Leaving it open carried this pass's failures into the next
-                // one, which swallowed the recovery line for every provider
-                // that had since started answering.
                 failures.settle();
                 if (pending?.token === token) {
                     pending = null;
                 }
             }
         };
-        // Started on a microtask so `pending` is already published when the run
-        // body — and its `finally` — first executes.
         pending = { forced, promise: Promise.resolve().then(run), token };
         return pending.promise;
     };
@@ -142,11 +126,6 @@ function retainProviderSnapshots(
     };
 }
 
-/**
- * A retained snapshot always says why it was retained. The cast re-attaches the
- * provider-specific state type to the stamped copy; `stale` is optional on
- * every `status: 'ok'` variant, so the shape stays exact.
- */
 function retainLastSuccess<T extends ProviderUsageState>(current: T, previous: T, at: string): T {
     if (current.status !== 'error' || previous.status !== 'ok') {
         return current;

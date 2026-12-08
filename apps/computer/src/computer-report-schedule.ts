@@ -2,7 +2,6 @@ import type { AttachmentConnectionWork } from './attachment-connection-work.ts';
 import { sendComputerDiskReport } from './computer-disk.ts';
 import { reportStateError } from './computer-report.ts';
 
-/** Installed once per attachment daemon; reconnects send a fresh initial sample. */
 export function startComputerReportSchedule(
     work: AttachmentConnectionWork,
     dataRoot: string,

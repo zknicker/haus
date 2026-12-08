@@ -2,24 +2,12 @@ import type { ComputerSecretItem, OnePasswordItem, OnePasswordSecondaryField } f
 import { keychainItemNotFoundExitCode, securityPath } from './keychain.ts';
 import { secretsRuntimePlugin } from './runtime.ts';
 
-/** A vault item Agents can use: its env name plus the reference Varlock resolves. */
 export interface SecretBinding extends ComputerSecretItem {
     reference: string;
 }
 
-/** Names the wrapper or Varlock already own, or that would change how a command runs. */
 const reservedNames = new Set(['HAUS_OP_TOKEN', 'HOME', 'PATH', 'PWD', 'SHELL', 'TMPDIR', 'USER']);
 
-/**
- * Maps vault items to environment variables. References use vault and item
- * ids, so titles with `/` or quotes cannot break the `op://` path, and a
- * renamed item keeps resolving until the next refresh renames its variable.
- *
- * Pass 1 binds each item's primary field under its title (`<TITLE>`), exactly
- * as before. Pass 2 binds every secondary field under `<TITLE>_<FIELD>`,
- * deduping against the same `taken` set so a primary name always wins a
- * collision against a same-named secondary.
- */
 export function secretBindings(
     vaultId: string,
     items: readonly OnePasswordItem[],
@@ -58,7 +46,6 @@ export function secretBindings(
     return bindings.slice(0, 200);
 }
 
-/** "Dummy API Key" → DUMMY_API_KEY; a leading digit gains an underscore. */
 export function envNameForTitle(title: string): string {
     const base = title
         .normalize('NFKD')
@@ -67,17 +54,9 @@ export function envNameForTitle(title: string): string {
         .replaceAll(/^_+|_+$/g, '')
         .slice(0, 100);
     const name = /^[0-9]/.test(base) ? `_${base}` : base || 'SECRET';
-    // Varlock reads its own `VARLOCK_*` variables (such as VARLOCK_ENV) as configuration.
     return reservedNames.has(name) || name.startsWith('VARLOCK_') ? `OP_${name}` : name;
 }
 
-/**
- * The Varlock schema Agents run under. A token with app auth off selects the
- * plugin's 1Password SDK mode, so resolution needs no `op` CLI. The token is
- * `@internal`: Varlock uses it to resolve items but strips it from the child's
- * environment. No comment carries a vault or item title, because Varlock
- * parses comments as decorators.
- */
 export function renderSecretsSchema(bindings: readonly SecretBinding[]): string {
     return [
         '# Managed by Haus Computer. Regenerated on connect and refresh; edits are overwritten.',
@@ -95,17 +74,11 @@ export function renderSecretsSchema(bindings: readonly SecretBinding[]): string 
     ].join('\n');
 }
 
-/**
- * The `haus-secrets` command on every Agent's PATH. It reads the token from
- * the Keychain into a shell variable and exports it only into the Varlock
- * process it execs; the Agent's own environment never holds it.
- */
 export function renderSecretsWrapper(input: {
     account: string;
     bindings: readonly SecretBinding[];
     keychainPath: string;
     schemaDir: string;
-    /** Tests swap in a stub; production always uses `/usr/bin/security`. */
     securityPath?: string;
     service: string;
     varlockPath: string;

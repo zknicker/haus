@@ -46,7 +46,6 @@ export type ReminderScriptExecutionRunner = (input: {
 }) => Effect.Effect<ReminderScriptExecution, ReminderScriptExecutionFailure>;
 
 const timeoutMs = 60_000;
-// The macOS login shell; Linux hosts often ship without zsh.
 const reminderShell = existsSync('/bin/zsh') ? '/bin/zsh' : '/bin/bash';
 const maxOutputBytes = 65_536;
 
@@ -96,7 +95,6 @@ export function createReminderScriptExecution(
                         ? abortProcess(process, 'release').pipe(
                               Effect.andThen(awaitSettlement(process)),
                               Effect.asVoid,
-                              // Finalizers are total; retain a cleanup failure in the complete Cause.
                               Effect.orDie
                           )
                         : Effect.void

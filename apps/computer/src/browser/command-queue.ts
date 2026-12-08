@@ -1,4 +1,3 @@
-// One FIFO serializes commands from Agents sharing this connection.
 export class BrowserCommandQueue {
     private tail: Promise<unknown> = Promise.resolve();
 
