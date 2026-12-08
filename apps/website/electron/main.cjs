@@ -33,8 +33,6 @@ const { hideLastWindowOnClose, markQuitting, showWindow } = require('./window-li
 const { forwardWindowSignals } = require('./window-signals.cjs');
 const { cleanupDevPorts } = require('./dev-ports.cjs');
 
-// A broken stdout/stderr pipe (e.g. the dev launcher's reader went away, or a logging
-// library writes after the pipe closed) must never crash the app with an uncaught EPIPE.
 for (const stream of [process.stdout, process.stderr]) {
     stream.on('error', (error) => {
         if (error.code !== 'EPIPE') {
@@ -45,8 +43,6 @@ for (const stream of [process.stdout, process.stderr]) {
 
 const updateCheckIntervalMs = 10 * 60 * 1000;
 const productionAppUrl = 'https://haus.chat';
-// Centered exactly on the 36px window band (--app-shell-top-band-height in
-// src/styles/default-theme.css), the midline the tabs and band actions share.
 const macosTrafficLightPosition = { x: 16, y: 12 };
 const { autoUpdater } = electronUpdater;
 const useMockUpdater = !app.isPackaged && process.env.HAUS_ELECTRON_UPDATER_MOCK === '1';
@@ -97,10 +93,6 @@ if (useMockUpdater) {
     autoUpdater.forceDevUpdateConfig = true;
 }
 
-/**
- * `opener` offsets the new window and hands it a copy of its query cache; `bounds` places a
- * torn-off tab's window exactly; `deferShow` leaves showing it to the caller.
- */
 function createWindow({ route, opener, bounds: placed, deferShow = false } = {}) {
     const bounds = placed ?? initialWindowBounds(opener?.getBounds());
     const window = new BrowserWindow({
@@ -118,11 +110,8 @@ function createWindow({ route, opener, bounds: placed, deferShow = false } = {})
         titleBarStyle: process.platform === 'darwin' ? 'hidden' : 'default',
         trafficLightPosition: process.platform === 'darwin' ? macosTrafficLightPosition : undefined,
         vibrancy: process.platform === 'darwin' ? 'menu' : undefined,
-        // followWindow lets macOS dim the vibrancy material when the window
-        // loses focus, matching native windows.
         visualEffectState: process.platform === 'darwin' ? 'followWindow' : undefined,
         webPreferences: {
-            // Opened windows skip the launch ghost (ActivationFrame).
             additionalArguments: openerArguments({ opener }),
             contextIsolation: true,
             nodeIntegration: false,
@@ -146,8 +135,6 @@ function createWindow({ route, opener, bounds: placed, deferShow = false } = {})
         }
     });
 
-    // Last interaction wins, so the app reopens where the user left it. The
-    // end-of-operation events also cover force-quit, which skips 'close'.
     const persistBounds = () => {
         writeWindowState(windowStatePath(), window.getNormalBounds());
     };
@@ -183,7 +170,6 @@ function windowStatePath() {
     return path.join(app.getPath('userData'), 'window-state.json');
 }
 
-/** New windows offset from their opener; the first window restores saved bounds. */
 function initialWindowBounds(openerBounds) {
     const defaults = nextWindowBounds(openerBounds, { offset: newWindowOffsetPx });
     if (openerBounds) {
@@ -214,7 +200,6 @@ function installMenu() {
             openWebsite: () => shell.openExternal(productionAppUrl),
             run: runFocusedWindowAction,
             toggleDevMode: () => {
-                // Broadcast to every window and content view so all surfaces flip together.
                 for (const contents of webContents.getAllWebContents()) {
                     contents.send('desktop:dev-mode:toggle');
                 }
@@ -227,7 +212,6 @@ function installMenu() {
     });
 }
 
-/** Reveals the frontmost window (even one hidden by closing it) or a fresh one on Settings for ⌘,. */
 function openSettingsWindow() {
     const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
     if (!window) {
@@ -238,7 +222,6 @@ function openSettingsWindow() {
     window.webContents.send('desktop:settings:open');
 }
 
-/** Menu accelerators and page-focused keys share one action path per window. */
 function runFocusedWindowAction(action) {
     const window = BrowserWindow.getFocusedWindow();
     if (window) {
@@ -339,9 +322,6 @@ function startUpdateMonitor() {
 }
 
 async function checkForUpdates() {
-    // An active download or restart is canonical in the main process. Checks
-    // must never regress it, while an available release remains re-checkable so
-    // the interval can discover a superseding release.
     if (isDesktopUpdateInFlight(currentDesktopUpdateStatus)) {
         sendUpdateStatus(currentDesktopUpdateStatus);
         return;
@@ -436,8 +416,6 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
-    // macOS apps keep running with no windows; the Dock icon reopens one.
-    // Dev-port cleanup then waits for real quit (before-quit covers it).
     if (process.platform === 'darwin') {
         return;
     }
@@ -460,7 +438,6 @@ app.on('before-quit', () => {
         clearInterval(updateCheckInterval);
     }
 
-    // Quit can skip per-window close events, so capture geometry here too.
     const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
     if (window && !window.isDestroyed()) {
         writeWindowState(windowStatePath(), window.getNormalBounds());

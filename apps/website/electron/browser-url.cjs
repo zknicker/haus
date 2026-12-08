@@ -1,6 +1,5 @@
 'use strict';
 
-/** Browser tabs load only credential-free HTTP(S) pages; everything else fails at this boundary. */
 function browserUrl(value) {
     if (typeof value !== 'string') {
         throw new Error('Enter an HTTP or HTTPS address.');

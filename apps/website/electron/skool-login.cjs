@@ -1,6 +1,5 @@
 'use strict';
 
-/** A dedicated Skool view only; cookies from unrelated tabs never cross this boundary. */
 function waitForSkoolSession(contents, { timeoutMs = 180_000 } = {}) {
     return new Promise((resolve, reject) => {
         let finished = false;

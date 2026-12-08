@@ -1,9 +1,5 @@
 'use strict';
 
-/**
- * App menu items for workspace tabs and zoom. Each runs a shared window action
- * (browser-window-actions.cjs), the same path a focused page's keys take.
- */
 function tabMenuItems(run) {
     return [
         {
@@ -19,8 +15,6 @@ function tabMenuItems(run) {
             label: 'Reopen Closed Tab',
         },
         { type: 'separator' },
-        // Not role: 'close' — the renderer closes an open workspace tab first
-        // and only falls back to closing the window.
         {
             accelerator: 'CmdOrCtrl+W',
             click: () => run('close-tab'),
@@ -36,18 +30,13 @@ function tabMenuItems(run) {
     ];
 }
 
-/**
- * The Window menu. Off macOS the stock `windowMenu` role carries its own
- * Close (Ctrl+W) that would close the window before File > Close could close
- * a tab, so it is rebuilt without one.
- */
+// WARNING: Off macOS the stock `windowMenu` role adds Close (Ctrl+W), which closes the window before File > Close can close a tab.
 function windowMenu(platform = process.platform) {
     return platform === 'darwin'
         ? { role: 'windowMenu' }
         : { label: 'Window', submenu: [{ role: 'minimize' }] };
 }
 
-/** Zoom the selected browser page, or the App when none is selected. */
 function zoomMenuItems(run) {
     return [
         {

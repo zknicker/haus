@@ -1,13 +1,7 @@
 'use strict';
 
-// Validation for what renderers send a tab drag. The dragged tabs (one, or a
-// multi-selection) travel as one bundle, `{ activeTabId, tabs }`. Tab records
-// stay opaque here: the receiving renderer validates them; main only needs
-// their ids and the web views their histories name.
-
 const viewIdPattern = /^[A-Za-z0-9_-]{1,64}$/;
 const serverIdPattern = /^[A-Za-z0-9._:-]{1,128}$/;
-/** A window's worth of tabs; anything larger is not a real drag. */
 const maxBundleTabs = 200;
 
 function isRect(value) {
@@ -80,7 +74,6 @@ function isDetachRequest(value) {
     );
 }
 
-/** A page's place in its window, CSS px from the content's top left, with an optional corner. */
 function isPageBounds(value) {
     return (
         isRect(value) &&
@@ -90,7 +83,6 @@ function isPageBounds(value) {
     );
 }
 
-/** The live web views the bundle's tab histories name: they travel with them. */
 function browserViewIds(bundle) {
     const ids = bundle.tabs
         .flatMap((tab) => tab.history.entries)
@@ -103,7 +95,6 @@ function browserViewIds(bundle) {
     return [...new Set(ids)];
 }
 
-/** The web view the bundle's active tab shows now, when its current history entry is a web page. */
 function shownBrowserViewId(bundle) {
     const tab = bundle.tabs.find((candidate) => candidate.id === bundle.activeTabId);
     const location = tab?.history.entries[tab.history.index]?.location;

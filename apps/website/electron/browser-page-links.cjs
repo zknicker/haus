@@ -12,22 +12,10 @@ function isWebUrl(value) {
     }
 }
 
-/** Mail links leave for the operating system; no other non-web scheme leaves a page. */
 function isMailUrl(value) {
     return isExternalBrowserUrl(value) && new URL(value).protocol === 'mailto:';
 }
 
-/**
- * Links inside a page. Web targets stay in Haus: navigation continues in the
- * tab, and popups, target=_blank, and modified clicks open browser tabs with
- * Chrome's dispositions — in the background for background-tab (⌘- or
- * middle-click), selected otherwise (foreground-tab: ⌘⇧-click, target=_blank;
- * new-window: ⇧-click, window.open). Chromium opens the new page itself
- * (`openPopup`), so a popup keeps its `window.opener` (sign-in popups post
- * their result back through it) and, as in Chrome, outlives its opener. When
- * no tab can take a popup page, the URL opens fresh (`openTab`). Mail links go
- * to the operating system; every other scheme is blocked.
- */
 function installBrowserPageLinks(contents, { openExternal, openPopup, openTab, onNavigate }) {
     const guard = (event, target, userNavigation) => {
         if (isWebUrl(target)) {
