@@ -62,13 +62,9 @@ test('private transport survives connector crashes and Server shutdown reaps it'
         );
         const worker: number = await (await owned.access.request('skool', '/worker')).json();
         process.kill(pid, 'SIGKILL');
-        let replacement = pid;
-        for (let attempt = 0; attempt < 40 && replacement === pid; attempt++) {
-            await Bun.sleep(100);
-            if (owned.access.health()[0]?.status === 'ready') {
-                replacement = await (await owned.access.request('skool', '/mcp')).json();
-            }
-        }
+        await until(() => owned.access.health()[0]?.restarts === 1);
+        await until(() => owned.access.health()[0]?.status === 'ready');
+        const replacement: number = await (await owned.access.request('skool', '/mcp')).json();
         expect(replacement).not.toBe(pid);
         expect(() => process.kill(worker, 0)).toThrow();
         expect(owned.access.health()[0]?.restarts).toBe(1);
@@ -78,7 +74,7 @@ test('private transport survives connector crashes and Server shutdown reaps it'
     } finally {
         await owned.close();
     }
-}, 15_000);
+});
 
 test('a later startup failure releases connectors that already started', async () => {
     await expect(
@@ -90,7 +86,7 @@ test('a later startup failure releases connectors that already started', async (
     }
     const pid = Number(await readFile(join(root, 'skool/fixture-pid'), 'utf8'));
     expect(() => process.kill(pid, 0)).toThrow();
-}, 15_000);
+});
 
 test('one connector failure degrades health while other connectors continue serving', async () => {
     const owned = await open([fixture(), fixture('second')]);
@@ -98,13 +94,7 @@ test('one connector failure degrades health while other connectors continue serv
         const pid: number = await (await owned.access.request('skool', '/mcp')).json();
         const second: number = await (await owned.access.request('second', '/mcp')).json();
         process.kill(pid, 'SIGKILL');
-        for (
-            let attempt = 0;
-            attempt < 20 && owned.access.health()[0]?.status === 'ready';
-            attempt++
-        ) {
-            await Bun.sleep(10);
-        }
+        await until(() => owned.access.health()[0]?.status !== 'ready');
         expect(owned.access.health()[0]?.status).toBe('starting');
         expect(await (await owned.access.request('second', '/mcp')).json()).toBe(second);
         await expect(owned.access.request('skool', '/mcp')).rejects.toThrow('unavailable');
@@ -112,3 +102,9 @@ test('one connector failure degrades health while other connectors continue serv
         await owned.close();
     }
 });
+
+async function until(predicate: () => boolean) {
+    while (!predicate()) {
+        await new Promise((resolve) => setImmediate(resolve));
+    }
+}

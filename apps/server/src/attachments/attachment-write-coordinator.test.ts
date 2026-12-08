@@ -68,14 +68,13 @@ function makeCoordinator() {
 }
 
 async function waitForQuiescence(coordinator: AttachmentWriteCoordinator) {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+    for (;;) {
         try {
             const release = coordinator.begin('srv_1234567890abcdef');
             release();
         } catch {
             return;
         }
-        await Bun.sleep(0);
+        await new Promise((resolve) => setImmediate(resolve));
     }
-    throw new Error('Coordinator did not enter quiescence.');
 }

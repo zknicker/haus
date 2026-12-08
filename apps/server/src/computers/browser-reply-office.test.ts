@@ -131,6 +131,6 @@ async function isPending(promise: Promise<unknown>): Promise<boolean> {
             () => false,
             () => false
         ),
-        Bun.sleep(5).then(() => true),
+        new Promise<boolean>((resolve) => setImmediate(() => resolve(true))),
     ]);
 }

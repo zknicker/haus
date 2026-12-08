@@ -33,7 +33,7 @@ function makeClient(plan: ClientPlan = {}) {
     } as unknown as MCPClient;
     return { client, state };
 }
-const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 test('single-flights acquisition and retries a failed entry after close', async () => {
     const opening = Promise.withResolvers<MCPClient>();
