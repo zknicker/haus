@@ -49,7 +49,7 @@ export function ComputerDetail({
     const online = computer.health !== 'offline';
 
     return (
-        <SettingsPageColumn width="table">
+        <SettingsPageColumn>
             <SettingsPageHeader
                 aside={
                     <ProfileFacts>

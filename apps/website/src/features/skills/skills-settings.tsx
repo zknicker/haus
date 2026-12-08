@@ -29,7 +29,7 @@ export function SkillsSettings({ serverId }: { serverId: string }) {
     );
 
     return (
-        <SettingsPageColumn width="table">
+        <SettingsPageColumn>
             <SettingsPageHeader title="Skills" />
             {installed.length > 0 ? (
                 <SearchField

@@ -15,7 +15,7 @@ export function ShortcutsSettings() {
     const rows = matchingShortcuts(query);
 
     return (
-        <SettingsPageColumn width="table">
+        <SettingsPageColumn>
             <SettingsPageHeader title="Shortcuts" />
             <SearchField
                 aria-label="Search shortcuts"

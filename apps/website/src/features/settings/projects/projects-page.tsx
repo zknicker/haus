@@ -29,7 +29,7 @@ export function ProjectsPage() {
     const archived = matching.filter((project) => project.archived);
 
     return (
-        <SettingsPageColumn width="table">
+        <SettingsPageColumn>
             <SettingsPageHeader title="Projects" />
             <div className="flex items-center justify-between gap-3">
                 <SearchField

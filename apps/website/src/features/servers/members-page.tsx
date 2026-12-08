@@ -74,7 +74,7 @@ export function MembersPage({
         null;
 
     return (
-        <SettingsPageColumn width="table">
+        <SettingsPageColumn>
             <SettingsPageHeader title="Members" />
             <div className="flex flex-wrap items-center gap-2">
                 <SearchField

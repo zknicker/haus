@@ -86,7 +86,7 @@ export function AgentsUsageOverview({ serverId }: { serverId: string }) {
         // A Settings section: the settings frame owns the band's breadcrumb.
         // Scope and range stay in the column with the cards they filter; the
         // 3rem band fits compact chrome only (Select has no compact size).
-        <SettingsPageColumn width="table">
+        <SettingsPageColumn>
             <SettingsPageHeader title="Usage" />
             {filterChips.length > 0 ? (
                 <ActiveUsageFilters

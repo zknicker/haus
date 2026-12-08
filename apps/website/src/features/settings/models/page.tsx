@@ -29,7 +29,7 @@ export function ModelsSettings({
 
     if (computers.error && !computers.data) {
         return (
-            <SettingsPageColumn width="table">
+            <SettingsPageColumn>
                 <SettingsPageHeader title="Models" />
                 <ModelConnectionsGroup isOwner={isOwner} serverId={serverId} />
                 <Alert role="alert" status="danger">
@@ -44,7 +44,7 @@ export function ModelsSettings({
     }
 
     return (
-        <SettingsPageColumn width="table">
+        <SettingsPageColumn>
             <SettingsPageHeader title="Models" />
 
             <ModelConnectionsGroup isOwner={isOwner} serverId={serverId} />

@@ -1183,8 +1183,8 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   `default-theme.css`): the row's padding around the compact `sm`-height (~26px) field, so a Switch or fact row matches a
   Select row beside it. Fields in a settings row or section header are that compact height,
   the height of the `sm` buttons beside them, set once in the theme because HeroUI 3.2 has no
-  field `size`. A settings page reads in one of two measures (`SettingsPageColumn`): a ×153
-  (~574px) form column, or a ×212 (~795px) column for pages led by a table or catalog.
+  field `size`. Every settings page reads in one ×212 (~795px) measure
+  (`SettingsPageColumn`), whether it holds rows, a table, or a catalog.
   Every Select, field and search in a settings row takes the row's control slot,
   `--settings-control-width` (×48, ~180px), set once in the theme, so control edges line up
   down a page; never put a width class on a settings control. A control naming a machine,

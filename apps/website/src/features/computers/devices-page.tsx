@@ -33,7 +33,7 @@ export function DevicesPage({ serverId, serverSlug }: { serverId: string; server
     );
 
     return (
-        <SettingsPageColumn width="table">
+        <SettingsPageColumn>
             <SettingsPageHeader title="Devices" />
             {computers.error && !computers.data ? (
                 <SettingsEmptyState

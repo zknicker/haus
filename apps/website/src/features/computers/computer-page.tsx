@@ -40,7 +40,7 @@ export function ComputerPage({
             ) : null}
             <main className="min-w-0 flex-1 overflow-y-auto">
                 {computers.error && !computers.data ? (
-                    <SettingsPageColumn width="table">
+                    <SettingsPageColumn>
                         <SettingsEmptyState
                             description="Try opening this page again."
                             role="status"

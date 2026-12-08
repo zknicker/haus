@@ -16,7 +16,7 @@ export function ComputerNotFound({
         return null;
     }
     return (
-        <SettingsPageColumn width="table">
+        <SettingsPageColumn>
             {steward ? (
                 <SettingsEmptyState
                     description={`${

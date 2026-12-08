@@ -313,12 +313,11 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   every page together. Every destination shares its one `max-w-6xl` measure —
   per-page width variants made sibling pages visibly different widths one
   click apart; do not reintroduce them or a call-site `max-w-[…]` override.
-  Settings is the one exception, and it has exactly two measures:
-  `SettingsPageColumn` narrows the column to `max-w-153` (~574px) for pages of
-  settings rows and `max-w-212` (~795px, `width="table"`) for pages led by a
-  table or catalog (Members, Connections, Models, Skills, Usage, a Computer).
-  Both are steps of `--spacing`, so they rescale with it, and both measure the
-  content box, so the gutter never narrows a settings card.
+  Settings is the one exception, and it has exactly one measure:
+  `SettingsPageColumn` narrows the column to `max-w-212` (~795px) on every
+  settings page, rows and tables alike, so sibling settings pages never change
+  width one click apart. It is a step of `--spacing`, so it rescales with it,
+  and it measures the content box, so the gutter never narrows a settings card.
 * Two shapes mean a HeroUI component is being replaced rather than composed:
   a layout element dropped straight into a compound header or footer, and a
   `className` that cancels a component's own padding or gap. Both typecheck and
