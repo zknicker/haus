@@ -135,12 +135,7 @@ export class PiTurnEvents {
                     events.push({ id: tracked.id, type: 'reasoning-start' });
                 }
             }
-            const text =
-                block.type === 'text'
-                    ? block.text
-                    : block.type === 'thinking'
-                      ? block.thinking
-                      : '';
+            const text = streamedText(block);
             if (text.length > tracked.emitted) {
                 events.push({
                     id: tracked.id,
@@ -174,8 +169,37 @@ export function piTokenUsage(usage: Usage) {
     return tokens;
 }
 
+const piLiveCoverage = {
+    compactionFailure: 'ignored',
+    compactions: 'ignored',
+    generation: 'handled',
+    nestedTools: 'ignored',
+    run: 'handled',
+    runFailure: 'handled',
+    tools: 'ignored',
+} as const satisfies Record<keyof LiveState, 'handled' | 'ignored'>;
+
+type PiHandledLive = {
+    [Key in keyof LiveState]-?: (typeof piLiveCoverage)[Key] extends 'handled' ? Key : never;
+}[keyof LiveState];
+
 export function liveOf(view: ConversationView) {
-    return (view.docs['pi.live'] ?? {}) as LiveState;
+    return (view.docs['pi.live'] ?? {}) as Pick<LiveState, PiHandledLive>;
+}
+
+function streamedText(block: AssistantMessage['content'][number]) {
+    switch (block.type) {
+        case 'text':
+            return block.text;
+        case 'thinking':
+            return block.thinking;
+        case 'toolCall':
+            return '';
+        default: {
+            const unhandled: never = block;
+            throw new Error(`Unhandled Pi assistant content ${JSON.stringify(unhandled)}.`);
+        }
+    }
 }
 
 function journaledInput(toolName: string, input: Record<string, unknown>) {

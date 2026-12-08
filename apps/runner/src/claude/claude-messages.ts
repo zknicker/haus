@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { claudeSdkHandling } from './claude-sdk-coverage.ts';
 
 const usageSchema = z.looseObject({
     cache_creation: z
@@ -151,7 +152,11 @@ export interface ParsedClaudeMessage {
     readonly sessionId?: string;
 }
 
-const envelopeSchema = z.looseObject({ session_id: z.string().optional(), type: z.string() });
+const envelopeSchema = z.looseObject({
+    session_id: z.string().optional(),
+    subtype: z.unknown().optional(),
+    type: z.string(),
+});
 
 export function parseClaudeMessage(value: unknown) {
     const envelope = envelopeSchema.safeParse(value);
@@ -160,23 +165,31 @@ export function parseClaudeMessage(value: unknown) {
         return parsed;
     }
     const parsed: ParsedClaudeMessage = {
-        message: classify(envelope.data.type, value),
+        message: classify(envelope.data.type, envelope.data.subtype, value),
         ...(envelope.data.session_id ? { sessionId: envelope.data.session_id } : {}),
     };
     return parsed;
 }
 
-function classify(type: string, value: unknown) {
-    switch (type) {
+function classify(type: string, subtype: unknown, value: unknown) {
+    if (type === 'command_lifecycle') {
+        return parsed(type, lifecycleSchema, value, (message) => ({
+            kind: 'lifecycle',
+            message,
+        }));
+    }
+    const coverage = claudeSdkHandling(type, subtype);
+    if (coverage.handling !== 'handled') {
+        const nativeType = type === 'system' && typeof subtype === 'string' ? `system:${subtype}` : type;
+        const other: ClaudeMessage = { kind: 'other', nativeType };
+        return other;
+    }
+    const handledType = coverage.type;
+    switch (handledType) {
         case 'assistant':
         case 'user':
             return parsed(type, conversationSchema, value, (message) => ({
                 kind: 'conversation',
-                message,
-            }));
-        case 'command_lifecycle':
-            return parsed(type, lifecycleSchema, value, (message) => ({
-                kind: 'lifecycle',
                 message,
             }));
         case 'rate_limit_event':
@@ -194,8 +207,8 @@ function classify(type: string, value: unknown) {
         case 'system':
             return parsed(type, systemSchema, value, (message) => ({ kind: 'system', message }));
         default: {
-            const other: ClaudeMessage = { kind: 'other', nativeType: type };
-            return other;
+            const unhandled: never = handledType;
+            throw new Error(`Claude SDK message ${String(unhandled)} is marked handled but not parsed.`);
         }
     }
 }

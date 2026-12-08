@@ -71,8 +71,16 @@ export class ClaudeIdleActivity {
                     models: message.message.modelUsage ?? this.totals.models,
                 };
                 return;
-            default:
+            case 'conversation':
+            case 'invalid':
+            case 'lifecycle':
+            case 'other':
+            case 'system':
                 return;
+            default: {
+                const unhandled: never = message;
+                throw new Error(`Unhandled Claude message ${JSON.stringify(unhandled)}.`);
+            }
         }
     }
 
