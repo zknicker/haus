@@ -4,7 +4,6 @@ import { type NotificationFixture, startNotificationFixture } from './notificati
 import { deviceToken, FakePushSender } from './push-fake-sender.ts';
 import { startTestTask } from './task-place-fixture.ts';
 
-// Long enough for a markRead right after the send to land inside it.
 const readGraceMs = 600;
 const sender = new FakePushSender();
 const adaToken = deviceToken('a1');
@@ -63,8 +62,8 @@ test('a DM left unread pushes after the grace period with the unread badge', asy
     const pushes = await sender.sentFor(sent.message.id, 1);
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(readGraceMs);
     expect(pushes.map((push) => push.device.token)).toEqual([adaToken]);
-    expect(pushes[0]?.payload.aps.badge).toBe(await unreadChatCount(owner, [serverId]));
-    expect(pushes[0]?.payload.aps.badge).toBeGreaterThan(0);
+    expect(pushes[0]?.payload.aps.badge).toBe(1);
+    expect(await unreadChatCount(owner, [serverId])).toBe(1);
 });
 
 test('a Channel mention of two humans pushes only the one who has not read it', async () => {
@@ -116,7 +115,7 @@ test('a Task message is skipped only when the Task itself was read', async () =>
         sequence: Number(origin?.sequence),
         serverId,
     });
-    const firstPushes = await settledPushes(first.message.id);
+    const firstPushes = await sender.sentFor(first.message.id, 1);
     expect(firstPushes.map((push) => push.device.token)).toEqual([adaToken]);
     expect(firstPushes[0]?.payload).toMatchObject({ reason: 'mention', taskId: task.id });
 
@@ -134,10 +133,8 @@ test('a Task message is skipped only when the Task itself was read', async () =>
     expect(await settledPushes(second.message.id)).toEqual([]);
 });
 
-/** Every push for a message once its grace period has certainly passed. */
-async function settledPushes(messageId: string) {
-    await Bun.sleep(readGraceMs + 400);
-    return await sender.sentFor(messageId, 0);
+function settledPushes(messageId: string) {
+    return sender.settledFor(fixture.harness, messageId);
 }
 
 async function unreadChatCount(client: HausClient, serverIds: readonly string[]) {

@@ -10,6 +10,8 @@ const adaToken = deviceToken('a1');
 const boToken = deviceToken('b2');
 const cassToken = deviceToken('c3');
 let fixture: NotificationFixture;
+const pushesFor = (messageId: string) => sender.sentFor(messageId, 1);
+const settledPushes = (messageId: string) => sender.settledFor(fixture.harness, messageId);
 
 beforeAll(async () => {
     fixture = await startNotificationFixture({ pushReadGraceMs: 0, pushSender: sender });
@@ -47,7 +49,7 @@ test('a DM message pushes its other member with the routing payload', async () =
         serverId,
     });
 
-    const pushes = await sender.sentFor(sent.message.id, 1);
+    const pushes = await pushesFor(sent.message.id);
     expect(pushes).toEqual([
         {
             collapseId: sent.message.id,
@@ -93,7 +95,7 @@ test('a Channel mention pushes only mentioned humans with access, never the auth
         serverId,
     });
 
-    const pushes = await sender.sentFor(sent.message.id, 1);
+    const pushes = await pushesFor(sent.message.id);
     expect(pushes.map((push) => push.device.token)).toEqual([adaToken]);
     const alert = pushes[0]?.payload.aps.alert;
     expect(alert?.title).toBe('Bo in #push-mentions');
@@ -121,7 +123,7 @@ test('an inline reply pushes the author of the message it answers, never the roo
         replyToMessageId: question.message.id,
         serverId,
     });
-    const replyPushes = await sender.sentFor(reply.message.id, 1);
+    const replyPushes = await pushesFor(reply.message.id);
     expect(replyPushes.map((push) => push.device.token)).toEqual([adaToken]);
     expect(replyPushes[0]?.payload).toMatchObject({
         chatId: channelId,
@@ -137,7 +139,7 @@ test('an inline reply pushes the author of the message it answers, never the roo
         replyToMessageId: reply.message.id,
         serverId,
     });
-    expect(await sender.sentFor(followUp.message.id, 0)).toEqual([]);
+    expect(await settledPushes(followUp.message.id)).toEqual([]);
 
     const own = await owner.trpc.chat.send.mutate({
         chatId: channelId,
@@ -146,7 +148,7 @@ test('an inline reply pushes the author of the message it answers, never the roo
         replyToMessageId: question.message.id,
         serverId,
     });
-    expect(await sender.sentFor(own.message.id, 0)).toEqual([]);
+    expect(await settledPushes(own.message.id)).toEqual([]);
 });
 
 test('every DM message pushes, whether or not the human read or answered the last one', async () => {
@@ -160,11 +162,10 @@ test('every DM message pushes, whether or not the human read or answered the las
         nonce: 'push-dm-every-1',
         serverId,
     });
-    expect((await sender.sentFor(first.message.id, 1)).map((push) => push.device.token)).toEqual([
+    expect((await pushesFor(first.message.id)).map((push) => push.device.token)).toEqual([
         adaToken,
     ]);
 
-    // Reading the DM clears it from the badge but never stops the next push.
     await owner.trpc.chat.markRead.mutate({
         chatId: captainChatId,
         sequence: first.message.sequence,
@@ -176,7 +177,7 @@ test('every DM message pushes, whether or not the human read or answered the las
         nonce: 'push-dm-every-2',
         serverId,
     });
-    const pushes = await sender.sentFor(second.message.id, 1);
+    const pushes = await pushesFor(second.message.id);
     expect(pushes.map((push) => push.device.token)).toEqual([adaToken]);
     expect(pushes[0]?.payload.aps.badge).toBe(await unreadChatCount(owner, [serverId]));
 });
@@ -190,7 +191,7 @@ test('a Channel message that names nobody pushes nobody', async () => {
         nonce: 'push-quiet',
         serverId,
     });
-    expect(await sender.sentFor(sent.message.id, 0)).toEqual([]);
+    expect(await settledPushes(sent.message.id)).toEqual([]);
 });
 
 test('a Captain chat pushes its subscribed owner, and APNs calling a token gone deletes it', async () => {
@@ -205,7 +206,7 @@ test('a Captain chat pushes its subscribed owner, and APNs calling a token gone 
         'Should I run it?'
     );
 
-    const pushes = await sender.sentFor(sent.messageId, 1);
+    const pushes = await pushesFor(sent.messageId);
     expect(pushes.map((push) => push.payload.aps.alert)).toEqual([
         { body: 'Should I run it?', title: 'Orbit' },
     ]);
@@ -244,7 +245,7 @@ test('the badge counts unread Chats across every Server, as chat.list reports th
     const here = await unreadChatCount(owner, [serverId]);
     expect(here).toBeGreaterThan(0);
     expect(await unreadChatCount(owner, [sideServerId])).toBeGreaterThanOrEqual(1);
-    const pushes = await sender.sentFor(sent.message.id, 1);
+    const pushes = await pushesFor(sent.message.id);
     expect(pushes[0]?.payload.aps.badge).toBe(
         await unreadChatCount(owner, [serverId, sideServerId])
     );

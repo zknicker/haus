@@ -148,7 +148,7 @@ export async function startHausServerHarness(
                 enableDevelopmentAuth: options.enableDevelopmentAuth,
             });
             registeredRoutes = listRoutes(next.app.printRoutes({ commonPrefix: false }));
-            await next.app.listen({ host: '127.0.0.1', port: 0 });
+            await next.app.listen({ host: '127.0.0.1', port: Number(harness.url.port) });
             application = next;
             const { port } = next.app.server.address() as AddressInfo;
             harness.url = new URL(`http://127.0.0.1:${port}`);
