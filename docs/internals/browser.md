@@ -1,73 +1,43 @@
 ---
-summary: Connection-only Chrome discovery and Browser host-tool execution.
+summary: How a Computer connects Agents to an existing automation-enabled Chrome, why Haus never owns Chrome's lifecycle, and how Agents share one browser without stealing each other's tabs.
 read_when:
   - changing Browser settings, discovery, or agent-browser forwarding
   - debugging shared browser access on a Computer
 ---
+
 # Browser
 
-Browser connects Agents to an existing automation-enabled Chrome on their Computer.
-The entry point is Computer → Chrome → Configure. Select a discovered browser and
-connect; the modal shows its installation path, version, profile directory, and
-availability. Refresh reruns discovery. Agents share that browser's accounts and
-tabs. Browser selection belongs to the Computer attachment, not each Agent.
+Browser connects Agents to an automation-enabled Chrome already running on their Computer, set up
+under Computer → Chrome → Configure. Agents share that browser's accounts and tabs. The selection
+belongs to the Computer attachment, not to each Agent. The code lives in
+`apps/computer/src/browser/`.
 
-Haus never launches, restarts, terminates, or creates a profile for Chrome. The
-external owner is responsible for startup and recovery. Disconnecting Haus only
-removes Agent access through the Browser tool; Chrome and its profile remain
-untouched. A fresh Computer requires external browser setup before connecting.
+## Haus never owns Chrome's lifecycle
 
-## Discovery and identity
+Haus never launches, restarts, terminates, or creates a profile for Chrome. Whoever started it owns
+startup and recovery, and disconnecting only removes Agent access. That keeps a person's browser
+and profile safe from anything Haus does, and it is why a fresh Computer needs external browser
+setup first.
 
-Computer detects Chrome Stable in `/Applications` and the user's `Applications`
-directory. On Linux it detects Chrome and Chromium ELF binaries (`/opt/google/chrome/chrome`
-and `google-chrome-stable`, `google-chrome`, `chromium`, or `chromium-browser` on `PATH`,
-symlinks resolved, wrapper scripts skipped) and matches processes by their resolved
-executable; the browser must still be started externally, for example headless Chromium in
-a cloud session. It discovers root Chrome processes with a dedicated user-data directory
-and `--remote-debugging-port=0`. Ordinary personal Chrome profiles and helper
-processes are not connectable. Old Haus-managed profile directories are excluded
-from discovery, including other Server attachments' profiles.
+Discovery finds a running root Chrome or Chromium process with its own user-data directory and
+`--remote-debugging-port=0`, on macOS or Linux. Ordinary personal profiles and helper processes
+are not connectable, and nothing infers ownership from process names. Every command resolves the
+CDP endpoint again from the profile's `DevToolsActivePort`, so the owner can restart Chrome on a
+new port without reconnecting.
 
-Browser labels come from the discovered profile directory name. The menu includes
-full profile and installation paths to distinguish profiles with the same name.
-Discovery does not infer lifecycle ownership from process names or directory
-conventions. The browser must already be running; its installation alone is
-insufficient.
+Settings store only `enabled` and the selected application and user-data paths. No profile data or
+cookies are copied. Browser failure never blocks Computer startup.
 
-Computer validates the loopback CDP endpoint against the profile's
-`DevToolsActivePort` target identity. Every command resolves the endpoint afresh,
-so the external owner can recover Chrome with a new port. Unavailable connections
-remain saved and can always be disconnected. Connecting or changing selection
-requires a freshly discovered, available browser.
+## Agents share one browser safely
 
-## Ownership and execution
+The `browser` tool forwards page commands to the host's `agent-browser` CLI with the selected
+endpoint and an Agent-specific session, one FIFO per connection. A blocklist refuses connection
+overrides, `--all`, and browser-wide lifecycle commands, and allows every page and interaction
+command.
 
-The implementation lives under `apps/computer/src/browser/`. Server authorizes
-Owner/Admin settings requests and relays them to the explicit Computer target;
-the App never connects directly to a Computer. The Browser protocol exposes only
-get and save operations. Browser failure does not block Computer startup.
+An Agent's first command on a connection opens its own labeled tab (`haus-<hash8>`) instead of
+driving Chrome's active tab, so one Agent never hijacks another's page. Archiving a Task or
+resetting an Agent closes its tab. A queued call whose connection changed is refused.
 
-The top-level `browser` tool forwards page commands to a host-installed `agent-browser` CLI with
-the selected CDP endpoint and an Agent-specific session. Commands use one FIFO per connection.
-A safety blocklist rejects connection overrides (`--cdp`, `--profile`, `--session`, etc.), `--all`,
-and browser-wide lifecycle subcommands (`close`, `connect`, `daemon`, `mcp`, `install`, etc.) while
-allowing all page and interaction commands (`open`, `snapshot`, `read`, `click`, `keyboard`,
-`mouse`, `focus`, `upload`, `download`, `drag`, `batch`, `tab`, etc.).
-
-On an Agent's first mutating/reading command against a connection, Computer automatically isolates
-it onto its own labeled tab (`haus-<hash8>`): a cold `open <url>` runs as
-`tab new --label haus-<hash8> <url>`, and any other cold command opens a labeled tab first so it
-never hijacks Chrome's active tab from another Agent. Archiving a Task or resetting an Agent closes
-its owned tab best-effort. The tool resolves the current connection each time and rejects queued
-calls whose connection has changed.
-
-## Saved settings
-
-Settings persist `enabled`, a nullable `connection` containing `applicationPath`
-and `userDataDir`, and `updatedAt`. No browser profile or cookies are copied.
-
-Previously saved external connections retain their selection. Older Haus-managed
-settings become disabled with no selection, requiring the operator to select an
-externally managed browser. Migration never starts or stops Chrome and never moves
-or deletes existing profile data.
+The App changes Browser settings through the Server, which authorizes Owners and Admins and relays
+the request to the named Computer.
