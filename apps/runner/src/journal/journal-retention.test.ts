@@ -9,14 +9,19 @@ afterEach(async () => {
     await rm(dataDir, { force: true, recursive: true });
 });
 
-test('a stored upload prunes uploaded journals past the window while the runner stays connected', async () => {
+test('a stored upload prunes uploaded journals past the window, and unsynced or recent ones stay', async () => {
     dataDir = await mkdtemp(join(tmpdir(), 'haus-runner-journal-retention-'));
     const directory = join(dataDir, 'agents', 'agt_alpha', 'runtime', 'execution-journal');
     await mkdir(directory, { recursive: true });
-    await writeFile(join(directory, 'run_old.json'), '{}');
-    await writeFile(join(directory, 'run_old.uploaded'), '{}');
     const old = new Date('2026-09-01T00:00:00Z');
+    for (const runId of ['run_old', 'run_old_unsynced', 'run_new']) {
+        await writeFile(join(directory, `${runId}.json`), '{}');
+        await writeFile(join(directory, `${runId}.ndjson`), '');
+    }
+    await writeFile(join(directory, 'run_old.uploaded'), '{}');
+    await writeFile(join(directory, 'run_new.uploaded'), '{}');
     await utimes(join(directory, 'run_old.uploaded'), old, old);
+    await utimes(join(directory, 'run_old_unsynced.json'), old, old);
     const uploads = createJournalUploads({
         dataDir,
         environment: {},
@@ -39,5 +44,11 @@ test('a stored upload prunes uploaded journals past the window while the runner 
     });
     await uploads.pruned();
 
-    expect(await readdir(directory)).toEqual([]);
+    expect((await readdir(directory)).sort()).toEqual([
+        'run_new.json',
+        'run_new.ndjson',
+        'run_new.uploaded',
+        'run_old_unsynced.json',
+        'run_old_unsynced.ndjson',
+    ]);
 });
