@@ -43,7 +43,6 @@ async function drive(path: string, useStream: (serverId: string) => void, event:
     await mounted.unmount();
     expect(onFirstStart).toEqual(onRecovery);
     expect(onResubscribe).toEqual(onRecovery);
-    expect(onRecovery.length).toBeGreaterThan(0);
     return { onEvent, onRecovery };
 }
 

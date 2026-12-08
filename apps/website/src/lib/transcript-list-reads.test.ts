@@ -193,8 +193,11 @@ test('a list scrolled into history is only marked stale when inactive', async ()
 
     expect(tailReads(cache.requests)).toEqual([]);
     expect(
-        cache.queryClient.getQueryCache().findAll({ stale: true, type: 'inactive' }).length
-    ).toBeGreaterThan(0);
+        cache.queryClient
+            .getQueryCache()
+            .findAll({ stale: true, type: 'inactive' })
+            .map((query) => query.queryKey[0])
+    ).toEqual([['chat', 'messages']]);
 });
 
 test('a tail-read row retires the pending send that carries its nonce', async () => {

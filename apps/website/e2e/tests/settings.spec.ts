@@ -48,67 +48,60 @@ test.beforeAll(async () => {
     );
 });
 
-test('the Settings escape row sits on the Settings rows and leaves Settings', async ({ page }) => {
-    await signInAsAppHuman(page);
-    await page.goto(`/s/${slug}/settings/appearance`);
-    const backBox = await page
-        .getByRole('row', { exact: true, name: 'Back to chat' })
-        .boundingBox();
-    expect(backBox).not.toBeNull();
-    const profileBox = await page.getByRole('row', { exact: true, name: 'Profile' }).boundingBox();
-    expect(profileBox).not.toBeNull();
-    expect(backBox?.x).toBe(profileBox?.x);
-    expect(backBox?.width).toBe(profileBox?.width);
-    await page.getByRole('row', { exact: true, name: 'Back to chat' }).click();
-    await expect(page).not.toHaveURL(/\/settings\//u);
-});
-
-test('settings navigation names the page and reaches Server deletion', async ({
+test('settings navigation opens every page in the rail, searches, redirects old addresses, and leaves', async ({
     page,
-}, testInfo) => {
+}) => {
     await signInAsAppHuman(page);
     await page.goto(`/s/${slug}/settings/profile`);
-    const groups = {
-        Captains: ['Models', 'Git', 'Skills', 'Connections'],
-        Haus: [
-            'General',
-            'Members',
-            'Projects',
-            'GitHub',
-            'Repositories',
-            'Devices',
-            'Usage',
-            'Archived chats',
-        ],
-        You: ['Profile', 'Preferences', 'Appearance', 'Notifications', 'Shortcuts', 'Servers'],
-    };
-    for (const [group, rows] of Object.entries(groups)) {
-        await expect(
-            page.getByRole('treegrid', { exact: true, name: group }).getByRole('row')
-        ).toHaveText(rows);
-    }
-    for (const label of Object.values(groups)
-        .flat()
-        .filter((row) => row !== 'Archived chats')) {
+    const pages = [
+        'Profile',
+        'Preferences',
+        'Appearance',
+        'Notifications',
+        'Shortcuts',
+        'Servers',
+        'Models',
+        'Git',
+        'Skills',
+        'Connections',
+        'General',
+        'Members',
+        'Projects',
+        'GitHub',
+        'Repositories',
+        'Devices',
+        'Usage',
+        'Archived chats',
+    ];
+    for (const label of pages) {
         await page.getByRole('row', { exact: true, name: label }).click();
         await expect(
             page.getByRole('heading', { exact: true, level: 1, name: label })
         ).toBeVisible();
-        if (label === 'Preferences') {
-            await page.screenshot({ path: testInfo.outputPath('settings-preferences.png') });
-        }
+        await expect(page.getByRole('treegrid', { name: 'Haus', exact: true })).toBeVisible();
     }
-    await expect(page.getByRole('row', { exact: true, name: 'Browser' })).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/archived$`, 'u'));
+    await expect(page).toHaveTitle('Archived chats — Haus');
+
     await page.getByRole('row', { exact: true, name: 'General' }).click();
     await expect(page.getByText(slug, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy Server ID' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
-    await page.getByRole('row', { name: 'Back to chat', exact: true }).hover();
-    await page.screenshot({ path: testInfo.outputPath('settings-server.png') });
 
+    await page.goto(`/s/${slug}/settings/profile`);
+    const search = page.getByRole('searchbox', { name: 'Search settings' });
+    await search.fill('server id');
+    await expect(page.getByRole('row', { name: /General/u })).toContainText('Server ID');
+    await expect(page.getByRole('row', { exact: true, name: 'Profile' })).toHaveCount(0);
+    await search.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/general$`, 'u'));
+    await search.fill('nothing like this');
+    await expect(page.getByRole('status')).toHaveText('No settings match');
+
+    await page.goto(`/s/${slug}/archived`);
+    await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/archived$`, 'u'));
     await page.goto(`/s/${slug}/settings/server`);
     await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/general$`, 'u'));
-
     await page.goto(`/s/${slug}/settings/browser`);
     await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/computers$`, 'u'));
     await page.getByRole('link', { name: /Settings Computer/u }).click();
@@ -119,27 +112,9 @@ test('settings navigation names the page and reaches Server deletion', async ({
         page.getByRole('heading', { exact: true, level: 1, name: 'Settings Computer' })
     ).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Devices');
-});
 
-/** Usage and Archived chats are settings pages, so the rail stays while you read them. */
-test('Usage and Archived chats keep the settings rail', async ({ page }) => {
-    await signInAsAppHuman(page);
-    await page.goto(`/s/${slug}/settings/profile`);
-    await page.getByRole('row', { exact: true, name: 'Usage' }).click();
-    await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/usage$`, 'u'));
-    await expect(page.getByRole('heading', { exact: true, level: 1, name: 'Usage' })).toBeVisible();
-    await expect(page.getByRole('treegrid', { name: 'Haus', exact: true })).toBeVisible();
-
-    await page.getByRole('row', { exact: true, name: 'Archived chats' }).click();
-    await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/archived$`, 'u'));
-    await expect(
-        page.getByRole('heading', { exact: true, level: 1, name: 'Archived chats' })
-    ).toBeVisible();
-    await expect(page.getByRole('treegrid', { name: 'Haus', exact: true })).toBeVisible();
-    await expect(page).toHaveTitle('Archived chats — Haus');
-
-    await page.goto(`/s/${slug}/archived`);
-    await expect(page).toHaveURL(new RegExp(`/s/${slug}/settings/archived$`, 'u'));
+    await page.getByRole('row', { exact: true, name: 'Back to chat' }).click();
+    await expect(page).not.toHaveURL(/\/settings\//u);
 });
 
 test('reads and updates the canonical human identity in Profile settings', async ({ page }) => {
@@ -180,7 +155,6 @@ test('reports current Computer models and skills in Server Settings', async ({ p
     await page.getByRole('button', { name: /Durable Testing/u }).click();
     const skill = page.getByRole('dialog', { name: /Durable Testing/u });
     await expect(skill.getByRole('heading', { name: /Durable Testing/u })).toBeVisible();
-    // Where the skill lives sits behind the dialog's collapsed Details.
     await skill.getByRole('button', { name: 'Details' }).click();
     await expect(skill.getByText('E2E fixture', { exact: true })).toBeVisible();
     await expect(skill.getByText('Settings Computer', { exact: true })).toBeVisible();

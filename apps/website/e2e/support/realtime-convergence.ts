@@ -36,8 +36,13 @@ export async function expectStaleEntityReadLoses(page: Page, scene: Scene) {
     await react('🎉');
     const row = visibleSurface(page).locator(`[data-message-id="${messageId}"]`);
     await expect(row).toContainText('🎉', { timeout: 15_000 });
-    await (held as Route | null)?.continue().catch(() => undefined);
-    await page.waitForTimeout(500);
+    const stale = held as Route | null;
+    if (stale) {
+        const answered = page.waitForResponse((response) => response.request() === stale.request());
+        await stale.continue();
+        await answered;
+        await afterNextPaint(page);
+    }
     await expect(row).toContainText('👍');
     await expect(row).toContainText('🎉');
     await page.unroute('**/trpc/**');
@@ -55,7 +60,7 @@ export async function expectEventsConverge(page: Page, scene: Scene, proxy: Real
     await expect(visibleSurface(page).getByText('A reply exactly once')).toHaveCount(1, {
         timeout: 15_000,
     });
-    await page.waitForTimeout(500);
+    await afterNextPaint(page);
     await expect(visibleSurface(page).getByText('A reply exactly once')).toHaveCount(1);
 
     await showTab(page, 'product');
@@ -102,4 +107,13 @@ export async function expectDeletedChatPurged(page: Page, scene: Scene) {
     await expect(
         page.locator('[data-slot="chat-surface"]').getByText('Product anchor for inline replies')
     ).toHaveCount(0, { timeout: 15_000 });
+}
+
+function afterNextPaint(page: Page) {
+    return page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            })
+    );
 }

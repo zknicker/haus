@@ -26,8 +26,9 @@ test('web: idle, realtime messages, a warm switch, and opening a Captain stay wi
         await page.clock.fastForward(30_000);
     });
     await budget.measure('message-in-kept-chat', async () => {
-        await app.agent.send('An Agent note in a kept channel', 'render-budget-kept');
-        await realtimeDelivery(page);
+        await app.delivered(
+            await app.agent.send('An Agent note in a kept channel', 'render-budget-kept')
+        );
     });
     await budget.measure('message-in-open-chat', async () => {
         await app.sendAsPeerDevice('design', 'A note in the open channel');
@@ -87,8 +88,9 @@ test('web Capy shell: idle, realtime messages, and a warm switch stay within the
         await page.clock.fastForward(30_000);
     });
     await budget.measure('message-in-kept-chat', async () => {
-        await app.agent.send('An Agent note in a kept channel', 'render-budget-capy-kept');
-        await realtimeDelivery(page);
+        await app.delivered(
+            await app.agent.send('An Agent note in a kept channel', 'render-budget-capy-kept')
+        );
     });
     await budget.measure('message-in-open-chat', async () => {
         await app.sendAsPeerDevice('design', 'A note in the open channel');
@@ -124,17 +126,18 @@ test('desktop: a warm tab switch stays within budget', async ({ page }, testInfo
         await expect(composer(page, 'all')).toBeVisible();
     });
     await budget.measure('message-in-background-tab', async () => {
-        await app.sendAsPeerDevice('design', 'A note for the background tab');
-        await realtimeDelivery(page);
+        const sent = await app.sendAsPeerDevice('design', 'A note for the background tab');
+        await app.delivered(sent.message.id);
     });
     // A hidden kept tab's transcript does not re-render per message.
     await tabs.nth(0).getByRole('button', { exact: true, name: 'design' }).click();
     await expect(composer(page, 'design')).toBeVisible();
     await budget.measure('agent-burst-in-background-tab', async () => {
+        let last = '';
         for (let index = 0; index < 30; index += 1) {
-            await app.agent.send(`Hidden burst ${index}`, `render-budget-hidden-${index}`);
+            last = await app.agent.send(`Hidden burst ${index}`, `render-budget-hidden-${index}`);
         }
-        await realtimeDelivery(page);
+        await app.delivered(last);
     });
 });
 
@@ -171,6 +174,7 @@ async function openKeptChannels(
     options: { capyShell?: boolean; desktop?: boolean } = {}
 ) {
     await page.clock.install();
+    const delivered = recordSocketFrames(page);
     if (options.capyShell) {
         await page.addInitScript(() => window.localStorage.setItem('haus.capy-shell', 'on'));
     }
@@ -237,12 +241,18 @@ async function openKeptChannels(
         }
         await device.chat.react.mutate({ emoji, messageId: message.id, serverId: server.id });
     };
-    return { agent, reactAsPeerDevice, sendAsPeerDevice };
+    return { agent, delivered, reactAsPeerDevice, sendAsPeerDevice };
 }
 
-/** A Server write has reached the App over the socket and its renders have started. */
-function realtimeDelivery(page: Page) {
-    return page.waitForTimeout(1000);
+function recordSocketFrames(page: Page) {
+    const frames: string[] = [];
+    page.on('websocket', (socket) => {
+        socket.on('framereceived', ({ payload }) => {
+            frames.push(String(payload));
+        });
+    });
+    return (messageId: string) =>
+        expect.poll(() => frames.some((frame) => frame.includes(messageId))).toBe(true);
 }
 
 function sidebarRow(page: Page, name: string) {

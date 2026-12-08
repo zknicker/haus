@@ -52,7 +52,7 @@ describe('color theme', () => {
         const storage = memoryStorage();
         writeStoredColorTheme(storage, 'halloween');
         expect(storage.values.get(colorThemeStorageKey)).toBe('halloween');
-        expect(() => writeStoredColorTheme(throwingStorage, 'default')).not.toThrow();
+        writeStoredColorTheme(throwingStorage, 'default');
     });
 
     test('a pick applies live and persists', () => {

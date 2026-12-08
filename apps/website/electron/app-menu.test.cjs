@@ -115,9 +115,8 @@ test('View carries Reload Page and a sidebar toggle labelled by the sidebar’s 
     h.menu.report(window, { sidebarOpen: false });
     const show = h.item('View', 'Show Sidebar');
     expect(show).toMatchObject({ accelerator: 'Ctrl+Cmd+S', enabled: true });
-    // Partial reports merge.
     h.menu.report(window, { tabs: allTabs });
-    expect(h.item('View', 'Show Sidebar')).toBeDefined();
+    expect(h.item('View', 'Show Sidebar')).toMatchObject({ enabled: true });
     show.click();
     h.item('View', 'Reload Page').click();
     expect(h.runs).toEqual(['toggle-sidebar', 'reload']);

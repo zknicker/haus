@@ -76,8 +76,9 @@ test('a page that closes itself leaves the workspace and asks the App to close i
     expect(workspace.snapshot().tabs).toEqual([]);
     expect(closedEvents(window)).toEqual([viewId]);
     expect(workspace.hasActiveTab()).toBe(false);
-    expect(() => workspace.command({ kind: 'close', id: viewId })).not.toThrow();
-    expect(() => window.emit('closed')).not.toThrow();
+    workspace.command({ kind: 'close', id: viewId });
+    window.emit('closed');
+    expect(closedEvents(window)).toEqual([viewId]);
 });
 
 test('mail links leave for the OS while other schemes stay blocked', () => {

@@ -5,7 +5,13 @@ import {
     moveTabToRightPane,
     openDesktopWindow,
 } from '../support/desktop-browser-stub.ts';
-import { createTestServer, openChannel, openSection, sectionLink } from '../support/server.ts';
+import {
+    createTestServer,
+    openChannel,
+    openSection,
+    openSettings,
+    sectionLink,
+} from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
 test('the sidebar navigates the current tab, Back returns, and Command-click opens a background tab', async ({
@@ -132,7 +138,6 @@ test('panes: a Task opens in the right pane, Move to right pane splits, and an e
     await expect(right).toHaveCount(1);
     await expect(right).toContainText(title);
 
-    // Closing a pane's last tab closes the pane, leaving one full-width pane.
     await right
         .first()
         .getByRole('button', { name: /^Close /u })
@@ -140,6 +145,40 @@ test('panes: a Task opens in the right pane, Move to right pane splits, and an e
     await expect(tabRow(page, 'Right pane tabs')).toHaveCount(0);
     await expect(tabRow(page, 'Tabs').locator('.workspace-tab')).toHaveCount(1);
     await expect(composer).toBeVisible();
+
+    const primaryOpenTask = paneBody(page, 'primary').getByRole('button', { name: openTask });
+    await primaryOpenTask.click();
+    await expect(right).toHaveCount(1);
+    await openSection(page, 'Tasks');
+    await expect(left).toHaveCount(1);
+    await expect(left.first()).toContainText('Tasks');
+    await expect(right.first()).toContainText(title);
+    await desktopEvent(page, 'test:desktop-history');
+    await expect(left.first()).toContainText('all');
+
+    await primaryOpenTask.click({ button: 'middle' });
+    await expect(left).toHaveCount(2);
+    await expect(left.nth(0)).toHaveAttribute('data-active', 'true');
+    await expect(right).toHaveCount(1);
+
+    await openSettings(page);
+    await expect(left).toHaveCount(2);
+    await expect(left.nth(0)).toContainText('Profile');
+    await page.getByRole('row', { exact: true, name: 'Back to chat' }).click();
+    await expect(left.nth(0)).not.toContainText('Profile');
+    await openSettings(page);
+    await left.filter({ hasText: 'Profile' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Move to right pane' }).click();
+    await expect(right).toHaveCount(2);
+    await right
+        .filter({ hasText: 'Profile' })
+        .getByRole('button', { exact: true, name: 'Profile' })
+        .click();
+    const leftBefore = await left.allTextContents();
+    await page.getByRole('row', { exact: true, name: 'Members' }).click();
+    await expect(paneBody(page, 'secondary')).toContainText('Members');
+    await expect(right).toHaveCount(2);
+    expect(await left.allTextContents()).toEqual(leftBefore);
 });
 
 test('a hidden chat tab keeps its draft and leaves its unread alone', async ({ page }) => {

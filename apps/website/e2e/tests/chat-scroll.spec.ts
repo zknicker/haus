@@ -230,9 +230,8 @@ test('a Message link holds the oldest loaded message while the older page it rea
     const top = await landedTop();
     // Landing at the top loads the next older page; the message stays put.
     await expect.poll(() => rows.count()).toBeGreaterThan(60);
-    await page.waitForTimeout(500);
     await expect(target).toBeInViewport();
-    expect(Math.abs((await landedTop()) - top)).toBeLessThanOrEqual(1);
+    await expect.poll(async () => Math.abs((await landedTop()) - top)).toBeLessThanOrEqual(1);
 });
 
 async function distanceFromEnd(viewport: Locator) {

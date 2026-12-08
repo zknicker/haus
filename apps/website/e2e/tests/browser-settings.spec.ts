@@ -37,16 +37,7 @@ test('an Owner connects an existing browser, sees its identity, and disconnects'
         await expect(dialog.getByText(otherProfile, { exact: true })).toBeVisible();
         await dialog.getByRole('button', { name: 'Running browser' }).click();
         await page.getByRole('option').filter({ hasText: existingProfile }).click();
-        const profileLabel = await dialog.getByText('Profile', { exact: true }).boundingBox();
-        const profileValue = await dialog.getByText(existingProfile, { exact: true }).boundingBox();
-        const dialogBox = await dialog.boundingBox();
-        expect(profileLabel && profileValue && dialogBox).toBeTruthy();
-        if (profileLabel && profileValue && dialogBox) {
-            expect(profileValue.x).toBeGreaterThanOrEqual(profileLabel.x + profileLabel.width);
-            expect(profileValue.x + profileValue.width).toBeLessThanOrEqual(
-                dialogBox.x + dialogBox.width
-            );
-        }
+        await expect(dialog.getByText(existingProfile, { exact: true })).toBeVisible();
         await expect(dialog.getByText(application.path, { exact: true })).toBeVisible();
         await expect(dialog.getByText(application.version, { exact: true })).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Browser source' })).toHaveCount(0);

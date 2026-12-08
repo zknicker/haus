@@ -3,7 +3,7 @@ import { expect, test } from '../support/test.ts';
 
 test('cold Tasks navigation paints its shell before the Tasks module arrives', async ({
     page,
-}, testInfo) => {
+}) => {
     let release = () => {};
     const held = new Promise<void>((resolve) => {
         release = resolve;
@@ -15,30 +15,13 @@ test('cold Tasks navigation paints its shell before the Tasks module arrives', a
     await createTestServer(page, { displayName: 'Route performance', slug: 'route-performance' });
     await expect(sectionLink(page, 'Tasks')).toBeVisible();
     try {
-        const samples = await sectionLink(page, 'Tasks').evaluate(async (row) => {
-            row.dispatchEvent(
-                new PointerEvent('pointerdown', {
-                    bubbles: true,
-                    button: 0,
-                    isPrimary: true,
-                    pointerType: 'mouse',
-                })
-            );
-            const frames: boolean[] = [];
-            for (let index = 0; index < 60; index += 1) {
-                await new Promise(requestAnimationFrame);
-                frames.push(Boolean(document.querySelector('section[aria-label="Tasks"]')));
-            }
-            return frames;
+        await sectionLink(page, 'Tasks').dispatchEvent('pointerdown', {
+            bubbles: true,
+            button: 0,
+            isPrimary: true,
+            pointerType: 'mouse',
         });
-        await testInfo.attach('route-shell-frames', {
-            body: JSON.stringify({
-                frames: samples,
-                firstShellFrame: samples.findIndex(Boolean) + 1,
-            }),
-            contentType: 'application/json',
-        });
-        expect(samples.some(Boolean)).toBe(true);
+        await expect(page.locator('section[aria-label="Tasks"]')).toBeVisible();
         await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Tasks');
         await expect(page.getByRole('toolbar', { name: 'Task filters' })).toHaveCount(0);
         await expect(page.locator('.skeleton')).toHaveCount(0);

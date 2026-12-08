@@ -47,6 +47,6 @@ describe('decodeAttachmentImage', () => {
         await expect(decodeAttachmentImage(new Blob(['x']), controller.signal)).rejects.toBe(
             controller.signal.reason
         );
-        expect(revoked.mock.calls).toEqual([[created.mock.results[0]?.value]]);
+        expect(revoked.mock.calls).toEqual([[created.mock.results[0]?.value as string]]);
     });
 });

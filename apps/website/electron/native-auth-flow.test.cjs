@@ -30,7 +30,7 @@ test('native PKCE exchanges only the broker callback code and persists provider 
     expect(form.get('redirect_uri')).toBe(config.redirectUri);
     expect(form.get('redirect_uri')).not.toBe('haus://sso-callback');
     expect(form.get('grant_type')).toBe('authorization_code');
-    expect(harness.calls.find((call) => call.url.pathname === '/auth/session')).toBeDefined();
+    expect(harness.calls.map((call) => call.url.pathname)).toContain('/auth/session');
     expect(harness.writes[0]).toMatchObject({
         accessToken: 'provider-access-1',
         refreshToken: 'provider-refresh-1',

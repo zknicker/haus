@@ -129,7 +129,7 @@ test('live turn retains open tool evidence and scroll through refresh, reasoning
         await expect(trigger).toHaveAttribute('aria-expanded', 'true');
         await expect(inspected).toContainText('Evidence 2');
         await inspected.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(300);
+        await expect(inspected).toBeInViewport();
         const before = await inspected.boundingBox();
         expect(before).not.toBeNull();
         await inspected.evaluate((element) => {
