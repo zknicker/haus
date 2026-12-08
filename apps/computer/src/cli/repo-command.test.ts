@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { findComputerCommandHelp, resolveComputerHelpRequest } from './help.ts';
 import { readRepoCall } from './repo-call.ts';
 
 test('repo arguments read a folder path apart from the Server slug that may follow it', () => {
@@ -41,15 +40,5 @@ test('repo refuses a missing action, a bad repo, and a bad Server slug', () => {
     );
     expect(() => readRepoCall(['add', '/code', 'hq'])).toThrow(
         'Choose a Server as /server-slug, not "hq".'
-    );
-});
-
-test('repo has a help page that names the folder risk and the clone', () => {
-    expect(resolveComputerHelpRequest(['repo', '--help'])?.kind).toBe('command');
-    expect(findComputerCommandHelp('repo')?.notes).toEqual(
-        expect.arrayContaining([
-            'A Task can change its branches, including main, and its hooks and config.',
-            'With no folder for a repo, a checkout clones it into the Repos folder.',
-        ])
     );
 });

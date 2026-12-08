@@ -18,8 +18,6 @@ test('the attachment daemon itself reconnects with backoff across Server restart
         fetch(request, server) {
             const pathname = new URL(request.url).pathname;
             if (pathname === '/computer/validate') {
-                // The first validation after the dropped socket fails, like a
-                // Server that is still restarting; the daemon must retry it.
                 if (connections === 1 && failedValidations === 0) {
                     failedValidations += 1;
                     return new Response('restarting', { status: 500 });

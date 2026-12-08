@@ -33,7 +33,6 @@ test('connection list shows each connection, its state, and the Projects that ha
                 {
                     connected: true,
                     id: linear,
-                    // A key a newer Server adds never breaks an older Computer.
                     lastUsedAt: '2026-11-14T00:00:00.000Z',
                     name: 'Linear',
                     projects: [design],

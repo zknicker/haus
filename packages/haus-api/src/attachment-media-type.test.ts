@@ -97,7 +97,6 @@ test('a declared image type the bytes contradict takes the bytes', () => {
             head: text('%PDF-1.4'),
         })
     ).toBe('application/pdf');
-    // Unrecognized bytes never overrule a specific declared type.
     expect(
         resolveAttachmentMediaType({ declared: 'image/heic', filename: 'a', head: bytes(1, 2) })
     ).toBe('image/heic');

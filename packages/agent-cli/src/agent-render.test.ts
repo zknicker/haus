@@ -4,8 +4,6 @@ import { renderChannelInfo, renderServerInfo } from './agent-render.ts';
 
 const hausDescription = 'General channel for all members and team-wide announcements.';
 
-// The Server sends bare channel names; the CLI owns the `#`. A prefixed handle
-// once rendered as `##all`.
 test('server info lists each channel once-prefixed with its Project, home Agents, and description', () => {
     const info = agentServerInfoSchema.parse({
         agents: [],

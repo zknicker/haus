@@ -89,7 +89,6 @@ test('current activity tracks running sub-agents until each settles', () => {
         'delegating',
         'delegating',
         'reading_files',
-        // A settled step falls back to the sub-agents still running.
         'delegating',
         'delegating',
         'working',

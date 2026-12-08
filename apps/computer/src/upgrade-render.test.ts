@@ -26,8 +26,6 @@ test('a TTY renders a determinate byte bar and finalizes each phase line', () =>
     expect(joined).toContain('Waiting for 1 active Agent to finish…');
     expect(joined).toContain('Installing Haus Computer 1.1.0…');
     expect(joined).toContain('Restarting Haus Computer…');
-    // One newline per finished phase: requested, downloading, verifying,
-    // waiting-for-agents, installing, and restarting (closed by finish()).
     expect(joined.split('\n').length - 1).toBe(6);
     expect(joined.endsWith('\n')).toBe(true);
 });
@@ -83,7 +81,6 @@ test('a failure finalizes the live line and names the failed step', () => {
     renderer.finish();
     const joined = output.join('');
     expect(joined).toContain('Update failed while downloading the release.\n');
-    // The pending download line is closed before the failure line prints.
     expect(joined).toMatch(/48\.2 MB\nUpdate failed/u);
 });
 

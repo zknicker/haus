@@ -25,7 +25,6 @@ test.each(Object.entries(evals))('%s names real scenarios', (_name, entry) => {
 test.each(Object.entries(evals))(
     '%s selects exactly its scenarios through substring --only',
     (_name, entry) => {
-        // cli.mjs matches --only by substring, so a name must not also select another scenario.
         const selected = scenarioNames.filter((scenario) =>
             entry.scenarios.some((only) => scenario.includes(only))
         );

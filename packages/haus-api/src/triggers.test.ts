@@ -45,8 +45,6 @@ describe('trigger contracts', () => {
             url: 'https://haus.example/api/triggers/trg_one',
         });
         expect(parsed).not.toHaveProperty('secret');
-        // A human wires a Trigger from the Automations drawer with no asking
-        // message; it anchors on the DM chat and carries no anchor message.
         expect(triggerSchema.parse({ ...trigger, anchorMessageId: null })).toMatchObject({
             anchorMessageId: null,
         });

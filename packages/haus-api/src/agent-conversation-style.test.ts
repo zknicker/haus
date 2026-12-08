@@ -30,7 +30,6 @@ test('a signature emoji is exactly one emoji grapheme, stored fully qualified', 
         expect(signatureEmojiInputSchema.parse(emoji)).toBe(emoji);
     }
     expect(signatureEmojiInputSchema.parse(' ❤ ')).toBe('❤️');
-    // One grapheme that stacks modifiers past the database's 64-character check.
     const stacked = `👍${'🏻'.repeat(70)}`;
     for (const refused of ['', 'ok', '🦊🦊', '7', ':fox:', stacked]) {
         const result = signatureEmojiInputSchema.safeParse(refused);

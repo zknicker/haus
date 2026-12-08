@@ -1,7 +1,3 @@
-// The scenario contract: the dependency-free expectation helper every scenario
-// is handed, the scenario module shape, and the guard that keeps a scenario
-// from reaching for a matcher that does not exist.
-
 import { describe, expect, test } from 'bun:test';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -33,10 +29,6 @@ describe('expect helper', () => {
         );
     });
 
-    // A scenario that reaches for a matcher the helper does not have (`.not`,
-    // `toEqual`) fails as a bare TypeError minutes into a live run, after real
-    // turns have already been spent. Reading the vocabulary off the helper
-    // itself catches that here instead, in a second and offline.
     test('every scenario calls only matchers the helper exposes', async () => {
         const vocabulary = new Set(Object.keys(createExpect()(null)));
         const directory = fileURLToPath(new URL('./scenarios/', import.meta.url));
@@ -55,7 +47,6 @@ describe('expect helper', () => {
     });
 });
 
-/** Names the matcher each `expect(...)` in a scenario source reaches for. */
 function scenarioMatchers(source) {
     const matchers = [];
     const openings = /\bexpect\(/gu;
@@ -96,7 +87,6 @@ describe('defineScenario', () => {
         });
         expect(isScenario(scenario)).toBe(true);
         expect(scenario.name).toBe('demo');
-        // A provisioned Agent is new, so only the kind survives normalization.
         expect(scenario.agents).toEqual([{ kind: 'worker' }, { kind: 'worker' }]);
     });
 

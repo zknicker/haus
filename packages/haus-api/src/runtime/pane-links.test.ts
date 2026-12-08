@@ -34,8 +34,6 @@ test('parseChatPaneTargetLink rejects unsafe or unsupported links', () => {
 });
 
 test('parseChatPaneTargetLink resolves encoded dot segments inside the root', () => {
-    // URL normalization consumes %2e%2e against the root before parsing, so
-    // encoded traversal can never surface a `..` segment in the parsed path.
     expect(parseChatPaneTargetLink('haus://workspace/%2e%2e/secret.md')).toEqual({
         kind: 'workspaceFile',
         path: 'secret.md',

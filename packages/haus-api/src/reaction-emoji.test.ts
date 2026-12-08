@@ -14,7 +14,6 @@ test('variation selectors and whitespace normalize so text and emoji spellings g
     expect(normalizeReactionEmoji(HEART)).toBe(`${HEART}${VS16}`);
     expect(normalizeReactionEmoji(` ${HEART}${VS16} `)).toBe(`${HEART}${VS16}`);
     expect(normalizeReactionEmoji(`${HEART}\uFE0E`)).toBe(`${HEART}${VS16}`);
-    // No selector before a skin tone; keycap bases take one before U+20E3.
     expect(normalizeReactionEmoji('\u261D\u{1F3FD}')).toBe('\u261D\u{1F3FD}');
     expect(normalizeReactionEmoji('\u{1F3F3}\u200D\u{1F308}')).toBe(
         `\u{1F3F3}${VS16}\u200D\u{1F308}`

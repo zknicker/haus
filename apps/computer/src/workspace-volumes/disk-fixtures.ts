@@ -14,11 +14,6 @@ export interface FakeHdiutil {
     sleeps: number[];
 }
 
-/**
- * The real macOS disk adapter over a scripted hdiutil, lsof, and mount table, so tests
- * exercise busy parsing and retries without DiskImages. `holders` returns lsof `-F pc`
- * output; an empty string is lsof's exit 1 for an unused volume.
- */
 export function fakeHdiutil(script: {
     detach(attempt: number, force: boolean): DetachResult;
     holders?(poll: number): string;
@@ -65,7 +60,6 @@ export function fakeHdiutil(script: {
     const uuid = script.uuid ?? 'volume-uuid';
     const disk: WorkspaceDisk = {
         ...createMacWorkspaceDisk(run),
-        // diskutil and plutil are host tools; identity here follows the scripted mount table.
         mountedUuid: async (path) => (mounted.has(path) ? uuid : null),
     };
     const pacing: DetachPacing = {

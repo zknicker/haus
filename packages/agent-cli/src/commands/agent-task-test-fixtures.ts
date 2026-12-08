@@ -15,10 +15,6 @@ export const task: TaskRow = {
 
 type Responder = (route: string, input: AgentApiRequest | undefined) => unknown;
 
-/**
- * A stub Agent API: records every call, answers with `respond`, and collects what is written.
- * A `null` stdin is an interactive terminal.
- */
 export function harness(respond: Responder, stdin: string | null = 'From stdin\n') {
     const calls: { input: AgentApiRequest | undefined; route: string }[] = [];
     const lines: string[] = [];

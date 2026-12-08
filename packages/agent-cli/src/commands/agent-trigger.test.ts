@@ -64,7 +64,6 @@ afterEach(() => {
     rmSync(work, { force: true, recursive: true });
 });
 
-// Webhook create and rotate secret handling: agent-trigger-secret.test.ts.
 describe('Agent trigger CLI', () => {
     test('sends an explicit --kind and refuses one Haus does not have', async () => {
         const calls: AgentApiRequest[] = [];

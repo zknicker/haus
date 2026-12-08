@@ -32,8 +32,6 @@ test('Server message history can preserve a deleted author profile', () => {
 });
 
 test('Server message contracts admit only human and Agent authors', () => {
-    // Every durable Chat message has a human or an Agent author. Agent-only
-    // deliveries ride the typed agent inbox, never a Chat row.
     expect(() =>
         chatMessageSchema.parse({
             attachments: [],
@@ -67,7 +65,6 @@ test('an Agent message carries the session that wrote it', () => {
         sessionGeneration: 3,
     });
     expect(message.sessionGeneration).toBe(3);
-    // A human message says nothing about sessions.
     expect(
         chatMessageSchema.parse({
             attachments: [],

@@ -117,7 +117,6 @@ test('message check interleaves an automation fire with messages by createdAt', 
 
     const lines = (outputs[0] ?? '').trimEnd().split('\n');
     expect(lines[0]).toContain('[target=#general msg=first ');
-    // A fire addresses no Chat message, so its `msg=` slot is `-`.
     expect(lines[1]).toStartWith('[target=#general msg=- ');
     expect(lines[1]).toEndWith('type=trigger] trigger: \u26a1 Trigger: Sentry alerts');
     expect(lines[2]).toContain('[target=#general msg=third ');
@@ -194,7 +193,6 @@ test('message check pages on automations that arrive with no messages', async ()
     await runCheck(depsFor(client, outputs));
 
     expect(calls).toBe(2);
-    // Neither page's fire prints an id in `msg=`; the body names which fire it is.
     expect(outputs[0]).toContain('type=trigger] trigger: \u26a1 Trigger: first fire');
     expect(outputs[0]).toContain('type=trigger] trigger: \u26a1 Trigger: second fire');
     expect(outputs[0]).toContain('[target=#general msg=- ');
@@ -226,7 +224,6 @@ test('message check renders a claim assignment through the fire envelope header'
     await runCheck(depsFor(client, outputs));
 
     const lines = (outputs[0] ?? '').trimEnd().split('\n');
-    // The assignment key shortens to the claim message it hands over, which is
     expect(lines[0]).toStartWith('[target=#general msg=1a2b3c4d ');
     expect(lines[0]).toEndWith(
         'type=system] haus: [Haus claim assignment claim=#7 target=#general assignedBy=@operator] Ship the release notes'

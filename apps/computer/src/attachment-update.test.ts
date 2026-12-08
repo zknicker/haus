@@ -79,7 +79,6 @@ for (const restartFails of [true, false]) {
                 if (restartFails) {
                     expect(daemon.exitCode).toBe(1);
                     expect(await Bun.file(survived).exists()).toBe(false);
-                    // The executable is installed, so the drain error is not an update failure.
                     expect(progress).toMatchObject({ failedPhase: null, phase: 'restarting' });
                     await finishRestart(root, release.version);
                     expect(await readUpdateProgress(root)).toMatchObject({

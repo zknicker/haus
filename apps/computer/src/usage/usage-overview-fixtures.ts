@@ -1,7 +1,6 @@
 import type { UsageOverview } from '@haus/api';
 import type { readComputerUsage } from './read-usage.ts';
 
-/** A Computer whose Codex read succeeded and whose Claude and Grok logins are absent. */
 export function usageAt(capturedAt: string): UsageOverview {
     return {
         capturedAt,
@@ -51,7 +50,6 @@ function unconfiguredOpenRouter() {
     };
 }
 
-/** Every provider but Claude absent, so a test can speak about Claude alone. */
 export function claudeOnlyReadOptions(
     loadClaudeUsage: NonNullable<Parameters<typeof readComputerUsage>[0]>['loadClaudeUsage']
 ): Parameters<typeof readComputerUsage>[0] {

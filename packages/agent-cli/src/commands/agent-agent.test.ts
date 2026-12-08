@@ -227,8 +227,6 @@ test('the create nonce is the request itself, so an identical re-issue replays',
     for (const request_ of changed) {
         expect(deriveAgentCreateNonce('agt_caller', request_)).not.toBe(nonce);
     }
-    // Nonces are scoped to the Chat, not the Agent, so two Agents announcing the
-    // same teammate in one Chat must not collide.
     expect(deriveAgentCreateNonce('agt_other', request)).not.toBe(nonce);
 });
 
@@ -259,7 +257,6 @@ test('a create that got no answer is retried once with the identical body', asyn
 
     expect(exitCode).toBe(0);
     expect(attempts).toBe(2);
-    // The same nonce is what makes the retry a replay rather than a second Agent.
     expect(seen[1]?.body).toEqual(seen[0]?.body as Record<string, unknown>);
     expect(output.join('')).toContain('This request repeated an earlier one');
 });

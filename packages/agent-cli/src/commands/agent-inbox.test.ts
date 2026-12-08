@@ -146,7 +146,6 @@ async function inboxCheck(
     return written;
 }
 
-/** Answers each route with a body, or rejects with the given error. */
 function routedClient(routes: { list: unknown; pending: unknown }) {
     const requests: string[] = [];
     const client: AgentApiRequester = {

@@ -111,7 +111,6 @@ test('create says the new Agent introduces itself, without sending a message', a
         signatureEmoji: null,
         target: '#product',
     });
-    // Avatar generation alone takes up to 75 s, so the request must outwait it.
     expect(seen[0]?.timeoutMs).toBe(120_000);
 
     const printed = output.join('');
@@ -119,7 +118,6 @@ test('create says the new Agent introduces itself, without sending a message', a
     expect(printed).toContain(
         'Runtime codex · model gpt-5.6-sol · reasoning medium · Computer cmp_studio — inherited from you.'
     );
-    // One introduction per new Agent: its own first-turn greeting, never a second from the creator.
     expect(printed).toContain(
         '@orbit introduces itself in #all on its first turn; do not post an introduction for it. Answer the human in #product.'
     );

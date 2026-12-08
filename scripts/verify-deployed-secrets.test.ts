@@ -16,7 +16,6 @@ const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
 const schemaItems = readSchemaItems(join(repositoryRoot, '.env.schema'));
 const deliveredSet = deliveredEnvironmentNames(repositoryRoot);
 
-// Required credentials and the native Bun flag, plus public auth configuration.
 const productionFixture: NodeJS.ProcessEnv = {
     BUN_FEATURE_FLAG_DISABLE_SQL_AUTO_PIPELINING: '1',
     HAUS_APP_ORIGIN: 'https://haus.example',
@@ -72,10 +71,6 @@ describe('the delivered-environment guard, against a rendered fixture', () => {
         ]);
     });
 
-    // The regression this guard shipped with: HAUS_DATABASE_MIGRATION_URL and
-    // HAUS_POSTGRES_ADMIN_PASSWORD are production-required schema items the
-    // renderer deliberately never delivers, and judging delivery against the
-    // whole schema failed a healthy deploy over their absence.
     test('accepts a render that omits the deploy-time credentials', () => {
         const target = renderFixture(productionFixture);
         const names = readRenderedEnvironment(target).map((entry) => entry.name);
@@ -169,8 +164,6 @@ describe('the stale-name check', () => {
         expect(issues[0]).toContain('HAUS_MACHINERY is @internal');
     });
 
-    // The mirror of the regression: a deploy-time credential must not leak into
-    // the Server's copy either.
     test('rejects a schema item the Server does not read', () => {
         const issues = collectDeliveryIssues(items, contract, [
             { isEmpty: false, name: 'HAUS_KEPT' },

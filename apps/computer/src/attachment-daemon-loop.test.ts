@@ -75,8 +75,6 @@ test('the daemon retries failed validation with capped backoff, then reconnects'
         ],
     });
     expect(await runDaemon(daemon.hooks)).toBe(0);
-    // Six validation failures escalate to the cap; the successful connection
-    // resets the delay before the final post-close retry.
     expect(daemon.sleeps).toEqual([500, 1000, 2000, 4000, 8000, 15_000, 500]);
 });
 
@@ -90,8 +88,6 @@ test('a Server-closed socket reconnects with a fresh backoff each time', async (
         detachAfterIterations: 3,
     });
     expect(await runDaemon(daemon.hooks)).toBe(0);
-    // Close after connect restarts at the initial delay; the following unopened
-    // socket escalates; the next successful connection resets again.
     expect(daemon.sleeps).toEqual([500, 1000, 500]);
 });
 

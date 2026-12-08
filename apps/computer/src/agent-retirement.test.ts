@@ -91,7 +91,6 @@ test('retirement replay releases a reservation leaked after its partition was re
     const agentRoot = join(dataRoot, 'servers', serverId, 'agents', agentId);
     const standing = join(dataRoot, 'servers', serverId, 'agents', 'agt_abcdef1234567890');
     try {
-        // An earlier purge removed the partition, then failed to release the ledger.
         await writeLedger(dataRoot, { [agentRoot]: 1024, [standing]: 1024 });
 
         await purgeRetiredAgent({ agentId, dataRoot, disk: null, serverId });

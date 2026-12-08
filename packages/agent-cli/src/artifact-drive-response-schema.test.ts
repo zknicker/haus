@@ -6,11 +6,6 @@ import {
     artifactVersionsResultResponseSchema,
 } from './artifact-drive-response-schema.ts';
 
-/**
- * A current Server's artifact metadata, plus a field a future Server release
- * might additively send at every nesting level: the metadata itself and its
- * `creator`.
- */
 const artifactWithUnknownFields = {
     artifact_id: 'art_1234567890',
     content_type: 'text/html',

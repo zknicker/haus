@@ -1,9 +1,7 @@
-/** The body a Server sends when the tRPC path itself is not routed. */
 export function unroutedPathError(path) {
     return trpcError(path, 404, `No "query"-procedure on path "${path}"`);
 }
 
-/** The body an authorization or unknown-Agent refusal sends: also NOT_FOUND. */
 export function deniedError(path) {
     return trpcError(path, 404, 'No Agent exists on this Server.');
 }

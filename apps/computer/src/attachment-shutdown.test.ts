@@ -11,7 +11,6 @@ import {
 import { makeDaemonRuntime } from './daemon-runtime.ts';
 import { fakeHdiutil } from './workspace-volumes/disk-fixtures.ts';
 
-// Run the real signal handler in another OS process: this test process must survive SIGTERM.
 test('SIGTERM drains accepted writers before daemon exit', async () => {
     const root = await mkdtemp(join(tmpdir(), 'haus-daemon-shutdown-'));
     const source = join(root, 'daemon.ts');
@@ -64,7 +63,6 @@ for (const failure of ['never settles', 'rejects'] as const) {
         const host = fakeHdiutil({ detach: () => 'ok' });
         try {
             if (failure === 'rejects') {
-                // An unreadable agents directory rejects the whole detach pass.
                 await mkdir(join(dataRoot, 'servers', 'srv_test'), { recursive: true });
                 await writeFile(agents, 'not a directory');
             } else {

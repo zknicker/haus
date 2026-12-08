@@ -71,7 +71,6 @@ test('volume holder waits and detach retries run outside the storage lock', asyn
     const lockTaken = new Promise<void>((resolve) => {
         locked = resolve;
     });
-    // Another daemon holds the lock for the whole purge, except the final ledger release.
     const holder = withStorageLock(dataRoot, async () => {
         locked();
         await new Promise<void>((resolve) => {
@@ -127,7 +126,6 @@ test('a failed purge keeps its marker and the next attachment start finishes it'
     expect(await exists(join(partition, pendingPurgeMarker))).toBe(true);
     expect(Object.keys(await readLedger())).toEqual([root]);
 
-    // The purging process died: its pid no longer runs.
     await writeFile(join(partition, pendingPurgeMarker), `${await exitedPid()}\n`);
     stuck = false;
     expect(await replayPendingServerPurges(volumes)).toEqual([serverId]);

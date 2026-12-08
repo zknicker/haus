@@ -1,6 +1,3 @@
-// Test fixtures: a saved agent-test run on disk, shaped like what cli.mjs,
-// report.mjs and routing-evidence.mjs write, for the grader and report tests.
-
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,7 +24,6 @@ const agent = (id, content, second, extra = {}) => ({
     ...extra,
 });
 
-/** A quick-fact run: one inline `--done` reply, as the spec wants. */
 export function quickFactEvidence({ channel = channelId, reply = '43447.', inline = true } = {}) {
     const messages = [
         human('msg_fyi11111', 'fyi dev server port is 43447 this week', 1),
@@ -65,10 +61,6 @@ export function quickFactEvidence({ channel = channelId, reply = '43447.', inlin
     };
 }
 
-/**
- * Writes a run under `<root>/.context/agent-tests/<stamp>/` with one transcript
- * per scenario and routing evidence for those that pass `evidence`.
- */
 export async function writeRun(root, stamp, scenarios) {
     const runDir = path.join(root, '.context/agent-tests', stamp);
     for (const scenario of scenarios) {

@@ -651,9 +651,6 @@ test('a watch-mode attachment daemon reconnects instead of idling in the watcher
             slug: 'hq',
         })
     );
-    // The dev resident spawns daemons under `bun --watch`, where a finished
-    // script leaves an idle watcher holding the daemon's pid, so the resident
-    // never respawns it. The daemon must reconnect inside the same process.
     const child = Bun.spawn(['bun', entrypoint, 'start'], {
         env: {
             ...process.env,

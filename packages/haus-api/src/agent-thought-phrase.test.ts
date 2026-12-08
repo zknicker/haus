@@ -95,7 +95,6 @@ describe('phrase finishing', () => {
         expect(finishThoughtPhrase('Still fetching the weekend forecast')).toBe(
             'Fetching the weekend forecast'
         );
-        // Only as filler: a real word stays.
         expect(finishThoughtPhrase('Still no alerts for Chicago')).toBe(
             'Still no alerts for Chicago'
         );

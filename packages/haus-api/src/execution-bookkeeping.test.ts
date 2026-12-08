@@ -47,7 +47,6 @@ test("a runtime's shell wrapper is unwrapped to the command it ran", () => {
     expect(unwrapShellCommand('/bin/zsh -lc "haus message send --target \\"#all\\""')).toBe(
         'haus message send --target "#all"'
     );
-    // `-l` alone runs a login shell on a script file, not a command line.
     expect(unwrapShellCommand('zsh -l script.sh')).toBe('zsh -l script.sh');
     expect(unwrapShellCommand('rg --files')).toBe('rg --files');
 });
