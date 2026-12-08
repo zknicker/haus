@@ -1,243 +1,130 @@
 ---
-summary: Haus release targets, artifact publication, prerequisite ordering, and production promotion boundaries.
+summary: Haus release targets, the release ledger, target impact and baselines, the Computer protocol pairing, production Server promotion, release evidence, and how app icons are rebuilt.
 read_when:
   - cutting, publishing, or monitoring a Haus release
   - deciding which Haus release targets changed
   - changing release records, target jobs, or production promotion
+  - changing an App, iOS, Computer, or web icon
 ---
 
 # Releases
 
-Use the [Haus release skill](../../.agents/skills/release-haus/SKILL.md) for the recurring
-release procedure: target decisions, the release record, the release PR, workflow monitoring, and
-the operator handoff. This document keeps the durable target and promotion contract.
+The [Haus release skill](../../.agents/skills/release-haus/SKILL.md) runs the release: target
+decisions, the record, the release PR, workflow monitoring, and the handoff. This page holds the
+target and promotion contract.
 
 ## One release, five targets
 
-Each new release has one public Haus SemVer, one append-only `releases.json` record, and one release
-PR. Merging that PR starts one `Release` workflow. The top-level `version` is the public product
-version even when only one component publishes. Every new entry contains all five target keys: a
-published target carries its independent artifact version, while an unchanged target is `null` and
-is skipped rather than rebuilt. iOS publication carries both its version and build number.
-Historical versionless Computer-only records remain unchanged; the non-null product-version contract
-starts with this unified release model.
+A release is one appended `releases.json` record, one release PR, and one `Release` workflow run
+after the PR merges. The record's `version` is the public Haus version. Its five targets are
+`server`, `app`, `ios`, `computer`, and `agent`; a published target carries its own version and an
+unchanged target is `null` and is skipped. `bun run release:check` validates the record.
 
-`releases.json` is the only version decision. After completing the newest entry, run `bun run
-release:sync-versions` to project the public version into the Haus product manifest and each
-component version into its owned build metadata: the App and Computer packages, Haus Agent
-manifest, iOS project defaults, and Bun workspace lock metadata. Do not assign versions by editing
-those files directly. `release:check` and the Release workflow reject drift between the record and
-the projected files.
+`releases.json` is the only version decision. After completing the newest entry, run
+`bun run release:sync-versions` to write the versions into each target's build metadata. Never
+edit those files by hand; `release:check` and the workflow reject drift.
 
 | Target | Publish when |
 | --- | --- |
-| `server` | Hosted API, persistence, Server behavior, or the web Haus App artifact changes |
-| `app` | Electron shell, preload bridge, native desktop behavior, or installed desktop artifact changes |
+| `server` | Hosted API, persistence, Server or runner behavior, or the web App served by the Server changes |
+| `app` | The Electron shell, preload bridge, native desktop behavior, or installed desktop artifact changes |
 | `ios` | Native iPhone code, metadata, entitlements, dependencies, or assets change |
-| `computer` | Computer execution, lifecycle, human CLI, updater, embedded managed CLI, bootstrap/ordinary protocol, or a required Computer dependency changes |
-| `agent` | Haus-owned Agent instructions, actions, recipes, Harness behavior, or factory seed changes |
+| `computer` | Computer invocations, lifecycle, human CLI, updater, protocol, or a required Computer dependency changes |
+| `agent` | Haus-owned Agent instructions, actions, recipes, or harness behavior changes |
 
-The top-level Haus version and all five component versions evolve independently. The hosted web
-App remains part of the Server artifact; `app` names the installed desktop artifact. An iOS
-publication also records a new positive build number. A target that is unchanged keeps its latest
-published version through carry-forward resolution; do not copy the Haus version into it.
+The web App is part of the Server artifact; `app` is the installed desktop artifact. Haus Agent has
+its own version but no artifact: it is embedded in the Server and Computer, so publishing it
+publishes both.
 
-Release publication resolves the ledger entry into a canonical snapshot containing the public
-Haus version and the effective Server, App, iOS, Computer, and Agent versions. Consumers use that
-snapshot at `https://releases.haus.chat/haus/latest.json` to describe one Haus release without
-pretending every component rebuilt. Finalization verifies both the immutable versioned snapshot and
-the promoted `latest` snapshot through the public host; storage-only verification is not sufficient
-release evidence.
-
-Operators can repeat that read-only public check with
-`bun run release:verify-snapshot -- --version X.Y.Z --source-revision <full sha>`. The command
-resolves one canonical snapshot from `releases.json`, follows redirects, disables caches, and checks
-both public endpoints with bounded pair retries. Exit status `0` means both final responses were
-2xx and both parsed JSON payloads exactly match the expected version, date, schema, source revision,
-and effective component versions. A non-zero status identifies the immutable or latest endpoint
-when a request, redirect result, payload shape, or exact value check fails.
-
-Haus Agent has independent SemVer but no standalone artifact. Its behavior package is embedded in
-Server and Computer, so publishing Haus Agent always publishes both targets. Server advertises
-the current version; Computer records it only after an Agent successfully completes a turn with
-that version. The App therefore distinguishes current, pending, and failed application.
-
-The `Release` workflow builds, signs, publishes, and records evidence for selected artifact targets.
-Haus Agent publication is proven by the matching Server and Computer artifacts. When
-Server publishes, the same graph promotes the exact artifact through the protected `production`
-Environment and verifies the public Server and hosted Haus App. Reviewing and merging the release
-PR is the release's only human authorization gate; selected target jobs run to completion without a
-second approval.
-
-The installed App icon source is `assets/mac-icon.icon`. It is three stacked layers — Liquid Glass
-on a translucent white ghost body over `Assets/mesh-gradient.png`, a ghost-shaped render of the
-product mark's own color mesh (the azure, violet, and rose blobs, the side fade, the rim mask that
-pushes color out to the contour, and the colored rim, all read off
-`apps/website/src/components/haus-ghost-palette.ts`), with the eyes on top.
-`apps/website/scripts/render-icon-mesh.ts` is that render: `bun run icons:render-mesh` rebuilds the
-PNG from the mark's own palette and silhouette, then `node scripts/build-macos-app-icon.mjs`
-recompiles the icon. Re-render it rather than flattening the stack or retouching a layer. The
-script's `ICON_PROFILE` holds the only differences between the tile and the sidebar mark — a softer
-colored rim, the azure core that lights the body from behind the eyes, and the white edge veil that
-pools opaque white along the right and lower-right silhouette so the tile reads as thick glass lit
-from the left — so tune the icon there; the sidebar mark never reads that profile. The App release job uses GitHub's `xcode-27` image
-because older Xcode versions cannot compile the current Icon Composer 2 source. The Computer job runs on
-`macos-15`, which cannot, so `Haus Computer.app` uses the committed
-`apps/computer/assets/AppIcon.icns`: after `node scripts/build-macos-app-icon.mjs`, copy
-`apps/website/electron/icons/AppIcon.icns` over it and commit it with the icon change.
-`assets/halloween-icon.icon` is the Halloween theme's pumpkin tile, rendered by
-`apps/website/scripts/render-icon-mesh-pumpkin.ts`, and `assets/christmas-icon.icon` is the
-Christmas themes' tile: the standard ghost's own layers under the in-app nightcap's cone, brim, and
-pom-pom, each rendered through the same mesh pipeline by
-`apps/website/scripts/render-icon-mesh-christmas.ts` (re-run it after the ghost's mesh changes).
-Its `icon.json` places the whole composition at 0.9× the standard tile's layer scales around the
-tile center, 40pt lower, so the hat's crown clears the top edge.
-The same build script compiles each with the same `actool` flow into
-`electron/icons/AppIcon-pumpkin.png` and `electron/icons/AppIcon-santa.png` only (no
-`Assets.car`/ICNS); electron-builder ships them under `Resources/app-icons/`, and
-`electron/dock-app-icon.cjs` swaps them into the running App's Dock.
-`release:check-desktop-artifacts` asserts each packaged copy matches the build.
-The web favicon set in `apps/website/public/` (`favicon.svg`, `favicon-32.png`,
-`favicon-192.png`, `apple-touch-icon.png`) is generated the same way, from the mark itself:
-`bun run icons:render-favicon` renders `HausGhost` to a standalone SVG and its rasters. The same
-run renders every other theme app icon's set with the same names under
-`apps/website/public/app-icons/<icon>/` (today `pumpkin`, from `HausPumpkin`, and `santa`, from
-`HausSantaGhost`), which `useThemeAppIcon` swaps in while that theme is active; commit every set
-together.
-The iOS app commits the full-fidelity compiled catalog under `assets/ios-icon`. It carries the ghost
-as the primary icon and `assets/halloween-icon.icon` and `assets/christmas-icon.icon` as the
-`halloween-icon` and `christmas-icon` alternates that iOS Settings' App icon picker selects. Its
-manifest binds the catalog to every canonical `.icon` source, exact Xcode build, and output
-checksums. When any icon source changes, regenerate the catalog with `bun run ios:prepare-icon`
-under the Xcode build named in the manifest and commit both changes. Routine releases do not
-compile it again.
-
-The Upload iOS job runs on the `xcode-27` image with Xcode 27.1 pinned through `DEVELOPER_DIR`,
-because iPhone Duo layout needs the iOS 27.1 SDK. An older SDK runs the app in iPhone compatibility
-mode on the Duo inner display. The job validates the committed artifact, rejects catalogs where any
-icon lacks light, dark, tinted, specular, or 1024px renditions, verifies that each checksum-bound
-Icon Composer source keeps an active refractive layer, then archives without recompiling the
-`.icon`. It installs the verified catalog before code signing and confirms that archive and export
-preserve its exact bytes. Keep the `.icon` canonical and do not flatten or remove its Icon Composer
-2 effects.
+Publication writes a snapshot of the effective target versions to
+`https://releases.haus.chat/haus/latest.json` and a versioned copy beside it. Check both public
+endpoints with `bun run release:verify-snapshot -- --version X.Y.Z --source-revision <full sha>`;
+it exits non-zero and names the endpoint when either does not match.
 
 ## Target impact
 
-Release preparation starts with `bun run release:collect-changelog-context`, before versions or the
-new ledger entry are chosen. The helper resolves each target's latest recorded release source and
-compares its owned shipping inputs with the candidate. It uses target tags when available and the
-recorded release commit for legacy entries that predate reliable tagging. Direct target changes are
-`changed`; shared, generated, or dependency inputs are `review`; targets without owned changes are
-`unchanged`.
+Start with `bun run release:collect-changelog-context`, before choosing versions. It compares each
+target with its own last published source and marks inputs `changed` (direct), `review` (shared,
+generated, or dependency), or `unchanged`. The same evidence feeds the changelog.
 
-A release ships any subset of targets. Impact is evidence for that choice, not a floor: a changed
-target may stay `null` when its change isn't ready or worth shipping yet. The one rule
-`release:check` and the Release workflow enforce is the Computer protocol pairing. The Server
-accepts only a Computer speaking its exact protocol, so when Server ships without Computer,
-`packages/haus-api/computer-protocol.json` at the candidate must equal the last published Computer's,
-and when Computer ships without Server, it must equal the last published Server's. A protocol
-change ships both, and the workflow publishes Computer before it promotes the Server. For every review file, the release agent traces the
-changed export, dependency, or generated input to each named target and records `affects` or `does
-not affect` with a reason. Files may share one disposition only when the same evidence applies. The
-agent may widen the release for compatibility or an explicit operational reason. Because every
-target uses its own published baseline, a target left out keeps its pending changes visible to the
-next release preparation.
+A release ships any subset of targets. Impact is evidence, not a floor: a changed target may wait.
+A target left out keeps its baseline, so its changes show again next time. For every `review` file,
+the release agent records whether it affects each named target, with a reason.
 
-A target's baseline is the newest ledger entry that publishes it and has a resolving tag: the
-product tag `v<haus version>` that Finalize creates when the whole release succeeds,
-`computer-v<computer version>` that Publish Computer pushes after its own verified publish, or
-`release/<target>/v<haus version>` for Server, App, iOS, and Haus Agent. Finalize's first step pushes
-that per-target tag for each selected target whose own jobs succeeded (Server needs Publish and
-Promote; Haus Agent needs Server and Computer), even when a sibling failed. When a target other
-than iOS fails, the release stays failed: preflight still rejects it, so no product tag, GitHub
-Release, or snapshot is published. A retry release then plans only the failed and newly changed targets. Recording is idempotent: an
-existing tag at the same source is reused, and one at a different source fails instead of moving.
-
-The same target-scoped evidence feeds changelog writing. Agent judgment picks the targets, assigns versions, groups commits into user-facing outcomes, and removes internal
-churn and filler before the release PR.
+A target's baseline is the newest ledger entry that published it and has a tag:
+`v<haus version>` (Finalize, when the whole release succeeds), `computer-v<computer version>`
+(Publish Computer), or `release/<target>/v<haus version>` (Finalize, for each target whose own jobs
+succeeded). If a target other than iOS fails, the release stays failed and publishes no product tag,
+GitHub Release, or snapshot; the next release plans only the failed and newly changed targets. A tag
+that already exists at the same source is reused; one at a different source fails.
 
 ## Prerequisites
 
-When the Computer protocol changes, Server and Computer ship in the same release, and the compatible
-Computer artifact must be published and publicly verified before the Server is promoted. Use the
-[Computer release and update spec](../../specs/computer-release-and-update.md) for
-the signed standalone artifact, descriptor, updater, rollback, and acceptance contract.
-
-Use the [Computer login cutover](computer-login-cutover.md) for the expanded-Server → Computer →
-final-Server sequence. Each distinct checkpoint follows the one-PR/one-workflow release procedure;
-the sequence and rollback order are not replaced by ordinary target selection.
-
-The Channels-and-Tasks release (Computer protocol 38, App protocol 13, the Thread migration) has
-its own operator order: see
-[Shipping Channels and Tasks](haus-server-deploy.md#shipping-channels-and-tasks-adr-0053).
+The one enforced pairing is the Computer protocol. The Server accepts only a Computer that speaks
+its exact protocol, so a change to `packages/haus-api/computer-protocol.json` ships Server and
+Computer together, and the workflow publishes and verifies Computer before it promotes the Server.
+`release:check` and the workflow reject a release that breaks this. The
+[Computer release and update spec](../../specs/computer-release-and-update.md) owns the Computer
+artifact, descriptor, updater, and rollback contract.
 
 ### iOS is temporarily non-blocking
 
-For the rest of the Capy-direction epic, iPhone does not gate releases and may stay broken. A
-failed or skipped `Upload iOS` job does not block Server. `Publish Server` neither waits for the
-upload nor requires a processed build, so Server can deploy while the iPhone build still speaks
-the previous App protocol. Older iPhone installs cannot connect until a compatible TestFlight
-build ships.
+Until the Capy-direction epic lands, iPhone does not gate releases. A failed or skipped
+`Upload iOS` job does not block the Server, which may then speak an App protocol older iPhone builds
+cannot use until a compatible TestFlight build ships.
 
-`Finalize release` still runs. When iOS was selected and its upload did not succeed, it prints a
-`::warning`, marks iOS `not shipped` in the run summary, and pushes the tag
-`unshipped/ios/v<haus version>`. Target impact and the public snapshot skip that release's iOS
-entry, so the snapshot keeps the last shipped iPhone build and the next release preparation
-still shows the iOS changes as pending. The marker is permanent: a later rerun of that release's upload does not clear it.
+When iOS was selected and its upload failed, Finalize warns, marks iOS `not shipped`, and pushes
+`unshipped/ios/v<haus version>`. Target impact and the snapshot skip that release's iOS entry, so
+the changes stay pending. The marker is permanent. To ship iOS later, cut a new release with a new
+version and an unused build number; never rerun the old upload.
 
-To ship iOS later, cut a new release that publishes iOS with a new version and an unused build
-number. Do not rerun the old `Upload iOS` job after Finalize has recorded the marker.
+To make iOS blocking again: restore `upload_ios` to `publish_server`'s `needs` and `if:` and its
+"Require processed iOS before Server publication" step, and return `ios` to
+`assertSelectedJobResults` in `scripts/release/verify-release.mjs` with the unshipped recording
+removed. Keep `scripts/release/unshipped-ios.mjs` while any `unshipped/ios/*` tag exists.
 
-After the Capy-direction epic lands, make iOS blocking again: restore `upload_ios` to
-`publish_server`'s `needs` and `if:` and its "Require processed iOS before Server publication" step, return `ios` to
-`assertSelectedJobResults` in `scripts/release/verify-release.mjs`, and remove the unshipped-iOS
-recording there. Keep `scripts/release/unshipped-ios.mjs` and its readers while any
-`unshipped/ios/*` tag exists, because older ledger entries still depend on it.
-
-Use [iOS TestFlight](ios-testflight.md) for App Store Connect setup, build-number continuity,
-processing, automatic internal distribution, and real-device smoke. The release workflow records
-the exact Apple processing state. A processed TestFlight build is published evidence; internal
-distribution is automatic, while tester invitation and production App Store promotion are separate
-actions.
+[iOS TestFlight](ios-testflight.md) owns App Store Connect setup, build numbers, processing, and
+internal distribution.
 
 ## Production Server promotion
 
-The Server and web Haus App are one atomic production artifact with one Server SemVer.
-A push to `main` without a release record does not deploy. A selected Server release queues
-production promotion through the `production` Environment after the release PR merges. The
-deployment workflow also keeps its manual entry point for recovery: `deploy` downloads, verifies,
-installs, and activates a published artifact; `activate` verifies and switches to an already
-installed release.
+A push to `main` without a release record deploys nothing. A release that selects `server`
+publishes the artifact, then calls `Deploy Haus Server` with the exact version and source through
+the protected `production` Environment, and the Release workflow cannot finish until that deploy
+succeeds. [Haus Server deployment](haus-server-deploy.md) owns verification, migrations,
+activation, health, and rollback.
 
-The selected `server` target publishes a deployable artifact, then calls the reusable `Deploy
-Haus Server` workflow with the exact version and source identity. The production Environment
-isolates deployment credentials and permits only `main`; it has no required reviewers because the
-reviewed release PR is the human gate. The Release workflow cannot finalize until deployment
-finishes successfully.
-
-Read [Haus Server deployment](haus-server-deploy.md) for artifact verification, migrations,
-activation, health checks, and rollback. A release is production-ready only after the protected
-deployment succeeds and public health is healthy. A merged PR, a published artifact, or a started
-deployment alone is not deployment evidence.
-
-The Server deployment path preserves the full source SHA and content digest as deployment identity.
-It runs the candidate migration program before activation; application rollback does not reverse a
-database migration. Urgent production changes use a new patch release.
+A release is production-ready only after the deploy succeeds and public health is healthy. A merged
+PR, a published artifact, or a started deploy is not deployment evidence. Application rollback does
+not reverse a migration. Urgent changes ship as a new patch release.
 
 ## Release evidence
 
-The record and handoff distinguish these states:
+The handoff distinguishes the planned target decision, the published artifact, the Server deploy and
+database result, target smoke and public health, and anything failed, skipped, pending, or recovered.
+Never put secrets in `releases.json`, release metadata, workflow inputs, the changelog, or the
+handoff ([environment](environment.md)).
 
-- planned target decision;
-- published target artifact;
-- protected Server deployment and database result;
-- target-specific smoke and public health;
-- failed, skipped, pending, and recovered work.
+## App icons
 
-The release skill sends one operator-facing handoff after the selected target jobs and any required
-Server promotion reach a terminal or explicitly pending state. It lists all five target
-states, names only actionable updates, links the PR/workflow/deployment evidence, and reports gaps
-instead of inferring success from changed files.
+Every icon is rendered from the product mark, so re-render instead of retouching a layer.
 
-Release credentials and environment ownership remain in [Environment](environment.md). Do not put
-secrets in `releases.json`, release metadata, workflow inputs, changelog text, or the handoff.
+- **Desktop.** `assets/mac-icon.icon` is the Icon Composer source: Liquid Glass over a ghost-shaped
+  render of the mark's color mesh, with the eyes on top. `bun run icons:render-mesh` rebuilds the
+  mesh PNG (`apps/website/scripts/render-icon-mesh.ts`; tune the tile in its `ICON_PROFILE`), then
+  `node scripts/build-macos-app-icon.mjs` recompiles the icon. The App release job needs the
+  `xcode-27` image to compile Icon Composer 2.
+- **Theme icons.** `assets/halloween-icon.icon` and `assets/christmas-icon.icon` render through
+  `render-icon-mesh-pumpkin.ts` and `render-icon-mesh-christmas.ts`; rerun them after the ghost's
+  mesh changes. The same build script writes `electron/icons/AppIcon-pumpkin.png` and
+  `AppIcon-santa.png`, which the App swaps into its Dock. `release:check-desktop-artifacts` checks
+  each packaged copy.
+- **Computer.** Its release job runs on `macos-15`, which cannot compile Icon Composer 2, so after
+  rebuilding, copy `apps/website/electron/icons/AppIcon.icns` over
+  `apps/computer/assets/AppIcon.icns` and commit it.
+- **Web.** `bun run icons:render-favicon` renders the favicon set in `apps/website/public/` and each
+  theme icon set under `apps/website/public/app-icons/<icon>/`. Commit every set together.
+- **iOS.** The compiled catalog in `assets/ios-icon` carries the ghost and the Halloween and
+  Christmas alternates. When any `.icon` source changes, run `bun run ios:prepare-icon` under the
+  Xcode build its manifest names and commit both. The Upload iOS job pins Xcode 27.1, validates the
+  committed catalog, and archives without recompiling it.
