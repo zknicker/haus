@@ -180,7 +180,8 @@ function classify(type: string, subtype: unknown, value: unknown) {
     }
     const coverage = claudeSdkHandling(type, subtype);
     if (coverage.handling !== 'handled') {
-        const nativeType = type === 'system' && typeof subtype === 'string' ? `system:${subtype}` : type;
+        const nativeType =
+            type === 'system' && typeof subtype === 'string' ? `system:${subtype}` : type;
         const other: ClaudeMessage = { kind: 'other', nativeType };
         return other;
     }
@@ -208,7 +209,9 @@ function classify(type: string, subtype: unknown, value: unknown) {
             return parsed(type, systemSchema, value, (message) => ({ kind: 'system', message }));
         default: {
             const unhandled: never = handledType;
-            throw new Error(`Claude SDK message ${String(unhandled)} is marked handled but not parsed.`);
+            throw new Error(
+                `Claude SDK message ${String(unhandled)} is marked handled but not parsed.`
+            );
         }
     }
 }
