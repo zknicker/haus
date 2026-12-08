@@ -96,11 +96,9 @@ class FakeNode {
         return node;
     }
 
-    addEventListener() {
-    }
+    addEventListener() {}
 
-    removeEventListener() {
-    }
+    removeEventListener() {}
 }
 
 class FakeElement extends FakeNode {
@@ -124,8 +122,7 @@ class FakeElement extends FakeNode {
         return this.nodeName === 'SELECT' ? [] : undefined;
     }
 
-    focus() {
-    }
+    focus() {}
 
     setAttribute(name: string, value: string) {
         this.attributes.set(name, String(value));

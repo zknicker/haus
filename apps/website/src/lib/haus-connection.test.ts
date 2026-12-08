@@ -72,9 +72,7 @@ describe('Haus connection', () => {
         }
         for (const token of ['token-2', 'token-3']) {
             const refreshed = refreshHausSession(connection, token);
-            const refresh = await first.frame(
-                (frame) => frame.params?.path === 'session.refresh'
-            );
+            const refresh = await first.frame((frame) => frame.params?.path === 'session.refresh');
             first.reply({ id: refresh.id, result: { data: { ok: true }, type: 'data' } });
             await refreshed;
         }
@@ -84,7 +82,9 @@ describe('Haus connection', () => {
         const second = await reconnected;
         const resent = await Promise.all(
             ['member.onUpdated', 'server.onUpdated'].map((path) =>
-                second.frame((frame) => frame.method === 'subscription' && frame.params?.path === path)
+                second.frame(
+                    (frame) => frame.method === 'subscription' && frame.params?.path === path
+                )
             )
         );
         expect(resent.map((frame) => frame.params?.path)).toEqual([

@@ -15,10 +15,8 @@ scope.Image = class {
     crossOrigin: string | null = null;
     naturalWidth = 32;
     src = '';
-    addEventListener() {
-    }
-    removeEventListener() {
-    }
+    addEventListener() {}
+    removeEventListener() {}
 };
 
 const { EntityAvatar } = await import('./entity-avatar.tsx');

@@ -22,9 +22,9 @@ describe('agent-html iOS token snapshot', () => {
                 '--chart-grid',
                 '--chart-label',
             ]);
-            expect(
-                tokens.filter((token) => /\b(var|calc|min|max)\(/u.test(token.value))
-            ).toEqual([]);
+            expect(tokens.filter((token) => /\b(var|calc|min|max)\(/u.test(token.value))).toEqual(
+                []
+            );
         }
     });
 });

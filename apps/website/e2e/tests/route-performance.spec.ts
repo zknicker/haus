@@ -1,9 +1,7 @@
 import { createTestServer, openNewMenuItem, openSettings, sectionLink } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
-test('cold Tasks navigation paints its shell before the Tasks module arrives', async ({
-    page,
-}) => {
+test('cold Tasks navigation paints its shell before the Tasks module arrives', async ({ page }) => {
     let release = () => {};
     const held = new Promise<void>((resolve) => {
         release = resolve;
