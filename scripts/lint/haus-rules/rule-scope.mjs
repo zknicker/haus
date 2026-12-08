@@ -3,12 +3,6 @@ const testPath =
 const appSource = /(?:^|\/)apps\/website\/src\//u;
 
 export const reasonMapSchema = { type: 'object', additionalProperties: { type: 'string' } };
-export const countMapSchema = {
-    type: 'object',
-    additionalProperties: { type: 'integer', minimum: 1 },
-};
-export const staleCountMessage =
-    'This file now has {{count}} violations, below its grandfathered count. Run `bun scripts/lint/grandfather.ts` to lower it.';
 
 export function repoPath(context) {
     const filename = context.filename.replaceAll('\\', '/');
@@ -26,25 +20,6 @@ export function isAppProductPath(path) {
 
 export function listedEntry(path, entries) {
     return Object.keys(entries ?? {}).find((entry) => path === entry || path.endsWith(`/${entry}`));
-}
-
-export function reportCounted(context, program, violations, allow) {
-    const entry = listedEntry(repoPath(context), allow);
-    const count = entry ? allow[entry] : 0;
-    if (violations.length < count) {
-        context.report({
-            node: program,
-            messageId: 'staleCount',
-            data: { count: String(violations.length) },
-        });
-        return;
-    }
-    if (violations.length === count) {
-        return;
-    }
-    for (const violation of violations) {
-        context.report(violation);
-    }
 }
 
 export function importSourceVisitors(check) {

@@ -1,10 +1,4 @@
-import {
-    countMapSchema,
-    isAppProductPath,
-    repoPath,
-    reportCounted,
-    staleCountMessage,
-} from './rule-scope.mjs';
+import { isAppProductPath, repoPath } from './rule-scope.mjs';
 
 const effectHooks = new Set(['useEffect', 'useInsertionEffect', 'useLayoutEffect']);
 const effectOwners = /(?:^|\/)apps\/website\/src\/(?:hooks|components\/ui)\//u;
@@ -12,16 +6,8 @@ const effectOwners = /(?:^|\/)apps\/website\/src\/(?:hooks|components\/ui)\//u;
 export const appEffects = {
     meta: {
         type: 'problem',
-        schema: [
-            {
-                type: 'object',
-                properties: { allow: countMapSchema },
-                additionalProperties: false,
-            },
-        ],
         messages: {
             effect: '{{name}} runs only in a capability hook under apps/website/src/hooks (or a components/ui adapter that owns DOM lifecycle). Derive the value during render, do the work in the event handler, or move the synchronization into a hook in src/hooks/<capability>. See docs/internals/react.md.',
-            staleCount: staleCountMessage,
         },
     },
     create(context) {
@@ -31,7 +17,6 @@ export const appEffects = {
         }
         const reactNames = new Map();
         const reactNamespaces = new Set();
-        const violations = [];
         return {
             ImportDeclaration(node) {
                 if (node.source.value !== 'react') {
@@ -51,11 +36,8 @@ export const appEffects = {
             CallExpression(node) {
                 const name = effectName(node.callee, reactNames, reactNamespaces);
                 if (name) {
-                    violations.push({ data: { name }, messageId: 'effect', node });
+                    context.report({ data: { name }, messageId: 'effect', node });
                 }
-            },
-            'Program:exit'(program) {
-                reportCounted(context, program, violations, context.options[0]?.allow);
             },
         };
     },

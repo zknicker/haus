@@ -138,7 +138,7 @@ Server events own cache invalidation. `staleTime` is only the fallback floor.
   than composed: a layout element dropped into a compound header or footer, and a `className`
   that cancels the component's own padding or gap. Both typecheck and both caused real bugs, such
   as a `Form` around `Drawer` parts that unpinned the footer. `haus/heroui-compound-children`,
-  `haus/heroui-dialog-form`, and `haus/heroui-spacing-override` catch them, but not a `className`
+  `haus/heroui-dialog`, and `haus/heroui-spacing-override` catch them, but not a `className`
   built through `cn()` or a variable, so read the component's anatomy first.
 
 ## Render stability

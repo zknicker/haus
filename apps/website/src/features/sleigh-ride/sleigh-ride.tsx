@@ -128,7 +128,7 @@ function SleighRideLayer({
     return (
         <div
             aria-hidden="true"
-            className="pointer-events-none absolute z-1 select-none"
+            className="pointer-events-none absolute z-1"
             data-slot="sleigh-ride"
             ref={layerRef}
         >

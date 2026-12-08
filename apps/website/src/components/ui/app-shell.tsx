@@ -35,7 +35,7 @@ export function AppShellDragRegion({
         <div
             aria-hidden="true"
             className={cn(
-                'app-shell-drag-region pointer-events-none absolute top-0 left-0 z-30 h-(--app-shell-drag-height) w-full cursor-default select-none',
+                'app-shell-drag-region pointer-events-none absolute top-0 left-0 z-30 h-(--app-shell-drag-height) w-full cursor-default',
                 className
             )}
             data-slot="app-shell-drag-region"

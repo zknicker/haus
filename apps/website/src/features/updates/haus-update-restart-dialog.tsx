@@ -12,6 +12,7 @@ export function HausUpdateRestartDialog({
 }) {
     return (
         <AlertDialog.Backdrop
+            isDismissable
             isOpen={isOpen}
             onOpenChange={(open) => {
                 if (!open) {

@@ -174,6 +174,14 @@
             "apps/website/src/lib/query-focus.ts": 1,
             "apps/website/src/routes/app/server-layout.tsx": 1
         },
+        "haus/generic-module-names": {
+            "apps/server/src/utils/content-disposition.ts": 1,
+            "apps/server/src/utils/time.ts": 1,
+            "apps/website/src/features/chats/chat-transcript-activity-utils.ts": 1,
+            "apps/website/src/features/chats/chat-transcript-item-utils.ts": 1,
+            "apps/website/src/lib/utils.ts": 1,
+            "packages/agent-cli/src/commands/agent-command-utils.ts": 1
+        },
         "haus/heroui-compound-children": {
             "apps/website/src/features/chats/chat-transcript-system-step.tsx": 1,
             "apps/website/src/features/chats/server-turn-details-drawer.tsx": 1
@@ -308,7 +316,6 @@
             "scripts/agent-tests/task-intake.test.mjs": 1,
             "scripts/eval/evals.test.mjs": 2,
             "scripts/lib/macos-app-icon.test.mjs": 1,
-            "scripts/lint/haus-rules/haus-rules.test.ts": 1,
             "scripts/manual-command-references.test.ts": 1,
             "scripts/release/computer-release-contract.test.mjs": 3,
             "scripts/release/computer-release-publication.test.mjs": 3,
@@ -408,6 +415,31 @@
             "apps/website/src/lib/query-focus.test.ts": 6,
             "apps/website/src/test-support/transcript-cache-harness.ts": 1,
             "apps/website/src/test-support/transcript-render-harness.tsx": 2
+        },
+        "haus/theme-owned-classes": {
+            "apps/website/src/components/chats/image-lightbox.tsx": 3,
+            "apps/website/src/components/diff/diff-view.tsx": 3,
+            "apps/website/src/features/advent/advent-chip.tsx": 2,
+            "apps/website/src/features/advent/advent-door.tsx": 2,
+            "apps/website/src/features/agents/picker-popover.tsx": 2,
+            "apps/website/src/features/captain-activity/strip-list-row.tsx": 3,
+            "apps/website/src/features/captain-activity/strip.tsx": 2,
+            "apps/website/src/features/chats/agent-turn-avatar.tsx": 2,
+            "apps/website/src/features/chats/shared-artifact-chip.tsx": 2,
+            "apps/website/src/features/chats/tool-steps/tool-summary.tsx": 3,
+            "apps/website/src/features/chats/working-log.tsx": 3,
+            "apps/website/src/features/chats/workspace-changes-chip.tsx": 2,
+            "apps/website/src/features/members/agent-profile/agent-activity-log-overview.tsx": 2,
+            "apps/website/src/features/members/agent-profile/automation-row.tsx": 2,
+            "apps/website/src/features/members/agent-profile/skill-list.tsx": 2,
+            "apps/website/src/features/members/human-profile/created-agents.tsx": 2,
+            "apps/website/src/features/mentions/reference-chip-view.tsx": 2,
+            "apps/website/src/features/servers/member-columns.tsx": 2,
+            "apps/website/src/features/servers/server-switcher.tsx": 2,
+            "apps/website/src/features/tasks/preview/task-origin-previews.tsx": 2
+        },
+        "haus/workspace-boundary": {
+            "packages/mcp-executor/src/worker.ts": 1
         },
         "import/no-cycle": {
             "apps/computer/src/workspace-volumes/workspace-directory.ts": 1,
@@ -2641,7 +2673,6 @@
             "scripts/lib/env-schema.ts": 11,
             "scripts/lint/haus-rules/haus-rules.test.ts": 1,
             "scripts/lint/haus-rules/heroui-compound-children.mjs": 1,
-            "scripts/lint/haus-rules/heroui-dialog-form.mjs": 1,
             "scripts/lint/haus-rules/heroui-spacing-override.mjs": 1,
             "scripts/lint/haus-rules/jsx-name.mjs": 1,
             "scripts/lint/haus-rules/plugin.mjs": 1,

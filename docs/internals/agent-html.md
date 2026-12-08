@@ -26,8 +26,7 @@ routes to it ([ADR 0012](../adr/0012-design-guidance-is-skill-carried.md)).
 
 Both surfaces share `agentHtmlSandbox` and the frame document in
 `packages/haus-api/src/widgets/visual/frame.ts`, and the token list in
-`apps/website/src/agent-html/tokens.ts`. Never add `allow-same-origin`: the opaque origin is what
-keeps agent HTML away from App cookies, storage, and DOM. No bridge crosses the boundary, no
+`apps/website/src/agent-html/tokens.ts`. No bridge crosses the boundary, no
 `postMessage` API and no `sendPrompt`. Interactivity stays inside the frame over embedded data.
 
 The iframe cannot read App styles, so the host reads the token list off computed styles and

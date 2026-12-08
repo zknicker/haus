@@ -13,7 +13,7 @@ export function SkoolConnectDialog({
     const desktop = isElectronDesktopApp();
     const supported = desktop && Boolean(getDesktopBridge()?.skoolLogin);
     return (
-        <Modal.Backdrop isOpen onOpenChange={(open) => !open && onClose()}>
+        <Modal.Backdrop isDismissable isOpen onOpenChange={(open) => !open && onClose()}>
             <Modal.Container size="sm">
                 <Modal.Dialog>
                     <Modal.CloseTrigger />

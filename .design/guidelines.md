@@ -969,8 +969,7 @@ root: the transcript message body, rendered Markdown (`ReferenceMarkdown`, so fi
 traces too), `SettingsFact`/`SettingsRowError` values, trace sections and failures, diffs, and
 image prompts. Rows, tiles, labels, bands, tabs, menus, badges, and empty states stay
 unselectable, so click-drag, double-click, and Shift-click on them never highlight text. Mark a
-new content region with the attribute; never add `select-text`/`select-none` at a call site to
-fix a single surface.
+new content region with the attribute.
 
 ## Components
 
@@ -1383,8 +1382,7 @@ fix a single surface.
   rail sections, Captain tiles, tabs and breadcrumbs are app navigation (Zach, 2026-12-03).
   `--cursor-interactive` is `default` and nothing re-points it; `shell.css` routes `a[href]` through
   it so the browser's own pointer never shows. Specialized
-  cursors are only for an active manipulation such as dragging or resizing; never use a call-site
-  `cursor-pointer` utility.
+  cursors are only for an active manipulation such as dragging or resizing.
 - **Cards and surfaces:** Use HeroUI Card, Surface, overlays, and `bg-surface` tokens. Do not add extra custom shadows to components that already include surface elevation. For surfaces nested inside a turn, drawer, or pane — where Card's padding and shadow fight the layout — use `InlineCard` or the `.card-shell` class so the shell step stays in one place. Component
   overrides like these live in the `@layer components` block of `default-theme.css`, which is
   the shape HeroUI's own theme exports take — variables and BEM overrides in one file.
