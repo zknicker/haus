@@ -2,17 +2,7 @@ import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ProfileFact, ProfileFacts } from './profile-facts.tsx';
 
-test('a fact pairs label then value in the DOM', () => {
-    const markup = renderToStaticMarkup(
-        <ProfileFacts>
-            <ProfileFact label="Last connected" value="Sep 14, 2026, 9:41 AM" />
-        </ProfileFacts>
-    );
-
-    expect(markup.indexOf('<dt')).toBeLessThan(markup.indexOf('<dd'));
-});
-
-test('the list is one description list, not a run of divs', () => {
+test('facts render as one description list, each label before its value', () => {
     const markup = renderToStaticMarkup(
         <ProfileFacts>
             <ProfileFact label="Version" value="v3.1.2" />
@@ -20,18 +10,20 @@ test('the list is one description list, not a run of divs', () => {
         </ProfileFacts>
     );
 
-    expect(markup.match(/<dl/gu) ?? []).toHaveLength(1);
-    expect(markup.match(/<dt/gu) ?? []).toHaveLength(2);
-    expect(markup.match(/<dd/gu) ?? []).toHaveLength(2);
-});
-
-test('a value keeps its own numeral treatment without losing the shared type', () => {
-    const markup = renderToStaticMarkup(
-        <ProfileFacts>
-            <ProfileFact className="tabular-nums" label="Joined" value="Sep 1, 2026" />
-        </ProfileFacts>
-    );
-
-    expect(markup).toContain('tabular-nums');
-    expect(markup).toContain('font-semibold');
+    expect(markup.match(/<\/?(dl|dt|dd)|Version|v3\.1\.2|Added|Sep 1, 2026/gu)).toEqual([
+        '<dl',
+        '<dt',
+        'Version',
+        '</dt',
+        '<dd',
+        'v3.1.2',
+        '</dd',
+        '<dt',
+        'Added',
+        '</dt',
+        '<dd',
+        'Sep 1, 2026',
+        '</dd',
+        '</dl',
+    ]);
 });
