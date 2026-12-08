@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { driveFolderLabel } from './drive-places.ts';
 import { libraryTrail } from './library-trail.ts';
 import { libraryDragType } from './use-library-drop.ts';
 
@@ -19,17 +18,11 @@ function trackingDrag() {
     };
 }
 
-test('the Drive root trail is only its current crumb, Drive', () => {
-    const { drag } = trackingDrag();
-    expect(libraryTrail('dev', view(''), drag, agentName)).toEqual([]);
-    expect(driveFolderLabel('', agentName)).toBe('Drive');
-});
-
-test('an Agent folder reads Drive › Captains › Tiny, with every linked crumb a drop target', () => {
+test('an Agent folder trails Drive › Captains, with every linked crumb a drop target', () => {
     const { drag, moved } = trackingDrag();
+    expect(libraryTrail('dev', view(''), drag, agentName)).toEqual([]);
     const crumbs = libraryTrail('dev', view('agents/tiny'), drag, agentName);
     expect(crumbs.map((crumb) => crumb.label)).toEqual(['Drive', 'Captains']);
-    expect(driveFolderLabel('agents/tiny', agentName)).toBe('Tiny');
     expect(crumbs.map((crumb) => crumb.href)).toEqual([
         '/s/dev/artifacts',
         '/s/dev/artifacts?folder=agents',

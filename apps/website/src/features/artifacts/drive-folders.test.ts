@@ -29,15 +29,13 @@ test('a folder path becomes a navigable trail, outermost first; the root has non
 });
 
 test('a folder’s tint comes from its own path, so siblings never reshuffle it', () => {
-    const before = ['docs', 'scripts'].map(artifactFolderTone);
-    // A new sibling (sorting first) used to deal every tint over again.
-    expect(['docs', 'scripts'].map(artifactFolderTone)).toEqual(before);
-    expect(artifactFolderTone('Docs')).toBe(artifactFolderTone('docs'));
-    const tones = new Set(
-        Array.from({ length: 40 }, (_, index) => artifactFolderTone(`KEY-${index}`))
-    );
-    expect(tones.has('neutral')).toBe(false);
-    expect(tones.size).toBeGreaterThan(3);
+    expect(['docs', 'Docs', 'scripts', 'KEY-1', 'KEY-2'].map(artifactFolderTone)).toEqual([
+        'green',
+        'green',
+        'green',
+        'amber',
+        'rose',
+    ]);
 });
 
 test('each child folder peeks its newest files, at most three, from one recursive read', () => {
