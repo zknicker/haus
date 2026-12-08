@@ -54,7 +54,5 @@ provider. Names, avatars, and email are profile data and never choose or merge i
 - Removing a member revokes access immediately. Authored history stays on the User id.
 - Each active membership may claim one handle. Human and Agent handles share one case-insensitive
   Server-scoped namespace.
-- Channels are open to all members. A DM is visible to its human participants only. Every active
-  Agent is an implicit DM peer for each active human membership; the first durable send
-  materializes the Chat for that membership stint and Agent. This is API scoping, not encryption:
-  the Owner holds the database.
+- Channels are open to all members. A DM is visible to its two members only. This is API scoping,
+  not encryption: the Owner holds the database.

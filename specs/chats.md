@@ -1,5 +1,5 @@
 ---
-summary: Chats contract. The durable conversation container and its four kinds (channel, dm, captain, task), who creates and labels them, the implicit DM pair, archive and delete, and transcript loading rules.
+summary: Chats contract. The durable conversation container and its four kinds (channel, dm, captain, task), who creates and labels them, archive and delete, and transcript loading rules.
 read_when:
   - changing chat kinds, chat lifecycle, archive or delete, or chat identity and labels
   - changing how a channel relates to its Project
@@ -18,18 +18,19 @@ inside it ([sessions](sessions.md)), and a session reset never replaces the Chat
 - A `channel` is either `#all` (`chats.is_all`, one per Server, always named `all`) or a
   [Project](projects.md), whose id is its channel's Chat id. People create one with New project;
   nothing creates a bare channel.
-- A `dm` pairs one human membership stint with one Agent.
-- A `captain` chat is a Captain's own chat ([tasks](tasks.md)).
+- A `dm` pairs two human membership stints, one Chat per pair (`chats_server_dm_pair_key`).
+  `chat.ensureDm` creates or returns it.
+- A `captain` chat is one Agent's own chat, one per Captain ([tasks](tasks.md)). People join and
+  leave it through `captain_chat_members` (`chat.setCaptainChatMembership`).
 - A `task` chat hangs under its Project's channel ([tasks](tasks.md)).
 
 ## Identity and creation
 
 - The Server creates, names, orders, archives, and deletes Chats through first-party APIs. Agent
   engines never create, name, archive, or delete a Chat.
-- An implicit human and Agent DM selection in the sidebar is not a Chat and has no id. Listing or
-  opening it persists nothing. The first durable send resolves the membership stint and Agent,
-  creates the pair Chat under its uniqueness constraint, and writes the message atomically.
-- Labels are Server-owned presentation. A DM titles by its peer; a channel by its name.
+- `chats_shape` fixes which columns each kind carries. A `task` chat's parent is always a channel.
+- Labels are Server-owned presentation. A DM titles by its peer, a Captain chat by its Agent, a
+  channel by its name.
 
 ## Archive and delete
 
@@ -49,5 +50,5 @@ archive or delete.
 - Chat routes keep the shell and composer mounted while transcript data loads. Loading shows as the
   shared spinner in screen chrome, never as copy or skeletons in the transcript body.
 - Rows carry no entrance motion. Every row paints at full weight in the frame it mounts.
-- Optimistic rows are App-local. When a send reconciles, including the first send that
-  materializes a DM, rows already visible must not change appearance.
+- Optimistic rows are App-local. When a send reconciles, rows already visible must not change
+  appearance.
