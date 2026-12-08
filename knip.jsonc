@@ -1,0 +1,52 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "ignore": ["**/*.generated.ts", "packages/haus-api/src/generated/**"],
+    "workspaces": {
+        ".": {
+            "entry": ["scripts/**/*.{ts,mts,js,mjs,cjs}", "*.config.mts"],
+            "project": ["scripts/**/*.{ts,mts,js,mjs,cjs}"]
+        },
+        "apps/computer": {
+            "entry": ["src/index.ts", "src/**/*.test.ts"],
+            "project": ["src/**/*.ts"]
+        },
+        "apps/runner": {
+            "entry": ["src/index.ts", "src/**/*.test.ts"],
+            "project": ["src/**/*.ts"]
+        },
+        "apps/server": {
+            "entry": [
+                "src/haus-server.ts",
+                "src/haus-server-bootstrap.ts",
+                "src/haus-server-migrate.ts",
+                "scripts/**/*.{ts,mjs}",
+                "src/**/*.test.ts",
+                "test/**/*.test.ts"
+            ],
+            "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.{ts,mjs}"]
+        },
+        "apps/website": {
+            "entry": [
+                "src/main.tsx",
+                "src/**/*.test.{ts,tsx}",
+                "electron/main.cjs",
+                "electron/preload.cjs",
+                "electron/**/*.test.cjs",
+                "scripts/**/*.ts",
+                "e2e/**/*.{ts,mjs}",
+                "agent-e2e/**/*.ts"
+            ],
+            "project": [
+                "src/**/*.{ts,tsx}",
+                "electron/**/*.cjs",
+                "scripts/**/*.ts",
+                "e2e/**/*.{ts,mjs}",
+                "agent-e2e/**/*.ts"
+            ]
+        },
+        "packages/*": {
+            "entry": ["src/**/*.test.ts", "scripts/**/*.{ts,mjs}"],
+            "project": ["src/**/*.ts", "scripts/**/*.{ts,mjs}"]
+        }
+    }
+}
