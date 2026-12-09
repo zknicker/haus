@@ -9,14 +9,16 @@ import { invocationToolOutcome } from '../../../apps/runner/src/invocations/invo
 import { editorCommandOf, refusedInput } from '../../../apps/runner/src/tools/editor-command.ts';
 import { editOutcome } from '../../../apps/runner/src/tools/pdf-view.ts';
 import { shellCommandOf } from '../../../apps/runner/src/tools/shell-command.ts';
-import { invocationTimeoutsMs, patchCommandSchema } from '../../../packages/haus-api/src/index.ts';
+import { invocationTimeoutMs, patchCommandSchema } from '../../../packages/haus-api/src/index.ts';
 
 const runners = { bash: bashRunner, edit: editRunner, 'view-image': viewImageRunner };
 
 export function createLabTools({ agentId, agentsRoot, runId }) {
     const invoke = async (operation, { requestedTimeoutMs, signal }) => {
-        const limits = invocationTimeoutsMs[operation.kind];
-        const timeoutMs = Math.min(requestedTimeoutMs ?? limits.default, limits.max);
+        const timeoutMs = Math.min(
+            requestedTimeoutMs ?? invocationTimeoutMs.default,
+            invocationTimeoutMs.max
+        );
         const controller = new AbortController();
         const cancel = () => controller.abort('cancel');
         signal.addEventListener('abort', cancel, { once: true });
