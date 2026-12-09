@@ -1614,8 +1614,8 @@
     /*
      * The stock bubble, at the transcript's radius and inset. An Agent's
      * keeps the stock neutral fill. The viewer's own takes the tint at full
-     * strength and picks black or white ink from the fill's lightness; links
-     * and muted text inside follow that ink. Another person's takes a quiet
+     * strength and picks black or white ink from the fill's lightness; links,
+     * references and muted text inside follow that ink. Another person's takes a quiet
      * wash of the tint.
      */
     .chat-message__bubble.transcript-bubble {
@@ -1654,6 +1654,11 @@
         --muted: color-mix(in oklab, var(--foreground) 72%, var(--transcript-self-fill));
         --accent: var(--foreground);
         --accent-hover: var(--foreground);
+        --accent-soft-foreground: var(--foreground);
+        --default-foreground: var(--foreground);
+        --success-soft-foreground: var(--foreground);
+        --warning-soft-foreground: var(--foreground);
+        --danger-soft-foreground: var(--foreground);
         background: var(--transcript-self-fill);
         color: var(--foreground);
     }
