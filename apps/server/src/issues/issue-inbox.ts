@@ -32,6 +32,7 @@ export async function queueIssueWakes(
 ) {
     const { serverId } = input;
     const queued: IssueAgentWake[] = [];
+    const queuedKeys = new Set<string>();
     const by = await actorLabel(tx, serverId, input.actor);
     const byAgent = input.actor?.kind === 'captain' || input.actor?.kind === 'task';
     const crewCaptainId =
@@ -40,6 +41,7 @@ export async function queueIssueWakes(
         const agentId = await recipientAgent(tx, serverId, wake.recipient);
         if (
             !agentId ||
+            queuedKeys.has(`${agentId} ${wake.identity}`) ||
             agentId === crewCaptainId ||
             (input.actor?.kind === 'captain' && input.actor.agentId === agentId) ||
             (input.actor?.kind === 'task' && (await isTaskAgent(tx, input.actor.taskId, agentId)))
@@ -75,6 +77,7 @@ export async function queueIssueWakes(
             serverId,
             source: wake.kind,
         });
+        queuedKeys.add(`${agentId} ${wake.identity}`);
         queued.push({ agentId, serverId });
     }
     return [...new Map(queued.map((wake) => [wake.agentId, wake])).values()];

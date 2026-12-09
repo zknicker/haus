@@ -6,7 +6,6 @@ read_when:
   - changing the Agent inbox list, `message read --unread`, or the Agent read position
   - changing an Agent's conversation style, signature emoji, or self-profile update
   - changing an Agent's colour (`agent.setColor`, `agentColorPresets`)
-  - changing per-person Captain pins (`agent.pins`, `agent.setPinned`)
   - changing per-person Captain folders (`captainFolder.*`)
   - changing Agent homes (`agent.setHome`, creation's home Project) or the channel info routes
   - changing an Agent's Machine (`agent.machine`, `agent.setMachine`) or removing a Device's Captains
@@ -74,22 +73,12 @@ The App shows `color`, then `avatarColor`, then a stable preset hashed from the 
 and every Agent has a colour without a write. It colours the Agent's name above chat bubbles and
 tints a person's bubbles in its chat.
 
-## Pins
-
-Pins are each person's own, not the Agent's: whether a Captain sits in that person's sidebar
-avatar grid or as a row below it. Every Captain is pinned for everyone until that person unpins
-it. `agent.pins` (`{serverId}`) returns the viewer's `{unpinnedAgentIds}`; `agent.setPinned`
-(`{serverId, agentId, pinned}`) sets the viewer's pin on one Captain and returns the new list.
-Any member may pin; an unknown or retired Captain is `NOT_FOUND`. Schemas live in
-`packages/haus-api/src/agent-pins.ts`; storage is `agent_unpins`
-([data model](../internals/data-model.md)). No event announces a pin: the viewer's own devices
-pick it up on the next focus or mount refetch.
-
 ## Captain Folders
 
-Folders, like pins, are each person's own and hold only Captains: the viewer's named groups of
-Captain rows in the sidebar. A Captain is in at most one of the viewer's folders; a pinned Captain
-stays a tile wherever it is filed. `captainFolder.list` (`{serverId}`) returns the viewer's
+Folders are each person's own and hold only Captains: the viewer's named groups of Captain rows
+in the sidebar. A Captain is in at most one of the viewer's folders. The order of Captain rows is
+not a Server fact: the App keeps it per device (see
+[Capy shell](../features/capy-shell.md)). `captainFolder.list` (`{serverId}`) returns the viewer's
 `{folders: [{id, name, agentIds}]}` in creation order, listing only active Captains. Each write
 returns that same list: `captainFolder.create` (`{serverId, name, agentId?}`) adds a last folder
 and can file one Captain in it, `captainFolder.rename` (`{serverId, folderId, name}`),
@@ -99,7 +88,7 @@ trimmed, 1 to 60 characters. Someone else's folder, an unknown folder, and an un
 Captain are `NOT_FOUND`. Schemas live in `packages/haus-api/src/captain-folders.ts`; procedures in
 `apps/server/src/haus-api/captain-folder/`; storage is `captain_folders` and
 `captain_folder_agents` ([data model](../internals/data-model.md)). No event announces a folder
-change, as with pins.
+change: the viewer's own devices pick it up on the next focus or mount refetch.
 
 ## Description, Conversation Style, And Signature Emoji
 

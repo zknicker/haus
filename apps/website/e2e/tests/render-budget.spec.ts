@@ -4,7 +4,7 @@ import { installDesktopBrowserStub, openDesktopWindow } from '../support/desktop
 import { createProjectWithAgents } from '../support/project.ts';
 import { installRenderBudget } from '../support/render-budget.ts';
 import { readRenders } from '../support/render-counter.ts';
-import { captainTile, createClient, createTestServer, openChannel } from '../support/server.ts';
+import { captainRow, createClient, createTestServer, openChannel } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
 // Component renders per interaction with kept chat views, against the
@@ -41,7 +41,7 @@ test('web: idle, realtime messages, a warm switch, and opening a Captain stay wi
     expect(switchRenders.byName.ServerUpdateStream ?? 0).toBe(0);
     expect(switchRenders.byName.MemberUpdateStream ?? 0).toBe(0);
     await budget.measure('open-captain', async () => {
-        await captainTile(page, 'Orbit').click({ button: 'right' });
+        await captainRow(page, 'Orbit').click({ button: 'right' });
         await page.getByRole('menuitem', { exact: true, name: 'Open chat' }).click();
         await expect(
             page
@@ -81,7 +81,7 @@ test('web Capy shell: idle, realtime messages, and a warm switch stay within the
     test.setTimeout(180_000);
     const budget = await installRenderBudget(page, testInfo, 'web');
     const app = await openKeptChannels(page, 'render-budget-capy', { capyShell: true });
-    await expect(captainTile(page, 'Orbit')).toBeVisible();
+    await expect(captainRow(page, 'Orbit')).toBeVisible();
 
     await budget.measure('idle-30s', async () => {
         await page.clock.fastForward(30_000);

@@ -29,6 +29,11 @@ beforeAll(async () => {
             serverId: fixture.serverId,
         })
     ).agent.id;
+    await fixture.owner.trpc.agent.setHome.mutate({
+        agentId: novaId,
+        projectId: fixture.channelId,
+        serverId: fixture.serverId,
+    });
 });
 
 afterAll(async () => {

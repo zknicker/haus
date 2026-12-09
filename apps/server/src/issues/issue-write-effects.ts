@@ -5,12 +5,14 @@ import {
     issueCommentNotifiedUserIds,
     sameIssueActor,
 } from '@haus/api';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { issueSubscriptionsTable } from '../postgres/schema.ts';
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { issueNotifiedTopic } from '../realtime/topics.ts';
+import type { RecordedIssueEvent } from './issue-events.ts';
 import { queueIssueWakes, retireIssueAssignments } from './issue-inbox.ts';
-import type { IssueWake } from './issue-wakes.ts';
+import { readAgentSubscribers } from './issue-subscriptions.ts';
+import { deriveSubscriberWakes, type IssueWake } from './issue-wakes.ts';
 import type { IssueTx } from './issue-write.ts';
 
 export async function settleIssueWrite(
@@ -20,10 +22,14 @@ export async function settleIssueWrite(
         before: Pick<Issue, 'assignee'> | null;
         events: PreparedRealtimeEvent[];
         issue: Issue;
+        recorded: readonly RecordedIssueEvent[];
         wakes: IssueWake[];
     }
 ) {
     const { actor, before, issue } = input;
+    const stateEventIds = input.recorded
+        .filter((event) => event.change.kind === 'state_changed')
+        .map((event) => event.id);
     const reassigned = before === null || !sameIssueActor(before.assignee, issue.assignee);
     const parked = issue.state.id === 'backlog' || issue.state.type === 'closed';
     if (before !== null && (reassigned || parked)) {
@@ -36,7 +42,7 @@ export async function settleIssueWrite(
         agentWakes: await queueIssueWakes(tx, {
             actor,
             serverId: issue.serverId,
-            wakes: input.wakes,
+            wakes: await withSubscribers(tx, issue, input.wakes, stateEventIds),
         }),
         events: [
             ...input.events,
@@ -56,21 +62,38 @@ export async function settleIssueComment(
         .where(
             and(
                 eq(issueSubscriptionsTable.serverId, issue.serverId),
-                eq(issueSubscriptionsTable.issueId, issue.id)
+                eq(issueSubscriptionsTable.issueId, issue.id),
+                isNotNull(issueSubscriptionsTable.userId)
             )
         );
     const notified = issueCommentNotifiedUserIds({
         author: actor,
-        subscriberUserIds: subscribers.map((row) => row.userId),
+        subscriberUserIds: subscribers.flatMap((row) => (row.userId ? [row.userId] : [])),
     });
     return {
         agentWakes: await queueIssueWakes(tx, {
             actor,
             serverId: issue.serverId,
-            wakes: input.wakes,
+            wakes: await withSubscribers(tx, issue, input.wakes, [input.commentId]),
         }),
         events: notified.map((userId) => notification(issue, actor, userId, input.commentId)),
     };
+}
+
+async function withSubscribers(
+    tx: IssueTx,
+    issue: Issue,
+    wakes: IssueWake[],
+    eventIds: readonly string[]
+) {
+    if (eventIds.length === 0) {
+        return wakes;
+    }
+    const subscribers = await readAgentSubscribers(tx, issue.serverId, issue.id);
+    return [
+        ...wakes,
+        ...deriveSubscriberWakes({ covered: wakes, eventIds, issueId: issue.id, subscribers }),
+    ];
 }
 
 function notification(

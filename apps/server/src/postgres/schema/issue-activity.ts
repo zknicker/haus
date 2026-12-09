@@ -9,6 +9,7 @@ import {
     text,
     timestamp,
     type UpdateDeleteAction,
+    uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { agentsTable } from './agents.ts';
 import { bunJsonb } from './bun-jsonb.ts';
@@ -163,13 +164,15 @@ export const issueTaskLinksTable = pgTable(
 export const issueSubscriptionsTable = pgTable(
     'issue_subscriptions',
     {
+        agentId: text('agent_id'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         issueId: text('issue_id').notNull(),
         serverId: text('server_id').notNull(),
-        userId: text('user_id').notNull(),
+        userId: text('user_id'),
     },
     (table) => [
-        primaryKey({ columns: [table.issueId, table.userId] }),
+        uniqueIndex('issue_subscriptions_user_key').on(table.issueId, table.userId),
+        uniqueIndex('issue_subscriptions_agent_key').on(table.issueId, table.agentId),
         foreignKey({
             columns: [table.serverId, table.issueId],
             foreignColumns: [issuesTable.serverId, issuesTable.id],
@@ -180,6 +183,16 @@ export const issueSubscriptionsTable = pgTable(
             foreignColumns: [serverMembershipsTable.serverId, serverMembershipsTable.userId],
             name: 'issue_subscriptions_membership_fk',
         }).onDelete('cascade'),
+        foreignKey({
+            columns: [table.serverId, table.agentId],
+            foreignColumns: [agentsTable.serverId, agentsTable.id],
+            name: 'issue_subscriptions_agent_fk',
+        }).onDelete('cascade'),
+        check(
+            'issue_subscriptions_subscriber_shape',
+            sql`num_nonnulls(${table.userId}, ${table.agentId}) = 1`
+        ),
         index('issue_subscriptions_user_idx').on(table.serverId, table.userId),
+        index('issue_subscriptions_agent_idx').on(table.serverId, table.agentId),
     ]
 );

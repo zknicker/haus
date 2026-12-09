@@ -6,7 +6,7 @@ import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
 import { AgentClaimError, AgentClaimNonceReusedError } from './claim-error.ts';
-import { queryAgentClaims } from './claim-lookup.ts';
+import { queryAgentClaims, requireClaimAssigneeInLane } from './claim-lookup.ts';
 import { claimRow, stripAt } from './claim-row.ts';
 import { messageSelection } from './message-view.ts';
 
@@ -39,6 +39,7 @@ export async function resolveClaimAssignee(
     if (chat?.kind === 'captain' && agent.id !== runner.agentId) {
         throw new AgentClaimError('A claim in a Captain chat can be assigned only to its Captain.');
     }
+    await requireClaimAssigneeInLane(db, runner, { agentId: agent.id, chatId, handle });
     return agent.id;
 }
 

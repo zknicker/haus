@@ -5,6 +5,7 @@ import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { planAgentMessageRecipients } from '../agent-delivery/message-recipients.ts';
 import { advanceAgentChatReadsSeen } from '../agent-reads/agent-chat-reads.ts';
 import { requireChatWritable } from '../chats/chat-access.ts';
+import { requireMentionsInLane } from '../chats/chat-lane.ts';
 import { mentionedUserIds } from '../chats/mentioned-user-ids.ts';
 import { prepareMessageCreatedEvent } from '../chats/message-created-event.ts';
 import {
@@ -32,10 +33,9 @@ import {
     resolveClaimAssignee,
 } from './claim-create-inputs.ts';
 import { AgentClaimError } from './claim-error.ts';
-import { requireClaimChat } from './claim-lookup.ts';
+import { requireClaimChat, resolveAgentClaimWriteTarget } from './claim-lookup.ts';
 import { type AgentClaimRow, agentHandle, claimRow } from './claim-row.ts';
 import { messageSelection, targetForChat } from './message-view.ts';
-import { resolveAgentTarget } from './resolve-target.ts';
 
 export async function createAgentClaims(
     db: HausDatabase,
@@ -47,7 +47,7 @@ export async function createAgentClaims(
     if (titles.length === 0 || titles.some((title) => !title.trim())) {
         throw new AgentClaimError('Claim content is required.');
     }
-    const chatId = await resolveAgentTarget(db, runner, input.target);
+    const chatId = await resolveAgentClaimWriteTarget(db, runner, input.target);
     const assigneeAgentId = input.assignee
         ? await resolveClaimAssignee(db, runner, chatId, input.assignee)
         : null;
@@ -103,6 +103,7 @@ export async function createAgentClaims(
                 content: title.trim(),
                 serverId: runner.serverId,
             });
+            await requireMentionsInLane(tx, { chatId, content, serverId: runner.serverId });
             const messageId = createOpaqueId('msg');
             const [message] = await tx
                 .insert(chatMessagesTable)

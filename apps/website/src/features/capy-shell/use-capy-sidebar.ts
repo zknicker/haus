@@ -3,7 +3,6 @@ import * as React from 'react';
 import { useChatListSelection } from '../../hooks/servers/use-chats.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
-import { readChannelOrder } from '../shell/channel-order.ts';
 import {
     agentDmChatIds,
     capySidebarSections,
@@ -34,11 +33,6 @@ export function useCapySidebarSections(serverId: string) {
                 : null,
         [agentIds, chatLayout, openTasks]
     );
-}
-
-export function storedChannelOrder(serverId: string) {
-    const storage = globalThis.window?.localStorage;
-    return storage ? readChannelOrder(storage, `haus.sidebar.channels.${serverId}`) : [];
 }
 
 function selectChatLayout(chats: Chat[]) {

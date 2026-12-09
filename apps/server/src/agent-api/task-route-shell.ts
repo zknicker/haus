@@ -12,7 +12,7 @@ import {
     TaskProjectNotHomeError,
     TaskRefusalError,
 } from '../tasks/task-errors.ts';
-import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
+import { authorizeAgentRunner, sendAgentApiError, sendChatLaneRefusal } from './auth.ts';
 import { sendAgentIssueError } from './issue-route-shell.ts';
 
 export class AgentTaskInputError extends Error {}
@@ -94,6 +94,10 @@ async function respond(reply: FastifyReply, action: () => Promise<unknown>) {
 }
 
 function sendAgentTaskError(reply: FastifyReply, cause: unknown) {
+    const laneRefusal = sendChatLaneRefusal(reply, cause);
+    if (laneRefusal) {
+        return laneRefusal;
+    }
     if (cause instanceof TaskNotFoundError) {
         return sendAgentApiError(reply, 404, 'TASK_NOT_FOUND', cause.message);
     }

@@ -20,6 +20,7 @@ import { type HausServerHarness, startHausServerHarness } from './haus-server-ha
 import { deliverHumanMessage } from './human-message.fixture.ts';
 import { invokeMcp } from './mcp-client.ts';
 import { createMcpFixture } from './mcp-fixture.ts';
+import { homeAgentsInChannel } from './project-home.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 import { captureAllTopics, publishedKinds } from './realtime-capture.ts';
 import { RecordingRunner } from './recording-runner.ts';
@@ -370,6 +371,7 @@ test('an Agent send resolves its target instead of writing into the launch chat'
         insert into channel_participants (server_id, chat_id, user_id)
         values (${serverId}, ${channelId}, ${ownerUserId})
     `;
+    await homeAgentsInChannel(harness.sql, serverId, channelId, [agentId]);
     const minted = await mintRunner({ chatId: captainChatId, runId: 'run_target_1' });
 
     const sent = await agentSend(minted.runnerToken, {
@@ -503,7 +505,7 @@ test('ordinary Channel delivery preserves per-recipient direct attention', async
     );
     expect(richPending).toHaveLength(2);
 });
-test('a channel outside the home reaches the Agent only by mention', async () => {
+test('a channel outside the home never reaches the Agent, and refuses its mention', async () => {
     const channelId = 'cht_attentioncontract';
     await harness.sql`
         insert into chats (id, server_id, kind, name)
@@ -525,31 +527,21 @@ test('a channel outside the home reaches the Agent only by mention', async () =>
     `) as Array<{ n: number }>;
     expect(unheard[0]?.n).toBe(0);
 
-    const mentioned = await owner.trpc.chat.send.mutate({
-        chatId: channelId,
-        content: '@sage please inspect this alert.',
-        nonce: 'attention_mention_outside_home',
-        serverId,
-    });
-    await owner.trpc.chat.send.mutate({
-        chatId: channelId,
-        content: 'More routine telemetry.',
-        nonce: 'attention_ordinary_after_mention',
-        serverId,
-    });
+    await expect(
+        owner.trpc.chat.send.mutate({
+            chatId: channelId,
+            content: '@sage please inspect this alert.',
+            nonce: 'attention_mention_outside_home',
+            serverId,
+        })
+    ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
     const outsidePending = (await harness.sql`
-        select dedupe_key, mentioned from agent_inbox
-        where agent_id = ${agentId}
-          and chat_id = ${channelId}
-          and dedupe_key in (${mentioned.message.id}, (
-              select id from chat_messages where nonce = 'attention_ordinary_after_mention'
-          ))
-        order by dedupe_key
-    `) as Array<{ dedupe_key: string; mentioned: boolean }>;
-    expect(outsidePending).toEqual([{ dedupe_key: mentioned.message.id, mentioned: true }]);
+        select dedupe_key from agent_inbox where agent_id = ${agentId} and chat_id = ${channelId}
+    `) as Array<{ dedupe_key: string }>;
+    expect(outsidePending).toEqual([]);
 });
 test('history visibility across an unheard gap prevents a duplicate freshness hold', async () => {
-    const outside = { agentIds: [], name: 'muted-history-visibility', serverId };
+    const outside = { agentIds: [agentId], name: 'muted-history-visibility', serverId };
     const channel = await createTestProject(owner, outside);
     const minted = await mintRunner({ chatId: channel.id, runId: 'run_muted_history_visibility' });
     await harness.sql`
@@ -638,6 +630,7 @@ test('history visibility across an unheard gap prevents a duplicate freshness ho
 });
 test('a channel send holds a durable draft until the Agent catches up', async () => {
     const channelId = 'cht_targetchannel01';
+    await homeAgentsInChannel(harness.sql, serverId, channelId, [agentId]);
     const minted = await mintRunner({ chatId: captainChatId, runId: 'run_hold_1' });
     await owner.trpc.chat.send.mutate({
         chatId: channelId,
@@ -702,6 +695,7 @@ test('a channel send holds a durable draft until the Agent catches up', async ()
 
 test('send hold counts exact Agent handle mentions, never opaque ids or handle prefixes', async () => {
     const channelId = 'cht_targetchannel01';
+    await homeAgentsInChannel(harness.sql, serverId, channelId, [agentId]);
     const minted = await mintRunner({ chatId: captainChatId, runId: 'run_hold_mentions_1' });
     for (const [index, content] of [
         `Opaque ids are not mentions: @${agentId}`,
@@ -873,6 +867,7 @@ test('the ported Agent directory reports each channel as a Project with its home
 
 test('the ported Agent claim flow creates, claims, updates, and releases its own work', async () => {
     const realtime = captureAllTopics();
+    await homeAgentsInChannel(harness.sql, serverId, 'cht_targetchannel01', [agentId]);
     const minted = await mintRunner({ chatId: captainChatId, runId: 'run_claims_1' });
     const created = await agentPost(minted.runnerToken, '/api/agent/claims/create', {
         nonce: 'agent_claims_create_1',
@@ -1038,6 +1033,7 @@ test('concurrent Agent claims choose one owner and the losing Agent cannot proce
         runtimeId: 'codex',
         serverId,
     });
+    await homeAgentsInChannel(harness.sql, serverId, channelId, [agentId, peer.agent.id]);
     const created = await owner.trpc.claim.create.mutate({
         chatId: channelId,
         content: 'Exactly one Agent may own this work.',
@@ -1102,6 +1098,7 @@ test('runner claim access fails closed after its parent Channel is deleted', asy
         insert into channel_participants (server_id, chat_id, user_id)
         values (${serverId}, ${channelId}, ${ownerUserId})
     `;
+    await homeAgentsInChannel(harness.sql, serverId, channelId, [agentId]);
     const runner = await mintRunner({ chatId: channelId, runId: 'run_revoked_claim_access' });
     const claimed = await agentPost(runner.runnerToken, '/api/agent/claims/create', {
         assignee: '@sage',
@@ -1250,6 +1247,7 @@ test('Agent claim creation is replay-safe and directly wakes an assigned peer', 
         runtimeId: 'codex',
         serverId,
     });
+    await homeAgentsInChannel(harness.sql, serverId, channelId, [agentId, peer.agent.id]);
     const minted = await mintRunner({ chatId: captainChatId, runId: 'run_claim_peer_assignment' });
     const body = {
         assignee: '@scout',

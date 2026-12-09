@@ -1,5 +1,5 @@
 import { createTestCaptain } from '../support/captains.ts';
-import { attachComputer, captainTile, createTestServer } from '../support/server.ts';
+import { attachComputer, captainRow, createTestServer } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
 test('a cold Captain panel keeps identity and navigation available before its content arrives', async ({
@@ -32,7 +32,7 @@ test('a cold Captain panel keeps identity and navigation available before its co
         serverId: server.id,
     });
     await page.reload();
-    const row = captainTile(page, 'Iris');
+    const row = captainRow(page, 'Iris');
     await expect(row).toBeVisible();
     await page.route(
         (url) =>

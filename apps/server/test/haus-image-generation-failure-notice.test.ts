@@ -13,11 +13,11 @@ import {
 } from '../src/image-generation/run-image-generation.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { imageGenerationFixture } from './image-generation-fixture.ts';
-import { createTestProject } from './project.fixture.ts';
 
 const fixture = imageGenerationFixture();
 let connection: HausConnection;
 let secondChannelId = '';
+let secondTarget = '';
 
 beforeAll(async () => {
     await fixture.owner.trpc.imageGenerationSettings.setKey.mutate({
@@ -25,13 +25,11 @@ beforeAll(async () => {
         provider: 'openai',
         serverId: fixture.serverId,
     });
-    secondChannelId = (
-        await createTestProject(fixture.owner, {
-            agentIds: [fixture.orbitAgentId],
-            name: 'art2',
-            serverId: fixture.serverId,
-        })
-    ).id;
+    const [all] = (await fixture.harness.sql`
+        select id, name from chats where server_id = ${fixture.serverId} and is_all
+    `) as { id: string; name: string }[];
+    secondChannelId = all?.id ?? '';
+    secondTarget = `#${all?.name}`;
     connection = await connectHausDatabase(fixture.harness.databaseUrl);
 });
 
@@ -41,7 +39,7 @@ afterAll(async () => {
 
 test('a failure notifies the requesting Agent once, in the earliest linking Chat', async () => {
     const id = await insertGeneration('notice-earliest', 'pending');
-    await linkFrom(id, '#art2', 'first');
+    await linkFrom(id, secondTarget, 'first');
     await linkFrom(id, '#art', 'second');
     const wakes: unknown[] = [];
     const deps = failingDeps((wake) => {

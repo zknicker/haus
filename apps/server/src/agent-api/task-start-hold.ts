@@ -1,5 +1,6 @@
 import type { AgentTaskStartInput } from '@haus/api';
 import { readAgentSessionGeneration } from '../agent-delivery/cursors.ts';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
@@ -18,12 +19,12 @@ export async function resolveTaskStartRequest(
     input: AgentTaskStartInput
 ) {
     if (input.sendDraft) {
-        const targetChatId = await resolveAgentTarget(db, runner, input.target);
+        const targetChatId = await resolveStartTarget(db, runner, input.target);
         const request = async (tx: HausDatabase) =>
             await requireTaskStartDraft(tx, await draftKey(tx, runner, targetChatId));
         return { request, targetChatId };
     }
-    const targetChatId = input.target ? await resolveAgentTarget(db, runner, input.target) : null;
+    const targetChatId = input.target ? await resolveStartTarget(db, runner, input.target) : null;
     const origin =
         input.from && targetChatId
             ? {
@@ -58,6 +59,16 @@ export async function holdTaskStart(
         await clearTaskStartDraft(db, key);
     }
     return held;
+}
+
+async function resolveStartTarget(db: HausDatabase, runner: ResolvedRunner, target: string) {
+    const chatId = await resolveAgentTarget(db, runner, target);
+    await requireAgentPostsInLane(db, {
+        agentId: runner.agentId,
+        chatId,
+        serverId: runner.serverId,
+    });
+    return chatId;
 }
 
 async function draftKey(db: HausDatabase, runner: ResolvedRunner, chatId: string) {

@@ -234,9 +234,7 @@ function resolvePsql() {
     return roots.map((root) => join(root, 'psql')).find(existsSync) ?? 'psql';
 }
 
-/** A Captain's tile in the sidebar; its name leads the label, then presence and unread. */
-export function captainTile(page: Page, name: string) {
-    return page
-        .getByRole('list', { name: 'Captains' })
-        .getByRole('link', { name: new RegExp(`^${name}(,|$)`, 'u') });
+/** A Captain's row in the sidebar's Captains section, named by the Captain. */
+export function captainRow(page: Page, name: string) {
+    return page.getByRole('region', { name: 'Captains' }).getByRole('row', { exact: true, name });
 }

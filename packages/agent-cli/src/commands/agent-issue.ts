@@ -8,6 +8,7 @@ import {
     runIssueLink,
     runIssueList,
     runIssueShow,
+    runIssueSubscription,
     runIssueUpdate,
 } from './agent-issue-actions.ts';
 
@@ -39,16 +40,28 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
         examples: [
             'haus issue create --title "Rotate the signing key" --priority high',
             'printf "Steps to reproduce" | haus issue create --title "Login loops" --assignee me',
+            'printf "The MCP server drops pagination" | haus issue create --project TECH --assignee @forge --title "Fix MCP pagination"',
         ],
-        flags: [titleFlag, ...fieldFlags],
+        flags: [
+            titleFlag,
+            {
+                description:
+                    "Another Project's board, by key; needs --assignee one of its Captains",
+                name: '--project',
+                valueName: '<KEY>',
+            },
+            ...fieldFlags,
+        ],
         name: 'create',
         notes: [
             'Files the Issue in your Project with the description piped on stdin. It starts todo and unassigned unless a flag says otherwise.',
+            "With --project, it goes on another Project's board, assigned to one of that Project's Captains. You can comment on it and edit its title and description; its Captain moves it.",
+            'You are subscribed to every Issue you file or comment on: its comments and state changes by others reach you.',
         ],
         positionals: [],
         run: (args) => runIssueCreate(args, defaultDeps()),
-        summary: 'File an Issue in your Project',
-        usage: 'haus issue create --title <text> [--state <state>] [--priority <priority>] [--assignee <who>] [--due <date>] [--labels <names>] [--parent <code>]',
+        summary: 'File an Issue in your Project or on another board',
+        usage: 'haus issue create --title <text> [--project <KEY>] [--state <state>] [--priority <priority>] [--assignee <who>] [--due <date>] [--labels <names>] [--parent <code>]',
     },
     {
         examples: [
@@ -146,7 +159,7 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
         ],
         name: 'comment',
         notes: [
-            'Reads the comment from stdin. A comment wakes the agent the Issue is assigned to.',
+            'Reads the comment from stdin. A comment reaches the agent the Issue is assigned to and every subscriber, and subscribes you.',
         ],
         positionals: [codePositional],
         run: (args) => runIssueComment(args, defaultDeps()),
@@ -170,6 +183,28 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
         run: (args) => runIssueLink(args, defaultDeps(), 'unlink'),
         summary: 'Unlink a Task from an Issue',
         usage: 'haus issue unlink <code> --task <id>',
+    },
+    {
+        examples: ['haus issue subscribe TECH-12'],
+        flags: [],
+        name: 'subscribe',
+        notes: [
+            'Comments and state changes by others on the Issue reach you until you unsubscribe.',
+        ],
+        positionals: [codePositional],
+        run: (args) => runIssueSubscription(args, defaultDeps(), true),
+        summary: 'Hear comments and state changes on an Issue',
+        usage: 'haus issue subscribe <code>',
+    },
+    {
+        examples: ['haus issue unsubscribe TECH-12'],
+        flags: [],
+        name: 'unsubscribe',
+        notes: ['Being its assignee still brings you its comments and state changes.'],
+        positionals: [codePositional],
+        run: (args) => runIssueSubscription(args, defaultDeps(), false),
+        summary: 'Stop hearing an Issue you subscribe to',
+        usage: 'haus issue unsubscribe <code>',
     },
 ];
 

@@ -58,8 +58,8 @@ export const agentIssueEventChangeSchema = z.discriminatedUnion('kind', [
 export type AgentIssueEventChange = z.infer<typeof agentIssueEventChangeSchema>;
 
 /**
- * One change on an Issue whose derived agent this is: a comment, a state change, or its last
- * open sub-issue closing. `id` is its inbox identity (`issue-event:<issueId>:<timelineEventId>`).
+ * One change on an Issue whose derived agent this is, or that the agent subscribes to: a comment,
+ * a state change, or (for the derived agent only) its last open sub-issue closing. `id` is its inbox identity (`issue-event:<issueId>:<timelineEventId>`).
  */
 export const agentIssueEventSchema = z
     .object({ ...issueWakeAuthorFields, change: agentIssueEventChangeSchema })

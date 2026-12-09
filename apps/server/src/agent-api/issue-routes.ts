@@ -25,9 +25,10 @@ import type { IssueTx, IssueWriteResult } from '../issues/issue-write.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
+import { resolveIssueCreateProject } from './issue-create-target.ts';
 import {
     agentIssueActor,
-    requireAgentHomeProject,
+    type IssueWriteScope,
     requireIssueWriter,
     resolveIssueActorRef,
     resolveIssueLabels,
@@ -35,6 +36,7 @@ import {
     taskIdOfRef,
 } from './issue-refs.ts';
 import { agentIssueRead, agentIssueWrite, withImplicitIssueVersion } from './issue-route-shell.ts';
+import { registerAgentIssueSubscriptionRoute } from './issue-subscription-route.ts';
 import {
     toAgentComment,
     toAgentIssueRow,
@@ -89,7 +91,7 @@ export function registerAgentIssueRoutes(
         { body: agentIssueCreateInputSchema, path: '/api/agent/issues/create' },
         async (runner, input) => {
             const { serverId } = runner;
-            const projectId = await requireAgentHomeProject(db, runner);
+            const projectId = await resolveIssueCreateProject(db, runner, input);
             const patch = await resolvePatch(db, runner, input);
             const result = await createIssue(db, await agentIssueActor(db, runner), {
                 ...patch,
@@ -125,7 +127,7 @@ export function registerAgentIssueRoutes(
                             patch,
                             serverId,
                         },
-                        writerGuard(runner)
+                        writerGuard(runner, updateScope(input))
                     )
             );
             return await commit(runner, result);
@@ -149,7 +151,7 @@ export function registerAgentIssueRoutes(
                     ...(input.replyTo ? { replyToCommentId: input.replyTo } : {}),
                     serverId,
                 },
-                writerGuard(runner)
+                writerGuard(runner, 'comment')
             );
             await publish(result);
             const name = await nameIssueActors(db, serverId, [actor]);
@@ -183,7 +185,7 @@ export function registerAgentIssueRoutes(
                                 serverId,
                                 taskId,
                             },
-                            writerGuard(runner)
+                            writerGuard(runner, 'other')
                         )
                 );
                 return await commit(runner, result);
@@ -191,8 +193,10 @@ export function registerAgentIssueRoutes(
         );
     }
 
-    function writerGuard(runner: ResolvedRunner) {
-        return (tx: IssueTx, issue: Issue) => requireIssueWriter(tx, runner, issue);
+    registerAgentIssueSubscriptionRoute(app, db);
+
+    function writerGuard(runner: ResolvedRunner, scope: IssueWriteScope) {
+        return (tx: IssueTx, issue: Issue) => requireIssueWriter(tx, runner, issue, scope);
     }
 
     function issueVersion(serverId: string, code: string) {
@@ -270,4 +274,10 @@ async function resolveExpected(
         return expected;
     }
     return await resolveIssueActorRef(db, runner, expected);
+}
+
+function updateScope(input: AgentIssueUpdateInput) {
+    const { assignee, dueOn, expectAssignee, labels, parent, priority, state } = input;
+    const others = [assignee, dueOn, expectAssignee, labels, parent, priority, state];
+    return others.every((field) => field === undefined) ? 'text' : 'other';
 }

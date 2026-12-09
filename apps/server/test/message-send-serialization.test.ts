@@ -7,6 +7,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { agentsTable, channelParticipantsTable, usersTable } from '../src/postgres/schema.ts';
 import type { HausUser } from '../src/users/haus-user.ts';
+import { testProject } from './agent-home.ts';
 import {
     type BackgroundClaim,
     FakeTransport,
@@ -99,6 +100,12 @@ test(
 /** A Channel both the human and the Agent belong to, the shape a send reads. */
 async function seedChannelParticipants(): Promise<BackgroundClaim> {
     const claim = await seedBackgroundClaim(connection.db);
+    await connection.db
+        .update(agentsTable)
+        .set({
+            homeProjectId: await testProject(connection.db, claim.serverId, claim.chatId),
+        })
+        .where(eq(agentsTable.id, claim.agentId));
     await connection.db.insert(channelParticipantsTable).values({
         chatId: claim.chatId,
         serverId: claim.serverId,

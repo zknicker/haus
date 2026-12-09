@@ -5,7 +5,7 @@ import {
     type MentionOption,
 } from '@haus/api';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { listHearingCandidates } from '../agent-delivery/hearing.ts';
+import { listHearers } from '../agent-delivery/hearing.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, computersTable } from '../postgres/schema.ts';
 import { listServerMembers } from '../servers/list-members.ts';
@@ -155,7 +155,10 @@ async function listChatMentionAgentIds(
         return { participantAgentIds: ids, skillAgentIds: ids };
     }
     const projectId = chat.kind === 'task' ? chat.parentChatId : chat.id;
-    const agents = await listHearingCandidates(db, input.serverId);
+    if (!projectId) {
+        return { participantAgentIds: [], skillAgentIds: [] };
+    }
+    const agents = await listHearers(db, { projectId, serverId: input.serverId });
     return {
         participantAgentIds: agents.map((agent) => agent.id),
         skillAgentIds: agents

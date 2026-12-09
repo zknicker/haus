@@ -44,16 +44,19 @@ export class TaskInvariantError extends Error {
 export class TaskProjectNotHomeError extends Error {
     readonly nextAction: string;
 
-    constructor(project: { channelName: string; homeAgentHandles: readonly string[] }) {
+    constructor(project: {
+        channelName: string;
+        homeAgentHandles: readonly string[];
+        key: string;
+    }) {
         const channel = `#${project.channelName}`;
-        const agent = project.homeAgentHandles[0];
+        const captains = project.homeAgentHandles.map((handle) => `@${handle}`);
         super(
-            `You start Tasks only in your Project, and ${channel} is another Project. Its Agent starts Tasks there.`
+            `You start Tasks only in your Project, and ${channel} is another Project. Its Captains start Tasks there.`
         );
         this.name = 'TaskProjectNotHomeError';
-        this.nextAction = agent
-            ? `@mention @${agent} in ${channel} with the request; it starts the Task.`
-            : `@mention that Project's Agent in ${channel} with the request; it starts the Task.`;
+        const assignee = captains.length > 0 ? captains.join(' or ') : 'one of its Captains';
+        this.nextAction = `To ask for this work, file an Issue on the ${project.key} board assigned to ${assignee}: haus issue create --project ${project.key} --assignee ${captains[0] ?? '@<captain>'}. You hear its comments and state changes.`;
     }
 }
 

@@ -1295,40 +1295,8 @@
     }
 
     /*
-     * Pinned Captains (features/capy-shell/captain-tiles.tsx) follow Capy's
-     * sidebar: a 48px avatar on its own with the name under it, tiles in a
-     * start-aligned, evenly spaced row. Nothing rests behind a tile; hover and
-     * the current Captain get the rows' quiet `--default` plate around the
-     * avatar only (Zach, 2026-12-07), padded the row inset and concentric to
-     * the avatar's ×3 corner, so the first avatar and its plate start on the
-     * same edges as the rows below. The name sits under the plate with no
-     * fill; the whole tile stays the click target and keyboard ring.
-     * The name is the row name's type (`text-sm`, foreground, medium when
-     * unread or current, as rows do) and never wider than the avatar: short names sit centred,
-     * long ones run start-aligned and fade out over the avatar's last
-     * quarter. The fade applies only while the name overflows its box
-     * (a scroll-state query), so short names are never dimmed.
-     */
-    .captain-tiles {
-        --captain-tile-avatar: 48px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
-        margin-block-end: calc(var(--spacing) * 2);
-    }
-
-    /*
-     * Rows or a folder label under the tiles keep a section's distance from
-     * the tile names, text to text (Capy, Zach 2026-12-06): the section gap
-     * less the tile's and the row's insets.
-     */
-    .captain-tiles:has(+ .captain-rows) {
-        margin-block-end: calc(var(--sidebar-section-gap) - var(--sidebar-mark-inset) * 2);
-    }
-
-    /*
-     * Unpinned Captains under the tiles: loose rows first, then each folder
-     * the viewer made, its quiet label over its rows (Capy's folders).
+     * Captain rows: loose rows first, then each folder the viewer made, its
+     * quiet label over its rows (Capy's folders).
      */
     .captain-rows {
         display: flex;
@@ -1367,62 +1335,6 @@
         .button.capy-section-action:hover {
             --button-fg: var(--foreground);
         }
-    }
-
-    .captain-tile {
-        position: relative;
-        isolation: isolate;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 2px;
-        padding: var(--sidebar-mark-inset);
-        border-radius: calc(var(--radius) * 3 + var(--sidebar-mark-inset));
-        color: var(--foreground);
-        cursor: var(--cursor-interactive);
-    }
-
-    .captain-tile::before {
-        content: "";
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline: 0;
-        z-index: -1;
-        height: calc(var(--captain-tile-avatar) + var(--sidebar-mark-inset) * 2);
-        border-radius: inherit;
-        transition: background-color 100ms var(--ease-out);
-    }
-
-    .captain-tile:is([data-hovered], [aria-current="page"])::before {
-        background-color: var(--default);
-    }
-
-    .captain-tile[aria-current="page"] .captain-tile__name {
-        font-weight: var(--font-weight-medium);
-    }
-
-    .captain-tile__name {
-        container-type: scroll-state;
-        width: var(--captain-tile-avatar);
-        overflow: hidden;
-        text-align: center;
-        white-space: nowrap;
-        font-size: var(--text-sm);
-        line-height: var(--text-sm--line-height);
-    }
-
-    @container scroll-state(scrollable: inline-end) {
-        .captain-tile__name-text {
-            mask-image: linear-gradient(
-                to right,
-                #000 calc(var(--captain-tile-avatar) * 0.75),
-                transparent var(--captain-tile-avatar)
-            );
-        }
-    }
-
-    .captain-tile[data-unread] .captain-tile__name {
-        font-weight: var(--font-weight-medium);
     }
 
     /*
@@ -7095,8 +7007,7 @@
             .list-view__item,
             .item-card,
             .file-tree__item,
-            .artifact-tile,
-            .captain-tile
+            .artifact-tile
         ) {
         outline-offset: var(--focus-ring-inset);
     }

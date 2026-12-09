@@ -1,6 +1,7 @@
 import { appProtocolVersion } from '@haus/api';
 import { initTRPC, TRPCError } from '@trpc/server';
 import { artifactErrorData } from '../artifacts/error-data.ts';
+import { chatLaneErrorData } from '../chats/chat-lane-errors.ts';
 import type { HausSessionIdentity } from '../identity/haus-sessions.ts';
 import { HausAuthError } from '../identity/haus-sessions.ts';
 import { modelConnectionErrorData } from '../model-connections/model-connection-errors.ts';
@@ -32,6 +33,7 @@ const t = initTRPC.context<HausContext>().create({
             ...realtimeRefusalData(error),
             ...artifactErrorData(error),
             ...projectErrorData(error),
+            ...chatLaneErrorData(error),
             ...modelConnectionErrorData(error),
         };
 

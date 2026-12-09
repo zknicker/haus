@@ -5,7 +5,7 @@ import { createInlineReplyHelpers } from './haus-inline-replies-helpers.ts';
 const fixture = agentCreationFixture();
 const { follows, recipients, sendInlineAgent } = createInlineReplyHelpers(fixture);
 
-test('inline replies reach the home Agents and the exact chain subscribers', async () => {
+test('inline replies reach the home Captains, and no one outside the Project joins the chain', async () => {
     const orbit = await fixture.mintRunner('run_inline_orbit');
     const peer = await fixture.mintRunner(
         'run_inline_peer',
@@ -44,60 +44,18 @@ test('inline replies reach the home Agents and the exact chain subscribers', asy
         messageId: root.message.id.slice(4, 12),
         target: '#product',
     });
-    expect(followed).toMatchObject({ body: { followed: true, target: '#product' }, status: 200 });
-
-    const second = await sendInlineAgent(orbit.token, {
-        content: 'Peer follows the chain explicitly from outside its home.',
-        nonce: 'inline_reply_second',
-        replyToMessageId: first.body.message?.id ?? '',
-        target: '#product',
-    });
-    expect(second.status).toBe(200);
-    expect(await recipients(second.body.message?.id)).toEqual([
-        { agentId: fixture.peerAgentId, mentioned: false },
-    ]);
-
-    const unfollowed = await fixture.post('/api/agent/messages/unfollow', peer, {
-        messageId: root.message.id.slice(4, 12),
-        target: '#product',
-    });
-    expect(unfollowed).toMatchObject({
-        body: { followed: false, target: '#product' },
-        status: 200,
-    });
-    expect(await recipients(root.message.id)).toEqual(home);
-    expect(await recipients(second.body.message?.id)).toEqual([]);
-    expect(await follows(root.message.id)).toEqual(
-        [
-            { agentId: fixture.orbitAgentId, followed: true },
-            { agentId: fixture.peerAgentId, followed: false },
-        ].sort((left, right) => (left.agentId < right.agentId ? -1 : 1))
-    );
-
-    const third = await sendInlineAgent(orbit.token, {
-        content: 'The explicit unfollow suppresses ambient chain delivery.',
-        nonce: 'inline_reply_third',
-        replyToMessageId: second.body.message?.id ?? '',
-        target: '#product',
-    });
-    expect(third.status).toBe(200);
-    expect(await recipients(third.body.message?.id)).toEqual([]);
+    expect(followed).toMatchObject({ body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 });
 
     const mention = await sendInlineAgent(orbit.token, {
         content: '@peer please inspect this direct mention.',
         nonce: 'inline_reply_mention',
-        replyToMessageId: third.body.message?.id ?? '',
+        replyToMessageId: first.body.message?.id ?? '',
         target: '#product',
     });
-    expect(mention.status).toBe(200);
-    expect(await recipients(mention.body.message?.id)).toEqual([
-        { agentId: fixture.peerAgentId, mentioned: true },
+    expect(mention).toMatchObject({ body: { code: 'MENTION_OUTSIDE_PROJECT' }, status: 403 });
+    expect(await follows(root.message.id)).toEqual([
+        { agentId: fixture.orbitAgentId, followed: true },
     ]);
-    expect(await follows(root.message.id)).toEqual(
-        [fixture.orbitAgentId, fixture.peerAgentId]
-            .sort()
-            .map((agentId) => ({ agentId, followed: true }))
-    );
 
     const orphanRoot = await fixture.owner.trpc.chat.send.mutate({
         chatId: fixture.channelId,

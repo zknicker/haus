@@ -1,6 +1,7 @@
 import { AGENT_IDEMPOTENCY_KEY_REUSED } from '@haus/api';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ChatArchivedError } from '../chats/chat-access.ts';
+import { ChatLaneRefusalError } from '../chats/chat-lane-errors.ts';
 import { resolveRunnerCredential } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { AgentClaimError, AgentClaimNonceReusedError } from './claim-error.ts';
@@ -38,7 +39,20 @@ export function sendAgentApiError(
     return reply.code(status).send({ code, message, ...options });
 }
 
+export function sendChatLaneRefusal(reply: FastifyReply, cause: unknown) {
+    if (!(cause instanceof ChatLaneRefusalError)) {
+        return null;
+    }
+    return sendAgentApiError(reply, 403, cause.code, cause.message, {
+        nextAction: cause.nextAction,
+    });
+}
+
 export function sendAgentReadError(reply: FastifyReply, cause: unknown) {
+    const laneRefusal = sendChatLaneRefusal(reply, cause);
+    if (laneRefusal) {
+        return laneRefusal;
+    }
     if (cause instanceof AgentTargetError) {
         return sendAgentApiError(reply, 404, 'INVALID_TARGET', cause.message);
     }

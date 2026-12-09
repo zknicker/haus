@@ -5,14 +5,13 @@ import { agentsTable, chatsTable } from '../postgres/schema.ts';
 export type HearingPlace = 'channel' | 'reply' | 'task';
 
 export interface Hearer {
-    ambient: boolean;
     follows: boolean;
     mentioned: boolean;
 }
 
 const hearingRules: Record<HearingPlace, (hearer: Hearer) => boolean> = {
-    channel: ({ ambient, mentioned }) => ambient || mentioned,
-    reply: ({ ambient, follows, mentioned }) => ambient || mentioned || follows,
+    channel: () => true,
+    reply: () => true,
     task: ({ follows, mentioned }) => mentioned || follows,
 };
 

@@ -54,6 +54,12 @@ export async function seedDecisionPlace(
             (${channelId}, ${serverId}, 'channel', null, 'decisions'),
             (${hiddenChatId}, ${serverId}, 'channel', null, 'decisions-gone')
     `;
+    const keyId = createOpaqueId('tky');
+    await harness.sql`insert into task_keys (id, server_id, key) values (${keyId}, ${serverId}, 'DEC')`;
+    await harness.sql`
+        insert into projects (chat_id, server_id, task_key_id) values (${channelId}, ${serverId}, ${keyId})
+    `;
+    await harness.sql`update agents set home_project_id = ${channelId} where id = ${askerId}`;
     await harness.sql`
         insert into channel_participants (server_id, chat_id, user_id) values
             (${serverId}, ${channelId}, ${ownerUserId}),

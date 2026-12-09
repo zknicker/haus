@@ -89,6 +89,7 @@ export async function updateIssue(
             before: current,
             events,
             issue,
+            recorded,
             wakes,
         });
         return { ...settled, issue, wakes } satisfies IssueWriteResult;

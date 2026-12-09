@@ -49,6 +49,11 @@ beforeAll(async () => {
         serverId: world.serverId,
         title: 'Fix the flaky login test',
     });
+    await world.owner.trpc.agent.setHome.mutate({
+        agentId: world.agentId,
+        projectId: task.projectId,
+        serverId: world.serverId,
+    });
     crew = await seedTaskAgent(harness, {
         captainId: world.agentId,
         computerId: world.computerId,

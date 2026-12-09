@@ -1,4 +1,5 @@
 import { requireChatWritable } from '../chats/chat-access.ts';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import { prepareMessageReactionEvent } from '../chats/message-reaction-event.ts';
 import { writeMessageReaction } from '../chats/message-reactions.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
@@ -23,6 +24,9 @@ export async function changeAgentReaction(
             chatId: visibleMessage.chat_id,
             serverId: runner.serverId,
         });
+        if (!input.remove) {
+            await requireAgentPostsInLane(tx, { ...runner, chatId: visibleMessage.chat_id });
+        }
         const changed = await writeMessageReaction(tx, {
             actorAgentId: runner.agentId,
             emoji: input.emoji,

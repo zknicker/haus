@@ -1,5 +1,5 @@
 import { createTestCaptain } from '../support/captains.ts';
-import { captainTile, createTestServer } from '../support/server.ts';
+import { captainRow, createTestServer } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
 test('agent DM menus work before the first message and on the selected conversation', async ({
@@ -16,7 +16,7 @@ test('agent DM menus work before the first message and on the selected conversat
         serverId: server.id,
     });
     await page.reload();
-    const row = captainTile(page, 'Marlow');
+    const row = captainRow(page, 'Marlow');
     const profile = page.getByRole('menuitem', { name: 'Profile', exact: true });
     const header = page.getByRole('button', { name: 'Marlow — chat actions', exact: true });
 
@@ -92,14 +92,14 @@ test('Profile on a sidebar Captain edits it in a modal over the page', async ({ 
     const url = page.url();
     const dialog = page.getByRole('dialog', { name: 'Captain' });
 
-    await captainTile(page, 'Marlow').click({ button: 'right' });
+    await captainRow(page, 'Marlow').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Profile', exact: true }).click();
     await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Marlow');
     expect(page.url()).toBe(url);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
 
-    await captainTile(page, 'Marlow').click({ button: 'right' });
+    await captainRow(page, 'Marlow').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Profile', exact: true }).click();
     await dialog.getByRole('textbox', { name: 'Name' }).fill('Marlow Two');
     await dialog.getByRole('button', { name: /^Description/u }).click();
@@ -110,6 +110,6 @@ test('Profile on a sidebar Captain edits it in a modal over the page', async ({ 
     ).toBeVisible();
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(captainTile(page, 'Marlow Two')).toBeVisible();
+    await expect(captainRow(page, 'Marlow Two')).toBeVisible();
     expect(page.url()).toBe(url);
 });

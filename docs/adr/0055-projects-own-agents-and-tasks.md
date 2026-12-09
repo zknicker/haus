@@ -33,6 +33,11 @@ sidebar row; the Inbox holds no unread list.
 Amended 2026-11-19 by [ADR 0059](0059-haus-starts-empty-without-cove.md): Cove is deleted, so
 decision 9 no longer places it in the Haus project, and a new Server's Haus project holds no Agent.
 
+Amended 2026-12-09 by
+[ADR 0067](0067-captains-stay-in-their-project-and-cross-lanes-by-issue.md): decision 7 loses
+@mentions and follows outside the home Project, and decision 8's handoff becomes an Issue on the
+other Project's board.
+
 Amended 2026-11-20 by [ADR 0059](0059-haus-starts-empty-without-cove.md) after a council review:
 `#all` stays the everyone channel and is not a Project (decision 1), and generalists are withdrawn
 (decision 9). An existing Server's Haus project becomes an ordinary `#general` Project.

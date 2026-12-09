@@ -18,6 +18,8 @@ export const agentIssueRefusalCodes = [
     'ISSUE_PARENT_PROJECT',
     'ISSUE_PARENT_CYCLE',
     'ISSUE_PROJECT_NOT_HOME',
+    'ISSUE_ASSIGNEE_REQUIRED',
+    'ISSUE_ASSIGNEE_NOT_IN_PROJECT',
 ] as const;
 
 export type AgentIssueRefusalCode = (typeof agentIssueRefusalCodes)[number];
@@ -56,8 +58,13 @@ const agentIssueFields = {
     state: issueStateSchema.optional(),
 };
 
+/** `project` files on another Project's board, which needs an assignee homed there. */
 export const agentIssueCreateInputSchema = z
-    .object({ ...agentIssueFields, title: issueTitleSchema })
+    .object({
+        ...agentIssueFields,
+        project: taskKeyPrefixSchema.optional(),
+        title: issueTitleSchema,
+    })
     .strict();
 
 export const agentIssueUpdateInputSchema = z
@@ -83,6 +90,14 @@ export const agentIssueCommentInputSchema = z
 
 export const agentIssueLinkInputSchema = z
     .object({ code: issueCodeSchema, taskId: idSchema })
+    .strict();
+
+export const agentIssueSubscriptionInputSchema = z
+    .object({ code: issueCodeSchema, subscribed: z.boolean() })
+    .strict();
+
+export const agentIssueSubscriptionResponseSchema = z
+    .object({ code: issueCodeSchema, subscribed: z.boolean() })
     .strict();
 
 export const agentIssueActorSchema = z.discriminatedUnion('kind', [
@@ -166,6 +181,7 @@ export type AgentIssueCreateInput = z.infer<typeof agentIssueCreateInputSchema>;
 export type AgentIssueUpdateInput = z.infer<typeof agentIssueUpdateInputSchema>;
 export type AgentIssueCommentInput = z.infer<typeof agentIssueCommentInputSchema>;
 export type AgentIssueLinkInput = z.infer<typeof agentIssueLinkInputSchema>;
+export type AgentIssueSubscriptionInput = z.infer<typeof agentIssueSubscriptionInputSchema>;
 export type AgentIssueActor = z.infer<typeof agentIssueActorSchema>;
 export type AgentIssueRow = z.infer<typeof agentIssueRowSchema>;
 export type AgentIssueCommentRow = z.infer<typeof agentIssueCommentRowSchema>;

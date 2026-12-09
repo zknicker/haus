@@ -77,6 +77,29 @@ export function deriveSubIssuesClosed(input: {
     return recipient ? [issueEvent(parent.id, input.eventId, recipient)] : [];
 }
 
+export function deriveSubscriberWakes(input: {
+    covered: readonly IssueWake[];
+    eventIds: readonly string[];
+    issueId: string;
+    subscribers: readonly IssueWakeRecipient[];
+}) {
+    const { issueId } = input;
+    const covered = input.covered.filter((wake) => wake.issueId === issueId);
+    const subscribers = input.subscribers.filter(
+        (subscriber) => !covered.some((wake) => sameRecipient(wake.recipient, subscriber))
+    );
+    return input.eventIds.flatMap((eventId) =>
+        subscribers.map((subscriber) => issueEvent(issueId, eventId, subscriber))
+    );
+}
+
+function sameRecipient(left: IssueWakeRecipient, right: IssueWakeRecipient) {
+    if (left.kind === 'captain' && right.kind === 'captain') {
+        return left.agentId === right.agentId;
+    }
+    return left.kind === 'task' && right.kind === 'task' && left.taskId === right.taskId;
+}
+
 function wakeable(actor: IssueActor, assignee: IssueActor | null) {
     return sameIssueActor(actor, assignee) ? null : issueWakeRecipient(assignee);
 }

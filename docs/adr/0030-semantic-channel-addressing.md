@@ -8,6 +8,10 @@ read_when:
 
 # ADR 0030: Semantic channel addressing
 
+Amended 2026-12-09 by
+[ADR 0067](0067-captains-stay-in-their-project-and-cross-lanes-by-issue.md): only a Project's home
+Captains can take part in its channel, and Jev's routing state carries reply targets.
+
 ## Decision
 
 Amends ADR 0029's prohibition on a separate recipient model for one bounded case:
@@ -15,7 +19,7 @@ unaddressed human top-level messages across all Servers. Server may narrow
 ordinary eligible channel recipients to one Agent when Jev identifies that Agent as the
 sole conversational addressee. This is addressing, not assignment by expertise.
 
-The policy uses the evaluated v2 question, pinned `jev-1.13.0`, and requires Choice
+The policy uses the v4 question ([Reply targets](#reply-targets)), pinned `jev-1.13.0`, and requires Choice
 confidence of at least `routingThreshold` (0.80; see [Threshold](#threshold)). A confident
 `multiple`, `human` or `unclear` answer records outcome `kept`; any answer below the
 threshold records `uncertain`. Kept, uncertain, invalid, failed and timed-out outcomes
@@ -39,7 +43,7 @@ revoked. Every other bypass above still applies first, and a mention still wins.
   preparation records the audit as `stale` and delivers ordinarily. Sole addressing is
   deterministic, so it applies with or without the TypeSafe credential. Any other membership
   shape is not sole.
-- **Two or more human members:** Jev runs the same v2 audience question over one eligible Agent,
+- **Two or more human members:** Jev runs the same audience question over one eligible Agent,
   with the same deadline, gate, and audit. The options stay
   `[agentId, multiple, human, unclear]` so `decodeRoutingDecision` validates the same
   shape. With one Agent, `multiple` carries its "the channel generally" half, and choosing it
@@ -133,6 +137,28 @@ not a production replay or an error-rate guarantee. The earlier 58-case results
 above remain historical evidence for mention-v2. Reproduce with
 `agent-varlock -- bunx varlock run -- bun scripts/mention-scope-eval.ts`.
 
+## Reply targets
+
+Amended 2026-12-09 by
+[ADR 0067](0067-captains-stay-in-their-project-and-cross-lanes-by-issue.md) decision 6. History
+entries carried no reply links, so Jev could not see that a Captain's last message was an inline
+reply to the author, and a short follow-up such as "Which PRs?" came back uncertain.
+
+Each history entry that is an inline reply now carries
+`replyTo: { messageId, authorId }`, naming the message it answers and that message's author,
+even when the parent is older than the 16-message window. Top-level entries omit `replyTo`.
+`channel.participants` lists every history and reply-target author: the hearers and mentioned
+Agents as before, plus any other Agent that wrote in the window, such as a Captain homed
+elsewhere in `#all` or older history, and every human author. `eligibleAgentIds` stays the only
+list a judgment may choose from, so those extra Agents are context, never candidates.
+
+The audience question moved to `v4` (skipping the unshipped v3 experiment under
+[Rollout](#rollout)) with one added instruction: a history message with `replyTo` is an inline
+reply, and when an Agent has just replied to the author, a message continuing that exchange is
+addressed to that Agent. The mention-scope question's text is unchanged at `mention-v3`; it
+sees the same state. The v4 instruction has no live eval yet; run one before relying on its
+narrowing rate.
+
 ## Threshold
 
 Amended 2026-09-25. Both questions share one `routingThreshold` of 0.80 on Choice confidence
@@ -158,8 +184,9 @@ band before moving the threshold again.
 ## Ownership and lifecycle
 
 Server authorizes the human before reading context or calling TypeSafe. The request
-contains at most 16 preceding messages in the same channel, observed author identities,
-active channel Agents and descriptions, computed ages, and the current text. More than
+contains at most 16 preceding messages in the same channel with their inline reply targets,
+observed author identities, active channel Agents and descriptions, computed ages, and the
+current text. More than
 32 active Agents, current text over 8,000 characters, no history (except for the
 mention-scope question), or combined text over 24,000 characters bypass inference. No content is truncated mid-message to meet a budget.
 Attachments are not sent. Eligible channel context is sent to TypeSafe across all Servers.
@@ -195,7 +222,7 @@ copy of the Development credential. Test applications inject the judgment bounda
 and never call the vendor.
 
 Synthetic evals support this initial policy, not a measured production error rate.
-Keep the v2 question as the baseline: the more restrictive v3 experiment reduced useful
+The v2 question was the baseline: the more restrictive v3 experiment reduced useful
 narrowing. Re-evaluate any model, question or threshold change on both continuations and
 new unaddressed work, including multiple humans and overlapping Agent responsibilities.
 

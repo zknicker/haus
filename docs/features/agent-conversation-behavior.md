@@ -139,11 +139,10 @@ sharing a status update preserve channel delivery even without an explicit "ever
 request to act; the mentioned subject is not necessarily the addressee. Agents also respect
 an ongoing back-and-forth they are not part of.
 
-Before any narrowing, an Agent hears only its Project's channel and Tasks, and elsewhere what
-mentions it, what is assigned to it, and the Tasks and reply chains it follows
-([inbox.md](../../specs/inbox.md#hearing)). The prompt's Discovering section says so in those
-terms; outside its home, unfollowing a Task or reply chain is the Agent's only way to narrow it
-further.
+Before any narrowing, a Captain hears only its Project's channel, the Tasks there it follows or
+is mentioned in, its Captain chat, and `#all`, plus what is assigned to it
+([inbox.md](../../specs/inbox.md#hearing)). Another Project never reaches it: a message there
+cannot @mention it, and it cannot post there (ADR 0067).
 
 - Owner: [ADR 0030](../adr/0030-semantic-channel-addressing.md);
   `apps/server/src/message-routing/` (`route-human-message.ts`, `mention-scope.ts`, `jev.ts`);
@@ -243,10 +242,10 @@ Tasks others assign are worked one at a time: by priority, then age, with that o
 rest `todo` until it is done or blocked. Tasks an Agent started itself, such as sibling Tasks from
 one findings message, can run side by side.
 
-A Task starts in the Agent's Project. Work that belongs to another Project goes to that
-Project's Agent with an @mention in its channel, where everyone sees the handoff. A generalist,
-whose home is the Haus project, may start a Task in any Project with `--project`
-([ADR 0055](../adr/0055-projects-own-agents-and-tasks.md) decisions 8 and 9).
+A Task starts in the Agent's Project. Work that belongs to another Project goes on that
+Project's board as an Issue assigned to one of its Captains (`haus issue create --project <KEY>
+--assignee @<captain>`); the filer is subscribed and hears its comments and state changes
+([ADR 0067](../adr/0067-captains-stay-in-their-project-and-cross-lanes-by-issue.md) decision 4).
 
 - Owner: [ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md); `tasksSection` and
   `splittingWorkSection` in `packages/agent-prompt/src/task-instructions.ts`; the fire-to-Task

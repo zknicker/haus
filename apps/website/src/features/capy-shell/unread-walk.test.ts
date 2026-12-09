@@ -28,6 +28,8 @@ const previews = [
     } as ChatUnreadPreview,
 ];
 const rows = walkRows({
+    captainFolders: null,
+    captainOrder: [],
     channelOrder: [],
     chats,
     previews,
@@ -47,12 +49,12 @@ const rows = walkRows({
     slug: 'dev',
 });
 
-test('the walk reads the sidebar top to bottom: Captains, Projects, open Tasks, People', () => {
+test('the walk reads the sidebar top to bottom: Projects, Captains, open Tasks, People', () => {
     expect(rows).toEqual([
-        { href: '/s/dev/captain/forge', unread: true },
-        { href: '/s/dev/captain/orbit', unread: false },
         { href: '/s/dev/chats/eng', unread: false },
         { href: '/s/dev/chats/sec', unread: true },
+        { href: '/s/dev/captain/forge', unread: true },
+        { href: '/s/dev/captain/orbit', unread: false },
         { href: '/s/dev/tasks/eng00001', unread: true },
         { href: '/s/dev/chats/dm-ada', unread: true },
     ]);
@@ -60,13 +62,14 @@ test('the walk reads the sidebar top to bottom: Captains, Projects, open Tasks, 
 
 test('Alt+Down goes to the next unread row below the open one, wrapping at the end', () => {
     expect(nextUnreadHref(rows, '/s/dev/chats/eng', 'next')).toBe('/s/dev/chats/sec');
-    expect(nextUnreadHref(rows, '/s/dev/chats/sec', 'next')).toBe('/s/dev/tasks/eng00001');
-    expect(nextUnreadHref(rows, '/s/dev/chats/dm-ada', 'next')).toBe('/s/dev/captain/forge');
-    expect(nextUnreadHref(rows, '/s/dev', 'next')).toBe('/s/dev/captain/forge');
+    expect(nextUnreadHref(rows, '/s/dev/chats/sec', 'next')).toBe('/s/dev/captain/forge');
+    expect(nextUnreadHref(rows, '/s/dev/captain/forge', 'next')).toBe('/s/dev/tasks/eng00001');
+    expect(nextUnreadHref(rows, '/s/dev/chats/dm-ada', 'next')).toBe('/s/dev/chats/sec');
+    expect(nextUnreadHref(rows, '/s/dev', 'next')).toBe('/s/dev/chats/sec');
 });
 
 test('Alt+Up goes to the previous unread row, and nothing unread goes nowhere', () => {
-    expect(nextUnreadHref(rows, '/s/dev/chats/sec', 'previous')).toBe('/s/dev/captain/forge');
+    expect(nextUnreadHref(rows, '/s/dev/captain/forge', 'previous')).toBe('/s/dev/chats/sec');
     expect(nextUnreadHref(rows, '/s/dev', 'previous')).toBe('/s/dev/chats/dm-ada');
     expect(
         nextUnreadHref(
@@ -79,6 +82,8 @@ test('Alt+Up goes to the previous unread row, and nothing unread goes nowhere', 
 
 test('Projects walk in the order they were dragged to since the sidebar mounted', () => {
     const reordered = walkRows({
+        captainFolders: null,
+        captainOrder: [],
         channelOrder: ['sec', 'eng'],
         chats,
         previews,
@@ -88,9 +93,55 @@ test('Projects walk in the order they were dragged to since the sidebar mounted'
     expect(reordered.map((row) => row.href)).toEqual(['/s/dev/chats/sec', '/s/dev/chats/eng']);
 });
 
+test('Captains walk in their dragged order, unplaced Captains after it', () => {
+    const reordered = walkRows({
+        captainFolders: null,
+        captainOrder: ['orbit'],
+        channelOrder: [],
+        chats,
+        previews,
+        sections: [{ agentDmChatIds: {}, agentIds: ['forge', 'tiny', 'orbit'], kind: 'captains' }],
+        slug: 'dev',
+    });
+    expect(reordered.map((row) => row.href)).toEqual([
+        '/s/dev/captain/orbit',
+        '/s/dev/captain/forge',
+        '/s/dev/captain/tiny',
+    ]);
+});
+
+test('Captains walk as the sidebar shows them: loose Captains, then each folder in order', () => {
+    const walk = walkRows({
+        captainFolders: [
+            { agentIds: ['tiny'], id: 'f-ops', name: 'Ops' },
+            { agentIds: ['forge'], id: 'f-code', name: 'Code' },
+        ],
+        captainOrder: [],
+        channelOrder: [],
+        chats,
+        previews,
+        sections: [
+            {
+                agentDmChatIds: {},
+                agentIds: ['forge', 'tiny', 'orbit', 'zed'],
+                kind: 'captains',
+            },
+        ],
+        slug: 'dev',
+    });
+    expect(walk.map((row) => row.href)).toEqual([
+        '/s/dev/captain/orbit',
+        '/s/dev/captain/zed',
+        '/s/dev/captain/tiny',
+        '/s/dev/captain/forge',
+    ]);
+});
+
 test('the team room walks first among the Projects, ahead of any reorder', () => {
     const withAll = [chat({ id: 'all', isAll: true, kind: 'channel', unreadCount: 3 }), ...chats];
     const walk = walkRows({
+        captainFolders: null,
+        captainOrder: [],
         channelOrder: ['sec', 'eng'],
         chats: withAll,
         previews: [],
@@ -102,10 +153,10 @@ test('the team room walks first among the Projects, ahead of any reorder', () =>
         slug: 'dev',
     });
     expect(walk.map((row) => row.href)).toEqual([
-        '/s/dev/captain/forge',
         '/s/dev/chats/all',
         '/s/dev/chats/sec',
         '/s/dev/chats/eng',
+        '/s/dev/captain/forge',
         '/s/dev/chats/dm-ada',
     ]);
 });

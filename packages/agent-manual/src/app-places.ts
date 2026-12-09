@@ -89,11 +89,11 @@ export const appPlaces: readonly AppPlace[] = [
     {
         area: 'people-and-agents',
         task: "Open an Agent's profile",
-        path: ['Captains', "(the Captain's tile)", 'Profile'],
+        path: ['Captains', "(the Captain's row)", 'Profile'],
         who: 'anyone',
-        note: 'Right-click the tile.',
+        note: "Right-click the Captain's row in the sidebar.",
         anchors: [
-            label('features/capy-shell/captain-tiles.tsx', 'Captains'),
+            label('features/capy-shell/captain-section.tsx', 'Captains'),
             label('features/servers/chat/chat-context-menu-items.tsx', 'Profile'),
         ],
     },

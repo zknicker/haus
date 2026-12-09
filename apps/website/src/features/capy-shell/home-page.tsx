@@ -8,12 +8,11 @@ import { queryPolicy } from '../../lib/query-policy.ts';
 import { ComputerDiskNotices } from '../computers/computer-disk-notices.tsx';
 import { HomeBackground } from '../home-background/home-background.tsx';
 import { readLastChatId } from '../servers/server-choice.ts';
-import { orderChannelIds } from '../shell/channel-order.ts';
 import { PageBand } from '../shell/page-band.tsx';
+import { orderSidebarIds, storedSidebarOrder } from '../shell/sidebar-order.ts';
 import { HomeComposer } from './home-composer.tsx';
 import { HomeFirstRun } from './home-first-run.tsx';
 import { homeState } from './home-state.ts';
-import { storedChannelOrder } from './use-capy-sidebar.ts';
 
 export function CapyHomePage({
     canManage,
@@ -36,7 +35,7 @@ export function CapyHomePage({
     );
     const deviceCount = needsDeviceCount && !devices.isError ? devices.data : null;
     const selectProjects = React.useCallback(
-        (chats: Chat[]) => homeProjects(chats, storedChannelOrder(serverId)),
+        (chats: Chat[]) => homeProjects(chats, storedSidebarOrder('projects', serverId)),
         [serverId]
     );
     const channels = useChatListSelection(serverId, selectProjects);
@@ -118,7 +117,7 @@ function homeProjects(chats: Chat[], storedOrder: readonly string[]) {
                 },
             ])
     );
-    return orderChannelIds([...channels.keys()], storedOrder).flatMap(
+    return orderSidebarIds([...channels.keys()], storedOrder).flatMap(
         (id) => channels.get(id) ?? []
     );
 }

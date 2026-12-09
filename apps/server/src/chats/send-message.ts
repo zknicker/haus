@@ -24,6 +24,7 @@ import type { TaskSessionReset } from '../tasks/task-session.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { readCaptainChatId, requireActiveCaptain } from './captain-chat.ts';
 import { ChatNotFoundError, requireChatWriteAccess } from './chat-access.ts';
+import { requireMentionsInLane } from './chat-lane.ts';
 import { mentionedUserIds } from './mentioned-user-ids.ts';
 import { prepareMessageCreatedEvent } from './message-created-event.ts';
 import {
@@ -145,6 +146,11 @@ export async function sendChatMessage(
             serverId: input.serverId,
         });
         const { content } = linked;
+        await requireMentionsInLane(tx, {
+            chatId: writeChatId,
+            content,
+            serverId: input.serverId,
+        });
         const messageId = createOpaqueId('msg');
         const [message] = await tx
             .insert(chatMessagesTable)

@@ -1,8 +1,16 @@
-import { expect, test } from 'bun:test';
+import { beforeAll, expect, test } from 'bun:test';
 import { AGENT_IDEMPOTENCY_KEY_REUSED } from '@haus/api';
 import { agentCreationFixture } from './agent-creation-fixture.ts';
 
 const fixture = agentCreationFixture();
+
+beforeAll(async () => {
+    await fixture.owner.trpc.agent.setHome.mutate({
+        agentId: fixture.peerAgentId,
+        projectId: fixture.channelId,
+        serverId: fixture.serverId,
+    });
+});
 
 test('a persisted review command survives concurrency, Server restart, correction, and opt-out', async () => {
     const anchor = await fixture.owner.trpc.chat.send.mutate({

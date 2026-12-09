@@ -1,6 +1,6 @@
 import type { TaskActor } from '@haus/api';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { listHearingCandidates } from '../agent-delivery/hearing.ts';
+import { listHearers, listHearingCandidates } from '../agent-delivery/hearing.ts';
 import { openAgentChatRead } from '../agent-reads/agent-chat-reads.ts';
 import { visibleChats } from '../chats/chat-visibility.ts';
 import { mentionedAgentIds } from '../chats/reply-subscriptions.ts';
@@ -79,15 +79,22 @@ export async function seedTaskFollowers(
             await setUserTaskFollow(tx, { ...scope, followed: true, userId });
         }
     }
-    const originAgents =
-        origin && input.origin
-            ? mentionedAgentIds(origin.content, await listHearingCandidates(tx, input.serverId))
-            : [];
-    const agents = new Set([
-        ...(origin?.authorAgentId ? [origin.authorAgentId] : []),
-        ...originAgents,
-        ...(starter?.kind === 'agent' ? [starter.agentId] : []),
-    ]);
+    const captains = await listHearingCandidates(tx, input.serverId);
+    const members = await listHearers(tx, {
+        projectId: input.projectId,
+        serverId: input.serverId,
+    });
+    const memberIds = new Set(members.map((agent) => agent.id));
+    const outsiders = new Set(
+        captains.filter((agent) => !memberIds.has(agent.id)).map((agent) => agent.id)
+    );
+    const agents = new Set(
+        [
+            ...(origin?.authorAgentId ? [origin.authorAgentId] : []),
+            ...(origin ? mentionedAgentIds(origin.content, members) : []),
+            ...(starter?.kind === 'agent' ? [starter.agentId] : []),
+        ].filter((agentId) => !outsiders.has(agentId))
+    );
     for (const agentId of agents) {
         await followTaskAsAgent(tx, { ...scope, agentId });
     }

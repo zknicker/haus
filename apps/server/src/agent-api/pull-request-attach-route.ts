@@ -1,6 +1,7 @@
 import { taskRefSchema } from '@haus/api';
 import type { FastifyInstance } from 'fastify';
 import * as z from 'zod';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { GithubApp } from '../github/github-app.ts';
 import { attachPullRequestToTask } from '../github/task-pull-request-attach.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -33,6 +34,9 @@ export function registerAgentPullRequestAttachRoute(
         { body: attachInputSchema, path: '/api/agent/tasks/attach-pr' },
         async (runner, input) => {
             const task = await findTaskByRef(db, { ref: input.task, serverId: runner.serverId });
+            if (task.chatId) {
+                await requireAgentPostsInLane(db, { ...runner, chatId: task.chatId });
+            }
             const attached = await attachPullRequestToTask(
                 { app: options.githubApp, db },
                 { serverId: runner.serverId, taskId: task.id, url: input.url }

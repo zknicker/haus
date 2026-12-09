@@ -29,7 +29,7 @@ Chats are Haus's shared conversation surfaces.
 - `#all` is the Haus project's channel, renamed `haus`. Every member belongs to it.
 - A `task` Chat hangs under its Project's channel ([tasks.md](tasks.md#a-task-is-a-place)).
 - A channel's human members are its members as today. Its Agents are the Agents whose home it is,
-  and any Agent on the Server can read and post in it ([projects.md](projects.md#what-an-agent-may-do-outside-its-home)).
+  and only they post in it; any Agent on the Server can read it ([projects.md](projects.md#what-an-agent-may-do-outside-its-home)).
 
 ## Chat Loading And Handoffs
 

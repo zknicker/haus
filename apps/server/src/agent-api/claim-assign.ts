@@ -11,7 +11,11 @@ import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatMessagesTable, messageClaimsTable } from '../postgres/schema.ts';
 import { AgentClaimError } from './claim-error.ts';
-import { findAgentClaims, resolveAgentClaimTarget } from './claim-lookup.ts';
+import {
+    findAgentClaims,
+    requireClaimAssigneeInLane,
+    resolveAgentClaimWriteTarget,
+} from './claim-lookup.ts';
 import { claimRow, stripAt } from './claim-row.ts';
 import { messageSelection } from './message-view.ts';
 
@@ -27,11 +31,18 @@ export async function assignAgentClaim(
     agentDelivery: AgentDelivery,
     input: { assignee: null | string; expectedRevision?: number; number: number; target: string }
 ) {
-    const claimChatId = await resolveAgentClaimTarget(db, runner, input.target);
+    const claimChatId = await resolveAgentClaimWriteTarget(db, runner, input.target);
     const [found] = await findAgentClaims(db, runner, claimChatId, { numbers: [input.number] });
     const assignee = input.assignee
         ? await resolveAssigneeHandle(db, runner, input.assignee)
         : null;
+    if (assignee && input.assignee) {
+        await requireClaimAssigneeInLane(db, runner, {
+            agentId: assignee.agentId,
+            chatId: claimChatId,
+            handle: stripAt(input.assignee.trim()),
+        });
+    }
     const result = await assignClaim(
         db,
         { agentId: runner.agentId, kind: 'agent' },

@@ -69,8 +69,9 @@ export async function planAgentMessageRecipients(
     // Server row lock the same transaction already held.
     const everyone = await listHearingCandidates(db, input.serverId);
     const place = await readHearingPlace(db, { projectId, serverId: input.serverId });
-    const hearerIds = new Set(hearersOf(everyone, place).map((agent) => agent.id));
-    const candidates = everyone.filter((agent) => agent.id !== input.authorAgentId);
+    const candidates = hearersOf(everyone, place).filter(
+        (agent) => agent.id !== input.authorAgentId
+    );
     const mentioned = mentionedAgentIds(input.content, candidates);
     const heard =
         chat.kind === 'task'
@@ -79,7 +80,6 @@ export async function planAgentMessageRecipients(
     const taskAgent = chat.kind === 'task' ? await readTaskAgentRecipient(db, input) : [];
     const heardAgents = candidates.flatMap((agent) => {
         const hearer = {
-            ambient: hearerIds.has(agent.id),
             follows: heard.follows.get(agent.id) === true,
             mentioned: mentioned.has(agent.id),
         };

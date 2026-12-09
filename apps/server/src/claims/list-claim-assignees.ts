@@ -2,6 +2,7 @@ import type { ClaimAssignee } from '@haus/api';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { avatarUrlFor } from '../avatars/avatar-url.ts';
 import { requireChatAccess } from '../chats/chat-access.ts';
+import { readChatLane } from '../chats/chat-lane.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
@@ -23,12 +24,17 @@ export async function listClaimAssignees(
         chatId: claim.chatId,
         serverId: input.serverId,
     });
-    // Only an Agent holds a claim (ADR 0037); a Captain chat offers its Captain, a Project every Agent.
-    return await listAssignableAgents(db, {
+    const agents = await listAssignableAgents(db, {
         captainAgentId: chat.captainAgentId,
         kind: chat.kind,
         serverId: input.serverId,
     });
+    const lane = await readChatLane(db, { chatId: claim.chatId, serverId: input.serverId });
+    if (!lane) {
+        return agents;
+    }
+    const members = new Set(lane.members.map((agent) => agent.id));
+    return agents.filter((agent) => members.has(agent.agentId));
 }
 
 async function listAssignableAgents(

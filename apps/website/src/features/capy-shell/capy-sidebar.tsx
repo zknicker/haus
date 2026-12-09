@@ -5,13 +5,12 @@ import {
     resolveSelectedChatId,
 } from '../../routes/app/server-route-state.ts';
 import { taskRoute } from '../servers/server-routes.ts';
-import { ListedChatNavigationRow } from '../shell/chat-navigation-row.tsx';
 import { ShellSidebarPageContent } from '../shell/shell-sidebar.tsx';
-import { SortableChannelList } from '../shell/sortable-channel-list.tsx';
-import { CaptainTiles } from './captain-tiles.tsx';
+import { CaptainSection } from './captain-section.tsx';
 import { CapySection } from './capy-section.tsx';
 import { OpenTaskNavigationRow, PersonNavigationRow } from './capy-sidebar-rows.tsx';
 import type { CapySidebarSection } from './sidebar-layout.ts';
+import { SidebarProjects } from './sidebar-projects.tsx';
 import { useCapySidebarSections } from './use-capy-sidebar.ts';
 import { useUnreadRowWalk } from './use-unread-row-walk.ts';
 
@@ -60,42 +59,28 @@ function CapySidebarSectionView({
     slug: string;
 }) {
     switch (section.kind) {
+        case 'projects':
+            return (
+                <SidebarProjects
+                    key={serverId}
+                    projectIds={section.chatIds}
+                    selectedChatId={selection.selectedChatId}
+                    serverId={serverId}
+                    slug={slug}
+                    teamRoomId={section.teamRoomId}
+                />
+            );
         case 'captains':
             return (
-                <CaptainTiles
+                <CaptainSection
                     agentDmChatIds={section.agentDmChatIds}
                     agentIds={section.agentIds}
+                    key={serverId}
                     selectedCaptainId={selection.selectedCaptainId}
                     selectedChatId={selection.selectedChatId}
                     serverId={serverId}
                     slug={slug}
                 />
-            );
-        case 'projects':
-            return (
-                <CapySection label="Projects">
-                    {section.teamRoomId ? (
-                        <Sidebar.Menu aria-label="Team room">
-                            <ListedChatNavigationRow
-                                chatId={section.teamRoomId}
-                                isCurrent={section.teamRoomId === selection.selectedChatId}
-                                serverId={serverId}
-                                slug={slug}
-                            />
-                        </Sidebar.Menu>
-                    ) : null}
-                    {section.chatIds.length > 0 ? (
-                        <SortableChannelList
-                            channelIds={section.chatIds}
-                            key={serverId}
-                            label="Projects"
-                            noun="project"
-                            selectedChatId={selection.selectedChatId}
-                            serverId={serverId}
-                            slug={slug}
-                        />
-                    ) : null}
-                </CapySection>
             );
         case 'open-tasks':
             return (

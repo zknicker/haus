@@ -55,16 +55,44 @@ export class IssueParentCycleError extends Error {
 export class IssueProjectNotHomeError extends Error {
     readonly nextAction: string;
 
-    constructor(code: string | null) {
-        super(
-            code
-                ? `${code} is in another Project and not assigned to you, so you cannot change it.`
-                : 'You file Issues only in your own Project.'
-        );
+    constructor(code: string | null, filed = false) {
+        super(issueProjectNotHomeMessage(code, filed));
         this.name = 'IssueProjectNotHomeError';
-        this.nextAction =
-            "@mention that Project's Captain in its channel with the request; it changes the Issue.";
+        this.nextAction = filed
+            ? `Comment on ${code} with what should change; its assignee decides.`
+            : "Comment on it if you filed it, or file a new Issue on that Project's board with haus issue create --project <KEY> --assignee @<captain>.";
     }
+}
+
+export class IssueAssigneeRequiredError extends Error {
+    constructor(projectKey: string, captains: readonly string[]) {
+        super(
+            `An Issue filed in ${projectKey} from outside it needs an assignee: one of ${projectKey}'s Captains (${captainList(captains)}).`
+        );
+        this.name = 'IssueAssigneeRequiredError';
+    }
+}
+
+export class IssueAssigneeNotInProjectError extends Error {
+    constructor(projectKey: string, assignee: string, captains: readonly string[]) {
+        super(
+            `${assignee} is not a Captain of ${projectKey}. An Issue filed there from outside goes to one of its Captains (${captainList(captains)}).`
+        );
+        this.name = 'IssueAssigneeNotInProjectError';
+    }
+}
+
+function issueProjectNotHomeMessage(code: string | null, filed: boolean) {
+    if (code === null) {
+        return 'You have no home Project, so name the Project to file in with --project.';
+    }
+    return filed
+        ? `You filed ${code} in another Project, so you may comment on it and edit its title and description, nothing else.`
+        : `${code} is in another Project and neither assigned to you nor filed by you, so you cannot change it.`;
+}
+
+function captainList(captains: readonly string[]) {
+    return captains.length > 0 ? captains.join(', ') : 'it has none yet';
 }
 
 export function requireIssueVersion(current: number, expected: number) {

@@ -26,24 +26,9 @@ test("a Project's Captain does not hear an unaddressed message in a Task of its 
     expect(await heard(await send(task.chatId, 'Progress on the page.'))).toEqual([]);
 });
 
-test('another Project channel reaches an Agent at top level only on a mention', async () => {
+test('a Project channel reaches no Captain from another Project', async () => {
     expect(await heard(await send(project('web'), 'Plain web traffic.'))).toEqual(['ari', 'cyl']);
-    expect(await heard(await send(project('web'), 'Can @bex check the API?'))).toEqual([
-        'ari',
-        'bex',
-        'cyl',
-    ]);
-});
-
-test('another Project Task reaches an Agent on a mention, then while it follows', async () => {
-    const task = await startTask('web', 'Wire the checkout');
-
-    expect(await heard(await send(task.chatId, 'Quiet note.'))).toEqual([]);
-    expect(await heard(await send(task.chatId, '@bex the payload changed.'))).toEqual(['bex']);
-    expect(await heard(await send(task.chatId, 'Following up.'))).toEqual(['bex']);
-
-    expect(await unfollow('bex', task)).toBe(200);
-    expect(await heard(await send(task.chatId, 'After the unfollow.'))).toEqual([]);
+    expect(await heard(await send(project('api'), 'Plain API traffic.'))).toEqual(['bex', 'dov']);
 });
 
 test('a home Captain hears its own Project Task only while it follows it', async () => {
@@ -77,14 +62,12 @@ test('ADR 0030 judges only among the Project home Agents', async () => {
     );
 });
 
-test('a Project with no home Captain reaches only mentions', async () => {
+test('a Project with no home Captain reaches no Agent', async () => {
     const task = await startTask('empty', 'Sort the backlog');
 
     expect(await heard(await send(project('empty'), 'Anyone here?'))).toEqual([]);
     expect(await heard(await send(task.chatId, 'Where do we start?'))).toEqual([]);
     expect(await routingHandles('empty')).toEqual([]);
-    expect(await heard(await send(project('empty'), '@gus can you look?'))).toEqual(['gus']);
-    expect(await heard(await send(task.chatId, '@peer this one is yours.'))).toEqual(['peer']);
 });
 
 test('moving an Agent home changes delivery from the next message', async () => {
@@ -106,14 +89,14 @@ test('moving an Agent home changes delivery from the next message', async () => 
 
 test("an unfollow withdraws the Task's queued work, even in the agent's own Project", async () => {
     agents.hal = await fixture.createAgent('hal', 'hal');
-    const task = await startTask('web', 'Audit the fonts');
-    await send(task.chatId, '@hal the fonts look off.');
-    const queued = await send(task.chatId, 'Two weights are missing.');
     await fixture.owner.trpc.agent.setHome.mutate({
         agentId: agents.hal,
         projectId: project('web'),
         serverId: fixture.serverId,
     });
+    const task = await startTask('web', 'Audit the fonts');
+    await send(task.chatId, '@hal the fonts look off.');
+    const queued = await send(task.chatId, 'Two weights are missing.');
 
     expect(await heard(queued)).toEqual(['hal']);
     expect(await unfollow('hal', task)).toBe(200);

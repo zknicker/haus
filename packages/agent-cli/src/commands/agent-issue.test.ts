@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import type { AgentIssueRow } from '@haus/api';
+import * as z from 'zod';
 import type { ParsedArgs } from '../parse.ts';
 import {
     runIssueComment,
     runIssueCreate,
     runIssueList,
     runIssueShow,
+    runIssueSubscription,
     runIssueUpdate,
 } from './agent-issue-actions.ts';
 import type { IssueDeps } from './agent-issue-view.ts';
@@ -69,6 +71,54 @@ describe('haus issue', () => {
         ]);
         expect(stub.lines.join('')).toBe(
             'Created GEN-12 [todo] "Rotate the signing key" · priority high · assigned @orbit · labels Security · 1/2 sub-issues closed\n'
+        );
+    });
+
+    test('create --project files on another board for the named Captain', async () => {
+        const stub = issueHarness(() => ({ issue: { ...issue, code: 'TECH-4' } }));
+        await stub.exec(
+            runIssueCreate,
+            args({
+                values: {
+                    '--assignee': '@forge',
+                    '--project': 'TECH',
+                    '--title': 'Fix pagination',
+                },
+            })
+        );
+        expect(stub.calls[0]?.input?.body).toEqual({
+            assignee: '@forge',
+            description: 'From stdin',
+            project: 'TECH',
+            title: 'Fix pagination',
+        });
+    });
+
+    test('subscribe and unsubscribe set the subscription and say what changed', async () => {
+        const stub = issueHarness((_route, input) => ({
+            code: 'TECH-4',
+            subscribed: z.object({ subscribed: z.boolean() }).parse(input?.body).subscribed,
+        }));
+        await stub.exec(
+            (parsed, deps) => runIssueSubscription(parsed, deps, true),
+            args({ positionals: ['TECH-4'] })
+        );
+        await stub.exec(
+            (parsed, deps) => runIssueSubscription(parsed, deps, false),
+            args({ positionals: ['TECH-4'] })
+        );
+        expect(stub.calls).toEqual([
+            {
+                input: { body: { code: 'TECH-4', subscribed: true }, method: 'POST' },
+                route: '/api/agent/issues/subscription',
+            },
+            {
+                input: { body: { code: 'TECH-4', subscribed: false }, method: 'POST' },
+                route: '/api/agent/issues/subscription',
+            },
+        ]);
+        expect(stub.lines.join('')).toBe(
+            'Subscribed to TECH-4: comments and state changes by others reach you.\nUnsubscribed from TECH-4.\n'
         );
     });
 

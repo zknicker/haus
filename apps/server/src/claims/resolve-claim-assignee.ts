@@ -1,4 +1,5 @@
 import { and, eq, isNull } from 'drizzle-orm';
+import { readChatLane } from '../chats/chat-lane.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable } from '../postgres/schema.ts';
 
@@ -17,8 +18,8 @@ export interface ResolvedClaimAssignee {
 
 /**
  * Validates who a claim may be handed to. Only an Agent holds a claim (ADR
- * 0037), and it must be active and able to read the parent Chat: any Agent in a
- * Project, only its own Agent in a DM.
+ * 0037), and it must be active and able to take part in the parent Chat: a home
+ * Captain in a Project's channel or Task (ADR 0067), only its own Captain in a Captain chat.
  */
 export async function resolveClaimAssignee(
     db: HausDatabase,
@@ -49,7 +50,7 @@ export async function resolveClaimAssignee(
             'The assigned Agent must be an active Agent on this Server.'
         );
     }
-    const participates = await agentReadsChat(db, {
+    const participates = await agentTakesPartInChat(db, {
         agentId,
         chatId: input.chatId,
         serverId: input.serverId,
@@ -60,7 +61,7 @@ export async function resolveClaimAssignee(
     return { agentId, handle: agent.handle };
 }
 
-async function agentReadsChat(
+async function agentTakesPartInChat(
     db: HausDatabase,
     input: { agentId: string; chatId: string; serverId: string }
 ): Promise<boolean> {
@@ -72,5 +73,13 @@ async function agentReadsChat(
     if (!chat) {
         return false;
     }
-    return chat.kind === 'captain' ? chat.captainAgentId === input.agentId : chat.kind !== 'dm';
+    if (chat.kind === 'captain') {
+        return chat.captainAgentId === input.agentId;
+    }
+    if (chat.kind === 'dm') {
+        return false;
+    }
+    const lane = await readChatLane(db, input);
+    const isCaptain = lane?.everyone.some((agent) => agent.id === input.agentId);
+    return !(lane && isCaptain) || lane.members.some((agent) => agent.id === input.agentId);
 }

@@ -11,28 +11,28 @@ import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.t
 import { cn } from '../../lib/utils.ts';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
 import { DmNavigationContextMenu } from '../shell/dm-navigation-context-menu.tsx';
+import { useSortableSidebarRow } from '../shell/use-sortable-sidebar-row.ts';
 import { CaptainFolderSubmenu } from './captain-folder-menu.tsx';
-import { useCaptainTile } from './use-capy-sidebar-rows.ts';
+import { CaptainRowHoverCard } from './captain-row-hover-card.tsx';
+import type { CaptainRow } from './sidebar-model.ts';
+import { useCaptainRow } from './use-capy-sidebar-rows.ts';
 
 export const CaptainNavigationRow = React.memo(function CaptainNavigationRow({
     agentId,
     isCurrent,
-    isPinned = false,
-    onSetPinned,
     serverId,
     slug,
 }: {
     agentId: string;
     isCurrent: boolean;
-    isPinned?: boolean;
-    onSetPinned: (agentId: string, pinned: boolean) => void;
     serverId: string;
     slug: string;
 }) {
-    const tile = useCaptainTile(serverId, agentId);
+    const captain = useCaptainRow(serverId, agentId);
+    const sortable = useSortableSidebarRow(agentId, captain?.name ?? '');
     const { focusRef, preload: preloadChat } = usePreloadChat(
         serverId,
-        tile?.dmChatId ?? undefined
+        captain?.dmChatId ?? undefined
     );
     const preloadAgent = usePreloadAgentRecord(serverId, agentId);
     const href = captainChatRoute(slug, agentId);
@@ -41,15 +41,18 @@ export const CaptainNavigationRow = React.memo(function CaptainNavigationRow({
         preloadAgent();
         showCaptainPanel(agentId);
     });
+    const sortableRef = sortable.ref;
     const rowRef = React.useMemo(
-        () => mergeRefs<HTMLDivElement>(focusRef, pressRef),
-        [focusRef, pressRef]
+        () => mergeRefs<HTMLDivElement>(sortableRef, focusRef, pressRef),
+        [focusRef, pressRef, sortableRef]
     );
-    if (!tile) {
+    if (!captain) {
         return null;
     }
     return (
         <Sidebar.MenuItem
+            aria-describedby={sortable.ariaDescribedBy}
+            className={sortable.className}
             href={href}
             id={agentId}
             isCurrent={isCurrent}
@@ -59,33 +62,45 @@ export const CaptainNavigationRow = React.memo(function CaptainNavigationRow({
                 preloadAgent();
             }}
             ref={rowRef}
-            textValue={tile.name}
+            style={sortable.style}
+            textValue={captain.name}
         >
             <DmNavigationContextMenu
                 agentId={agentId}
-                chatId={tile.dmChatId}
-                chatName={tile.name}
+                chatId={captain.dmChatId}
+                chatName={captain.name}
                 href={href}
                 moveMenu={<CaptainFolderSubmenu agentId={agentId} />}
-                pin={{
-                    pinned: isPinned,
-                    setPinned: (pinned) => onSetPinned(agentId, pinned),
-                }}
             >
-                <Sidebar.MenuIcon>
-                    <EntityAvatar name={tile.name} size={24} src={tile.avatarUrl} />
-                </Sidebar.MenuIcon>
-                <Sidebar.MenuItemContent>
-                    <Sidebar.MenuLabel
-                        className={cn(tile.unreadCount > 0 && 'text-foreground font-semibold')}
-                    >
-                        {tile.name}
-                    </Sidebar.MenuLabel>
-                    <Sidebar.MenuChip className="text-muted">
-                        <WorkingDots active={tile.presence === 'working'} />
-                    </Sidebar.MenuChip>
-                </Sidebar.MenuItemContent>
+                <CaptainRowHoverCard agentId={agentId} agentName={captain.name} serverId={serverId}>
+                    <CaptainRowContent captain={captain} />
+                </CaptainRowHoverCard>
             </DmNavigationContextMenu>
         </Sidebar.MenuItem>
     );
 });
+
+export function DraggedCaptain({ agentId, serverId }: { agentId: string; serverId: string }) {
+    const captain = useCaptainRow(serverId, agentId);
+    return captain ? <CaptainRowContent captain={captain} /> : null;
+}
+
+function CaptainRowContent({ captain }: { captain: CaptainRow }) {
+    return (
+        <>
+            <Sidebar.MenuIcon>
+                <EntityAvatar name={captain.name} size={24} src={captain.avatarUrl} />
+            </Sidebar.MenuIcon>
+            <Sidebar.MenuItemContent>
+                <Sidebar.MenuLabel
+                    className={cn(captain.unreadCount > 0 && 'text-foreground font-semibold')}
+                >
+                    {captain.name}
+                </Sidebar.MenuLabel>
+                <Sidebar.MenuChip>
+                    <WorkingDots active={captain.working} />
+                </Sidebar.MenuChip>
+            </Sidebar.MenuItemContent>
+        </>
+    );
+}

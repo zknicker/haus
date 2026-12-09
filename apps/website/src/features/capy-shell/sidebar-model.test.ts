@@ -6,7 +6,7 @@ import {
     projectIds,
     sortedOpenTaskSlots,
 } from './sidebar-layout.ts';
-import { agentDm, captainTile, openTaskRow, taskUnread } from './sidebar-model.ts';
+import { agentDm, captainRow, openTaskRow, taskUnread } from './sidebar-model.ts';
 
 const chat = (fields: Partial<Chat> & Pick<Chat, 'id' | 'kind'>) =>
     ({
@@ -54,7 +54,7 @@ const sources = (fields: Partial<CapySidebarSources>) =>
         ...fields,
     }) satisfies CapySidebarSources;
 
-test('the sidebar runs Captains, Projects, open Tasks, then People', () => {
+test('the sidebar runs Projects, Captains, open Tasks, then People', () => {
     const sections = buildCapySidebar(
         sources({
             chats: [
@@ -65,32 +65,32 @@ test('the sidebar runs Captains, Projects, open Tasks, then People', () => {
         })
     );
     expect(sections).toEqual([
-        { agentDmChatIds: {}, agentIds: ['forge', 'orbit'], kind: 'captains' },
         { chatIds: ['eng'], kind: 'projects', teamRoomId: null },
+        { agentDmChatIds: {}, agentIds: ['forge', 'orbit'], kind: 'captains' },
         { kind: 'open-tasks', tasks: [{ chatId: null, shortId: 'eng00001', taskId: 't1' }] },
         { chatIds: ['dm-ada'], kind: 'people' },
     ]);
 });
 
-test('a new Haus with no Captains and no Projects keeps both headers with nothing below', () => {
+test('a new Haus with no Captains and no Projects keeps both sections with nothing in them', () => {
     expect(buildCapySidebar(sources({ agentIds: [], chats: [] }))).toEqual([
-        { agentDmChatIds: {}, agentIds: [], kind: 'captains' },
         { chatIds: [], kind: 'projects', teamRoomId: null },
+        { agentDmChatIds: {}, agentIds: [], kind: 'captains' },
     ]);
 });
 
-test('one Project and no Captain, or one Captain and no Project, keeps the empty header', () => {
+test('one Project and no Captain, or one Captain and no Project, keeps the empty section', () => {
     expect(
         buildCapySidebar(
             sources({ agentIds: [], chats: [chat({ id: 'eng', kind: 'channel', name: 'eng' })] })
         )
     ).toEqual([
-        { agentDmChatIds: {}, agentIds: [], kind: 'captains' },
         { chatIds: ['eng'], kind: 'projects', teamRoomId: null },
+        { agentDmChatIds: {}, agentIds: [], kind: 'captains' },
     ]);
     expect(buildCapySidebar(sources({ agentIds: ['forge'], chats: [] }))).toEqual([
-        { agentDmChatIds: {}, agentIds: ['forge'], kind: 'captains' },
         { chatIds: [], kind: 'projects', teamRoomId: null },
+        { agentDmChatIds: {}, agentIds: ['forge'], kind: 'captains' },
     ]);
 });
 
@@ -104,8 +104,8 @@ test('#all is the team room, pinned first under Projects but not a Project', () 
         })
     );
     expect(sections).toEqual([
-        { agentDmChatIds: {}, agentIds: ['forge', 'orbit'], kind: 'captains' },
         { chatIds: ['eng'], kind: 'projects', teamRoomId: 'all' },
+        { agentDmChatIds: {}, agentIds: ['forge', 'orbit'], kind: 'captains' },
     ]);
 });
 
@@ -118,35 +118,24 @@ test('People and open Tasks are hidden when there are none', () => {
             ],
         })
     );
-    expect(sections.map((section) => section.kind)).toEqual(['captains', 'projects']);
+    expect(sections.map((section) => section.kind)).toEqual(['projects', 'captains']);
 });
 
-test('a Captain tile shows its working state and counts its DM unread', () => {
+test('a Captain row shows its working state and counts its DM unread', () => {
     const chats = [chat({ id: 'dm-forge', kind: 'captain', peerAgentId: 'forge', unreadCount: 3 })];
-    expect(captainTile(forge, agentDm(chats, 'forge'))).toEqual({
+    expect(captainRow(forge, agentDm(chats, 'forge'))).toEqual({
         agentId: 'forge',
         avatarUrl: null,
         dmChatId: 'dm-forge',
         name: 'Forge',
-        presence: 'working',
         unreadCount: 3,
+        working: true,
     });
-    expect(captainTile({ ...forge, availability: 'idle' }, null)).toMatchObject({
+    expect(captainRow({ ...forge, availability: 'idle' }, null)).toMatchObject({
         dmChatId: null,
-        presence: null,
         unreadCount: 0,
+        working: false,
     });
-});
-
-test('a Captain tile flags an Agent that needs attention or is paused', () => {
-    expect(captainTile({ ...forge, availability: 'error' }, null).presence).toBe('error');
-    expect(
-        captainTile(
-            { ...forge, availability: 'idle', wakePause: { reason: 'budget' } as never },
-            null
-        ).presence
-    ).toBe('paused');
-    expect(captainTile({ ...forge, availability: 'offline' }, null).presence).toBeNull();
 });
 
 test('Projects list in Server order; the sortable list applies the stored order', () => {

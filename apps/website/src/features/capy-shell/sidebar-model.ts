@@ -3,16 +3,14 @@ import type { ServerMember } from '@haus/api/membership';
 import { humanDisplayName } from '../servers/human-identity.ts';
 import { type TaskState, taskStateOf } from '../tasks/task-state.ts';
 
-export interface CaptainTile {
+export interface CaptainRow {
     agentId: string;
     avatarUrl: string | null;
     dmChatId: string | null;
     name: string;
-    presence: CaptainPresence | null;
     unreadCount: number;
+    working: boolean;
 }
-
-export type CaptainPresence = 'error' | 'paused' | 'working';
 
 export interface OpenTaskRow {
     chatId: string | null;
@@ -32,30 +30,21 @@ export interface PersonRow {
     unreadCount: number;
 }
 
-export type CaptainSource = Pick<Agent, 'availability' | 'avatarUrl' | 'displayName' | 'id'> & {
-    wakePause?: Agent['wakePause'];
-};
+export type CaptainSource = Pick<Agent, 'availability' | 'avatarUrl' | 'displayName' | 'id'>;
 export type MemberSource = Pick<ServerMember, 'avatarUrl' | 'displayName' | 'userId'>;
 export interface TaskUnread {
     unreadCount: number;
 }
 
-export function captainTile(agent: CaptainSource, dm: { id: string; unreadCount: number } | null) {
+export function captainRow(agent: CaptainSource, dm: { id: string; unreadCount: number } | null) {
     return {
         agentId: agent.id,
         avatarUrl: agent.avatarUrl,
         dmChatId: dm?.id ?? null,
         name: agent.displayName,
-        presence: captainPresence(agent),
         unreadCount: dm?.unreadCount ?? 0,
-    } satisfies CaptainTile;
-}
-
-function captainPresence(agent: CaptainSource) {
-    if (agent.availability === 'working' || agent.availability === 'error') {
-        return agent.availability;
-    }
-    return agent.wakePause ? ('paused' as const) : null;
+        working: agent.availability === 'working',
+    } satisfies CaptainRow;
 }
 
 export function agentDm(chats: readonly Chat[], agentId: string) {

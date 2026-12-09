@@ -67,6 +67,7 @@ export async function handBackArchivedTaskIssues(
             before: current,
             events: [prepareIssueUpdatedEvent(issue)],
             issue,
+            recorded,
             wakes: deriveIssueWrite({ actor, after: issue, before: current, events: recorded }),
         });
         events.push(...settled.events);

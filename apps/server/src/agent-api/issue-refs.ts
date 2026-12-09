@@ -101,6 +101,36 @@ export async function resolveIssueLabels(db: Reader, serverId: string, names: re
 }
 
 export async function requireAgentHomeProject(db: Reader, runner: ResolvedRunner) {
+    const home = await agentHomeProject(db, runner);
+    if (!home) {
+        throw new IssueProjectNotHomeError(null);
+    }
+    return home;
+}
+
+export type IssueWriteScope = 'comment' | 'other' | 'text';
+
+export async function requireIssueWriter(
+    db: Reader,
+    runner: ResolvedRunner,
+    issue: Issue,
+    scope: IssueWriteScope
+) {
+    const me = await agentIssueActor(db, runner);
+    if (
+        sameIssueActor(issue.assignee, me) ||
+        (await agentHomeProject(db, runner)) === issue.projectId
+    ) {
+        return;
+    }
+    const filed = sameIssueActor(issue.creator, me);
+    if (filed && scope !== 'other') {
+        return;
+    }
+    throw new IssueProjectNotHomeError(issue.code, filed);
+}
+
+export async function agentHomeProject(db: Reader, runner: ResolvedRunner) {
     const [task] = await db
         .select({ projectId: tasksTable.projectId })
         .from(tasksTable)
@@ -116,19 +146,7 @@ export async function requireAgentHomeProject(db: Reader, runner: ResolvedRunner
         .from(agentsTable)
         .where(and(eq(agentsTable.serverId, runner.serverId), eq(agentsTable.id, runner.agentId)))
         .limit(1);
-    if (!agent?.homeProjectId) {
-        throw new IssueProjectNotHomeError(null);
-    }
-    return agent.homeProjectId;
-}
-
-export async function requireIssueWriter(db: Reader, runner: ResolvedRunner, issue: Issue) {
-    if (sameIssueActor(issue.assignee, await agentIssueActor(db, runner))) {
-        return;
-    }
-    if ((await requireAgentHomeProject(db, runner)) !== issue.projectId) {
-        throw new IssueProjectNotHomeError(issue.code);
-    }
+    return agent?.homeProjectId ?? null;
 }
 
 export async function resolveProjectKey(db: Reader, serverId: string, key: string) {

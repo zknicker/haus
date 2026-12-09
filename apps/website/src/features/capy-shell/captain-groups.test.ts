@@ -9,35 +9,27 @@ import { groupCaptains } from './captain-groups.ts';
 
 const captains = ['a', 'b', 'c', 'd'];
 
-test('without folders every unpinned Captain is a loose row', () => {
-    expect(groupCaptains(captains, ['c', 'b'], null)).toEqual({
-        folders: [],
-        loose: ['b', 'c'],
-        pinned: ['a', 'd'],
-    });
+test('without folders every Captain is a loose row', () => {
+    expect(groupCaptains(captains, null)).toEqual({ folders: [], loose: captains });
 });
 
-test('a pinned Captain stays a tile even when filed, and empty folders still show', () => {
+test('filed Captains leave the loose rows, and empty folders still show', () => {
     const folders = [
         { agentIds: ['a', 'd'], id: 'f1', name: 'Ops' },
         { agentIds: [], id: 'f2', name: 'Empty' },
     ];
-    expect(groupCaptains(captains, ['b', 'c', 'd'], folders)).toEqual({
+    expect(groupCaptains(captains, folders)).toEqual({
         folders: [
-            { agentIds: ['d'], id: 'f1', name: 'Ops' },
+            { agentIds: ['a', 'd'], id: 'f1', name: 'Ops' },
             { agentIds: [], id: 'f2', name: 'Empty' },
         ],
         loose: ['b', 'c'],
-        pinned: ['a'],
     });
 });
 
 test('folder rows keep the sidebar order, not the folder’s id order', () => {
     const folders = [{ agentIds: ['a', 'c'], id: 'f1', name: 'Ops' }];
-    expect(groupCaptains(['c', 'b', 'a'], ['a', 'b', 'c'], folders).folders[0]?.agentIds).toEqual([
-        'c',
-        'a',
-    ]);
+    expect(groupCaptains(['c', 'b', 'a'], folders).folders[0]?.agentIds).toEqual(['c', 'a']);
 });
 
 test('the optimistic writes keep a Captain in at most one folder', () => {

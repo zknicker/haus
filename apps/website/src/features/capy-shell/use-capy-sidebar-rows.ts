@@ -4,9 +4,9 @@ import * as React from 'react';
 import { useAgentDmEntry, useChatListSelection } from '../../hooks/servers/use-chats.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
-import { captainTile, openTaskRow, personRow, taskUnread } from './sidebar-model.ts';
+import { captainRow, openTaskRow, personRow, taskUnread } from './sidebar-model.ts';
 
-export function useCaptainTile(serverId: string, agentId: string) {
+export function useCaptainRow(serverId: string, agentId: string) {
     const select = React.useCallback(
         (agents: Agent[]) => {
             const agent = agents.find((entry) => entry.id === agentId);
@@ -16,7 +16,6 @@ export function useCaptainTile(serverId: string, agentId: string) {
                       avatarUrl: agent.avatarUrl,
                       displayName: agent.displayName,
                       id: agent.id,
-                      wakePause: agent.wakePause,
                   }
                 : undefined;
         },
@@ -27,7 +26,7 @@ export function useCaptainTile(serverId: string, agentId: string) {
         { ...queryPolicy.syncedSnapshot, select }
     ).data;
     const dm = useAgentDmEntry(serverId, agentId);
-    return agent ? captainTile(agent, dm) : undefined;
+    return agent ? captainRow(agent, dm) : undefined;
 }
 
 export function usePersonRow(serverId: string, chatId: string) {

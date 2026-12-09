@@ -1,7 +1,8 @@
-import type { Chat, ChatUnreadPreview } from '@haus/api';
+import type { CaptainFolder, Chat, ChatUnreadPreview } from '@haus/api';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
 import { serverChatRoute, taskRoute } from '../servers/server-routes.ts';
-import { orderChannelIds } from '../shell/channel-order.ts';
+import { orderSidebarIds } from '../shell/sidebar-order.ts';
+import { captainsInSidebarOrder } from './captain-groups.ts';
 import type { CapySidebarSection } from './sidebar-layout.ts';
 import { taskUnread } from './sidebar-model.ts';
 
@@ -13,12 +14,16 @@ export interface WalkRow {
 export type WalkDirection = 'next' | 'previous';
 
 export function walkRows({
+    captainFolders,
+    captainOrder,
     channelOrder,
     chats,
     previews,
     sections,
     slug,
 }: {
+    captainFolders: readonly CaptainFolder[] | null;
+    captainOrder: readonly string[];
     channelOrder: readonly string[];
     chats: readonly Chat[];
     previews: readonly ChatUnreadPreview[];
@@ -33,7 +38,10 @@ export function walkRows({
     return sections.flatMap((section) => {
         switch (section.kind) {
             case 'captains':
-                return section.agentIds.map((agentId) => {
+                return captainsInSidebarOrder(
+                    orderSidebarIds(section.agentIds, captainOrder),
+                    captainFolders
+                ).map((agentId) => {
                     const dmChatId = section.agentDmChatIds[agentId];
                     return {
                         href: captainChatRoute(slug, agentId),
@@ -43,7 +51,7 @@ export function walkRows({
             case 'projects':
                 return [
                     ...(section.teamRoomId ? [section.teamRoomId] : []),
-                    ...orderChannelIds(section.chatIds, channelOrder),
+                    ...orderSidebarIds(section.chatIds, channelOrder),
                 ].map(chatRow);
             case 'people':
                 return section.chatIds.map(chatRow);

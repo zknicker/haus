@@ -13,6 +13,7 @@ export async function notHomeProjectError(
     const project = await readProject(db, input);
     return new TaskProjectNotHomeError({
         channelName: project.name,
+        key: project.key,
         homeAgentHandles: await readHomeAgentHandles(db, input),
     });
 }
@@ -33,13 +34,20 @@ const projectColumns = {
 
 async function readProject(db: Reader, input: { projectId: string; serverId: string }) {
     const [project] = await db
-        .select(projectColumns)
+        .select({ ...projectColumns, key: taskKeysTable.key })
         .from(projectsTable)
         .innerJoin(
             chatsTable,
             and(
                 eq(chatsTable.serverId, projectsTable.serverId),
                 eq(chatsTable.id, projectsTable.chatId)
+            )
+        )
+        .innerJoin(
+            taskKeysTable,
+            and(
+                eq(taskKeysTable.serverId, projectsTable.serverId),
+                eq(taskKeysTable.id, projectsTable.taskKeyId)
             )
         )
         .where(
@@ -90,6 +98,7 @@ async function readHomeAgentHandles(db: Reader, input: { projectId: string; serv
             and(
                 eq(agentsTable.serverId, input.serverId),
                 eq(agentsTable.homeProjectId, input.projectId),
+                eq(agentsTable.kind, 'captain'),
                 isNull(agentsTable.retiredAt)
             )
         )

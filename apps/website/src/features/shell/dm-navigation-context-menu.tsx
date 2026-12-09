@@ -1,6 +1,6 @@
 import { ContextMenu } from '@heroui-pro/react';
 import { Label } from '@heroui/react';
-import { ArrowUpRight01Icon, PinIcon, PinOffIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useDesktopPageOpeners } from '../../hooks/desktop-tabs/use-desktop-page-openers.ts';
@@ -20,20 +20,16 @@ export function DmNavigationContextMenu({
     chatName,
     children,
     href,
-    layout = 'row',
     moveMenu,
     peer = 'agent',
-    pin,
 }: {
     agentId: string | null;
     chatId: string | null;
     chatName: string;
     children: React.ReactNode;
     href: string;
-    layout?: 'row' | 'tile';
     moveMenu?: React.ReactNode;
     peer?: 'agent' | 'person';
-    pin?: { pinned: boolean; setPinned: (pinned: boolean) => void };
 }) {
     const navigate = useSidebarNavigate();
     const openers = useDesktopPageOpeners();
@@ -44,10 +40,6 @@ export function DmNavigationContextMenu({
             navigate(href);
             return;
         }
-        if (key === 'pin' && pin) {
-            pin.setPinned(!pin.pinned);
-            return;
-        }
         if (!runRowTabItem(tabOpeners, key, href)) {
             actions.run({ agentId, chatId }, key);
         }
@@ -55,7 +47,9 @@ export function DmNavigationContextMenu({
 
     return (
         <ContextMenu>
-            <ContextMenu.Trigger className={triggerLayouts[layout]}>{children}</ContextMenu.Trigger>
+            <ContextMenu.Trigger className="flex min-w-0 flex-1 items-center gap-3">
+                {children}
+            </ContextMenu.Trigger>
             <ContextMenu.Popover>
                 <ContextMenu.Menu onAction={onAction}>
                     <ContextMenu.Item id="open" textValue={`Open ${chatName}`}>
@@ -63,16 +57,6 @@ export function DmNavigationContextMenu({
                         <Label>Open chat</Label>
                     </ContextMenu.Item>
                     {tabOpeners ? <RowTabItems /> : null}
-                    {pin ? (
-                        <ContextMenu.Item id="pin" textValue={pin.pinned ? 'Unpin' : 'Pin'}>
-                            <Icon
-                                aria-hidden="true"
-                                icon={pin.pinned ? PinOffIcon : PinIcon}
-                                size={16}
-                            />
-                            <Label>{pin.pinned ? 'Unpin' : 'Pin'}</Label>
-                        </ContextMenu.Item>
-                    ) : null}
                     {moveMenu}
                     {peer === 'agent' || actions.filesAvailable ? <ContextMenu.Separator /> : null}
                     <DmContextMenuItems
@@ -86,8 +70,3 @@ export function DmNavigationContextMenu({
         </ContextMenu>
     );
 }
-
-const triggerLayouts = {
-    row: 'flex min-w-0 flex-1 items-center gap-3',
-    tile: 'contents',
-} as const;

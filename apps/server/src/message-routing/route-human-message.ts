@@ -4,9 +4,10 @@ import { requireChatWriteAccess } from '../chats/chat-access.ts';
 import { readExistingChatMessage } from '../chats/send-message-replay.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import type { HausUser } from '../users/haus-user.ts';
-import { readChannelHumanIds, readRoutingAgents, readRoutingState } from './context.ts';
+import { readChannelHumanIds, readRoutingAgents } from './context.ts';
 import type { MessageRouter, RoutingDecision, RoutingState } from './jev.ts';
 import type { MentionScopeDecision } from './mention-scope.ts';
+import { readRoutingState } from './routing-state.ts';
 
 export type PreparedMessageRouting =
     | { kind: 'bypass'; reason: RoutingBypassReason }

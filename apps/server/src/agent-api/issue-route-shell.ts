@@ -4,6 +4,8 @@ import type * as z from 'zod';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import {
     IssueAssigneeArchivedError,
+    IssueAssigneeNotInProjectError,
+    IssueAssigneeRequiredError,
     IssueConflictError,
     IssueInvariantError,
     IssueNotFoundError,
@@ -100,6 +102,17 @@ export function sendAgentIssueError(reply: FastifyReply, cause: unknown) {
         return sendAgentApiError(reply, 403, refusal('ISSUE_PROJECT_NOT_HOME'), cause.message, {
             nextAction: cause.nextAction,
         });
+    }
+    if (cause instanceof IssueAssigneeRequiredError) {
+        return sendAgentApiError(reply, 400, refusal('ISSUE_ASSIGNEE_REQUIRED'), cause.message);
+    }
+    if (cause instanceof IssueAssigneeNotInProjectError) {
+        return sendAgentApiError(
+            reply,
+            400,
+            refusal('ISSUE_ASSIGNEE_NOT_IN_PROJECT'),
+            cause.message
+        );
     }
     if (cause instanceof IssueParentProjectError) {
         return sendAgentApiError(reply, 400, refusal('ISSUE_PARENT_PROJECT'), cause.message);

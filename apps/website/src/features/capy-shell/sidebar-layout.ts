@@ -16,12 +16,12 @@ export interface CapySidebarLayout {
 }
 
 export type CapySidebarSection =
+    | { chatIds: readonly string[]; kind: 'projects'; teamRoomId: string | null }
     | {
           agentDmChatIds: Readonly<Record<string, string>>;
           agentIds: readonly string[];
           kind: 'captains';
       }
-    | { chatIds: readonly string[]; kind: 'projects'; teamRoomId: string | null }
     | { kind: 'open-tasks'; tasks: readonly OpenTaskSlot[] }
     | { chatIds: readonly string[]; kind: 'people' };
 
@@ -44,8 +44,8 @@ export function buildCapySidebar(sources: CapySidebarSources) {
 
 export function capySidebarSections(layout: CapySidebarLayout) {
     const sections: CapySidebarSection[] = [
-        { agentDmChatIds: layout.agentDmChatIds, agentIds: layout.agentIds, kind: 'captains' },
         { chatIds: layout.projectIds, kind: 'projects', teamRoomId: layout.teamRoomId },
+        { agentDmChatIds: layout.agentDmChatIds, agentIds: layout.agentIds, kind: 'captains' },
         ...(layout.openTasks.length > 0
             ? [{ kind: 'open-tasks' as const, tasks: layout.openTasks }]
             : []),

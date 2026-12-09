@@ -5,7 +5,6 @@ read_when:
   - deciding whether state belongs in Server, Computer, or App
   - changing the Task tables, the key ledger, Task follows, or the 0124–0128 Task and Thread migrations
   - changing the Issue tables, their comments, activity, links, or subscriptions
-  - changing per-person Captain pins (`agent_unpins`)
   - changing per-person Captain folders (`captain_folders`, `captain_folder_agents`)
 ---
 
@@ -74,10 +73,9 @@ membership, it is what decides a message notification
 read marker, the only Inbox state: a Chat is unread while it holds someone else's message above it.
 There is no Ask table and no Done marker.
 
-`agent_unpins` holds one person's unpinned Captains: (Server, User, Agent), cascading with the
-Agent and the membership (migration `0175_agent-unpins`). Every Captain is pinned for everyone by
-default, so a missing row means pinned and a new Captain needs no write. It is per person and
-synced across their devices; the App keeps only its React Query cache of it.
+Migration `0178_drop-agent-unpins` dropped `agent_unpins` (per-person Captain pins, added by
+`0175_agent-unpins`); Captains are no longer pinned. The sidebar's Captain and Project row order
+is App-local presentation state (`localStorage`, per device and Server), never stored here.
 
 `captain_folders` holds one person's Captain folders (id, name, `position`, keyed to the Server
 membership) and `captain_folder_agents` files a Captain in one of them, keyed by (Server, User,

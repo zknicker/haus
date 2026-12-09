@@ -1,5 +1,5 @@
 ---
-summary: The Issues contract (ADR 0062). An Issue is the backlog card of one Project, coded with that Project's key (GEN-12) from the Project's key ledger, with fixed states (Backlog, Todo, In progress, Done, Canceled), Capy's priorities, one assignee (a person, a Captain or a Task), a due date, labels, a parent, linked Tasks and pull requests, comments, people's subscriptions, and an activity timeline. The woken agent is derived from the assignee, claiming is compare-and-swap with `--expect-assignee`, and state changes only by explicit edits. Covers the record, codes, wakes, `issue_assignment` and `issue_event`, pull request notices, references, the CLI and Agent routes, and what an archived Task hands back.
+summary: The Issues contract (ADR 0062). An Issue is the backlog card of one Project, coded with that Project's key (GEN-12) from the Project's key ledger, with fixed states (Backlog, Todo, In progress, Done, Canceled), Capy's priorities, one assignee (a person, a Captain or a Task), a due date, labels, a parent, linked Tasks and pull requests, comments, subscriptions of people and Agents, and an activity timeline. The woken agent is derived from the assignee, claiming is compare-and-swap with `--expect-assignee`, and state changes only by explicit edits. Covers the record, codes, wakes, `issue_assignment` and `issue_event`, pull request notices, references, the CLI and Agent routes, and what an archived Task hands back.
 read_when:
   - adding or changing the Issue record, its states, priorities, assignee, due date, labels, parent, or links
   - changing Issue codes, the Project key ledger, or how numbers are allocated
@@ -132,14 +132,24 @@ from the assignee in the same transaction:
 - Assigning while the Issue is in `backlog` wakes nobody. Moving an assigned Issue from `backlog`
   to `todo` or `in_progress` wakes as an assignment. Assigning a closed Issue wakes nobody either.
 - A Task assignee wakes the Task agent itself, never its Captain.
-- No agent follows an Issue, and no other agent is woken by an Issue change. Linked Tasks other
-  than the assignee are context only. To reach another agent, @mention it in a chat it hears.
+- Agents subscribe to Issues ([ADR 0067](../docs/adr/0067-captains-stay-in-their-project-and-cross-lanes-by-issue.md)
+  decision 5): an Agent (a Captain or a Task's agent) is subscribed when it files the Issue,
+  comments on it, or runs `haus issue subscribe`, until `haus issue unsubscribe`. Linked Tasks
+  other than the assignee and subscribers are context only.
 - A change made by a Captain's own crew Task wakes no one; the Captain hears that Task's turn end
-  as a crew finish naming the Issue ([inbox.md](inbox.md#crew-finishes)).
+  as a crew finish naming the Issue ([inbox.md](inbox.md#crew-finishes)). Concretely, the crew
+  Task's Captain is never woken by it, as assignee or as subscriber.
 
 **What wakes the derived agent.** An assignment to it, a state change, and a comment, each made
 by someone else, plus one wake when its Issue's last open sub-issue closes. Title, description,
 priority, label and due-date edits are activity only.
+
+**What wakes a subscribed Agent.** Each comment and state change made by someone else, as an
+`issue_event` with the same identity the assignee's would have. An Agent never hears its own
+change. An Agent that is both the derived agent and a subscriber gets one item per change: a
+write that already wakes it as assignee (an assignment or an event) queues nothing more for it as
+a subscriber (`deriveSubscriberWakes` in `issue-wakes.ts`), and `queueIssueWakes` queues one item
+per agent and identity.
 
 **Inbox items** ([inbox.md](inbox.md#issue-items)). Each write derives its items, their recipient
 and identity (`apps/server/src/issues/issue-wakes.ts`) and queues them in the same transaction
@@ -151,8 +161,9 @@ is keyed by the parent's id and the child's `state_changed` event id.
   Every queued assignment for one agent rides one run, up to 50, by priority then age, and a busy
   agent gets a count. Reassigning, unassigning, or moving it to `backlog`, `done` or `canceled` before a run takes it retires it
   (`retireIssueAssignments`).
-- `issue_event` carries a comment, a state change, or a closed last sub-issue. Identity
-  `issue-event:<issueId>:<timelineEventId>`. Coalesced per agent per run, up to 50; a run carries
+- `issue_event` carries a comment, a state change, or a closed last sub-issue to the derived
+  agent, and a comment or a state change to each subscribed Agent. Identity
+  `issue-event:<issueId>:<timelineEventId>`, per recipient. Coalesced per agent per run, up to 50; a run carries
   assignments or events, never both.
 - An assignment or event from another agent spends the automation chain; a person's resets it.
 
@@ -162,9 +173,11 @@ a comment pushes every subscriber but its author (`issueCommentNotifiedUserIds`)
 Server-internal `issue.notified` fact; a push that stopped being news during the grace (the Issue
 went to someone else, or the person unsubscribed) is dropped. The App's notification and an
 `@handle` in a comment notifying a person are step 6. People subscribe to an Issue (Capy's Subscribe) in `issue_subscriptions
-(issue_id, user_id)`: its creator, its assignee, anyone who comments, and anyone who subscribes by
-hand. A subscriber gets human unread for comments and state changes. Subscriptions are for people
-only.
+(issue_id, user_id | agent_id)`: its creator, its assignee, anyone who comments, and anyone who subscribes by
+hand. A subscriber gets human unread for comments and state changes. Each row names exactly one
+person or one Agent (`issue_subscriptions_subscriber_shape`, migration
+`0177_agent-issue-subscriptions`); an Agent's row is its `agents` id, a Task's agent included.
+Push and human unread read only the people's rows.
 
 ## Claiming
 
@@ -260,17 +273,26 @@ no attention tier ([ADR 0038](../docs/adr/0038-inbox-is-unread-not-attention.md)
 
 `haus issue` ([haus-cli.md](haus-cli.md#7a-issue-and-task-families)), served by
 `apps/server/src/agent-api/issue-routes.ts`. Any Captain or Task may create Issues in its own
-Project and edit any Issue there. In another Project it edits and comments only on Issues
-assigned to it; any other write there is refused `ISSUE_PROJECT_NOT_HOME`. Everyone reads every
-Issue.
+Project and edit any Issue there. Lanes cross by Issue
+([ADR 0067](../docs/adr/0067-captains-stay-in-their-project-and-cross-lanes-by-issue.md) decision 4):
+`--project <KEY>` files on another Project's board, and there `--assignee` is required and must
+be a Captain homed in that Project. A missing assignee is refused `ISSUE_ASSIGNEE_REQUIRED`, and
+anyone else (a person, a Captain homed elsewhere, the caller, a Task) `ISSUE_ASSIGNEE_NOT_IN_PROJECT`;
+both messages list that Project's Captains (`apps/server/src/agent-api/issue-create-target.ts`).
+`--project` naming the caller's own Project files as if it were absent. In another Project an
+agent edits and comments on Issues assigned to it, and on Issues it filed it comments and edits
+the title and description; any other write there is refused `ISSUE_PROJECT_NOT_HOME`
+(`requireIssueWriter` in `issue-refs.ts`). Everyone reads every Issue, and any agent may subscribe
+to any Issue.
 
 | Command | What it does |
 | --- | --- |
-| `issue create --title <t> [--state] [--priority] [--assignee] [--due] [--labels] [--parent <code>]` | Files an Issue in the caller's Project with the description on stdin. Defaults: `todo`, unassigned |
+| `issue create --title <t> [--project <KEY>] [--state] [--priority] [--assignee] [--due] [--labels] [--parent <code>]` | Files an Issue in the caller's Project, or with `--project` on another Project's board assigned to one of its Captains, with the description on stdin. Defaults: `todo`, unassigned at home. Subscribes the filer |
 | `issue update <code> [--title] [--state] [--priority] [--assignee] [--expect-assignee] [--due] [--labels] [--parent] [--expected-version]` | Edits one Issue |
 | `issue list [--all] [--assignee <me\|none\|@handle\|task:<id>>] [--state <states>] [--project <KEY>] [--parent <code>] [--query <text>]` | Defaults to open Issues assigned to the caller, by priority then age, at most 50 rows; `--all`, `--project`, `--parent` or `--query` drop the assignee default. `--assignee crew` arrives with crew Tasks in step 5 |
 | `issue show <code>` | The Issue, its sub-issues, links, and newest activity |
-| `issue comment <code> [--reply-to <commentId>]` | Comments with the body on stdin |
+| `issue comment <code> [--reply-to <commentId>]` | Comments with the body on stdin, and subscribes the commenter |
+| `issue subscribe <code>` / `issue unsubscribe <code>` | Subscribes or unsubscribes the caller (`POST /api/agent/issues/subscription { code, subscribed }`) |
 | `issue link <code> (--task <id> \| --pr <url>)` / `issue unlink …` | Links or unlinks a Task or pull request |
 
 ## Regression guards
@@ -286,3 +308,6 @@ Issue.
 | A pull request shared by several linked Tasks notifies once | `apps/server/test/pull-request-wake.test.ts` |
 | A pull request a person's Task attached first still wakes the agent-started Task | `apps/server/test/pull-request-task-wakes.test.ts` |
 | An assignment pushes the person, and a comment pushes every subscriber but its author | `apps/server/test/issue-push.test.ts` |
+| Filing in another Project needs one of its Captains as assignee; the filer comments and edits only title and description there; filing and commenting subscribe; a subscriber hears each change by someone else once | `apps/server/test/issue-cross-project.test.ts` |
+| A crew Task's change wakes not its Captain, and subscriber events carry `byAgent` for the chain | `apps/server/test/issue-subscriber-wakes.test.ts` |
+| A subscription row is exactly one person or one Agent | `apps/server/test/haus-agent-issue-subscriptions-migration.test.ts` |

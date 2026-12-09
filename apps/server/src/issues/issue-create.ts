@@ -28,6 +28,7 @@ import {
     writeIssueLabels,
 } from './issue-fields.ts';
 import { readIssue } from './issue-read.ts';
+import { subscribeActorToIssue } from './issue-subscriptions.ts';
 import { deriveIssueWrite } from './issue-wakes.ts';
 import { settleIssueWrite } from './issue-write-effects.ts';
 import { insertIssueTaskLink, type IssueWriteResult } from './issue-write.ts';
@@ -98,10 +99,9 @@ export async function createIssue(db: HausDatabase, actor: IssueActor, input: Is
         if (parent) {
             changes.push({ from: null, kind: 'parent_set', to: parent.code });
         }
-        for (const userId of [creator.userId, assigned.userId]) {
-            if (userId) {
-                await subscribeToIssue(tx, { issueId: id, serverId, userId });
-            }
+        await subscribeActorToIssue(tx, { actor, issueId: id, serverId });
+        if (assigned.userId) {
+            await subscribeToIssue(tx, { issueId: id, serverId, userId: assigned.userId });
         }
         const recorded = await appendIssueEvents(tx, { actor, changes, issueId: id, serverId });
         const issue = await readIssue(tx, serverId, id);
@@ -116,7 +116,14 @@ export async function createIssue(db: HausDatabase, actor: IssueActor, input: Is
             events.push(prepareIssueUpdatedEvent(await readIssue(tx, serverId, parent.id)));
         }
         const wakes = deriveIssueWrite({ actor, after: issue, before: null, events: recorded });
-        const settled = await settleIssueWrite(tx, { actor, before: null, events, issue, wakes });
+        const settled = await settleIssueWrite(tx, {
+            actor,
+            before: null,
+            events,
+            issue,
+            recorded,
+            wakes,
+        });
         return { ...settled, issue, wakes } satisfies IssueWriteResult;
     });
 }

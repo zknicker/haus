@@ -13,8 +13,8 @@ import { issueCommentedTopic } from '../realtime/topics.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { actorColumns, requireIssueActor, requiredActorFromColumns } from './issue-actor.ts';
 import { IssueInvariantError, IssueNotFoundError } from './issue-errors.ts';
-import { subscribeToIssue } from './issue-fields.ts';
 import { lockIssue } from './issue-read.ts';
+import { subscribeActorToIssue } from './issue-subscriptions.ts';
 import { deriveIssueComment } from './issue-wakes.ts';
 import { settleIssueComment } from './issue-write-effects.ts';
 import type { IssueWriteGuard } from './issue-write.ts';
@@ -53,9 +53,7 @@ export async function addIssueComment(
             replyToCommentId: reply?.id ?? null,
             serverId,
         });
-        if (author.userId) {
-            await subscribeToIssue(tx, { issueId: issue.id, serverId, userId: author.userId });
-        }
+        await subscribeActorToIssue(tx, { actor, issueId: issue.id, serverId });
         const wakes = deriveIssueComment({ actor, commentId: id, issue });
         const settled = await settleIssueComment(tx, { actor, commentId: id, issue, wakes });
         return {

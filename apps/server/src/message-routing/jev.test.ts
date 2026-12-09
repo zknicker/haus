@@ -4,6 +4,7 @@ import {
     decodeRoutingDecision,
     type RoutingState,
     routingModel,
+    routingPromptVersion,
     routingQuestions,
     routingThreshold,
 } from './jev.ts';
@@ -124,4 +125,31 @@ test('an unresponsive provider is aborted within the send deadline', async () =>
 
 test('the routing request asks only the audience question', () => {
     expect(Object.keys(routingQuestions(state))).toEqual(['audience']);
+});
+
+test('the routing request sends history reply targets under the v4 question', async () => {
+    let body: { questions?: { audience?: { instructions?: string[] } }; state?: RoutingState } = {};
+    const router = createJevRouter('private-key', async (_url, init) => {
+        body = JSON.parse(String(init.body));
+        return Response.json(answer());
+    });
+    const replyTo = { messageId: 'question', authorId: 'human' };
+    await router.judge({
+        ...state,
+        history: [
+            {
+                id: 'answer',
+                authorId: 'a',
+                text: 'Two: #41 and #44.',
+                secondsBeforeCurrent: 30,
+                explicitAgentIds: [],
+                replyTo,
+            },
+        ],
+    });
+    expect(body.state?.history[0]?.replyTo).toEqual(replyTo);
+    expect(body.questions?.audience?.instructions?.some((line) => line.includes('`replyTo`'))).toBe(
+        true
+    );
+    expect(routingPromptVersion).toBe('v4');
 });

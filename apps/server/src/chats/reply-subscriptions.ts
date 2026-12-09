@@ -1,6 +1,6 @@
 import { parseAgentReferenceTarget, parseHausRichReferences } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
-import { listHearingCandidates } from '../agent-delivery/hearing.ts';
+import { listHearers } from '../agent-delivery/hearing.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentMessageFollowsTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
 
@@ -46,7 +46,7 @@ export async function ensureInlineReplyParticipants(
     if (chat.kind !== 'channel') {
         return rootMessageId;
     }
-    const eligible = await listHearingCandidates(db, input.serverId);
+    const eligible = await listHearers(db, { projectId: input.chatId, serverId: input.serverId });
     if (eligible.length === 0) {
         return rootMessageId;
     }
@@ -160,6 +160,10 @@ export async function followInlineReplyForMessage(
         serverId: input.serverId,
     });
     const rootMessageId = message.replyRootMessageId ?? input.messageId;
+    const hearers = await listHearers(db, { projectId: input.chatId, serverId: input.serverId });
+    if (!hearers.some((agent) => agent.id === input.agentId)) {
+        return message.replyToMessageId !== null;
+    }
     await db
         .insert(agentMessageFollowsTable)
         .values({
@@ -183,7 +187,7 @@ export async function followInlineReplyForMessage(
 
 export function mentionedAgentIds(
     content: string,
-    agents: Array<{ handle: string; id: string }>
+    agents: ReadonlyArray<{ handle: string; id: string }>
 ): Set<string> {
     const references = parseHausRichReferences(content);
     const ids = new Set(

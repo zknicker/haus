@@ -1,5 +1,6 @@
 import { TRPCError } from '@trpc/server';
 import { ChatArchivedError, ChatNotFoundError } from '../../chats/chat-access.ts';
+import { ChatLaneRefusalError } from '../../chats/chat-lane-errors.ts';
 import { publishRealtime } from '../../realtime/topic.ts';
 import { memberTaskActor } from '../../tasks/task-actor.ts';
 import {
@@ -71,6 +72,9 @@ function toTaskError(cause: unknown): TRPCError | null {
     }
     if (cause instanceof ChatArchivedError) {
         return new TRPCError({ cause, code: 'CONFLICT', message: cause.message });
+    }
+    if (cause instanceof ChatLaneRefusalError) {
+        return new TRPCError({ cause, code: 'FORBIDDEN', message: cause.message });
     }
     return null;
 }

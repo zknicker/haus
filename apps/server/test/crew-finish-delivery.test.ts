@@ -136,19 +136,34 @@ test('an Issue assigned to a Task wakes the Task agent; its own edits wake no on
         serverId: fixture.serverId,
     });
     expect(await issueItems(crew.agentId)).toEqual(['issue_event']);
+    const [personComment] = (await fixture.harness.sql`
+        select id from issue_comments where issue_id = ${issue.id}
+    `) as { id: string }[];
+    const heardFromPerson = [`issue-event:${issue.id}:${personComment?.id}`];
+    expect(await issueKeys(fixture.orbitAgentId)).toEqual(heardFromPerson);
     const asTask = await fixture.mintRunner(runId, crew.agentId, crew.chatId, false);
     const moved = await call(asTask, '/api/agent/issues/update', {
         code: issue.code,
         state: 'in_progress',
     });
     expect(moved.status).toBe(200);
-    expect(await issueItems(fixture.orbitAgentId)).toEqual([]);
+    expect(await issueKeys(fixture.orbitAgentId)).toEqual(heardFromPerson);
     await post(crew, runId, 'Started rotating the API key.');
     await connection.db.transaction((tx) =>
         settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' })
     );
     expect((await finishesOf(crew)).map((item) => item.issueCodes)).toEqual([[issue.code]]);
 });
+
+async function issueKeys(agentId: string) {
+    const rows = (await fixture.harness.sql`
+        select dedupe_key from agent_inbox
+        where agent_id = ${agentId} and source in ('issue_assignment', 'issue_event')
+            and state = 'queued'
+        order by dedupe_key
+    `) as { dedupe_key: string }[];
+    return rows.map((row) => row.dedupe_key);
+}
 
 async function issueItems(agentId: string) {
     const rows = (await fixture.harness.sql`

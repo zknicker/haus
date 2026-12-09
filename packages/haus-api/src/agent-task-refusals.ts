@@ -5,8 +5,8 @@ import * as z from 'zod';
  * `AgentApiError` `code` and carries a message saying why and what to do.
  *
  * - `TASK_PROJECT_NOT_HOME`: a non-generalist Agent started a Task outside its
- *   home Project; that Project's Agent starts it when @mentioned in its channel
- *   (ADR 0055).
+ *   home Project; work for that Project goes on its board as an Issue assigned to
+ *   one of its Captains (ADR 0055, ADR 0067).
  * - `TASK_RECURRING_REMINDER`: a recurring reminder was set on a Task; only a
  *   one-time reminder may anchor on one (decision 16).
  * - `TASK_PROJECT_ARCHIVED`: a Task was restored while its Project is archived (ADR 0062).

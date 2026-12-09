@@ -5,8 +5,8 @@ import { AgentHoverCardContent } from './agent-hover-card-content.tsx';
 
 /**
  * The Captain hover card on mentions and chat avatars. It follows the pointer
- * and the app theme; the sidebar's Captain tiles anchor the same content
- * beside the sidebar (`CaptainTileHoverCard`).
+ * and the app theme; the sidebar's Captain rows anchor the same content
+ * beside the sidebar (`CaptainRowHoverCard`).
  */
 export function AgentHoverCard({
     agentId,

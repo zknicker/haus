@@ -88,20 +88,20 @@ mark that names the wrong cause.
 
 ### Hearing
 
-[ADR 0055](../docs/adr/0055-projects-own-agents-and-tasks.md) narrows what reaches an Agent. Each
-Agent has one home [Project](projects.md#agents), hears everything there, and elsewhere hears
-only what is addressed to it or what it follows. A message reaches an Agent when any row holds:
+[ADR 0055](../docs/adr/0055-projects-own-agents-and-tasks.md) narrows what reaches an Agent, and
+[ADR 0067](../docs/adr/0067-captains-stay-in-their-project-and-cross-lanes-by-issue.md) closes
+the rest: each Captain has one home [Project](projects.md#agents) and participates only there,
+in its own Captain chat, and in `#all`. A message reaches an Agent when any row holds:
 
 | Where the message is | It reaches the Agent when |
 | --- | --- |
-| Its Project's channel | Always, as ordinary delivery |
-| A Task of any Project | It @mentions the Captain, or the Captain follows the Task (ADR 0062: no ambient Task hearing) |
-| Another Project's channel, top level | It @mentions the Agent |
-| Another Project's channel, inline reply | It @mentions the Agent, or the Agent follows the reply chain |
+| Its Project's channel, top level or inline reply | Always, as ordinary delivery |
+| A Task of its Project | It @mentions the Captain, or the Captain follows the Task (ADR 0062: no ambient Task hearing) |
 | Its own Captain chat | Always, addressed (ADR 0062; replaces the DM row) |
 | Another Captain's chat | Never, even when it @mentions the Agent |
 | `#all`, the team room | Always, as in its home, for every active Agent |
 | Its own Task chat (a Task agent) | Always, addressed; a Task agent hears nothing else |
+| Another Project's channel or Tasks | Never. A message there cannot @mention the Agent ([projects.md](projects.md#what-an-agent-may-do-outside-its-home)) |
 
 [ADR 0062](../docs/adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md) sets the rows
 for Tasks and Captain chats (steps 3 and 5, released together; step 3 built no ambient Task hearing):
@@ -137,16 +137,18 @@ for Tasks and Captain chats (steps 3 and 5, released together; step 3 built no a
   channel. A retired Agent never hears it, and an Agent never hears its own message. One
   function decides hearers for both cases (`hearersOf` in `agent-delivery/hearing.ts`), keyed on
   `chats.is_all`. Decided by Zach 2026-11-20, so team-wide updates reach every Captain.
-- Delivery splits in two. Every active Agent on the Server is **reachable**: it can be
-  @mentioned, can follow a Task or reply chain, and can read and post anywhere
-  (`resolveAgentTarget`, `listMentionOptions`, `mentionedAgentIds`,
-  `ensureInlineReplyParticipants`). Only a channel's hearers are **ambient listeners**, hearing
-  its top-level messages and inline replies without being addressed: a Project's home Agents,
-  or in `#all` every active Agent.
+- A place's **hearers** are its only participants (ADR 0067): a Project's home Captains, or in
+  `#all` every active Captain. The recipient planner (`planAgentMessageRecipients`), the @
+  picker (`listMentionOptions`), reply-chain follows (`ensureInlineReplyParticipants`) and Task
+  follows (`seedTaskFollowers`, `followMentionedIntoTask`) consider no other Captain. An Agent
+  still reads anywhere (`resolveAgentTarget`); it posts only where it hears
+  ([projects.md](projects.md#what-an-agent-may-do-outside-its-home)). There is no reachable
+  versus ambient split: a reply-chain follow decides nothing in a channel, since every hearer
+  hears every message there.
 - A Project's **hearers** are its non-retired home Agents, and no one else. They hear the
   channel and its inline replies, not its Tasks, and they are the ADR 0030 candidates. A Project
-  with no home Agent delivers only @mentions, assignments and follows; nothing else hears
-  it. Amended 2026-11-20 by Zach's decision that every Captain belongs to a real Project:
+  with no home Agent delivers to no Agent except by concrete kinds such as assignments.
+  Amended 2026-11-20 by Zach's decision that every Captain belongs to a real Project:
   generalists are retired, so no Agent hears a Project with no home Agent on its behalf
   ([projects.md](projects.md#generalists)).
 - A Captain follows a Task by the follower rules in [tasks.md](tasks.md#followers-and-unread):
@@ -158,19 +160,17 @@ for Tasks and Captain chats (steps 3 and 5, released together; step 3 built no a
 - Claim assignments, reminder and Trigger fires, pull request changes, and the other concrete
   kinds reach their recipient wherever their Chat is. Hearing narrows only ordinary `human`
   delivery.
-- Posting in a Project does not make an Agent hear it. Moving an Agent's home changes delivery
-  for messages planned after the move. Items already queued stay queued.
+- Moving an Agent's home changes delivery for messages planned after the move. Items already
+  queued stay queued.
 - There are no channel mutes. `agent_channel_mutes` and `haus channel mute` and `unmute` are
-  deleted: a Project is the place an Agent answers first, and other Projects already reach it
-  only by mention. Hearing in its Project is absolute: a Project's hearers hear every message in
+  deleted: other Projects never reach an Agent. Hearing in its Project is absolute: a Project's hearers hear every message in
   its channel. An Agent stops hearing a Task it follows by unfollowing it (`haus task unfollow`).
 
 Across all Servers with the TypeSafe credential configured, [ADR 0030](../docs/adr/0030-semantic-channel-addressing.md)
 permits semantic narrowing of unaddressed human top-level channel messages. Its eligible Agents in
 a Project's channel are the Project's hearers. The final recipient set is committed with the
 message; kept, uncertain, failed or stale judgments retain ordinary delivery. This does not change
-explicit mention, reply, Task, or DM rules. Jev also sees any Agent the message @mentions from
-outside the Project, but only hearers can be narrowed away. In a Project with one hearer, the
+explicit mention, reply, Task, or DM rules. In a Project with one hearer, the
 message is addressed to it as `sole` when the author is the channel's only human member. With more
 human members, Jev judges whether the one Agent is the addressee, and recipients stay unchanged
 either way. A Project with no home Agents delivers its unaddressed messages to no Agent.
@@ -191,7 +191,8 @@ A durable `message.created` is planned once by Server delivery
 
 - Ordinary delivery reaches the Agents that [hear](#hearing) the message. The author never
   receives their own message.
-- Personal @mentions (rich reference or plain `@handle`) reach the named Agent in any Project. In
+- Personal @mentions (rich reference or plain `@handle`) reach the named Agent only where it
+  hears; a mention of a Captain from another Project is refused before the message is written. In
   a Task, a direct mention restores an explicit unfollow and the recipient's exact pending
   delivery carries that replay-safe restoration fact.
 - Mention identity is resolved once when delivery is planned and persists independently from
@@ -289,10 +290,9 @@ channel reaches the Project's [hearers](#hearing), the chain's followers, and it
 mentions, excluding the author. The hearers stay recipients however many Agents join, leave, or
 retire from the chain, as home hearing is absolute.
 
-Followed chains deliver in any Project, home or not. For an Agent that is not one of the
-Project's hearers, unfollow suppresses ordinary chain delivery and withdraws its queued chain
-items; an explicit follow, new post, successful claim, or direct mention restores it. A hearer's
-unfollow is recorded and changes nothing for it: its queued items stay.
+Only a place's hearers join or follow a chain (ADR 0067); an Agent from another Project is
+refused `POST_OUTSIDE_PROJECT` when it follows one there. A hearer's unfollow is recorded and
+changes nothing for it: its queued items stay.
 Unfollowing a chain never joined is a no-op. Claim completion preserves follows. Parent access,
 Agent retirement, existing loop budgets, inbox queues, and exact visibility rules still apply.
 Queued channel messages are not withdrawn when an Agent claims their request.
@@ -417,9 +417,7 @@ that reads from the read position. Rows whose pending work has not yet been hand
 the Agent (`N new, not yet delivered`) come first.
 The output pages with `More: haus inbox check --before <key>` and ends with exactly
 one `Next:` line. `--view mentions` keeps only conversations that mention the Agent;
-a Task outside its Project appears only while the Agent follows it, and a channel outside its
-Project appears only while a message that reached the Agent there, a mention or a reply in a
-chain it follows, is unread, and counts only those. A 503 `INBOX_UNAVAILABLE`
+a Task of its Project appears only while the Agent follows it, and other Projects never appear. A 503 `INBOX_UNAVAILABLE`
 teaches a retry, and `haus message check` still drains. Listing advances nothing.
 
 The read position advances when `haus message read --unread` returns messages, when a
@@ -498,9 +496,11 @@ Each follows the one lifecycle above, is concrete, never appears in a notice bod
 | Kind (`source`) | What it is | Identity | Lane |
 | --- | --- | --- | --- |
 | `issue_assignment` | An Issue assigned to this agent, or moved out of Backlog while assigned to it ([issues.md](issues.md#assignee-and-wakes)); replaces `task_assignment` in step 3 | `issue-assign:<issueId>:<version>` | Coalesces: every queued assignment rides one run, up to 50, by priority then age. A busy agent gets a count. Retired by reassigning or unassigning before a run takes it |
-| `issue_event` | A comment, a state change, or a closed last sub-issue on an Issue whose derived agent this is | `issue-event:<issueId>:<timelineEventId>` | Coalesces per agent, up to 50 |
+| `issue_event` | A comment, a state change, or a closed last sub-issue on an Issue whose derived agent this is; or a comment or a state change on an Issue this agent subscribes to ([issues.md](issues.md#assignee-and-wakes)) | `issue-event:<issueId>:<timelineEventId>`, per recipient | Coalesces per agent, up to 50 |
 
-Both spend the automation chain when an agent caused them, and wait at the ceiling instead of
+An Agent that is both the derived agent and a subscriber gets one item per change, and no agent
+gets an item for its own change. Both spend the automation chain when an agent caused them, so
+two Captains cannot loop on an Issue without a person, and wait at the ceiling instead of
 being refused. A change made by a Captain's own crew Task queues no item for the Captain, which
 hears that Task's turn end as a [crew finish](#crew-finishes) instead. Pull request changes on a linked pull request are never an
 `issue_event`; they ride the existing `pull_request` item ([issues.md](issues.md#links-and-pull-requests)).
@@ -515,6 +515,7 @@ Built in step 3 (`apps/server/src/issues/issue-inbox.ts`):
   assignment its priority and state, for an event its change. A comment event carries the comment's
   first 2,000 characters and whether it was cut.
 - A wake whose recipient is a Task goes to the Task agent itself. An archived Task queues nothing.
+  A subscribed Task agent is woken as its Task, so the same rule holds for it.
 - The formatter (`packages/agent-prompt/src/inbox-issue-format.ts`) prints one line per item and its
   own guidance, so no standing prompt text teaches the item:
 
@@ -523,6 +524,9 @@ Built in step 3 (`apps/server/src/issues/issue-inbox.ts`):
   [Haus issue assignment GEN-12 priority=high state=todo by=@ada] Rotate the deploy key
   [Haus issue assignment GEN-9 priority=normal state=todo] Patch the host
   ```
+
+  Events open with "N updates on Issues assigned to you or that you subscribe to:", and their
+  guidance names `haus issue unsubscribe <code>`.
 
 ### Crew finishes
 

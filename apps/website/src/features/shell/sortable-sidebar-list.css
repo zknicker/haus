@@ -1,11 +1,11 @@
-.sortable-channel-overlay {
+.sortable-sidebar-overlay {
     border-radius: calc(var(--radius) * 2);
     cursor: grabbing;
     width: 100%;
 }
 
 @media (pointer: fine) {
-    .sortable-channel-row {
+    .sortable-sidebar-row {
         touch-action: none;
     }
 }

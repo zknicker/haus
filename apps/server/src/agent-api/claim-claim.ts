@@ -11,7 +11,7 @@ import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { AgentClaimError } from './claim-error.ts';
 import { hasUnseenClaimContext } from './claim-freshness.ts';
-import { queryAgentClaims, resolveAgentClaimTarget } from './claim-lookup.ts';
+import { queryAgentClaims, resolveAgentClaimWriteTarget } from './claim-lookup.ts';
 import { followClaim, promoteAgentMessageClaim } from './claim-promotion.ts';
 import { type AgentClaimRow, claimRows } from './claim-row.ts';
 import { resolveAgentMessage } from './message-read.ts';
@@ -41,7 +41,7 @@ export async function claimAgentClaims(
     runner: ResolvedRunner,
     input: { messageId?: string; numbers?: number[]; target: string }
 ) {
-    const chatId = await resolveAgentClaimTarget(db, runner, input.target);
+    const chatId = await resolveAgentClaimWriteTarget(db, runner, input.target);
     const messageId = input.messageId
         ? (await resolveAgentMessage(db, runner, input.messageId)).id
         : undefined;

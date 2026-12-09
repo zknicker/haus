@@ -69,6 +69,23 @@ async function mountCapySidebar() {
     return { ...harness, ...view };
 }
 
+test('Projects lead with no header, then Captains in the saved order with new ones after', async () => {
+    window.localStorage.setItem(
+        `haus.sidebar.captains.${serverId}`,
+        JSON.stringify(['agt_tiny', 'agt_gone'])
+    );
+    const harness = await mountCapySidebar();
+    const text = harness.container.textContent ?? '';
+
+    expect(text).not.toContain('Projects');
+    expect(text.indexOf('cht_b')).toBeLessThan(text.indexOf('Captains'));
+    expect(text.indexOf('Captains')).toBeLessThan(text.indexOf('Tiny'));
+    expect(text.indexOf('Tiny')).toBeLessThan(text.indexOf('Blippy'));
+
+    await harness.unmount();
+    window.localStorage.removeItem(`haus.sidebar.captains.${serverId}`);
+});
+
 test('an unread count in one Project renders that Project’s row and nothing else', async () => {
     const harness = await mountCapySidebar();
     const census = await harness.change(() => {
@@ -84,9 +101,9 @@ test('an unread count in one Project renders that Project’s row and nothing el
     });
 
     // WARNING: React Aria 1.23's Tree re-renders sibling rows; assert one row total once upstream stops.
-    expect(census.count('SortableChannelRow', 'cht_b')).toBe(1);
+    expect(census.count('SortableProjectRow', 'cht_b')).toBe(1);
     expect(census.count('CapySidebar')).toBe(0);
-    expect(census.count('CaptainTileLink')).toBe(0);
+    expect(census.count('CaptainNavigationRow')).toBe(0);
     expect(census.count('OpenTaskNavigationRow')).toBe(0);
 
     await harness.unmount();
@@ -106,29 +123,30 @@ test('a message that moves only activity renders that Project’s row and nothin
         ]);
     });
 
-    expect(census.count('SortableChannelRow', 'cht_a')).toBe(1);
-    expect(census.count('CaptainTileLink')).toBe(0);
+    expect(census.count('SortableProjectRow', 'cht_a')).toBe(1);
+    expect(census.count('CaptainNavigationRow')).toBe(0);
     expect(census.count('CapySidebar')).toBe(0);
     expect(census.count('OpenTaskNavigationRow')).toBe(0);
 
     await harness.unmount();
 });
 
-test('an unread count in a Captain DM renders only that Captain’s tile', async () => {
+test('an unread count in a Captain DM renders only that Captain’s row', async () => {
     const harness = await mountCapySidebar();
     const census = await harness.change(() => {
         harness.setChats([projectA(), projectB(), { ...blippyDm, unreadCount: 2 }]);
     });
 
-    expect(census.count('CaptainTileLink')).toBe(1);
-    expect(census.count('CaptainTileLink', 'agt_blippy')).toBe(1);
-    expect(census.count('SortableChannelRow')).toBe(0);
+    // WARNING: React Aria 1.23's Tree re-renders sibling rows; assert one row total once upstream stops.
+    expect(census.count('CaptainNavigationRow', 'agt_blippy')).toBe(1);
+    expect(census.count('CaptainSection')).toBe(0);
+    expect(census.count('SortableProjectRow')).toBe(0);
     expect(census.count('CapySidebar')).toBe(0);
 
     await harness.unmount();
 });
 
-test('a Captain starting work renders only that Captain’s tile', async () => {
+test('a Captain starting work renders only that Captain’s row', async () => {
     const harness = await mountCapySidebar();
     const census = await harness.change(() => {
         harness.utils.agent.list.setData(
@@ -139,9 +157,10 @@ test('a Captain starting work renders only that Captain’s tile', async () => {
         );
     });
 
-    expect(census.count('CaptainTileLink')).toBe(1);
-    expect(census.count('CaptainTileLink', 'agt_blippy')).toBe(1);
-    expect(census.count('SortableChannelRow')).toBe(0);
+    // WARNING: React Aria 1.23's Tree re-renders sibling rows; assert one row total once upstream stops.
+    expect(census.count('CaptainNavigationRow', 'agt_blippy')).toBe(1);
+    expect(census.count('CaptainSection')).toBe(0);
+    expect(census.count('SortableProjectRow')).toBe(0);
     expect(census.count('OpenTaskNavigationRow')).toBe(0);
     expect(census.count('CapySidebar')).toBe(0);
 
@@ -164,8 +183,8 @@ test('an unread message in a Task renders only that Task’s row', async () => {
     });
 
     expect(census.count('OpenTaskNavigationRow', 'tsk_1')).toBe(1);
-    expect(census.count('SortableChannelRow')).toBe(0);
-    expect(census.count('CaptainTileLink')).toBe(0);
+    expect(census.count('SortableProjectRow')).toBe(0);
+    expect(census.count('CaptainNavigationRow')).toBe(0);
 
     await harness.unmount();
 });

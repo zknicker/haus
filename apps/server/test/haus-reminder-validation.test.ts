@@ -1,7 +1,15 @@
-import { expect, test } from 'bun:test';
+import { beforeAll, expect, test } from 'bun:test';
 import { agentCreationFixture } from './agent-creation-fixture.ts';
 
 const fixture = agentCreationFixture();
+
+beforeAll(async () => {
+    await fixture.owner.trpc.agent.setHome.mutate({
+        agentId: fixture.coveAgentId,
+        projectId: fixture.channelId,
+        serverId: fixture.serverId,
+    });
+});
 
 test('reminder routes distinguish invalid credentials from malformed authenticated input', async () => {
     for (const action of ['schedule', 'snooze', 'update', 'cancel', 'log']) {

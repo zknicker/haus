@@ -10,7 +10,7 @@ const crewGuidance =
     '`haus task start --issue <code> --title <text> < brief` starts a crew Task that holds an Issue.';
 
 const eventGuidance =
-    '`haus issue show <code>` prints the whole Issue, and `haus issue comment <code> --reply-to <commentId>` answers a comment on it. An update that needs nothing from you needs no reply.';
+    '`haus issue show <code>` prints the whole Issue, and `haus issue comment <code> --reply-to <commentId>` answers a comment on it. An update that needs nothing from you needs no reply, and `haus issue unsubscribe <code>` stops an Issue you no longer need to hear.';
 
 /**
  * A Captain starts crew for an Issue. A Task cannot, and a session whose kind the runner could
@@ -33,7 +33,7 @@ export function composeIssueAssignmentInput(
 
 export function composeIssueEventInput(events: readonly AgentIssueEvent[]) {
     return [
-        `${events.length} ${plural(events.length, 'update')} on Issues assigned to you:`,
+        `${events.length} ${plural(events.length, 'update')} on Issues assigned to you or that you subscribe to:`,
         ...events.flatMap(formatEvent),
         '',
         eventGuidance,

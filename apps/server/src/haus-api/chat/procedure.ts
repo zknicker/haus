@@ -10,6 +10,7 @@ import {
     ChatArchivedError,
     ChatNotFoundError,
 } from '../../chats/chat-access.ts';
+import { ChatLaneRefusalError } from '../../chats/chat-lane-errors.ts';
 import { DmPeerNotFoundError, InvalidDmPeerError } from '../../chats/ensure-dm.ts';
 import { InvalidInlineReplyError } from '../../chats/reply-context.ts';
 import { ChatMessageNotFoundError } from '../../chats/select-message-page.ts';
@@ -46,6 +47,10 @@ export const chatProcedure = memberProcedure.use(async ({ next, type }) => {
 
     if (cause instanceof ChatArchivedError) {
         throw new TRPCError({ cause, code: 'CONFLICT', message: cause.message });
+    }
+
+    if (cause instanceof ChatLaneRefusalError) {
+        throw new TRPCError({ cause, code: 'FORBIDDEN', message: cause.message });
     }
 
     if (cause instanceof ChatNonceConflictError) {

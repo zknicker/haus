@@ -25,6 +25,7 @@ import { appendServerAgentActivity } from '../server-agents/agent-activity.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { canonicalizeAgentMessageContentForPersistence } from './canonicalize-agent-references.ts';
 import { requireChatWritable } from './chat-access.ts';
+import { requireAgentMessageInLane } from './chat-lane.ts';
 import { mentionedUserIds } from './mentioned-user-ids.ts';
 import { prepareMessageCreatedEvent } from './message-created-event.ts';
 import {
@@ -128,7 +129,6 @@ export async function sendAgentMessage(
         if (canonical.length > maxAgentMessageContentLength) {
             throw new AgentMessageContentTooLongError();
         }
-
         if (existing) {
             return await replayAgentMessage(
                 tx,
@@ -145,6 +145,7 @@ export async function sendAgentMessage(
             serverId: input.serverId,
         });
         const { content } = linked;
+        await requireAgentMessageInLane(tx, { ...input, content });
         const activities: AgentActivityEvent[] = [];
         const startedActivity = await appendServerAgentActivity(tx, {
             agentId: input.agentId,

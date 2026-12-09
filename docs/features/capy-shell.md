@@ -1,5 +1,5 @@
 ---
-summary: The App's shell — an icon rail of sections, a sidebar of pinned Captain tiles and Captain rows, Projects led by the #all team room, Tasks and People, with Home as a prompt box; where each sidebar fact comes from.
+summary: The App's shell — an icon rail of sections, a sidebar of Projects led by the #all team room, reorderable Captain rows and folders, Tasks and People, with Home as a prompt box; where each sidebar fact comes from.
 read_when:
   - changing the icon rail, the sidebar, its header, or Home (Home's background is in appearance.md)
   - changing what a sidebar row reads or shows
@@ -29,8 +29,8 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   under the traffic lights; on the web it runs the window's height on the old sidebar tint, the
   shell's one chrome step.
 - **Sidebar.** It shares the content's ground. Top to bottom: a header row with a Search field
-  that fills the row (opens the command menu, ⌘K) and one "+" New menu, then Captains (pinned tiles, then rows), Projects (led
-  by the #all team room, pinned first), Tasks, and People. The New menu holds every create the
+  that fills the row (opens the command menu, ⌘K) and one "+" New menu, then Projects (led by the
+  #all team room, with no section header), Captains, Tasks, and People. The New menu holds every create the
   sidebar offers: New task (opens Home with its prompt focused; disabled with the reason while the
   Server has no Captain), New Captain (Owners and Admins), and New project. Sections carry no "+"
   of their own; the Captains label shows a "…" on hover holding New folder. On the web the Haus mark (opens Home) rides the titlebar strip above the header.
@@ -40,30 +40,25 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
     On the page, 1–4 answer the selected Decision and J/K move between them, only while the Inbox
     is shown in the pane you are using. A Decision notification opens the Inbox on that Decision
     (`?d=<decisionId>`).
-  - Section headers ("Captains", "Projects", "Tasks", "People") are quiet 13px muted labels
-    whose caret shows on hover. Clicking a label folds its section, and a folded section keeps
-    its caret. The section labels and the row icons share one left edge.
-  - Captains are pinned or not, per person and synced across their devices (`agent.pins`,
-    Server-side; see [Agents → Pins](../api/agents.md#pins)). Every Captain starts pinned. A
-    pinned Captain is a tile, as in Capy's sidebar (`captain-tiles.tsx`): a 48px avatar on its
-    own with the name centred under it in the row name's type. The name is never wider than the
-    avatar; a longer name fades out at the trailing edge instead of ending in an ellipsis. Tiles
-    sit in a start-aligned, evenly spaced row, with no card behind them; the first avatar lines up
-    with the Captain row avatars and Project marks below. Hover and the current Captain show a
-    quiet rounded fill around the avatar only, starting on the row fills' edge, with the name
-    left plain below it. The avatar carries the unread count
-    badge and a presence dot (working, needs attention, paused), and resting the pointer on a tile for 400ms opens
-    the Agent hover card past the sidebar's trailing edge, level with the tile
-    (`captain-tile-hover-card.tsx`); it stays open while the pointer crosses into it; its accessible name adds the presence and unread count. Unpinned Captains
-    follow as compact rows: a 24px avatar filling the row's mark box, the name, and the working
-    spinner while the Captain works, with no age beside them.
-    Right-clicking a tile or row offers Pin or Unpin, applied optimistically.
+  - Section headers ("Captains", "Tasks", "People") are quiet 13px muted labels whose caret
+    shows on hover. Clicking a label folds its section, and a folded section keeps its caret. The
+    section labels and the row icons share one left edge. Projects have no header.
+  - Every Captain is a compact row: a 24px avatar filling the row's mark box, the name (semibold
+    while its DM is unread), and the working dots while the Captain works, with no age beside
+    them. Resting the pointer on a row for 400ms opens the Agent hover card past the sidebar's
+    trailing edge (`captain-row-hover-card.tsx`).
+  - Captain rows reorder exactly as Project rows do: drag, or from the keyboard (Space picks a
+    row up, the arrows move it, Space drops, Escape cancels), with the same screen reader
+    instructions and announcements naming the Captain. Both use `SortableSidebarList` and
+    `useSortableSidebarRow` (`features/shell/`). Each order is kept on this device per Server
+    in local storage (`haus.sidebar.captains.<serverId>`, `haus.sidebar.channels.<serverId>`);
+    Captains or Projects not yet in the saved order follow it in their default order.
   - Captain folders, as in Capy, are each person's own and synced (`captainFolder.*`; see
-    [Agents → Captain Folders](../api/agents.md#captain-folders)). Pinned Captains stay tiles
-    whatever folder they are in. Below the tiles come the unpinned Captains in no folder, then
-    each folder in creation order: a quiet muted label (regular weight, unlike the section
-    labels) over its Captain rows. The first row or folder label sits a section's distance
-    (`--sidebar-section-gap`) from the tile names, text to text. A folder label folds its rows
+    [Agents → Captain Folders](../api/agents.md#captain-folders)). The Captains in no folder
+    come first, then each folder in creation order: a quiet muted label (regular weight, unlike
+    the section labels) over its Captain rows. Rows reorder within their group (the loose rows,
+    or one folder); one saved order covers every group, so a reorder in one folder leaves every
+    other row in its place. A folder label folds its rows
     like a section label, and the fold is remembered on that device only. Its right-click menu
     and hover "…" offer Rename and Delete folder; deleting puts its Captains back among the loose
     rows. A Captain row's right-click menu has Move to folder: each folder (the current one
@@ -73,12 +68,11 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   - A click opens your DM with that Captain; hover warms the DM and the Captain's record.
     Right-click opens the old sidebar's DM menu (open in a new tab or pane, Profile, which opens the Captain profile modal over the page,
     Attachments on desktop), and People rows carry the same menu.
-  - #all is the team room (ADR 0059): pinned as the first row under Projects, outside the
-    drag order, never a Project, and never a choice in Home's Project picker.
+  - #all is the team room (ADR 0059): the sidebar's first row, outside the drag order, never a
+    Project, and never a choice in Home's Project picker.
   - A Project row is its mark, its name and its last activity (the chat's `lastActivityAt`). An
-    unread Project's name is semibold; no dot marks it. Projects
-    reorder by drag or from the keyboard (Space picks a row up, the arrows move it, Space drops),
-    through the old sidebar's `SortableChannelList` and its stored order.
+    unread Project's name is semibold; no dot marks it. Projects reorder by drag or from the
+    keyboard, as Captains do (`sidebar-projects.tsx`).
   - A Task row leads with its progress disc, or the working spinner while it works, in the same
     24px mark box as a Project's icon, so the two sections' titles start on one edge. It ends in
     its last activity: the Task's `lastActivityAt`, when its chat last had a message. An unread
@@ -90,17 +84,16 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   - Hovering a Project or Task row, focusing it from the keyboard, or opening it puts Sidebar's
     row actions where the time was: `…` opens the same menu as right-click, and a Task row adds
     Archive before it. Resting the pointer on the row for 400ms opens its hover card past the
-    sidebar's edge, like a Captain tile's: a Task's title, short id, Project, Machine and model; a
+    sidebar's edge, like a Captain row's: a Task's title, short id, Project, Machine and model; a
     Project's name, last activity and members (`features/shell/sidebar-hover-card.tsx`).
   - Right-clicking a Task row opens it, opens it in a new tab on desktop, and offers the Tasks
     page's State (active or archived) and Copy reference sections
     (`features/tasks/task-menu-sections.tsx`).
-  - Unread is the row's semibold name, never a mark. Nothing marks a row's icon or avatar; the
-    only status on an avatar is a pinned Captain tile's count bubble (HeroUI Badge `md`) and
-    presence dot.
+  - Unread is the row's semibold name, never a mark. Nothing marks a row's icon or avatar.
   - People lists person-to-person DMs and appears only when you have any.
   - Alt+Down and Alt+Up open the next or previous row with unread messages, in sidebar order
-    across Captains, the team room, Projects, open Tasks and People, wrapping at the ends.
+    across the team room, Projects, Captains (in their saved order), open Tasks and People,
+    wrapping at the ends.
 - **Footer.** Only the update status and the offline Device chip, when there is one; the
   section icons and the account moved to the rail.
 - **Removed.** The unread Inbox row and page, the Direct messages section, the Files row, and the
@@ -138,7 +131,7 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   sits behind it as it does behind the composer. Home draws nothing while the Captain or Project
   list loads. It reads the Device list (`computer.list`) only for an Owner or Admin with no
   Captains, waits for it only then, and treats a failed read as no Device. The sidebar keeps the
-  Captains and Projects headers with nothing below them (`home-state.ts`).
+  Captains header with nothing below it and no Project rows (`home-state.ts`).
 - **Activity.** The Captain activity strip (each Captain's 7-day tokens with the spike
   flag, and "N running" with its popover) heads the Activity page.
 

@@ -1,4 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
+import { requireChatWritable } from '../chats/chat-access.ts';
+import { readChatLane, requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, messageClaimsTable } from '../postgres/schema.ts';
@@ -11,6 +13,36 @@ export async function resolveAgentClaimTarget(
     target: string
 ): Promise<string> {
     return await resolveAgentTarget(db, runner, target);
+}
+
+export async function requireClaimAssigneeInLane(
+    db: HausDatabase,
+    runner: ResolvedRunner,
+    input: { agentId: string; chatId: string; handle: string }
+) {
+    const lane = await readChatLane(db, { ...input, serverId: runner.serverId });
+    const isCaptain = lane?.everyone.some((agent) => agent.id === input.agentId);
+    const isMember = lane?.members.some((agent) => agent.id === input.agentId);
+    if (isCaptain && !isMember) {
+        throw new AgentClaimError(
+            `@${input.handle} works in another Project, so a claim here can't go to it. File an Issue on its Project's board instead.`
+        );
+    }
+}
+
+export async function resolveAgentClaimWriteTarget(
+    db: HausDatabase,
+    runner: ResolvedRunner,
+    target: string
+) {
+    const chatId = await resolveAgentTarget(db, runner, target);
+    await requireChatWritable(db, { chatId, serverId: runner.serverId });
+    await requireAgentPostsInLane(db, {
+        agentId: runner.agentId,
+        chatId,
+        serverId: runner.serverId,
+    });
+    return chatId;
 }
 
 export async function findAgentClaims(

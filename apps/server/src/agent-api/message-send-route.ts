@@ -22,7 +22,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
-import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
+import { authorizeAgentRunner, sendAgentApiError, sendChatLaneRefusal } from './auth.ts';
 import { resolveAgentSendTarget } from './resolve-send-target.ts';
 import { AgentTargetError } from './resolve-target.ts';
 import { AgentSendModeError, clearAgentDraft, prepareAgentSend } from './send-hold.ts';
@@ -157,6 +157,10 @@ export function registerAgentMessageSendRoute(
 }
 
 function sendAgentMessageError(reply: import('fastify').FastifyReply, cause: unknown) {
+    const laneRefusal = sendChatLaneRefusal(reply, cause);
+    if (laneRefusal) {
+        return laneRefusal;
+    }
     if (
         cause instanceof AgentMessageContentTooLongError ||
         cause instanceof AttachmentAssociationError ||

@@ -3,7 +3,7 @@ import { WebSocket } from 'ws';
 import { createHomedAgent } from '../support/project.ts';
 import {
     attachComputer,
-    captainTile,
+    captainRow,
     createTestServer,
     openNewMenuItem,
     runAgentAction,
@@ -164,9 +164,9 @@ test('creates an ordinary Agent after inventory is reported and fails closed on 
     await confirmation.getByRole('button', { name: 'Cancel' }).click();
     await expect(confirmation).toBeHidden();
 
-    // The Captain appears as a sidebar tile.
+    // The Captain appears as a sidebar row.
     await page.goto('/s/agent-hq');
-    await expect(captainTile(page, 'Scout')).toBeVisible();
+    await expect(captainRow(page, 'Scout')).toBeVisible();
 
     // Cross-Computer / unreported references fail closed at the contract.
     const [computer] = await owner.computer.list.query({ serverId: attachment.serverId });

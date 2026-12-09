@@ -1,4 +1,6 @@
 import { and, eq } from 'drizzle-orm';
+import { requireChatWritable } from '../chats/chat-access.ts';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable, tasksTable } from '../postgres/schema.ts';
@@ -8,6 +10,7 @@ import { AgentTargetError, resolveAgentTarget } from './resolve-target.ts';
  * Send-only resolver (ADR 0062): an agent reads any Captain or Task chat, but sends with
  * `message send` only into its own. A Task's own Captain reaches it with `haus task send`, and a Task
  * agent posts nowhere but its own chat.
+ * A Captain posts only in its home Project, its own Captain chat, and `#all` (ADR 0067).
  */
 export async function resolveAgentSendTarget(
     db: HausDatabase,
@@ -38,7 +41,7 @@ export async function resolveAgentSendTarget(
     }
     if (chat.kind === 'captain' && chat.captainAgentId !== runner.agentId) {
         throw new AgentTargetError(
-            'Only that Captain posts in its chat. Reach it with an @mention in a Project chat.'
+            'Only that Captain posts in its chat. Reach it with an @mention in #all or in your shared Project.'
         );
     }
     if (chat.kind === 'task' && chat.taskAgentId !== runner.agentId) {
@@ -49,5 +52,11 @@ export async function resolveAgentSendTarget(
     if (sender.kind === 'task' && chat.kind !== 'task') {
         throw new AgentTargetError('A Task posts only in its own chat.');
     }
+    await requireChatWritable(db, { chatId, serverId: runner.serverId });
+    await requireAgentPostsInLane(db, {
+        agentId: runner.agentId,
+        chatId,
+        serverId: runner.serverId,
+    });
     return chatId;
 }

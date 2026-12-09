@@ -18,7 +18,7 @@ import { DecisionAlreadyClosedError, withdrawDecision } from '../decisions/withd
 import type { HausDatabase } from '../postgres/connection.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
-import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
+import { authorizeAgentRunner, sendAgentApiError, sendChatLaneRefusal } from './auth.ts';
 import { AgentChatViewStaleError } from './chat-freshness-errors.ts';
 import { AgentTargetError } from './resolve-target.ts';
 
@@ -99,6 +99,10 @@ export function registerAgentDecisionRoutes(
 }
 
 function sendDecisionFailure(reply: FastifyReply, cause: unknown, target: string | null) {
+    const laneRefusal = sendChatLaneRefusal(reply, cause);
+    if (laneRefusal) {
+        return laneRefusal;
+    }
     if (
         cause instanceof AgentMessageContentTooLongError ||
         cause instanceof AttachmentAssociationError ||

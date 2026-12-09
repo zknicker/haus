@@ -54,7 +54,7 @@ test('#ops is home to its own Agent only', async () => {
     ).toEqual([{ id: opsAgentId }]);
 });
 
-test('an Agent outside #ops reads a filed Task there, sets a reminder on it, and archives it', async () => {
+test('an Agent outside #ops reads a filed Task there, but cannot set a reminder on it or archive it', async () => {
     const { owner, serverId } = fixture;
     const { task } = await owner.trpc.task.create.mutate({
         projectId: opsId,
@@ -92,38 +92,50 @@ test('an Agent outside #ops reads a filed Task there, sets a reminder on it, and
             target,
             title: 'Confirm the new key works',
         })
-    ).toMatchObject({ body: { reminder: { anchorTarget: target } }, status: 200 });
-    const archived = await agentCall(peer, '/api/agent/tasks/archive', { task: task.shortId });
-    expect(archived).toMatchObject({ body: { task: { shortId: task.shortId } }, status: 200 });
-    expect((archived.body.task as { archivedAt: string | null }).archivedAt).not.toBeNull();
+    ).toMatchObject({ body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 });
+    expect(await agentCall(peer, '/api/agent/tasks/archive', { task: task.shortId })).toMatchObject(
+        { body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 }
+    );
+    expect(await agentCall(peer, `/api/agent/tasks/show?task=${task.shortId}`)).toMatchObject({
+        body: { task: { archivedAt: null } },
+    });
 });
 
-test('an Agent outside #ops reads a Task there but cannot message it, and posts in #ops', async () => {
+test('an Agent outside #ops reads #ops and its Tasks but posts in neither (ADR 0067)', async () => {
     const opsy = await fixture.mintRunner('run_open_access_opsy', opsAgentId, opsId);
     const orbit = await fixture.mintRunner('run_open_access_orbit');
-    const origin = await humanSend(fixture.channelId, 'The ops dashboard is down');
+    const elsewhere = await humanSend(fixture.channelId, 'The ops dashboard is down');
     const body = {
         brief: 'Restore the ops dashboard.',
-        from: origin.message.id,
+        from: elsewhere.message.id,
         machine: fixture.computerId,
         target: '#product',
         title: 'Restore the ops dashboard',
     };
-    const first = await agentCall(opsy, '/api/agent/tasks/start', body);
+    expect(await agentCall(opsy, '/api/agent/tasks/start', body)).toMatchObject({
+        body: { code: 'POST_OUTSIDE_PROJECT' },
+        status: 403,
+    });
+
+    const origin = await humanSend(opsId, 'The ops dashboard is down again');
+    const home = { ...body, from: origin.message.id, target: '#ops' };
+    const first = await agentCall(opsy, '/api/agent/tasks/start', home);
     const started =
-        first.body.state === 'held' ? await agentCall(opsy, '/api/agent/tasks/start', body) : first;
+        first.body.state === 'held' ? await agentCall(opsy, '/api/agent/tasks/start', home) : first;
     expect(started.status).toBe(200);
     const target = started.body.target as string;
     const { shortId } = started.body.task as { shortId: string };
-    expect(target).toBe(`task:${shortId}`);
     expect(
         await agentCall(orbit, '/api/agent/tasks/send', {
             body: 'Looking at the dashboard host.',
             task: shortId,
         })
     ).toMatchObject({ body: { code: 'TASK_SEND_NOT_CAPTAIN' }, status: 403 });
+    const task = await fixture.owner.trpc.task.get.query({ serverId: fixture.serverId, shortId });
+    const reply = await humanSend(task.chatId ?? '', 'It went down at noon.');
+    expect(await inboxAgentsFor(reply.message.id)).toEqual([task.agentId ?? '']);
     expect(await historyContents(orbit, target)).toEqual({
-        contents: ['Restore the ops dashboard.'],
+        contents: ['Restore the ops dashboard.', 'It went down at noon.'],
         status: 200,
     });
 
@@ -133,9 +145,9 @@ test('an Agent outside #ops reads a Task there but cannot message it, and posts 
             nonce: 'open-access-orbit-channel',
             target: '#ops',
         })
-    ).toMatchObject({ body: { state: 'sent' }, status: 200 });
+    ).toMatchObject({ body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 });
     expect(await historyContents(orbit, '%23ops')).toEqual({
-        contents: ['Posting top-level here.'],
+        contents: ['The ops dashboard is down again'],
         status: 200,
     });
 });

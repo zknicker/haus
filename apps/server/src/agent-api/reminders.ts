@@ -1,3 +1,4 @@
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentCanAccessAnchor } from '../reminders/reminder-model.ts';
@@ -218,6 +219,7 @@ async function resolveReminderAnchor(
         if (!task) {
             throw new AgentTargetError();
         }
+        await requireAgentPostsInLane(db, { ...runner, chatId: task.chatId });
         return await readTaskReminderAnchor(db, {
             chatId: task.chatId,
             serverId: runner.serverId,
@@ -227,6 +229,7 @@ async function resolveReminderAnchor(
         throw new AgentTargetError('A reminder needs a message id or a task: target.');
     }
     const anchor = await resolveAgentMessage(db, runner, input.messageId);
+    await requireAgentPostsInLane(db, { ...runner, chatId: anchor.chat_id });
     return { anchorChatId: anchor.chat_id, anchorMessageId: anchor.id };
 }
 

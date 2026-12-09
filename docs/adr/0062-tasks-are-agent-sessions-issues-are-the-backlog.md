@@ -29,6 +29,11 @@ order below builds it. Supersedes [ADR 0056](0056-agents-run-quiet-workers-anywh
 
 Amended 2026-12-01 by [ADR 0066](0066-decisions-are-what-needs-you.md): Needs you and person-waiting are removed.
 
+Amended 2026-12-09 by
+[ADR 0067](0067-captains-stay-in-their-project-and-cross-lanes-by-issue.md): Agents subscribe to
+Issues and wake on their comments and state changes, and a Captain may file an Issue in another
+Project.
+
 Amended 2026-12-08: `haus repo checkout` makes a Task's `haus/<shortId>-<slug>` branch, which it
 had not; see ADR 0060's 2026-11-26 amendment.
 

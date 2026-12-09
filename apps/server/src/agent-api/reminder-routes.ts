@@ -14,6 +14,7 @@ import {
     ReminderScheduleExpiredError,
 } from '../reminders/reminder-model.ts';
 import { TaskRecurringReminderError } from '../reminders/task-reminders.ts';
+import { sendChatLaneRefusal } from './auth.ts';
 import {
     cancelAgentReminder,
     listAgentReminders,
@@ -147,6 +148,10 @@ async function runAction(reply: FastifyReply, action: () => Promise<unknown>) {
     try {
         return await action();
     } catch (cause) {
+        const laneRefusal = sendChatLaneRefusal(reply, cause);
+        if (laneRefusal) {
+            return laneRefusal;
+        }
         if (cause instanceof ReminderCommandConflictError) {
             return reply.code(409).send({
                 code: AGENT_IDEMPOTENCY_KEY_REUSED,

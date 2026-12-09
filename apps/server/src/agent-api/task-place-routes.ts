@@ -5,6 +5,7 @@ import {
 } from '@haus/api';
 import type { FastifyInstance } from 'fastify';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import type { AgentModelCatalog } from '../server-agents/agent-model-catalog.ts';
@@ -63,6 +64,7 @@ export function registerAgentTaskPlaceRoutes(
         async (runner, input) => {
             const { serverId } = runner;
             const task = await findTaskByRef(db, { ref: input.task, serverId });
+            await requireTaskInLane(db, runner, task.chatId);
             const result = await withImplicitVersion(
                 input.expectedVersion,
                 async () => (await findTaskByRef(db, { ref: input.task, serverId })).version,
@@ -84,6 +86,7 @@ export function registerAgentTaskPlaceRoutes(
         async (runner, input) => {
             const { serverId } = runner;
             const task = await findTaskByRef(db, { ref: input.task, serverId });
+            await requireTaskInLane(db, runner, task.chatId);
             const result = await unarchiveTask(db, agentActor(runner), {
                 expectedVersion: input.expectedVersion ?? task.version,
                 serverId,
@@ -92,4 +95,10 @@ export function registerAgentTaskPlaceRoutes(
             return { task: await commit(runner, result) };
         }
     );
+}
+
+async function requireTaskInLane(db: HausDatabase, runner: ResolvedRunner, chatId: null | string) {
+    if (chatId) {
+        await requireAgentPostsInLane(db, { ...runner, chatId });
+    }
 }

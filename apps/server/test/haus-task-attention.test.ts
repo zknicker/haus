@@ -6,9 +6,9 @@ import { startTestTask } from './task-place-fixture.ts';
 const fixture = taskBoardFixture();
 const { agentPost } = fixture;
 
-test('a followed Task outside the home wakes the Agent; unfollow quiets it until a mention', async () => {
+test('a followed Task in the home wakes the Captain; unfollow quiets it until a mention', async () => {
     const design = await createTestProject(fixture.owner, {
-        agentIds: [],
+        agentIds: [fixture.orbitAgentId],
         key: 'DSN',
         name: 'design',
         serverId: fixture.serverId,

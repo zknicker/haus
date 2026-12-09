@@ -3,6 +3,7 @@ import {
     agentIssueListResponseSchema,
     agentIssueShowResponseSchema,
     agentIssueSingleResponseSchema,
+    agentIssueSubscriptionResponseSchema,
     ISSUE_CODE_PATTERN,
     issueStates,
 } from '@haus/api';
@@ -25,6 +26,9 @@ export async function runIssueCreate(args: ParsedArgs, deps: IssueDeps) {
             body: {
                 ...fieldValues(args),
                 ...(description ? { description } : {}),
+                ...(args.values['--project'] === undefined
+                    ? {}
+                    : { project: args.values['--project'] }),
                 title: requiredValue(args, '--title'),
             },
             method: 'POST',
@@ -134,6 +138,20 @@ export async function runIssueLink(args: ParsedArgs, deps: IssueDeps, verb: 'lin
     );
     deps.write(
         `${verb === 'link' ? 'Linked' : 'Unlinked'} task:${taskId} ${verb === 'link' ? 'to' : 'from'} ${issue.code}.\n`
+    );
+    return 0;
+}
+
+export async function runIssueSubscription(args: ParsedArgs, deps: IssueDeps, subscribed: boolean) {
+    const receipt = await deps.client.request(
+        '/api/agent/issues/subscription',
+        agentIssueSubscriptionResponseSchema,
+        { body: { code: codeArgument(args), subscribed }, method: 'POST' }
+    );
+    deps.write(
+        receipt.subscribed
+            ? `Subscribed to ${receipt.code}: comments and state changes by others reach you.\n`
+            : `Unsubscribed from ${receipt.code}.\n`
     );
     return 0;
 }

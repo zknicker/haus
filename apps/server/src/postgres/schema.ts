@@ -12,7 +12,6 @@ export * from './schema/agent-invocations.ts';
 export * from './schema/agent-managed-skills.ts';
 export * from './schema/agent-manual-audit.ts';
 export * from './schema/agent-message-follows.ts';
-export * from './schema/agent-unpins.ts';
 export * from './schema/captain-folders.ts';
 export * from './schema/agent-machine-changes.ts';
 export * from './schema/agent-run-triggers.ts';

@@ -6,6 +6,12 @@ const fixture = agentCreationFixture();
 
 test('deleting a legacy creation announcement detaches its link and preserves the Agent', async () => {
     const runner = await fixture.mintRunner('run_create_detach');
+    const sent = await fixture.post('/api/agent/messages/send', runner, {
+        content: 'Historical introduction.',
+        nonce: 'legacy-announcement',
+        target: '#product',
+    });
+    expect(sent.status).toBe(200);
     const spare = await fixture.owner.trpc.project.create.mutate({
         name: 'spare',
         serverId: fixture.serverId,
@@ -21,12 +27,6 @@ test('deleting a legacy creation announcement detaches its link and preserves th
 
     expect(created.status).toBe(200);
     const agentId = created.body.agent?.agentId ?? '';
-    const sent = await fixture.post('/api/agent/messages/send', runner, {
-        content: 'Historical introduction.',
-        nonce: 'legacy-announcement',
-        target: '#product',
-    });
-    expect(sent.status).toBe(200);
     const [historical] = await fixture.harness.sql`
         select id from chat_messages where server_id = ${fixture.serverId} and nonce = 'legacy-announcement'
     `;

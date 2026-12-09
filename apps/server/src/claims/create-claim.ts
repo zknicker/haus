@@ -4,6 +4,7 @@ import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { planAgentMessageRecipients } from '../agent-delivery/message-recipients.ts';
 import { requireActiveCaptain } from '../chats/captain-chat.ts';
 import { requireChatWriteAccess } from '../chats/chat-access.ts';
+import { requireMentionsInLane } from '../chats/chat-lane.ts';
 import { replayImageGenerationLinks } from '../chats/image-generation-links.ts';
 import { mentionedUserIds } from '../chats/mentioned-user-ids.ts';
 import { prepareMessageCreatedEvent } from '../chats/message-created-event.ts';
@@ -112,6 +113,11 @@ export async function createClaim(
         const { content, imageLinks, taskLinks } = await resolveMessageLinks(tx, {
             author: { kind: 'user', userId: member.id },
             content: input.content,
+            serverId: input.serverId,
+        });
+        await requireMentionsInLane(tx, {
+            chatId: input.chatId,
+            content,
             serverId: input.serverId,
         });
         const [message] = await tx

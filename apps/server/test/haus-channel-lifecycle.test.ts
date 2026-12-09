@@ -14,6 +14,7 @@ let owner: HausClient;
 let member: HausClient;
 let serverId: string;
 let allChatId: string;
+let sageId: string;
 const runtime = makeTestRuntime();
 
 beforeAll(async () => {
@@ -54,14 +55,16 @@ beforeAll(async () => {
             'healthy'
         )
     `;
-    await createHomedAgent(owner, {
-        computerId: 'cmp_lifecycle0000000',
-        displayName: 'Sage',
-        handle: 'sage',
-        modelId: 'gpt-5.6-sol',
-        runtimeId: 'codex',
-        serverId,
-    });
+    sageId = (
+        await createHomedAgent(owner, {
+            computerId: 'cmp_lifecycle0000000',
+            displayName: 'Sage',
+            handle: 'sage',
+            modelId: 'gpt-5.6-sol',
+            runtimeId: 'codex',
+            serverId,
+        })
+    ).agent.id;
 });
 
 afterAll(async () => {
@@ -73,6 +76,10 @@ afterAll(async () => {
 
 test('archives a regular channel as preserved, searchable, frozen history', async () => {
     const channel = await createChannel('archive-me');
+    const [sage] = (await harness.sql`
+        select home_project_id from agents where id = ${sageId}
+    `) as { home_project_id: string }[];
+    await owner.trpc.agent.setHome.mutate({ agentId: sageId, projectId: channel.id, serverId });
     const anchor = await owner.trpc.chat.send.mutate({
         chatId: channel.id,
         content: '@sage durable archive fixture',
@@ -85,6 +92,11 @@ test('archives a regular channel as preserved, searchable, frozen history', asyn
         nonce: 'archive-reply-message',
         serverId,
         replyToMessageId: anchor.message.id,
+    });
+    await owner.trpc.agent.setHome.mutate({
+        agentId: sageId,
+        projectId: sage?.home_project_id ?? '',
+        serverId,
     });
     const pendingAttachment = await owner.trpc.attachment.reserve.mutate({
         chatId: channel.id,

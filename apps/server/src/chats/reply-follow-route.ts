@@ -6,6 +6,7 @@ import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentMessageFollowsTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { requireAgentPostsInLane } from './chat-lane.ts';
 import { messageIdPredicate } from './reply-context.ts';
 import { ensureInlineReplyParticipants } from './reply-subscriptions.ts';
 
@@ -59,6 +60,7 @@ export async function setAgentInlineReplyFollow(
             await unfollowInlineReply(tx, runner, { chatId, kind: chat.kind, rootMessageId });
             return { followed: false, target: input.target };
         }
+        await requireAgentPostsInLane(tx, { ...runner, chatId });
         await tx
             .insert(agentMessageFollowsTable)
             .values({
