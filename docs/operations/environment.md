@@ -113,25 +113,24 @@ lifecycles resolve no key. Setup is in [iPhone Push](ios-push.md).
 
 Humans and supervised local agents authorize through the 1Password desktop app.
 Unattended consumers each hold their own read-only identity, and the schema
-names four bootstrap slots for them:
+names five bootstrap slots for them:
 
 | Slot | Filled by | Reads |
 | --- | --- | --- |
 | `DEPLOY_AGENT_PRODUCTION_OP_TOKEN` | the `GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN` secret of the main-only `production` Environment, on the mini's self-hosted runner | `Production` + `Development` |
 | `CLOUD_AGENTS_DEVELOPMENT_OP_TOKEN` | a Cursor account-level Runtime Secret and a Claude cloud environment variable, fleet-wide | `Development` |
 | `CI_OP_TOKEN` | the same `production` Environment secret, mapped only by Release target jobs | `Development` |
+| `GH_CI_OP_TOKEN` | the `GH_CI_OP_TOKEN` repository secret, mapped only by Quality; while set, the install key resolves from `op://CI/...` | `CI` |
 | `RELEASE_AGENT_TOOLING_OP_TOKEN` | the `GH_RELEASE_AGENT_TOOLING_OP_TOKEN` repository secret, mapped only by Release target jobs | `Tooling` |
 
 All are `@internal`, so ordinary `varlock run` never passes them to a child
-process. GitHub holds two bootstraps: the existing deploy identity and a
-separate read-only Tooling identity for releases. The deploy identity is a
-secret of the `production` Environment, whose deployment branches are `main`
-only, and never a repository secret, so a pull-request job cannot read it.
-Quality runs for pull requests and gets only the HugeIcons install key, as the
-`MERCHBASE_HUGEICONS_LICENSE_KEY` repository secret. `env:contract` rejects any
-other workflow secret, any mapping outside its named consumer, any job that
-reads the deploy identity outside the `production` Environment, and any
-`secrets: inherit`.
+process. GitHub holds three bootstraps: the deploy identity, a separate
+read-only Tooling identity for releases, and the CI identity, which reads only
+the `CI` vault's copies of the install keys. The deploy identity is a secret of
+the `production` Environment, whose deployment branches are `main` only, so a
+pull-request job cannot read it. `env:contract` rejects any other workflow
+secret, any mapping outside its named consumer, any job that reads the deploy
+identity outside the `production` Environment, and any `secrets: inherit`.
 
 ## Context switches
 
@@ -140,8 +139,7 @@ build, the dev stack, the Server, and the test lanes never contact 1Password —
 and a cloud agent that can reach none of them still passes `check`.
 
 - `HAUS_RESOLVE_INSTALL_TOKENS` — the licensed registry credentials, set by
-  `scripts/setup-worktree.mjs`. Quality reads its one install key from a
-  repository secret instead.
+  `scripts/setup-worktree.mjs` and the Quality workflow.
 - `HAUS_RESOLVE_RELEASE_TOKENS` — Apple, S3, and Computer signing
   credentials, set by the `release:*`, `computer:release`, and `publish:desktop`
   scripts.

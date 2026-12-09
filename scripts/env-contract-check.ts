@@ -72,6 +72,7 @@ const externallyConsumedNames = new Map([
     ['CI_OP_TOKEN', 'varlock @initOp(id=development)'],
     ['CLOUD_AGENTS_DEVELOPMENT_OP_TOKEN', 'varlock @initOp(id=development)'],
     ['DEPLOY_AGENT_PRODUCTION_OP_TOKEN', 'varlock @initOp(id=production)'],
+    ['GH_CI_OP_TOKEN', 'varlock @initOp(id=ci)'],
     ['RELEASE_AGENT_TOOLING_OP_TOKEN', 'varlock @initOp(id=tooling)'],
 ]);
 

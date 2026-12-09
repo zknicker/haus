@@ -18,7 +18,7 @@ export const workflowSecretIssues = (repositoryRoot: string) => {
     const allowedWorkflowSecrets = new Map([
         [deployWorkflowPath, new Set(['GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN'])],
         [releaseHostWorkflowPath, new Set(['GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN'])],
-        [qualityWorkflowPath, new Set(['MERCHBASE_HUGEICONS_LICENSE_KEY'])],
+        [qualityWorkflowPath, new Set(['GH_CI_OP_TOKEN'])],
         [
             releaseWorkflowPath,
             new Set(['GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN', 'GH_RELEASE_AGENT_TOOLING_OP_TOKEN']),
@@ -44,7 +44,7 @@ export const workflowSecretIssues = (repositoryRoot: string) => {
 
     const githubDeploySecret = ['$', '{{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}'].join('');
     const githubReleaseSecret = ['$', '{{ secrets.GH_RELEASE_AGENT_TOOLING_OP_TOKEN }}'].join('');
-    const githubHugeiconsSecret = ['$', '{{ secrets.MERCHBASE_HUGEICONS_LICENSE_KEY }}'].join('');
+    const githubCiSecret = ['$', '{{ secrets.GH_CI_OP_TOKEN }}'].join('');
     const requiredWorkflowMappings: [string, string, string][] = [
         [
             deployWorkflowPath,
@@ -56,11 +56,7 @@ export const workflowSecretIssues = (repositoryRoot: string) => {
             `DEPLOY_AGENT_PRODUCTION_OP_TOKEN: ${githubDeploySecret}`,
             'release-host deploy bootstrap',
         ],
-        [
-            qualityWorkflowPath,
-            `MERCHBASE_HUGEICONS_LICENSE_KEY: ${githubHugeiconsSecret}`,
-            'install key',
-        ],
+        [qualityWorkflowPath, `GH_CI_OP_TOKEN: ${githubCiSecret}`, 'CI-vault bootstrap'],
         [releaseWorkflowPath, `ci-op-token: ${githubDeploySecret}`, 'release dependency bootstrap'],
         [
             releaseWorkflowPath,
