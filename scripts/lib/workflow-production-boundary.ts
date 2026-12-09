@@ -14,7 +14,7 @@ export const productionTokenBoundaryIssues = (workflowsRoot: string) => {
             if (/^\s*secrets:\s*inherit\s*$/mu.test(body)) {
                 issues.push(`${where} passes every secret with secrets: inherit.`);
             }
-            if (!body.includes(productionTokenReference) || runsInProduction(body)) {
+            if (runsInProduction(body)) {
                 continue;
             }
             const called = localReusableWorkflow.exec(body)?.[1];
@@ -22,16 +22,20 @@ export const productionTokenBoundaryIssues = (workflowsRoot: string) => {
             if (calledJobs && [...calledJobs.values()].every(runsInProduction)) {
                 continue;
             }
-            issues.push(
-                `${where} reads ${productionTokenName} outside the production Environment.`
-            );
+            for (const token of productionEnvironmentSecrets) {
+                if (body.includes(`secrets.${token}`)) {
+                    issues.push(`${where} reads ${token} outside the production Environment.`);
+                }
+            }
         }
     }
     return issues;
 };
 
-const productionTokenName = 'GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN';
-const productionTokenReference = `secrets.${productionTokenName}`;
+const productionEnvironmentSecrets = [
+    'GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN',
+    'GH_RELEASE_AGENT_TOOLING_OP_TOKEN',
+] as const;
 const localReusableWorkflow = /^ {4}uses:\s*\.\/\.github\/workflows\/([^\s@]+)\s*$/mu;
 
 const runsInProduction = (jobBody: string) =>
