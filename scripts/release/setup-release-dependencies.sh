@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
 # Keep licensed dependency bootstrap on the existing production-scoped CI
-# identity. The release Tooling identity cannot resolve HugeIcons and HeroUI.
+# identity, which Release target jobs read from the `production` Environment.
+# The release Tooling identity cannot resolve HugeIcons and HeroUI.
 set -euo pipefail
 
 if [[ -z "${CI_OP_TOKEN:-}" ]]; then

@@ -7,6 +7,7 @@ import {
     readSchemaItems,
     varlockBuiltins,
 } from './lib/env-schema.ts';
+import { workflowSecretIssues } from './lib/workflow-secrets.ts';
 
 /**
  * Name-only contract check across the places a Haus environment value
@@ -20,14 +21,6 @@ import {
 const repositoryRoot = process.cwd();
 const schemaPath = join(repositoryRoot, '.env.schema');
 const runServerPath = join(repositoryRoot, 'apps/server/operations/run-server');
-const deployWorkflowPath = join(repositoryRoot, '.github/workflows/deploy-haus-server.yml');
-const releaseHostWorkflowPath = join(repositoryRoot, '.github/workflows/deploy-release-host.yml');
-const qualityWorkflowPath = join(repositoryRoot, '.github/workflows/quality.yml');
-const releaseWorkflowPath = join(repositoryRoot, '.github/workflows/release.yml');
-const releaseSetupActionPath = join(
-    repositoryRoot,
-    '.github/actions/setup-release-dependencies/action.yml'
-);
 
 // Supplied by the operating system, the toolchain, or GitHub Actions itself.
 // Out of the environment contract by design.
@@ -239,80 +232,9 @@ for (const match of runServer.matchAll(/^export ([A-Z][A-Z0-9_]*)=/gmu)) {
     }
 }
 
-// 7. Workflows may hold only the deploy/CI bootstrap and the dedicated release
-//    Tooling bootstrap. Each maps to its named consumer role; the
-//    cloud-agent token never appears in GitHub Actions.
-const allowedWorkflowSecrets = new Map([
-    [deployWorkflowPath, new Set(['GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN'])],
-    [releaseHostWorkflowPath, new Set(['GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN'])],
-    [qualityWorkflowPath, new Set(['GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN'])],
-    [
-        releaseWorkflowPath,
-        new Set(['GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN', 'GH_RELEASE_AGENT_TOOLING_OP_TOKEN']),
-    ],
-]);
-const workflowContents = new Map<string, string>();
-for (const workflowPath of [
-    deployWorkflowPath,
-    releaseHostWorkflowPath,
-    qualityWorkflowPath,
-    releaseWorkflowPath,
-]) {
-    const workflow = readFileSync(workflowPath, 'utf8');
-    workflowContents.set(workflowPath, workflow);
-    for (const match of workflow.matchAll(/secrets\.([A-Z][A-Z0-9_]*)/gu)) {
-        if (!allowedWorkflowSecrets.get(workflowPath)?.has(match[1])) {
-            issues.push(
-                `${workflowPath.replace(`${repositoryRoot}/`, '')} reads undeclared workflow secret secrets.${match[1]}.`
-            );
-        }
-    }
-}
-
-const githubDeploySecret = ['$', '{{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}'].join('');
-const githubReleaseSecret = ['$', '{{ secrets.GH_RELEASE_AGENT_TOOLING_OP_TOKEN }}'].join('');
-const requiredWorkflowMappings: [string, string, string][] = [
-    [
-        deployWorkflowPath,
-        `DEPLOY_AGENT_PRODUCTION_OP_TOKEN: ${githubDeploySecret}`,
-        'deploy bootstrap',
-    ],
-    [
-        releaseHostWorkflowPath,
-        `DEPLOY_AGENT_PRODUCTION_OP_TOKEN: ${githubDeploySecret}`,
-        'release-host deploy bootstrap',
-    ],
-    [qualityWorkflowPath, `CI_OP_TOKEN: ${githubDeploySecret}`, 'CI bootstrap'],
-    [releaseWorkflowPath, `ci-op-token: ${githubDeploySecret}`, 'release dependency bootstrap'],
-    [
-        releaseWorkflowPath,
-        `RELEASE_AGENT_TOOLING_OP_TOKEN: ${githubReleaseSecret}`,
-        'release Tooling bootstrap',
-    ],
-];
-for (const [workflowPath, requiredMapping, role] of requiredWorkflowMappings) {
-    if (!workflowContents.get(workflowPath)?.includes(requiredMapping)) {
-        issues.push(
-            `${workflowPath.replace(`${repositoryRoot}/`, '')} must map its ${role} to the role-specific slot.`
-        );
-    }
-}
-
-const releaseSetupAction = readFileSync(releaseSetupActionPath, 'utf8');
-const compositeBootstrapMapping = ['CI_OP_TOKEN: $', '{{ inputs.ci-op-token }}'].join('');
-if (!releaseSetupAction.includes(compositeBootstrapMapping)) {
-    issues.push(
-        '.github/actions/setup-release-dependencies/action.yml must scope the release dependency bootstrap to CI_OP_TOKEN.'
-    );
-}
-
-for (const [workflowPath, workflow] of workflowContents) {
-    if (workflow.includes('CLOUD_AGENTS_DEVELOPMENT_OP_TOKEN')) {
-        issues.push(
-            `${workflowPath.replace(`${repositoryRoot}/`, '')} uses the cloud-agent bootstrap slot; that name belongs only to Cursor and Claude cloud environments.`
-        );
-    }
-}
+// 7. Workflow secrets: each maps to its named role, and only jobs in the main-only
+//    `production` Environment read the production token.
+issues.push(...workflowSecretIssues(repositoryRoot));
 
 if (issues.length > 0) {
     console.error('Environment contract is out of sync:');
