@@ -2,6 +2,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { safeFetch } from './safe-remote-fetch.ts';
 
 const label = 'MCP and OAuth request';
+const refusingAddress = '127.0.0.2';
+const connectionRefused = { code: expect.stringMatching(/^(?:ECONNREFUSED|ConnectionRefused)$/) };
 const servers: Array<ReturnType<typeof Bun.serve>> = [];
 
 afterEach(async () => {
@@ -11,11 +13,10 @@ afterEach(async () => {
 describe('safeFetch address fallback', () => {
     test('tries IPv4 addresses before IPv6 ones, whatever order DNS returned', async () => {
         const v4 = listen('127.0.0.1', 0, 'v4');
-        listen('::1', v4.port, 'v6');
 
         const response = await safeFetch(
             `http://mcp.example:${v4.port}/mcp`,
-            undefined,
+            { body: new Blob(['{}']).stream(), method: 'POST' },
             label,
             resolvingTo('::1', '127.0.0.1')
         );
@@ -24,18 +25,18 @@ describe('safeFetch address fallback', () => {
     });
 
     test('replays a string body on the next address when the first refuses the connection', async () => {
-        const v6 = listen('::1', freeIpv4Port(), 'v6');
+        const reachable = listen('127.0.0.1', 0, 'reachable');
 
         const response = await safeFetch(
-            `http://mcp.example:${v6.port}/mcp`,
+            `http://mcp.example:${reachable.port}/mcp`,
             { body: '{}', method: 'POST' },
             label,
-            resolvingTo('127.0.0.1', '::1')
+            resolvingTo(refusingAddress, '127.0.0.1')
         );
 
-        expect(await response.text()).toBe('v6');
-        expect(v6.received).toEqual([
-            { body: '{}', host: `mcp.example:${v6.port}`, method: 'POST' },
+        expect(await response.text()).toBe('reachable');
+        expect(reachable.received).toEqual([
+            { body: '{}', host: `mcp.example:${reachable.port}`, method: 'POST' },
         ]);
     });
 
@@ -45,38 +46,37 @@ describe('safeFetch address fallback', () => {
                 `http://mcp.example:${freeIpv4Port()}/mcp`,
                 undefined,
                 label,
-                resolvingTo('127.0.0.1', '::1')
+                resolvingTo(refusingAddress, '127.0.0.1')
             )
-        ).rejects.toMatchObject({ code: 'ConnectionRefused' });
+        ).rejects.toMatchObject(connectionRefused);
     });
 
     test('returns an HTTP error response without trying the next address', async () => {
-        const v4 = listen('127.0.0.1', 0, 'down', 503);
-        const v6 = listen('::1', v4.port, 'v6');
+        const down = listen('127.0.0.1', 0, 'down', 503);
 
         const response = await safeFetch(
-            `http://mcp.example:${v4.port}/mcp`,
+            `http://mcp.example:${down.port}/mcp`,
             undefined,
             label,
-            resolvingTo('127.0.0.1', '::1')
+            resolvingTo('127.0.0.1', '127.0.0.1')
         );
 
         expect(response.status).toBe(503);
-        expect(v6.received).toEqual([]);
+        expect(down.received).toHaveLength(1);
     });
 
     test('does not replay a stream body on another address', async () => {
-        const v6 = listen('::1', freeIpv4Port(), 'v6');
+        const reachable = listen('127.0.0.1', 0, 'reachable');
 
         await expect(
             safeFetch(
-                `http://mcp.example:${v6.port}/mcp`,
+                `http://mcp.example:${reachable.port}/mcp`,
                 { body: new Blob(['{}']).stream(), method: 'POST' },
                 label,
-                resolvingTo('127.0.0.1', '::1')
+                resolvingTo(refusingAddress, '127.0.0.1')
             )
-        ).rejects.toMatchObject({ code: 'ConnectionRefused' });
-        expect(v6.received).toEqual([]);
+        ).rejects.toMatchObject(connectionRefused);
+        expect(reachable.received).toEqual([]);
     });
 });
 

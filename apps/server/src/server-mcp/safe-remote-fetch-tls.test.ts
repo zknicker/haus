@@ -55,30 +55,29 @@ describeIfOpenssl('safeFetch TLS pinning', () => {
     });
 
     test('falls back to the next validated address when the first refuses the connection', async () => {
-        const v6 = listen('::1', 0, 'fallback-ok');
+        const reachable = listen('127.0.0.1', 0, 'fallback-ok');
 
         const response = await safeFetch(
-            `https://pinned.example.test:${v6.port}/`,
+            `https://pinned.example.test:${reachable.port}/`,
             { body: '{}', method: 'POST', tls: { ca: certificates.ca } } as RequestInit,
             label,
-            pinnedTo('127.0.0.1', '::1')
+            pinnedTo('127.0.0.2', '127.0.0.1')
         );
 
         expect(await response.text()).toBe('fallback-ok');
+        expect(reachable.hosts).toEqual([`pinned.example.test:${reachable.port}`]);
     });
 
     test('surfaces a certificate failure without trying the next address', async () => {
-        const v4 = listen('127.0.0.1', 0, 'wrong-name', certificates.mismatchedName);
-        const v6 = listen('::1', v4.port, 'v6');
+        const mismatched = listen('127.0.0.1', 0, 'wrong-name', certificates.mismatchedName);
 
         await expect(
             safeFetch(
-                `https://pinned.example.test:${v4.port}/`,
+                `https://pinned.example.test:${mismatched.port}/`,
                 { tls: { ca: certificates.ca } } as RequestInit,
                 label,
-                pinnedTo('127.0.0.1', '::1')
+                pinnedTo('127.0.0.1', '127.0.0.2')
             )
         ).rejects.toMatchObject({ code: 'ERR_TLS_CERT_ALTNAME_INVALID' });
-        expect(v6.hosts).toEqual([]);
     });
 });
