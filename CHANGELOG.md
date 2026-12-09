@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.19.1 - 2026-12-09
+
+- Amazon product chips show their product image again. They had shown as unavailable since RankWrangler changed how it returns a listing's image. A chip for one variation of a product, such as a size or color, now shows that product's listing.
+- Hovering an Amazon product chip shows the product image on its own beside the pointer, with no card or price.
+- In a chat, references inside your own message bubbles use the bubble's text color, and a reply quote that starts a new group of messages from the same author shows the author's name again.
+- Server 30.15.1 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.19.0 - 2026-12-08
 
 - New task on Home picks a repo, a branch and a reasoning effort alongside the model. The Task checks the repo out on its own `haus/<short-id>-<slug>` branch before its first turn, and that first checkout hands the agent the repo's root AGENTS.md (or CLAUDE.md).
