@@ -39,6 +39,8 @@ test('the Captain hears every crew turn end and reads the chat, and task send me
     expect(body).toContain('the person who asked you for the work talks to you, not to your crew.');
     expect(body).not.toContain('haus task report');
     expect(body).toContain('Only the Task itself posts there with `message send`.');
+    expect(body).toContain("Only a Task's own Captain sends to it");
+    expect(body).toContain('`TASK_SEND_NOT_CAPTAIN`');
     expect(body).toContain('`haus task send k3mq7xta < follow-up.md`');
     expect(body).toContain('`--delivery steer` (the default)');
     expect(body).toContain('A send to an archived Task brings it back.');

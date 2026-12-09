@@ -4,7 +4,7 @@ import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { sendAgentMessage } from '../chats/send-agent-message.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
-import { agentsTable, tasksTable } from '../postgres/schema.ts';
+import { agentsTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { restoreLockedTask } from './task-archive.ts';
 import { requireTaskPlace, TaskInvariantError, TaskRefusalError } from './task-errors.ts';
@@ -54,9 +54,7 @@ export async function sendToTask(
             },
             agentDelivery
         );
-        if (sender.id === target.captainId) {
-            await unfollowAsCaptain(tx, { captainId: sender.id, chatId: target.chatId, serverId });
-        }
+        await unfollowAsCaptain(tx, { captainId: sender.id, chatId: target.chatId, serverId });
         return {
             ...sent,
             events: [...(restored?.events ?? []), ...sent.events],
@@ -68,7 +66,7 @@ export async function sendToTask(
 
 async function requireSender(tx: Tx, input: { senderAgentId: string; serverId: string }) {
     const [sender] = await tx
-        .select({ handle: agentsTable.handle, id: agentsTable.id, kind: agentsTable.kind })
+        .select({ id: agentsTable.id })
         .from(agentsTable)
         .where(
             and(eq(agentsTable.serverId, input.serverId), eq(agentsTable.id, input.senderAgentId))
@@ -82,27 +80,16 @@ async function requireSender(tx: Tx, input: { senderAgentId: string; serverId: s
 
 async function admitSender(
     tx: Tx,
-    sender: { id: string; kind: 'captain' | 'task' },
+    sender: { id: string },
     target: Awaited<ReturnType<typeof lockTask>> & { chatId: string }
 ) {
-    if (sender.kind === 'captain') {
-        return target.archivedAt ? await restoreLockedTask(tx, target) : null;
-    }
-    const [own] = await tx
-        .select({ projectId: tasksTable.projectId })
-        .from(tasksTable)
-        .where(and(eq(tasksTable.serverId, target.serverId), eq(tasksTable.agentId, sender.id)))
-        .limit(1);
-    if (own?.projectId !== target.projectId) {
-        throw new TaskInvariantError(
-            'A Task messages only Tasks of its own Project. File an Issue for work elsewhere.'
-        );
-    }
-    if (target.archivedAt) {
+    if (sender.id !== target.captainId) {
         throw new TaskRefusalError(
-            'TASK_ARCHIVED',
-            'That Task is archived. Only a person or a Captain brings it back.'
+            'TASK_SEND_NOT_CAPTAIN',
+            target.captainId
+                ? "Only this Task's Captain messages it. Reach that Captain with an @mention in the Project chat, or comment on the Issue."
+                : 'A person started this Task, so only people message it. Reach them with an @mention in the Project chat.'
         );
     }
-    return null;
+    return target.archivedAt ? await restoreLockedTask(tx, target) : null;
 }

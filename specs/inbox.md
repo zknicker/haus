@@ -128,8 +128,8 @@ for Tasks and Captain chats (steps 3 and 5, released together; step 3 built no a
   settles.
 - **Mentions by number.** A bare Issue code (`GEN-12`) or an `issue://` link records a passive
   "Mentioned in" reference and wakes nobody. A `task://` link records a reference and wakes
-  nobody. A Task is woken by posting in its chat or by `haus task send`, which spends the
-  automation chain like any agent-authored message.
+  nobody. A Task is woken by posting in its chat or by its Captain's `haus task send`, which
+  spends the automation chain like any agent-authored message.
 
 - `#all` is no Agent's home and no Project, but every active Agent on the Server hears it the way
   it hears its home: its top-level messages, and its inline replies before anyone has

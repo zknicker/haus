@@ -121,7 +121,7 @@ test('an interrupting message drains ahead of older messages that fill the budge
     expect(resent?.inbox[0]?.content).toBe('Stop: wrong vault.');
 });
 
-test('task send from a Captain brings back an archived Task; from a Task it is refused', async () => {
+test('task send from its Captain brings back an archived Task', async () => {
     const task = await startCrew(orbit, 'Audit the copy.');
     await call(orbit, '/api/agent/tasks/archive', { task: task.shortId });
     const sent = await call(orbit, '/api/agent/tasks/send', {
@@ -136,36 +136,26 @@ test('task send from a Captain brings back an archived Task; from a Task it is r
             where agent_id = ${task.agentId} and content = 'One more page to audit.'
         `
     ).toEqual([{ delivery: 'queue' }]);
+});
 
-    const sibling = await startCrew(orbit, 'Audit the footer.');
-    await call(orbit, '/api/agent/tasks/archive', { task: task.shortId });
-    const asTask = await fixture.mintRunner(
-        'run_delivery_modes_task',
+test('only a Task’s own Captain messages it; another Captain and a crew sibling are refused', async () => {
+    const own = await startCrew(orbit, 'Fix the build.');
+    const sibling = await startCrew(orbit, 'Fix the lint.');
+    const asSibling = await fixture.mintRunner(
+        'run_delivery_modes_sibling',
         sibling.agentId,
         sibling.chatId,
         false
     );
-    const refused = await call(asTask, '/api/agent/tasks/send', {
-        body: 'Are you done?',
-        task: task.shortId,
-    });
-    expect(refused).toMatchObject({ body: { code: 'TASK_ARCHIVED' }, status: 409 });
-});
-
-test('a Task messages only Tasks of its own Project; any Captain may send', async () => {
-    const own = await startCrew(orbit, 'Fix the build.');
-    const elsewhere = await startCrew(peer, 'Fix the ops dashboard.');
-    const asTask = await fixture.mintRunner(
-        'run_delivery_modes_cross',
-        own.agentId,
-        own.chatId,
-        false
-    );
+    const refused = { body: { code: 'TASK_SEND_NOT_CAPTAIN' }, status: 403 };
     expect(
-        await call(asTask, '/api/agent/tasks/send', { body: 'Hi.', task: elsewhere.shortId })
-    ).toMatchObject({ body: { code: 'INVALID_ARG' }, status: 400 });
+        await call(asSibling, '/api/agent/tasks/send', { body: 'Hi.', task: own.shortId })
+    ).toMatchObject(refused);
     expect(
-        await call(orbit, '/api/agent/tasks/send', { body: 'Hi.', task: elsewhere.shortId })
+        await call(peer, '/api/agent/tasks/send', { body: 'Hi.', task: own.shortId })
+    ).toMatchObject(refused);
+    expect(
+        await call(orbit, '/api/agent/tasks/send', { body: 'Hi.', task: own.shortId })
     ).toMatchObject({ status: 200 });
 });
 

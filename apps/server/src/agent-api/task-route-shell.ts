@@ -133,8 +133,8 @@ function sendAgentTaskError(reply: FastifyReply, cause: unknown) {
 }
 
 const refusalStatus: Record<TaskRefusalError['code'], number> = {
-    TASK_ARCHIVED: 409,
     TASK_START_DRAFT_NOT_FOUND: 404,
+    TASK_SEND_NOT_CAPTAIN: 403,
     TASK_START_NOT_CAPTAIN: 403,
 };
 

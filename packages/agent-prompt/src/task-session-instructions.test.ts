@@ -124,5 +124,5 @@ test('a Task working an Issue carries its code, title and description, and its t
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4366);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4295);
 });

@@ -61,7 +61,7 @@ function workSection(task: TaskFacts, target: string) {
 - Work in your own worktree of any repo \`haus repo list\` names, made with \`haus repo checkout <owner/name>\`, on the branch \`haus/${task.shortId}-<slug>\`. End every commit with \`Haus-Task: ${task.shortId}\`${trailers}, plus a \`Co-authored-by:\` trailer from \`haus repo co-author @handle\` for the person who asked.${repo}
 - Drive has no folder on your Machine. Read a file with \`haus drive view <path>\`, and write deliverables to Drive with \`haus drive write <path> --from <file>\` under ${folders}, citing the link it prints.
 - You have no memory file. Your chat, your Issues, and your pull requests are the record.
-- \`haus task send <shortId>\` messages another active Task of your Project. Work in another Project goes through an Issue.
+- Work outside this Task goes in an Issue or a message in your chat.
 ${archive}
 - Credentials follow human intent: do not solicit, expose, or paste secrets into chat or Drive, and redact unexpected credential-shaped output. Irreversible actions wait for a person's explicit yes.`;
 }
@@ -95,7 +95,7 @@ function cliSection(target: string) {
 
 - Messages: \`haus message send\`, \`haus message read\`, \`haus message search\`, \`haus message react\`
 - Attachments: \`haus attachment upload\`, \`haus attachment view\`
-- Task: \`haus task send\`, \`haus task show\`, \`haus task attach-pr\`, \`haus task archive\`
+- Task: \`haus task show\`, \`haus task attach-pr\`, \`haus task archive\`
 - Issues: \`haus issue list\`, \`haus issue show\`, \`haus issue create\`, \`haus issue update\`, \`haus issue comment\`, \`haus issue link\`, \`haus issue unlink\`
 - Reminders: \`haus reminder schedule\`, \`haus reminder list\`, \`haus reminder snooze\`, \`haus reminder update\`, \`haus reminder cancel\` (one-time reminders in your own chat only; archiving cancels pending reminders)
 - Repos: \`haus repo list\`, \`haus repo checkout\`, \`haus repo co-author\`

@@ -6,7 +6,7 @@ import { AgentTargetError, resolveAgentTarget } from './resolve-target.ts';
 
 /**
  * Send-only resolver (ADR 0062): an agent reads any Captain or Task chat, but sends with
- * `message send` only into its own. Other agents reach a Task with `haus task send`, and a Task
+ * `message send` only into its own. A Task's own Captain reaches it with `haus task send`, and a Task
  * agent posts nowhere but its own chat.
  */
 export async function resolveAgentSendTarget(
@@ -43,7 +43,7 @@ export async function resolveAgentSendTarget(
     }
     if (chat.kind === 'task' && chat.taskAgentId !== runner.agentId) {
         throw new AgentTargetError(
-            `Only that Task posts in its own chat. Message it with haus task send <id>.`
+            `Only that Task posts in its own chat. Its Captain messages it with haus task send <id>.`
         );
     }
     if (sender.kind === 'task' && chat.kind !== 'task') {

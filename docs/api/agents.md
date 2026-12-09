@@ -424,8 +424,8 @@ while the Project is archived. `/attach-pr` takes `{ task, url }` and answers
 
 `POST /api/agent/tasks/send` takes `{ task, body, delivery? }` (`steer` by default, `interrupt`,
 or `queue`), posts the body in that Task's chat as the caller, and wakes its agent under that mode;
-it answers `{ message, task }`. A Captain may message any Task and unarchives an archived one; a
-Task agent may message only Tasks of its own Project, and an archived one is `409 TASK_ARCHIVED`.
+it answers `{ message, task }`. Only a crew Task's own Captain may send, and a send unarchives an
+archived Task; any other agent is `403 TASK_SEND_NOT_CAPTAIN`.
 A Task agent has no report route: it posts in its own chat with `POST /api/agent/messages/send`,
 and each settled turn reaches its Captain as a `crew_finish` inbox item (specs/inbox.md). Inputs are in
 `packages/haus-api/src/agent-task.ts` and `task-input.ts`; refusal codes in

@@ -98,7 +98,7 @@ test('an Agent outside #ops reads a filed Task there, sets a reminder on it, and
     expect((archived.body.task as { archivedAt: string | null }).archivedAt).not.toBeNull();
 });
 
-test('an Agent outside #ops that messages a Task there hears it, and posts in #ops', async () => {
+test('an Agent outside #ops reads a Task there but cannot message it, and posts in #ops', async () => {
     const opsy = await fixture.mintRunner('run_open_access_opsy', opsAgentId, opsId);
     const orbit = await fixture.mintRunner('run_open_access_orbit');
     const origin = await humanSend(fixture.channelId, 'The ops dashboard is down');
@@ -121,23 +121,9 @@ test('an Agent outside #ops that messages a Task there hears it, and posts in #o
             body: 'Looking at the dashboard host.',
             task: shortId,
         })
-    ).toMatchObject({ body: { task: { shortId } }, status: 200 });
-    const task = await fixture.owner.trpc.task.get.query({ serverId: fixture.serverId, shortId });
-    const reply = await humanSend(task.chatId ?? '', 'It went down at noon.');
-    expect((await inboxAgentsFor(reply.message.id)).sort()).toEqual(
-        [fixture.orbitAgentId, task.agentId ?? ''].sort()
-    );
-    const inbox = await agentCall(orbit, '/api/agent/inbox/conversations');
-    expect((inbox.body.items as { target: string }[]).map((item) => item.target)).toEqual([
-        target,
-        '#product',
-    ]);
+    ).toMatchObject({ body: { code: 'TASK_SEND_NOT_CAPTAIN' }, status: 403 });
     expect(await historyContents(orbit, target)).toEqual({
-        contents: [
-            'Restore the ops dashboard.',
-            'Looking at the dashboard host.',
-            'It went down at noon.',
-        ],
+        contents: ['Restore the ops dashboard.'],
         status: 200,
     });
 

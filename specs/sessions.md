@@ -86,7 +86,7 @@ everything above holds for it per agent, and the runner keys its session by that
 does for Captains (`apps/runner/src/turn/agent-sessions.ts:7-79`). What differs:
 
 - **One chat.** A Task's session hears only its own chat: people's posts, its Captain's sends,
-  other Tasks' `haus task send`, its reminders, its pull request wakes, and its background process
+  its reminders, its pull request wakes, and its background process
   exits. It never hears a Project, a Captain chat, or `#all`.
 - **Fresh context.** Its first turn starts a new session on the Task instructions, the rule stack
   and the brief ([tasks.md](tasks.md#what-a-task-reads)). It has no `MEMORY.md`, no skills of its

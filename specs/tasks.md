@@ -1,5 +1,5 @@
 ---
-summary: The Tasks contract (ADR 0062). A Task is one fresh agent session with its own chat, a Machine and a model, started by a person or by a Captain as crew, active or archived (`tasks.archived_at`), with Capy's activity status (working, waiting, idle, failed) and no backlog fields or code; it has an auto title and a separate 8-character short id. Covers the hidden Task agent, the shared agent base with Captains, the org-visible Captain chat and its owner, starting a Task, what it reads and writes in Drive, delivery modes (steer, interrupt, queue), archive, restore and unarchive on message, Tasks messaging each other, crew finishes, Computer access (its own Machine only, checked at start against the Device's Private or Shared setting), background processes, the desktop lease, worktrees, trailers and pull requests, followers, and the side panel. Folds in what survived from the deleted Workers contract.
+summary: The Tasks contract (ADR 0062). A Task is one fresh agent session with its own chat, a Machine and a model, started by a person or by a Captain as crew, active or archived (`tasks.archived_at`), with Capy's activity status (working, waiting, idle, failed) and no backlog fields or code; it has an auto title and a separate 8-character short id. Covers the hidden Task agent, the shared agent base with Captains, the org-visible Captain chat and its owner, starting a Task, what it reads and writes in Drive, delivery modes (steer, interrupt, queue), archive, restore and unarchive on message, a Captain messaging its crew (no other agent sends to a Task), crew finishes, Computer access (its own Machine only, checked at start against the Device's Private or Shared setting), background processes, the desktop lease, worktrees, trailers and pull requests, followers, and the side panel. Folds in what survived from the deleted Workers contract.
 read_when:
   - changing what a Task is, its record, its title, its short id, its activity status, or archive, restore and unarchive
   - changing how a person or a Captain starts a Task, its Machine, its model, or `haus task start`
@@ -276,21 +276,23 @@ which prints a text file or saves any file on its Machine with `--output`, and w
   To an idle Task every mode starts a turn at once. The composer sends `steer`; its menu offers
   the other two.
 - **Unarchive on message.** A message from a person or a Captain to an archived Task unarchives
-  it and wakes it, as in Capy. A Task's `haus task send` to an archived Task is refused
-  `TASK_ARCHIVED`; only people and Captains bring a Task back.
+  it and wakes it, as in Capy. Only people and its Captain bring a Task back.
 - **Restore.** Unarchive is also an action of its own (`task.unarchive`, `haus task unarchive`),
   Capy's `/threads/{id}/unarchive`, that starts no turn; the next message wakes it.
 - Unarchive and restore are refused `TASK_PROJECT_ARCHIVED` while the Task's Project is archived.
 - Stop ends the running turn and drops `queue`d messages from delivery; they stay in the chat.
 
-## Tasks messaging each other
+## A Captain messaging its crew
 
 - `haus task send <shortId> [--delivery steer|interrupt|queue]` with the body on stdin posts a
-  visible message in the receiving Task's chat, authored by the sender (a Captain or a Task), and
+  visible message in the receiving Task's chat, authored by its Captain, and
   wakes it under that delivery mode (step 5). It is the only way an agent messages a Task:
   `haus message send --target task:<id>` resolves only for a Task agent posting in its own chat.
-- A Task may send to any active Task of its own Project; another Project's work goes through an
-  Issue. A Captain may send to any Task.
+- Only a crew Task's own Captain may send to it (amended 2026-12-09). Any other agent, another
+  Captain or a Task, is refused `TASK_SEND_NOT_CAPTAIN` (403), and a person-started Task, which has
+  no Captain, takes no agent sends. A Task works alone in its own chat: it hears people and its
+  Captain, and other agents reach its work through its Captain (an @mention in the Project chat)
+  or an Issue. A Task has no `task send` in its prompt.
 - Agent-to-agent sends spend the inbox automation chain, so two Tasks cannot ping-pong; a
   person's post resets it ([inbox.md](inbox.md)).
 - A `task://` link to a Task in any other chat is a reference (Mentioned in) and wakes nothing.
@@ -504,6 +506,7 @@ credentials, as deleting a Captain retires it
 | A Task agent never appears in rosters, mention options, hearing candidates or access lists | `apps/server/test/task-agent-roster.test.ts` (shared fixture `task-agent.fixture.ts`) |
 | Removing a Machine archives its Tasks and clears their Machine; deleting a Project stops its Task sessions before their agents retire | `apps/server/test/task-removals.test.ts` |
 | A Task credential cannot post outside its chat, start a Task, or change what is not its own | `apps/server/test/task-agent-credential.test.ts` |
+| Only a Task's own Captain may `task send` to it; another Captain and a crew sibling are refused `TASK_SEND_NOT_CAPTAIN` | `apps/server/test/task-delivery-modes.test.ts`, `apps/server/test/haus-task-open-access.test.ts` |
 | Steer, interrupt and queue deliver as their rows say, an interrupting message first | `apps/server/test/task-delivery-modes.test.ts`, `apps/runner/src/turn/turn-notices.test.ts` |
 | A fresh Task session opens with Haus's `--repo` checkout, then its chat so far within the bounds | `apps/runner/src/turn/task-opening.test.ts`, `apps/server/test/task-replay.test.ts`, `packages/agent-prompt/src/task-replay-format.test.ts` |
 | A reminder on a Task belongs to the Task agent; a Task sets none outside its chat | `apps/server/test/haus-task-reminder-origin.test.ts` |

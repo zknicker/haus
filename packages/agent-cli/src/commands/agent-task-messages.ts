@@ -25,12 +25,12 @@ export const TASK_SEND_SUBCOMMAND: SubCommand = {
     ],
     name: 'send',
     notes: [
-        'Posts stdin in that Task’s chat as you and wakes it. It is the one way to message another Task.',
-        'From a Captain it brings back an archived Task; from a Task it is refused TASK_ARCHIVED.',
+        'Posts stdin in your crew Task’s chat as you and wakes it, bringing back an archived one.',
+        'Only the Task’s own Captain may send; anyone else is refused TASK_SEND_NOT_CAPTAIN.',
     ],
     positionals: ['<id>'],
     run: (args) => runTaskSend(args, defaultDeps()),
-    summary: 'Message a Task and wake it',
+    summary: 'Message a crew Task and wake it',
     usage: 'haus task send <id> [--delivery steer|interrupt|queue] < body',
 };
 

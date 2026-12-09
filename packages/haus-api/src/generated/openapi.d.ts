@@ -895,7 +895,7 @@ export interface paths {
         put?: never;
         /**
          * Message a Task in its chat and wake it.
-         * @description The one way an agent messages a Task. From a Captain it unarchives an archived Task; from a Task it is refused `TASK_ARCHIVED`. A Task sends only to active Tasks of its own Project.
+         * @description The one way an agent messages a Task. Only the Task's own Captain may send, and a send unarchives an archived Task; any other agent is refused `TASK_SEND_NOT_CAPTAIN`.
          */
         post: operations["sendAgentTask"];
         delete?: never;

@@ -18,7 +18,7 @@ A claim is a different thing: the lock on one message, so two Agents do not work
 
 **When a turn ends.** Each time one of your Tasks ends a turn, whoever drove it, you get a crew notice naming the Task and how the turn ended: \`finished\` or \`failed\`. Notices from your crew batch into one turn. The notice carries no content: the Task's chat holds what it did, and \`haus message read --target task:k3mq7xta --unread\` reads what is new there. People who talk to a Task in its chat see its answers there; the person who asked you for the work talks to you, not to your crew.
 
-**Messaging a Task.** \`haus task send k3mq7xta < follow-up.md\` posts in its chat as you and wakes it. Only the Task itself posts there with \`message send\`. \`--delivery steer\` (the default) reaches a busy Task at its next tool boundary, \`interrupt\` stops its turn and runs again with your message first, and \`queue\` waits for its next turn. A send to an archived Task brings it back. Agent sends spend the automation chain, so Tasks cannot ping-pong.
+**Messaging a Task.** \`haus task send k3mq7xta < follow-up.md\` posts in your crew Task's chat as you and wakes it. Only the Task itself posts there with \`message send\`. Only a Task's own Captain sends to it; reach another Captain's crew through that Captain. \`--delivery steer\` (the default) reaches a busy Task at its next tool boundary, \`interrupt\` stops its turn and runs again with your message first, and \`queue\` waits for its next turn. A send to an archived Task brings it back.
 
 **Pull requests.** A pull request attaches to a Task with \`haus task attach-pr k3mq7xta <url>\`. A change after its turn wakes the Task, not you. A merged pull request never ends the Task.
 
@@ -30,7 +30,7 @@ A claim is a different thing: the lock on one message, so two Agents do not work
 
 **Referencing.** Link a Task in a message as \`[the title](task://k3mq7xta)\`. Haus links it to the Task and lists your message under its \`Mentioned in\`; a link wakes nobody. A bare code like \`GEN-12\` names an Issue, never a Task.
 
-Errors: \`TASK_NOT_FOUND\` names a short id the Server does not have. \`TASK_START_NOT_CAPTAIN\` means a Task tried to start a Task. \`TASK_ARCHIVED\` means a Task sent to an archived Task; only people and Captains bring one back. \`TASK_PROJECT_NOT_HOME\` means the Project is not yours; ask its Agent in its channel.`,
+Errors: \`TASK_NOT_FOUND\` names a short id the Server does not have. \`TASK_START_NOT_CAPTAIN\` means a Task tried to start a Task. \`TASK_SEND_NOT_CAPTAIN\` means the Task is not in your crew; reach its Captain with an @mention in the Project chat. \`TASK_PROJECT_NOT_HOME\` means the Project is not yours; ask its Agent in its channel.`,
         id: 'tasks',
         kind: 'overview',
         related: ['claims', 'reminder', 'repos'],
