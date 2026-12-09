@@ -834,19 +834,22 @@ per path.
 
 ### Operations
 
-| `operation.kind` | Payload | Default timeout | Max timeout |
-| --- | --- | --- | --- |
-| `bash` | `command`, `cwd?` | 120 s | 600 s |
-| `edit` | one editor command, or one patch | 30 s | 30 s |
-| `view-image` | `path` | 30 s | 30 s |
-| `file-read` | `path`, `maxBytes` | 60 s | 60 s |
-| `file-write` | `path`, `bytes`, `mode` | 60 s | 60 s |
-| `browser` | `args` (today's allowlist) | 60 s | 60 s |
-| `desktop` | `args` (an agent-desktop command, [Computer use](computer-use.md#command-classes)) | 60 s | 60 s |
+Every operation has the same timeout as Claude Code's Bash tool: 120 s by default and 600 s at
+most (`invocationTimeoutMs`). A turn itself has no time limit; Stop ends it.
+
+| `operation.kind` | Payload |
+| --- | --- |
+| `bash` | `command`, `cwd?` |
+| `edit` | one editor command, or one patch |
+| `view-image` | `path` |
+| `file-read` | `path`, `maxBytes` |
+| `file-write` | `path`, `bytes`, `mode` |
+| `browser` | `args` (today's allowlist) |
+| `desktop` | `args` (an agent-desktop command, [Computer use](computer-use.md#command-classes)) |
 
 `shell` maps to `bash`, with argv quoted into one command and `workdir` as `cwd`. A model's
-`timeout` above the max is clamped and the result says so. The Computer clamps `timeoutMs` to the
-same maximum again, so a bad frame cannot hold a command past it.
+`timeout` above the max is clamped and the result says so. The invoke frame's schema caps
+`timeoutMs` at the same maximum, so a bad frame cannot hold a command past it.
 
 ### Lifecycle
 
@@ -866,7 +869,7 @@ same maximum again, so a bad frame cannot hold a command past it.
    once with the same text on every replay, and nothing is sent. A text result from a Computer
    other than the home starts with `[Ran on <name>]`.
 3. **Send.** The Server records the invocation `sent`, then sends `invoke` to the Computer with
-   the id, Agent, run, operation, and timeout clamped to the operation's maximum. A send the
+   the id, Agent, run, operation, and timeout clamped to the maximum. A send the
    socket refuses at that moment settles `offline`.
 4. **Accept.** The Computer looks the id up in its ledger. A known id answers with what the
    ledger holds and never runs again. A new id is written to the ledger as `accepted` and synced

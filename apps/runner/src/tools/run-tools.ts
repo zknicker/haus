@@ -2,6 +2,7 @@ import {
     agentProcessIdSchema,
     type InvocationOperation,
     invocationOperationSchema,
+    invocationTimeoutMs,
     patchCommandSchema,
 } from '@haus/api';
 import type { RunDispatches } from '../dispatch/dispatch-id.ts';
@@ -20,9 +21,6 @@ import { editOutcome } from './pdf-view.ts';
 import { shellCommandOf } from './shell-command.ts';
 
 export type RunToolset = ReturnType<typeof createRunTools>;
-
-const hausDefaultTimeoutMs = 120_000;
-const hausMaxTimeoutMs = 600_000;
 
 export function createRunTools(input: {
     authority: RunAuthority;
@@ -72,7 +70,10 @@ export function createRunTools(input: {
                 proxy,
                 signal,
                 stdin: route.stdin,
-                timeoutMs: Math.min(command.timeoutMs ?? hausDefaultTimeoutMs, hausMaxTimeoutMs),
+                timeoutMs: Math.min(
+                    command.timeoutMs ?? invocationTimeoutMs.default,
+                    invocationTimeoutMs.max
+                ),
                 toolCallId,
             });
         }

@@ -62,7 +62,7 @@ describe('run tools', () => {
             runId: 'run_1',
             seq: 0,
             sessionGeneration: 1,
-            timeoutMs: 60_000,
+            timeoutMs: 120_000,
             toolCallId: 'toolu_2',
             type: 'invocation-request',
         });
@@ -92,7 +92,7 @@ describe('run tools', () => {
             runId: 'run_1',
             seq: 0,
             sessionGeneration: 1,
-            timeoutMs: 60_000,
+            timeoutMs: 120_000,
             toolCallId: 'toolu_3',
             type: 'invocation-request',
         });
@@ -115,7 +115,7 @@ describe('run tools', () => {
             runId: 'run_1',
             seq: 0,
             sessionGeneration: 1,
-            timeoutMs: 60_000,
+            timeoutMs: 120_000,
             toolCallId: 'toolu_4',
             type: 'invocation-request',
         });

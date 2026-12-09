@@ -63,18 +63,18 @@ test('pre-aborted execution never dispatches', async () => {
     expect(calls).toBe(0);
 });
 
-test('bounds code, output, and host call count', async () => {
+test('bounds code and output but not how many host calls a script makes', async () => {
     await expect(run(' '.repeat(limits.codeBytes + 1))).rejects.toThrow('code size');
     const output = await run(`return 'x'.repeat(${limits.messageBytes + 1});`).catch(String);
     expect(JSON.stringify(output)).toContain('limit');
     let calls = 0;
-    await run('for(let i=0;i<100;i++) await tools.echo({}); return true;', {
+    const finished = await run('for(let i=0;i<100;i++) await tools.echo({}); return true;', {
         invoke: async () => {
             calls += 1;
             return null;
         },
-    }).catch(() => undefined);
-    expect(calls).toBe(limits.calls);
+    });
+    expect({ calls, finished }).toEqual({ calls: 100, finished: { logs: [], result: true } });
 });
 
 test('protocol caps an unterminated stream before accumulating a full line', async () => {

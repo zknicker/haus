@@ -10,7 +10,11 @@ import {
 import { SessionFailureError } from './turn-failure.ts';
 import type { ToolGate } from './turn-notices.ts';
 
-export const turnNoProgress = { checkEveryMs: 60_000, deadlineMs: 15 * 60_000 };
+export interface NoProgressWatch {
+    readonly checkEveryMs: number;
+    readonly deadlineMs: number;
+    readonly onNoProgress: () => void;
+}
 
 export interface TurnObservation {
     readonly aborted: boolean;
@@ -25,8 +29,7 @@ export async function observeTurn(
     input: {
         activity: ReturnType<typeof createRunActivity>;
         gate: ToolGate;
-        noProgress: typeof turnNoProgress;
-        onNoProgress: () => void;
+        noProgress?: NoProgressWatch;
         thoughts: ReturnType<typeof createRunThoughts>;
     }
 ) {
@@ -37,13 +40,7 @@ export async function observeTurn(
     let finalUsage: RuntimeTokenUsage | null = null;
     let stepUsage: RuntimeTokenUsage | null = null;
     let lastEventAt = Date.now();
-    const watchdog = setInterval(() => {
-        if (Date.now() - lastEventAt >= input.noProgress.deadlineMs) {
-            clearInterval(watchdog);
-            input.onNoProgress();
-        }
-    }, input.noProgress.checkEveryMs);
-    watchdog.unref();
+    const stopWatch = watchNoProgress(input.noProgress, () => lastEventAt);
     try {
         for await (const event of events) {
             lastEventAt = Date.now();
@@ -83,7 +80,7 @@ export async function observeTurn(
     } catch (error) {
         failure ??= error;
     } finally {
-        clearInterval(watchdog);
+        stopWatch();
     }
     const observation: TurnObservation = {
         aborted: aborted && failure === null,
@@ -93,4 +90,18 @@ export async function observeTurn(
         tokenUsage: finalUsage ?? stepUsage,
     };
     return observation;
+}
+
+function watchNoProgress(watch: NoProgressWatch | undefined, lastEventAt: () => number) {
+    if (!watch) {
+        return () => undefined;
+    }
+    const timer = setInterval(() => {
+        if (Date.now() - lastEventAt() >= watch.deadlineMs) {
+            clearInterval(timer);
+            watch.onNoProgress();
+        }
+    }, watch.checkEveryMs);
+    timer.unref();
+    return () => clearInterval(timer);
 }

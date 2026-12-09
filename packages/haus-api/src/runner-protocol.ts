@@ -13,7 +13,7 @@ import {
     invocationOperationSchema,
     invocationOutcomeSchema,
     invocationOutputSchema,
-    invocationTimeoutsMs,
+    invocationTimeoutMs,
 } from './agent-invocations.ts';
 import {
     agentDeliveryAckSchema,
@@ -91,7 +91,7 @@ export const invocationRequestFrameSchema = z
         operation: invocationOperationSchema,
         /** The run's session generation; the Computer refuses one older than the session's archive. */
         sessionGeneration: z.number().int().positive(),
-        timeoutMs: z.number().int().positive().max(invocationTimeoutsMs.bash.max).optional(),
+        timeoutMs: z.number().int().positive().max(invocationTimeoutMs.max).optional(),
         type: z.literal('invocation-request'),
     })
     .strict();

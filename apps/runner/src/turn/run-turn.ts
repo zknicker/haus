@@ -16,7 +16,7 @@ import {
     sessionAfterTurn,
 } from './instructions.ts';
 import { ackManagedSkillNotice, type ManagedSkillNotice } from './managed-skill-notice.ts';
-import { observeTurn, turnNoProgress } from './observe-turn.ts';
+import { observeTurn } from './observe-turn.ts';
 import type { NoticeReceipt } from './pending-notice.ts';
 import { readHarnessContext, reportContext } from './report-context.ts';
 import { createRunActivity } from './run-activity.ts';
@@ -158,8 +158,6 @@ export async function runTurn(input: RunTurnInput) {
     const opening = live.isResume
         ? null
         : await composeTaskOpening({ ...input, policy: context.policy });
-    const noProgress = new AbortController();
-    const turnSignal = AbortSignal.any([input.signal, noProgress.signal]);
     let turn: RuntimeTurn;
     try {
         turn = await live.startTurn({
@@ -171,7 +169,7 @@ export async function runTurn(input: RunTurnInput) {
                     ? `${opening}\n\n${turnInput.turnContent}`
                     : turnInput.turnContent,
             }),
-            signal: turnSignal,
+            signal: input.signal,
         });
     } catch (error) {
         await live.destroy();
@@ -207,20 +205,17 @@ export async function runTurn(input: RunTurnInput) {
         {
             activity: input.activity,
             gate: notices.gate,
-            noProgress: turnNoProgress,
-            onNoProgress: () => noProgress.abort(),
             thoughts,
         }
     );
     thoughts.close();
     const facts = turnFacts(observation.compacted, crossesMemoryWarning(memory, session));
     unregister();
-    const stalled = noProgress.signal.aborted && !input.signal.aborted;
-    const settled = await settleWithin(turn, observation.aborted || stalled);
+    const settled = await settleWithin(turn, observation.aborted);
     if (await notices.returnUnconsumed(turn)) {
         input.log(`Runner kept an unconsumed inbox notice for ${start.agentId}'s next turn.`);
     }
-    if (!settled || (observation.failure && !stalled)) {
+    if (!settled || observation.failure) {
         input.activity.finish('thinking', 'failed');
         await live.destroy();
         const failed: RunTurnResult = {
@@ -233,7 +228,7 @@ export async function runTurn(input: RunTurnInput) {
     }
     const harnessContext = await readHarnessContext(live, input.log);
     await live.detach();
-    const outcome = stalled || observation.aborted ? 'interrupted' : 'completed';
+    const outcome = observation.aborted ? 'interrupted' : 'completed';
     reportContext({
         composed,
         harness: harnessContext,
@@ -245,16 +240,6 @@ export async function runTurn(input: RunTurnInput) {
         start,
     });
     await settleSkillNotice(input, outcome, context.skillNotice);
-    if (stalled) {
-        input.activity.finish('thinking', 'failed');
-        const stalledResult: RunTurnResult = {
-            failure: new TurnStalledError(),
-            status: 'failed',
-            tokenUsage: observation.tokenUsage,
-            ...facts,
-        };
-        return stalledResult;
-    }
     const finished: RunTurnResult = {
         failure: null,
         status: observation.aborted ? 'interrupted' : 'completed',

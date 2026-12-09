@@ -129,7 +129,7 @@ describe('per-call Computer target', () => {
             runId: 'run_1',
             seq: 0,
             sessionGeneration: 1,
-            timeoutMs: 60_000,
+            timeoutMs: 120_000,
             toolCallId: 'call_1',
             type: 'invocation-request',
         });

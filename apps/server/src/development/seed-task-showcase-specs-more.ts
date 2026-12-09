@@ -15,6 +15,11 @@ export const failedTask: ShowcaseTask = {
             minutesAgo: 140,
             replies: [
                 {
+                    at: 95,
+                    content:
+                        'The migration is written, but db:check fails on a stale schema snapshot. Regenerating the snapshot next, then I’ll open the PR.',
+                },
+                {
                     at: 390,
                     content: `Wrote the bucket migration and opened ${pullUrl(521)}. The schema check failed once on a stale snapshot; I regenerated it and it passes now.`,
                 },
@@ -51,8 +56,8 @@ export const failedTask: ShowcaseTask = {
         },
         {
             end: {
-                error: 'Error: The turn ran past its 20 minute limit.\n    at enforceTurnLimit (runner/turn-limit.ts:41:11)',
-                failureKind: 'timeout',
+                error: 'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}',
+                failureKind: 'transport',
                 seconds: 1200,
                 status: 'failed',
             },

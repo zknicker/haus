@@ -4,7 +4,7 @@ import { renderMemoryTidyPrompt } from '@haus/agent-prompt';
 import type { MemoryTidyAttention } from '@haus/api';
 import { createRunThoughts } from '../thoughts/run-thoughts.ts';
 import { turnKnownSecrets } from '../thoughts/thought-redaction.ts';
-import { observeTurn, turnNoProgress } from '../turn/observe-turn.ts';
+import { observeTurn } from '../turn/observe-turn.ts';
 import { type RunTurnInput, type RunTurnResult, settleWithin } from '../turn/run-turn.ts';
 import type { RuntimeSession } from '../turn/runtime-driver.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
@@ -46,6 +46,8 @@ export async function runMemoryTidy(input: RunTurnInput, attention: MemoryTidyAt
     }
 }
 
+const tidyNoProgress = { checkEveryMs: 60_000, deadlineMs: 15 * 60_000 };
+
 async function tidyTurn(input: RunTurnInput, live: RuntimeSession, prompt: string) {
     const { start } = input;
     const noProgress = new AbortController();
@@ -70,8 +72,7 @@ async function tidyTurn(input: RunTurnInput, live: RuntimeSession, prompt: strin
         {
             activity: input.activity,
             gate: { toolCallSettled: () => undefined, toolCallStarted: () => undefined },
-            noProgress: turnNoProgress,
-            onNoProgress: () => noProgress.abort(),
+            noProgress: { ...tidyNoProgress, onNoProgress: () => noProgress.abort() },
             thoughts,
         }
     );

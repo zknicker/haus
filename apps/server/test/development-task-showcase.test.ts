@@ -84,7 +84,7 @@ test('the failed and stopped Tasks keep their outcomes', async () => {
     expect(failed.activity).toBe('failed');
     expect((await turnsOf(titles.failed)).map((turn) => [turn.status, turn.failureKind])).toEqual([
         ['completed', null],
-        ['failed', 'timeout'],
+        ['failed', 'transport'],
     ]);
     expect((await turnsOf(titles.stopped)).map((turn) => turn.status)).toEqual([
         'completed',

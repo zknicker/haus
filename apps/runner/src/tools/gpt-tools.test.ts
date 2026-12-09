@@ -150,7 +150,7 @@ describe('GPT machine tools', () => {
             runId: 'run_1',
             seq: 0,
             sessionGeneration: 1,
-            timeoutMs: 30_000,
+            timeoutMs: 120_000,
             toolCallId: 'call_4',
             type: 'invocation-request',
         });
@@ -187,7 +187,7 @@ describe('GPT machine tools', () => {
             runId: 'run_1',
             seq: 0,
             sessionGeneration: 1,
-            timeoutMs: 30_000,
+            timeoutMs: 120_000,
             toolCallId: 'call_6',
             type: 'invocation-request',
         });

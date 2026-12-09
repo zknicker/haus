@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, jest, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
@@ -8,7 +8,10 @@ import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
 import { createSubagentRunner } from './run-subagent.ts';
 import { isSubagentHausCommandAllowed, subagentTools } from './subagent-tools.ts';
 
-afterEach(drainCleanups);
+afterEach(() => {
+    jest.useRealTimers();
+    return drainCleanups();
+});
 
 describe('ephemeral subagents', () => {
     test('allows read-only haus commands and blocks chat-sending or mutating haus commands', () => {
@@ -99,6 +102,50 @@ describe('ephemeral subagents', () => {
         });
         expect(seenBash).toEqual(['echo check-stock']);
         expect(existsSync(join(dir, 'subagents', 'run_1-toolu_sub_1'))).toBe(false);
+    });
+
+    test('a subagent that works for an hour returns its whole answer', async () => {
+        const { run } = await startedRun();
+        const dir = await agentDir();
+        const asked = Promise.withResolvers<void>();
+        const answer = Promise.withResolvers<void>();
+        const long = 'Found it. '.repeat(5000);
+        const harness = fauxHarness([
+            async () => {
+                asked.resolve();
+                await answer.promise;
+                return fauxAssistantMessage(long);
+            },
+        ]);
+        const subagent = createSubagentRunner({
+            agentDir: dir,
+            connection: launch(dir, run.tools).connection,
+            factory: harness.factory,
+            reasoningEffort: 'default',
+            start: {
+                agentId: 'agt_1',
+                modelId: 'faux-1',
+                runId: 'run_1',
+                runtimeId: 'pi-durable',
+                sessionGeneration: 1,
+            },
+            tools: run.tools,
+        });
+        jest.useFakeTimers();
+
+        const outcome = subagent(
+            'toolu_sub_2',
+            { description: 'Audit', prompt: 'Audit it.' },
+            live()
+        );
+        await asked.promise;
+        jest.advanceTimersByTime(60 * 60_000);
+        answer.resolve();
+
+        expect(await outcome).toEqual({
+            content: [{ text: long.trim(), type: 'text' }],
+            isError: false,
+        });
     });
 
     test('subagentTools blocks recursive subagent calls and mutating haus commands in shell', async () => {
