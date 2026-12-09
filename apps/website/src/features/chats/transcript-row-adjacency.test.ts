@@ -71,6 +71,24 @@ test('a same-author follow-up to the same parent shares the first quote', () => 
     ).toEqual([false, true, false, false, false, false]);
 });
 
+test('a same-author follow-up that opens a new quote reopens its author', () => {
+    const rows = buildTranscriptRenderRows(
+        [
+            turn({ actorId: 'tiny', id: 'msg_a', minute: 0 }),
+            turn({ actorId: 'tiny', id: 'msg_b', minute: 1, parentId: 'msg_a' }),
+            turn({ actorId: 'tiny', id: 'msg_c', minute: 2, parentId: 'msg_a' }),
+            turn({ actorId: 'tiny', id: 'msg_d', minute: 3 }),
+        ],
+        0
+    );
+
+    expect(['msg_b', 'msg_c', 'msg_d'].map((id) => entryRow(rows, id).followsAuthor)).toEqual([
+        false,
+        true,
+        true,
+    ]);
+});
+
 test('an adjacency change makes the memoized row render again', () => {
     const first = entryRow(
         buildTranscriptRenderRows([turn({ id: 'msg_1', minute: 0 })], 0),

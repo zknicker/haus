@@ -17,7 +17,7 @@ export function getEntryAdjacency(previous: TranscriptEntry | null, entry: Trans
     }
 
     const previousMessage = lastMessageRow(previous.items);
-    const followsAuthor =
+    const sameAuthorNearby =
         previous.participant === entry.participant &&
         sameActor(previous, entry) &&
         withinGroupingWindow(
@@ -25,14 +25,13 @@ export function getEntryAdjacency(previous: TranscriptEntry | null, entry: Trans
             entry.timestamp
         );
     const parentId = firstMessageRow(entry.items)?.message.reply?.parentMessageId ?? null;
+    const sharesQuote = Boolean(
+        sameAuthorNearby && parentId && previousMessage?.message.reply?.parentMessageId === parentId
+    );
 
     return {
-        followsAuthor,
-        sharesQuote: Boolean(
-            followsAuthor &&
-            parentId &&
-            previousMessage?.message.reply?.parentMessageId === parentId
-        ),
+        followsAuthor: sameAuthorNearby && (!parentId || sharesQuote),
+        sharesQuote,
     } satisfies TranscriptEntryAdjacency;
 }
 
