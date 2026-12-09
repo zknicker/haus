@@ -54,7 +54,7 @@ export function createInvocationRequests(deps: {
             frame,
             serverId: agent.serverId,
         });
-        const timeoutMs = clampTimeoutMs(frame.operation, frame.timeoutMs);
+        const timeoutMs = clampTimeoutMs(frame.timeoutMs);
         const { created, record } = await recordInvocation(db, {
             computerId: decision.computerId,
             frame,

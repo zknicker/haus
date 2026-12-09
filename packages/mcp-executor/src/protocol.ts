@@ -1,10 +1,8 @@
 import * as z from 'zod';
 
 export const limits = {
-    calls: 50,
     codeBytes: 64 * 1024,
     messageBytes: 1024 * 1024,
-    timeoutMs: 60_000,
 } as const;
 
 export const workerRequestSchema = z.discriminatedUnion('type', [

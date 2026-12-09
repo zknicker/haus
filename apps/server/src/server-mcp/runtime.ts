@@ -1,4 +1,4 @@
-import type { McpPreset } from '@haus/api';
+import { invocationTimeoutMs, type McpPreset } from '@haus/api';
 import type { EffectRuntime, TraceCarrier } from '@haus/effect';
 import type { Client as MCPClient } from '@modelcontextprotocol/client';
 import { eq } from 'drizzle-orm';
@@ -30,7 +30,8 @@ import { classifyMcpUpstreamError } from './upstream-failure.ts';
 import { runMcpUpstream } from './upstream-operation.ts';
 
 const DEFAULT_DISCOVERY_TIMEOUT_MS = 5000;
-const DEFAULT_INVOCATION_TIMEOUT_MS = 30_000;
+const DEFAULT_INVOCATION_TIMEOUT_MS = invocationTimeoutMs.max;
+const AMAZON_READ_TIMEOUT_MS = 30_000;
 const DEFAULT_CLOSE_TIMEOUT_MS = 5000;
 
 export interface McpToolDefinition {
@@ -191,12 +192,18 @@ export class McpRuntime {
         connectionId: string,
         args: Record<string, unknown>
     ): Promise<unknown> {
-        return await this.runUpstream(connectionId, 'invocation', (client, signal) =>
-            callMcpTool(client, {
-                name: 'rankwrangler_product',
-                arguments: args,
-                options: { signal, timeout: this.invocationTimeoutMs },
-            })
+        return await this.runUpstream(
+            connectionId,
+            'invocation',
+            (client, signal) =>
+                callMcpTool(client, {
+                    name: 'rankwrangler_product',
+                    arguments: args,
+                    options: { signal, timeout: AMAZON_READ_TIMEOUT_MS },
+                }),
+            undefined,
+            undefined,
+            AMAZON_READ_TIMEOUT_MS
         );
     }
     async close(): Promise<void> {
@@ -253,7 +260,8 @@ export class McpRuntime {
         operation: 'discovery' | 'invocation',
         use: (client: MCPClient, signal: AbortSignal) => Promise<T>,
         traceContext?: TraceCarrier,
-        signal?: AbortSignal
+        signal?: AbortSignal,
+        invocationTimeout = this.invocationTimeoutMs
     ): Promise<T> {
         try {
             return await runMcpUpstream({
@@ -262,8 +270,7 @@ export class McpRuntime {
                 connectionId,
                 operation,
                 traceContext,
-                timeoutMs:
-                    operation === 'discovery' ? this.discoveryTimeoutMs : this.invocationTimeoutMs,
+                timeoutMs: operation === 'discovery' ? this.discoveryTimeoutMs : invocationTimeout,
                 use,
             });
         } catch (cause) {

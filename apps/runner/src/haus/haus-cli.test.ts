@@ -100,7 +100,7 @@ describe('haus on the runner', () => {
             runId: 'run_1',
             seq: 0,
             sessionGeneration: 1,
-            timeoutMs: 60_000,
+            timeoutMs: 120_000,
             toolCallId: 'toolu_1',
             type: 'invocation-request',
         });
@@ -191,7 +191,7 @@ describe('haus on the runner', () => {
             runId: 'run_1',
             seq: 0,
             sessionGeneration: 1,
-            timeoutMs: 60_000,
+            timeoutMs: 120_000,
             toolCallId: 'toolu_1',
             type: 'invocation-request',
         });

@@ -9,7 +9,7 @@ import {
     invocationGraceMs,
     invocationOutcomeNotices,
     invocationRunnerMarginMs,
-    invocationTimeoutsMs,
+    invocationTimeoutMs,
 } from '@haus/api';
 import type { RunDispatches } from '../dispatch/dispatch-id.ts';
 import type { RunAuthority, RunnerLink, ToolOutcome, ToolResultContent } from '../run-context.ts';
@@ -69,7 +69,7 @@ export function createInvocationClient(input: {
         prepare: (key: DispatchKey, signal: AbortSignal) => Promise<InvocationOperation>,
         options: InvokeOptions
     ) => {
-        const { timeoutMs, timeoutNote } = clampTimeout(kind, options.requestedTimeoutMs);
+        const { timeoutMs, timeoutNote } = clampTimeout(options.requestedTimeoutMs);
         options.signal.throwIfAborted();
         const key = await input.dispatches.open(toolCallId, 'invocation');
         const prepared = await prepareOperation(key, prepare, options.signal, timeoutMs);
@@ -266,8 +266,8 @@ async function prepareOperation(
     }
 }
 
-function clampTimeout(kind: InvocationOperation['kind'], requestedMs: number | undefined) {
-    const limits = invocationTimeoutsMs[kind];
+function clampTimeout(requestedMs: number | undefined) {
+    const limits = invocationTimeoutMs;
     if (requestedMs === undefined) {
         return { timeoutMs: limits.default, timeoutNote: null };
     }

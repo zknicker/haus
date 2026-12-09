@@ -80,7 +80,7 @@ export interface TranscriptRenderContextValue {
      * transcript never reads can still resolve it at the surface that does.
      */
     renderMessageContent?: (message: TranscriptMessage) => React.ReactNode;
-    renderTurnLead?: (entry: TranscriptTurnEntry) => React.ReactNode;
+    renderTurnLead?: (entry: TranscriptTurnEntry, turn: { continues: boolean }) => React.ReactNode;
     /** Runs whose final reply is present anywhere in the transcript. */
     repliedRunIds: ReadonlySet<string>;
     replyTargetMessageId?: string;

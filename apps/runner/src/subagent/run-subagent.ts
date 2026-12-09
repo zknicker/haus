@@ -6,9 +6,6 @@ import type { RunTools, SubagentToolInput, ToolOutcome } from '../run-context.ts
 import type { RuntimeDriverFactory, RuntimeSession } from '../turn/runtime-driver.ts';
 import { subagentTools } from './subagent-tools.ts';
 
-const subagentTimeoutMs = 300_000;
-const maxResultChars = 32_000;
-
 export interface SubagentParentInput {
     readonly agentDir: string;
     readonly connection: RunnerModelConnection;
@@ -26,7 +23,6 @@ export function createSubagentRunner(parent: SubagentParentInput) {
         const safeId = toolCallId.replace(/[^a-zA-Z0-9_-]/gu, '_').slice(0, 48) || 'call';
         const subagentDir = join(parent.agentDir, 'subagents', `${parent.start.runId}-${safeId}`);
         const subagentAgentId = `${parent.start.agentId}:sub:${safeId}`;
-        const boundedSignal = AbortSignal.any([signal, AbortSignal.timeout(subagentTimeoutMs)]);
         const driver = parent.factory({
             agentDir: subagentDir,
             agentId: subagentAgentId,
@@ -42,34 +38,33 @@ export function createSubagentRunner(parent: SubagentParentInput) {
         });
         let live: RuntimeSession | null = null;
         try {
-            await driver.bootstrapFingerprint(boundedSignal);
+            await driver.bootstrapFingerprint(signal);
             live = await driver.openSession({
                 resumeFrom: undefined,
                 sessionId: `${subagentAgentId}-${parent.start.runId}`,
-                signal: boundedSignal,
+                signal,
             });
             const turn = await live.startTurn({
                 prompt: input.prompt,
-                signal: boundedSignal,
+                signal,
             });
             const result = await collectSubagentText(turn.events);
             await turn.settle();
             if (result.failure) {
                 return failureOutcome(result.failure);
             }
-            const text = trimResult(result.text);
             return {
                 content: [
-                    { text: text || '(Subagent finished with no text output.)', type: 'text' },
+                    {
+                        text: result.text || '(Subagent finished with no text output.)',
+                        type: 'text',
+                    },
                 ],
                 isError: false,
             } satisfies ToolOutcome;
         } catch (error) {
             if (signal.aborted) {
                 return failureOutcome('Subagent stopped because the parent turn was cancelled.');
-            }
-            if (boundedSignal.aborted) {
-                return failureOutcome('Subagent timed out before finishing.');
             }
             return failureOutcome(error instanceof Error ? error.message : String(error));
         } finally {
@@ -101,13 +96,6 @@ async function collectSubagentText(
         }
     }
     return { failure, text: text.trim() };
-}
-
-function trimResult(text: string) {
-    if (text.length <= maxResultChars) {
-        return text;
-    }
-    return `${text.slice(0, maxResultChars)}\n\n[Truncated subagent output at ${maxResultChars} characters.]`;
 }
 
 function failureOutcome(text: string) {

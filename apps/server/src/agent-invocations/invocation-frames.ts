@@ -8,15 +8,14 @@ import {
     type InvokeResult,
     invocationGraceMs,
     invocationOutcomeNotices,
-    invocationTimeoutsMs,
+    invocationTimeoutMs,
 } from '@haus/api';
 import type { InvocationRecord } from './invocation-store.ts';
 
 type AnswerKey = DispatchKey & { agentId: string };
 
-export function clampTimeoutMs(operation: InvocationOperation, requestedMs: number | undefined) {
-    const limits = invocationTimeoutsMs[operation.kind];
-    return Math.min(requestedMs ?? limits.default, limits.max);
+export function clampTimeoutMs(requestedMs: number | undefined) {
+    return Math.min(requestedMs ?? invocationTimeoutMs.default, invocationTimeoutMs.max);
 }
 
 export function invokeCommand(

@@ -1,5 +1,6 @@
 import type { AgentExecutionOutline } from '@haus/api';
 import * as React from 'react';
+import { cn } from '../../../lib/utils.ts';
 import type { TranscriptTurnEntry } from '../../chats/chat-transcript-model.ts';
 import type { TranscriptRenderRow } from '../../chats/chat-transcript-row-model.ts';
 import { transcriptTurnGeometry } from '../../chats/chat-transcript-turn-geometry.ts';
@@ -19,10 +20,10 @@ const TaskRunTranscriptContext = React.createContext<TaskRunTranscript | null>(n
 
 export const TaskRunTranscriptProvider = TaskRunTranscriptContext.Provider;
 
-export function renderTaskTurnLead(entry: TranscriptTurnEntry) {
+export function renderTaskTurnLead(entry: TranscriptTurnEntry, turn: { continues: boolean }) {
     const first = entry.items[0];
     return entry.participant === 'agent' && first?.kind === 'row' ? (
-        <TaskTurnWorkLead messageId={first.row.id} />
+        <TaskTurnWorkLead continues={turn.continues} messageId={first.row.id} />
     ) : null;
 }
 
@@ -40,7 +41,7 @@ export function TaskTrailingRuns() {
     return transcript ? <WorkColumn stretches={transcript.placement.trailing} /> : null;
 }
 
-function TaskTurnWorkLead({ messageId }: { messageId: string }) {
+function TaskTurnWorkLead({ continues, messageId }: { continues: boolean; messageId: string }) {
     const transcript = React.use(TaskRunTranscriptContext);
     const stretch = transcript?.placement.inTurn.get(messageId);
     if (!(transcript && stretch)) {
@@ -48,7 +49,7 @@ function TaskTurnWorkLead({ messageId }: { messageId: string }) {
     }
     return (
         <WorkBlock
-            className={`${transcriptTurnGeometry.lead} pb-6`}
+            className={cn(transcriptTurnGeometry.lead, 'pb-6', continues && 'pt-5')}
             stretch={stretch}
             transcript={transcript}
         />

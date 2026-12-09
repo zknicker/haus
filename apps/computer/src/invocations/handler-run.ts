@@ -1,9 +1,4 @@
-import {
-    type InvocationOperation,
-    type InvokeCommand,
-    type InvokeResult,
-    invocationTimeoutsMs,
-} from '@haus/api';
+import type { InvocationOperation, InvokeCommand, InvokeResult } from '@haus/api';
 import { withAgentUse } from '../repos/agent-use.ts';
 import { invocationEnvironment } from './environment.ts';
 import {
@@ -29,9 +24,7 @@ export async function executeInvocation(
     }
 ) {
     const { operation } = command;
-    const maxMs = invocationTimeoutsMs[operation.kind].max;
-    const timeoutMs = Math.min(command.timeoutMs, maxMs);
-    const timer = setTimeout(() => input.controller.abort('timeout'), timeoutMs);
+    const timer = setTimeout(() => input.controller.abort('timeout'), command.timeoutMs);
     let result: OperationResult;
     try {
         const { cwd, env } = await invocationEnvironment(
@@ -54,7 +47,7 @@ export async function executeInvocation(
                 runId: command.runId,
                 sessionGeneration: command.sessionGeneration,
                 signal: input.controller.signal,
-                timeoutMs,
+                timeoutMs: command.timeoutMs,
             });
             await recordWorktreeUse(input.agentsRoot, operation, {
                 cwd,
@@ -68,17 +61,7 @@ export async function executeInvocation(
     } finally {
         clearTimeout(timer);
     }
-    const { output } = result;
-    return invokeResult(command.invocationId, {
-        ...result,
-        output:
-            command.timeoutMs > maxMs && output.kind === 'text'
-                ? {
-                      kind: 'text',
-                      text: `${output.text}\n\nTimeout clamped to ${maxMs / 1000} seconds.`,
-                  }
-                : output,
-    });
+    return invokeResult(command.invocationId, result);
 }
 
 const notStartedResult = textResult('cancelled', 'Cancelled before it started.');

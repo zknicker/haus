@@ -122,7 +122,7 @@ export function AgentTurn({
                             {reply.note}
                         </AgentName>
                     ) : null}
-                    {context.renderTurnLead?.(entry)}
+                    {context.renderTurnLead?.(entry, { continues })}
                     <TurnActionsSlotProvider
                         anchorMessageId={inlineReplyHover.row?.message.id ?? null}
                         island={island}
@@ -136,8 +136,11 @@ export function AgentTurn({
                                 <ChatMessage.Assistant>
                                     <AvatarCell
                                         avatar={avatar}
-                                        hidden={look.tone === 'prose'}
-                                        slotted={Boolean(avatarBubbleId) || continues}
+                                        slotted={
+                                            look.tone === 'prose' ||
+                                            Boolean(avatarBubbleId) ||
+                                            continues
+                                        }
                                     />
                                     <ChatMessage.Body>
                                         {segments.map((segment, index) => (
@@ -195,18 +198,7 @@ function readTurnLook(
     } as const;
 }
 
-function AvatarCell({
-    avatar,
-    hidden,
-    slotted,
-}: {
-    avatar: ReactNode;
-    hidden: boolean;
-    slotted: boolean;
-}) {
-    if (hidden) {
-        return null;
-    }
+function AvatarCell({ avatar, slotted }: { avatar: ReactNode; slotted: boolean }) {
     return slotted ? <TurnAvatarSlot /> : avatar;
 }
 

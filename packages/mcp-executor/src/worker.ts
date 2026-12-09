@@ -1,7 +1,6 @@
 import * as Effect from 'effect/Effect';
 import {
     encodeMessage,
-    limits,
     readMessages,
     type WorkerResponse,
     workerRequestSchema,
@@ -24,11 +23,6 @@ export async function runMcpExecutorWorker(): Promise<void> {
                             () =>
                                 new Promise<unknown>((resolve) => {
                                     const id = ++nextId;
-                                    if (id > limits.calls) {
-                                        throw new Error(
-                                            'MCP execution exceeded its tool call limit.'
-                                        );
-                                    }
                                     pending.set(id, resolve);
                                     emit({ type: 'invoke', id, path, args });
                                 })

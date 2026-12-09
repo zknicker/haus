@@ -44,7 +44,7 @@ describe('every operation the runner builds is an invoke the Computer accepts', 
 
         const pending = run.tools.edit('toolu_1', edit, live());
 
-        expect(await invokeOf(server)).toEqual(invoke({ edit, kind: 'edit' }, 30_000));
+        expect(await invokeOf(server)).toEqual(invoke({ edit, kind: 'edit' }, 120_000));
         complete(server, 'toolu_1', { kind: 'text', text: 'done' });
         expect(await pending).toEqual({
             content: [{ text: 'done', type: 'text' }],
@@ -73,7 +73,7 @@ describe('every operation the runner builds is an invoke the Computer accepts', 
         );
 
         expect(await invokeOf(server)).toEqual(
-            invoke({ kind: 'file-read', maxBytes: 268_435_456, path: './chart.csv' }, 60_000)
+            invoke({ kind: 'file-read', maxBytes: 268_435_456, path: './chart.csv' }, 120_000)
         );
         complete(server, 'toolu_1', {
             base64: Buffer.from('a,b\n1,2\n').toString('base64'),
@@ -136,7 +136,7 @@ describe('every operation the runner builds is an invoke the Computer accepts', 
                     mode: 0o600,
                     path: './report.txt',
                 },
-                60_000
+                120_000
             )
         );
         complete(server, 'toolu_1', { kind: 'text', text: 'Wrote 6 bytes to ./report.txt.' });
@@ -152,7 +152,7 @@ describe('every operation the runner builds is an invoke the Computer accepts', 
         const pending = run.tools.browser('toolu_1', { args: ['snapshot', '-i'] }, live());
 
         expect(await invokeOf(server)).toEqual(
-            invoke({ args: ['snapshot', '-i'], kind: 'browser' }, 60_000)
+            invoke({ args: ['snapshot', '-i'], kind: 'browser' }, 120_000)
         );
         complete(server, 'toolu_1', { kind: 'text', text: '- button "Save" [ref=e1]' });
         expect(await pending).toEqual({

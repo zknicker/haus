@@ -15,11 +15,7 @@ export async function executeMcpCode(input: McpExecution): Promise<unknown> {
         throw new Error('MCP execution exceeded its code size limit.');
     }
     const lifetime = new AbortController();
-    const signal = AbortSignal.any([
-        lifetime.signal,
-        AbortSignal.timeout(limits.timeoutMs),
-        ...(input.signal ? [input.signal] : []),
-    ]);
+    const signal = AbortSignal.any([lifetime.signal, ...(input.signal ? [input.signal] : [])]);
     const child = spawn(input.command.executable, input.command.args, {
         cwd: '/',
         env: {},
@@ -35,7 +31,6 @@ export async function executeMcpCode(input: McpExecution): Promise<unknown> {
     };
     signal.addEventListener('abort', abort, { once: true });
     const invocations = new Set<Promise<void>>();
-    let calls = 0;
     const read = async () => {
         child.stdin.write(encodeMessage({ type: 'start', code: input.code }));
         for await (const raw of readMessages(child.stdout)) {
@@ -46,9 +41,6 @@ export async function executeMcpCode(input: McpExecution): Promise<unknown> {
             }
             if (message.type === 'done') {
                 return message.result;
-            }
-            if (++calls > limits.calls) {
-                throw new Error('MCP execution exceeded its tool call limit.');
             }
             const invocation = input
                 .invoke({ path: message.path, args: message.args, signal })

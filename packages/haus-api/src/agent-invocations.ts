@@ -55,18 +55,7 @@ export const invocationOperationKindSchema = z.enum([
 ]);
 export type InvocationOperationKind = z.infer<typeof invocationOperationKindSchema>;
 
-export const invocationTimeoutsMs = {
-    bash: { default: 120_000, max: 600_000 },
-    browser: { default: 60_000, max: 60_000 },
-    desktop: { default: 60_000, max: 60_000 },
-    edit: { default: 30_000, max: 30_000 },
-    'file-read': { default: 60_000, max: 60_000 },
-    'file-write': { default: 60_000, max: 60_000 },
-    'process-kill': { default: 30_000, max: 30_000 },
-    'process-read': { default: 30_000, max: 30_000 },
-    'repo-checkout': { default: 300_000, max: 300_000 },
-    'view-image': { default: 30_000, max: 30_000 },
-} as const satisfies Record<InvocationOperationKind, { default: number; max: number }>;
+export const invocationTimeoutMs = { default: 120_000, max: 600_000 } as const;
 
 /** Past its timeout plus this grace, the runner and the Server both settle an invocation `unknown`. */
 export const invocationGraceMs = 30_000;
@@ -239,7 +228,7 @@ export const invokeCommandSchema = z
         operation: invocationOperationSchema,
         runId: idSchema,
         sessionGeneration: z.number().int().positive(),
-        timeoutMs: z.number().int().positive().max(invocationTimeoutsMs.bash.max),
+        timeoutMs: z.number().int().positive().max(invocationTimeoutMs.max),
         type: z.literal('invoke'),
     })
     .strict();

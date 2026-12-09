@@ -151,23 +151,6 @@ test('output over 2,000 lines returns the tail and keeps the full log', async ()
     expect(await readFile(logPath, 'utf8')).toBe(`${full}\n`);
 });
 
-test('a timeout above the maximum is clamped and the result says so', async () => {
-    const { frames, handler } = await start();
-
-    handler.receive({
-        ...invoke('inv-1', 'unused'),
-        operation: { kind: 'file-read', maxBytes: 10, path: 'missing.txt' },
-        timeoutMs: 600_000,
-    });
-    await handler.settled();
-
-    const [result] = results(frames);
-    expect(result?.output).toEqual({
-        kind: 'text',
-        text: expect.stringMatching(/\n\nTimeout clamped to 60 seconds\.$/u),
-    });
-});
-
 async function start() {
     const frames: unknown[] = [];
     const handler = await createInvocationHandler(handlerInput(agentsRoot, frames));

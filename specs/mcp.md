@@ -90,7 +90,8 @@ connection state before reading the account-scoped cache.
   An unavailable connection cannot hold Agent startup open; undiscovered connections contribute
   no tools, and known definitions remain available during an outage.
 - Server resolves invocation from upstream definitions, never from the saved display names, and
-  rechecks the grant after discovery immediately before dispatch, with a 30-second deadline.
+  rechecks the grant after discovery immediately before dispatch, with a 10-minute deadline, the
+  most a `haus` call waits.
 - Runner errors preserve whether access was denied or revoked, the upstream account needs
   reauthorization, the upstream timed out, or the upstream is unavailable.
 
@@ -167,8 +168,9 @@ Generated JavaScript has no run credential, MCP credentials, host environment, n
 filesystem, or persistent state. The runner bundles the worker and WASM; no Executor Cloud,
 additional service, database, or dashboard is required.
 
-Each execution is limited to 60 seconds, 50 dispatches, 64 KiB of code, 1 MiB per protocol message,
-64 MiB of QuickJS memory, and five seconds of uninterrupted CPU work. The runner also bounds
+Each execution is limited to 64 KiB of code, 1 MiB per protocol message, 64 MiB of QuickJS
+memory, and five seconds of uninterrupted CPU work. It has no wall-clock or dispatch limit; each
+dispatch keeps its own timeout. The runner also bounds
 Server response bodies to 1 MiB. Stop kills the child and explicitly requests cancellation of
 pending MCP operations and open invocations through Server. Network loss may prevent
 acknowledgment, and cancellation cannot undo upstream work already performed. Cancelling one
@@ -190,7 +192,7 @@ a top-level tool for macOS computer use).
   `["open","https://example.com"]`, `["snapshot","-i"]`, `["click","@e1"]`, or `["read"]`.
 - Each call is one invocation of kind `browser`
   ([runtime-drivers.md](runtime-drivers.md#invocations)), with the invocation's id, ledger,
-  outcomes, and 60-second timeout. An offline machine answers `offline` at once, and the
+  outcomes, and timeout. An offline machine answers `offline` at once, and the
   `tools.call` promise rejects with that outcome.
 - A Computer runs one browser command at a time across its Agents, as its command queue does
   today. Agents share the signed-in browser and keep to their own tabs.

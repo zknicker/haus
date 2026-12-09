@@ -156,7 +156,7 @@ async function writeShowcaseTask(
             .set({
                 consecutiveFailures: 1,
                 lastFailureAt: new Date(now - 38 * 60_000),
-                lastFailureKind: 'timeout',
+                lastFailureKind: 'transport',
                 sameFailureStreak: 1,
                 updatedAt: new Date(now),
             })
