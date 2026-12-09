@@ -20,7 +20,7 @@ test(
     'every haus Oxlint rule passes its valid and invalid cases',
     () => {
         const run = Bun.spawnSync(
-            ['node', '--test', ...caseFiles.map((name) => join(import.meta.dir, name))],
+            ['node', '--test', '--test-reporter=spec', ...caseFiles.map((name) => join(import.meta.dir, name))],
             { stderr: 'pipe', stdout: 'pipe' }
         );
         const output = `${run.stdout.toString()}${run.stderr.toString()}`;
