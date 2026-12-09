@@ -2118,7 +2118,7 @@
      * 40% in the transcript.
      *
      * Counts join the dots: a count is a circle that widens to a capsule, so
-     * dots, counts and the working LoadingMark read as one family of round shapes.
+     * dots, counts and the working dots read as one family of round shapes.
      */
     .badge {
         border-radius: var(--radius-full, 9999px);
@@ -2132,6 +2132,92 @@
     .badge--sm:not(:empty) {
         min-height: calc(var(--spacing) * 5);
         min-width: calc(var(--spacing) * 5);
+    }
+
+    /*
+     * WorkingDots: three dots that hop and swell one after another, then rest
+     * together (Grok's typing mark). In a corner Badge they shrink to fit a
+     * capsule over the avatar's edge.
+     */
+    .working-dots {
+        --working-dot: 4px;
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--working-dot) * 0.6);
+        height: calc(var(--working-dot) * 2.5);
+    }
+
+    .badge .working-dots {
+        --working-dot: 3px;
+        padding-inline: 2px;
+    }
+
+    /*
+     * The dots stay mounted so they can leave: they pop in from 60% on a
+     * springy ease, and shrink and fade out faster. A corner pill does the
+     * same around them.
+     */
+    .working-dots,
+    .badge[data-working-badge] {
+        transition:
+            opacity 220ms var(--ease-out),
+            scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .working-dots[data-active="false"],
+    .badge[data-working-badge="false"] {
+        opacity: 0;
+        scale: 0.6;
+        transition:
+            opacity 140ms var(--ease-out),
+            scale 160ms var(--ease-out);
+    }
+
+    .badge[data-working-badge="false"] {
+        pointer-events: none;
+    }
+
+    .badge .working-dots[data-active] {
+        opacity: 1;
+        scale: 1;
+        transition: none;
+    }
+
+    .working-dots[data-active="false"] .working-dots__dot {
+        animation-play-state: paused;
+    }
+
+    .working-dots__dot {
+        width: var(--working-dot);
+        height: var(--working-dot);
+        border-radius: 9999px;
+        background-color: currentColor;
+        animation: working-dot-hop 1.4s var(--ease-in-out, ease-in-out) infinite;
+    }
+
+    .working-dots__dot:nth-child(2) {
+        animation-delay: 160ms;
+    }
+
+    .working-dots__dot:nth-child(3) {
+        animation-delay: 320ms;
+    }
+
+    @keyframes working-dot-hop {
+        0%,
+        50%,
+        100% {
+            transform: translateY(0) scale(1);
+        }
+        22% {
+            transform: translateY(-60%) scale(1.2);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .working-dots__dot {
+            animation: none;
+        }
     }
 
     /*

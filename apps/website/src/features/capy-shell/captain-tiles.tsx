@@ -3,7 +3,6 @@ import { Badge } from '@heroui/react';
 import * as React from 'react';
 import { Link } from 'react-aria-components';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
-import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import { showCaptainPanel } from '../../hooks/agents/use-open-captain.ts';
 import { useSetAgentPinned, useUnpinnedAgentIds } from '../../hooks/members/use-agent-pins.ts';
 import { useCaptainFolders } from '../../hooks/members/use-captain-folders.ts';
@@ -17,10 +16,10 @@ import { DmNavigationContextMenu } from '../shell/dm-navigation-context-menu.tsx
 import { CaptainFolderGroup } from './captain-folder-group.tsx';
 import { CaptainFolderMenuContext, CaptainsSectionMenu } from './captain-folder-menu.tsx';
 import { groupCaptains } from './captain-groups.ts';
+import { CaptainPresenceBadge, presenceLabels } from './captain-presence-mark.tsx';
 import { CaptainNavigationRow } from './captain-rows.tsx';
 import { CaptainTileHoverCard } from './captain-tile-hover-card.tsx';
 import { CapySection } from './capy-section.tsx';
-import type { CaptainPresence } from './sidebar-model.ts';
 import { useCaptainFolderMenu } from './use-captain-folder-menu.tsx';
 import { useCaptainTile } from './use-capy-sidebar-rows.ts';
 
@@ -173,18 +172,7 @@ export const CaptainTileLink = React.memo(function CaptainTileLink({
                                 {tile.unreadCount > 99 ? '99+' : tile.unreadCount}
                             </Badge>
                         ) : null}
-                        {tile.presence ? (
-                            <Badge
-                                color={presenceBadgeColors[tile.presence]}
-                                data-agent-status={tile.presence}
-                                placement="bottom-right"
-                                size="sm"
-                            >
-                                {tile.presence === 'working' ? (
-                                    <LoadingMark aria-label="Working" />
-                                ) : null}
-                            </Badge>
-                        ) : null}
+                        <CaptainPresenceBadge presence={tile.presence} />
                     </Badge.Anchor>
                     <span aria-hidden="true" className="captain-tile__name">
                         <span className="captain-tile__name-text">{tile.name}</span>
@@ -194,15 +182,3 @@ export const CaptainTileLink = React.memo(function CaptainTileLink({
         </DmNavigationContextMenu>
     );
 });
-
-const presenceLabels = {
-    error: 'needs attention',
-    paused: 'paused',
-    working: 'working',
-} as const satisfies Record<CaptainPresence, string>;
-
-const presenceBadgeColors = {
-    error: 'danger',
-    paused: 'default',
-    working: 'default',
-} as const satisfies Record<CaptainPresence, string>;
