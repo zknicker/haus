@@ -98,7 +98,7 @@ test('opened steps are quiet rows, each led by its kind on the list mark', () =>
     assert.doesNotMatch(markup, /chat-tool__status|data-slot="chain-of-thought-check"/);
 });
 
-test('a finished stretch folds to how long it worked and what it did, fit to its text', () => {
+test('a finished stretch folds to how long it worked and what it did', () => {
     const markup = render(finished, 'completed');
     assert.match(markup, /data-run-phase="completed"/);
     assert.match(
@@ -107,13 +107,13 @@ test('a finished stretch folds to how long it worked and what it did, fit to its
     );
     assert.match(rootTrigger(markup), /aria-expanded="false"/);
     assert.doesNotMatch(markup, /class="text-shimmer|spinner/);
-    assert.match(markup, /class="[^"]*\bw-fit\b[^"]*" data-run-phase="completed"/);
-    assert.doesNotMatch(markup, /chat-card-width/);
 });
 
-test('an open stretch takes the card width', () => {
-    const markup = render(finished, 'completed', { expanded: true });
-    assert.match(markup, /class="[^"]*max-w-\(--chat-card-width\)/);
+test('a stretch keeps the card width open or closed, so it never reflows as it folds', () => {
+    for (const expanded of [true, false]) {
+        const markup = render(finished, 'completed', { expanded });
+        assert.match(markup, /class="run-steps w-full min-w-0 max-w-\(--chat-card-width\)"/);
+    }
 });
 
 test('a failed run says how long it ran in the stock error state, with no mark or red', () => {
@@ -237,7 +237,6 @@ test('a stopped run with no work is one plain line with no disclosure', () => {
     const markup = render(journal({ endedAt: at(12), status: 'interrupted' }), 'interrupted');
     assert.match(markup, /<p[^>]*>Stopped after 12s<\/p>/);
     assert.doesNotMatch(markup, /chain-of-thought|disclosure__indicator|<button|<svg/);
-    assert.match(markup, /class="[^"]*\bw-fit\b/);
 });
 
 function render(

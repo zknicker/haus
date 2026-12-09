@@ -1,7 +1,6 @@
 import { ChainOfThought, Reasoning, TextShimmer } from '@heroui-pro/react';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
-import { cn } from '../../../lib/utils.ts';
 import { RunStepItem } from './run-step-item.tsx';
 import { reasoningStatus, stepChainStatus, stepIcon } from './run-step-mark.ts';
 import type { RunStep } from './run-steps-model.ts';
@@ -21,10 +20,7 @@ export function RunSteps({
     summary: WorkSummary;
 }) {
     const running = summary.phase === 'running';
-    const frame = cn(
-        'run-steps min-w-0',
-        expanded ? 'w-full max-w-(--chat-card-width)' : 'w-fit max-w-full'
-    );
+    const frame = 'run-steps w-full min-w-0 max-w-(--chat-card-width)';
     const line = describeWork(summary);
     if (summary.workCount === 0 && !running) {
         return (

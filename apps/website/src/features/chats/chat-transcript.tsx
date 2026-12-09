@@ -28,7 +28,7 @@ export interface TranscriptLeadSlots {
     /** Content before a row, outside it. Keep the function's identity stable. */
     renderRowLead?: (row: TranscriptRenderRow) => React.ReactNode;
     /** Content inside an Agent turn, under its name. Keep the function's identity stable. */
-    renderTurnLead?: (entry: TranscriptTurnEntry) => React.ReactNode;
+    renderTurnLead?: (entry: TranscriptTurnEntry, turn: { continues: boolean }) => React.ReactNode;
     trailingContent?: React.ReactNode;
     /** Message ids that always open a new turn, so a row lead can sit before them. Keep its identity stable. */
     turnBreaks?: ReadonlySet<string>;

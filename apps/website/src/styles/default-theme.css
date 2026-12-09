@@ -1668,15 +1668,14 @@
     }
 
     /*
-     * A Task chat sets its Agent's messages as plain prose: no rail, no
-     * inset and no fill, at the bubble's text size and measure, so the run's
-     * steps above it and the text share one left edge. With no fill, the
-     * text has no block padding either, so its box is its ink and every block
-     * in a Task transcript sits one turn gap from the next.
+     * A Task chat sets its Agent's messages as plain prose: no avatar and no
+     * fill, but on the rail and inset an Agent's bubble text sits on, so the
+     * prose, the run's steps above it and a bubble's text share one left
+     * edge clear of the column's. With no fill, the text has no block padding
+     * either, so its box is its ink and every block in a Task transcript sits
+     * one turn gap from the next.
      */
     .chat-transcript-turn[data-bubble-tone="prose"] {
-        --transcript-rail: 0px;
-        --transcript-bubble-padding-inline: 0px;
         --transcript-bubble-max-width: min(42rem, 100%);
     }
 
