@@ -48,16 +48,6 @@ export const agentsTable = pgTable(
         desiredRuntimeId: text('desired_runtime_id'),
         description: text('description'),
         displayName: text('display_name').notNull(),
-        effectiveBackgroundSubagents: integer('effective_background_subagents')
-            .notNull()
-            .default(0),
-        effectiveHausAgentAppliedAt: timestamp('effective_haus_agent_applied_at', {
-            withTimezone: true,
-        }),
-        effectiveHausAgentStatus: text('effective_haus_agent_status').$type<
-            'current' | 'failed' | 'pending'
-        >(),
-        effectiveHausAgentVersion: text('effective_haus_agent_version'),
         effectiveMissing: bunJsonb('effective_missing').$type<string[]>(),
         effectiveModelId: text('effective_model_id'),
         effectiveReasoningEffort: text('effective_reasoning_effort').$type<AgentReasoningEffort>(),
@@ -163,10 +153,6 @@ export const agentsTable = pgTable(
         check(
             'agents_effective_reasoning_effort',
             sql`${table.effectiveReasoningEffort} is null or ${table.effectiveReasoningEffort} in ('default', 'low', 'medium', 'high', 'xhigh', 'max')`
-        ),
-        check(
-            'agents_haus_agent_status',
-            sql`${table.effectiveHausAgentStatus} is null or ${table.effectiveHausAgentStatus} in ('current', 'failed', 'pending')`
         ),
         check('agents_positive_session_generation', sql`${table.sessionGeneration} > 0`),
         check('agents_placement_generation', sql`${table.placementGeneration} >= 0`),

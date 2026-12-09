@@ -18,7 +18,6 @@ const base: ConfiguredAgentRow = {
     desiredRuntimeId: 'codex',
     displayName: 'Cove',
     captainChatId: null,
-    effectiveBackgroundSubagents: 0,
     effectiveMissing: [],
     effectiveModelId: 'gpt-5.6-sol',
     effectiveReasoningEffort: 'medium',
