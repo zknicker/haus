@@ -121,16 +121,17 @@ names five bootstrap slots for them:
 | `CLOUD_AGENTS_DEVELOPMENT_OP_TOKEN` | a Cursor account-level Runtime Secret and a Claude cloud environment variable, fleet-wide | `Development` |
 | `CI_OP_TOKEN` | the same `production` Environment secret, mapped only by Release target jobs | `Development` |
 | `GH_CI_OP_TOKEN` | the `GH_CI_OP_TOKEN` repository secret, mapped only by Quality; while set, the install key resolves from `op://CI/...` | `CI` |
-| `RELEASE_AGENT_TOOLING_OP_TOKEN` | the `GH_RELEASE_AGENT_TOOLING_OP_TOKEN` repository secret, mapped only by Release target jobs | `Tooling` |
+| `RELEASE_AGENT_TOOLING_OP_TOKEN` | the `GH_RELEASE_AGENT_TOOLING_OP_TOKEN` secret of the same `production` Environment, mapped only by Release target and finalize jobs | `Tooling` |
 
 All are `@internal`, so ordinary `varlock run` never passes them to a child
 process. GitHub holds three bootstraps: the deploy identity, a separate
 read-only Tooling identity for releases, and the CI identity, which reads only
-the `CI` vault's copies of the install keys. The deploy identity is a secret of
-the `production` Environment, whose deployment branches are `main` only, so a
-pull-request job cannot read it. `env:contract` rejects any other workflow
-secret, any mapping outside its named consumer, any job that reads the deploy
-identity outside the `production` Environment, and any `secrets: inherit`.
+the `CI` vault's copies of the install keys. The deploy and Tooling identities
+are secrets of the `production` Environment, whose deployment branches are
+`main` only, so a pull-request job cannot read them. `env:contract` rejects any
+other workflow secret, any mapping outside its named consumer, any job that
+reads the deploy or Tooling identity outside the `production` Environment, and
+any `secrets: inherit`.
 
 ## Context switches
 

@@ -281,6 +281,8 @@ jobs:
         needs.plan.outputs.publish_ios == 'true' ||
         needs.plan.outputs.publish_server == 'true'
       )
+    # The Tooling token is a `production` Environment secret (main only).
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
