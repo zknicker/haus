@@ -73,7 +73,6 @@
         "scripts/agent-tests/kit.test.mjs": 425,
         "scripts/dev-stack-controller.mjs": 511,
         "scripts/dev-stack-shared.mjs": 342,
-        "scripts/env-contract-check.ts": 327,
         "scripts/eval-harness.mjs": 418
     }
 }
