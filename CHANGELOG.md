@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.19.2 - 2026-12-09
+
+- Amazon product chips show their product image again. They had shown as unavailable since RankWrangler changed how it returns a listing's image. A chip for one variation of a product, such as a size or color, now shows that product's listing.
+- Hovering an Amazon product chip shows the product image on its own beside the pointer, with no card or price.
+- In a chat, references inside your own message bubbles use the bubble's text color, and a reply quote that starts a new group of messages from the same author shows the author's name again.
+- A working Captain shows hopping dots on its sidebar tile and row.
+- 31.19.1 carried the first three changes, but its Server never published. Server 30.15.2 publishes alone. No database migration. Haus Computer, Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.19.1 - 2026-12-09
 
 - Amazon product chips show their product image again. They had shown as unavailable since RankWrangler changed how it returns a listing's image. A chip for one variation of a product, such as a size or color, now shows that product's listing.
