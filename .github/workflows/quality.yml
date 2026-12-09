@@ -29,19 +29,29 @@ jobs:
           bun-version: '1.4.4'
 
       # The licensed @hugeicons-pro scope 401s without its key, so the install
-      # itself needs a real credential. Quality runs for pull requests, so it
-      # holds that one key as a plain repository secret and no 1Password token:
-      # the production token lives only in the `production` Environment
-      # (SEC-51). The HeroUI Pro artifact download is deliberately NOT done
-      # here: it is a licensed heavyweight download, and the lanes that need it
-      # live in `check:heavy`.
+      # itself needs a real credential. It is an @internal schema item, resolved
+      # here from the CI vault through the CI identity, which reads that vault
+      # and nothing else; the production token never reaches pull-request CI
+      # (SEC-51). The plugin
+      # version is pinned in .env.schema, so this works before node_modules
+      # exists. The HeroUI Pro artifact download is deliberately NOT done here:
+      # it is a licensed heavyweight download, and the lanes that need it live
+      # in `check:heavy`.
       - name: Install dependencies
         timeout-minutes: 5
         env:
-          MERCHBASE_HUGEICONS_LICENSE_KEY: ${{ secrets.MERCHBASE_HUGEICONS_LICENSE_KEY }}
+          GH_CI_OP_TOKEN: ${{ secrets.GH_CI_OP_TOKEN }}
         run: |
           set -euo pipefail
-          : "${MERCHBASE_HUGEICONS_LICENSE_KEY:?the MERCHBASE_HUGEICONS_LICENSE_KEY repository secret is not set}"
+          MERCHBASE_HUGEICONS_LICENSE_KEY="$(
+            HAUS_RESOLVE_INSTALL_TOKENS=true \
+            bunx varlock@1.16.1 printenv MERCHBASE_HUGEICONS_LICENSE_KEY
+          )"
+          if [ -z "${MERCHBASE_HUGEICONS_LICENSE_KEY}" ]; then
+            echo "MERCHBASE_HUGEICONS_LICENSE_KEY did not resolve; the licensed @hugeicons-pro packages cannot be installed." >&2
+            exit 1
+          fi
+          export MERCHBASE_HUGEICONS_LICENSE_KEY
           bun install --frozen-lockfile
 
       # `check:fast` pins the schema's `test` lifecycle itself, so every gate
