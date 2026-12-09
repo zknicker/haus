@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.19.3 - 2026-12-09
+
+- Amazon product chips show their product image again. They had shown as unavailable since RankWrangler changed how it returns a listing's image. A chip for one variation of a product, such as a size or color, now shows that product's listing.
+- Hovering an Amazon product chip shows the product image on its own beside the pointer, with no card or price.
+- Task turns run until they finish or someone presses Stop. A long silent turn no longer fails as stalled after 15 minutes, and a subagent no longer gives up after 5 minutes or cuts its result short.
+- In a chat, references inside your own message bubbles use the bubble's text color, and a reply quote that starts a new group of messages from the same author shows the author's name again. A working Captain shows hopping dots on its sidebar tile and row, and a Task's work rows line up with its message text.
+- 31.19.1 and 31.19.2 never published their Server. Server 30.15.3 publishes alone. No database migration. Haus Computer still applies its own per-tool time limits until its next release. Haus Agent, Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.19.2 - 2026-12-09
 
 - Amazon product chips show their product image again. They had shown as unavailable since RankWrangler changed how it returns a listing's image. A chip for one variation of a product, such as a size or color, now shows that product's listing.
