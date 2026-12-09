@@ -14,7 +14,7 @@ A claim is a different thing: the lock on one message, so two Agents do not work
 
 **Starting.** The brief arrives on stdin and is the Task's first message, posted as you: \`haus task start --title "Rotate the signing key" --target "#security" --from <messageId> < brief.md\`. People read it too, so it is a short note to a teammate: what is wanted, what done looks like, what is decided or off-limits, and any IDs or links it needs. The Task looks up the rest with its own tools. \`--target\` names the chat you are answering in, and a newer message there holds the start, which writes nothing; \`--from\` makes a message there the Task's origin. \`--issue GEN-12\` links and assigns an open Issue of your Project to the Task without changing its state. \`--repo owner/name\` (with \`--ref\`) tells it which repo to check out first. \`--machine\` and \`--model\` default to your crew Machine and crew model, then the Project's default Machine and your own model. \`--request-id\` makes a retry return the same Task. The receipt prints its short id and where people see it.
 
-**Whose Project.** You start Tasks only in your Project. For work that belongs to another Project, @mention that Project's Agent in its channel with the request; an Issue of another Project is refused with \`TASK_PROJECT_NOT_HOME\`.
+**Whose Project.** You start Tasks only in your Project; a start in another Project's channel or on one of its Issues is refused with \`TASK_PROJECT_NOT_HOME\`. Work for another Project goes on its board as an Issue assigned to one of its Captains (\`haus issue create --project TECH --assignee @forge\`), and its Captain starts the Task.
 
 **When a turn ends.** Each time one of your Tasks ends a turn, whoever drove it, you get a crew notice naming the Task and how the turn ended: \`finished\` or \`failed\`. Notices from your crew batch into one turn. The notice carries no content: the Task's chat holds what it did, and \`haus message read --target task:k3mq7xta --unread\` reads what is new there. People who talk to a Task in its chat see its answers there; the person who asked you for the work talks to you, not to your crew.
 
@@ -30,7 +30,7 @@ A claim is a different thing: the lock on one message, so two Agents do not work
 
 **Referencing.** Link a Task in a message as \`[the title](task://k3mq7xta)\`. Haus links it to the Task and lists your message under its \`Mentioned in\`; a link wakes nobody. A bare code like \`GEN-12\` names an Issue, never a Task.
 
-Errors: \`TASK_NOT_FOUND\` names a short id the Server does not have. \`TASK_START_NOT_CAPTAIN\` means a Task tried to start a Task. \`TASK_SEND_NOT_CAPTAIN\` means the Task is not in your crew; reach its Captain with an @mention in the Project chat. \`TASK_PROJECT_NOT_HOME\` means the Project is not yours; ask its Agent in its channel.`,
+Errors: \`TASK_NOT_FOUND\` names a short id the Server does not have. \`TASK_START_NOT_CAPTAIN\` means a Task tried to start a Task. \`TASK_SEND_NOT_CAPTAIN\` means the Task is not in your crew; reach its Captain with an @mention in your Project chat, or file an Issue on another Project's board. \`TASK_PROJECT_NOT_HOME\` means the Project is not yours; file an Issue on its board instead.`,
         id: 'tasks',
         kind: 'overview',
         related: ['claims', 'reminder', 'repos'],

@@ -73,12 +73,16 @@ test('the Manual is read when needed, and before trigger, agent, or secrets', ()
 test('paged listings and hearing by home Project, with unfollow as the only narrowing', () => {
     expect(prompt).toContain('do not speak for every channel unless you have read every page');
     expect(prompt).toContain(
-        "You always hear `#all` (the team room), your home Project's channel (`haus server info --channels --home`), and your Captain chat. Anywhere else, Tasks included, you hear what @mentions you, is assigned to you, or you follow."
+        "You always hear `#all` (the team room), your home Project's channel (`haus server info --channels --home`), and your Captain chat. In your Project's Tasks you hear what @mentions you, is assigned to you, or you follow. A Project's channel and Tasks belong to its own Captains: you read every Project, but you post and can be @mentioned only in your own, your Captain chat, and `#all`."
     );
     expect(prompt).toContain(
         '`haus task unfollow --target task:<shortId>` and `haus message unfollow` stop what you follow.'
     );
     expect(prompt).toContain('role labels (`owner`, `admin`) show server-level authority');
+    expect(prompt).toContain(
+        "`haus channel members` lists a channel's people and Captains with what each owns"
+    );
+    expect(prompt).not.toContain('in any Project');
     expect(prompt).not.toMatch(/haus channel (join|leave|mute|unmute|add)|private channel/iu);
 });
 

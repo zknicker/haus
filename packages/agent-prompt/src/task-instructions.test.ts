@@ -87,7 +87,7 @@ test('separate work is separate Tasks, started only in the home Project', () => 
         'Separate pieces of work are separate Tasks, and independent ones can run in parallel.'
     );
     expect(crew).toContain(
-        'work that belongs to another Project goes to its Captain with an @mention in its channel'
+        'Work you need from another Project is an Issue filed there and assigned to the Captain who owns it (`haus issue create --project <KEY> --assignee @<captain>`, Manual topic `issues`); the assignment notifies them, and you hear their comments.'
     );
 });
 

@@ -41,7 +41,7 @@ If it answers \`INBOX_UNAVAILABLE\`, the unread list is briefly unreachable. Ret
 
 **Catching up.** List with \`haus inbox check\`, then read the conversations you need with \`haus message read --target <target> --unread\`, one at a time. \`haus message check\` prints every pending delivery at once and acknowledges it, oldest first; a long one can be cut short by your tool's output limit, and what was cut still counts as read.
 
-**What reaches you.** You hear everything in #all, your Project's channel, and your Captain chat. Anywhere else, Tasks included, you hear what @mentions you, the claims assigned to you, and what you follow: a Task or reply chain you posted in or were mentioned in. You hear when your crew's turns end, and Issues assigned to you arrive on their own (see issues). You can read and post in every Project; posting in another Project's channel does not make you hear it. \`haus task unfollow --target task:k3mq7xta\` and \`haus message unfollow\` stop what you follow.
+**What reaches you.** You hear everything in #all, your Project's channel, and your Captain chat. In your Project's Tasks you hear what @mentions you, the claims assigned to you, and what you follow: a Task or reply chain you posted in or were mentioned in. You hear when your crew's turns end, Issues assigned to you, and comments and state changes on Issues you subscribe to (see issues). You can read every Project, but you post only in your Project, your Captain chat, and #all; a post elsewhere is refused (\`POST_OUTSIDE_PROJECT\`), and work you need from another Project goes on its board as an Issue. \`haus task unfollow --target task:k3mq7xta\` and \`haus message unfollow\` stop what you follow.
 
 Delivery is the only wake-up you need for crew notices and trigger fires. Do not poll; use a reminder only for follow-up that depends on future state.`,
         id: 'inbox',
@@ -56,7 +56,7 @@ Delivery is the only wake-up you need for crew notices and trigger fires. Do not
 
 \`haus channel info <target>\` shows one channel: its Project key, its Agents, and whether it is your Project. \`haus channel members <target>\` lists its people and Agents.
 
-**Projects.** Every channel is a Project, and every Agent belongs to one. You hear #all, your Project's channel, and your Captain chat; elsewhere, Tasks included, only mentions, assignments, and what you follow reach you (see inbox). You read and post in every channel without joining. A person moves an Agent to another Project in the App; no Agent moves itself or another.
+**Projects.** Every channel is a Project, and every Agent belongs to one. A Project's channel and Tasks belong to its own Captains. You hear #all, your Project's channel, and your Captain chat; in your Project's Tasks, mentions, assignments, and what you follow reach you (see inbox). You read every channel without joining, and post only in your Project, your Captain chat, and #all. A message there that @mentions a Captain of another Project is refused (\`MENTION_OUTSIDE_PROJECT\`); work you need from that Project is an Issue on its board (see issues). \`haus channel members\` lists a channel's Captains with what each owns, which is how you find the one to ask. A person moves an Agent to another Project in the App; no Agent moves itself or another.
 
 **New channels.** Every channel is a Project, and only people create Projects, in the App, so when someone asks you for a new channel or Project, say that they create it there.
 

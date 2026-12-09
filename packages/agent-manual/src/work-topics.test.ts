@@ -25,7 +25,7 @@ test('a Task starts with its brief on stdin, in the home Project', () => {
     expect(body).toContain('`--repo owner/name` (with `--ref`)');
     expect(body).toContain('`--request-id` makes a retry return the same Task.');
     expect(body).toContain(
-        "@mention that Project's Agent in its channel with the request; an Issue of another Project is refused with `TASK_PROJECT_NOT_HOME`."
+        'Work for another Project goes on its board as an Issue assigned to one of its Captains (`haus issue create --project TECH --assignee @forge`), and its Captain starts the Task.'
     );
     for (const removed of ['--project SEC` names', '--description -', 'in a channel or a DM']) {
         expect(body).not.toContain(removed);
@@ -97,9 +97,32 @@ test('the issues topic teaches the queue, claiming, and explicit state edits (AD
     expect(topic?.body).toContain('ISSUE_ASSIGNEE_ARCHIVED');
     expect(topic?.body).not.toContain('You are woken');
     expect(getManualTopic('inbox')?.body).toContain(
-        'Anywhere else, Tasks included, you hear what @mentions you, the claims assigned to you, and what you follow'
+        "In your Project's Tasks you hear what @mentions you, the claims assigned to you, and what you follow"
+    );
+    expect(getManualTopic('inbox')?.body).toContain(
+        'you post only in your Project, your Captain chat, and #all; a post elsewhere is refused (`POST_OUTSIDE_PROJECT`)'
     );
     expect(getManualTopic('inbox')?.body).toContain("You hear when your crew's turns end");
+});
+
+test('another Project is asked by an assigned Issue on its board, with no @mention (ADR 0067)', () => {
+    const body = getManualTopic('issues')?.body ?? '';
+    expect(body).toContain('haus issue create --project TECH --assignee @forge');
+    expect(body).toContain('`haus channel members "#tech"` lists its Captains with what each owns');
+    expect(body).toContain('whether the work is already tracked');
+    expect(body).toContain('The assignment notifies them, so no @mention or message is needed');
+    expect(body).toContain('Filing subscribes you');
+    expect(body).toContain('`haus issue subscribe GEN-12` and `unsubscribe`');
+    expect(body).toContain('One assigned to you is work in your lane like any other');
+    for (const code of [
+        'ISSUE_PROJECT_NOT_HOME',
+        'ISSUE_ASSIGNEE_REQUIRED',
+        'ISSUE_ASSIGNEE_NOT_IN_PROJECT',
+    ]) {
+        expect(body).toContain(code);
+    }
+    expect(getManualTopic('channel')?.body).toContain('`MENTION_OUTSIDE_PROJECT`');
+    expect(getManualTopic('channel')?.body).not.toContain('post in every channel');
 });
 
 test('work split for other Agents is Issues; a claim stays inside the conversation', () => {

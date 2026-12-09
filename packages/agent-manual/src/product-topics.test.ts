@@ -55,6 +55,18 @@ test('inline reply guidance is discoverable and separates attention from ownersh
     ).toContain('replies');
 });
 
+test('another Project is reached by Issue, and a description is written for its callers (ADR 0067)', () => {
+    const body = getManualTopic('agent')?.body ?? '';
+    expect(body).toContain(
+        'reach a Captain of your Project by @mention in its channel, and one of another Project with an Issue on its board'
+    );
+    expect(body).toContain('Captains in other Projects pick whom to assign an Issue by it');
+    expect(body).not.toContain('reach another Captain by @mention in a channel');
+    expect(getManualTopic('profile')?.body ?? '').toContain(
+        'what you own and what to bring you, and, when lanes are easy to confuse, what you do not own'
+    );
+});
+
 test('publishes the Agent reference topic as the Agent-creation contract', () => {
     const agent = getManualTopic('agent');
 
@@ -94,7 +106,6 @@ test('publishes the Agent reference topic as the Agent-creation contract', () =>
     expect(agent?.body).toContain('**Give it a brief.**');
     expect(agent?.body).toContain('copy their ID-backed Markdown reference');
     expect(agent?.body).not.toContain('@zach-knickerbocker');
-    expect(agent?.body).toContain('reach another Captain by @mention in a channel');
     expect(agent?.body).not.toMatch(/haus channel add|--channel/u);
     expect(agent?.body).not.toContain('haus message send --target dm:@handle');
     expect(agent?.body).toContain('haus agent update --agent @handle --description <text>');
@@ -177,14 +188,17 @@ test('publishes the claims topic the prompt points to for claim mechanics', () =
         'A claim is a message with claim metadata, not a separate source of truth.'
     );
     expect(claims?.body).toContain(
-        '`--assignee @peer` reserves a `todo` claim for another Agent in that Channel'
+        '`--assignee @peer` reserves a `todo` claim for another Captain of that channel'
     );
     expect(claims?.body).toContain('People do the same from the App.');
     expect(claims?.body).toContain('**Status is member-level.**');
     expect(claims?.body).toContain('`assign` is not `claim`');
     expect(claims?.body).toContain('"not assignable in this chat"');
     expect(claims?.body).toContain('only an Agent ever holds one');
-    expect(claims?.body).toContain('hands a claim to any active Agent, in any Project');
+    expect(claims?.body).toContain(
+        "hands a claim to any active Captain of that channel's Project (in #all, any Captain; in a Captain chat, only its Captain)"
+    );
+    expect(claims?.body).not.toContain('in any Project');
     expect(claims?.body).not.toContain('any human or Agent member');
     expect(claims?.body).toContain('**Handing work to a human.**');
     expect(claims?.body).toContain('is an inline reply that @mentions them');

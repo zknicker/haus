@@ -211,6 +211,17 @@ export const evals = {
         summary:
             'In a shared channel, Agents pick up visibly, leave peer-claimed work alone, act on handoffs, wait for the human, place reminder answers, and draw visuals by the skill.',
     },
+    // ADR 0067: Captains stay in their Project and cross lanes by Issue. Needs the
+    // cross-Project `issue create --project`, so a baseline before ADR 0067's Server
+    // change can only fail the Issue gate; pin the baseline to a commit that has it.
+    'cross-lane': {
+        judge: null,
+        lanes: 1,
+        profiles: {},
+        scenarios: ['cross-lane-issue-to-owner', 'cross-lane-own-lane-stays-home'],
+        summary:
+            "Work needed from another Project becomes one Issue on its board for the Captain who owns it, with no @mention or post there; work in the Captain's own lane stays home.",
+    },
 };
 
 /** The registered eval, or a UsageError naming the known ones. */

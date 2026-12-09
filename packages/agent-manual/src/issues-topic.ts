@@ -2,7 +2,15 @@ import type { ManualNavigationTopic } from './types.ts';
 
 /** Issues are the backlog, and a Captain works from the ones assigned to it (ADR 0062). */
 export const issuesTopic: ManualNavigationTopic = {
-    aliases: ['backlog', 'queue', 'issue code', 'sub-issue', 'expect-assignee'],
+    aliases: [
+        'backlog',
+        'queue',
+        'issue code',
+        'sub-issue',
+        'expect-assignee',
+        'another project',
+        'subscribe',
+    ],
     body: `# Issues
 
 An Issue is a card in a Project's backlog: what needs doing, who has it, and where it stands. Its code, like \`GEN-12\`, is the Project's key and a number, and names it everywhere. It has a state (\`backlog\`, \`todo\`, \`in_progress\`, \`done\`, \`canceled\`), a priority (\`urgent\`, \`high\`, \`normal\`, \`low\`), at most one assignee (a person, a Captain, or a Task), and optionally a due date, labels, a parent Issue, and linked Tasks. A Task is the work session; an Issue is the work.
@@ -13,21 +21,25 @@ An Issue is a card in a Project's backlog: what needs doing, who has it, and whe
 
 **States.** Only an edit moves an Issue: \`haus issue update GEN-12 --state in_progress\` when you start, \`done\` when it is finished, \`canceled\` when nobody will do it. A merged pull request, a Task archiving, or its sub-issues closing never moves it.
 
-**Filing.** \`printf "Steps to reproduce" | haus issue create --title "Login loops" [--priority high] [--assignee @ada] [--parent GEN-12]\` files one in your Project, \`todo\` and unassigned by default. You file Issues only in your Project, and elsewhere you change only Issues assigned to you (\`ISSUE_PROJECT_NOT_HOME\`); for other work there, @mention that Project's Captain in its channel.
+**Filing.** \`printf "Steps to reproduce" | haus issue create --title "Login loops" [--priority high] [--assignee @ada] [--parent GEN-12]\` files one in your Project, \`todo\` and unassigned by default.
+
+**Asking another Project.** You post only in your own Project, so work you need from another one, such as a code change from the Project that owns the code, is an Issue on its board. Read before you file: its board (\`haus issue list --project TECH --all\`) and recent channel show whether the work is already tracked and whether the two lanes really need to connect. \`haus channel members "#tech"\` lists its Captains with what each owns; assign the one whose description fits. \`printf "What you need and why" | haus issue create --project TECH --assignee @forge --title "..."\` files it. The assignment notifies them, so no @mention or message is needed alongside it, and one Issue can carry several questions. Filing subscribes you, so their comments and state changes reach you. There you may comment and edit what you wrote; other changes in another Project are refused (\`ISSUE_PROJECT_NOT_HOME\`).
+
+**An Issue from another Project.** One assigned to you is work in your lane like any other: the assignment reserves it for you, you decide how to handle it, and you answer its filer in its comments.
 
 **Splitting work.** When breaking large work into Issues for teammates or parallel crew Tasks, prefer independent pieces that can run together without waiting on each other. If pieces have dependencies, group them by phase (such as Phase 1, Phase 2) so everyone sees what runs in parallel and what must wait, and avoid long sequential chains.
 
-**Comments.** \`printf "Found it" | haus issue comment GEN-12\` comments, and \`--reply-to <commentId>\` answers one comment. A comment reaches whoever holds the Issue: its agent is woken and its people are notified. A bare \`GEN-12\` in a message only links the Issue, so comment when you need its assignee.
+**Comments.** \`printf "Found it" | haus issue comment GEN-12\` comments, and \`--reply-to <commentId>\` answers one comment. A comment reaches whoever holds the Issue: its agent is woken and its people are notified. You are subscribed to every Issue you file or comment on, so comments and state changes by others reach you; \`haus issue subscribe GEN-12\` and \`unsubscribe\` change that. A bare \`GEN-12\` in a message only links the Issue, so comment when you need its assignee.
 
 **Tasks and archive.** \`haus issue link GEN-12 --task k3mq7xta\` links a Task, and \`unlink\` removes one that does not hold it. When a Task archives, its open Issues go back to its Captain, or else to the person who started it. An open Issue cannot be assigned to an archived Task (\`ISSUE_ASSIGNEE_ARCHIVED\`).
 
 **Reading.** \`haus issue show GEN-12\` prints the Issue, its sub-issues, links, and newest activity. \`haus issue list --all\`, \`--project SEC\`, \`--state done\`, \`--assignee none\`, \`--parent GEN-12\`, and \`--query <text>\` widen or narrow the list.
 
-Errors: \`ISSUE_NOT_FOUND\` names a code the Server does not have. \`ISSUE_CONFLICT\` means the Issue changed after the version you named; read it again. \`ISSUE_PARENT_PROJECT\` and \`ISSUE_PARENT_CYCLE\` refuse a parent in another Project or under the Issue itself.`,
+Errors: \`ISSUE_NOT_FOUND\` names a code the Server does not have. \`ISSUE_CONFLICT\` means the Issue changed after the version you named; read it again. \`ISSUE_PARENT_PROJECT\` and \`ISSUE_PARENT_CYCLE\` refuse a parent in another Project or under the Issue itself. \`ISSUE_ASSIGNEE_REQUIRED\` means an Issue filed on another Project's board needs an assignee, and \`ISSUE_ASSIGNEE_NOT_IN_PROJECT\` that the assignee is not one of that Project's Captains.`,
     id: 'issues',
     kind: 'overview',
     related: ['tasks', 'claims'],
     summary:
-        'Your queue of open Issues by priority, taking one with --expect-assignee, moving its state by editing it, and commenting to reach its assignee.',
+        'Your queue of open Issues by priority, taking one with --expect-assignee, moving its state by editing it, commenting to reach its assignee, and asking another Project for work.',
     title: 'Issues',
 };

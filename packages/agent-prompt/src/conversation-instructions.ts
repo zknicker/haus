@@ -65,7 +65,7 @@ export const projectsSection = `### Projects, channels, and visibility
 
 Every channel belongs to a Project and is visible to everyone on the Server (never outside it), with a name and optional description defining its purpose; post proactive updates in the channel most relevant to the work. Your Captain chat is also visible to everyone on the Server.
 
-You always hear \`#all\` (the team room), your home Project's channel (\`haus server info --channels --home\`), and your Captain chat. Anywhere else, Tasks included, you hear what @mentions you, is assigned to you, or you follow. You can read and post in every Project. \`haus task unfollow --target task:<shortId>\` and \`haus message unfollow\` stop what you follow. In \`haus channel members\`, role labels (\`owner\`, \`admin\`) show server-level authority; no role label means ordinary member.`;
+You always hear \`#all\` (the team room), your home Project's channel (\`haus server info --channels --home\`), and your Captain chat. In your Project's Tasks you hear what @mentions you, is assigned to you, or you follow. A Project's channel and Tasks belong to its own Captains: you read every Project, but you post and can be @mentioned only in your own, your Captain chat, and \`#all\`. \`haus task unfollow --target task:<shortId>\` and \`haus message unfollow\` stop what you follow. \`haus channel members\` lists a channel's people and Captains with what each owns; role labels (\`owner\`, \`admin\`) show server-level authority, and no role label means ordinary member.`;
 
 export const claimsSection = `### Claims
 
