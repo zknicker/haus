@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.22.0 - 2026-12-10
+
+- In a Task on Haus for iPhone, each stretch of work collapses to one line, such as "Worked for 8m · read 1 file, edited 2 files", that opens to its steps. Reasoning folds under its title, and while a Task works the send button becomes Stop.
+- Starting a Task on iPhone picks the effort, repository and base branch, as on desktop. The New Task sheet sits on the keyboard at the height of its controls, with model and effort in one menu and repository and branch in another.
+- Home on iPhone shows one line per row with larger Project and Captain marks. Open-task counts, times and unread dots line up in fixed columns, and the tab bar and Ask anything stay full size while scrolling.
+- Haus for iPhone 14.8.0 (build 94) publishes alone. Server, Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.21.0 - 2026-12-09
 
 - Haus for iPhone's Home lists Projects first with no header, then Captains as rows. Captain pins are gone, as on desktop, and New Captain, New project and Archived projects sit in a + menu in the Home header.
