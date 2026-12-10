@@ -1,13 +1,11 @@
 import SwiftUI
 
-/// A Project as a plain 60pt row: its tinted tile in the shared ``ListLead``
-/// column, its name over its Captains and open Task count, and when it last
-/// moved with the unread dot. The dense list column draws it at 50 pt.
+/// A Project as one Home row: its tinted tile, its name, its open Task count,
+/// when it last moved, and the unread dot.
 struct ProjectRow: View {
     let row: ProjectRowPresentation
     let now: Date
 
-    @ScaledMetric(relativeTo: .subheadline) private var markSide: CGFloat = 16
     @ScaledMetric(relativeTo: .subheadline) private var denseMark = HausDensity.listAvatar
     @Environment(\.isDenseList) private var isDense
 
@@ -29,56 +27,31 @@ struct ProjectRow: View {
         }
     }
 
+    /// One line: the tile, the name, then its open Task count and when it
+    /// last moved.
     private var regularRow: some View {
-        HStack(alignment: .top, spacing: 0) {
-            lead.listLeadSlot()
-            VStack(alignment: .leading, spacing: 3) {
-                Text(row.name)
-                    .font(.body)
-                    .foregroundStyle(HausPlatformColor.ink)
-                    .lineLimit(1)
-                if hasMeta {
-                    meta
-                        .font(.subheadline)
-                        .foregroundStyle(HausPlatformColor.mutedInk)
+        HomeListRow(title: row.name, isUnread: row.isUnread) {
+            ChannelIconBox(appearance: row.appearance, size: HomeListMetrics.markSide)
+        } trailing: {
+            if let badge = row.openTaskBadge {
+                HStack(spacing: Self.badgeGap) {
+                    Image(systemName: "circle.dashed").imageScale(.small)
+                    Text(badge)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(row.openTasksDescription ?? "")
             }
-            Spacer(minLength: 12)
-            ListTrailing(time: time, isUnread: row.isUnread)
+            if let time {
+                Text(time)
+            }
         }
-        .padding(.vertical, 8)
-        .frame(minHeight: 60, alignment: .top)
-        .contentShape(.rect)
     }
 
     private var time: String? {
         row.lastActivityAt.map { HausCompactRelativeTime.label(for: $0, now: now) }
     }
 
-    private var lead: some View {
-        ChannelIconBox(appearance: row.appearance, size: ListLead.markSide)
-    }
-
-    private var marks: [CaptainIdentity] {
-        row.isAll ? [] : Array(row.captains.prefix(4))
-    }
-
-    private var hasMeta: Bool {
-        !marks.isEmpty || row.meta != nil
-    }
-
-    private var meta: some View {
-        HStack(spacing: 6) {
-            if !marks.isEmpty {
-                HStack(spacing: 4) {
-                    ForEach(marks) { CaptainFaceMark(captain: $0, side: markSide) }
-                }
-            }
-            if let meta = row.meta {
-                Text(meta).lineLimit(1)
-            }
-        }
-    }
+    private static let badgeGap: CGFloat = 3
 }
 
 /// A person's DM in the People section.
@@ -105,22 +78,10 @@ struct PersonRow: View {
     }
 
     private var regularRow: some View {
-        HStack(alignment: .center, spacing: 0) {
-            AvatarView(name: row.name, url: row.avatarURL, size: ListLead.markSide)
-                .frame(width: ListLead.width, alignment: .leading)
-            Text(row.name)
-                .font(.body)
-                .foregroundStyle(HausPlatformColor.ink)
-                .lineLimit(1)
-            Spacer(minLength: 12)
+        HomeListRow(title: row.name, isUnread: row.isUnread) {
+            AvatarView(name: row.name, url: row.avatarURL, size: HomeListMetrics.markSide)
+        } trailing: {
             Text("DM")
-                .font(.subheadline)
-                .foregroundStyle(HausPlatformColor.mutedInk)
-            ListUnreadDot()
-                .opacity(row.isUnread ? 1 : 0)
-                .padding(.leading, 8)
         }
-        .frame(minHeight: 52)
-        .contentShape(.rect)
     }
 }

@@ -14,7 +14,7 @@ struct CaptainSections: View {
         HomeSectionLabel("Captains", isCollapsed: $isCollapsed) {
             Button("New folder", systemImage: "folder.badge.plus") { menu.prompt(.create(agentID: nil)) }
         }
-        .hausSectionLabelRow()
+        .homeSectionLabelRow()
         if !isCollapsed {
             ForEach(captains.loose) { row($0) }
             ForEach(captains.folders) { folder in
@@ -56,7 +56,7 @@ private struct CaptainFolderRows<Row: View>: View {
 
     var body: some View {
         folderLabel
-            .hausSectionLabelRow()
+            .homeSectionLabelRow()
         if !isCollapsed {
             ForEach(folder.captains) { row($0) }
         }

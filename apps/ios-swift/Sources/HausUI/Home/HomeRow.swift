@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// A plain 60pt list row: a lead in the shared ``ListLead`` column, a 17pt
-/// title over a 15pt muted line, and a trailing time with the unread dot.
+/// A conversation or Task row on Home, one line at every width.
 struct HomeRow: View {
     let row: HomeRowPresentation
     let now: Date
 
-    @ScaledMetric(relativeTo: .body) private var discSide: CGFloat = 15
     @ScaledMetric(relativeTo: .subheadline) private var denseMark = HausDensity.listAvatar
     @ScaledMetric(relativeTo: .subheadline) private var denseDisc = HausDensity.taskDisc
     @Environment(\.isDenseList) private var isDense
@@ -41,52 +39,37 @@ struct HomeRow: View {
         }
     }
 
+    /// One line: the lead, the title, and its Captain and age trailing. A
+    /// Task's ring already shows its state, so the state is spoken, not
+    /// written.
     private var regularRow: some View {
-        HStack(alignment: .top, spacing: 0) {
-            lead.listLeadSlot()
-            VStack(alignment: .leading, spacing: 3) {
-                Text(row.title)
-                    .font(.body)
-                    .foregroundStyle(HausPlatformColor.ink)
-                    .lineLimit(1)
-                meta
+        HomeListRow(title: row.title, isUnread: row.isUnread) {
+            lead
+        } trailing: {
+            if let captain = row.metaCaptain {
+                CaptainFaceMark(captain: captain, side: HomeListMetrics.metaMark)
             }
-            Spacer(minLength: 12)
-            ListTrailing(time: row.trailingTime(now: now), isUnread: row.isUnread)
+            if let age = row.age(now: now) {
+                Text(age)
+            }
         }
-        .padding(.vertical, 8)
-        .frame(minHeight: 60, alignment: .top)
-        .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(row.isUnread ? "Unread" : "")
+        .accessibilityValue(row.isUnread ? "Unread, \(row.meta(now: now))" : row.meta(now: now))
     }
 
     @ViewBuilder
     private var lead: some View {
         switch row.lead {
         case .captain(let captain):
-            CaptainFaceMark(captain: captain, side: ListLead.markSide)
+            CaptainFaceMark(captain: captain, side: HomeListMetrics.markSide)
         case .person(let name, let avatarURL):
-            AvatarView(name: name, url: avatarURL, size: ListLead.markSide)
+            AvatarView(name: name, url: avatarURL, size: HomeListMetrics.markSide)
         case .project(let appearance):
-            ChannelIconBox(appearance: appearance, size: ListLead.markSide)
+            ChannelIconBox(appearance: appearance, size: HomeListMetrics.markSide)
         case .task(let state):
-            TaskActivityDisc(state: state, size: discSide, surface: HausPlatformColor.canvas)
+            TaskActivityDisc(state: state, size: HomeListMetrics.markSide, surface: HausPlatformColor.canvas)
         }
     }
-
-    private var meta: some View {
-        HStack(spacing: 6) {
-            if let captain = row.metaCaptain {
-                CaptainFaceMark(captain: captain, side: 16)
-            }
-            Text(row.meta(now: now))
-                .lineLimit(1)
-        }
-        .font(.subheadline)
-        .foregroundStyle(HausPlatformColor.mutedInk)
-    }
-
 }
 
 /// The 9pt Haus-blue dot that marks something unread. Never a count.

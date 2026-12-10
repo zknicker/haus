@@ -31,15 +31,17 @@ struct HomeAndProjectsPresentationTests {
         #expect(HomeRowPresentation.preview("", author: nil) == "Attachment")
     }
 
-    @Test("A Task row puts its age at the end of the meta line; a conversation row trails it")
+    @Test("A Task row speaks its age at the end of its meta; every row trails its age")
     func timePlacement() {
         let task = row(time: now.addingTimeInterval(-3_600), placement: .meta, subtitle: "Blippy · HAUS-41")
         #expect(task.meta(now: now) == "Blippy · HAUS-41 · 1h")
-        #expect(task.trailingTime(now: now) == nil)
+        #expect(task.age(now: now) == "1h")
 
         let chat = row(time: now.addingTimeInterval(-120), placement: .trailing, subtitle: "Opened HAUS-41")
         #expect(chat.meta(now: now) == "Opened HAUS-41")
-        #expect(chat.trailingTime(now: now) == "2m")
+        #expect(chat.age(now: now) == "2m")
+
+        #expect(row(time: nil).age(now: now) == nil)
     }
 
     @Test("Mark read is offered only on an unread row")
@@ -48,13 +50,17 @@ struct HomeAndProjectsPresentationTests {
         #expect(row(isUnread: true).markReadChatID == "chat_1")
     }
 
-    @Test("A Project counts its open Tasks once known, and #all says who is in it")
-    func projectMeta() {
-        #expect(project("a", openTaskCount: nil).meta == nil)
-        #expect(project("a", openTaskCount: 0).meta == "No open tasks")
-        #expect(project("a", openTaskCount: 1).meta == "1 open task")
-        #expect(project("a", openTaskCount: 4).meta == "4 open tasks")
-        #expect(project("all", isAll: true, openTaskCount: 3).meta == "Everyone on this Server")
+    @Test("A Project counts its open Tasks once known, and none shows nothing")
+    func projectOpenTasks() {
+        #expect(project("a", openTaskCount: nil).openTaskBadge == nil)
+        #expect(project("a", openTaskCount: nil).openTasksDescription == nil)
+        #expect(project("a", openTaskCount: 0).openTaskBadge == nil)
+        #expect(project("a", openTaskCount: 0).openTasksDescription == nil)
+        #expect(project("a", openTaskCount: 1).openTaskBadge == "1")
+        #expect(project("a", openTaskCount: 1).openTasksDescription == "1 open task")
+        #expect(project("a", openTaskCount: 4).openTaskBadge == "4")
+        #expect(project("a", openTaskCount: 4).openTasksDescription == "4 open tasks")
+        #expect(project("all", isAll: true, openTaskCount: 3).openTaskBadge == "3")
     }
 
     @Test("Unread narrows to unread Projects, a Captain to its Projects, and #all stays first")

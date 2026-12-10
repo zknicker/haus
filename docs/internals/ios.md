@@ -913,6 +913,14 @@ menu) holds New Captain for someone who can add one and New project, then Archiv
 
 Home's rail lists the Captains, then the Projects in that order.
 
+On a phone every Home row is one line of one shape (`HomeListRow`, sized by `HomeListMetrics`): a
+44 pt row that grows with Dynamic Type, a 20 pt mark, 12 pt to a 17 pt title, so titles line up
+across the sections, then the muted trailing facts and the unread dot's slot. A Project trails its
+open Task count (a dashed ring and the number, nothing at zero) and its age; a Task trails its
+Captain's 16 pt avatar and its age, with its state in the ring alone; a Captain trails its working
+dots; a person trails "DM". Section labels sit 20 pt below the section before and directly on their
+first row.
+
 In the list column under stock bars (`\.isListColumn`, set by `AdaptiveSplitView`), each list's
 header is its title leading and exactly one button. `hausScreenTitle` puts a 20 pt semibold title
 (`densePageTitle`) in the toolbar's leading slot with an empty principal, so it never centers and never

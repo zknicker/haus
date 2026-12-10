@@ -121,9 +121,10 @@ public struct HomeRowPresentation: Identifiable, Hashable, Sendable {
         return subtitle.isEmpty ? age : "\(subtitle) · \(age)"
     }
 
-    public func trailingTime(now: Date) -> String? {
-        guard timePlacement == .trailing, let time else { return nil }
-        return HausCompactRelativeTime.label(for: time, now: now)
+    /// When the conversation last moved or the Task started, which a
+    /// one-line row trails.
+    public func age(now: Date) -> String? {
+        time.map { HausCompactRelativeTime.label(for: $0, now: now) }
     }
 
     /// One line of a message for a row: a Project names its author, a DM

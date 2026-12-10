@@ -28,7 +28,7 @@ struct HomeSidebarSections: View {
         )
         if let sidebar {
             if !sidebar.tasks.isEmpty {
-                HomeSectionLabel("Tasks", isCollapsed: folded(.tasks)).hausSectionLabelRow()
+                HomeSectionLabel("Tasks", isCollapsed: folded(.tasks)).homeSectionLabelRow()
                 if !collapsed.contains(.tasks) {
                     ForEach(sidebar.tasks) { task in
                         rowButton(task.target, markRead: task.markReadChatID) { HomeRow(row: task, now: now) }
@@ -36,7 +36,7 @@ struct HomeSidebarSections: View {
                 }
             }
             if !sidebar.people.isEmpty {
-                HomeSectionLabel("People", isCollapsed: folded(.people)).hausSectionLabelRow()
+                HomeSectionLabel("People", isCollapsed: folded(.people)).homeSectionLabelRow()
                 if !collapsed.contains(.people) {
                     ForEach(sidebar.people) { person in
                         rowButton(.chat(person.chatID), markRead: person.isUnread ? person.chatID : nil) {

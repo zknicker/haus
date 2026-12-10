@@ -40,17 +40,17 @@ public struct ProjectRowPresentation: Identifiable, Hashable, Sendable {
         self.projectID = projectID
     }
 
-    /// The muted line under the name. `#all` says who is in it; a Project
-    /// counts its open Tasks once the count is known.
-    public var meta: String? {
-        if isAll { return "Everyone on this Server" }
-        return openTaskCount.map { count in
-            switch count {
-            case 0: "No open tasks"
-            case 1: "1 open task"
-            default: "\(count) open tasks"
-            }
-        }
+    /// The open Tasks a row counts at its trailing edge, once known. None
+    /// shows nothing.
+    public var openTaskBadge: String? {
+        guard let openTaskCount, openTaskCount > 0 else { return nil }
+        return "\(openTaskCount)"
+    }
+
+    /// The badge as VoiceOver reads it.
+    public var openTasksDescription: String? {
+        guard let openTaskCount, openTaskCount > 0 else { return nil }
+        return openTaskCount == 1 ? "1 open task" : "\(openTaskCount) open tasks"
     }
 }
 
