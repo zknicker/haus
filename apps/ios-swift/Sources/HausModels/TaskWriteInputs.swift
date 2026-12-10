@@ -17,22 +17,47 @@ public enum TaskText {
 
 /// `task.start`: a person starts a Task in a Project. The prompt is its first
 /// message; the Machine defaults to the Project's default Machine, and the
-/// same `requestId` answers the same Task.
+/// same `requestId` answers the same Task. `repo`, one of the Server's repos,
+/// is checked out first, on `ref` or else its default branch; the effort
+/// defaults to the model's own.
 public struct TaskStartInput: Encodable, Equatable, Sendable {
+    public struct Repo: Equatable, Sendable {
+        public let name: String
+        public let ref: String?
+
+        public init(name: String, ref: String?) {
+            self.name = name
+            self.ref = ref
+        }
+    }
+
     public let computerID: String?
     public let model: String
     public let projectID: String
     public let prompt: String
+    public let reasoningEffort: AgentReasoningEffort?
+    public let repo: Repo?
     public let requestID: String
     public let serverID: String
 
-    public init?(computerID: String? = nil, model: String, projectID: String, prompt: String, requestID: String, serverID: String) {
+    public init?(
+        computerID: String? = nil,
+        model: String,
+        projectID: String,
+        prompt: String,
+        reasoningEffort: AgentReasoningEffort? = nil,
+        repo: Repo? = nil,
+        requestID: String,
+        serverID: String
+    ) {
         let prompt = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard TaskText.isValidPrompt(prompt), !model.isEmpty else { return nil }
+        guard TaskText.isValidPrompt(prompt), !model.isEmpty, reasoningEffort != .default else { return nil }
         self.computerID = computerID
         self.model = model
         self.projectID = projectID
         self.prompt = prompt
+        self.reasoningEffort = reasoningEffort
+        self.repo = repo
         self.requestID = requestID
         self.serverID = serverID
     }
@@ -42,6 +67,9 @@ public struct TaskStartInput: Encodable, Equatable, Sendable {
         case model
         case projectID = "projectId"
         case prompt
+        case reasoningEffort
+        case ref
+        case repo
         case requestID = "requestId"
         case serverID = "serverId"
     }
@@ -52,6 +80,9 @@ public struct TaskStartInput: Encodable, Equatable, Sendable {
         try container.encode(model, forKey: .model)
         try container.encode(projectID, forKey: .projectID)
         try container.encode(prompt, forKey: .prompt)
+        try container.encodeIfPresent(reasoningEffort, forKey: .reasoningEffort)
+        try container.encodeIfPresent(repo?.name, forKey: .repo)
+        try container.encodeIfPresent(repo?.ref, forKey: .ref)
         try container.encode(requestID, forKey: .requestID)
         try container.encode(serverID, forKey: .serverID)
     }

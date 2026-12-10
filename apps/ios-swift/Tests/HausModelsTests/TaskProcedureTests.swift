@@ -48,6 +48,16 @@ final class TaskProcedureTests: XCTestCase {
         XCTAssertEqual(try ContractFixtures.encoded(input), try ContractFixtures.object(
             #"{"computerId":"cmp_1","model":"gpt-5.5","projectId":"project_sec","prompt":"Rate-limit","requestId":"req_1","serverId":"server_1"}"#
         ))
+        let onRepo = try XCTUnwrap(TaskStartInput(
+            model: "gpt-5.5", projectID: "project_sec", prompt: "Fix it", reasoningEffort: .high,
+            repo: .init(name: "acme/web", ref: "release"), requestID: "req_2", serverID: "server_1"
+        ))
+        XCTAssertEqual(try ContractFixtures.encoded(onRepo), try ContractFixtures.object(
+            #"{"model":"gpt-5.5","projectId":"project_sec","prompt":"Fix it","reasoningEffort":"high","repo":"acme/web","ref":"release","requestId":"req_2","serverId":"server_1"}"#
+        ))
+        XCTAssertNil(TaskStartInput(
+            model: "m", projectID: "p", prompt: "x", reasoningEffort: .default, requestID: "r", serverID: "s"
+        ))
         XCTAssertNil(TaskStartInput(model: "m", projectID: "p", prompt: "   ", requestID: "r", serverID: "s"))
         XCTAssertNil(TaskStartInput(
             model: "m", projectID: "p", prompt: String(repeating: "x", count: 20_001), requestID: "r", serverID: "s"

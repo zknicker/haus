@@ -14,6 +14,13 @@ struct AskAnythingDraft {
     var projectID: String?
     var computerID: String?
     var model: String?
+    var effort: AgentReasoningEffort?
+    var repo: String?
+    /// The branch picked in `repo`; nil starts on its default branch.
+    var ref: String?
+    /// The Server's repos and each picked repo's branches, read as the pickers need them.
+    var repos: [String] = []
+    var branches: [String: RepoBranches] = [:]
     var requestID = UUID().uuidString.lowercased()
     var error: String?
     let interaction = ComposerInteraction()
@@ -34,11 +41,13 @@ extension AuthenticatedHausView {
     var askAnythingCard: some View {
         AskAnythingCard(composer: askAnythingComposer { router.open(.task(taskID: $0), from: .outside) })
             .task { await loadAskChoices() }
+            .task(id: ask.repo) { await loadAskBranches(ask.repo) }
     }
 
     var newTaskScreen: some View {
         NewTaskScreen(composer: askAnythingComposer { router.openStartedTask($0) })
             .task { await loadAskChoices() }
+            .task(id: ask.repo) { await loadAskBranches(ask.repo) }
     }
 
     /// `onStarted` opens the Task `task.start` answered with.
@@ -50,16 +59,44 @@ extension AuthenticatedHausView {
         let computerID = AskAnythingPlan.choice(machines.map(\.id), picked: ask.computerID, preferred: preferredMachine)
         let models = askModels
         let model = AskAnythingPlan.choice(models.map(\.id), picked: ask.model)
+        let effort = AskAnythingPlan.effort(askCatalogModel(model), picked: ask.effort)
+        let repo = ask.repo.flatMap { ask.repos.contains($0) ? $0 : nil }
+        let start = AskedTaskStart(
+            projectID: projectID,
+            computerID: computerID,
+            model: model,
+            effort: effort,
+            repo: repo.map { TaskStartInput.Repo(name: $0, ref: ask.ref) }
+        )
         return AskAnythingComposer(
             text: $ask.text,
             interaction: ask.interaction,
-            project: AskAnythingPicker(choices: projects, selection: Binding(get: { projectID }, set: { ask.projectID = $0 })),
-            machine: AskAnythingPicker(choices: machines, selection: Binding(get: { computerID }, set: { ask.computerID = $0 })),
-            model: AskAnythingPicker(choices: models, selection: Binding(get: { model }, set: { ask.model = $0 })),
+            project: AskAnythingPicker(
+                id: "Project",
+                choices: projects,
+                selection: Binding(get: { projectID }, set: { ask.projectID = $0 }),
+                empty: "No projects"
+            ),
+            settings: [
+                AskAnythingPicker(
+                    id: "Device",
+                    choices: machines,
+                    selection: Binding(get: { computerID }, set: { ask.computerID = $0 }),
+                    empty: "No Device attached",
+                    systemImage: "laptopcomputer"
+                ),
+                AskAnythingPicker(
+                    id: "Model",
+                    choices: models,
+                    selection: Binding(get: { model }, set: { ask.model = $0 }),
+                    empty: "No models",
+                    systemImage: "sparkles"
+                ),
+                askEffortPicker(model: model, effort: effort),
+                askRepoPicker(repo: repo),
+            ] + (repo.map { [askBranchPicker(repo: $0)] } ?? []),
             error: ask.error,
-            onSend: { text in
-                await startAskedTask(text, projectID: projectID, computerID: computerID, model: model, onStarted: onStarted)
-            }
+            onSend: { text in await startAskedTask(text, start, onStarted: onStarted) }
         )
     }
 
@@ -85,27 +122,25 @@ extension AuthenticatedHausView {
             .map { AskAnythingChoice(id: $0.id, name: $0.label) }
     }
 
-    /// The Devices, model catalog, and Projects the pickers read, each once.
+    /// The Devices, model catalog, and Projects the pickers read, each once,
+    /// and the Server's repos each time a new Task is begun.
     func loadAskChoices() async {
         guard let serverID = store.activeServer?.id else { return }
         if store.computers == nil || store.modelConnections == nil { await store.loadComputers(serverID: serverID) }
         if store.projects.projects == nil { await store.projects.load() }
+        if let repos = await store.loadRepoNames() { ask.repos = repos }
     }
 
     /// `task.start`, then the new Task. A refusal keeps the draft and says why.
-    private func startAskedTask(
-        _ text: String,
-        projectID: String?,
-        computerID: String?,
-        model: String?,
-        onStarted: (String) -> Void
-    ) async -> Bool {
-        guard let serverID = store.activeServer?.id, let projectID, let model,
+    private func startAskedTask(_ text: String, _ start: AskedTaskStart, onStarted: (String) -> Void) async -> Bool {
+        guard let serverID = store.activeServer?.id, let projectID = start.projectID, let model = start.model,
               let input = AskAnythingPlan.task(
                   text: text,
                   projectID: projectID,
                   model: model,
-                  computerID: computerID,
+                  reasoningEffort: start.effort,
+                  repo: start.repo,
+                  computerID: start.computerID,
                   requestID: ask.requestID,
                   serverID: serverID
               )

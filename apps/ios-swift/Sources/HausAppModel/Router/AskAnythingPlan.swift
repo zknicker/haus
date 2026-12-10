@@ -2,12 +2,15 @@ import HausModels
 import HausTransport
 
 /// "Ask anything" starts a Task: the text is its first message, on the picked
-/// Machine with the picked model. Mirrors the web App's `planHomeTask`.
+/// Machine with the picked model and effort, in the picked repo and branch.
+/// Mirrors the web App's `planHomeTask`.
 public enum AskAnythingPlan {
     public static func task(
         text: String,
         projectID: String,
         model: String,
+        reasoningEffort: AgentReasoningEffort? = nil,
+        repo: TaskStartInput.Repo? = nil,
         computerID: String?,
         requestID: String,
         serverID: String
@@ -17,9 +20,26 @@ public enum AskAnythingPlan {
             model: model,
             projectID: projectID,
             prompt: text,
+            reasoningEffort: reasoningEffort,
+            repo: repo,
             requestID: requestID,
             serverID: serverID
         )
+    }
+
+    /// The efforts a Task can pick on this model, desktop's `homeEfforts`.
+    public static func efforts(_ model: ComputerModelSummary) -> [AgentReasoningEffort] {
+        modelReasoningEfforts(model).filter { $0 != .default }
+    }
+
+    /// The pick when the model offers it, else the model's default, else its
+    /// first; nil for no model. Desktop's `homeEffort`.
+    public static func effort(_ model: ComputerModelSummary?, picked: AgentReasoningEffort?) -> AgentReasoningEffort? {
+        guard let model else { return nil }
+        let efforts = efforts(model)
+        if let picked, efforts.contains(picked) { return picked }
+        let fallback = modelDefaultReasoningEffort(model)
+        return efforts.first { $0 == fallback } ?? efforts.first
     }
 
     /// The pick still listed, else `preferred` when listed, else the first.

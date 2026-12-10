@@ -13,14 +13,28 @@ public struct AskAnythingChoice: Identifiable, Hashable, Sendable {
     }
 }
 
-/// One pick row of the card: what it offers and what is picked.
-public struct AskAnythingPicker {
+/// One pick of the card: what it offers, what is picked, what it reads with
+/// nothing to offer, and the glyph that leads it (a Project leads with its
+/// own tile instead).
+public struct AskAnythingPicker: Identifiable {
+    public let id: String
     let choices: [AskAnythingChoice]
     let selection: Binding<String?>
+    let empty: String
+    let systemImage: String?
 
-    public init(choices: [AskAnythingChoice], selection: Binding<String?>) {
+    public init(
+        id: String,
+        choices: [AskAnythingChoice],
+        selection: Binding<String?>,
+        empty: String,
+        systemImage: String? = nil
+    ) {
+        self.id = id
         self.choices = choices
         self.selection = selection
+        self.empty = empty
+        self.systemImage = systemImage
     }
 }
 

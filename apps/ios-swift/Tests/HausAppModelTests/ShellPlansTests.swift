@@ -49,6 +49,38 @@ struct ShellPlansTests {
         #expect(AskAnythingPlan.choice([], picked: nil) == nil)
     }
 
+    @Test("The effort is the pick the model offers, else its default, else its first")
+    func effort() {
+        let model = ComputerModelSummary(id: "m", label: "M", defaultReasoningEffort: .high, reasoningEfforts: [.low, .high, .max])
+        #expect(AskAnythingPlan.efforts(model) == [.low, .high, .max])
+        #expect(AskAnythingPlan.effort(model, picked: .max) == .max)
+        #expect(AskAnythingPlan.effort(model, picked: .medium) == .high)
+        #expect(AskAnythingPlan.effort(nil, picked: .max) == nil)
+        let legacy = ComputerModelSummary(id: "old", label: "Old")
+        #expect(AskAnythingPlan.effort(legacy, picked: nil) == .medium)
+        let fixed = ComputerModelSummary(id: "fixed", label: "Fixed", reasoningEfforts: [.default])
+        #expect(AskAnythingPlan.efforts(fixed).isEmpty)
+        #expect(AskAnythingPlan.effort(fixed, picked: nil) == nil)
+    }
+
+    @Test("A repo and its branch ride the start with the effort")
+    func repoAndEffortRideTheStart() throws {
+        let input = try #require(AskAnythingPlan.task(
+            text: "Fix it",
+            projectID: "p",
+            model: "gpt-5",
+            reasoningEffort: .xhigh,
+            repo: .init(name: "acme/web", ref: nil),
+            computerID: nil,
+            requestID: "r",
+            serverID: "s"
+        ))
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(input)) as? [String: Any]
+        #expect(json?["repo"] as? String == "acme/web")
+        #expect(json?["ref"] == nil)
+        #expect(json?["reasoningEffort"] as? String == "xhigh")
+    }
+
     @Test("A refused start reads in the Server's words, and a dropped link says so")
     func refusalCopy() {
         let refused = TRPCError(message: "That Project does not exist on this Server.", code: -32600)
