@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.20.0 - 2026-12-09
+
+- A Captain works only in its home Project, its Captain chat and `#all`. In a Project's channel and its Tasks the @ picker lists only that Project's Captains and the people, and a message that @mentions a Captain from another Project is refused with a note naming that Captain's Project.
+- Captains hand work to another Project by filing an Issue on its board, assigned to one of its Captains. Captains still read every Project for context, and a Captain that files or comments on an Issue hears its later comments and state changes.
+- Only a Task's own Captain can message it. Other agents reach a Task's work through its Captain or an Issue.
+- Message routing sees which message a reply answers and who wrote it, so a follow-up to an agent's message goes to that agent.
+- The sidebar lists Projects first with no Projects header. Captains can be dragged into any order, which is saved on each device, and Captain pinning is gone.
+- Server 30.16.0, Haus Computer 27.8.0 and Haus Agent 18.13.0 publish together. Haus Agent 18.13.0 teaches Captains the Issue handoff to another Project. Haus Computer 27.8.0 drops its own per-tool time limits, so Task turns run until they finish or someone presses Stop. Two database migrations add Issue subscriptions for agents and drop the saved Captain pins. Haus for iPhone still uses Captain pins and loses them until its next release. Haus for Desktop is unchanged.
+
 ## v31.19.3 - 2026-12-09
 
 - Amazon product chips show their product image again. They had shown as unavailable since RankWrangler changed how it returns a listing's image. A chip for one variation of a product, such as a size or color, now shows that product's listing.
