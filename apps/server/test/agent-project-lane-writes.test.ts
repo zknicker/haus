@@ -126,7 +126,7 @@ test('a moved Captain still works its own crew Tasks left in its old Project, an
     });
     expect(
         await fixture.post('/api/agent/tasks/send', cyl, { body: 'Status?', task: ariCrew })
-    ).toMatchObject({ body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 });
+    ).toMatchObject({ body: { code: 'TASK_SEND_NOT_CAPTAIN' }, status: 403 });
     expect(await fixture.post('/api/agent/tasks/archive', cyl, { task: ariCrew })).toMatchObject({
         body: { code: 'POST_OUTSIDE_PROJECT' },
         status: 403,

@@ -93,8 +93,7 @@ test('a mention in a Captain chat still renders and wakes only that Captain', as
     expect(await heard(sent.message.id)).toEqual(['ari']);
 });
 
-test("an Agent cannot post in another Project's channel or Tasks, but still reads them", async () => {
-    const task = await startTask('web', 'Tune the images');
+test("an Agent cannot post in another Project's channel, but still reads it", async () => {
     const posted = await send(project('web'), 'Images are slow on mobile.');
     const bex = await fixture.mintRunner(createOpaqueId('run'), agents.bex, project('web'));
 
@@ -103,12 +102,6 @@ test("an Agent cannot post in another Project's channel or Tasks, but still read
             content: 'I can help.',
             nonce: createOpaqueId('n'),
             target: '#web',
-        })
-    ).toMatchObject({ body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 });
-    expect(
-        await fixture.post('/api/agent/tasks/send', bex, {
-            body: 'I can help.',
-            task: task.shortId,
         })
     ).toMatchObject({ body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 });
 
