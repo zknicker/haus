@@ -7,6 +7,7 @@ struct HomeRow: View {
 
     @ScaledMetric(relativeTo: .subheadline) private var denseMark = HausDensity.listAvatar
     @ScaledMetric(relativeTo: .subheadline) private var denseDisc = HausDensity.taskDisc
+    @ScaledMetric(relativeTo: .body) private var metaMark = HomeListMetrics.metaMark
     @Environment(\.isDenseList) private var isDense
 
     var body: some View {
@@ -43,14 +44,11 @@ struct HomeRow: View {
     /// Task's ring already shows its state, so the state is spoken, not
     /// written.
     private var regularRow: some View {
-        HomeListRow(title: row.title, isUnread: row.isUnread) {
-            lead
-        } trailing: {
+        HomeListRow(title: row.title, isUnread: row.isUnread, time: row.age(now: now)) { side in
+            lead(side: side)
+        } meta: {
             if let captain = row.metaCaptain {
-                CaptainFaceMark(captain: captain, side: HomeListMetrics.metaMark)
-            }
-            if let age = row.age(now: now) {
-                Text(age)
+                CaptainFaceMark(captain: captain, side: metaMark)
             }
         }
         .accessibilityElement(children: .combine)
@@ -58,26 +56,32 @@ struct HomeRow: View {
     }
 
     @ViewBuilder
-    private var lead: some View {
+    private func lead(side: CGFloat) -> some View {
         switch row.lead {
         case .captain(let captain):
-            CaptainFaceMark(captain: captain, side: HomeListMetrics.markSide)
+            CaptainFaceMark(captain: captain, side: side)
         case .person(let name, let avatarURL):
-            AvatarView(name: name, url: avatarURL, size: HomeListMetrics.markSide)
+            AvatarView(name: name, url: avatarURL, size: side)
         case .project(let appearance):
-            ChannelIconBox(appearance: appearance, size: HomeListMetrics.markSide)
+            ChannelIconBox(appearance: appearance, size: side)
         case .task(let state):
-            TaskActivityDisc(state: state, size: HomeListMetrics.markSide, surface: HausPlatformColor.canvas)
+            TaskActivityDisc(
+                state: state,
+                size: HomeListMetrics.ring(forMark: side),
+                surface: HausPlatformColor.canvas
+            )
         }
     }
 }
 
 /// The 9pt Haus-blue dot that marks something unread. Never a count.
 struct ListUnreadDot: View {
+    nonisolated static let side: CGFloat = 9
+
     var body: some View {
         Circle()
             .fill(HausPlatformColor.accent)
-            .frame(width: 9, height: 9)
+            .frame(width: Self.side, height: Self.side)
             .accessibilityHidden(true)
     }
 }

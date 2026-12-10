@@ -30,9 +30,9 @@ struct ProjectRow: View {
     /// One line: the tile, the name, then its open Task count and when it
     /// last moved.
     private var regularRow: some View {
-        HomeListRow(title: row.name, isUnread: row.isUnread) {
-            ChannelIconBox(appearance: row.appearance, size: HomeListMetrics.markSide)
-        } trailing: {
+        HomeListRow(title: row.name, isUnread: row.isUnread, time: time) { side in
+            ChannelIconBox(appearance: row.appearance, size: side)
+        } meta: {
             if let badge = row.openTaskBadge {
                 HStack(spacing: Self.badgeGap) {
                     Image(systemName: "circle.dashed").imageScale(.small)
@@ -40,9 +40,6 @@ struct ProjectRow: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(row.openTasksDescription ?? "")
-            }
-            if let time {
-                Text(time)
             }
         }
     }
@@ -78,9 +75,9 @@ struct PersonRow: View {
     }
 
     private var regularRow: some View {
-        HomeListRow(title: row.name, isUnread: row.isUnread) {
-            AvatarView(name: row.name, url: row.avatarURL, size: HomeListMetrics.markSide)
-        } trailing: {
+        HomeListRow(title: row.name, isUnread: row.isUnread) { side in
+            AvatarView(name: row.name, url: row.avatarURL, size: side)
+        } meta: {
             Text("DM")
         }
     }

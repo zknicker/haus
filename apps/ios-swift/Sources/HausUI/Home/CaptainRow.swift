@@ -26,9 +26,9 @@ struct CaptainRow: View {
     }
 
     private var regularRow: some View {
-        HomeListRow(title: tile.captain.name, isUnread: tile.isUnread) {
-            CaptainFaceMark(captain: tile.captain, side: HomeListMetrics.markSide)
-        } trailing: {
+        HomeListRow(title: tile.captain.name, isUnread: tile.isUnread) { side in
+            CaptainFaceMark(captain: tile.captain, side: side)
+        } meta: {
             working
         }
     }

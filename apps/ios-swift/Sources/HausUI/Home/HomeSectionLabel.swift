@@ -3,7 +3,8 @@ import SwiftUI
 /// A Home section or Captain folder label that folds what it heads
 /// (`capy-section.tsx`): the muted name, medium for a section and regular
 /// for a folder, a chevron that turns when folded, and the label's `…` menu
-/// at its end when it has one.
+/// at its end when it has one. On a phone the `…` glyph's trailing edge meets
+/// the rows' unread-dot column, as every Home trailing item does.
 struct HomeSectionLabel<MenuItems: View>: View {
     enum Tone {
         case section
@@ -55,7 +56,11 @@ struct HomeSectionLabel<MenuItems: View>: View {
                     Image(systemName: "ellipsis")
                         .font(.system(size: ellipsis, weight: .medium))
                         .foregroundStyle(HausPlatformColor.mutedInk)
-                        .frame(width: HausDensity.headerButton, height: HausDensity.headerButton)
+                        .frame(
+                            width: HausDensity.headerButton,
+                            height: HausDensity.headerButton,
+                            alignment: isDense ? .center : .trailing
+                        )
                         .contentShape(.rect.inset(by: -6))
                 }
                 .accessibilityLabel("\(title) actions")

@@ -914,12 +914,15 @@ menu) holds New Captain for someone who can add one and New project, then Archiv
 Home's rail lists the Captains, then the Projects in that order.
 
 On a phone every Home row is one line of one shape (`HomeListRow`, sized by `HomeListMetrics`): a
-44 pt row that grows with Dynamic Type, a 20 pt mark, 12 pt to a 17 pt title, so titles line up
-across the sections, then the muted trailing facts and the unread dot's slot. A Project trails its
-open Task count (a dashed ring and the number, nothing at zero) and its age; a Task trails its
-Captain's 16 pt avatar and its age, with its state in the ring alone; a Captain trails its working
-dots; a person trails "DM". Section labels sit 20 pt below the section before and directly on their
-first row.
+44 pt row, a 26 pt mark (a Task's ring 24 pt, since a ring reads larger than a tile), 12 pt to a
+17 pt title, so titles line up across the sections; every size grows with Dynamic Type and each
+mark's corner comes from its box. The trailing edge is rigid columns: the unread dot's 9 pt slot at
+the margin, reserved even with no dot, then a time slot as wide as the widest relative time
+("59m", "23h", "now") with the time right-aligned and reserved on rows with no time, then each
+kind's meta. A Project's meta is its open Task count (a dashed ring and the number, nothing at
+zero); a Task's is its Captain's 20 pt avatar, its state in the ring alone; a Captain's is its
+working dots; a person's is "DM". A section label's `…` sits with its glyph's trailing edge on the
+dot slot's. Section labels sit 20 pt below the section before and directly on their first row.
 
 In the list column under stock bars (`\.isListColumn`, set by `AdaptiveSplitView`), each list's
 header is its title leading and exactly one button. `hausScreenTitle` puts a 20 pt semibold title
