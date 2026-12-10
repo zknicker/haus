@@ -27,7 +27,7 @@ struct TranscriptRowGroupingTests {
         #expect(grouping.isContinuation)
     }
 
-    @Test func aFollowUpToADifferentParentQuotesItButKeepsTheRun() {
+    @Test func aFollowUpToADifferentParentQuotesItAndReopensItsAuthor() {
         let parent = message("m1", by: zach)
         let other = message("m0", by: zach)
         let first = message("m2", by: blippy, replyingTo: parent, at: 10)
@@ -36,7 +36,18 @@ struct TranscriptRowGroupingTests {
         let grouping = TranscriptRowGrouping(second, after: first)
 
         #expect(grouping.showsReplyReference)
-        #expect(grouping.isContinuation)
+        #expect(!grouping.isContinuation)
+    }
+
+    @Test func aReplyAfterItsAuthorsPlainMessageReopensItsAuthor() {
+        let parent = message("m1", by: zach)
+        let plain = message("m2", by: blippy, at: 10)
+        let reply = message("m3", by: blippy, replyingTo: parent, at: 20)
+
+        let grouping = TranscriptRowGrouping(reply, after: plain)
+
+        #expect(grouping.showsReplyReference)
+        #expect(!grouping.isContinuation)
     }
 
     @Test func aDifferentAuthorReplyingToTheSameParentQuotesIt() {

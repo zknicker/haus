@@ -6,7 +6,8 @@ import Foundation
 /// Bubbles follow desktop's `transcript-row-adjacency.ts`: the same author
 /// within five minutes, on the same day, stacks under the row above without
 /// repeating its name. A reply that follows its author's reply to the same
-/// parent shares the quote above instead of repeating it.
+/// parent shares the quote above instead of repeating it; one that starts a
+/// new quote opens a new group under its author's name.
 ///
 /// The assistant layout (Task chats) continues a row when the same speaker
 /// goes on without a break, and a centered time leads each new turn instead of
@@ -40,15 +41,16 @@ struct TranscriptRowGrouping: Equatable {
         switch style.layout {
         case .bubbles:
             divider = startsDay ? .day : nil
-            let follows = previous.map {
+            let sameAuthorNearby = previous.map {
                 !startsDay
                     && $0.author.id == message.author.id
                     && $0.author.kind == message.author.kind
                     && message.createdAt.timeIntervalSince($0.createdAt) <= Self.continuationWindow
                     && message.cause == nil
             } ?? false
-            isContinuation = follows
-            showsReplyReference = parentID != nil && !(follows && previous?.inlineReply?.id == parentID)
+            let sharesQuote = sameAuthorNearby && parentID != nil && previous?.inlineReply?.id == parentID
+            isContinuation = sameAuthorNearby && (parentID == nil || sharesQuote)
+            showsReplyReference = parentID != nil && !sharesQuote
         case .assistant:
             let repeatsReference = previous.map {
                 parentID != nil && parentID == $0.inlineReply?.id && $0.author.id == message.author.id

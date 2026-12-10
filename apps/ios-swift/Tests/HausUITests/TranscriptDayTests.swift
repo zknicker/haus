@@ -86,7 +86,7 @@ struct TranscriptDayTests {
         ]
 
         #expect(groupings.map(\.showsReplyReference) == [true, false])
-        #expect(groupings.map(\.isContinuation) == [true, true])
+        #expect(groupings.map(\.isContinuation) == [false, true])
     }
 }
 
