@@ -49,20 +49,31 @@ struct ComposerMetrics: Equatable {
 struct ComposerFlatSurface: ViewModifier {
     let cornerRadius: CGFloat
     var opacity = HausDensity.composerOpacity
-    /// Raised over glass: the raised card, solid, instead of the card over the canvas.
+    /// On a glass sheet: the system's raised fill, white in light and lighter
+    /// than the sheet in dark, with the hairline and no shadow.
     var isRaised = false
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .background {
-                shape
-                    .fill(isRaised ? HausPlatformColor.raisedCard : HausPlatformColor.canvas)
-                    .overlay { if !isRaised { shape.fill(HausPlatformColor.card.opacity(opacity)) } }
-                    .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
+                if isRaised {
+                    shape.fill(Self.raisedFill)
+                } else {
+                    shape
+                        .fill(HausPlatformColor.canvas)
+                        .overlay { shape.fill(HausPlatformColor.card.opacity(opacity)) }
+                        .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
+                }
             }
             .overlay { shape.strokeBorder(HausPlatformColor.separator, lineWidth: 0.5).allowsHitTesting(false) }
     }
+
+    #if os(iOS)
+    static let raisedFill = Color(uiColor: .tertiarySystemBackground)
+    #else
+    static let raisedFill = HausPlatformColor.card
+    #endif
 }
 
 extension View {

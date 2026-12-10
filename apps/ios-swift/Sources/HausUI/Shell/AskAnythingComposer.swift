@@ -73,23 +73,19 @@ public struct AskAnythingComposer: View {
         .task { isFocused = true }
     }
 
-    /// Two rows that never scroll, so no glass capsule is cut at an edge:
-    /// where the Task runs (the Project and the first setting, its Device)
-    /// over how it runs (the rest). A chip too wide for its row shortens
-    /// its name in the middle instead of pushing out a third row.
+    /// Stock bordered capsules at their natural width, wrapping rather than
+    /// scrolling: controls in a sheet's content, which is glass already, take
+    /// a fill rather than more glass.
     private var chips: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            chipRow([project] + settings.prefix(1))
-            chipRow(Array(settings.dropFirst()))
+        ChipFlowLayout {
+            picker(project)
+            ForEach(settings) { picker($0) }
         }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.small)
+        .tint(.primary)
         .padding(.horizontal, 16)
-    }
-
-    private func chipRow(_ pickers: [AskAnythingPicker]) -> some View {
-        HStack(spacing: 8) {
-            ForEach(pickers) { picker($0) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -106,27 +102,16 @@ public struct AskAnythingComposer: View {
         Menu {
             menuContent(picker)
         } label: {
-            HStack(spacing: 6) {
-                mark(picker, size: 18, ink: .secondary)
-                HStack(spacing: 0) {
-                    Text(picker.lead)
-                        .lineLimit(1)
-                    if let refinement = picker.refinement {
-                        Text(" · \(refinement)")
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
-                }
-                .font(.callout.weight(.medium))
+            HStack(spacing: 5) {
+                mark(picker, size: 16, ink: .secondary)
+                Text(picker.label)
+                    .lineLimit(1)
                 Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.semibold))
+                    .imageScale(.small)
                     .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 12)
-            .frame(height: 33)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .font(.footnote.weight(.medium))
         }
-        .buttonStyle(.plain)
         .disabled(picker.isEmpty)
         .accessibilityLabel(picker.id)
         .accessibilityValue(picker.label)
@@ -158,23 +143,20 @@ public struct AskAnythingComposer: View {
         .accessibilityValue(picker.label)
     }
 
-    /// The first section inline and each later one (effort, base branch) as
-    /// a titled row above it that opens its own list, so a long model list
-    /// never buries the effort. Every list checks its current choice, and a
-    /// section with nothing to offer is left out.
+    /// One separated group of checkmarked choices per pick, the short ones
+    /// (effort, base branch) first so they sit nearest the chip and a long
+    /// model list never buries them. iOS menus draw no section titles, so a
+    /// separator alone tells the groups apart. A group with nothing to offer
+    /// is left out.
     @ViewBuilder
     private func menuContent(_ picker: AskAnythingPicker) -> some View {
-        let refinements = picker.sections.dropFirst().filter { !$0.choices.isEmpty }
-        ForEach(refinements) { section in
-            Menu {
+        let sections = picker.sections.filter { !$0.choices.isEmpty }
+        if sections.count == 1, let only = sections.first {
+            choicePicker(only).labelsHidden()
+        } else {
+            ForEach(sections.dropFirst() + sections.prefix(1)) { section in
                 choicePicker(section)
-            } label: {
-                Text(section.title)
-                Text(section.selected?.name ?? section.empty)
             }
-        }
-        if let primary = picker.sections.first {
-            Section { choicePicker(primary) }
         }
     }
 
@@ -185,7 +167,6 @@ public struct AskAnythingComposer: View {
             }
         }
         .pickerStyle(.inline)
-        .labelsHidden()
     }
 
     @ViewBuilder

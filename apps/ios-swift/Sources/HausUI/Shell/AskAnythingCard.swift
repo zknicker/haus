@@ -38,7 +38,7 @@ public struct AskAnythingPicker: Identifiable {
 
     /// Picks that read as one chip, as desktop's model selector holds the
     /// model and its effort: the chip names each pick, " · " between them,
-    /// and its menu offers each in its own titled section.
+    /// and its menu offers each in its own separated group.
     public init(id: String, sections: [AskAnythingPickerSection], systemImage: String? = nil) {
         self.id = id
         self.sections = sections
@@ -49,25 +49,14 @@ public struct AskAnythingPicker: Identifiable {
 
     /// The picked names, or the first section's empty text when nothing is picked.
     var label: String {
-        [lead, refinement].compactMap(\.self).joined(separator: " · ")
-    }
-
-    /// The first picked name, which gives way first when the chip runs short.
-    var lead: String {
         let names = sections.compactMap { $0.selected?.name }
-        return names.first ?? sections.first?.empty ?? id
-    }
-
-    /// The names picked after the first, such as the effort, kept whole.
-    var refinement: String? {
-        let names = sections.compactMap { $0.selected?.name }.dropFirst()
-        return names.isEmpty ? nil : names.joined(separator: " · ")
+        return names.isEmpty ? sections.first?.empty ?? id : names.joined(separator: " · ")
     }
 
     var isEmpty: Bool { sections.allSatisfy(\.choices.isEmpty) }
 }
 
-/// One titled group of a picker's menu and the pick it makes.
+/// One group of a picker's menu and the pick it makes.
 public struct AskAnythingPickerSection: Identifiable {
     public var id: String { title }
     let title: String
@@ -94,9 +83,11 @@ public struct AskAnythingCard: View {
     private let composer: AskAnythingComposer
 
     @State private var content: CGFloat = 180
-    /// The home indicator's inset while the keyboard covers it: the sheet
-    /// keeps that inset above the keyboard, so the detent gives it back.
-    @State private var covered: CGFloat = 0
+    @State private var room: CGFloat = 0
+    @State private var isKeyboardUp = false
+    /// The room the system gives the sheet above the keyboard beyond its
+    /// detent, measured once the keyboard settles rather than assumed.
+    @State private var keyboardSlack: CGFloat = 0
 
     public init(composer: AskAnythingComposer) {
         self.composer = composer
@@ -105,29 +96,32 @@ public struct AskAnythingCard: View {
     public var body: some View {
         composer
             .environment(\.composerIsOpaque, true)
-            .padding(.top, 14)
+            .padding(.top, 20)
             .padding(.bottom, 8)
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { content = $0 }
             .frame(maxHeight: .infinity, alignment: .bottom)
-            .onKeyboardCoveringHomeInset { covered = $0 }
-            .presentationDetents([.height(content - covered)])
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { room = $0 }
+            .onKeyboardSettled { isUp in
+                if isUp, keyboardSlack == 0 {
+                    keyboardSlack = max(0, room - content)
+                }
+                isKeyboardUp = isUp
+            }
+            .presentationDetents([.height(content - (isKeyboardUp ? keyboardSlack : 0))])
             .presentationDragIndicator(.visible)
     }
 }
 
 private extension View {
-    func onKeyboardCoveringHomeInset(_ action: @escaping (CGFloat) -> Void) -> some View {
+    func onKeyboardSettled(_ action: @escaping (Bool) -> Void) -> some View {
         #if os(iOS)
         self
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-                let window = UIApplication.shared.connectedScenes
-                    .compactMap { ($0 as? UIWindowScene)?.keyWindow }
-                    .first
-                action(window?.safeAreaInsets.bottom ?? 0)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                action(true)
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                action(0)
+                action(false)
             }
         #else
         self
