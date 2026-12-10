@@ -8,6 +8,8 @@ extension HausTone {
     static let elevatedCanvas = HausTone(dark: HausSwatch(0x18181A), light: HausSwatch(0xFFFFFF))
     /// Grouped cards on the canvas.
     static let card = HausTone(dark: HausSwatch(0x1E1E20), light: HausSwatch(0xFFFFFF))
+    /// A card raised over system glass, which in dark mode is lighter than `card`.
+    static let raisedCard = HausTone(dark: HausSwatch(0x2C2C2E), light: HausSwatch(0xFFFFFF))
     /// Chips, tags, and inline plates.
     static let fill = HausTone(dark: HausSwatch(0x262628), light: HausSwatch(0xEFEFF1))
     /// A fill one step stronger, for a control sitting on glass.
@@ -51,6 +53,7 @@ extension HausPlatformColor {
     static var canvas: Color { HausTone.canvas.color }
     static var elevatedCanvas: Color { HausTone.elevatedCanvas.color }
     static var card: Color { HausTone.card.color }
+    static var raisedCard: Color { HausTone.raisedCard.color }
     static var fill: Color { HausTone.fill.color }
     static var strongFill: Color { HausTone.strongFill.color }
     static var ink: Color { HausTone.ink.color }

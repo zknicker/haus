@@ -49,14 +49,16 @@ struct ComposerMetrics: Equatable {
 struct ComposerFlatSurface: ViewModifier {
     let cornerRadius: CGFloat
     var opacity = HausDensity.composerOpacity
+    /// Raised over glass: the raised card, solid, instead of the card over the canvas.
+    var isRaised = false
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .background {
                 shape
-                    .fill(HausPlatformColor.canvas)
-                    .overlay { shape.fill(HausPlatformColor.card.opacity(opacity)) }
+                    .fill(isRaised ? HausPlatformColor.raisedCard : HausPlatformColor.canvas)
+                    .overlay { if !isRaised { shape.fill(HausPlatformColor.card.opacity(opacity)) } }
                     .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
             }
             .overlay { shape.strokeBorder(HausPlatformColor.separator, lineWidth: 0.5).allowsHitTesting(false) }
@@ -65,9 +67,14 @@ struct ComposerFlatSurface: ViewModifier {
 
 extension View {
     @ViewBuilder
-    func composerSurface(cornerRadius: CGFloat, isFlat: Bool, opacity: Double = HausDensity.composerOpacity) -> some View {
-        if isFlat {
-            modifier(ComposerFlatSurface(cornerRadius: cornerRadius, opacity: opacity))
+    func composerSurface(
+        cornerRadius: CGFloat,
+        isFlat: Bool,
+        opacity: Double = HausDensity.composerOpacity,
+        isRaised: Bool = false
+    ) -> some View {
+        if isFlat || isRaised {
+            modifier(ComposerFlatSurface(cornerRadius: cornerRadius, opacity: opacity, isRaised: isRaised))
         } else {
             composerGlassSurface(cornerRadius: cornerRadius)
         }

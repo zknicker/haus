@@ -180,11 +180,7 @@ public struct MessageComposerView: View {
             .padding(.bottom, metrics.verticalInset)
             .clipShape(.rect(cornerRadius: surfaceCornerRadius))
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { surfaceWidth = $0 }
-            .composerSurface(
-                cornerRadius: surfaceCornerRadius,
-                isFlat: metrics.isFlat || isOpaqueSurface,
-                opacity: isOpaqueSurface ? 1 : HausDensity.composerOpacity
-            )
+            .composerSurface(cornerRadius: surfaceCornerRadius, isFlat: metrics.isFlat, isRaised: isOpaqueSurface)
     }
 
     private var showsAttachmentStrip: Bool {
