@@ -22,7 +22,7 @@ struct HausPaletteTests {
 
     @Test func rulesAreTranslucentInkOfTheOppositeScheme() {
         #expect(HausTone.hairline.dark == HausSwatch(0xFCFCFC, opacity: 0.102))
-        #expect(HausTone.hairline.light == HausSwatch(0x000000, opacity: 0.09))
+        #expect(HausTone.hairline.light == HausSwatch(0x000000, opacity: 0.141))
     }
 
     @MainActor

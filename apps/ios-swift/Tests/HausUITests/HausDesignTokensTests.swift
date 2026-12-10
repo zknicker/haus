@@ -13,11 +13,11 @@ struct HausDesignTokensTests {
         #expect(HausRadius.expandedComposer == 30)
     }
 
-    @Test("Rules are desktop's dividers: ink at 10% dark, black at 9% light")
+    @Test("Rules are desktop's dividers: ink at 10% dark, black at 14% light")
     func rules() {
         #expect(HausTone.hairline == HausDesignTokens.separator)
         #expect(HausTone.hairline.dark.opacity == 0.102)
-        #expect(HausTone.hairline.light == HausSwatch(0x000000, opacity: 0.09))
+        #expect(HausTone.hairline.light == HausSwatch(0x000000, opacity: 0.141))
         #expect(HausTone.surfaceSeparator.dark.opacity == 0.078)
     }
 
