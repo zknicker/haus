@@ -49,10 +49,9 @@ public struct AskAnythingComposer: View {
                 AskAnythingBrief {
                     inlinePicker(project)
                     NewTaskPromptCard(text: $text, isFocused: $isFocused, onSend: onSend) {
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 4) { ForEach(settings) { inlinePicker($0) } }
+                        ChipFlowLayout(spacing: 4, lineSpacing: 0) {
+                            ForEach(settings) { inlinePicker($0) }
                         }
-                        .scrollIndicators(.hidden)
                     }
                     errorLine
                 }
@@ -74,15 +73,13 @@ public struct AskAnythingComposer: View {
         .task { isFocused = true }
     }
 
+    /// Wraps rather than scrolls, so no glass capsule is ever cut at an edge.
     private var chips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                picker(project)
-                ForEach(settings) { picker($0) }
-            }
-            .padding(.horizontal, 16)
+        ChipFlowLayout {
+            picker(project)
+            ForEach(settings) { picker($0) }
         }
-        .scrollIndicators(.hidden)
+        .padding(.horizontal, 16)
     }
 
     @ViewBuilder
@@ -96,15 +93,12 @@ public struct AskAnythingComposer: View {
     }
 
     private func picker(_ picker: AskAnythingPicker) -> some View {
-        let selected = picker.choices.first { $0.id == picker.selection.wrappedValue }
-        return Menu {
-            ForEach(picker.choices) { choice in
-                Button(choice.name) { picker.selection.wrappedValue = choice.id }
-            }
+        Menu {
+            menuContent(picker)
         } label: {
             HStack(spacing: 6) {
-                mark(picker, selected: selected, size: 18, ink: .secondary)
-                Text(selected?.name ?? picker.empty)
+                mark(picker, size: 18, ink: .secondary)
+                Text(picker.label)
                     .font(.callout.weight(.medium))
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
@@ -116,25 +110,20 @@ public struct AskAnythingComposer: View {
             .glassEffect(.regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
-        .disabled(picker.choices.isEmpty)
+        .disabled(picker.isEmpty)
         .accessibilityLabel(picker.id)
-        .accessibilityValue(selected?.name ?? picker.empty)
+        .accessibilityValue(picker.label)
     }
 
     /// The desktop App's inline select: the mark, the choice and a chevron as
     /// plain text, with no capsule, in a 44 pt touch area.
     private func inlinePicker(_ picker: AskAnythingPicker) -> some View {
-        let selected = picker.choices.first { $0.id == picker.selection.wrappedValue }
-        return Menu {
-            Picker(picker.empty, selection: picker.selection) {
-                ForEach(picker.choices) { choice in
-                    Text(choice.name).tag(Optional(choice.id))
-                }
-            }
+        Menu {
+            menuContent(picker)
         } label: {
             HStack(spacing: 6) {
-                mark(picker, selected: selected, size: 16, ink: HausPlatformColor.mutedInk)
-                Text(selected?.name ?? picker.empty)
+                mark(picker, size: 16, ink: HausPlatformColor.mutedInk)
+                Text(picker.label)
                     .hausFont(.denseChip)
                     .foregroundStyle(HausPlatformColor.ink)
                     .lineLimit(1)
@@ -147,16 +136,46 @@ public struct AskAnythingComposer: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .disabled(picker.choices.isEmpty)
+        .disabled(picker.isEmpty)
         .accessibilityLabel(picker.id)
-        .accessibilityValue(selected?.name ?? picker.empty)
+        .accessibilityValue(picker.label)
+    }
+
+    /// The first section inline and each later one (effort, base branch) as
+    /// a titled row above it that opens its own list, so a long model list
+    /// never buries the effort. Every list checks its current choice, and a
+    /// section with nothing to offer is left out.
+    @ViewBuilder
+    private func menuContent(_ picker: AskAnythingPicker) -> some View {
+        let refinements = picker.sections.dropFirst().filter { !$0.choices.isEmpty }
+        ForEach(refinements) { section in
+            Menu {
+                choicePicker(section)
+            } label: {
+                Text(section.title)
+                Text(section.selected?.name ?? section.empty)
+            }
+        }
+        if let primary = picker.sections.first {
+            Section { choicePicker(primary) }
+        }
+    }
+
+    private func choicePicker(_ section: AskAnythingPickerSection) -> some View {
+        Picker(section.title, selection: section.selection) {
+            ForEach(section.choices) { choice in
+                Text(choice.name).tag(Optional(choice.id))
+            }
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
     }
 
     @ViewBuilder
-    private func mark(_ picker: AskAnythingPicker, selected: AskAnythingChoice?, size: CGFloat, ink: some ShapeStyle) -> some View {
+    private func mark(_ picker: AskAnythingPicker, size: CGFloat, ink: some ShapeStyle) -> some View {
         if let systemImage = picker.systemImage {
             Image(systemName: systemImage).foregroundStyle(ink)
-        } else if let selected {
+        } else if let selected = picker.selected {
             ChannelIconBox(appearance: selected.appearance, size: size)
         }
     }

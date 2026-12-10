@@ -85,16 +85,9 @@ extension AuthenticatedHausView {
                     empty: "No Device attached",
                     systemImage: "laptopcomputer"
                 ),
-                AskAnythingPicker(
-                    id: "Model",
-                    choices: models,
-                    selection: Binding(get: { model }, set: { ask.model = $0 }),
-                    empty: "No models",
-                    systemImage: "sparkles"
-                ),
-                askEffortPicker(model: model, effort: effort),
+                askModelPicker(models: models, model: model, effort: effort),
                 askRepoPicker(repo: repo),
-            ] + (repo.map { [askBranchPicker(repo: $0)] } ?? []),
+            ],
             error: ask.error,
             onSend: { text in await startAskedTask(text, start, onStarted: onStarted) }
         )

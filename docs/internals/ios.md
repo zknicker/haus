@@ -949,8 +949,7 @@ bars), with the desktop sidebar's anatomy (`apps/website/src/features/capy-shell
 - You: the hub's groups lose their cards, separators and chevrons and draw as plain rows (17 pt glyphs).
 
 The New Task screen (`NewTaskScreen`, route `.newTask`) is the split's way to start a Task: an empty
-transcript with the Ask anything chips (Project, Device, model, effort, repo, and base branch once a
-repo is picked, scrolling sideways) and the "Start a Task" composer in
+transcript with the Ask anything chips and the "Start a Task" composer in
 the bottom safe-area inset, so the system lifts them with the keyboard. At regular width it is the
 desktop App's Home composer instead (`AskAnythingComposer.brief()`), under a leading 20 pt "New Task"
 title: one column at most 576 pt wide set a little above the pane's middle, the Project as an inline
@@ -1253,7 +1252,13 @@ Task with
 `task.start` (`AskAnythingPlan`): a Project, a Machine (the Project's default first), a model from the
 runner catalog, its reasoning effort (the model's default first), a repo from `repo.list` ("No repo"
 by default) with a base branch from `repo.branches` (the default branch until another is picked),
-and the text as the first message. The Project picker, like the web Home composer's
+and the text as the first message. The picks are four chips that wrap rather than scroll
+(`ChipFlowLayout`), so no glass is cut: Project, Device, model and effort as one chip like desktop's
+`ModelSelector` ("Claude Fable 5.2 · High"), and repo and branch as one ("zknicker/haus · main", or
+"No repo"). A combined chip's menu lists its first pick inline and puts the second (Effort, Base
+branch) in a titled row above it that opens its own list; every list checks the current choice, and
+Base branch appears only once a repo is picked and its branches are read. The regular-width brief
+groups its inline selects the same way. The Project picker, like the web Home composer's
 and New Captain's home picker, offers only joined Channels other than `#all` that have a live
 `project.list` record (`AskAnythingPlan.projectChatIDs`), because `task.start` refuses any other
 Channel; the field reads "Start a Task". A refusal shows the Server's own message, never the raw

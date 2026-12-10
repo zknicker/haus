@@ -18,11 +18,10 @@ public struct AskAnythingChoice: Identifiable, Hashable, Sendable {
 /// own tile instead).
 public struct AskAnythingPicker: Identifiable {
     public let id: String
-    let choices: [AskAnythingChoice]
-    let selection: Binding<String?>
-    let empty: String
+    let sections: [AskAnythingPickerSection]
     let systemImage: String?
 
+    /// One pick, such as the Project or the Device.
     public init(
         id: String,
         choices: [AskAnythingChoice],
@@ -30,12 +29,49 @@ public struct AskAnythingPicker: Identifiable {
         empty: String,
         systemImage: String? = nil
     ) {
+        self.init(
+            id: id,
+            sections: [AskAnythingPickerSection(title: id, choices: choices, selection: selection, empty: empty)],
+            systemImage: systemImage
+        )
+    }
+
+    /// Picks that read as one chip, as desktop's model selector holds the
+    /// model and its effort: the chip names each pick, " · " between them,
+    /// and its menu offers each in its own titled section.
+    public init(id: String, sections: [AskAnythingPickerSection], systemImage: String? = nil) {
         self.id = id
+        self.sections = sections
+        self.systemImage = systemImage
+    }
+
+    var selected: AskAnythingChoice? { sections.first?.selected }
+
+    /// The picked names, or the first section's empty text when nothing is picked.
+    var label: String {
+        let names = sections.compactMap { $0.selected?.name }
+        return names.isEmpty ? sections.first?.empty ?? id : names.joined(separator: " · ")
+    }
+
+    var isEmpty: Bool { sections.allSatisfy(\.choices.isEmpty) }
+}
+
+/// One titled group of a picker's menu and the pick it makes.
+public struct AskAnythingPickerSection: Identifiable {
+    public var id: String { title }
+    let title: String
+    let choices: [AskAnythingChoice]
+    let selection: Binding<String?>
+    let empty: String
+
+    public init(title: String, choices: [AskAnythingChoice], selection: Binding<String?>, empty: String) {
+        self.title = title
         self.choices = choices
         self.selection = selection
         self.empty = empty
-        self.systemImage = systemImage
     }
+
+    var selected: AskAnythingChoice? { choices.first { $0.id == selection.wrappedValue } }
 }
 
 /// The sheet the accessory opens on a stacked tab: a new Task in a chosen
