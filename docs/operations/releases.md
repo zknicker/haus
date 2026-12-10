@@ -80,8 +80,9 @@ recompiles the icon. Re-render it rather than flattening the stack or retouching
 script's `ICON_PROFILE` holds the only differences between the tile and the sidebar mark — a softer
 colored rim, the azure core that lights the body from behind the eyes, and the white edge veil that
 pools opaque white along the right and lower-right silhouette so the tile reads as thick glass lit
-from the left — so tune the icon there; the sidebar mark never reads that profile. The App release job uses GitHub's `xcode-27` image
-because older Xcode versions cannot compile the current Icon Composer 2 source. The Computer job runs on
+from the left — so tune the icon there; the sidebar mark never reads that profile. The App release job runs on the Mac mini
+self-hosted runner (`[self-hosted, haus]`) with Xcode 27.2 pinned through `DEVELOPER_DIR`, because older
+Xcode versions cannot compile the current Icon Composer 2 source. The Computer job runs on
 `macos-15`, which cannot, so `Haus Computer.app` uses the committed
 `apps/computer/assets/AppIcon.icns`: after `node scripts/build-macos-app-icon.mjs`, copy
 `apps/website/electron/icons/AppIcon.icns` over it and commit it with the icon change.
@@ -112,8 +113,12 @@ checksums. When any icon source changes, regenerate the catalog with `bun run io
 under the Xcode build named in the manifest and commit both changes. Routine releases do not
 compile it again.
 
-The Upload iOS job runs on the `xcode-27` image with Xcode 27.1 pinned through `DEVELOPER_DIR`,
-because iPhone Duo layout needs the iOS 27.1 SDK. An older SDK runs the app in iPhone compatibility
+The Upload iOS job runs on the same Mac mini runner with Xcode 27.2 pinned through `DEVELOPER_DIR`,
+because iPhone Duo layout needs the iOS 27.1 SDK or newer. GitHub's hosted `xcode-27` image often
+failed to acquire a runner. The mini keeps `/Applications/Xcode_27.2.app` installed; upgrading Xcode
+means installing the new app beside it, accepting its license, and updating `DEVELOPER_DIR` in
+`.github/workflows/release.yml`. The signing scripts restore the runner user's keychain search
+list after each job, because the mini's keychain persists between jobs. An older SDK runs the app in iPhone compatibility
 mode on the Duo inner display. The job validates the committed artifact, rejects catalogs where any
 icon lacks light, dark, tinted, specular, or 1024px renditions, verifies that each checksum-bound
 Icon Composer source keeps an active refractive layer, then archives without recompiling the

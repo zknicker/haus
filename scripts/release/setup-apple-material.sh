@@ -42,9 +42,13 @@ fi
 certificate_path="${RUNNER_TEMP}/haus-release-certificates.p12"
 keychain_path="${RUNNER_TEMP}/haus-release-$(uuidgen).keychain-db"
 keychain_password="$(openssl rand -hex 32)"
+# Self-hosted runners keep the user's keychain search list between jobs, so
+# record it here and let cleanup-apple-material.sh restore it.
+search_list_path="${RUNNER_TEMP}/haus-release-keychain-search-list"
 {
   echo "HAUS_RELEASE_CERTIFICATE_PATH=${certificate_path}"
   echo "HAUS_RELEASE_KEYCHAIN_PATH=${keychain_path}"
+  echo "HAUS_RELEASE_KEYCHAIN_SEARCH_LIST_PATH=${search_list_path}"
 } >>"${GITHUB_ENV}"
 
 umask 077
@@ -60,7 +64,12 @@ security set-key-partition-list \
   -S apple-tool:,apple: \
   -k "${keychain_password}" \
   "${keychain_path}"
-security list-keychain -d user -s "${keychain_path}"
+security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//' >"${search_list_path}"
+search_list=()
+while IFS= read -r existing_keychain; do
+  search_list+=("${existing_keychain}")
+done <"${search_list_path}"
+security list-keychains -d user -s "${keychain_path}" ${search_list[@]+"${search_list[@]}"}
 
 if ! identities="$(security find-identity -v -p codesigning "${keychain_path}")"; then
   echo "Apple release keychain could not be inspected after certificate import" >&2
