@@ -73,18 +73,15 @@ public struct AskAnythingComposer: View {
         .task { isFocused = true }
     }
 
-    /// Stock bordered capsules at their natural width, wrapping rather than
-    /// scrolling: controls in a sheet's content, which is glass already, take
-    /// a fill rather than more glass.
+    /// Capsules at their natural width, wrapping rather than scrolling, on the
+    /// composer's own raised surface: controls in a sheet's content, which is
+    /// glass already, take one solid system fill rather than more glass.
     private var chips: some View {
         ChipFlowLayout {
             picker(project)
             ForEach(settings) { picker($0) }
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .controlSize(.small)
-        .tint(.primary)
+        .buttonStyle(.plain)
         .padding(.horizontal, 16)
     }
 
@@ -102,15 +99,20 @@ public struct AskAnythingComposer: View {
         Menu {
             menuContent(picker)
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 mark(picker, size: 16, ink: .secondary)
                 Text(picker.label)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
                     .imageScale(.small)
                     .foregroundStyle(.secondary)
             }
-            .font(.footnote.weight(.medium))
+            .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .composerSurface(cornerRadius: .infinity, isFlat: false, isRaised: true)
+            .contentShape(.capsule)
         }
         .disabled(picker.isEmpty)
         .accessibilityLabel(picker.id)

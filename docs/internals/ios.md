@@ -1252,12 +1252,12 @@ Task with
 `task.start` (`AskAnythingPlan`): a Project, a Machine (the Project's default first), a model from the
 runner catalog, its reasoning effort (the model's default first), a repo from `repo.list` ("No repo"
 by default) with a base branch from `repo.branches` (the default branch until another is picked),
-and the text as the first message. The picks are four stock `.bordered` capsule menu buttons at their
-natural width that wrap (`ChipFlowLayout`) and never truncate or scroll: Project and Device, then
+and the text as the first message. The picks are four capsule menu buttons on the composer's raised
+surface, at their natural width that wrap (`ChipFlowLayout`) and never truncate or scroll: Project and Device, then
 model and effort as one chip like desktop's `ModelSelector` ("Claude Fable 5.2 · High") and repo and
-branch as one ("zknicker/haus · main", or "No repo"). They take a neutral fill, not glass, because
-the sheet is already glass; the composer in the sheet is an opaque `tertiarySystemBackground` card
-(`composerIsOpaque`). The sheet's detent is the measured height of the chips and composer; while the
+branch as one ("zknicker/haus · main", or "No repo"). They and the composer share one raised
+`tertiarySystemBackground` surface with a hairline (`composerIsOpaque` for the composer), not
+glass, because the sheet is already glass. The sheet's detent is the measured height of the chips and composer; while the
 keyboard is up it drops the slack the system adds above the keyboard, measured once the keyboard
 settles, so it sits on the keyboard with no empty drawer. A combined chip's menu lists both picks as
 inline groups split by a separator (iOS menus draw no section titles), the short one (effort, base
