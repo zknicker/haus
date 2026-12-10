@@ -1,29 +1,25 @@
 import Foundation
 
-/// Home's Captains, as the desktop sidebar groups them: the pinned ones as
-/// tiles, then the unpinned ones as loose rows, then each of the viewer's
-/// folders over its rows.
+/// Home's Captains, as the desktop sidebar groups them: the ones in no folder
+/// as loose rows, then each of the viewer's folders over its rows.
 public struct HomeCaptainsPresentation: Hashable, Sendable {
     /// The Server the folds are kept for on this device.
     public let serverID: String
-    public let tiles: [CaptainTilePresentation]
     public let loose: [CaptainTilePresentation]
     public let folders: [CaptainFolderPresentation]
 
     public init(
         serverID: String,
-        tiles: [CaptainTilePresentation],
         loose: [CaptainTilePresentation],
         folders: [CaptainFolderPresentation]
     ) {
         self.serverID = serverID
-        self.tiles = tiles
         self.loose = loose
         self.folders = folders
     }
 
     var allCaptains: [CaptainTilePresentation] {
-        tiles + loose + folders.flatMap(\.captains)
+        loose + folders.flatMap(\.captains)
     }
 
     func folderID(of agentID: String) -> String? {
@@ -31,7 +27,7 @@ public struct HomeCaptainsPresentation: Hashable, Sendable {
     }
 }
 
-/// One of the viewer's Captain folders and the unpinned Captains filed in it.
+/// One of the viewer's Captain folders and the Captains filed in it.
 public struct CaptainFolderPresentation: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
@@ -44,30 +40,25 @@ public struct CaptainFolderPresentation: Identifiable, Hashable, Sendable {
     }
 }
 
-/// The viewer's own arrangement of the Captains: pins and folders. Each
-/// write lands optimistically or with the Server's answer; the App reports
-/// a refusal.
+/// The viewer's own Captain folders. Each write lands with the Server's
+/// answer; the App reports a refusal.
 public struct CaptainOrganizationActions {
-    let setPinned: (String, Bool) -> Void
     let move: (String, String?) -> Void
     let createFolder: (String, String?) -> Void
     let renameFolder: (String, String) -> Void
     let deleteFolder: (String) -> Void
 
     /// - Parameters:
-    ///   - setPinned: pins or unpins one Captain by id.
     ///   - move: files a Captain in a folder, or takes it out with nil.
     ///   - createFolder: a new last folder by name, optionally filing a Captain in it.
     ///   - renameFolder: a folder id and its new name.
     ///   - deleteFolder: its Captains go back to loose rows.
     public init(
-        setPinned: @escaping (String, Bool) -> Void,
         move: @escaping (String, String?) -> Void,
         createFolder: @escaping (String, String?) -> Void,
         renameFolder: @escaping (String, String) -> Void,
         deleteFolder: @escaping (String) -> Void
     ) {
-        self.setPinned = setPinned
         self.move = move
         self.createFolder = createFolder
         self.renameFolder = renameFolder

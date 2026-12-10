@@ -2,15 +2,15 @@ import Foundation
 import HausModels
 
 /// What Home lists, by the desktop sidebar's rules
-/// (`apps/website/src/features/capy-shell/sidebar-layout.ts`): the Captains
-/// split into pinned tiles, loose rows and folders, the Projects with the team
-/// room `#all` first, then the active Tasks newest first, then the people the
-/// reader has a DM with.
+/// (`apps/website/src/features/capy-shell/sidebar-layout.ts`): the Projects
+/// with the team room `#all` first, then the Captains as loose rows and
+/// folders, then the active Tasks newest first, then the people the reader
+/// has a DM with.
 public enum HomeSidebar {
-    /// The Captains as the sidebar groups them (`captain-groups.ts`): pinned
-    /// ones are tiles wherever they are filed; the unpinned ones are loose rows,
-    /// or rows under the folder they are filed in. Every list keeps
-    /// `agentIDs`' order, and folders keep the Server's.
+    /// The Captains as the sidebar groups them (`captain-groups.ts`): the
+    /// ones in no folder are loose rows, the rest rows under the folder they
+    /// are filed in. Every list keeps `agentIDs`' order, and folders keep the
+    /// Server's.
     public struct CaptainGroups: Equatable, Sendable {
         public struct Folder: Identifiable, Equatable, Sendable {
             public let id: String
@@ -18,31 +18,23 @@ public enum HomeSidebar {
             public let agentIDs: [String]
         }
 
-        public let pinned: [String]
         public let loose: [String]
         public let folders: [Folder]
     }
 
-    public static func captainGroups(
-        agentIDs: [String],
-        pins: AgentPins?,
-        folders: CaptainFolders?
-    ) -> CaptainGroups {
-        let isPinned = { pins?.isPinned($0) ?? true }
-        let unpinned = agentIDs.filter { !isPinned($0) }
+    public static func captainGroups(agentIDs: [String], folders: CaptainFolders?) -> CaptainGroups {
         let filed = (folders?.folders ?? []).reduce(into: [String: String]()) { result, folder in
             for agentID in folder.agentIDs where result[agentID] == nil {
                 result[agentID] = folder.id
             }
         }
         return CaptainGroups(
-            pinned: agentIDs.filter(isPinned),
-            loose: unpinned.filter { filed[$0] == nil },
+            loose: agentIDs.filter { filed[$0] == nil },
             folders: (folders?.folders ?? []).map { folder in
                 CaptainGroups.Folder(
                     id: folder.id,
                     name: folder.name,
-                    agentIDs: unpinned.filter { filed[$0] == folder.id }
+                    agentIDs: agentIDs.filter { filed[$0] == folder.id }
                 )
             }
         )

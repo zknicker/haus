@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Home's sections at every width, section for section the desktop sidebar
-/// (`apps/website/src/features/capy-shell/capy-sidebar.tsx`): Captains,
-/// Projects with `#all` first, then Tasks and People when they hold
+/// (`apps/website/src/features/capy-shell/capy-sidebar.tsx`): Projects with
+/// `#all` first and no label, Captains, then Tasks and People when they hold
 /// anything. Each label folds what it heads; each row carries the sidebar's
 /// unread dot and selection fill, and its long press peeks the chat it opens.
 struct HomeSidebarSections: View {
@@ -14,29 +14,19 @@ struct HomeSidebarSections: View {
     let actions: HomeSectionActions
 
     var body: some View {
+        if let sidebar {
+            ForEach(sidebar.projects) { project in
+                rowButton(.chat(project.chatID), markRead: project.isUnread ? project.chatID : nil) {
+                    ProjectRow(row: project, now: now)
+                }
+            }
+        }
         CaptainSections(
             menu: captainMenu,
             selectedID: selectedCaptainID,
-            isCollapsed: folded(.captains),
-            onNewCaptain: actions.newCaptain
+            isCollapsed: folded(.captains)
         )
         if let sidebar {
-            HomeSectionLabel("Projects", isCollapsed: folded(.projects)) {
-                if let newProject = actions.newProject {
-                    Button("New project", systemImage: "plus", action: newProject)
-                }
-                if let openArchived = actions.openArchivedProjects {
-                    Button("Archived projects", systemImage: "archivebox", action: openArchived)
-                }
-            }
-            .hausSectionLabelRow()
-            if !collapsed.contains(.projects) {
-                ForEach(sidebar.projects) { project in
-                    rowButton(.chat(project.chatID), markRead: project.isUnread ? project.chatID : nil) {
-                        ProjectRow(row: project, now: now)
-                    }
-                }
-            }
             if !sidebar.tasks.isEmpty {
                 HomeSectionLabel("Tasks", isCollapsed: folded(.tasks)).hausSectionLabelRow()
                 if !collapsed.contains(.tasks) {
@@ -99,16 +89,12 @@ struct HomeSidebarSections: View {
 /// A Home section whose label folds it.
 enum HomeSection: Hashable {
     case captains
-    case projects
     case tasks
     case people
 }
 
-/// What Home's section rows and labels do.
+/// What Home's section rows do.
 struct HomeSectionActions {
     let open: (HomeRowTarget) -> Void
     let markRead: (String) -> Void
-    let newCaptain: (() -> Void)?
-    let newProject: (() -> Void)?
-    let openArchivedProjects: (() -> Void)?
 }

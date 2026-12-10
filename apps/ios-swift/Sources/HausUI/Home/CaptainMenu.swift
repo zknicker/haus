@@ -1,6 +1,25 @@
 import HausModels
 import SwiftUI
 
+/// What a Captain row does: open its DM, its Automations, and the viewer's
+/// folders. Profile opens through `\.openCaptainProfile`, and Stop through
+/// the App's `CaptainStopControl`.
+public struct CaptainTileActions {
+    let open: (CaptainIdentity) -> Void
+    let openAutomations: (CaptainIdentity) -> Void
+    let organization: CaptainOrganizationActions
+
+    public init(
+        open: @escaping (CaptainIdentity) -> Void,
+        openAutomations: @escaping (CaptainIdentity) -> Void,
+        organization: CaptainOrganizationActions
+    ) {
+        self.open = open
+        self.openAutomations = openAutomations
+        self.organization = organization
+    }
+}
+
 /// What a Captain's long-press menu reads: its actions, the viewer's folders,
 /// and how to ask for a folder name.
 struct CaptainMenuContext {
@@ -9,29 +28,20 @@ struct CaptainMenuContext {
     let prompt: (CaptainFolderPrompt) -> Void
 }
 
-/// Where a Captain sits in Home: a pinned tile, or a row (loose or filed).
-enum CaptainMenuPlacement {
-    case tile
-    case row
-}
-
 extension View {
-    /// A Captain's long press: a peek of its chat over the desktop sidebar's
-    /// menu. Unpin on a tile; Pin and Move to folder on a row; then Profile,
-    /// Automations, and Stop.
+    /// A Captain row's long press: a peek of its chat over the desktop
+    /// sidebar's menu. Move to folder, then Profile, Automations, and Stop.
     func captainMenu(
         _ tile: CaptainTilePresentation,
-        placement: CaptainMenuPlacement,
         context: CaptainMenuContext,
         cornerRadius: CGFloat = HausDensity.selectionRadius
     ) -> some View {
-        modifier(CaptainMenu(tile: tile, placement: placement, context: context, cornerRadius: cornerRadius))
+        modifier(CaptainMenu(tile: tile, context: context, cornerRadius: cornerRadius))
     }
 }
 
 private struct CaptainMenu: ViewModifier {
     let tile: CaptainTilePresentation
-    let placement: CaptainMenuPlacement
     let context: CaptainMenuContext
     let cornerRadius: CGFloat
 
@@ -43,7 +53,7 @@ private struct CaptainMenu: ViewModifier {
         content
             .rowPeek(RowPeek(
                 target: .captain(tile.id),
-                menu: { CaptainMenuItems.groups(for: tile, placement: placement, context: context, actions: menuActions) },
+                menu: { CaptainMenuItems.groups(for: tile, context: context, actions: menuActions) },
                 open: { context.actions.open(tile.captain) },
                 cornerRadius: cornerRadius
             ))
@@ -63,8 +73,8 @@ private struct CaptainMenu: ViewModifier {
     }
 }
 
-/// The menu as data: organisation first, then Profile and Automations, then
-/// Stop, red and last.
+/// The menu as data: Move to folder first, then Profile and Automations,
+/// then Stop, red and last.
 enum CaptainMenuItems {
     struct Actions {
         let openProfile: (() -> Void)?
@@ -74,20 +84,10 @@ enum CaptainMenuItems {
 
     static func groups(
         for tile: CaptainTilePresentation,
-        placement: CaptainMenuPlacement,
         context: CaptainMenuContext,
         actions: Actions
     ) -> [[RowMenuItem]] {
-        let organization = context.actions.organization
-        let filing: [RowMenuItem] = switch placement {
-        case .tile:
-            [.action("Unpin", systemImage: "pin.slash") { organization.setPinned(tile.id, false) }]
-        case .row:
-            [
-                .action("Pin", systemImage: "pin") { organization.setPinned(tile.id, true) },
-                folderSubmenu(tile.id, context: context),
-            ]
-        }
+        let filing = [folderSubmenu(tile.id, context: context)]
         var places: [RowMenuItem] = []
         if let openProfile = actions.openProfile {
             places.append(.action("Profile", systemImage: "person.crop.square", perform: openProfile))

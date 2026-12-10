@@ -37,28 +37,23 @@ struct HomeSidebarTests {
         #expect(HomeSidebar.openTasks([older, archived, newer, oldest]).map(\.id) == ["newer", "older", "oldest"])
     }
 
-    @Test func everyCaptainIsATileUntilPinsLoad() {
-        let groups = HomeSidebar.captainGroups(agentIDs: ["a1", "a2"], pins: nil, folders: nil)
+    @Test func everyCaptainIsALooseRowUntilFoldersLoad() {
+        let groups = HomeSidebar.captainGroups(agentIDs: ["a1", "a2"], folders: nil)
 
-        #expect(groups == HomeSidebar.CaptainGroups(pinned: ["a1", "a2"], loose: [], folders: []))
+        #expect(groups == HomeSidebar.CaptainGroups(loose: ["a1", "a2"], folders: []))
     }
 
-    @Test func unpinnedCaptainsAreLooseRowsOrRowsUnderTheirFolder() {
+    @Test func captainsAreLooseRowsOrRowsUnderTheirFolderInTheCaptainsOrder() {
         let folders = CaptainFolders(folders: [
             CaptainFolder(agentIDs: ["a4", "a1"], id: "f_ops", name: "Ops"),
             CaptainFolder(agentIDs: [], id: "f_empty", name: "Empty"),
         ])
 
-        let groups = HomeSidebar.captainGroups(
-            agentIDs: ["a1", "a2", "a3", "a4"],
-            pins: AgentPins(unpinnedAgentIDs: ["a4", "a3", "a2"]),
-            folders: folders
-        )
+        let groups = HomeSidebar.captainGroups(agentIDs: ["a1", "a2", "a3", "a4"], folders: folders)
 
-        #expect(groups.pinned == ["a1"])
         #expect(groups.loose == ["a2", "a3"])
         #expect(groups.folders.map(\.id) == ["f_ops", "f_empty"])
-        #expect(groups.folders.map(\.agentIDs) == [["a4"], []])
+        #expect(groups.folders.map(\.agentIDs) == [["a1", "a4"], []])
     }
 
     private func chat(

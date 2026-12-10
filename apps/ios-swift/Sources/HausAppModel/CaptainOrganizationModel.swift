@@ -4,19 +4,16 @@ import HausTransport
 import Observation
 import OSLog
 
-/// The viewer's own arrangement of the Captains in Home: which are pinned as
-/// tiles (`agent.pins`) and the folders the rest are filed in
-/// (`captainFolder.*`). No event carries either, so they are read on launch
-/// and on foreground. Both stay absent until their first read.
+/// The viewer's own Captain folders in Home (`captainFolder.*`). No event
+/// carries them, so they are read on launch and on foreground. They stay
+/// absent until their first read.
 @MainActor
 @Observable
 public final class CaptainOrganizationModel {
-    public private(set) var pins: AgentPins?
     public private(set) var folders: CaptainFolders?
 
     @ObservationIgnored let client: TRPCClient
     @ObservationIgnored let scope: ServerScope
-    @ObservationIgnored var pinReads = ReadSequence<WholeList>()
     @ObservationIgnored var folderReads = ReadSequence<WholeList>()
     @ObservationIgnored private static let logger = Logger(subsystem: "chat.haus.ios", category: "captains")
 
@@ -26,37 +23,16 @@ public final class CaptainOrganizationModel {
     }
 
     public func reset() {
-        pins = nil
         folders = nil
-        pinReads.reset()
         folderReads.reset()
-    }
-
-    /// Whether a Captain is a tile. Until pins load every Captain is one, as
-    /// it is for everyone who never unpinned.
-    public func isPinned(_ agentID: String) -> Bool {
-        pins?.isPinned(agentID) ?? true
     }
 
     // MARK: - Reads
 
-    /// Both reads, each keeping its previous value when it fails.
+    /// Reads the folders, keeping the previous value when the read fails.
     public func refresh() async {
         guard scope.ticket != nil else { return }
-        async let pinsRead: Void = refreshPins()
-        async let foldersRead: Void = refreshFolders()
-        _ = await (pinsRead, foldersRead)
-    }
-
-    func refreshPins() async {
-        do {
-            let read = try pinReads.begin(.all, in: scope)
-            let loaded = try await client.call(CaptainOrganizationProcedures.pins, ServerScopeInput(serverID: read.serverID))
-            guard scope.accepts(read, in: pinReads) else { return }
-            if pins != loaded { pins = loaded }
-        } catch {
-            Self.logger.error("Reading Captain pins failed: \(error.localizedDescription, privacy: .public)")
-        }
+        await refreshFolders()
     }
 
     func refreshFolders() async {
@@ -70,22 +46,6 @@ public final class CaptainOrganizationModel {
     }
 
     // MARK: - Writes
-
-    /// Pins or unpins one Captain at once, then lands the Server's answer. A
-    /// refusal puts the previous pins back and throws.
-    public func setPinned(_ pinned: Bool, agentID: String) async throws {
-        let read = try pinReads.begin(.all, in: scope)
-        let previous = pins
-        pins = (pins ?? AgentPins(unpinnedAgentIDs: [])).setting(agentID, pinned: pinned)
-        do {
-            let input = SetAgentPinnedInput(agentID: agentID, pinned: pinned, serverID: read.serverID)
-            let landed = try await client.call(CaptainOrganizationProcedures.setPinned, input)
-            if scope.accepts(read, in: pinReads), pins != landed { pins = landed }
-        } catch {
-            if scope.accepts(read, in: pinReads) { pins = previous }
-            throw error
-        }
-    }
 
     /// A new last folder, optionally filing `agentID` in it.
     public func createFolder(named name: String, filing agentID: String? = nil) async throws {

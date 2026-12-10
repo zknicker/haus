@@ -1,30 +1,5 @@
-/// Which Captains the viewer keeps pinned as tiles (`agent.pins`). Every
-/// Captain is pinned until the viewer unpins it, so the Server sends only the
-/// unpins.
-public struct AgentPins: Codable, Equatable, Sendable {
-    public let unpinnedAgentIDs: [String]
-
-    public init(unpinnedAgentIDs: [String]) {
-        self.unpinnedAgentIDs = unpinnedAgentIDs
-    }
-
-    public func isPinned(_ agentID: String) -> Bool {
-        !unpinnedAgentIDs.contains(agentID)
-    }
-
-    /// The pins after one `agent.setPinned`, for the optimistic write.
-    public func setting(_ agentID: String, pinned: Bool) -> AgentPins {
-        let others = unpinnedAgentIDs.filter { $0 != agentID }
-        return AgentPins(unpinnedAgentIDs: pinned ? others : others + [agentID])
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case unpinnedAgentIDs = "unpinnedAgentIds"
-    }
-}
-
 /// One of the viewer's own Captain folders. A Captain sits in at most one of
-/// the viewer's folders; a pinned Captain stays a tile wherever it is filed.
+/// the viewer's folders.
 public struct CaptainFolder: Codable, Identifiable, Equatable, Sendable {
     public let agentIDs: [String]
     public let id: String
@@ -55,24 +30,6 @@ public struct CaptainFolders: Codable, Equatable, Sendable {
     /// The folder a Captain is filed in, if any.
     public func folder(of agentID: String) -> CaptainFolder? {
         folders.first { $0.agentIDs.contains(agentID) }
-    }
-}
-
-public struct SetAgentPinnedInput: Encodable, Equatable, Sendable {
-    public let agentID: String
-    public let pinned: Bool
-    public let serverID: String
-
-    public init(agentID: String, pinned: Bool, serverID: String) {
-        self.agentID = agentID
-        self.pinned = pinned
-        self.serverID = serverID
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case agentID = "agentId"
-        case pinned
-        case serverID = "serverId"
     }
 }
 
@@ -156,8 +113,6 @@ public struct MoveCaptainInput: Encodable, Equatable, Sendable {
 }
 
 public enum CaptainOrganizationProcedures {
-    public static let pins = HausProcedure<ServerScopeInput, AgentPins>.query("agent.pins")
-    public static let setPinned = HausProcedure<SetAgentPinnedInput, AgentPins>.mutation("agent.setPinned")
     public static let folders = HausProcedure<ServerScopeInput, CaptainFolders>.query("captainFolder.list")
     public static let createFolder = HausProcedure<CreateCaptainFolderInput, CaptainFolders>
         .mutation("captainFolder.create")

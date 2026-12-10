@@ -18,11 +18,11 @@ struct CaptainMenuItemsTests {
                 open: { _ in },
                 openAutomations: { _ in },
                 organization: CaptainOrganizationActions(
-                    setPinned: { _, _ in }, move: { _, _ in }, createFolder: { _, _ in },
+                    move: { _, _ in }, createFolder: { _, _ in },
                     renameFolder: { _, _ in }, deleteFolder: { _ in }
                 )
             ),
-            captains: HomeCaptainsPresentation(serverID: "s", tiles: [], loose: [blippy], folders: folders),
+            captains: HomeCaptainsPresentation(serverID: "s", loose: [blippy], folders: folders),
             prompt: { _ in }
         )
     }
@@ -31,29 +31,27 @@ struct CaptainMenuItemsTests {
         groups.map { $0.map(\.title) }
     }
 
-    @Test func aTileOffersUnpinThenItsPlacesThenStopLastInRed() {
+    @Test func aRowOffersMoveToFolderThenItsPlacesThenStopLastInRed() {
         let groups = CaptainMenuItems.groups(
             for: blippy,
-            placement: .tile,
             context: context(),
             actions: .init(openProfile: {}, stopPhase: .available, stop: {})
         )
 
-        #expect(titles(groups) == [["Unpin"], ["Profile", "Automations"], ["Stop"]])
+        #expect(titles(groups) == [["Move to folder"], ["Profile", "Automations"], ["Stop"]])
         #expect(groups.last?.last?.isDestructive == true)
     }
 
-    @Test func aRowOffersPinAndMoveToFolderWithTheCurrentFolderTicked() {
+    @Test func moveToFolderTicksTheCurrentFolder() {
         let folder = CaptainFolderPresentation(id: "f1", name: "Ops", captains: [blippy])
         let groups = CaptainMenuItems.groups(
             for: blippy,
-            placement: .row,
             context: context(folders: [folder]),
             actions: .init(openProfile: nil, stopPhase: nil, stop: {})
         )
 
-        #expect(titles(groups) == [["Pin", "Move to folder"], ["Automations"], []])
-        guard case .submenu(let folderGroups) = groups[0][1].kind else {
+        #expect(titles(groups) == [["Move to folder"], ["Automations"], []])
+        guard case .submenu(let folderGroups) = groups[0][0].kind else {
             Issue.record("Move to folder is not a submenu")
             return
         }

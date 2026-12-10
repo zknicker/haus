@@ -1,33 +1,21 @@
 import SwiftUI
 
-/// Home's Captains section as list rows (`captain-tiles.tsx`): the Captains
-/// label with its `…` menu (New folder, and New Captain for someone who can
-/// add one), the pinned tiles, the loose rows, then each folder's label
-/// over its rows.
+/// Home's Captains section as list rows (`captain-section.tsx`): the
+/// Captains label with its `…` menu (New folder), the loose rows, then each
+/// folder's label over its rows.
 struct CaptainSections: View {
     let menu: CaptainMenuContext
     let selectedID: String?
     @Binding var isCollapsed: Bool
-    let onNewCaptain: (() -> Void)?
-
-    @Environment(\.isDenseList) private var isDense
 
     private var captains: HomeCaptainsPresentation { menu.captains }
 
     var body: some View {
         HomeSectionLabel("Captains", isCollapsed: $isCollapsed) {
             Button("New folder", systemImage: "folder.badge.plus") { menu.prompt(.create(agentID: nil)) }
-            if let onNewCaptain {
-                Button("New Captain", systemImage: "plus", action: onNewCaptain)
-            }
         }
-        .hausSectionLabelRow(isFirst: true)
+        .hausSectionLabelRow()
         if !isCollapsed {
-            if !captains.tiles.isEmpty {
-                CaptainTilesGrid(tiles: captains.tiles, selectedID: selectedID, menu: menu)
-                    .padding(.bottom, 4)
-                    .hausPlainRow(margin: tileMargin)
-            }
             ForEach(captains.loose) { row($0) }
             ForEach(captains.folders) { folder in
                 CaptainFolderRows(folder: folder, serverID: captains.serverID, menu: menu) { row($0) }
@@ -35,18 +23,12 @@ struct CaptainSections: View {
         }
     }
 
-    /// The tiles' plates sit where the rows' selection fills do, so each
-    /// avatar starts on the rows' mark edge.
-    private var tileMargin: CGFloat {
-        (isDense ? HausDensity.listInset : 20) - CaptainTilesGrid.plateInset
-    }
-
     private func row(_ tile: CaptainTilePresentation) -> some View {
         Button { menu.actions.open(tile.captain) } label: {
             CaptainRow(tile: tile).hausRowPadding()
         }
         .buttonStyle(.plain)
-        .captainMenu(tile, placement: .row, context: menu)
+        .captainMenu(tile, context: menu)
         .hausSelectableRow(tile.id == selectedID)
     }
 }

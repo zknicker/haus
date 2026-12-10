@@ -5,18 +5,13 @@ import HausUI
 import OSLog
 
 /// Home's Captains as the viewer arranged them (`captainOrganization`):
-/// pinned tiles, loose rows, and folders, and the writes their menus make.
+/// loose rows and folders, and the writes their menus make.
 extension HausStore {
     var homeCaptains: HomeCaptainsPresentation {
         let tiles = Dictionary(captainTiles.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let groups = HomeSidebar.captainGroups(
-            agentIDs: agents.map(\.id),
-            pins: captainOrganization.pins,
-            folders: captainOrganization.folders
-        )
+        let groups = HomeSidebar.captainGroups(agentIDs: agents.map(\.id), folders: captainOrganization.folders)
         return HomeCaptainsPresentation(
             serverID: activeServer?.id ?? "",
-            tiles: groups.pinned.compactMap { tiles[$0] },
             loose: groups.loose.compactMap { tiles[$0] },
             folders: groups.folders.map { folder in
                 CaptainFolderPresentation(id: folder.id, name: folder.name, captains: folder.agentIDs.compactMap { tiles[$0] })
@@ -24,13 +19,10 @@ extension HausStore {
         )
     }
 
-    /// Each write runs at once and reports a refusal; a pin puts itself back.
+    /// Each write runs at once and reports a refusal.
     var captainOrganizationActions: CaptainOrganizationActions {
         let organization = captainOrganization
         return CaptainOrganizationActions(
-            setPinned: { agentID, pinned in
-                Self.write("Pinning a Captain") { try await organization.setPinned(pinned, agentID: agentID) }
-            },
             move: { agentID, folderID in
                 Self.write("Moving a Captain") { try await organization.moveCaptain(agentID, to: folderID) }
             },

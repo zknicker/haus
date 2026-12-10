@@ -13,6 +13,7 @@ public struct HomeTabView: View {
     private let selected: HomeRowTarget?
     private let tileActions: CaptainTileActions
     private let sectionActions: HomeSectionActions
+    private let createActions: HomeCreateActions
     private let onRefresh: () async -> Void
     private let onCompose: (() -> Void)?
     private let onOpenSettings: () -> Void
@@ -35,8 +36,8 @@ public struct HomeTabView: View {
         onMarkRead: @escaping (String) -> Void,
         onRefresh: @escaping () async -> Void,
         onNewCaptain: (() -> Void)?,
-        onNewProject: (() -> Void)?,
-        onOpenArchivedProjects: (() -> Void)?,
+        onNewProject: @escaping () -> Void,
+        onOpenArchivedProjects: @escaping () -> Void,
         onCompose: (() -> Void)?,
         onOpenSettings: @escaping () -> Void
     ) {
@@ -46,9 +47,8 @@ public struct HomeTabView: View {
         self.viewer = viewer
         self.selected = selected
         self.tileActions = tileActions
-        sectionActions = HomeSectionActions(
-            open: onOpen,
-            markRead: onMarkRead,
+        sectionActions = HomeSectionActions(open: onOpen, markRead: onMarkRead)
+        createActions = HomeCreateActions(
             newCaptain: onNewCaptain,
             newProject: onNewProject,
             openArchivedProjects: onOpenArchivedProjects
@@ -70,6 +70,7 @@ public struct HomeTabView: View {
             if leadsColumn, let onCompose {
                 ColumnHeaderButton("New Task", systemImage: "square.and.pencil", action: onCompose)
             }
+            HomeNewMenu(actions: createActions)
             ViewerToolbarItem(viewer: viewer, action: onOpenSettings)
         }
         .captainFolderAlert($folderPrompt, name: $folderName, organization: tileActions.organization)
