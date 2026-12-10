@@ -20,28 +20,23 @@ extension AuthenticatedHausView {
     private var tabView: some View {
         TabView(selection: $router.selectedTab) {
             Tab("Home", systemImage: "house", value: HausTab.home) {
-                adaptiveStack(.home) { homeRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
+                tabContent(.home) { homeRoot }
             }
             Tab("Inbox", systemImage: "tray", value: HausTab.inbox) {
-                adaptiveStack(.inbox) { inboxRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
+                tabContent(.inbox) { inboxRoot }
             }
             .badge(inboxBadge)
             Tab("Tasks", systemImage: "checklist", value: HausTab.tasks) {
-                adaptiveStack(.tasks) { tasksRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
+                tabContent(.tasks) { tasksRoot }
             }
             Tab("Drive", systemImage: "folder", value: HausTab.drive) {
-                adaptiveStack(.drive) { driveRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
+                tabContent(.drive) { driveRoot }
             }
             Tab("Activity", systemImage: "bolt", value: HausTab.activity) {
-                adaptiveStack(.activity) { activityRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
+                tabContent(.activity) { activityRoot }
             }
             Tab("Search", systemImage: "magnifyingglass", value: HausTab.search, role: .search) {
-                adaptiveStack(.search) { searchRoot }.toolbarVisibility(tabBarVisibility, for: .tabBar)
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if showsBottomChrome {
-                Color.clear.frame(height: max(bottomChromeClearance - deviceBottomInset, 0))
+                tabContent(.search) { searchRoot }
             }
         }
         .overlay(alignment: .bottom) {
@@ -50,8 +45,6 @@ extension AuthenticatedHausView {
                     HausBottomChrome(
                         selection: $router.selectedTab,
                         items: tabBarItems,
-                        isCollapsed: router.isChromeCollapsed && router.showsAskAnything,
-                        onExpand: { router.unfoldChrome() },
                         onAsk: router.showsAskAnything ? { router.present(.askAnything) } : nil
                     )
                     .padding(.bottom, Self.bottomChromeInset - deviceBottomInset)
@@ -74,6 +67,17 @@ extension AuthenticatedHausView {
         .onChange(of: router.selectedTab) { poseCarry.settle() }
         .sheet(item: sheetBinding) { routerSheet($0) }
         .environment(\.openCaptainProfile, OpenCaptainProfileAction { router.openCaptainProfile($0) })
+    }
+
+    private func tabContent<Root: View>(_ tab: HausTab, @ViewBuilder root: () -> Root) -> some View {
+        adaptiveStack(tab, root: root).toolbarVisibility(tabBarVisibility, for: .tabBar)
+    }
+
+    /// The bottom chrome's clearance, set on each stack's root: an inset
+    /// outside the `TabView` or the `NavigationStack` never reaches the
+    /// root's list, so its last rows stayed under the chrome.
+    private var bottomChromeSpacer: some View {
+        Color.clear.frame(height: showsBottomChrome ? max(bottomChromeClearance - deviceBottomInset, 0) : 0)
     }
 
     private static let bottomChromeInset: CGFloat = 22
@@ -139,7 +143,7 @@ extension AuthenticatedHausView {
         let _ = router.stackRevision
         return NavigationStack(path: pathBinding(tab)) {
             root()
-                .foldsBottomChrome(tab, router: router)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomChromeSpacer }
                 .background(StackPopSettler(isSettling: router.settlingStack == tab) {
                     withAnimation(.smooth(duration: 0.25)) { router.settleStack(tab) }
                 })
@@ -185,26 +189,4 @@ extension AuthenticatedHausView {
     private var sheetBinding: Binding<HausSheet?> {
         Binding(get: { router.sheet }, set: { if $0 == nil { router.dismissSheet() } })
     }
-}
-
-extension View {
-    /// Folds the shell's bottom chrome as this tab root's list scrolls (the
-    /// list opts in with `reportsChromeScroll()`). Pushed screens sit outside
-    /// the root's environment and never fold it.
-    func foldsBottomChrome(_ tab: HausTab, router: HausRouter) -> some View {
-        environment(\.chromeScroll) { old, new in
-            router.scrollRoot(tab, from: chromeDistance(old), to: chromeDistance(new))
-        }
-    }
-
-}
-
-private func chromeDistance(_ metrics: ChromeScrollMetrics) -> Double {
-    BottomChromeScroll.distance(
-        offset: metrics.offset,
-        topInset: metrics.topInset,
-        bottomInset: metrics.bottomInset,
-        content: metrics.content,
-        container: metrics.container
-    )
 }

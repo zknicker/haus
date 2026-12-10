@@ -65,7 +65,6 @@ public struct DecisionsInboxView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .reportsChromeScroll()
             .animation(.default, value: decisions)
         }
         .background(HausPlatformColor.canvas)

@@ -785,7 +785,9 @@ decides: an iPhone Plus or Pro Max on iOS 26 in landscape is regular width, spli
 bars. An `onChange` reader set it a
 frame late, and the Duo flashed `HausBottomChrome` at launch. Custom is the regular
 iPhone: the system tab bar stays hidden, `HausBottomChrome` (icon tabs and the Ask anything field)
-floats over the tabs, and a Chat hides the navigation bar under its floating `ChatScreenHeader`.
+floats over the tabs at full size however they scroll, each stack's root clears it with a bottom
+`safeAreaInset` (one on the `TabView` or outside the `NavigationStack` never reaches the root's
+list), and a Chat hides the navigation bar under its floating `ChatScreenHeader`.
 Stock is the iPhone Duo and regular width: every `Tab` carries a title and symbol (Search is
 `role: .search`), the `TabView` draws its own bar — in the trailing rail
 where bars are vertical — and there is no bottom chrome. The bar follows `HausRouter.showsTabBar`

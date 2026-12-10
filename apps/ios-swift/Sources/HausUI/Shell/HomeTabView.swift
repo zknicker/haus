@@ -109,7 +109,6 @@ public struct HomeTabView: View {
             )
         }
         .listStyle(.plain)
-        .reportsChromeScroll()
         .environment(\.defaultMinListRowHeight, 0)
         .animation(.default, value: captains)
         .animation(.default, value: sidebar)

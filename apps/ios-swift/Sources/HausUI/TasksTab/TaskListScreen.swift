@@ -39,7 +39,6 @@ public struct TaskListScreen: View {
                 }
                 .padding(.bottom, 24)
             }
-            .reportsChromeScroll()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(HausPlatformColor.canvas)

@@ -39,13 +39,13 @@ extension AuthenticatedHausView {
             stacked()
         case let .split(selection, _, side) where tab == .search:
             AdaptiveSplitView(column: listColumn(tab), besideTask: side != nil) {
-                root().foldsBottomChrome(tab, router: router)
+                root()
             } content: {
                 splitContent(tab, selection: selection, side: side)
             }
         case let .split(selection, _, side):
             AdaptiveSplitView(column: listColumn(tab), besideTask: side != nil) {
-                root().foldsBottomChrome(tab, router: router)
+                root()
             } rail: {
                 rail(tab)
             } content: {

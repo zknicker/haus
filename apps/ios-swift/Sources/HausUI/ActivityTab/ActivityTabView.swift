@@ -59,7 +59,6 @@ public struct ActivityTabView: View {
             }
         }
         .listStyle(.plain)
-        .reportsChromeScroll()
         .environment(\.defaultMinListRowHeight, 0)
         .animation(.default, value: log)
     }
