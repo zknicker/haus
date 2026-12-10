@@ -80,4 +80,7 @@ extension EnvironmentValues {
     /// True inside a dense row: its body, mentions and cards draw at the
     /// dense scale. Rows live in table cells, so the row sets it itself.
     @Entry var denseTranscript = false
+    /// True inside the viewer's own bubble, whose words take the ink its fill
+    /// calls for.
+    @Entry var isOnBubbleInk = false
 }

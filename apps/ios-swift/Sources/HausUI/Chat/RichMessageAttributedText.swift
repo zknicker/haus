@@ -31,15 +31,20 @@ final class RichReferenceRun: NSObject {
     /// taken once here so `RichReferenceLineBreaker` can answer a break
     /// opportunity without measuring anything.
     let naturalWidth: CGFloat
+    /// In the viewer's own bubble, where an Agent's mark and rule take the
+    /// bubble's ink.
+    let isOnBubbleInk: Bool
 
     init(
         reference: RichReferencePresentation,
         geometry: RichReferenceMarkGeometry,
-        naturalWidth: CGFloat
+        naturalWidth: CGFloat,
+        isOnBubbleInk: Bool = false
     ) {
         self.reference = reference
         self.geometry = geometry
         self.naturalWidth = naturalWidth
+        self.isOnBubbleInk = isOnBubbleInk
     }
 
     override func isEqual(_ object: Any?) -> Bool {
@@ -47,6 +52,7 @@ final class RichReferenceRun: NSObject {
         return reference == other.reference
             && geometry == other.geometry
             && naturalWidth == other.naturalWidth
+            && isOnBubbleInk == other.isOnBubbleInk
     }
 
     override var hash: Int {
@@ -90,7 +96,8 @@ enum RichMessageAttributedText {
             referenceWeight: legibilityWeight == .bold ? .bold : .medium,
             bodyColor: appearance.isMuted
                 ? RichReferenceChipInk.mutedText
-                : RichReferenceChipInk.bodyText
+                : RichReferenceChipInk.bodyText,
+            isOnBubbleInk: appearance.isOnBubbleInk
         )
     }
 
@@ -100,7 +107,8 @@ enum RichMessageAttributedText {
         font: PlatformFont,
         metrics: PlatformFontMetrics,
         referenceWeight: PlatformFont.Weight = .medium,
-        bodyColor: PlatformColor = RichReferenceChipInk.bodyText
+        bodyColor: PlatformColor = RichReferenceChipInk.bodyText,
+        isOnBubbleInk: Bool = false
     ) -> NSAttributedString {
         let geometry = RichReferenceMarkGeometry(metrics: metrics)
         // The same point size as the body, only heavier: the face's ascent and
@@ -115,7 +123,7 @@ enum RichMessageAttributedText {
                 body.append(textRun(run, style: style, font: font, color: bodyColor))
             case .reference(let reference):
                 body.append(
-                    referenceRun(reference, geometry: geometry, font: referenceFont)
+                    referenceRun(reference, geometry: geometry, font: referenceFont, isOnBubbleInk: isOnBubbleInk)
                 )
             case .link(let text, let target):
                 body.append(linkRun(text: text, target: target, font: font))
@@ -200,7 +208,8 @@ enum RichMessageAttributedText {
     private static func referenceRun(
         _ reference: RichReferencePresentation,
         geometry: RichReferenceMarkGeometry,
-        font: PlatformFont
+        font: PlatformFont,
+        isOnBubbleInk: Bool
     ) -> NSAttributedString {
         // The label keeps its own spaces and hyphens: a name is held together
         // by the break policy in `RichReferenceLineBreaking`, not by sealing
@@ -210,7 +219,7 @@ enum RichMessageAttributedText {
             string: reference.label,
             attributes: [
                 .font: font,
-                .foregroundColor: RichReferenceChipInk.labelTint(for: reference),
+                .foregroundColor: RichReferenceChipInk.labelTint(for: reference, isOnBubbleInk: isOnBubbleInk),
             ]
         )
         let run = NSMutableAttributedString()
@@ -223,7 +232,8 @@ enum RichMessageAttributedText {
                 geometry: geometry,
                 // The spacer advances by its attachment bounds, so the run's
                 // single-line width is the label's plus that.
-                naturalWidth: label.size().width + geometry.leadingSpacer
+                naturalWidth: label.size().width + geometry.leadingSpacer,
+                isOnBubbleInk: isOnBubbleInk
             ),
             range: NSRange(location: 0, length: run.length)
         )

@@ -19,6 +19,10 @@ struct RichMessageTextAppearance: Equatable, Sendable {
     var isMuted = false
     /// The stream's body at regular width: 14.5 pt where the style sets 15.
     var isDense = false
+    /// Set in the viewer's own bubble, whose fill picks the ink: an Agent
+    /// reference reads in that ink rather than the accent, as desktop's
+    /// self bubble maps `--accent-soft-foreground` to its foreground.
+    var isOnBubbleInk = false
 
     static let body = RichMessageTextAppearance()
     static let denseScale = HausTextRole.denseChatBody.size / 15

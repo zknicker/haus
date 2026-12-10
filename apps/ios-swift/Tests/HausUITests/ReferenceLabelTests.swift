@@ -156,6 +156,26 @@ struct ReferenceAppearanceTests {
         )
     }
 
+    /// The viewer's bubble maps the accent's soft foreground to its own ink
+    /// (`default-theme.css`), so an Agent reads in the bubble's words there;
+    /// a brand and a Skill keep their own ink.
+    @Test func inksAnAgentInTheViewersBubbleWithTheBubblesWords() {
+        let blippy = RichReferencePresentation(id: "agent_blippy", kind: .agent, label: "Blippy", avatarURL: nil)
+        let chrome = RichReferencePresentation(id: "chrome", kind: .app, label: "Chrome", avatarURL: nil)
+        let skill = RichReferencePresentation(id: "deslop", kind: .skill, label: "deslop", avatarURL: nil)
+
+        #expect(RichReferenceChipInk.labelTint(for: blippy, isOnBubbleInk: true) == RichReferenceChipInk.bodyText)
+        #expect(RichReferenceChipInk.labelTint(for: blippy) != RichReferenceChipInk.bodyText)
+        #expect(
+            RichReferenceChipInk.labelTint(for: chrome, isOnBubbleInk: true)
+                == RichReferenceChipInk.labelTint(for: chrome)
+        )
+        #expect(
+            RichReferenceChipInk.labelTint(for: skill, isOnBubbleInk: true)
+                == RichReferenceChipInk.labelTint(for: skill)
+        )
+    }
+
     /// A capability the App renames but leaves unmarked keeps the plug, and a
     /// kind the App writes no overrides for has no appearance at all.
     @Test func leavesEveryUnnamedReferenceItsOwnKindMark() {

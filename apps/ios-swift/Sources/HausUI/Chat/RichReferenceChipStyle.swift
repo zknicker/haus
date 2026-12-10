@@ -62,10 +62,12 @@ enum RichReferenceChipInk {
     ///
     /// This is the whole reference now: the App's chip is the transparent
     /// `tertiary` shell, so the ink and the dotted rule under it carry the
-    /// identity that a ground used to.
-    static func labelTint(for reference: RichReferencePresentation) -> UIColor {
+    /// identity that a ground used to. In the viewer's own bubble an Agent
+    /// takes the bubble's ink, as desktop maps the accent's soft foreground
+    /// there; a brand, a Channel's colour and a Skill keep theirs.
+    static func labelTint(for reference: RichReferencePresentation, isOnBubbleInk: Bool = false) -> UIColor {
         if case .brandGlyph(_, let brand) = reference.mark { return brandTint(brand) }
-        if reference.kind == .agent { return accentReference }
+        if reference.kind == .agent { return isOnBubbleInk ? bodyText : accentReference }
         if reference.kind == .skill { return skillReference }
         guard reference.kind == .channel, let preset = preset(for: reference) else {
             return .label
@@ -134,10 +136,10 @@ enum RichReferenceChipInk {
 
     static func brandTint(_ brand: ReferenceBrandInk) -> NSColor { NSColor(brand.color) }
 
-    static func labelTint(for reference: RichReferencePresentation) -> NSColor {
+    static func labelTint(for reference: RichReferencePresentation, isOnBubbleInk: Bool = false) -> NSColor {
         if case .brandGlyph(_, let brand) = reference.mark { return brandTint(brand) }
         if reference.kind == .agent {
-            return NSColor(AgentReferenceInk.light)
+            return isOnBubbleInk ? bodyText : NSColor(AgentReferenceInk.light)
         }
         if reference.kind == .skill {
             return NSColor(SkillReferenceInk.light)

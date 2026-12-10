@@ -65,7 +65,9 @@ private struct BubbleInk: ViewModifier {
 
     func body(content: Content) -> some View {
         if case .own(let tint) = tone {
-            content.environment(\.colorScheme, TranscriptTint.selfScheme(tint))
+            content
+                .environment(\.colorScheme, TranscriptTint.selfScheme(tint))
+                .environment(\.isOnBubbleInk, true)
         } else {
             content
         }

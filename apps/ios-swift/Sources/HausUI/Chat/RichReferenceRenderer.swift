@@ -98,6 +98,7 @@ final class RichReferenceLayoutManager: NSLayoutManager {
 
             RichReferenceRulePainter.draw(
                 reference: run.reference,
+                isOnBubbleInk: run.isOnBubbleInk,
                 underline: run.geometry.underline,
                 fromX: placement.underlineFromX + origin.x,
                 toX: placement.underlineToX + origin.x,
@@ -134,6 +135,7 @@ enum RichReferenceRulePainter {
     /// without being main-actor isolated, and the ink it reads is.
     static func draw(
         reference: RichReferencePresentation,
+        isOnBubbleInk: Bool,
         underline: RichReferenceUnderline,
         fromX: CGFloat,
         toX: CGFloat,
@@ -145,7 +147,7 @@ enum RichReferenceRulePainter {
         nonisolated(unsafe) let context = context
         MainActor.assumeIsolated {
             context.saveGState()
-            RichReferenceChipInk.labelTint(for: reference).setFill()
+            RichReferenceChipInk.labelTint(for: reference, isOnBubbleInk: isOnBubbleInk).setFill()
             let dots = CGMutablePath()
             for center in centers {
                 dots.addEllipse(in: underline.dotRect(centerX: center, baselineY: baselineY))

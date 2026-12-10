@@ -22,7 +22,7 @@ enum RichMessageInlineText {
             case .text(let run, let style):
                 result += text(run, style: style, textStyle: textStyle, appearance: appearance)
             case .reference(let reference):
-                var piece = self.reference(reference, textStyle: textStyle)
+                var piece = self.reference(reference, textStyle: textStyle, isOnBubbleInk: appearance.isOnBubbleInk)
                 if !carriesLinks { piece.link = nil }
                 result += piece
             case .link(let words, let target):
@@ -82,11 +82,12 @@ enum RichMessageInlineText {
 
     private static func reference(
         _ reference: RichReferencePresentation,
-        textStyle: Font.TextStyle
+        textStyle: Font.TextStyle,
+        isOnBubbleInk: Bool
     ) -> AttributedString {
         var piece = AttributedString(reference.label)
         piece.font = .system(textStyle, design: .default, weight: .medium)
-        piece.foregroundColor = Color(platform: RichReferenceChipInk.labelTint(for: reference))
+        piece.foregroundColor = Color(platform: RichReferenceChipInk.labelTint(for: reference, isOnBubbleInk: isOnBubbleInk))
         if let url = reference.activationURL { piece.link = url }
         return piece
     }
