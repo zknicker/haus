@@ -73,13 +73,23 @@ public struct AskAnythingComposer: View {
         .task { isFocused = true }
     }
 
-    /// Wraps rather than scrolls, so no glass capsule is ever cut at an edge.
+    /// Two rows that never scroll, so no glass capsule is cut at an edge:
+    /// where the Task runs (the Project and the first setting, its Device)
+    /// over how it runs (the rest). A chip too wide for its row shortens
+    /// its name in the middle instead of pushing out a third row.
     private var chips: some View {
-        ChipFlowLayout {
-            picker(project)
-            ForEach(settings) { picker($0) }
+        VStack(alignment: .leading, spacing: 8) {
+            chipRow([project] + settings.prefix(1))
+            chipRow(Array(settings.dropFirst()))
         }
         .padding(.horizontal, 16)
+    }
+
+    private func chipRow(_ pickers: [AskAnythingPicker]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(pickers) { picker($0) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -98,9 +108,16 @@ public struct AskAnythingComposer: View {
         } label: {
             HStack(spacing: 6) {
                 mark(picker, size: 18, ink: .secondary)
-                Text(picker.label)
-                    .font(.callout.weight(.medium))
-                    .lineLimit(1)
+                HStack(spacing: 0) {
+                    Text(picker.lead)
+                        .lineLimit(1)
+                    if let refinement = picker.refinement {
+                        Text(" · \(refinement)")
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
+                .font(.callout.weight(.medium))
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)

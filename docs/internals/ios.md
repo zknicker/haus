@@ -1252,10 +1252,11 @@ Task with
 `task.start` (`AskAnythingPlan`): a Project, a Machine (the Project's default first), a model from the
 runner catalog, its reasoning effort (the model's default first), a repo from `repo.list` ("No repo"
 by default) with a base branch from `repo.branches` (the default branch until another is picked),
-and the text as the first message. The picks are four chips that wrap rather than scroll
-(`ChipFlowLayout`), so no glass is cut: Project, Device, model and effort as one chip like desktop's
-`ModelSelector` ("Claude Fable 5.2 · High"), and repo and branch as one ("zknicker/haus · main", or
-"No repo"). A combined chip's menu lists its first pick inline and puts the second (Effort, Base
+and the text as the first message. The picks are four chips in two rows that never scroll, so no glass is
+cut: Project and Device, then model and effort as one chip like desktop's `ModelSelector` ("Claude
+Fable 5.2 · High", the model name shortening first) and repo and branch as one ("zknicker/haus ·
+main", or "No repo"). The sheet's detent is the measured height of the chips and composer, less the
+home indicator inset while the keyboard covers it, so it sits on the keyboard with no empty drawer. A combined chip's menu lists its first pick inline and puts the second (Effort, Base
 branch) in a titled row above it that opens its own list; every list checks the current choice, and
 Base branch appears only once a repo is picked and its branches are read. The regular-width brief
 groups its inline selects the same way. The Project picker, like the web Home composer's

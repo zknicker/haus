@@ -49,8 +49,19 @@ public struct AskAnythingPicker: Identifiable {
 
     /// The picked names, or the first section's empty text when nothing is picked.
     var label: String {
+        [lead, refinement].compactMap(\.self).joined(separator: " · ")
+    }
+
+    /// The first picked name, which gives way first when the chip runs short.
+    var lead: String {
         let names = sections.compactMap { $0.selected?.name }
-        return names.isEmpty ? sections.first?.empty ?? id : names.joined(separator: " · ")
+        return names.first ?? sections.first?.empty ?? id
+    }
+
+    /// The names picked after the first, such as the effort, kept whole.
+    var refinement: String? {
+        let names = sections.compactMap { $0.selected?.name }.dropFirst()
+        return names.isEmpty ? nil : names.joined(separator: " · ")
     }
 
     var isEmpty: Bool { sections.allSatisfy(\.choices.isEmpty) }
@@ -77,8 +88,15 @@ public struct AskAnythingPickerSection: Identifiable {
 /// The sheet the accessory opens on a stacked tab: a new Task in a chosen
 /// Project, on a chosen Machine with a chosen model, as the web App's Home
 /// composer starts one.
+/// The sheet is exactly as tall as its chips and composer, so it rides on
+/// the keyboard with no empty drawer above them.
 public struct AskAnythingCard: View {
     private let composer: AskAnythingComposer
+
+    @State private var content: CGFloat = 180
+    /// The home indicator's inset while the keyboard covers it: the sheet
+    /// keeps that inset above the keyboard, so the detent gives it back.
+    @State private var covered: CGFloat = 0
 
     public init(composer: AskAnythingComposer) {
         self.composer = composer
@@ -86,10 +104,33 @@ public struct AskAnythingCard: View {
 
     public var body: some View {
         composer
-            .padding(.top, 20)
+            .padding(.top, 14)
             .padding(.bottom, 8)
-            .presentationDetents([.height(220), .medium])
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { content = $0 }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .onKeyboardCoveringHomeInset { covered = $0 }
+            .presentationDetents([.height(content - covered)])
             .presentationDragIndicator(.visible)
+    }
+}
+
+private extension View {
+    func onKeyboardCoveringHomeInset(_ action: @escaping (CGFloat) -> Void) -> some View {
+        #if os(iOS)
+        self
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                let window = UIApplication.shared.connectedScenes
+                    .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+                    .first
+                action(window?.safeAreaInsets.bottom ?? 0)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                action(0)
+            }
+        #else
+        self
+        #endif
     }
 }
 
