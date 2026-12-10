@@ -37,6 +37,16 @@ public struct TRPCError: Error, Equatable, LocalizedError, Sendable {
         }
         return data["code"]?.stringValue
     }
+
+    /// The Project lane refusal a `chat.send` or `task.start` carries under
+    /// `data.chatLane` (ADR 0067), such as `MENTION_OUTSIDE_PROJECT`. Its
+    /// `message` says what was refused and where the work goes instead.
+    public var chatLaneRefusalCode: String? {
+        guard case let .object(data) = data, case let .object(lane)? = data["chatLane"] else {
+            return nil
+        }
+        return lane["code"]?.stringValue
+    }
 }
 
 public enum TRPCClientError: Error, Equatable, LocalizedError, Sendable {

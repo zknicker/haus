@@ -69,9 +69,17 @@ extension HausStore {
             try? await reloadChats(serverID: serverID)
             return .sent(chatID: nil)
         } catch {
-            failSend(nonce: row.nonce, reason: error.localizedDescription)
+            failSend(nonce: row.nonce, reason: error.localizedDescription, refusal: Self.refusal(error))
             return .failed
         }
+    }
+
+    /// The words Server refused a send with, when they are meant for the
+    /// reader: a Project lane refusal (ADR 0067) says what was refused and
+    /// where the work goes instead.
+    static func refusal(_ error: any Error) -> String? {
+        guard let error = error as? TRPCError, error.chatLaneRefusalCode != nil else { return nil }
+        return error.message
     }
 
     /// Try Again on a failed row: the same content, target, and nonce, so a
@@ -91,9 +99,9 @@ extension HausStore {
         row.attachments.forEach(ComposerAttachmentStager.remove)
     }
 
-    func failSend(nonce: String, reason: String) {
+    func failSend(nonce: String, reason: String, refusal: String? = nil) {
         Self.logger.error("Sending a message failed: \(reason, privacy: .public)")
-        guard OptimisticMessageRow.markFailed(nonce: nonce, in: &pendingMessagesByChatID) else { return }
+        guard OptimisticMessageRow.markFailed(nonce: nonce, refusal: refusal, in: &pendingMessagesByChatID) else { return }
         #if canImport(UIKit)
         UINotificationFeedbackGenerator().notificationOccurred(.error)
         #endif

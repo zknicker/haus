@@ -729,9 +729,13 @@ Message (`FailedSendControls`, routed through `FailedSendRoutes`, which the App 
 because hosted rows have no environment); the row's accessibility element reads "Not sent" and
 carries the same two actions. Try Again replays the original send — same content, target
 (`PendingSendTarget`), and nonce, so a send that did land replays on Server rather than posting twice
-— and Delete removes the local row and its staged files. The state machine is
-`OptimisticSendState` in HausModels (sending → failed → sending on retry, single-flight; only a
-failed row can be deleted), pinned by `OptimisticSendStateTests`. Failed rows are app-local Store
+— and Delete removes the local row and its staged files. A send Server refuses for leaving its
+Project's lane (ADR 0067: `chat.send` answers `FORBIDDEN` with `data.chatLane.code`, such as
+`MENTION_OUTSIDE_PROJECT` for an @mention of a Captain homed in another Project) is marked refused
+instead: Server's message ("@tiny works in #ops, so it can't be @mentioned in #product…") reads under
+"Not sent", in the dialog, and in the row's accessibility label. The state machine is
+`OptimisticSendState` in HausModels (sending → failed or refused → sending on retry, single-flight;
+only a failed or refused row can be deleted), pinned by `OptimisticSendStateTests`. Failed rows are app-local Store
 state: they survive Chat switches within the session, never patch durable history, and are not
 persisted across launches. The Store owns staged attachment files from the moment a send leaves the
 composer and removes them after a confirmed send or a delete. The composer keeps its draft only
@@ -883,33 +887,27 @@ A Task selected on a rail marks its Project.
 Home is the desktop sidebar at every width, section for section (`HomeSidebarSections`, `HomeSidebar`
 in HausAppModel, after `capy-shell/sidebar-layout.ts` and `captain-groups.ts`); there is no Recent.
 Each section label folds what it heads (`HomeSectionLabel`: the muted name and a chevron that turns
-when folded, for the session).
-- **Captains**, its label's `…` holding New folder and, for someone who can add one, New Captain. The
-  viewer's pinned Captains (`agent.pins`, every Captain pinned until unpinned) are tiles
-  (`CaptainTilesGrid`, after `captain-tiles.tsx`): the avatar with the name under it, start-aligned
-  16 pt apart in rows 8 pt apart (`CaptainTileFlow`). The list column draws desktop's 48 pt avatar over
-  a 13 pt name, a phone 56 pt over 15 pt, both scaled by Dynamic Type. Nothing rests behind a tile; a
-  press and the Captain the detail shows draw the rows' selection plate around the avatar only, 4 pt
-  out and concentric to its corner, so the first avatar starts on the rows' mark edge. The name is
-  ink, medium when unread or selected, never wider than the avatar: a short one is centred, a long
-  one starts at the leading edge and fades over the avatar's last quarter. Unread and working ride on
-  the avatar. The unpinned Captains follow as rows (`CaptainRow`, the `DenseListRow` anatomy in the
-  list column): loose ones first, then each of the viewer's folders (`captainFolder.list`, creation
-  order) as a regular-weight label over its rows. A folder's fold is kept in `UserDefaults` per Server
-  and folder (`CaptainFolderFold`); its long press offers Rename and Delete folder. A tile's long
-  press offers Unpin; a row's offers Pin and Move to folder (every folder with the current one
-  ticked, New folder…, Remove from folder). Both then offer Profile (`\.openCaptainProfile`),
-  Automations, and Stop. New folder and Rename ask for the name in an alert. Pins write
-  optimistically and roll back on refusal; folder writes land the Server's whole list
-  (`CaptainOrganizationModel`); a refusal is logged. No drag, as on desktop. A Captain tile or
+when folded, for the session). The header's "+" menu (`HomeNewMenu`, after the desktop sidebar's New
+menu) holds New Captain for someone who can add one and New project, then Archived projects.
+- **Projects** first, with no label (`#all` first, then every other Channel in the Chat list's order).
+- **Captains**, its label's `…` holding New folder. Every Captain is a row (`CaptainRow`, the
+  `DenseListRow` anatomy in the list column, after `captain-rows.tsx`): its avatar, its name, and,
+  while it works, three dots hopping in a wave at the row's end (`WorkingDots`, after desktop's
+  `WorkingDots`; still under Reduce Motion). Loose Captains come first, then each of the viewer's
+  folders (`captainFolder.list`, creation order) as a regular-weight label over its rows. There are no
+  pins (ADR 0067 removed `agent.pins`) and no reordering: desktop keeps a per-device drag order for
+  Captains and Projects, and the iPhone keeps the Server's order for both. A folder's fold is kept in
+  `UserDefaults` per Server and folder (`CaptainFolderFold`); its long press offers Rename and Delete
+  folder. A row's long press offers Move to folder (every folder with the current one ticked, New
+  folder…, Remove from folder), then Profile (`\.openCaptainProfile`), Automations, and Stop. New
+  folder and Rename ask for the name in an alert. Folder writes land the Server's whole list
+  (`CaptainOrganizationModel`); a refusal is logged. A Captain
   row, a Project row, and a Task row (here and in the Tasks tab) long-press into a peek of the
   chat it opens (ChatGPT's; `Sources/HausUI/Peek/`): `RowPeekHub` owns one
   `UIContextMenuInteraction` per host cell, its preview is `ChatPeekView` — the chat's last
   messages, read-only, pinned to the foot in that chat's bubbles, loaded from the Server when not
   yet held (`HausStore.chatPeekSource`) — and the row's items sit below as a `UIMenu`, destructive
   last in red. Tapping the preview opens the chat. A folder label keeps a plain menu.
-- **Projects** (`#all` first, then every other Channel in the Chat list's order), its `…` holding New
-  project and Archived projects.
 - **Tasks** (active ones, newest first) and **People** (DMs with a person), shown only when they hold
   anything.
 
@@ -1314,12 +1312,12 @@ because Drive shows the newest revision.
 Home is the cold-start tab and stands on Server-wide, Store-owned reads (`HausStoreInbox`): the
 Chat list's unread Chats, the followed unread Tasks (`chat.unreadPreviews`' rows that name a Task),
 and the active Tasks (`task.listActive`). Each stays nil until its first load, so "nothing
-unread" is never confused with "not yet known". Captain tiles open each Captain's shared chat
-(`kind: captain`, read from `chat.list`; the tile's unread dot is that chat's). The Projects, Tasks
+unread" is never confused with "not yet known". Captain rows open each Captain's shared chat
+(`kind: captain`, read from `chat.list`; the row's unread dot is that chat's). The Projects, Tasks
 and People sections render from them, with Mark Read on a row's swipe and long press; Home also reads
-the viewer's Captain pins and folders (`captainOrganization.refresh()`) on appear and on a pull, since
+the viewer's Captain folders (`captainOrganization.refresh()`) on appear and on a pull, since
 no event carries them. Recent is gone (ADR 0038: unread rides each row). Unread shows as row dots,
-never counts, and archived Projects restore from Archived projects in the Projects label's `…`. The
+never counts, and archived Projects restore from Archived projects in Home's "+" menu. The
 unread Inbox page, its sidebar row, and the **Active this week**
 card (with its `stats.live` read) are retired; the Inbox now holds open Decisions (ADR 0066). The app icon badge is the Server's cross-Server
 `chat.unreadChatCount`, the number push puts on `aps.badge`.

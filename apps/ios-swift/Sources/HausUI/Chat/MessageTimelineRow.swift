@@ -86,7 +86,7 @@ struct MessageTimelineRow: View {
                 .frame(maxWidth: .infinity, alignment: frameAlignment)
         }
         if message.isSendFailed {
-            NotSentCaption()
+            NotSentCaption(refusal: message.sendRefusal)
                 .frame(maxWidth: .infinity, alignment: frameAlignment)
         }
         MessageClaimMark(claim: message.claim)

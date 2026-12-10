@@ -170,6 +170,8 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
     /// A pending row whose send did not reach Server: the viewer's own row,
     /// marked "Not sent", until they retry or delete it.
     public let isSendFailed: Bool
+    /// Why Server refused a failed send, in its own words, when it said.
+    public let sendRefusal: String?
     /// Grouped emoji reactions in the Server's order, reactors resolved.
     public let reactions: [MessageReactionPresentation]
     /// What the row draws: the prose read as Markdown blocks.
@@ -202,6 +204,7 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         claim: ClaimPresentation? = nil,
         isPending: Bool = false,
         isSendFailed: Bool = false,
+        sendRefusal: String? = nil,
         reactions: [MessageReactionPresentation] = [],
         richBlocks: [RichMessageBlock]? = nil,
         visualBody: VisualMessageBody? = nil,
@@ -230,6 +233,7 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         self.claim = claim
         self.isPending = isPending
         self.isSendFailed = isPending && isSendFailed
+        self.sendRefusal = self.isSendFailed ? sendRefusal : nil
         self.reactions = reactions
         // Blocks handed in were parsed from whatever body the caller resolved,
         // so they are trusted when they describe this one; a trim that changes

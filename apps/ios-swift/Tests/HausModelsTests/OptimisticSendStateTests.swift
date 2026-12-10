@@ -19,6 +19,18 @@ struct OptimisticSendStateTests {
         #expect(!OptimisticMessageRow.markFailed(nonce: "gone", in: &rows))
     }
 
+    @Test("A refused send keeps Server's reason, and retries and deletes like a failed one")
+    func refusalKeepsItsReason() throws {
+        var rows = ["cht_1": [Row(nonce: "a"), Row(nonce: "b")]]
+        #expect(OptimisticMessageRow.markFailed(nonce: "a", refusal: "@tiny works in #ops", in: &rows))
+        #expect(rows["cht_1"]?[0].sendState == .refused("@tiny works in #ops"))
+        #expect(rows["cht_1"]?[0].sendState.refusal == "@tiny works in #ops")
+        #expect(rows["cht_1"]?[0].sendState.isFailed == true)
+        #expect(try #require(OptimisticMessageRow.beginRetry(nonce: "a", in: &rows)).row.sendState == .sending)
+        OptimisticMessageRow.markFailed(nonce: "b", refusal: "No", in: &rows)
+        #expect(OptimisticMessageRow.removeFailed(nonce: "b", in: &rows)?.nonce == "b")
+    }
+
     @Test("Try Again moves a failed row back to sending, once")
     func retryIsSingleFlight() throws {
         var rows = ["cht_1": [Row(nonce: "a", sendState: .failed)]]

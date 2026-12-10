@@ -10,16 +10,28 @@ public enum FailedSendRoutes {
     public static var delete: ((_ messageID: String) -> Void)?
 }
 
-/// The caption under the viewer's own row once its send failed. A send in
-/// flight draws nothing: the row looks exactly like the durable row that will
-/// replace it, as on the web, so confirmation changes no pixels.
+/// The caption under the viewer's own row once its send failed, with Server's
+/// reason under it when it refused the send. A send in flight draws nothing:
+/// the row looks exactly like the durable row that will replace it, as on the
+/// web, so confirmation changes no pixels.
 struct NotSentCaption: View {
+    var refusal: String?
+
     var body: some View {
-        Text("Not sent")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.red)
-            .padding(.top, 2)
-            .accessibilityHidden(true)
+        VStack(alignment: .trailing, spacing: 2) {
+            Text("Not sent")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.red)
+                .accessibilityHidden(true)
+            if let refusal {
+                Text(refusal)
+                    .font(.caption)
+                    .foregroundStyle(HausPlatformColor.mutedInk)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.top, 2)
     }
 }
 
@@ -29,13 +41,14 @@ extension View {
     /// row's accessibility element reads "Not sent" and carries the same two
     /// actions (`messageRowAccessibility`). A row that is not failed is unchanged.
     func failedSendControls(_ message: MessagePresentation) -> some View {
-        modifier(FailedSendControls(messageID: message.id, isFailed: message.isSendFailed))
+        modifier(FailedSendControls(messageID: message.id, isFailed: message.isSendFailed, refusal: message.sendRefusal))
     }
 }
 
 private struct FailedSendControls: ViewModifier {
     let messageID: String
     let isFailed: Bool
+    let refusal: String?
 
     @State private var isAsking = false
 
@@ -58,6 +71,8 @@ private struct FailedSendControls: ViewModifier {
                 ) {
                     Button("Try Again") { FailedSendRoutes.retry?(messageID) }
                     Button("Delete Message", role: .destructive) { FailedSendRoutes.delete?(messageID) }
+                } message: {
+                    if let refusal { Text(refusal) }
                 }
         } else {
             content

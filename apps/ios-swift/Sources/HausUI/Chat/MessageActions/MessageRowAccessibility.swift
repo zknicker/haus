@@ -79,7 +79,8 @@ enum MessageRowAccessibilityLabel {
     /// Only a failed send is announced; one in flight reads like the durable
     /// row it becomes.
     private static func pendingState(_ message: MessagePresentation) -> String? {
-        message.isSendFailed ? "Not sent" : nil
+        guard message.isSendFailed else { return nil }
+        return message.sendRefusal.map { "Not sent. \($0)" } ?? "Not sent"
     }
 
     static func label(for message: MessagePresentation, now: Date = .now) -> String {

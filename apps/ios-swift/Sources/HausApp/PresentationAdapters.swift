@@ -132,7 +132,8 @@ extension HausStore {
                 attachments: message.attachments.map(\.presentation),
                 inlineReply: message.inlineReply,
                 isPending: true,
-                isSendFailed: message.sendState == .failed,
+                isSendFailed: message.sendState.isFailed,
+                sendRefusal: message.sendState.refusal,
                 richBlocks: parsed.richBlocks,
                 visualBody: parsed.visuals
             )
