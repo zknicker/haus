@@ -15,6 +15,7 @@ extension MessageComposerView {
         taskChip: ComposerTaskChip? = nil,
         onClearTaskChip: @escaping () -> Void = {},
         transitionNamespace: Namespace.ID? = nil,
+        stop: ComposerStop? = nil,
         onSend: @escaping (String, [ComposerAttachment]) async -> Bool
     ) {
         self.init(
@@ -29,6 +30,7 @@ extension MessageComposerView {
             taskChip: taskChip,
             onClearTaskChip: onClearTaskChip,
             transitionNamespace: transitionNamespace,
+            stop: stop,
             onSend: onSend
         )
     }

@@ -79,6 +79,7 @@ final class TaskPlaceModelsTests: XCTestCase {
         let detail = try decode(TaskDetail.self, Self.detailJSON)
         XCTAssertEqual(detail.task.chatID, "chat_task_12")
         XCTAssertEqual(detail.task.status, .working)
+        XCTAssertEqual(detail.activeRunID, "run_7")
         XCTAssertEqual(detail.task.origin, TaskOrigin(chatID: "chat_security", messageID: "msg_origin"))
         XCTAssertTrue(detail.followed)
         XCTAssertEqual(detail.unreadCount, 3)
@@ -92,7 +93,7 @@ final class TaskPlaceModelsTests: XCTestCase {
 
     func testAChatlessHistoryTaskDetailDecodes() throws {
         let detail = try decode(TaskDetail.self, """
-        {"activity":"idle","agentId":null,"archivedAt":"2026-10-31T16:00:00Z","captainId":null,"chatId":null,
+        {"activeRunId":null,"activity":"idle","agentId":null,"archivedAt":"2026-10-31T16:00:00Z","captainId":null,"chatId":null,
          "computerId":null,"createdAt":"2026-10-30T16:00:00Z","createdBy":{"agentId":"agent_zero","kind":"agent"},
          "description":"","descriptionContent":"","descriptionTaskLinks":[],"followed":false,"id":"task_1",
          "mentions":[],"model":null,"origin":null,"projectId":"chat_security","pullRequests":[],
@@ -227,7 +228,7 @@ final class TaskPlaceModelsTests: XCTestCase {
     """
 
     static let detailJSON = """
-    {"activity":"working","agentId":"agt_task_12","archivedAt":null,"captainId":"agent_forge",
+    {"activeRunId":"run_7","activity":"working","agentId":"agt_task_12","archivedAt":null,"captainId":"agent_forge",
      "chatId":"chat_task_12","computerId":"cmp_1","createdAt":"2026-10-30T16:00:00Z",
      "createdBy":{"agentId":"agent_forge","kind":"agent"},"description":"","descriptionContent":"",
      "descriptionTaskLinks":[],"followed":true,"id":"task_12","mentions":[],"model":"gpt-5.5",

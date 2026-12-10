@@ -23,8 +23,26 @@ extension HausStore {
             },
             loadOutlines: { [weak self] agentID, runIDs, content in
                 await self?.loadTaskRunOutlines(agentID: agentID, runIDs: runIDs, content: content)
+            },
+            loadJournal: { [weak self] agentID, runID, content in
+                await self?.loadTaskRunJournal(agentID: agentID, runID: runID, content: content)
+            },
+            stop: { [weak self] agentID in
+                guard let self, let serverID = activeServer?.id else { throw HausStoreError.serverUnavailable }
+                try await captains.stop(agentID: agentID)
+                await captains.reloadAvailability(serverID: serverID)
             }
         )
+    }
+
+    private func loadTaskRunJournal(agentID: String, runID: String, content: TaskRunsContent) async {
+        do {
+            content.setJournal(try await captains.executionJournal(agentID: agentID, runID: runID))
+        } catch is CancellationError {
+            return
+        } catch {
+            Self.logger.warning("Task run journal failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private func connectTaskRuns(_ request: TaskRunsRequest, content: TaskRunsContent) async {

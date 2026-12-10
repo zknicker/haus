@@ -75,6 +75,9 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
     public let reminders: [TaskReminderRef]
     public let pullRequests: [PullRequestReading]
     public let unreadCount: Int
+    /// The run the Task's agent is executing now, nil between turns. Its start
+    /// and settle announce the Task, so a reread follows it.
+    public let activeRunID: String?
 
     public var id: String { task.id }
     public var followed: Bool { task.followed }
@@ -86,7 +89,8 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
         mentions: [TaskMention] = [],
         reminders: [TaskReminderRef] = [],
         pullRequests: [PullRequestReading] = [],
-        unreadCount: Int = 0
+        unreadCount: Int = 0,
+        activeRunID: String? = nil
     ) {
         self.task = task
         self.descriptionContent = descriptionContent ?? task.description
@@ -95,9 +99,11 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
         self.reminders = reminders
         self.pullRequests = pullRequests
         self.unreadCount = unreadCount
+        self.activeRunID = activeRunID
     }
 
     enum CodingKeys: String, CodingKey {
+        case activeRunID = "activeRunId"
         case descriptionContent
         case descriptionTaskLinks
         case mentions
@@ -115,6 +121,7 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
         reminders = try container.decodeLossyArray(TaskReminderRef.self, forKey: .reminders)
         pullRequests = try container.decodeLossyArray(PullRequestReading.self, forKey: .pullRequests)
         unreadCount = try container.decode(Int.self, forKey: .unreadCount)
+        activeRunID = try container.decode(String?.self, forKey: .activeRunID)
     }
 
     public func replacing(task: TaskRecord? = nil, followed: Bool? = nil) -> TaskDetail {
@@ -128,7 +135,8 @@ public struct TaskDetail: Decodable, Identifiable, Hashable, Sendable {
             mentions: mentions,
             reminders: reminders,
             pullRequests: pullRequests,
-            unreadCount: unreadCount
+            unreadCount: unreadCount,
+            activeRunID: activeRunID
         )
     }
 }

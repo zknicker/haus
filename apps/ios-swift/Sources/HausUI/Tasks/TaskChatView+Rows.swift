@@ -1,6 +1,8 @@
 import SwiftUI
 
 extension TaskChatView {
+    static let workGap = TranscriptBubbleMetrics.authorGap
+
     @ViewBuilder
     func taskRow(_ item: TaskTranscriptItem, placement: TaskRunPlacement, isLast: Bool) -> some View {
         switch item {
@@ -9,14 +11,16 @@ extension TaskChatView {
         }
     }
 
-    /// A message with the run steps that lead it: runs that ended before it
-    /// with no message of their own, then the run that wrote it. The last row
-    /// also carries the runs after every message, the live one included.
+    /// A message with the work that leads it: what runs did after their last
+    /// reply before it, then, for an agent reply, the work since its run's
+    /// previous reply. The last row also carries the work after every
+    /// message, the live run's included.
     private func messageRow(_ entry: MessageTimelineEntry, placement: TaskRunPlacement, isLast: Bool) -> some View {
         let message = entry.message
         let grouping = entry.grouping
-        let leading = (placement.beforeMessage[message.id] ?? []) + (placement.anchored[message.id].map { [$0] } ?? [])
-        let trailing = isLast ? placement.trailing : []
+        let candidates = (placement.beforeMessage[message.id] ?? []) + (placement.inTurn[message.id].map { [$0] } ?? [])
+        let leading = showsWork(candidates) ? candidates : []
+        let trailing = isLast && showsWork(placement.trailing) ? placement.trailing : []
         return VStack(alignment: .leading, spacing: 0) {
             switch grouping.divider {
             case .time:
@@ -30,14 +34,15 @@ extension TaskChatView {
             case nil:
                 EmptyView()
             }
+            // Work sits one turn gap from the blocks around it, even over a follow-up reply.
             if !leading.isEmpty {
-                VStack(alignment: .leading, spacing: 6) { runSteps(leading) }
-                    .padding(.top, entry.topSpacing)
+                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(leading) }
+                    .padding(.top, entry.isFirst ? entry.topSpacing : max(entry.topSpacing, Self.workGap))
             }
-            messageBody(entry, topSpacing: leading.isEmpty ? entry.topSpacing : 6)
+            messageBody(entry, topSpacing: leading.isEmpty ? entry.topSpacing : Self.workGap)
             if !trailing.isEmpty {
-                VStack(alignment: .leading, spacing: 6) { runSteps(trailing) }
-                    .padding(.top, 18)
+                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(trailing) }
+                    .padding(.top, Self.workGap)
             }
         }
     }
@@ -116,7 +121,8 @@ extension TaskChatView {
         var hasher = Hasher()
         hasher.combine(placement)
         hasher.combine(runContent.revision)
-        hasher.combine(expandedRunIDs)
+        hasher.combine(expandedStretchIDs)
+        hasher.combine(expandedStepIDs)
         hasher.combine(visualHeights.revision)
         hasher.combine(attachmentTiles.revision)
         hasher.combine(reactionBoard?.revision)

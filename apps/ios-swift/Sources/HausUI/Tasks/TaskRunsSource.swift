@@ -14,15 +14,16 @@ public struct TaskRunsRequest: Hashable, Sendable {
     }
 }
 
-/// A Task chat's run reads: the agent's settled turns, their outlines, and the
-/// live run's journal, filled by the App while the chat is open. Any reader of
-/// the Task chat may read them (ADR 0048 amendment).
+/// A Task chat's run reads: the agent's settled turns, their outlines, the
+/// live run's journal, and each opened run's journal, filled by the App while
+/// the chat is open. Any reader of the Task chat may read them (ADR 0048
+/// amendment).
 @MainActor
 @Observable
 public final class TaskRunsContent {
     public private(set) var turns: [AgentTurn]?
     public private(set) var outlinesByRunID: [String: AgentExecutionOutlineEntry] = [:]
-    public private(set) var journal: AgentExecutionJournal?
+    public private(set) var journalsByRunID: [String: AgentExecutionJournal] = [:]
     /// The run that just settled, held as live until the turn list reports it.
     public private(set) var settlingRunID: String?
     /// Bumped on every write, so table-hosted rows re-host when a run changes.
@@ -47,8 +48,8 @@ public final class TaskRunsContent {
     }
 
     public func setJournal(_ result: AgentExecutionJournalResult) {
-        guard case .available(_, let journal) = result, self.journal != journal else { return }
-        self.journal = journal
+        guard case .available(_, let journal) = result, journalsByRunID[journal.runID] != journal else { return }
+        journalsByRunID[journal.runID] = journal
         revision += 1
     }
 
@@ -65,19 +66,27 @@ public final class TaskRunsContent {
 
 /// The App's side of a Task chat's runs. `liveRun` reads the Captains model's
 /// observed state; `connect` reads the turns and follows the live run's
-/// journal while the chat is open; `loadOutlines` reads the settled runs it shows.
+/// journal while the chat is open; `loadOutlines` reads the settled runs it
+/// shows; `loadJournal` reads a settled run's journal once its work opens;
+/// `stop` stops the Task's agent, as desktop's composer Stop does.
 public struct TaskRunsSource: Sendable {
     public let liveRun: @MainActor @Sendable (_ agentID: String) -> TurnLiveRun?
     public let connect: @MainActor @Sendable (_ request: TaskRunsRequest, _ content: TaskRunsContent) async -> Void
     public let loadOutlines: @MainActor @Sendable (_ agentID: String, _ runIDs: [String], _ content: TaskRunsContent) async -> Void
+    public let loadJournal: @MainActor @Sendable (_ agentID: String, _ runID: String, _ content: TaskRunsContent) async -> Void
+    public let stop: @MainActor @Sendable (_ agentID: String) async throws -> Void
 
     public init(
         liveRun: @escaping @MainActor @Sendable (String) -> TurnLiveRun?,
         connect: @escaping @MainActor @Sendable (TaskRunsRequest, TaskRunsContent) async -> Void,
-        loadOutlines: @escaping @MainActor @Sendable (String, [String], TaskRunsContent) async -> Void
+        loadOutlines: @escaping @MainActor @Sendable (String, [String], TaskRunsContent) async -> Void,
+        loadJournal: @escaping @MainActor @Sendable (String, String, TaskRunsContent) async -> Void,
+        stop: @escaping @MainActor @Sendable (String) async throws -> Void
     ) {
         self.liveRun = liveRun
         self.connect = connect
         self.loadOutlines = loadOutlines
+        self.loadJournal = loadJournal
+        self.stop = stop
     }
 }

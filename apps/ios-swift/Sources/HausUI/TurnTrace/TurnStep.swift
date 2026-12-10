@@ -9,6 +9,55 @@ struct TurnStep: Identifiable, Equatable, Sendable {
     var isFailed = false
     /// What a tap on the row shows; nil for a row with nothing more to say.
     var detail: TurnStepDetail?
+    var mark = TurnStepMark.tool(.generic)
+}
+
+/// What a step was, for the glyph that leads it in a Task's work.
+enum TurnStepMark: Hashable, Sendable {
+    case thought
+    case tool(ExecutionToolKind)
+
+    /// Desktop's `run-step-mark.ts` icons, as SF Symbols.
+    var systemImage: String {
+        switch self {
+        case .thought: "brain"
+        case .tool(let kind):
+            switch kind {
+            case .fileRead: "doc.text"
+            case .fileEdit, .fileWrite, .fileChange: "pencil"
+            case .search: "magnifyingglass"
+            case .shell: "terminal"
+            case .web: "globe"
+            case .subagent: "person.2"
+            case .image: "photo"
+            case .message: "bubble.left"
+            case .compaction: "archivebox"
+            case .mcp, .generic: "wrench.and.screwdriver"
+            }
+        }
+    }
+}
+
+/// A thought's text: a leading `**Title**` names it, as desktop's
+/// `parseThinkingSummary` reads it, and the rest is its body.
+struct ThoughtText: Equatable {
+    let title: String?
+    let body: String?
+
+    init(_ text: String) {
+        let trimmed = text.traceTrimmed
+        if trimmed.hasPrefix("**"), let close = trimmed.dropFirst(2).range(of: "**") {
+            let title = String(trimmed[trimmed.index(trimmed.startIndex, offsetBy: 2)..<close.lowerBound]).traceTrimmed
+            if !title.isEmpty, !title.contains("\n") {
+                let rest = String(trimmed[close.upperBound...]).traceTrimmed
+                self.title = title
+                body = rest.isEmpty ? nil : rest
+                return
+            }
+        }
+        title = nil
+        body = trimmed.isEmpty ? nil : trimmed
+    }
 }
 
 /// A step's drill-in: the command it ran, the thought it had, or what came back.
@@ -64,7 +113,13 @@ enum TurnActivitySteps {
         }
         return result.map { entry in
             guard entry.count > 1 else { return entry.step }
-            return TurnStep(id: entry.step.id, label: "\(entry.step.label) ×\(entry.count)", isRunning: false, isFailed: entry.step.isFailed)
+            return TurnStep(
+                id: entry.step.id,
+                label: "\(entry.step.label) ×\(entry.count)",
+                isRunning: false,
+                isFailed: entry.step.isFailed,
+                mark: entry.step.mark
+            )
         }
     }
 

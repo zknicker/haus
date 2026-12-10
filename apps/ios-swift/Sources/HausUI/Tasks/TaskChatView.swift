@@ -27,6 +27,8 @@ public struct TaskChatView: View {
     /// The Task agent's runs, whose steps sit above its prose; nil draws none.
     let runs: TaskRunsSource?
     let taskAgentID: String?
+    /// The run `task.get` says the Task's agent is on now.
+    let taskActiveRunID: String?
     /// The Task agent's colour, which fills the viewer's bubbles.
     private let taskAgentTint: AgentTint?
 
@@ -45,7 +47,10 @@ public struct TaskChatView: View {
     @State var attachmentTiles = AttachmentImageTileRegistry()
     @State var visualHeights = VisualHeightRegistry()
     @State var runContent = TaskRunsContent()
-    @State var expandedRunIDs: Set<String> = []
+    @State var expandedStretchIDs: Set<String> = []
+    @State var expandedStepIDs: Set<String> = []
+    @State var isStopping = false
+    @State var stopFailure: String?
     @Environment(\.reactionStickers) var reactionBoard
     @Environment(\.liveTaskDisc) var liveTaskDisc
     @Environment(\.shellChrome) var shellChrome
@@ -89,6 +94,7 @@ public struct TaskChatView: View {
         onOpenWork: @escaping () -> Void = {},
         runs: TaskRunsSource? = nil,
         taskAgentID: String? = nil,
+        taskActiveRunID: String? = nil,
         taskAgentTint: AgentTint? = nil,
         mentionOptions: [MentionOptionPresentation] = [],
         onLoadMentionOptions: @escaping () async -> Void = {},
@@ -114,6 +120,7 @@ public struct TaskChatView: View {
         self.onOpenWork = onOpenWork
         self.runs = runs
         self.taskAgentID = taskAgentID
+        self.taskActiveRunID = taskActiveRunID
         self.taskAgentTint = taskAgentTint
         self.mentionOptions = mentionOptions
         self.onLoadMentionOptions = onLoadMentionOptions
@@ -141,6 +148,7 @@ public struct TaskChatView: View {
             .messageLift($liftTarget, board: reactionBoard)
             .carriesAcrossPoses(liftTarget, as: "liftTarget") { liftTarget = $0?.unplaced }
             .followsTaskRuns(runs: runs, agentID: taskAgentID, content: runContent, liveRunID: liveRunID)
+            .taskStopFailureAlert($stopFailure)
             .carriesAcrossPoses(isComposerFocused, as: "composerFocus", key: .composerFocus(composerPoseKey)) {
                 isComposerFocused = $0
             }
@@ -181,6 +189,7 @@ public struct TaskChatView: View {
                                         isTextFocused: $isComposerFocused,
                                         mentionOptions: mentionOptions,
                                         transitionNamespace: composerTransitionNamespace,
+                                        stop: composerStop,
                                         onSend: onSend
                                     )
                                 }

@@ -16,6 +16,8 @@ public struct MessageComposerView: View {
     let taskChip: ComposerTaskChip?
     private let onClearTaskChip: () -> Void
     private let transitionNamespace: Namespace.ID?
+    /// Stop in the send slot while the Task this composer writes to works.
+    let stop: ComposerStop?
     let onSend: (String, [ComposerAttachment]) async -> Bool
 
     @FocusState.Binding var isTextFocused: Bool
@@ -53,6 +55,7 @@ public struct MessageComposerView: View {
         taskChip: ComposerTaskChip? = nil,
         onClearTaskChip: @escaping () -> Void = {},
         transitionNamespace: Namespace.ID? = nil,
+        stop: ComposerStop? = nil,
         onSend: @escaping (String, [ComposerAttachment]) async -> Bool
     ) {
         _text = text
@@ -66,6 +69,7 @@ public struct MessageComposerView: View {
         self.taskChip = taskChip
         self.onClearTaskChip = onClearTaskChip
         self.transitionNamespace = transitionNamespace
+        self.stop = stop
         self.onSend = onSend
     }
 
@@ -223,14 +227,21 @@ public struct MessageComposerView: View {
                 )
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { leadingWidth = $0 }
                 messageField
-                ComposerCircleButton(
-                    icon: .send,
-                    style: .send(canSend: canSend),
-                    label: "Send message",
-                    action: submit
-                )
-                .composerSendPresence(canSend)
+                sendControl
             }
+        }
+    }
+
+    /// Send, or Stop while the Task works and the draft is empty.
+    @ViewBuilder
+    private var sendControl: some View {
+        switch ComposerSendAction(hasPayload: canSend, stop: stop) {
+        case .send:
+            ComposerCircleButton(icon: .send, style: .send(canSend: canSend), label: "Send message", action: submit)
+                .composerSendPresence(canSend)
+        case .stop, .stopping:
+            ComposerStopButton(isStopping: stop?.isStopping == true) { stop?.onStop() }
+                .transition(.opacity)
         }
     }
 

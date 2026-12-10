@@ -43,14 +43,22 @@ public struct TaskRun: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Where each run's steps sit in a Task chat, ported from desktop's
-/// `task-run-placement.ts`: above the agent message the run wrote, else before
-/// the first message after it started, else after the last message. A live run
+/// The work one run did before one of its replies, or after its last.
+struct TaskWorkStretch: Identifiable, Hashable {
+    let id: String
+    let run: TaskRun
+    let window: TaskWorkWindow
+}
+
+/// Where a Task chat hangs its work, ported from desktop's
+/// `task-run-placement.ts`. Each agent reply leads with the work since the
+/// run's previous reply. The work after a run's last reply sits before the
+/// first message after the run ended, else after the last message; a live run
 /// always waits at the end.
 struct TaskRunPlacement: Hashable {
-    var anchored: [String: TaskRun] = [:]
-    var beforeMessage: [String: [TaskRun]] = [:]
-    var trailing: [TaskRun] = []
+    var inTurn: [String: TaskWorkStretch] = [:]
+    var beforeMessage: [String: [TaskWorkStretch]] = [:]
+    var trailing: [TaskWorkStretch] = []
     /// The settled runs whose outlines the chat reads, newest last.
     var outlineRunIDs: [String] = []
 
@@ -59,29 +67,32 @@ struct TaskRunPlacement: Hashable {
     init() {}
 
     init(messages: [MessagePresentation], runs: [TaskRun], hasOlderHistory: Bool) {
-        var firstMessageByRun: [String: String] = [:]
-        for message in messages where message.author.kind == .captain {
-            if let runID = message.runID, firstMessageByRun[runID] == nil {
-                firstMessageByRun[runID] = message.id
-            }
-        }
         let earliest = hasOlderHistory ? messages.first?.createdAt : nil
         let shown = runs.filter { run in
             guard !run.isRunning, let earliest else { return true }
             return (run.startedAt ?? .distantFuture) >= earliest
         }
         for run in shown {
-            if let messageID = firstMessageByRun[run.runID] {
-                anchored[messageID] = run
-                continue
+            let replies = messages.filter { $0.author.kind == .captain && $0.runID == run.runID }
+            for (index, reply) in replies.enumerated() {
+                inTurn[reply.id] = TaskWorkStretch(
+                    id: "\(run.runID):\(reply.id)",
+                    run: run,
+                    window: TaskWorkWindow(from: index > 0 ? replies[index - 1].createdAt : nil, to: reply.createdAt, isLast: false)
+                )
             }
+            let last = TaskWorkStretch(
+                id: "\(run.runID):last",
+                run: run,
+                window: TaskWorkWindow(from: replies.last?.createdAt, to: nil, isLast: true)
+            )
             let next = run.isRunning ? nil : messages.first { message in
-                run.startedAt.map { message.createdAt > $0 } ?? false
+                run.endedAt.map { message.createdAt > $0 } ?? false
             }
             if let next {
-                beforeMessage[next.id, default: []].append(run)
+                beforeMessage[next.id, default: []].append(last)
             } else {
-                trailing.append(run)
+                trailing.append(last)
             }
         }
         outlineRunIDs = Array(shown.filter { !$0.isRunning }.map(\.runID).suffix(AgentExecutionOutlinesInput.maximumRuns))

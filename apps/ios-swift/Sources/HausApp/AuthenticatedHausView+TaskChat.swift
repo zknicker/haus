@@ -63,6 +63,7 @@ extension AuthenticatedHausView {
             onOpenWork: { router.open(.work(.task(taskID))) },
             runs: store.taskRunsSource,
             taskAgentID: agentID,
+            taskActiveRunID: store.taskDetail(taskID: taskID)?.activeRunID,
             taskAgentTint: agentID.map { store.agentTint(agentID: $0) },
             mentionOptions: chatID.map { store.mentionOptions(chatID: $0) } ?? [],
             onLoadMentionOptions: {
