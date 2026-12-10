@@ -104,6 +104,7 @@ public struct AskAnythingCard: View {
 
     public var body: some View {
         composer
+            .environment(\.composerIsOpaque, true)
             .padding(.top, 14)
             .padding(.bottom, 8)
             .fixedSize(horizontal: false, vertical: true)

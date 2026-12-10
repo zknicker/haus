@@ -34,6 +34,7 @@ public struct MessageComposerView: View {
     @ScaledMetric(relativeTo: .subheadline) private var denseTextSize = HausTextRole.denseComposer.size
     @Environment(\.isDenseDetail) var isDense
     @Environment(\.composerOverhang) private var overhang
+    @Environment(\.composerIsOpaque) private var isOpaqueSurface
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// True while a surface tap re-issues a focus summons, so the focus drop never reaches layout.
     @State var isReissuingFocus = false
@@ -179,7 +180,11 @@ public struct MessageComposerView: View {
             .padding(.bottom, metrics.verticalInset)
             .clipShape(.rect(cornerRadius: surfaceCornerRadius))
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { surfaceWidth = $0 }
-            .composerSurface(cornerRadius: surfaceCornerRadius, isFlat: metrics.isFlat)
+            .composerSurface(
+                cornerRadius: surfaceCornerRadius,
+                isFlat: metrics.isFlat || isOpaqueSurface,
+                opacity: isOpaqueSurface ? 1 : HausDensity.composerOpacity
+            )
     }
 
     private var showsAttachmentStrip: Bool {

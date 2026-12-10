@@ -99,3 +99,9 @@ extension View {
         }
     }
 }
+
+extension EnvironmentValues {
+    /// The composer draws the opaque card instead of glass, for a host that is
+    /// glass itself, such as the Ask anything sheet.
+    @Entry public var composerIsOpaque = false
+}
