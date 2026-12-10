@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.21.0 - 2026-12-09
+
+- Haus for iPhone's Home lists Projects first with no header, then Captains as rows. Captain pins are gone, as on desktop, and New Captain, New project and Archived projects sit in a + menu in the Home header.
+- Haus for iPhone shows why a message was not sent when it @mentions a Captain from another Project, naming that Captain's Project.
+- In Haus for iPhone, a working Captain shows hopping dots on its Home row, agent references in your own bubbles use the bubble's text color, and a reply that quotes a different message starts a new group under its author's name.
+- Haus for iPhone 14.7.0 (build 93) publishes alone. Server, Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.20.0 - 2026-12-09
 
 - A Captain works only in its home Project, its Captain chat and `#all`. In a Project's channel and its Tasks the @ picker lists only that Project's Captains and the people, and a message that @mentions a Captain from another Project is refused with a note naming that Captain's Project.
