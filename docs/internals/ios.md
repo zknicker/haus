@@ -949,7 +949,8 @@ bars), with the desktop sidebar's anatomy (`apps/website/src/features/capy-shell
 - You: the hub's groups lose their cards, separators and chevrons and draw as plain rows (17 pt glyphs).
 
 The New Task screen (`NewTaskScreen`, route `.newTask`) is the split's way to start a Task: an empty
-transcript with the Ask anything chips (Project, Machine, model) and the "Start a Task" composer in
+transcript with the Ask anything chips (Project, Device, model, effort, repo, and base branch once a
+repo is picked, scrolling sideways) and the "Start a Task" composer in
 the bottom safe-area inset, so the system lifts them with the keyboard. At regular width it is the
 desktop App's Home composer instead (`AskAnythingComposer.brief()`), under a leading 20 pt "New Task"
 title: one column at most 576 pt wide set a little above the pane's middle, the Project as an inline
@@ -1070,8 +1071,16 @@ bubble is 75% of the row at most 672 pt, and its corner is its padding plus half
 five minutes on one day stacks 4 pt apart; runs are 22 pt apart. A new day opens with a neutral capsule chip
 between hairlines (`TranscriptDayDivider`). A human DM names no peers. A Task chat is
 `TranscriptStyle.assistant.owned(by:)`: the Task's agent writes prose, everyone else bubbles, and each run
-hangs its steps where desktop's `task-run-placement.ts` puts them (`TaskRunPlacement`, `TaskRunStepsRow`):
-"Worked for 1m 4s · 6 steps" folds open to the run's TurnTrace steps. An inline reply quotes its parent
+hangs its work where desktop's `task-run-placement.ts` puts it (`TaskRunPlacement`, `TaskWorkStretchRow`):
+each stretch between replies collapses to one muted line above the reply it led to, "Worked for 8m · read 1
+file, edited 2 files, ran 3 commands" (`TaskWorkSummary`, desktop's `work-summary.ts`; "Failed after" and
+"Stopped after" for a settled ending, the running tool's present tense while live), and the live run's
+stretch trails the transcript. Quiet stretches draw nothing. A stretch folds open to its steps, each with
+its kind's SF Symbol; a thought reads its `**Title**` and folds open to its prose, and a command or result
+to monospaced text. Settled runs read the run outline; opening one reads its execution journal for detail.
+The live run is `task.get`'s `activeRunId`, as desktop reads it. While it works the composer's send
+becomes Stop (`ComposerStop`, desktop's `composer-send-action.ts`): a typed draft still sends, and Stop
+calls `agent.stop` for the Task's agent. An inline reply quotes its parent
 above the bubble (`TranscriptReplyQuote`: "You replied to Blippy" and two lines of the parent). mark. Mentions keep the desktop reference look: the mark, the label in its kind's ink
 (a Captain in accent, a person in ink), Medium, and the dotted rule. The row sets `\.denseTranscript`,
 which the cards under it read, all on the desktop's nested surface (`DenseCardSurface`: the card fill
@@ -1242,7 +1251,9 @@ the model is in the Task chat's header. Its `+` and Home's "Ask anything" access
 with stock chrome, which beside a split list opens the New Task screen instead of the sheet) start a
 Task with
 `task.start` (`AskAnythingPlan`): a Project, a Machine (the Project's default first), a model from the
-runner catalog, and the text as the first message. The Project picker, like the web Home composer's
+runner catalog, its reasoning effort (the model's default first), a repo from `repo.list` ("No repo"
+by default) with a base branch from `repo.branches` (the default branch until another is picked),
+and the text as the first message. The Project picker, like the web Home composer's
 and New Captain's home picker, offers only joined Channels other than `#all` that have a live
 `project.list` record (`AskAnythingPlan.projectChatIDs`), because `task.start` refuses any other
 Channel; the field reads "Start a Task". A refusal shows the Server's own message, never the raw
